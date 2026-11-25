@@ -79,6 +79,7 @@ class FileDemandAdapter(DemandAdapter):
         *,
         status: str | None = None,
         domain: str | None = None,
+        wave: str | None = None,
         priority: str | None = None,
         assignee: str | None = None,
         include_expired: bool = False,
@@ -97,6 +98,8 @@ class FileDemandAdapter(DemandAdapter):
             if status and item["status"] != status:
                 continue
             if domain and item["domain"] != domain:
+                continue
+            if wave and item.get("build_wave") != wave:
                 continue
             if priority and item["priority"] != priority:
                 continue

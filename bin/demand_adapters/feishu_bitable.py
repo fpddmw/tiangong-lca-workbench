@@ -28,7 +28,18 @@ from .base import (
 
 KEY_TO_ZH = {k: zh for k, zh in FEISHU_COLUMNS}
 ZH_TO_KEY = {zh: k for k, zh in FEISHU_COLUMNS}
-SELECT_FIELDS = frozenset({"domain", "priority", "status", "target_type"})
+SELECT_FIELDS = frozenset(
+    {
+        "domain",
+        "priority",
+        "status",
+        "target_type",
+        "build_wave",
+        "closure_status",
+        "deliverable_type",
+        "scc_id",
+    }
+)
 NULLABLE_TEXT_FIELDS = frozenset(
     {
         "target_ref",
@@ -329,6 +340,7 @@ class FeishuBitableAdapter(DemandAdapter):
         *,
         status: str | None = None,
         domain: str | None = None,
+        wave: str | None = None,
         priority: str | None = None,
         assignee: str | None = None,
         include_expired: bool = False,
@@ -343,6 +355,8 @@ class FeishuBitableAdapter(DemandAdapter):
             if status and item["status"] != status:
                 continue
             if domain and item["domain"] != domain:
+                continue
+            if wave and item.get("build_wave") != wave:
                 continue
             if priority and item["priority"] != priority:
                 continue

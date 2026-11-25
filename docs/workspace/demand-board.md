@@ -47,6 +47,11 @@ python3 bin/demand.py --board workspace/inbox/demands.json export-feishu-csv --o
 | `target_type` | `对象类型` | 单选 | `process` / `flow` / `model` / `source` / `topic` |
 | `target_ref` | `目标UUID@版本` | 文本 | 修订/挂靠目标引用 |
 | `demand_edges` | `关联缺口边数` | 数字 | 受影响上游/下游引用边数（排序依据） |
+| `build_wave` | `建设波次` | 单选 | `Wave_1_Foundation`..`Wave_5_System_Assembly`、`Electricity-2023`、`Paywall-Carryover` |
+| `closure_status` | `闭环类型` | 单选 | `TO_BUILD` / `WASTE_HUB` / `POISONED_REPLACE` / `SYSTEM_ASSEMBLY` / `ELECTRICITY` / `PAYWALL_CHECK` |
+| `deliverable_type` | `交付形态` | 单选 | `unit_process` / `unit_process+new_flow` / `unit_process+model+resulting_process` / `system_assembly` |
+| `canonical_flow_id` | `规范流ID` | 文本 | 终版锁库规范流 ID（自动生成 `skeleton.json`） |
+| `scc_id` | `强连通环SCC` | 单选 | 物理互供强连通环 `SCC_01`..`SCC_04` |
 | `scope_summary` | `范围说明` | 文本 | 边界与当前问题摘要 |
 | `acceptance_criteria` | `验收标准` | 文本 | 完成条件 |
 | `source_hints` | `来源线索` | 文本 | DOI、标准号或环评文件名（分号分隔） |
@@ -94,9 +99,10 @@ FEISHU_BITABLE_TABLE_ID=...
 配置完成后即可直接使用同一套命令读写飞书多维表格：
 
 ```sh
-python3 bin/demand.py pull --status open --limit 5
-python3 bin/demand.py claim P2-FLOW-001 --assignee <your_name>
-python3 bin/demand.py close P2-FLOW-001 --status submitted --result-ref <uuid@ver> --summary "..."
+python3 bin/demand.py pull --wave Wave_1_Foundation --status open --limit 5
+python3 bin/demand.py claim P2-W1-001 --assignee <your_name>
+python3 bin/check_package_closure.py workspace/runs/P2-W1-001
+python3 bin/demand.py close P2-W1-001 --status submitted --result-ref <uuid@ver> --summary "..."
 ```
 
 ---

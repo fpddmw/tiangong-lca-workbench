@@ -317,6 +317,71 @@ class DemandBoardTests(unittest.TestCase):
             self.assertIsNone(upserts[-1][1]["认领人"])
             self.assertIsNone(upserts[-1][1]["租约截止"])
 
+    def test_wave_filtering_and_remapped_skeleton_scaffolding(self):
+        refs = self.root / "workspace" / "references" / "flow-lock-v2"
+        refs.mkdir(parents=True, exist_ok=True)
+        (refs / "locked_skeleton_flow_remapping.json").write_text(
+            json.dumps(
+                {
+                    "v1_to_v2_canonical_id": {"cf_old_input": "cf_v2_elec"},
+                    "v2_canonical_flow_keys": {
+                        "cf_v2_elec": {
+                            "final_flow_key": "22222222-2222-2222-2222-222222222222@01.00.000",
+                            "locked_ref_unit": "kWh",
+                            "closure_status": "LIVE_ST100",
+                        }
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        (refs / "panoramic_process_skeletons.jsonl").write_text(
+            json.dumps(
+                {
+                    "skeleton_id": "skel_cf_demo",
+                    "layer_type": "UNIT_PROCESS_BASE",
+                    "target_flow_id": "cf_demo",
+                    "inputs": [{"flow_ref": "cf_old_input", "unit": "kWh"}],
+                    "outputs": [{"flow_ref": "cf_demo", "is_qref": True, "unit": "kg"}],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        self.adapter.upsert_demands(
+            [
+                {
+                    "demand_id": "P2-W1-TEST",
+                    "title": "Demo Wave 1 closure package",
+                    "domain": "phase2-gap-closure",
+                    "priority": "P0",
+                    "status": "open",
+                    "target_type": "flow",
+                    "target_ref": "11111111-1111-1111-1111-111111111111@01.00.000",
+                    "canonical_flow_id": "cf_demo",
+                    "build_wave": "Wave_1_Foundation",
+                    "closure_status": "TO_BUILD",
+                    "deliverable_type": "unit_process",
+                    "scc_id": "SCC_04",
+                }
+            ],
+            merge=True,
+        )
+        w1 = self.adapter.list_demands(wave="Wave_1_Foundation")
+        self.assertEqual([i["demand_id"] for i in w1], ["P2-W1-TEST"])
+        rc = demand_cli.main(
+            ["--root", str(self.root), "--adapter", "file", "claim", "P2-W1-TEST", "--assignee", "alice"]
+        )
+        self.assertEqual(rc, 0)
+        skel_file = self.root / "workspace" / "runs" / "P2-W1-TEST" / "skeleton.json"
+        self.assertTrue(skel_file.is_file())
+        skel = json.loads(skel_file.read_text(encoding="utf-8"))
+        self.assertEqual(skel["inputs"][0]["v2_canonical_flow_id"], "cf_v2_elec")
+        self.assertEqual(
+            skel["inputs"][0]["locked_flow_key"], "22222222-2222-2222-2222-222222222222@01.00.000"
+        )
+        self.assertEqual(demand_cli.main(["--root", str(self.root), "--adapter", "file", "summary"]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

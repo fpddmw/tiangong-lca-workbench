@@ -22,6 +22,11 @@ FEISHU_COLUMNS: tuple[tuple[str, str], ...] = (
     ("target_type", "对象类型"),
     ("target_ref", "目标UUID@版本"),
     ("demand_edges", "关联缺口边数"),
+    ("build_wave", "建设波次"),
+    ("closure_status", "闭环类型"),
+    ("deliverable_type", "交付形态"),
+    ("canonical_flow_id", "规范流ID"),
+    ("scc_id", "强连通环SCC"),
     ("scope_summary", "范围说明"),
     ("acceptance_criteria", "验收标准"),
     ("source_hints", "来源线索"),
@@ -113,6 +118,12 @@ def normalize_item(raw: dict[str, Any]) -> dict[str, Any]:
     else:
         edges_val = int(edges)
 
+    topo = raw.get("topo_level")
+    if topo in ("", None):
+        topo_val = None
+    else:
+        topo_val = int(topo)
+
     return {
         "demand_id": str(raw["demand_id"]).strip(),
         "title": str(raw.get("title") or "").strip(),
@@ -122,6 +133,12 @@ def normalize_item(raw: dict[str, Any]) -> dict[str, Any]:
         "target_type": str(raw.get("target_type") or "process").strip(),
         "target_ref": str(raw.get("target_ref") or "").strip(),
         "demand_edges": edges_val,
+        "canonical_flow_id": (str(raw["canonical_flow_id"]).strip() or None) if raw.get("canonical_flow_id") else None,
+        "build_wave": (str(raw["build_wave"]).strip() or None) if raw.get("build_wave") else None,
+        "closure_status": (str(raw["closure_status"]).strip() or None) if raw.get("closure_status") else None,
+        "deliverable_type": (str(raw["deliverable_type"]).strip() or None) if raw.get("deliverable_type") else None,
+        "scc_id": (str(raw["scc_id"]).strip() or None) if raw.get("scc_id") else None,
+        "topo_level": topo_val,
         "scope_summary": str(raw.get("scope_summary") or "").strip(),
         "acceptance_criteria": str(raw.get("acceptance_criteria") or "").strip(),
         "source_hints": hints_list,
@@ -146,6 +163,7 @@ class DemandAdapter(ABC):
         *,
         status: str | None = None,
         domain: str | None = None,
+        wave: str | None = None,
         priority: str | None = None,
         assignee: str | None = None,
         include_expired: bool = False,

@@ -64,18 +64,92 @@ def _default_assignee(explicit: str | None) -> str:
     return user
 
 
+def _build_remapped_skeleton(root: Path, item: dict[str, Any]) -> dict[str, Any] | None:
+    ref_dir = root / "workspace" / "references" / "flow-lock-v2"
+    skels_path = ref_dir / "panoramic_process_skeletons.jsonl"
+    if not skels_path.is_file():
+        return None
+    cid = str(item.get("canonical_flow_id") or "").strip()
+    tref = str(item.get("target_ref") or "").strip()
+    if not cid and not tref:
+        return None
+
+    remap_path = ref_dir / "locked_skeleton_flow_remapping.json"
+    v1_to_v2: dict[str, str] = {}
+    v2_keys: dict[str, Any] = {}
+    if remap_path.is_file():
+        remap = json.loads(remap_path.read_text(encoding="utf-8"))
+        v1_to_v2 = remap.get("v1_to_v2_canonical_id") or {}
+        v2_keys = remap.get("v2_canonical_flow_keys") or {}
+
+    v2_to_v1: dict[str, list[str]] = {}
+    for k1, k2 in v1_to_v2.items():
+        v2_to_v1.setdefault(k2, []).append(k1)
+    candidate_ids = {cid} | set(v2_to_v1.get(cid, [])) if cid else set()
+
+    matched: dict[str, Any] | None = None
+    for line in skels_path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        sk = json.loads(line)
+        if cid and sk.get("target_flow_id") in candidate_ids:
+            matched = sk
+            break
+        if item.get("closure_status") == "SYSTEM_ASSEMBLY" and tref and sk.get("snapshot_process_key") == tref:
+            matched = sk
+            break
+    if matched is None:
+        return None
+
+    import copy
+
+    out = copy.deepcopy(matched)
+    out["v2_target_canonical_flow_id"] = cid or matched.get("target_flow_id")
+    out["v2_target_flow_key"] = tref
+
+    def remap_exchange(ex: dict[str, Any]) -> None:
+        fref = str(ex.get("flow_ref") or "").strip()
+        if not fref:
+            return
+        mapped_cid = v1_to_v2.get(fref, fref)
+        ex["v2_canonical_flow_id"] = mapped_cid
+        meta = v2_keys.get(mapped_cid)
+        if meta:
+            ex["locked_flow_key"] = meta.get("final_flow_key")
+            ex["locked_ref_unit"] = meta.get("locked_ref_unit")
+            ex["locked_closure_status"] = meta.get("closure_status")
+        elif fref.startswith("live:"):
+            ex["locked_flow_key"] = fref.split("live:", 1)[1]
+
+    for bucket in ("inputs", "outputs"):
+        for ex in out.get(bucket) or []:
+            remap_exchange(ex)
+    return out
+
+
 def _write_run_scaffold(root: Path, item: dict[str, Any]) -> Path:
     rdir = _run_dir(root, item["demand_id"])
     rdir.mkdir(parents=True, exist_ok=True)
     (rdir / "demand.json").write_text(
         json.dumps(item, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
+    skel = _build_remapped_skeleton(root, item)
+    if skel is not None:
+        (rdir / "skeleton.json").write_text(
+            json.dumps(skel, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
     hints = "\n".join(f"- `{h}`" for h in item.get("source_hints") or []) or "- (none)"
+    skel_note = (
+        "\n- **Skeleton**: `skeleton.json` (已自动重映射至终版锁定 `final_flow_key` 锚点)"
+        if skel is not None
+        else ""
+    )
     readme = f"""# {item['demand_id']} — {item['title']}
 
-- **Domain**: `{item['domain']}` | **Priority**: `{item['priority']}` | **Status**: `{item['status']}`
+- **Domain**: `{item['domain']}` | **Wave**: `{item.get('build_wave') or '-'}` | **Priority**: `{item['priority']}` | **Status**: `{item['status']}`
+- **Closure**: `{item.get('closure_status') or '-'}` | **Deliverable**: `{item.get('deliverable_type') or '-'}` | **SCC**: `{item.get('scc_id') or '-'}`
 - **Assignee**: `{item.get('assignee') or '-'}` | **Lease until**: `{item.get('lease_until') or '-'}`
-- **Target**: `{item['target_type']}` `{item.get('target_ref') or '(net-new)'}`
+- **Target**: `{item['target_type']}` `{item.get('target_ref') or '(net-new)'}` (`{item.get('canonical_flow_id') or '-'}`){skel_note}
 - **Scope**: {item.get('scope_summary') or '-'}
 - **Acceptance**: {item.get('acceptance_criteria') or '-'}
 
@@ -85,8 +159,10 @@ def _write_run_scaffold(root: Path, item: dict[str, Any]) -> Path:
 ## Operator Checklist
 1. Check `docs/data/rules.md` (`policy.data_admission`) & `docs/data/reference-packages.md` (EF 3.1 protection) before authoring.
 2. Place large PDFs/DOCX downloaded for this task in `workspace/sources/{item['demand_id']}/`.
-3. Run scientific review (`workflows/dataset-review/README.md`), save owner draft, read back, and submit if authorized.
-4. Close the card back to the board:
+3. Verify offline matrix closure before saving or submitting:
+   `python3 bin/check_package_closure.py workspace/runs/{item['demand_id']}`
+4. Run scientific review (`workflows/dataset-review/README.md`), save owner draft, read back, and submit if authorized.
+5. Close the card back to the board:
    `python3 bin/demand.py close {item['demand_id']} --status submitted --result-ref <uuid@version> --summary "..."`
    (or `--status blocked` / `--status abandoned --reason-code <code_name>`).
 """
@@ -107,6 +183,7 @@ def cmd_pull(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
     items = adapter.list_demands(
         status=args.status,
         domain=args.domain,
+        wave=args.wave,
         priority=args.priority,
         assignee=args.assignee,
         include_expired=args.include_expired,
@@ -212,12 +289,14 @@ def cmd_summary(adapter: Any) -> dict[str, Any]:
     items = adapter.list_demands(include_expired=False)
     by_status = Counter(item["status"] for item in items)
     by_domain = Counter(item["domain"] for item in items)
+    by_wave = Counter((item.get("build_wave") or "unspecified") for item in items)
     by_priority = Counter(item["priority"] for item in items)
     return {
         "schema": "tiangong-lca-workbench.demand-summary.v1",
         "total": len(items),
         "by_status": dict(sorted(by_status.items())),
         "by_domain": dict(sorted(by_domain.items())),
+        "by_wave": dict(sorted(by_wave.items())),
         "by_priority": dict(sorted(by_priority.items())),
     }
 
@@ -251,6 +330,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pull = sub.add_parser("pull", aliases=["list"], help="List demands from the board")
     p_pull.add_argument("--status")
     p_pull.add_argument("--domain")
+    p_pull.add_argument("--wave")
     p_pull.add_argument("--priority")
     p_pull.add_argument("--assignee")
     p_pull.add_argument("--include-expired", action="store_true")

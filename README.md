@@ -34,13 +34,16 @@ make check PYTHON=.venv/bin/python
 先复制示例或放入真实需求表到 `workspace/inbox/demands.json`（也可接入飞书多维表格，详见 [docs/workspace/demand-board.md](docs/workspace/demand-board.md)）：
 
 ```sh
-# 1. 拉取待认领需求
-python3 bin/demand.py pull --status open --limit 10
+# 1. 按波次拉取待认领需求（优先从 Wave_1_Foundation 高 ROI 枢纽包开始）
+python3 bin/demand.py pull --wave Wave_1_Foundation --status open --limit 10
 
-# 2. 认领一条需求（写入租约并自动初始化 workspace/runs/<id>/）
+# 2. 认领一条需求（写入租约并自动初始化 workspace/runs/<id>/ 与重映射骨架 skeleton.json）
 python3 bin/demand.py claim <demand_id> --assignee <your_name> --lease-hours 24
 
-# 3. 完成后回写成果并自动归档本机现场至 workspace/archive/completed/
+# 3. 离线校验交付包是否满足“包内矩阵 100% 闭环”（NET_NEW_GAP == 0、零禁区/带病流）
+python3 bin/check_package_closure.py workspace/runs/<demand_id>
+
+# 4. 完成后回写成果并自动归档本机现场至 workspace/archive/completed/
 python3 bin/demand.py close <demand_id> --status submitted --result-ref <uuid@version> --review-id <id> --summary "说明"
 
 # 或：中途触发红线/放弃时回写原因码并归档至 workspace/archive/abandoned/（自动生成 WHY.md）
