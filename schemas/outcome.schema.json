@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tiangong.earth/schemas/tiangong-lca-workbench/outcome.schema.json",
+  "title": "TianGong LCA Workbench Demand Outcome",
+  "type": "object",
+  "required": [
+    "schema",
+    "demand_id",
+    "status",
+    "closed_at",
+    "summary"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "tiangong-lca-workbench.outcome.v1"
+    },
+    "demand_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["submitted", "published", "blocked", "abandoned"]
+    },
+    "assignee": {
+      "type": ["string", "null"]
+    },
+    "closed_at": {
+      "type": "string"
+    },
+    "reason_code": {
+      "type": ["string", "null"]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "result_ref": {
+      "type": ["string", "null"]
+    },
+    "review_id": {
+      "type": ["string", "null"]
+    },
+    "archived_to": {
+      "type": ["string", "null"]
+    }
+  },
+  "additionalProperties": true
+}

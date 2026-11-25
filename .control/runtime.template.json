@@ -1,0 +1,19 @@
+{
+  "schema": "tiangong-lca-workbench.launchers.v1",
+  "note": "Copy to .control/runtime.local.json (or .control/runtime.json, both gitignored) and fill machine-local paths.",
+  "node": ".toolchain/node/<version>/bin/node",
+  "cli": ".toolchain/cli/<version>/node_modules/@tiangong-lca/cli/bin/tiangong-lca.js",
+  "foundry_runtime_cli": "",
+  "ai_cli": "",
+  "manifest": "runtime-manifests/<foundry-manifest-sha256>.json",
+  "manifest_sha256": "<foundry-manifest-sha256>",
+  "cache": ".runtime",
+  "workspace_root": "workspace",
+  "demand_adapter": "file",
+  "demand_board_path": "workspace/inbox/demands.json",
+  "external_materials": {
+    "local_sources_root": "workspace/sources",
+    "ef31_source_package": "",
+    "local_reference_benchmarks": "workspace/references"
+  }
+}

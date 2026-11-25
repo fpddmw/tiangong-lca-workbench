@@ -1,0 +1,23 @@
+{
+  "schema": "tiangong-lca-workbench.storage.v1",
+  "tracked_directories": [
+    ".agents",
+    ".control",
+    "bin",
+    "docs",
+    "examples",
+    "installation",
+    "roles",
+    "schemas",
+    "tests",
+    "workflows"
+  ],
+  "local_ignored_directories": [
+    "workspace/inbox",
+    "workspace/runs",
+    "workspace/sources",
+    "workspace/references",
+    "workspace/archive/completed",
+    "workspace/archive/abandoned"
+  ]
+}

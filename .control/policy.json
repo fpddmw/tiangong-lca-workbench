@@ -1,0 +1,128 @@
+{
+  "schema": "tiangong-lca-workbench.policy.v1",
+  "mode": "SCOPED_DATA_REVISION",
+  "bulk_mutations_allowed": false,
+  "sample_mutations_allowed": false,
+  "publication_allowed": false,
+  "elementary_flow_mutations_allowed": false,
+  "lcia_factor_mutations_allowed": false,
+  "public_state_code_range": [
+    100,
+    199
+  ],
+  "editor_scope": "public range plus editor-owned state_code=0; deleted and private exclusions apply",
+  "legacy_next_actions_executable": false,
+  "engineering_delivery": {
+    "mode": "workspace_maintainer_upstream_issue_first",
+    "source": "本工作台基础设施（bin/、tests/、Hook、宿主适配与校验脚本）由 maintainer 角色按 roles/maintainer.md 直接复现、修复并回验；天工上游开源仓库（tiangong-cli/data-foundry/platform/worker 等）缺陷默认以脱敏英文 Issue 为先，未经用户另行具名委派不发起上游实现或 PR。",
+    "permitted_actions": [
+      "Workbench infrastructure (this repository): maintainer reproduces, repairs, tests, and verifies fixes under roles/maintainer.md.",
+      "Upstream TianGong repositories: bounded read-only diagnosis, deduplicated sanitized English Issue creation/update with readback, and official release adoption."
+    ],
+    "new_engineering_implementation_allowed": false,
+    "new_pull_request_allowed": false,
+    "historical_records_immutable": true,
+    "contract": "roles/maintainer.md",
+    "workspace_maintenance_mode": "maintainer_direct",
+    "upstream_repositories_mode": "issue_first_no_unassigned_pr",
+    "workspace_maintainer_repair_allowed": true,
+    "new_upstream_implementation_allowed": false,
+    "new_upstream_pull_request_allowed": false,
+    "upstream_contract": "docs/tools/engineering-dependencies.md"
+  },
+  "data_principles": {
+    "schema": "tiangong-lca-workbench.data-principles-binding.v1",
+    "id": "TG-DATA-DEFAULTS",
+    "version": "3",
+    "status": "active",
+    "document": {
+      "path": "docs/data/principles.md",
+      "sha256": "0d7f3061678f4fc9805528d27d21b25e610ddf275c1ff60daaa0f1cd04b631dd"
+    },
+    "scope": "User-started TianGong data development and revision tasks with clear object and task boundaries.",
+    "owner_draft_save_authorized": true,
+    "necessary_new_owner_drafts_authorized": true,
+    "requires_task_scope_and_native_checks": true,
+    "specific_task_restrictions_override": true,
+    "separate_authorization_required": [
+      "publication",
+      "deletion",
+      "published_content_in_place",
+      "foreign_owner_operation",
+      "new_remote_calculation_scope"
+    ],
+    "unscoped_bulk_authorized": false,
+    "historical_work_auto_resume": false
+  },
+  "data_lifecycle": {
+    "status": "active",
+    "effective_date": "2026-11-24",
+    "contract": {
+      "path": "docs/data/dataset-lifecycle.md",
+      "sha256": "497e0dcc060ec40ffccff857e968350b15bf993a6b2b773fd4cfdabd2e16e6ff"
+    },
+    "scope": "State/version and Model-result consistency; prospective public-data successor, narrowly qualified technical correction and withdrawal governance; no new remote authority or inferred native capability.",
+    "latest_version_baseline_rule": "One active version line per UUID for workbench authoring, revision, gap accounting and 2.0 baselines (latest state_code=100 if no newer successor; latest editor 0/20 successor when ed_ver > max_st100, never promoting unverified st=0 directly to 100; older st=100 rows stay read-only in DB; ed_ver < max_st100 and self-older drafts are obsolete; DB-level deletions still enforce full-DB all-version zero-reference guards)."
+  },
+  "reference_data_protection": {
+    "status": "active",
+    "effective_date": "2026-10-13",
+    "contract": {
+      "path": "docs/data/reference-packages.md",
+      "sha256": "d0d57cf259f3953dc09af8f329ed1f9358c781d3be6750ef417d49302b852f11"
+    },
+    "active_packages": [
+      {
+        "id": "EF-3.1-2-2026",
+        "status": "active_no_mutation",
+        "source_package_hint": "Configure machine-local paths in .control/runtime.local.json external_materials.ef31_source_package or workspace/references/ef31-protection/ when needed.",
+        "local_exclusion_families_path": "workspace/references/ef31-protection/effective-protected-uuid-families.csv",
+        "match_mode": "dataset_type + UUID family, ALL database versions; also match registered locator families and scientific document UUID",
+        "read_only_reuse_allowed": true
+      }
+    ],
+    "mutation_scope": [
+      "scientific_and_administrative_body",
+      "owner",
+      "state",
+      "delete",
+      "new_version_in_same_UUID_family",
+      "agent_initiated_derivative_rebuild"
+    ],
+    "exception_rule": "Only later explicit exact user scope can supersede; ordinary draft/cleanup/transfer authority does not release protected families.",
+    "tool_enforcement": "Workbench Agent pre-write contract. No new SQL trigger, RLS rule or external-writer enforcement installed."
+  },
+  "data_admission": {
+    "status": "active_hard_write_exclusion",
+    "effective_date": "2026-11-22",
+    "contract": {
+      "path": "docs/data/rules.md",
+      "sha256": "45def1ce913344899d0fbceb28b7d2c477ac6038384d99f9d66df7c22b199a9d"
+    },
+    "contract_section": "database-admission",
+    "eligible_scope": "Only actual unit-process data inside the declared study boundary with verifiable physical material and energy input-output inventories (genuine China representativeness where geographically CN), with all source exclusions and original ownership/state checks still applicable.",
+    "write_exclusions": [
+      "Literature or datasets that report only single-indicator (e.g., GHG-only) stage-aggregated or summary results without transparent physical material and energy input-output inventories MUST NOT be authored, split into pseudo-stage processes, or written into TianGong — even when geography is China (CN); keep strictly in workspace/references/local-only/ as local benchmarks (pure bibliographic Sources remain permissible as literature index records).",
+      "European/ELCD aggregate backgrounds and same-source equivalents are local-research-only: no create/save or derivative database write.",
+      "European data and database sources with potential fees/copyright issues do not enter TianGong. China/unit-process/LCI labels, renaming, new UUIDs or derived Model/resulting Process do not release any admission exclusion.",
+      "No online supporting Source create/update for excluded European/ELCD/copyrighted local-only backgrounds."
+    ],
+    "local_use": "Evidence preservation, verification, conversion, local Model/Run comparison, and clearly labelled local Excel/PCR benchmark research may continue inside workspace/references/local-only/.",
+    "precedence": "Overrides broader prior P4/case draft-save authority for affected data.",
+    "tool_enforcement": "Workbench Agent pre-write rule only; no new server/RLS enforcement, installed-skill, runtime or credential changes."
+  },
+  "scientific_execution": {
+    "schema": "tiangong-lca-workbench.scientific-execution-default.v1",
+    "transport": "original_host",
+    "roles": {
+      "executor": {
+        "host": "original_host"
+      },
+      "scientific_reviewer": {
+        "host": "original_host"
+      }
+    },
+    "local_override": ".control/host.local.json",
+    "scope": "Portable workbench scientific worker/reviewer defaults only. Machine-specific host/provider routes live in gitignored .control/host.local.json or .control/programmatic-worker.local.json."
+  }
+}

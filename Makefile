@@ -1,0 +1,24 @@
+PYTHON ?= python3
+REPOSITORY_WORKERS ?= 4
+PUBLIC_TESTS := test_repository test_setup_local test_demand test_harness_tasks test_agent_review test_review_revision test_harness_decisions test_env_run test_write_authority test_delivery_evidence test_identity_preflight
+
+.PHONY: check inventory test skills doctor demand
+
+check:
+	$(PYTHON) bin/repository.py check --workers $(REPOSITORY_WORKERS)
+	$(MAKE) skills test PYTHON="$(PYTHON)"
+
+inventory:
+	$(PYTHON) bin/repository.py files --workers $(REPOSITORY_WORKERS)
+
+skills:
+	$(PYTHON) bin/check_skill_lock.py
+
+doctor:
+	$(PYTHON) bin/setup_local.py --doctor
+
+demand:
+	$(PYTHON) bin/demand.py summary
+
+test:
+	PYTHONPATH=bin:tests $(PYTHON) -m unittest $(PUBLIC_TESTS)

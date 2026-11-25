@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tiangong.earth/schemas/tiangong-lca-workbench/demand.schema.json",
+  "title": "TianGong LCA Workbench Demand Item",
+  "type": "object",
+  "required": [
+    "demand_id",
+    "title",
+    "domain",
+    "priority",
+    "status",
+    "target_type"
+  ],
+  "properties": {
+    "demand_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["P0", "P1", "P2", "P3"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["open", "claimed", "submitted", "published", "blocked", "abandoned"]
+    },
+    "target_type": {
+      "type": "string",
+      "enum": ["process", "flow", "model", "source", "topic"]
+    },
+    "target_ref": {
+      "type": "string"
+    },
+    "demand_edges": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "scope_summary": {
+      "type": "string"
+    },
+    "acceptance_criteria": {
+      "type": "string"
+    },
+    "source_hints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "assignee": {
+      "type": ["string", "null"]
+    },
+    "claimed_at": {
+      "type": ["string", "null"]
+    },
+    "lease_until": {
+      "type": ["string", "null"]
+    },
+    "reason_code": {
+      "type": ["string", "null"]
+    },
+    "outcome_summary": {
+      "type": ["string", "null"]
+    },
+    "result_ref": {
+      "type": ["string", "null"]
+    },
+    "review_id": {
+      "type": ["string", "null"]
+    },
+    "updated_at": {
+      "type": ["string", "null"]
+    },
+    "external_id": {
+      "type": ["string", "null"]
+    }
+  },
+  "additionalProperties": true
+}

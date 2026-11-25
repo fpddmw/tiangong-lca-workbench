@@ -1,0 +1,203 @@
+"""Base types and shared helpers for Demand Board adapters."""
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+BOARD_SCHEMA = "tiangong-lca-workbench.demand-board.v1"
+OUTCOME_SCHEMA = "tiangong-lca-workbench.outcome.v1"
+
+VALID_STATUSES = ("open", "claimed", "submitted", "published", "blocked", "abandoned")
+CLOSE_STATUSES = ("submitted", "published", "blocked", "abandoned")
+VALID_PRIORITIES = ("P0", "P1", "P2", "P3")
+
+# Ordered columns for bilingual Feishu Bitable / Form CSV exchange.
+FEISHU_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("demand_id", "需求ID"),
+    ("title", "标题"),
+    ("domain", "领域"),
+    ("priority", "优先级"),
+    ("status", "状态"),
+    ("target_type", "对象类型"),
+    ("target_ref", "目标UUID@版本"),
+    ("demand_edges", "关联缺口边数"),
+    ("scope_summary", "范围说明"),
+    ("acceptance_criteria", "验收标准"),
+    ("source_hints", "来源线索"),
+    ("assignee", "认领人"),
+    ("claimed_at", "认领时间"),
+    ("lease_until", "租约截止"),
+    ("reason_code", "阻塞/废弃原因码"),
+    ("outcome_summary", "交付/处置摘要"),
+    ("result_ref", "产出UUID@版本"),
+    ("review_id", "审核单号"),
+    ("updated_at", "更新时间"),
+    ("external_id", "外部记录ID"),
+)
+
+
+class DemandError(RuntimeError):
+    """Base error for demand board operations."""
+
+
+class DemandNotFoundError(DemandError):
+    """Raised when a demand_id does not exist on the board."""
+
+
+class DemandConflictError(DemandError):
+    """Raised when claiming or modifying a demand violates lease/assignee state."""
+
+
+class DemandConfigError(DemandError):
+    """Raised when an adapter lacks required environment or path configuration."""
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def format_utc(dt: datetime | None = None) -> str:
+    value = (dt or utc_now()).astimezone(timezone.utc).replace(microsecond=0)
+    return value.isoformat().replace("+00:00", "Z")
+
+
+def parse_utc(value: str | None) -> datetime | None:
+    if not value or not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(text)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def compute_lease_until(hours: float, now: datetime | None = None) -> str:
+    if hours <= 0:
+        raise ValueError("lease hours must be positive")
+    base = now or utc_now()
+    return format_utc(base + timedelta(hours=hours))
+
+
+def is_lease_expired(item: dict[str, Any], now: datetime | None = None) -> bool:
+    if item.get("status") != "claimed":
+        return False
+    lease = parse_utc(item.get("lease_until"))
+    if lease is None:
+        return False
+    return lease <= (now or utc_now())
+
+
+def effective_status(item: dict[str, Any], now: datetime | None = None) -> str:
+    if is_lease_expired(item, now):
+        return "open"
+    return str(item.get("status") or "open")
+
+
+def normalize_item(raw: dict[str, Any]) -> dict[str, Any]:
+    hints = raw.get("source_hints")
+    if hints is None:
+        hints_list: list[str] = []
+    elif isinstance(hints, str):
+        hints_list = [part.strip() for part in hints.split(";") if part.strip()]
+    else:
+        hints_list = [str(part).strip() for part in hints if str(part).strip()]
+
+    edges = raw.get("demand_edges")
+    if edges in ("", None):
+        edges_val = None
+    else:
+        edges_val = int(edges)
+
+    return {
+        "demand_id": str(raw["demand_id"]).strip(),
+        "title": str(raw.get("title") or "").strip(),
+        "domain": str(raw.get("domain") or "general").strip(),
+        "priority": str(raw.get("priority") or "P2").strip(),
+        "status": str(raw.get("status") or "open").strip(),
+        "target_type": str(raw.get("target_type") or "process").strip(),
+        "target_ref": str(raw.get("target_ref") or "").strip(),
+        "demand_edges": edges_val,
+        "scope_summary": str(raw.get("scope_summary") or "").strip(),
+        "acceptance_criteria": str(raw.get("acceptance_criteria") or "").strip(),
+        "source_hints": hints_list,
+        "assignee": (str(raw["assignee"]).strip() or None) if raw.get("assignee") else None,
+        "claimed_at": raw.get("claimed_at") or None,
+        "lease_until": raw.get("lease_until") or None,
+        "reason_code": raw.get("reason_code") or None,
+        "outcome_summary": raw.get("outcome_summary") or None,
+        "result_ref": raw.get("result_ref") or None,
+        "review_id": raw.get("review_id") or None,
+        "updated_at": raw.get("updated_at") or None,
+        "external_id": raw.get("external_id") or None,
+    }
+
+
+class DemandAdapter(ABC):
+    """Abstract interface for external or local Demand Boards."""
+
+    @abstractmethod
+    def list_demands(
+        self,
+        *,
+        status: str | None = None,
+        domain: str | None = None,
+        priority: str | None = None,
+        assignee: str | None = None,
+        include_expired: bool = False,
+        limit: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return matching demand items from the board."""
+
+    @abstractmethod
+    def get_demand(self, demand_id: str) -> dict[str, Any]:
+        """Return one demand item by demand_id or raise DemandNotFoundError."""
+
+    @abstractmethod
+    def claim_demand(
+        self,
+        demand_id: str,
+        assignee: str,
+        *,
+        lease_hours: float = 24.0,
+        force: bool = False,
+    ) -> dict[str, Any]:
+        """Claim an open (or lease-expired) demand item for an operator/worker."""
+
+    @abstractmethod
+    def heartbeat_demand(
+        self,
+        demand_id: str,
+        assignee: str,
+        *,
+        lease_hours: float = 24.0,
+    ) -> dict[str, Any]:
+        """Extend the active claim lease for an item held by assignee."""
+
+    @abstractmethod
+    def release_demand(
+        self,
+        demand_id: str,
+        assignee: str | None = None,
+        *,
+        force: bool = False,
+    ) -> dict[str, Any]:
+        """Release a claimed demand back to open."""
+
+    @abstractmethod
+    def close_demand(
+        self,
+        demand_id: str,
+        status: str,
+        *,
+        assignee: str | None = None,
+        reason_code: str | None = None,
+        outcome_summary: str = "",
+        result_ref: str | None = None,
+        review_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Close or block a demand and persist its structured outcome."""

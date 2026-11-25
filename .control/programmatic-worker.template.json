@@ -1,0 +1,14 @@
+{
+  "schema": "data-workspace.programmatic-worker.template.v1",
+  "note": "Copy to .control/programmatic-worker.local.json (gitignored) and reference it from .control/runtime.local.json if this host runs managed DSH/Devin/Codex workers.",
+  "roles": {
+    "executor": {
+      "host": "codex",
+      "model": ""
+    },
+    "scientific_reviewer": {
+      "host": "codex",
+      "model": ""
+    }
+  }
+}

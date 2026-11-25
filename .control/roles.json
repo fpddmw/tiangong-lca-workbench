@@ -1,0 +1,11 @@
+{
+  "responsibilities": {
+    "global_main": "roles/global-main.md",
+    "task_lead": "roles/task-lead.md",
+    "worker": "roles/data.md",
+    "reviewer": "roles/reviewer.md",
+    "maintainer": "roles/maintainer.md"
+  },
+  "actual_assignments": "Original work_tasks/work_requests and native run records",
+  "entry": "AGENTS.md"
+}
