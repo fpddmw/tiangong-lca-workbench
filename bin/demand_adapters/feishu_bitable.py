@@ -28,6 +28,7 @@ from .base import (
 
 KEY_TO_ZH = {k: zh for k, zh in FEISHU_COLUMNS}
 ZH_TO_KEY = {zh: k for k, zh in FEISHU_COLUMNS}
+ZH_TO_KEY["交付形态"] = "deliverable_type"
 SELECT_FIELDS = frozenset(
     {
         "domain",
@@ -37,6 +38,8 @@ SELECT_FIELDS = frozenset(
         "build_wave",
         "closure_status",
         "deliverable_type",
+        "work_bundle",
+        "flow_status",
         "scc_id",
     }
 )
@@ -341,6 +344,8 @@ class FeishuBitableAdapter(DemandAdapter):
         status: str | None = None,
         domain: str | None = None,
         wave: str | None = None,
+        bundle: str | None = None,
+        flow_status: str | None = None,
         priority: str | None = None,
         assignee: str | None = None,
         include_expired: bool = False,
@@ -357,6 +362,10 @@ class FeishuBitableAdapter(DemandAdapter):
             if domain and item["domain"] != domain:
                 continue
             if wave and item.get("build_wave") != wave:
+                continue
+            if bundle and item.get("work_bundle") != bundle:
+                continue
+            if flow_status and item.get("flow_status") != flow_status:
                 continue
             if priority and item["priority"] != priority:
                 continue

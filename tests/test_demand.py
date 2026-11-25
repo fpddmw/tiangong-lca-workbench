@@ -361,13 +361,19 @@ class DemandBoardTests(unittest.TestCase):
                     "canonical_flow_id": "cf_demo",
                     "build_wave": "Wave_1_Foundation",
                     "closure_status": "TO_BUILD",
-                    "deliverable_type": "unit_process",
+                    "deliverable_type": "Flow + Process",
+                    "work_bundle": "04-氟化工硅材与光伏电子链",
+                    "flow_status": "缺UUID（随Process新建）",
                     "scc_id": "SCC_04",
                 }
             ],
             merge=True,
         )
-        w1 = self.adapter.list_demands(wave="Wave_1_Foundation")
+        w1 = self.adapter.list_demands(
+            wave="Wave_1_Foundation",
+            bundle="04-氟化工硅材与光伏电子链",
+            flow_status="缺UUID（随Process新建）",
+        )
         self.assertEqual([i["demand_id"] for i in w1], ["P2-W1-TEST"])
         rc = demand_cli.main(
             ["--root", str(self.root), "--adapter", "file", "claim", "P2-W1-TEST", "--assignee", "alice"]

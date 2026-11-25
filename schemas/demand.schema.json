@@ -74,12 +74,23 @@
     "deliverable_type": {
       "type": ["string", "null"],
       "enum": [
+        "Process",
+        "Flow + Process",
+        "Process + Model + Resulting",
+        "Model + Resulting",
+        "Process 核查修订",
         "unit_process",
         "unit_process+new_flow",
         "unit_process+model+resulting_process",
         "system_assembly",
         null
       ]
+    },
+    "work_bundle": {
+      "type": ["string", "null"]
+    },
+    "flow_status": {
+      "type": ["string", "null"]
     },
     "scc_id": {
       "type": ["string", "null"]

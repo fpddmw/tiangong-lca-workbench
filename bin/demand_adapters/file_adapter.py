@@ -80,6 +80,8 @@ class FileDemandAdapter(DemandAdapter):
         status: str | None = None,
         domain: str | None = None,
         wave: str | None = None,
+        bundle: str | None = None,
+        flow_status: str | None = None,
         priority: str | None = None,
         assignee: str | None = None,
         include_expired: bool = False,
@@ -100,6 +102,10 @@ class FileDemandAdapter(DemandAdapter):
             if domain and item["domain"] != domain:
                 continue
             if wave and item.get("build_wave") != wave:
+                continue
+            if bundle and item.get("work_bundle") != bundle:
+                continue
+            if flow_status and item.get("flow_status") != flow_status:
                 continue
             if priority and item["priority"] != priority:
                 continue
@@ -274,6 +280,7 @@ class FileDemandAdapter(DemandAdapter):
     def import_feishu_csv(self, csv_path: str | Path, *, merge: bool = True) -> dict[str, int]:
         src = Path(csv_path)
         zh_to_key = {zh: key for key, zh in FEISHU_COLUMNS}
+        zh_to_key["交付形态"] = "deliverable_type"
         key_set = {key for key, _ in FEISHU_COLUMNS}
         parsed_items: list[dict[str, Any]] = []
         with src.open("r", encoding="utf-8-sig", newline="") as handle:

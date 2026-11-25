@@ -34,8 +34,10 @@ make check PYTHON=.venv/bin/python
 先复制示例或放入真实需求表到 `workspace/inbox/demands.json`（也可接入飞书多维表格，详见 [docs/workspace/demand-board.md](docs/workspace/demand-board.md)）：
 
 ```sh
-# 1. 按波次拉取待认领需求（优先从 Wave_1_Foundation 高 ROI 枢纽包开始）
+# 1. 按波次、产业链分组或 Flow 状态拉取待认领需求
 python3 bin/demand.py pull --wave Wave_1_Foundation --status open --limit 10
+python3 bin/demand.py pull --bundle "04-氟化工硅材与光伏电子链" --status open
+python3 bin/demand.py pull --flow-status "缺UUID（随Process新建）"
 
 # 2. 认领一条需求（写入租约并自动初始化 workspace/runs/<id>/ 与重映射骨架 skeleton.json）
 python3 bin/demand.py claim <demand_id> --assignee <your_name> --lease-hours 24

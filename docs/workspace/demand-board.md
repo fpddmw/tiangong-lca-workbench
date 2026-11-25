@@ -49,7 +49,9 @@ python3 bin/demand.py --board workspace/inbox/demands.json export-feishu-csv --o
 | `demand_edges` | `关联缺口边数` | 数字 | 受影响上游/下游引用边数（排序依据） |
 | `build_wave` | `建设波次` | 单选 | `Wave_1_Foundation`..`Wave_5_System_Assembly`、`Electricity-2023`、`Paywall-Carryover` |
 | `closure_status` | `闭环类型` | 单选 | `TO_BUILD` / `WASTE_HUB` / `POISONED_REPLACE` / `SYSTEM_ASSEMBLY` / `ELECTRICITY` / `PAYWALL_CHECK` |
-| `deliverable_type` | `交付形态` | 单选 | `unit_process` / `unit_process+new_flow` / `unit_process+model+resulting_process` / `system_assembly` |
+| `deliverable_type` | `交付目标` | 单选 | `Process` / `Flow + Process` / `Process + Model + Resulting` / `Model + Resulting` / `Process 核查修订` |
+| `work_bundle` | `工作包分组` | 单选 | 12 个上下游产业链与专题分组（`01-公用工程与末端处置底座` .. `12-付费墙核查`） |
+| `flow_status` | `Flow状态` | 单选 | `已有锁定UUID（可直接建）` / `缺UUID（随Process新建）` / `需Console先修单位(m3→kg)` / `需Console先升版本` / `不适用（专题/模型/核查）` |
 | `canonical_flow_id` | `规范流ID` | 文本 | 终版锁库规范流 ID（自动生成 `skeleton.json`） |
 | `scc_id` | `强连通环SCC` | 单选 | 物理互供强连通环 `SCC_01`..`SCC_04` |
 | `scope_summary` | `范围说明` | 文本 | 边界与当前问题摘要 |
@@ -100,6 +102,8 @@ FEISHU_BITABLE_TABLE_ID=...
 
 ```sh
 python3 bin/demand.py pull --wave Wave_1_Foundation --status open --limit 5
+python3 bin/demand.py pull --bundle "04-氟化工硅材与光伏电子链" --status open
+python3 bin/demand.py pull --flow-status "缺UUID（随Process新建）"
 python3 bin/demand.py claim P2-W1-001 --assignee <your_name>
 python3 bin/check_package_closure.py workspace/runs/P2-W1-001
 python3 bin/demand.py close P2-W1-001 --status submitted --result-ref <uuid@ver> --summary "..."

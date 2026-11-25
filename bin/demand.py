@@ -146,8 +146,9 @@ def _write_run_scaffold(root: Path, item: dict[str, Any]) -> Path:
     )
     readme = f"""# {item['demand_id']} — {item['title']}
 
-- **Domain**: `{item['domain']}` | **Wave**: `{item.get('build_wave') or '-'}` | **Priority**: `{item['priority']}` | **Status**: `{item['status']}`
-- **Closure**: `{item.get('closure_status') or '-'}` | **Deliverable**: `{item.get('deliverable_type') or '-'}` | **SCC**: `{item.get('scc_id') or '-'}`
+- **Domain**: `{item['domain']}` | **Wave**: `{item.get('build_wave') or '-'}` | **Bundle**: `{item.get('work_bundle') or '-'}`
+- **Priority**: `{item['priority']}` | **Status**: `{item['status']}` | **Flow Status**: `{item.get('flow_status') or '-'}`
+- **Closure**: `{item.get('closure_status') or '-'}` | **Deliverable Target**: `{item.get('deliverable_type') or '-'}` | **SCC**: `{item.get('scc_id') or '-'}`
 - **Assignee**: `{item.get('assignee') or '-'}` | **Lease until**: `{item.get('lease_until') or '-'}`
 - **Target**: `{item['target_type']}` `{item.get('target_ref') or '(net-new)'}` (`{item.get('canonical_flow_id') or '-'}`){skel_note}
 - **Scope**: {item.get('scope_summary') or '-'}
@@ -184,6 +185,8 @@ def cmd_pull(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
         status=args.status,
         domain=args.domain,
         wave=args.wave,
+        bundle=args.bundle,
+        flow_status=args.flow_status,
         priority=args.priority,
         assignee=args.assignee,
         include_expired=args.include_expired,
@@ -290,6 +293,8 @@ def cmd_summary(adapter: Any) -> dict[str, Any]:
     by_status = Counter(item["status"] for item in items)
     by_domain = Counter(item["domain"] for item in items)
     by_wave = Counter((item.get("build_wave") or "unspecified") for item in items)
+    by_bundle = Counter((item.get("work_bundle") or "unspecified") for item in items)
+    by_flow_status = Counter((item.get("flow_status") or "unspecified") for item in items)
     by_priority = Counter(item["priority"] for item in items)
     return {
         "schema": "tiangong-lca-workbench.demand-summary.v1",
@@ -297,6 +302,8 @@ def cmd_summary(adapter: Any) -> dict[str, Any]:
         "by_status": dict(sorted(by_status.items())),
         "by_domain": dict(sorted(by_domain.items())),
         "by_wave": dict(sorted(by_wave.items())),
+        "by_bundle": dict(sorted(by_bundle.items())),
+        "by_flow_status": dict(sorted(by_flow_status.items())),
         "by_priority": dict(sorted(by_priority.items())),
     }
 
@@ -331,6 +338,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_pull.add_argument("--status")
     p_pull.add_argument("--domain")
     p_pull.add_argument("--wave")
+    p_pull.add_argument("--bundle")
+    p_pull.add_argument("--flow-status")
     p_pull.add_argument("--priority")
     p_pull.add_argument("--assignee")
     p_pull.add_argument("--include-expired", action="store_true")
