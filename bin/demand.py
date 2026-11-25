@@ -30,6 +30,22 @@ from demand_adapters.file_adapter import FileDemandAdapter  # noqa: E402
 ROOT = BIN_DIR.parent
 
 
+def _load_dotenv(env_path: Path) -> None:
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+            value = value[1:-1]
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
 def _run_dir(root: Path, demand_id: str) -> Path:
     return root / "workspace" / "runs" / demand_id
 
@@ -287,6 +303,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     root = args.root.resolve()
+    _load_dotenv(root / ".env")
     try:
         adapter = create_adapter(args.adapter, root=root, board_path=args.board)
         cmd = args.command

@@ -252,6 +252,71 @@ class DemandBoardTests(unittest.TestCase):
             self.assertEqual(claimed["status"], "claimed")
             self.assertEqual(claimed["assignee"], "feishu-bot")
 
+    def test_dotenv_loader_and_lark_cli_transport(self):
+        env_file = self.root / ".env"
+        env_file.write_text(
+            '# Comment\nDEMAND_ADAPTER=feishu\nFEISHU_TRANSPORT="lark-cli"\nPRESET_KEY=from-file\n',
+            encoding="utf-8",
+        )
+        with patch.dict("os.environ", {"PRESET_KEY": "explicit-env"}, clear=False):
+            demand_cli._load_dotenv(env_file)
+            import os
+
+            self.assertEqual(os.environ.get("PRESET_KEY"), "explicit-env")
+            self.assertEqual(os.environ.get("FEISHU_TRANSPORT"), "lark-cli")
+
+        adapter = FeishuBitableAdapter(
+            app_token="app_tok",
+            table_id="tbl_tok",
+            transport="lark-cli",
+            lark_cli_bin="lark-cli",
+            lark_cli_as="user",
+        )
+        upserts = []
+
+        class FakeCompleted:
+            def __init__(self, stdout, returncode=0):
+                self.stdout = stdout
+                self.stderr = ""
+                self.returncode = returncode
+
+        def fake_run(cmd, capture_output=True, text=True, timeout=20, check=False):
+            if "+record-list" in cmd:
+                return FakeCompleted(
+                    json.dumps(
+                        {
+                            "ok": True,
+                            "data": {
+                                "fields": ["需求ID", "标题", "领域", "优先级", "状态", "对象类型", "认领人"],
+                                "record_id_list": ["rec_form_01"],
+                                "data": [["FORM-NEW-01", "Form intake", ["chemicals"], ["P1"], None, ["process"], None]],
+                                "has_more": False,
+                            },
+                        }
+                    )
+                )
+            if "+record-upsert" in cmd:
+                payload = json.loads(cmd[cmd.index("--json") + 1])
+                upserts.append((cmd[cmd.index("--record-id") + 1], payload))
+                return FakeCompleted(json.dumps({"ok": True, "data": {}}))
+            raise AssertionError(f"Unexpected lark-cli invocation: {cmd}")
+
+        with patch("shutil.which", return_value="/opt/homebrew/bin/lark-cli"), patch(
+            "subprocess.run", side_effect=fake_run
+        ):
+            items = adapter.list_demands(status="open")
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0]["demand_id"], "FORM-NEW-01")
+            self.assertEqual(items[0]["status"], "open")
+            adapter.claim_demand("FORM-NEW-01", "worker-1", lease_hours=4)
+            self.assertEqual(upserts[-1][0], "rec_form_01")
+            self.assertEqual(upserts[-1][1]["状态"], ["claimed"])
+            self.assertEqual(upserts[-1][1]["认领人"], "worker-1")
+            adapter.release_demand("FORM-NEW-01", "worker-1", force=True)
+            self.assertEqual(upserts[-1][1]["状态"], ["open"])
+            self.assertIsNone(upserts[-1][1]["认领人"])
+            self.assertIsNone(upserts[-1][1]["租约截止"])
+
 
 if __name__ == "__main__":
     unittest.main()

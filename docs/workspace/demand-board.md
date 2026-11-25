@@ -65,12 +65,26 @@ python3 bin/demand.py --board workspace/inbox/demands.json export-feishu-csv --o
 1. **看板视图**：在该多维表格点击 **“+ 新建视图 → 看板”**，分组字段选 **`状态`**（或按 **`领域`** + **`优先级`** 筛选）。
 2. **飞书表单（外部需求收集入口）**：点击 **“+ 新建视图 → 表单”**，只勾选需求提交字段（`需求ID` / `标题` / `领域` / `优先级` / `对象类型` / `目标UUID@版本` / `范围说明` / `来源线索`），提交默认值设为 `状态 = open`，即可把表单链接发给团队或需求方收集新需求。
 
-### 第三步（可选）：接入飞书 Open API 自动拉单与回写
+### 第三步：通过 CLI 自动拉单与回写（推荐无明文密钥方式）
 
-在 `.env`（参考 [`.env.example`](../../.env.example)）配置企业自建应用的 Bitable 只读/读写凭据：
+支持两种接入传输层（`FEISHU_TRANSPORT` 默认 `auto`，自动选择）：
+
+1. **`lark-cli` + 系统钥匙串（推荐，`.env` 无需存任何密钥）**：
+   先完成一次 `lark-cli auth login` 授权，在 `.env` 仅写入表定位 ID：
 
 ```sh
 DEMAND_ADAPTER=feishu
+FEISHU_TRANSPORT=lark-cli
+FEISHU_LARK_CLI_AS=user
+FEISHU_BITABLE_APP_TOKEN=<base_token>
+FEISHU_BITABLE_TABLE_ID=<table_id>
+```
+
+2. **Open API 直连（适合无头 CI / 自动化容器）**：在 `.env` 配置企业自建应用的 Bitable 凭据：
+
+```sh
+DEMAND_ADAPTER=feishu
+FEISHU_TRANSPORT=api
 FEISHU_APP_ID=...
 FEISHU_APP_SECRET=...
 FEISHU_BITABLE_APP_TOKEN=...

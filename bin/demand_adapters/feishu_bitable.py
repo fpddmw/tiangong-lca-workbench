@@ -1,8 +1,10 @@
-"""Feishu Bitable / Form Open API v1 Demand Board adapter (stdlib urllib only)."""
+"""Feishu Bitable / Form Demand Board adapter supporting lark-cli Keychain and Open API."""
 from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,6 +28,35 @@ from .base import (
 
 KEY_TO_ZH = {k: zh for k, zh in FEISHU_COLUMNS}
 ZH_TO_KEY = {zh: k for k, zh in FEISHU_COLUMNS}
+SELECT_FIELDS = frozenset({"domain", "priority", "status", "target_type"})
+NULLABLE_TEXT_FIELDS = frozenset(
+    {
+        "target_ref",
+        "scope_summary",
+        "acceptance_criteria",
+        "assignee",
+        "claimed_at",
+        "lease_until",
+        "reason_code",
+        "outcome_summary",
+        "result_ref",
+        "review_id",
+        "updated_at",
+    }
+)
+
+
+def _unwrap_cell(val: Any) -> Any:
+    if isinstance(val, list):
+        if not val:
+            return None
+        first = val[0]
+        if isinstance(first, dict) and "text" in first:
+            return "".join(str(part.get("text", "")) for part in val)
+        if len(val) == 1:
+            return first
+        return "; ".join(str(v) for v in val)
+    return val
 
 
 class FeishuBitableAdapter(DemandAdapter):
@@ -38,34 +69,78 @@ class FeishuBitableAdapter(DemandAdapter):
         app_secret: str | None = None,
         app_token: str | None = None,
         table_id: str | None = None,
+        transport: str | None = None,
+        lark_cli_bin: str | None = None,
+        lark_cli_as: str | None = None,
         base_url: str = "https://open.feishu.cn",
-        timeout_seconds: float = 15.0,
+        timeout_seconds: float = 20.0,
     ) -> None:
-        self.app_id = app_id or os.environ.get("FEISHU_APP_ID", "")
-        self.app_secret = app_secret or os.environ.get("FEISHU_APP_SECRET", "")
-        self.app_token = app_token or os.environ.get("FEISHU_BITABLE_APP_TOKEN", "")
-        self.table_id = table_id or os.environ.get("FEISHU_BITABLE_TABLE_ID", "")
+        self.app_id = app_id if app_id is not None else os.environ.get("FEISHU_APP_ID", "")
+        self.app_secret = app_secret if app_secret is not None else os.environ.get("FEISHU_APP_SECRET", "")
+        self.app_token = app_token if app_token is not None else os.environ.get("FEISHU_BITABLE_APP_TOKEN", "")
+        self.table_id = table_id if table_id is not None else os.environ.get("FEISHU_BITABLE_TABLE_ID", "")
+        self.transport = (transport or os.environ.get("FEISHU_TRANSPORT") or "auto").strip().lower()
+        self.lark_cli_bin = lark_cli_bin or os.environ.get("LARK_CLI_BIN") or "lark-cli"
+        self.lark_cli_as = (lark_cli_as or os.environ.get("FEISHU_LARK_CLI_AS") or "user").strip()
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
         self._token_cache: str | None = None
 
-    def _require_config(self) -> None:
-        missing = [
-            name
-            for name, val in (
-                ("FEISHU_APP_ID", self.app_id),
-                ("FEISHU_APP_SECRET", self.app_secret),
-                ("FEISHU_BITABLE_APP_TOKEN", self.app_token),
-                ("FEISHU_BITABLE_TABLE_ID", self.table_id),
-            )
-            if not val
-        ]
-        if missing:
+    def _resolve_transport(self) -> str:
+        if not self.app_token or not self.table_id:
             raise DemandConfigError(
-                "Missing Feishu Bitable env settings: "
-                + ", ".join(missing)
-                + ". Configure them in .env or pass explicitly."
+                "Missing Feishu Bitable identifiers: FEISHU_BITABLE_APP_TOKEN and FEISHU_BITABLE_TABLE_ID."
             )
+        if self.transport in ("lark-cli", "api"):
+            mode = self.transport
+        elif self.transport == "auto":
+            if self.app_id and self.app_secret:
+                mode = "api"
+            elif shutil.which(self.lark_cli_bin):
+                mode = "lark-cli"
+            else:
+                mode = "api"
+        else:
+            raise DemandConfigError(
+                f"Unknown FEISHU_TRANSPORT '{self.transport}'. Use: auto, lark-cli, or api."
+            )
+
+        if mode == "api" and (not self.app_id or not self.app_secret):
+            raise DemandConfigError(
+                "Missing Feishu Open API credentials: FEISHU_APP_ID, FEISHU_APP_SECRET "
+                "(or install/auth `lark-cli` with FEISHU_TRANSPORT=lark-cli)."
+            )
+        if mode == "lark-cli" and not shutil.which(self.lark_cli_bin):
+            raise DemandConfigError(f"`{self.lark_cli_bin}` executable not found in PATH.")
+        return mode
+
+    def _run_lark_cli(self, args: list[str]) -> dict[str, Any]:
+        cmd = [self.lark_cli_bin, *args]
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=self.timeout_seconds,
+                check=False,
+            )
+        except OSError as exc:
+            raise DemandError(f"Failed to invoke `{self.lark_cli_bin}`: {exc}") from exc
+        except subprocess.TimeoutExpired as exc:
+            raise DemandError(f"`{self.lark_cli_bin}` timed out after {self.timeout_seconds}s") from exc
+
+        raw_out = (proc.stdout or "").strip()
+        if not raw_out:
+            raise DemandError(f"`{self.lark_cli_bin}` exited {proc.returncode}: {(proc.stderr or '').strip()}")
+        try:
+            payload = json.loads(raw_out)
+        except ValueError as exc:
+            raise DemandError(f"Invalid JSON from `{self.lark_cli_bin}`: {raw_out[:200]}") from exc
+        if not payload.get("ok"):
+            err = payload.get("error") or {}
+            msg = err.get("message") or json.dumps(err, ensure_ascii=False)
+            raise DemandError(f"Feishu lark-cli error: {msg}")
+        return payload
 
     def _http_json(
         self,
@@ -92,7 +167,7 @@ class FeishuBitableAdapter(DemandAdapter):
         return payload
 
     def _get_token(self) -> str:
-        self._require_config()
+        self._resolve_transport()
         if self._token_cache:
             return self._token_cache
         payload = self._http_json(
@@ -106,34 +181,92 @@ class FeishuBitableAdapter(DemandAdapter):
         self._token_cache = str(token)
         return self._token_cache
 
-    def _record_to_item(self, record: dict[str, Any]) -> dict[str, Any]:
-        fields = record.get("fields") or {}
-        mapped: dict[str, Any] = {"external_id": record.get("record_id")}
-        for col, val in fields.items():
+    def _fields_dict_to_item(self, record_id: str | None, fields: dict[str, Any]) -> dict[str, Any]:
+        mapped: dict[str, Any] = {"external_id": record_id}
+        for col, raw_val in fields.items():
             key = ZH_TO_KEY.get(col) or (col if col in KEY_TO_ZH else None)
             if not key or key == "external_id":
                 continue
-            if isinstance(val, list) and val and isinstance(val[0], dict) and "text" in val[0]:
-                val = "".join(str(part.get("text", "")) for part in val)
+            val = _unwrap_cell(raw_val)
+            if key == "status" and not val:
+                val = "open"
             mapped[key] = val
+        # Form-created records leave status unset until triaged.
+        if not mapped.get("status"):
+            mapped["status"] = "open"
         return normalize_item(mapped)
 
-    def _item_to_fields(self, item: dict[str, Any]) -> dict[str, Any]:
+    def _item_to_fields(self, item: dict[str, Any], *, null_empty: bool = False) -> dict[str, Any]:
         fields: dict[str, Any] = {}
         for key, zh in FEISHU_COLUMNS:
             if key == "external_id":
                 continue
             val = item.get(key)
-            if key == "source_hints":
-                fields[zh] = "; ".join(val or [])
+            if key in SELECT_FIELDS:
+                if val:
+                    fields[zh] = [str(val)]
+                elif null_empty:
+                    fields[zh] = None
+            elif key == "source_hints":
+                joined = "; ".join(val or [])
+                if joined:
+                    fields[zh] = joined
+                elif null_empty:
+                    fields[zh] = None
             elif key == "demand_edges":
                 if val is not None:
                     fields[zh] = int(val)
+                elif null_empty:
+                    fields[zh] = None
             else:
-                fields[zh] = "" if val is None else str(val)
+                if val is None or val == "":
+                    fields[zh] = None if null_empty else ""
+                else:
+                    fields[zh] = str(val)
         return fields
 
+    def _fetch_via_lark_cli(self) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = []
+        offset = 0
+        while True:
+            args = [
+                "base",
+                "+record-list",
+                "--as",
+                self.lark_cli_as,
+                "--base-token",
+                self.app_token,
+                "--table-id",
+                self.table_id,
+                "--format",
+                "json",
+                "--limit",
+                "200",
+            ]
+            if offset:
+                args.extend(["--offset", str(offset)])
+            data = self._run_lark_cli(args).get("data") or {}
+            field_names = data.get("fields") or []
+            rows = data.get("data") or []
+            record_ids = data.get("record_id_list") or []
+            for idx, row in enumerate(rows):
+                rec_id = record_ids[idx] if idx < len(record_ids) else None
+                fields_dict = {
+                    field_names[col_idx]: row[col_idx]
+                    for col_idx in range(min(len(field_names), len(row)))
+                }
+                if fields_dict.get(KEY_TO_ZH["demand_id"]) or fields_dict.get("demand_id"):
+                    items.append(self._fields_dict_to_item(rec_id, fields_dict))
+            if not data.get("has_more") or not rows:
+                break
+            offset += len(rows)
+        return items
+
     def _fetch_all_records(self) -> list[dict[str, Any]]:
+        mode = self._resolve_transport()
+        if mode == "lark-cli":
+            return self._fetch_via_lark_cli()
+
         token = self._get_token()
         items: list[dict[str, Any]] = []
         page_token: str | None = None
@@ -149,8 +282,9 @@ class FeishuBitableAdapter(DemandAdapter):
             )
             data = resp.get("data") or {}
             for rec in data.get("items") or []:
-                if (rec.get("fields") or {}).get(KEY_TO_ZH["demand_id"]) or (rec.get("fields") or {}).get("demand_id"):
-                    items.append(self._record_to_item(rec))
+                fields = rec.get("fields") or {}
+                if fields.get(KEY_TO_ZH["demand_id"]) or fields.get("demand_id"):
+                    items.append(self._fields_dict_to_item(rec.get("record_id"), fields))
             if not data.get("has_more"):
                 break
             page_token = data.get("page_token")
@@ -159,15 +293,36 @@ class FeishuBitableAdapter(DemandAdapter):
         return items
 
     def _update_record(self, record_id: str, item: dict[str, Any]) -> dict[str, Any]:
+        mode = self._resolve_transport()
+        if mode == "lark-cli":
+            payload = json.dumps(self._item_to_fields(item, null_empty=True), ensure_ascii=False)
+            self._run_lark_cli(
+                [
+                    "base",
+                    "+record-upsert",
+                    "--as",
+                    self.lark_cli_as,
+                    "--base-token",
+                    self.app_token,
+                    "--table-id",
+                    self.table_id,
+                    "--record-id",
+                    record_id,
+                    "--json",
+                    payload,
+                ]
+            )
+            return dict(item)
+
         token = self._get_token()
         resp = self._http_json(
             "PUT",
             f"/open-apis/bitable/v1/apps/{self.app_token}/tables/{self.table_id}/records/{record_id}",
-            body={"fields": self._item_to_fields(item)},
+            body={"fields": self._item_to_fields(item, null_empty=False)},
             token=token,
         )
         rec = (resp.get("data") or {}).get("record")
-        return self._record_to_item(rec) if rec else item
+        return self._fields_dict_to_item(rec.get("record_id"), rec.get("fields") or {}) if rec else item
 
     def list_demands(
         self,
