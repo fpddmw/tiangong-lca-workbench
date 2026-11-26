@@ -68,7 +68,7 @@ python3 bin/review_adapter.py ORIGINAL/PACKAGE/native-capture.json
 
 ## 本轮真实验证与边界
 
-2026-10-29验证（v1 历史路径：`../../materials/packages/four-agent-business-flow-20261029/adapters/README.md`）先保留原Data Manager账号403的失败，然后用用户指定的Sara会话核实review-admin并读取同一试点的真实V6队列及三条待审核comment。导入后的事实与原响应逐项匹配。
+2026-10-29 接口验证保留了原账号的 403 响应。随后使用用户指定的审核管理员会话核对同一试点的队列与三条待审意见。导入记录与原响应逐项匹配。
 
 2026-10-29 这次接口验证仅保存读取事实，未执行专家分配、审核决定、退回或发布。其操作边界属于该次历史验证；当前任务按自身具名授权推进。该次 V6 响应缺送审校验和及部分业务证据，所需后续取证由原任务负责，接口验证本身仅证明读取能力。
 

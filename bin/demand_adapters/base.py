@@ -8,8 +8,8 @@ from typing import Any
 BOARD_SCHEMA = "tiangong-lca-workbench.demand-board.v1"
 OUTCOME_SCHEMA = "tiangong-lca-workbench.outcome.v1"
 
-VALID_STATUSES = ("open", "claimed", "submitted", "published", "blocked", "abandoned")
-CLOSE_STATUSES = ("submitted", "published", "blocked", "abandoned")
+CLOSE_STATUSES = ("delivered", "submitted", "published", "blocked", "abandoned")
+VALID_STATUSES = ("open", "claimed", *CLOSE_STATUSES)
 VALID_PRIORITIES = ("P0", "P1", "P2", "P3")
 
 # Ordered columns for bilingual Feishu Bitable / Form CSV exchange.
@@ -167,6 +167,16 @@ def close_snapshot(item):
         "demand_id", "external_id", "updated_at", "status", "assignee", "claimed_at",
         "lease_until", "reason_code", "outcome_summary", "result_ref", "review_id",
     )}
+
+
+def assert_close_holder(item, assignee, *, status=None, result_ref=None):
+    if not assignee or item.get("assignee") != assignee:
+        raise DemandConflictError(f"Only the recorded holder can close {item['demand_id']}")
+    if status == "delivered":
+        if item["status"] in ("submitted", "published"):
+            raise DemandConflictError("The card already records a platform outcome")
+        if not (item.get("result_ref") if result_ref is None else result_ref.strip()):
+            raise DemandConflictError("Delivered requires a result reference")
 
 
 def close_fields(status, *, closed_at, assignee=None, reason_code=None,

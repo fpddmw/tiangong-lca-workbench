@@ -85,6 +85,17 @@ tmp/
 .aws/
 node_modules/
 credentials.json
+token.json
+tokens.json
+cookies*.json
+storage-state*.json
+*.[pP]12
+*.[pP][fF][xX]
+.netrc
+.npmrc
+.pypirc
+workspaces/
+runtime-manifests/
 auth.json
 oauth.json
 session.json

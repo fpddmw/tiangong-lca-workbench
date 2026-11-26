@@ -12,6 +12,7 @@ from typing import Any, Iterator
 
 from .base import (
     BOARD_SCHEMA,
+    assert_close_holder,
     close_fields,
     close_snapshot,
     FEISHU_COLUMNS,
@@ -225,6 +226,7 @@ class FileDemandAdapter(DemandAdapter):
         with self._locked_board(write=True) as board:
             idx = self._find_index(board, demand_id)
             item = normalize_item(board["demands"][idx])
+            assert_close_holder(item, assignee, status=status, result_ref=result_ref)
             if expected is not None and close_snapshot(item) != expected:
                 raise DemandConflictError(f"{demand_id} changed before close")
             board["demands"][idx].update(updates)

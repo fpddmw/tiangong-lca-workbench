@@ -232,7 +232,7 @@ class RepositoryTests(unittest.TestCase):
         for path in ("projects/example/candidate.json", "materials/source.pdf",
                      "research/findings.md", "reports/check.json",
                      "archive/evidence.json", "outputs/export.csv", "installation/README.md",
-                     "runtime-manifests/tool.json", "skills-lock.json",
+                     "skills-lock.json",
                      ".agents/skills/example/SKILL.md",
                      ".control/policy.json", ".control/agent.json", ".control/accounts.template.json",
                      ".control/runtime.template.json", ".control/programmatic-worker.template.json",
@@ -258,7 +258,11 @@ class RepositoryTests(unittest.TestCase):
         paths = ("projects/task/state.sqlite", "projects/task/state.sqlite-wal",
                  "work/state.db-shm", "work/task.lock", "work/session.json", "work/private-session.json",
                  ".control/production/run.json", "nested/.control/policy.json",
-                 "projects/.state/attempt.json", "work/.foundry/task.json")
+                 "projects/.state/attempt.json", "work/.foundry/task.json",
+                 "workspaces/codex/run.json", "runtime-manifests/tool.json",
+                 "browser/cookies-profile.json", "browser/storage-state-test.json",
+                 "tools/tokens.json", "tools/client.p12", "tools/client.pfx",
+                 "tools/.netrc", "tools/.npmrc", "tools/.pypirc")
         for path in paths:
             self.write(path, "private native bytes")
         original_open = os.open

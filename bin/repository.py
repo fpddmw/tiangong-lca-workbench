@@ -19,6 +19,8 @@ import stat
 import subprocess
 import tempfile
 
+from workspace_files import is_credential_filename
+
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
 SCAN_CHUNK_BYTES = 1024 * 1024
@@ -36,7 +38,7 @@ LOCAL_PARTS = {
     ".secrets", ".state", ".runtime", ".toolchain", ".agents", ".harness-local", ".aws",
     ".claude", ".foundry", ".cache", "node_modules", ".venv", "venv",
     "__pycache__", ".playwright-mcp", ".npm", ".pnpm-store", "local-environment", "worker-target",
-    "developer-toolchain",
+    "developer-toolchain", "workspaces", "runtime-manifests",
 }
 SKILL_ENV_TEMPLATE = ".agents/skills/document-granular-decompose/assets/config.example.env"
 SKILL_REQUIREMENTS_LOCK = ".agents/skills/academic-paper-download/requirements.lock"
@@ -205,7 +207,7 @@ def forbidden_path(relative, reviewed_template=False):
     if any(part.lower() in PRIVATE_FILE_NAMES
            or (NATIVE_SUFFIX.search(part) and part not in DEPENDENCY_LOCK_FILES
                and relative != SKILL_REQUIREMENTS_LOCK)
-           or part.lower().endswith((".pem", ".key")) for part in parts):
+           or is_credential_filename(part) for part in parts):
         return "local-state"
     return None
 
