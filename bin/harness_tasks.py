@@ -422,7 +422,7 @@ def _scope(task, values, name, nonempty=True):
 
 
 def _admit_scope(c, task):
-    from central_packages import fenced
+    from task_ledger.central_binding import fenced
     if fenced(c, task['id']):
         _fail('original_package_handed_off', 'The original package was stopped for central handoff.', task['id'])
     if task['state'] != 'active':
@@ -795,7 +795,7 @@ def apply(c, root, action, actor, payload, *, prepared=None):
             if native_key(event['actor_json']) != native_key(actor) or comparable(saved['action_payload']) != comparable(payload):
                 _fail('idempotency_conflict', 'The original action id must retain its actor and complete payload, including expected revision', ident)
             return saved['result']
-        from central_packages import binding, fenced
+        from task_ledger.central_binding import binding, fenced
         central = binding(c, task['id'])
         if central and action == 'transfer':
             _fail('central_transfer_required', 'Central must assign the next exact holder after the original handoff.', task['id'])
@@ -1456,7 +1456,7 @@ def _snapshot(c, task):
     runs = [_run_view(c, row) for row in c.execute('SELECT r.* FROM work_runs r JOIN work_requests q ON q.id=r.request_id WHERE q.task_id=? ORDER BY r.created_at,r.id', (task['id'],))]
     from task_ledger import business as harness_business
     root = workspace_root(c)
-    from central_packages import package_view
+    from task_ledger.central_binding import view as package_view
     central = package_view(c, task['id'])
     return {'task': task_view, 'requests': requests, 'returns': returns, 'runs': runs,
             **({'central_package': central} if central else {}),

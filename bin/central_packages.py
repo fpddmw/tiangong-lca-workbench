@@ -17,22 +17,13 @@ from demand_adapters.package_board import ID_COLUMNS, need, open_package_board, 
 from demand_archive import fingerprint, validate_demand_id
 from execution_lease import FileLock
 from production_review import _save_fixed, scientific_path
+from task_ledger.central_binding import BINDING, CENTRAL_DECISION, TASK_PREFIX, binding, fenced
 
-BINDING = "central-package-bound"
-CENTRAL_DECISION = "central.package.review"
 OPERATIONS = ("claim-package", "expand-package", "review-request", "sync", "deliver-package", "prepare-handoff")
 
 
 def task_id(board_id, package_id):
-    return "central-package:" + fingerprint([board_id, package_id])[:32]
-
-
-def binding(c, ident):
-    row = c.execute(
-        "SELECT payload_json FROM work_task_events WHERE task_id=? AND kind=? ORDER BY id DESC LIMIT 1",
-        (ident, BINDING),
-    ).fetchone()
-    return json.loads(row[0]) if row else None
+    return TASK_PREFIX + fingerprint([board_id, package_id])[:32]
 
 
 def locator(value, label):
@@ -75,10 +66,11 @@ def assigned_package(board, config, package_id, *, actor=None, check_handoff=Tru
         previous = value.get("previous_handoff_receipt")
         observed = board.observed("packages", package_id, "handoff")
         # A newer holder can fence its own assignment before central performs its next transfer.
-        if not observed or not (
-            observed.get("receipt_id") == previous and observed.get("assignment_revision") == number - 1
-            or observed.get("assignment_revision") == number and isinstance(previous, str)
-        ):
+        if (not observed or observed.get("board_id") != board.id or observed.get("package_id") != package_id
+                or observed.get("operation") != "handoff" or not (
+                    observed.get("receipt_id") == previous and observed.get("assignment_revision") == number - 1
+                    or observed.get("assignment_revision") == number and observed.get("previous_handoff_receipt") == previous
+                )):
             raise DemandConflictError("Central reassignment requires the original holder's observed handoff receipt")
     return row, value
 
@@ -447,20 +439,12 @@ def handoff(root, board, config, package_id, args):
                    for item in latest_results(c, task["id"])):
                 raise DemandConflictError("Reconcile the original platform review attempt before handing off")
             event = worker_event(root, board, task["id"], assignment, "handoff",
-                                 {"evidence_sha256": evidence["sha256"]})
+                                 {"evidence_sha256": evidence["sha256"],
+                                  "previous_handoff_receipt": assignment.get("previous_handoff_receipt")})
             _event_once(c, live, actor, "central-package-handoff", event)
         # A lost board acknowledgement must not roll back the old holder's stop.
         publish_worker(board, "packages", package_id, "handoff", event)
     return {"status": "handoff-ready", "task_id": task["id"], "receipt": event}
-
-
-def fenced(c, ident):
-    item = binding(c, ident)
-    return item and bool(c.execute(
-        "SELECT 1 FROM work_task_events WHERE task_id=? AND kind='central-package-handoff'"
-        " AND json_extract(payload_json,'$.assignment_revision')=?",
-        (ident, item["assignment_revision"]),
-    ).fetchone())
 
 
 def write_block(c, root, ident, objects=()):

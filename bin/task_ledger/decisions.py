@@ -127,7 +127,7 @@ def _add(c, root, document, actor, *, restoring=False, internal=False):
     ident = tasks._text(document.get('id'), 'Decision ID')
     selected = scope(document.get('scope'))
     subject = tasks._text(document.get('subject'), 'Decision subject')
-    from central_packages import CENTRAL_DECISION, binding
+    from task_ledger.central_binding import CENTRAL_DECISION, binding
     if subject == CENTRAL_DECISION and not internal:
         raise ValueError('Record the central decision through demand.py sync from its controlled board source.')
     if subject == 'scope-disposition' and selected.get('task') and binding(c, selected['task']):
@@ -218,7 +218,7 @@ def withdraw(root, ident, source_ref, *, actor=None):
         if not tasks._exists(c, 'work_decisions'):
             raise ValueError('The original decision index is unconfigured')
         original = decode(tasks._row(c, 'work_decisions', ident))
-        from central_packages import CENTRAL_DECISION
+        from task_ledger.central_binding import CENTRAL_DECISION
         if original['subject'] == CENTRAL_DECISION:
             raise ValueError('Only the controlled central board can replace a central decision.')
         if original['subject'] in (DATASET_WRITE, DATASET_WRITE_GRANT):

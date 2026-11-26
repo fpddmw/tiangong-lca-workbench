@@ -74,7 +74,9 @@ class FilePackageBoard:
             raise DemandConfigError("Only worker fields can be written from the workbench")
         with self.adapter._locked_board(write=True) as data:
             cards = data.setdefault("package_worker_fields", {}).setdefault(table, {})
-            cards.setdefault(identity, {})[operation] = event
+            fields = cards.setdefault(identity, {})
+            check_worker_revision(fields.get(operation), event, operation)
+            fields[operation] = event
 
 
 class FeishuPackageBoard:
@@ -118,6 +120,7 @@ class FeishuPackageBoard:
         match = unique(self._records(table), ID_COLUMNS[table], identity)
         value = json.dumps(event, ensure_ascii=False, sort_keys=True)
         if match is not None:
+            check_worker_revision(object_cell(match["fields"], column), event, operation)
             if not match["record_id"]:
                 raise DemandConflictError("Board row is missing its original physical record ID")
             self.adapter.patch_fields(self.tables[table], match["record_id"], {column: value})
@@ -152,6 +155,16 @@ def open_package_board(root: Path, adapter=None):
     if isinstance(adapter, FeishuBitableAdapter):
         return FeishuPackageBoard(config, adapter), config
     raise DemandConfigError("The selected demand backend does not have a configured central source")
+
+
+def check_worker_revision(observed, event, operation):
+    if observed is None or observed == event:
+        return
+    previous = observed.get("assignment_revision", 0)
+    revision = event.get("assignment_revision", 0)
+    if (observed.get("package_id") != event.get("package_id") or previous > revision
+            or operation == "request" or (previous == revision and operation in ("claim", "handoff"))):
+        raise DemandConflictError("Worker field already holds a different original or newer assignment")
 
 
 def publish_worker(board, table, identity, operation, event):

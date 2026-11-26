@@ -300,9 +300,11 @@ def _receipt(response, native, target, action):
 def _stopped(c, root, task, selection, related):
     if task['state'] != 'active':
         return True
-    from central_packages import write_block
-    if write_block(c, root, task['id'], (selection['object'], *related)):
-        return True
+    from task_ledger.central_binding import binding
+    if binding(c, task['id']):
+        from central_packages import write_block
+        if write_block(c, root, task['id'], (selection['object'], *related)):
+            return True
     for key in (selection['object'],*related):
         result = decisions.resolve(root,{**selection,'object':key},connection=c,subject=decisions.DATASET_WRITE)
         if any(entry['status']!='applicable' or any(rule['statement']=='stop' for rule in entry['decisions'])

@@ -61,7 +61,7 @@ def decision_details(c, root, document, actor):
         return {}
     selected = document['scope']
     task = tasks._row(c, 'work_tasks', selected.get('task'))
-    from central_packages import binding
+    from task_ledger.central_binding import binding
     if binding(c, task['id']) and subject in (WAVE_CHECK, INTAKE):
         tasks._fail('central_board_required', 'Send the original matter to the central Reviews table.', task['id'])
     key = tasks.native_key(actor)
@@ -746,7 +746,7 @@ def wait(root, task_ids, after, seconds, *, mine=False, cancelled=lambda: False,
 
 
 def _wave_checks(c,root,task):
-    from central_packages import binding
+    from task_ledger.central_binding import binding
     if binding(c, task['id']):
         return
     done={json.loads(row[0])['bookmark'] for row in c.execute('SELECT payload_json FROM work_task_events WHERE task_id=? AND kind=?',
@@ -845,7 +845,7 @@ def bookmark(root,task_id,decision_id):
 
 
 def record_wave_review(c, task, actor, bookmark_id, disposition):
-    from central_packages import binding
+    from task_ledger.central_binding import binding
     if binding(c, task['id']):
         tasks._fail('central_board_required', 'Central review comes from the original controlled board.', task['id'])
     if tasks.native_key(actor)!=tasks.native_key(task['sponsor_actor']):

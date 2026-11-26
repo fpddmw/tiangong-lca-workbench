@@ -28,7 +28,7 @@ def check_reassignment(c, task, matter, identity):
 
 
 def _assignment(c, root, task, matter):
-    from central_packages import binding
+    from task_ledger.central_binding import binding
     if binding(c, task['id']):
         return None
     assignment = wave._selected(c, root, {'task': task['id'], 'object': matter, 'action': 'intake'}, wave.INTAKE)
@@ -73,7 +73,7 @@ def offer(root, task_id, matter, host):
     actor = tasks.verified_actor(root)
     with closing(tasks._connect(root, True)) as c:
         task = tasks._row(c, 'work_tasks', task_id)
-        from central_packages import binding
+        from task_ledger.central_binding import binding
         if central := binding(c, task_id):
             return {'status': 'central_board', 'package_id': central['package_id'],
                     'board_url': central['board_url'], 'original_url': central['original_url'], 'matter': matter}
