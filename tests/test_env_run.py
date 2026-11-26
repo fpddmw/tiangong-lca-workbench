@@ -101,4 +101,28 @@ class SkillCliEnvironmentTests(unittest.TestCase):
         self.assertNotEqual(execute.call_args.kwargs['env']['HOME'],os.environ.get('HOME'))
         self.assertNotIn('TIANGONG_LCA_SESSION_FILE',execute.call_args.kwargs['env'])
 
+    def test_research_aliases_and_isolated_tool_cwd(self):
+        values={
+            'TIANGONG_LCA_UNSTRUCTURED_API_BASE_URL':'https://mineru.example.invalid',
+            'TIANGONG_LCA_UNSTRUCTURED_API_KEY':'mineru-secret',
+            'TIANGONG_LCA_UNSTRUCTURED_PROVIDER':'mineru',
+            'TIANGONG_LCA_UNSTRUCTURED_MODEL':'vlm',
+            'TIANGONG_LCA_KB_SEARCH_API_KEY':'kb-secret',
+            'TIANGONG_LCA_KB_SEARCH_API_BASE_URL':'https://kb.example.invalid',
+            'TIANGONG_LCA_KB_SEARCH_REGION':'cn',
+        }
+        research=env_run.role_env('research',values,self.root)
+        self.assertEqual(research['UNSTRUCTURED_API_BASE_URL'],'https://mineru.example.invalid')
+        self.assertEqual(research['UNSTRUCTURED_AUTH_TOKEN'],'mineru-secret')
+        self.assertEqual(research['TIANGONG_AI_APIKEY'],'kb-secret')
+        self.assertEqual(research['TIANGONG_SCI_APIKEY'],'kb-secret')
+        self.assertEqual(research['TIANGONG_REPORT_APIKEY'],'kb-secret')
+        self.assertEqual(research['TIANGONG_RESEARCH_API_BASE_URL'],'https://kb.example.invalid')
+        self.assertEqual(research['TIANGONG_REGION'],'cn')
+
+        isolated=env_run.tool_cwd(self.root,'workspace/runs/P2-W1-060')
+        self.assertEqual(isolated,(self.root/'workspace/runs/P2-W1-060').resolve())
+        with self.assertRaisesRegex(ValueError,'remain in the workspace'):
+            env_run.tool_cwd(self.root,'../outside')
+
 if __name__=='__main__': unittest.main()

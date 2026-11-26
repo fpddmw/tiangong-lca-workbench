@@ -137,6 +137,46 @@ class SetupLocalTests(unittest.TestCase):
         self.assertFalse(bad['ok'])
         self.assertEqual(bad['env']['status'], 'insecure_permissions')
 
+    def test_doctor_reports_research_tool_readiness_with_aliases(self):
+        env_path = self.root / '.env'
+        env_path.write_text(
+            '\n'.join(
+                [
+                    'TIANGONG_LCA_API_BASE_URL=https://api.example.invalid',
+                    'DATA_EDITOR_SESSION_FILE=/tmp/editor-session.json',
+                    'TIANGONG_LCA_UNSTRUCTURED_API_BASE_URL=https://mineru.example.invalid',
+                    'TIANGONG_LCA_UNSTRUCTURED_API_KEY=mineru-secret-never-leak',
+                    'TIANGONG_LCA_KB_SEARCH_API_KEY=kb-secret-never-leak',
+                    'DIFY_API_BASE_URL=https://dify.example.invalid',
+                    'DIFY_KNOWLEDGE_API_KEY=dify-secret-never-leak',
+                ]
+            )
+            + '\n',
+            encoding='utf-8',
+        )
+        os.chmod(env_path, 0o600)
+        env_info = setup_local._check_env(self.root)
+        serialized = json.dumps(env_info)
+        self.assertNotIn('mineru-secret-never-leak', serialized)
+        self.assertNotIn('kb-secret-never-leak', serialized)
+        self.assertEqual(
+            env_info['research_tools'],
+            {
+                'mineru_unstructured': 'ready',
+                'kb_sci_search': 'ready',
+                'kb_report_search': 'ready',
+                'dify_knowledge': 'ready',
+            },
+        )
+        self.assertEqual(env_info['research_warnings'], [])
+
+        # Partial broken research env must report missing keys explicitly
+        env_path.write_text('TIANGONG_LCA_UNSTRUCTURED_API_BASE_URL=https://mineru.example.invalid\n', encoding='utf-8')
+        os.chmod(env_path, 0o600)
+        partial = setup_local._check_env(self.root)
+        self.assertEqual(partial['research_tools']['mineru_unstructured'], 'missing:UNSTRUCTURED_AUTH_TOKEN')
+        self.assertTrue(partial['research_warnings'])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -26,6 +26,12 @@ from demand_adapters.base import (  # noqa: E402
     format_utc,
 )
 from demand_adapters.file_adapter import FileDemandAdapter  # noqa: E402
+from flow_registry import (  # noqa: E402
+    DependencyGraphContext,
+    load_overlay,
+    register_overlay_flow,
+    resolve_overlay_path,
+)
 
 ROOT = BIN_DIR.parent
 
@@ -64,7 +70,29 @@ def _default_assignee(explicit: str | None) -> str:
     return user
 
 
-def _build_remapped_skeleton(root: Path, item: dict[str, Any]) -> dict[str, Any] | None:
+_CLOSURE_LABELS = {
+    "TO_BUILD": "新建中国单元过程（CN Unit Process）",
+    "WASTE_HUB": "新建/补齐废弃物末端处置单元（Waste Hub）",
+    "POISONED_REPLACE": "替换污染/低质量过程基线",
+    "SYSTEM_ASSEMBLY": "系统装配层（Model + Resulting Process）",
+    "ELECTRICITY": "电力数据复核与更新",
+    "PAYWALL_CHECK": "付费文献核查与入库评估",
+}
+
+
+def _plain_flow_status(flow_status: str | None, target_ref: str | None) -> str:
+    fs = (flow_status or "").strip()
+    tref = (target_ref or "").strip()
+    if tref.startswith("TO_CREATE_IN_DW:"):
+        return f"{fs or '需新建净新流'}（须随 Process 一并新建 Flow UUID，保存读回后运行 `bin/demand.py register-flow`）"
+    if not fs:
+        return "-"
+    return fs
+
+
+def _build_remapped_skeleton(
+    root: Path, item: dict[str, Any], *, overlay_path: Path | None = None
+) -> dict[str, Any] | None:
     ref_dir = root / "workspace" / "references" / "flow-lock-v2"
     skels_path = ref_dir / "panoramic_process_skeletons.jsonl"
     if not skels_path.is_file():
@@ -81,6 +109,8 @@ def _build_remapped_skeleton(root: Path, item: dict[str, Any]) -> dict[str, Any]
         remap = json.loads(remap_path.read_text(encoding="utf-8"))
         v1_to_v2 = remap.get("v1_to_v2_canonical_id") or {}
         v2_keys = remap.get("v2_canonical_flow_keys") or {}
+
+    overlay_by_cid, _ = load_overlay(resolve_overlay_path(root, overlay_path))
 
     v2_to_v1: dict[str, list[str]] = {}
     for k1, k2 in v1_to_v2.items():
@@ -104,8 +134,28 @@ def _build_remapped_skeleton(root: Path, item: dict[str, Any]) -> dict[str, Any]
     import copy
 
     out = copy.deepcopy(matched)
-    out["v2_target_canonical_flow_id"] = cid or matched.get("target_flow_id")
-    out["v2_target_flow_key"] = tref
+    target_cid = cid or str(matched.get("target_flow_id") or "")
+    out["v2_target_canonical_flow_id"] = target_cid
+    effective_target_ref = tref
+    if target_cid in overlay_by_cid and (not tref or tref.startswith("TO_CREATE_IN_DW:")):
+        ov_target = overlay_by_cid[target_cid]
+        effective_target_ref = str(ov_target.get("flow_key") or "")
+        if tref:
+            out["v2_target_legacy_placeholder"] = tref
+    out["v2_target_flow_key"] = effective_target_ref
+    target_meta = v2_keys.get(target_cid) or {}
+    locked_target_unit = str(target_meta.get("locked_ref_unit") or "").strip()
+    if not locked_target_unit and target_cid in overlay_by_cid:
+        locked_target_unit = str(overlay_by_cid[target_cid].get("ref_unit") or "").strip()
+    if locked_target_unit and out.get("ref_unit") and str(out["ref_unit"]).strip() != locked_target_unit:
+        old_unit = str(out["ref_unit"]).strip()
+        out["legacy_skeleton_ref_unit"] = old_unit
+        out["ref_unit"] = locked_target_unit
+        out["unit_basis_warning"] = (
+            f"Legacy skeleton was authored per 1 {old_unit}; target locked unit is {locked_target_unit}. "
+            f"Author quantities per 1 {locked_target_unit} from primary evidence "
+            f"(do not copy legacy {old_unit} amounts verbatim)."
+        )
 
     def remap_exchange(ex: dict[str, Any]) -> None:
         fref = str(ex.get("flow_ref") or "").strip()
@@ -120,6 +170,21 @@ def _build_remapped_skeleton(root: Path, item: dict[str, Any]) -> dict[str, Any]
             ex["locked_closure_status"] = meta.get("closure_status")
         elif fref.startswith("live:"):
             ex["locked_flow_key"] = fref.split("live:", 1)[1]
+        if mapped_cid in overlay_by_cid:
+            ov = overlay_by_cid[mapped_cid]
+            if meta and str(meta.get("final_flow_key") or "").startswith("TO_CREATE_IN_DW:"):
+                ex["legacy_placeholder"] = meta.get("final_flow_key")
+            ex["locked_flow_key"] = ov.get("flow_key")
+            ex["locked_ref_unit"] = ov.get("ref_unit") or (meta.get("locked_ref_unit") if meta else None)
+            ex["locked_closure_status"] = f"OVERLAY_{str(ov.get('status') or 'state0_saved').upper()}"
+            ex["overlay_origin_demand_id"] = ov.get("origin_demand_id")
+        if ex.get("is_qref") and locked_target_unit:
+            if ex.get("unit") and str(ex["unit"]).strip() != locked_target_unit:
+                ex["legacy_unit"] = ex["unit"]
+                ex["unit"] = locked_target_unit
+            if effective_target_ref:
+                ex["locked_flow_key"] = effective_target_ref
+            ex["locked_ref_unit"] = locked_target_unit
 
     for bucket in ("inputs", "outputs"):
         for ex in out.get(bucket) or []:
@@ -127,45 +192,89 @@ def _build_remapped_skeleton(root: Path, item: dict[str, Any]) -> dict[str, Any]
     return out
 
 
-def _write_run_scaffold(root: Path, item: dict[str, Any]) -> Path:
+def _write_run_scaffold(
+    root: Path,
+    item: dict[str, Any],
+    *,
+    dep_report: dict[str, Any] | None = None,
+    overlay_path: Path | None = None,
+) -> Path:
     rdir = _run_dir(root, item["demand_id"])
     rdir.mkdir(parents=True, exist_ok=True)
     (rdir / "demand.json").write_text(
         json.dumps(item, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    skel = _build_remapped_skeleton(root, item)
+    skel = _build_remapped_skeleton(root, item, overlay_path=overlay_path)
     if skel is not None:
         (rdir / "skeleton.json").write_text(
             json.dumps(skel, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
+    if dep_report is None:
+        dep_report = DependencyGraphContext(root, overlay_path=overlay_path).evaluate(item)
+
     hints = "\n".join(f"- `{h}`" for h in item.get("source_hints") or []) or "- (none)"
     skel_note = (
-        "\n- **Skeleton**: `skeleton.json` (已自动重映射至终版锁定 `final_flow_key` 锚点)"
+        "\n- **Skeleton**: `skeleton.json` (已自动重映射至终版锁定及增量回流 `flow_key` 锚点)"
         if skel is not None
         else ""
     )
-    readme = f"""# {item['demand_id']} — {item['title']}
+    closure_raw = item.get("closure_status") or "-"
+    closure_label = _CLOSURE_LABELS.get(closure_raw, closure_raw)
+    flow_note = _plain_flow_status(item.get("flow_status"), item.get("target_ref"))
+
+    dep_lines: list[str] = []
+    if dep_report.get("resolved_overlay_deps"):
+        for dep in dep_report["resolved_overlay_deps"]:
+            dep_lines.append(
+                f"- [已回流解锁] `{dep['canonical_flow_id']}` → `{dep.get('flow_key')}` "
+                f"(`{dep.get('ref_unit')}`, `{dep.get('status')}`, 来自 `{dep.get('origin_demand_id') or '-'}`)"
+            )
+    if dep_report.get("blocking_flow_deps"):
+        for blk in dep_report["blocking_flow_deps"]:
+            dep_lines.append(
+                f"- [未注册净新流] `{blk['canonical_flow_id']}` (上游 `{blk.get('upstream_demand_id') or '-'}`)"
+            )
+    if dep_report.get("advisory_process_deps"):
+        for adv in dep_report["advisory_process_deps"]:
+            dep_lines.append(
+                f"- [参考前驱] `{adv['skeleton_id']}` (需求 `{adv.get('upstream_demand_id') or '-'}`, "
+                f"状态 `{adv.get('upstream_status') or '-'}`, Flow就绪 `{adv.get('flow_uuid_resolved')}`)"
+            )
+    dep_section = "\n".join(dep_lines) or "- 无待阻塞上游依赖。"
+
+    did = item["demand_id"]
+    readme = f"""# {did} — {item['title']}
+
+> 开放工作区单兵闭环执行指南见根目录 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md)（无需了解 Console 内部上下文）。
 
 - **Domain**: `{item['domain']}` | **Wave**: `{item.get('build_wave') or '-'}` | **Bundle**: `{item.get('work_bundle') or '-'}`
-- **Priority**: `{item['priority']}` | **Status**: `{item['status']}` | **Flow Status**: `{item.get('flow_status') or '-'}`
-- **Closure**: `{item.get('closure_status') or '-'}` | **Deliverable Target**: `{item.get('deliverable_type') or '-'}` | **SCC**: `{item.get('scc_id') or '-'}`
+- **Priority**: `{item['priority']}` | **Status**: `{item['status']}`
+- **任务类型**: `{closure_raw}` — {closure_label}
+- **Flow 状态**: {flow_note}
+- **交付目标**: `{item.get('deliverable_type') or '-'}` | **耦合环 (SCC)**: `{item.get('scc_id') or '-'}`
 - **Assignee**: `{item.get('assignee') or '-'}` | **Lease until**: `{item.get('lease_until') or '-'}`
 - **Target**: `{item['target_type']}` `{item.get('target_ref') or '(net-new)'}` (`{item.get('canonical_flow_id') or '-'}`){skel_note}
 - **Scope**: {item.get('scope_summary') or '-'}
 - **Acceptance**: {item.get('acceptance_criteria') or '-'}
 
+## 上游依赖状态（DAG）
+{dep_section}
+
 ## Source Hints
 {hints}
 
-## Operator Checklist
-1. Check `docs/data/rules.md` (`policy.data_admission`) & `docs/data/reference-packages.md` (EF 3.1 protection) before authoring.
-2. Place large PDFs/DOCX downloaded for this task in `workspace/sources/{item['demand_id']}/`.
-3. Verify offline matrix closure before saving or submitting:
-   `python3 bin/check_package_closure.py workspace/runs/{item['demand_id']}`
-4. Run scientific review (`workflows/dataset-review/README.md`), save owner draft, read back, and submit if authorized.
-5. Close the card back to the board:
-   `python3 bin/demand.py close {item['demand_id']} --status submitted --result-ref <uuid@version> --summary "..."`
-   (or `--status blocked` / `--status abandoned --reason-code <code_name>`).
+## Worker 执行清单
+1. 先核红线与守则：`docs/data/rules.md` (`policy.data_admission`)、`docs/data/reference-packages.md` (EF 3.1 保护) 与 `docs/data/mass-balance-checklist.md`。
+2. 文献检索/下载与 PDF 解析统一在隔离现场执行：`python3 bin/env_run.py research --cwd workspace/runs/{did} ...`，原始文献放 `workspace/sources/{did}/`。
+3. 编写候选后运行离线闭环与 CLI 静态校验：
+   `python3 bin/check_package_closure.py workspace/runs/{did}`
+   以及 `dataset validate` + `composeFlowName` 长度检查（见 `WORKER_PROTOCOL.md`）。
+4. 完成科学独审（`workflows/dataset-review/科学独审.md`），按 **`Source -> Flow -> 读回 -> (若净新流则 register-flow) -> Process -> 读回 -> 在线校验`** 顺序落库 `state=0`。
+5. 如本单新建了 `Flow` 替换 `TO_CREATE_IN_DW` 或存在受影响的旧边待 Leader 在 Console 迁改，先生成 `console_action_needed.json` 并运行：
+   `python3 bin/demand.py export-console-issue {did}`
+6. 回写看板并自动归档：
+   `python3 bin/demand.py close {did} --status submitted --result-ref <uuid@version> --summary "..."`
+   （若仅保存 `state=0` 待 Leader 授权送审，用 `--status blocked --reason-code draft_saved:ready-for-submit`；触发红线或废弃用 `--status abandoned --reason-code <code_name>`）。
 """
     (rdir / "README.md").write_text(readme, encoding="utf-8")
     return rdir
@@ -180,7 +289,14 @@ def _move_to_archive(root: Path, run_dir: Path, bucket: str, demand_id: str) -> 
     return str(dest.relative_to(root))
 
 
-def cmd_pull(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
+def _all_demands_for_context(adapter: Any) -> list[dict[str, Any]] | None:
+    if isinstance(adapter, FileDemandAdapter):
+        return adapter.list_demands(include_expired=True)
+    return None
+
+
+def cmd_pull(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
+    fetch_limit = None if args.ready_only else args.limit
     items = adapter.list_demands(
         status=args.status,
         domain=args.domain,
@@ -190,8 +306,22 @@ def cmd_pull(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
         priority=args.priority,
         assignee=args.assignee,
         include_expired=args.include_expired,
-        limit=args.limit,
+        limit=fetch_limit,
     )
+    if args.ready_only:
+        ctx = DependencyGraphContext(
+            root,
+            all_demands=_all_demands_for_context(adapter),
+            overlay_path=args.overlay,
+        )
+        filtered: list[dict[str, Any]] = []
+        for item in items:
+            dep = ctx.evaluate(item)
+            if dep["ready"]:
+                filtered.append({**item, "dependency_ready": True})
+                if args.limit is not None and len(filtered) >= args.limit:
+                    break
+        items = filtered
     return {"schema": "tiangong-lca-workbench.demand-pull.v1", "count": len(items), "demands": items}
 
 
@@ -199,8 +329,37 @@ def cmd_show(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
     return adapter.get_demand(args.demand_id)
 
 
+def cmd_check_deps(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
+    item = adapter.get_demand(args.demand_id)
+    ctx = DependencyGraphContext(
+        root,
+        all_demands=_all_demands_for_context(adapter),
+        overlay_path=args.overlay,
+    )
+    return ctx.evaluate(item)
+
+
 def cmd_claim(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
     assignee = _default_assignee(args.assignee)
+    pre_item = adapter.get_demand(args.demand_id)
+    ctx = DependencyGraphContext(
+        root,
+        all_demands=_all_demands_for_context(adapter),
+        overlay_path=args.overlay,
+    )
+    dep_report = ctx.evaluate(pre_item)
+    blockers = dep_report.get("blocking_flow_deps") or []
+    if blockers and not (args.allow_unresolved_deps or args.force):
+        blocker_desc = ", ".join(
+            f"{b['canonical_flow_id']} (upstream: {b.get('upstream_demand_id') or 'unknown'}, placeholder: {b['placeholder']})"
+            for b in blockers
+        )
+        raise DemandConflictError(
+            f"{args.demand_id} has {len(blockers)} unresolved upstream TO_CREATE_IN_DW flow dependencies: "
+            f"{blocker_desc}. Register verified upstream flows via `bin/demand.py register-flow` first, "
+            "or pass --allow-unresolved-deps for explicit co-work within the same SCC."
+        )
+
     item = adapter.claim_demand(
         args.demand_id,
         assignee,
@@ -209,9 +368,14 @@ def cmd_claim(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, A
     )
     run_path = None
     if not args.no_scaffold:
-        rdir = _write_run_scaffold(root, item)
+        rdir = _write_run_scaffold(root, item, dep_report=dep_report, overlay_path=args.overlay)
         run_path = str(rdir.relative_to(root))
-    return {"schema": "tiangong-lca-workbench.demand-claim.v1", "demand": item, "run_dir": run_path}
+    return {
+        "schema": "tiangong-lca-workbench.demand-claim.v1",
+        "demand": item,
+        "run_dir": run_path,
+        "dependencies": dep_report,
+    }
 
 
 def cmd_heartbeat(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
@@ -327,6 +491,171 @@ def cmd_import_feishu_csv(adapter: Any, args: argparse.Namespace) -> dict[str, A
     return {"schema": "tiangong-lca-workbench.feishu-csv-import.v1", **stats}
 
 
+def cmd_register_flow(root: Path, args: argparse.Namespace) -> dict[str, Any]:
+    overlay_target = resolve_overlay_path(root, args.overlay)
+    entry = register_overlay_flow(
+        root,
+        canonical_flow_id=args.canonical_id,
+        flow_key=args.flow_key,
+        ref_unit=args.unit,
+        origin_demand_id=args.demand_id,
+        status=args.status,
+        flow_type=args.flow_type,
+        base_name_zh=args.name_zh or "",
+        base_name_en=args.name_en or "",
+        replaces_legacy_flow_key=args.replaces,
+        readback_ref=args.readback,
+        registered_by=_default_assignee(args.registered_by),
+        force=args.force,
+        overlay_path=args.overlay,
+    )
+    rel_overlay = str(overlay_target.relative_to(root)) if overlay_target.is_relative_to(root) else str(overlay_target)
+    return {
+        "schema": "tiangong-lca-workbench.flow-registry-register.v1",
+        "overlay_path": rel_overlay,
+        "entry": entry,
+    }
+
+
+def cmd_list_overlay(root: Path, args: argparse.Namespace) -> dict[str, Any]:
+    overlay_target = resolve_overlay_path(root, args.overlay)
+    by_cid, _ = load_overlay(overlay_target)
+    entries = [by_cid[cid] for cid in sorted(by_cid.keys())]
+    rel_overlay = str(overlay_target.relative_to(root)) if overlay_target.is_relative_to(root) else str(overlay_target)
+    return {
+        "schema": "tiangong-lca-workbench.flow-registry-list.v1",
+        "overlay_path": rel_overlay,
+        "count": len(entries),
+        "entries": entries,
+    }
+
+
+def _find_console_action_file(root: Path, demand_id: str, explicit: Path | None) -> Path:
+    if explicit is not None:
+        if not explicit.is_file():
+            raise DemandNotFoundError(f"console_action_needed file not found: {explicit}")
+        return explicit
+    candidates = [
+        root / "workspace" / "runs" / demand_id / "console_action_needed.json",
+        root / "workspace" / "archive" / "completed" / demand_id / "console_action_needed.json",
+        root / "workspace" / "archive" / "abandoned" / demand_id / "console_action_needed.json",
+    ]
+    for cand in candidates:
+        if cand.is_file():
+            return cand
+    raise DemandNotFoundError(
+        f"console_action_needed.json not found for '{demand_id}' under workspace/runs or workspace/archive"
+    )
+
+
+def _render_console_issue_markdown(doc: dict[str, Any], source_rel: str) -> tuple[str, str]:
+    demand_id = str(doc.get("demand_id") or "UNKNOWN")
+    mig = doc.get("post_publish_console_migration") or {}
+    action_type = str(mig.get("action_type") or doc.get("action_type") or "CONSOLE_POST_PUBLISH_MIGRATION")
+    legacy = mig.get("legacy_held_flow") or doc.get("target_legacy_flow") or {}
+    legacy_key = (
+        f"{legacy.get('uuid')}@{legacy.get('version')}"
+        if legacy.get("uuid") and legacy.get("version")
+        else str(legacy.get("flow_key") or mig.get("legacy_flow_key") or "-")
+    )
+    net_new = doc.get("net_new_artifacts") or {}
+    new_flow = net_new.get("flow") or {}
+    new_flow_key = (
+        f"{new_flow.get('uuid')}@{new_flow.get('version')}"
+        if new_flow.get("uuid") and new_flow.get("version")
+        else str(mig.get("replacement_clean_flow") or "-")
+    )
+    new_proc = net_new.get("process") or {}
+    new_proc_key = (
+        f"{new_proc.get('uuid')}@{new_proc.get('version')}"
+        if new_proc.get("uuid") and new_proc.get("version")
+        else "-"
+    )
+    edge_count = mig.get("affected_live_consumer_edge_count")
+    edge_text = str(edge_count) if edge_count is not None else "-"
+    conv_factor = mig.get("conversion_factor_m3_to_kg")
+    conv_std = mig.get("conversion_standard") or "-"
+    audit_warn = mig.get("audit_warning") or "Verify every consumer edge unit before applying conversion."
+    persistence_status = str(doc.get("persistence_status") or "-")
+
+    title = f"[needs-console] {demand_id}: {action_type} ({legacy_key} -> {new_flow_key})"
+
+    lines = [
+        f"## Leader Console Action Request: `{demand_id}`",
+        "",
+        f"- **Demand ID**: `{demand_id}` | **Wave**: `{doc.get('wave') or '-'}` | **Priority**: `{doc.get('priority') or '-'}`",
+        f"- **Action Type**: `{action_type}`",
+        f"- **Persistence Status**: `{persistence_status}`",
+        f"- **Source Artifact**: `{source_rel}`",
+        "",
+        "### 1. New Workbench Artifacts (Saved & Readback Verified)",
+        f"- **Clean Flow**: `{new_flow_key}` (`{new_flow.get('canonical_key') or '-'}`, `{new_flow.get('reference_property', {}).get('unit') or '-'}`, `{new_flow.get('baseName_zh') or '-'} / {new_flow.get('baseName_en') or '-'}`)",
+        f"- **Supporting Process**: `{new_proc_key}` (`{new_proc.get('location') or '-'}`)",
+    ]
+    if net_new.get("source"):
+        src = net_new["source"]
+        lines.append(f"- **Supporting Source**: `{src.get('uuid') or '-'}@{src.get('version') or '-'}`")
+    if doc.get("verified_readbacks"):
+        lines.extend(["", "### 2. Verified Readbacks"])
+        for k, v in doc["verified_readbacks"].items():
+            lines.append(f"- `{k}`: `{json.dumps(v, ensure_ascii=False) if isinstance(v, list) else v}`")
+    if doc.get("blocking_prerequisites"):
+        lines.extend(["", "### 3. Blocking Prerequisites Before Console Execution"])
+        for blk in doc["blocking_prerequisites"]:
+            lines.append(
+                f"- **{blk.get('action') or '-'}** (`{blk.get('status') or '-'}`, owner `{blk.get('owner') or '-'}`): {blk.get('notes') or ''}"
+            )
+    lines.extend(
+        [
+            "",
+            "### 4. Legacy Flow & Downstream Console Migration Scope",
+            f"- **Legacy Flow**: `{legacy_key}` (legacy unit: `{legacy.get('legacy_unit') or '-'}`)",
+            f"- **Affected Consumer Edges**: `{edge_text}`",
+            f"- **Conversion Factor / Standard**: `{conv_factor if conv_factor is not None else '-'}` ({conv_std})",
+            f"- **Pre-Scale Audit Warning**: {audit_warn}",
+        ]
+    )
+    if legacy.get("defects"):
+        lines.append("- **Legacy Defects**: " + "; ".join(str(d) for d in legacy["defects"]))
+
+    backflow = doc.get("downstream_workbench_backflow") or {}
+    if backflow:
+        lines.extend(
+            [
+                "",
+                "### 5. Workbench Overlay Backflow Impact",
+                f"- **Blocked Downstream Skeletons (`{backflow.get('blocked_downstream_skeleton_count', 0)}`)**: "
+                + ", ".join(f"`{s}`" for s in (backflow.get("blocked_downstream_skeletons") or [])),
+            ]
+        )
+
+    excerpt = json.dumps(doc, ensure_ascii=False, indent=2)
+    lines.extend(["", "### 6. Structured `console_action_needed.json` Payload", "```json", excerpt, "```", ""])
+    return title, "\n".join(lines)
+
+
+def cmd_export_console_issue(root: Path, args: argparse.Namespace) -> dict[str, Any]:
+    src = _find_console_action_file(root, args.demand_id, args.input)
+    doc = json.loads(src.read_text(encoding="utf-8"))
+    src_rel = str(src.relative_to(root)) if src.is_relative_to(root) else str(src)
+    title, markdown = _render_console_issue_markdown(doc, src_rel)
+    out_path_str: str | None = None
+    if args.output:
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(markdown, encoding="utf-8")
+        out_path_str = str(out_path)
+    return {
+        "schema": "tiangong-lca-workbench.console-issue-export.v1",
+        "demand_id": doc.get("demand_id") or args.demand_id,
+        "source_file": src_rel,
+        "suggested_title": title,
+        "labels": ["needs-console", "leader-action"],
+        "output_path": out_path_str,
+        "markdown": markdown,
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT, help="Workbench root directory")
@@ -343,16 +672,25 @@ def build_parser() -> argparse.ArgumentParser:
     p_pull.add_argument("--priority")
     p_pull.add_argument("--assignee")
     p_pull.add_argument("--include-expired", action="store_true")
+    p_pull.add_argument("--ready-only", action="store_true", help="Only return demands with all upstream TO_CREATE_IN_DW flow deps satisfied")
+    p_pull.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
     p_pull.add_argument("--limit", type=int)
 
     p_show = sub.add_parser("show", help="Show one demand card")
     p_show.add_argument("demand_id")
+
+    p_deps = sub.add_parser("check-deps", help="Inspect upstream TO_CREATE_IN_DW & DAG dependencies for one demand")
+    p_deps.add_argument("demand_id")
+    p_deps.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
+    p_deps.add_argument("--strict", action="store_true", help="Exit with code 1 if blocking dependencies remain")
 
     p_claim = sub.add_parser("claim", help="Claim a demand and initialize workspace/runs/<id>")
     p_claim.add_argument("demand_id")
     p_claim.add_argument("--assignee")
     p_claim.add_argument("--lease-hours", type=float, default=24.0)
     p_claim.add_argument("--force", action="store_true")
+    p_claim.add_argument("--allow-unresolved-deps", action="store_true", help="Allow claiming despite unresolved upstream TO_CREATE_IN_DW flows (e.g. same-SCC co-work)")
+    p_claim.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
     p_claim.add_argument("--no-scaffold", action="store_true")
 
     p_hb = sub.add_parser("heartbeat", help="Extend claim lease")
@@ -378,6 +716,29 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("summary", help="Summarize counts by status, domain, priority")
 
+    p_reg = sub.add_parser("register-flow", help="Register a verified net-new Flow UUID in flow_registry_overlay.jsonl")
+    p_reg.add_argument("--canonical-id", required=True)
+    p_reg.add_argument("--flow-key", required=True)
+    p_reg.add_argument("--unit", required=True)
+    p_reg.add_argument("--demand-id", required=True)
+    p_reg.add_argument("--status", choices=("state0_saved", "submitted", "state100_published"), default="state0_saved")
+    p_reg.add_argument("--flow-type", default="Product flow")
+    p_reg.add_argument("--name-zh")
+    p_reg.add_argument("--name-en")
+    p_reg.add_argument("--replaces")
+    p_reg.add_argument("--readback")
+    p_reg.add_argument("--registered-by")
+    p_reg.add_argument("--force", action="store_true")
+    p_reg.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
+
+    p_ov = sub.add_parser("list-overlay", help="List flows registered in flow_registry_overlay.jsonl")
+    p_ov.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
+
+    p_issue = sub.add_parser("export-console-issue", help="Render a GitHub needs-console issue from console_action_needed.json")
+    p_issue.add_argument("demand_id")
+    p_issue.add_argument("--input", type=Path, help="Override console_action_needed.json path")
+    p_issue.add_argument("--output", type=Path, help="Optional Markdown file output path")
+
     p_exp = sub.add_parser("export-feishu-csv", help="Export board to Feishu Bitable/Form CSV")
     p_exp.add_argument("--output", required=True)
 
@@ -394,30 +755,42 @@ def main(argv: list[str] | None = None) -> int:
     root = args.root.resolve()
     _load_dotenv(root / ".env")
     try:
-        adapter = create_adapter(args.adapter, root=root, board_path=args.board)
         cmd = args.command
-        if cmd in ("pull", "list"):
-            result = cmd_pull(adapter, args)
-        elif cmd == "show":
-            result = cmd_show(adapter, args)
-        elif cmd == "claim":
-            result = cmd_claim(adapter, root, args)
-        elif cmd == "heartbeat":
-            result = cmd_heartbeat(adapter, args)
-        elif cmd == "release":
-            result = cmd_release(adapter, args)
-        elif cmd == "close":
-            result = cmd_close(adapter, root, args)
-        elif cmd == "summary":
-            result = cmd_summary(adapter)
-        elif cmd == "export-feishu-csv":
-            result = cmd_export_feishu_csv(adapter, args)
-        elif cmd == "import-feishu-csv":
-            result = cmd_import_feishu_csv(adapter, args)
+        exit_code = 0
+        if cmd == "register-flow":
+            result = cmd_register_flow(root, args)
+        elif cmd == "list-overlay":
+            result = cmd_list_overlay(root, args)
+        elif cmd == "export-console-issue":
+            result = cmd_export_console_issue(root, args)
         else:
-            raise ValueError(f"Unsupported command: {cmd}")
+            adapter = create_adapter(args.adapter, root=root, board_path=args.board)
+            if cmd in ("pull", "list"):
+                result = cmd_pull(adapter, root, args)
+            elif cmd == "show":
+                result = cmd_show(adapter, args)
+            elif cmd == "check-deps":
+                result = cmd_check_deps(adapter, root, args)
+                if args.strict and not result.get("ready"):
+                    exit_code = 1
+            elif cmd == "claim":
+                result = cmd_claim(adapter, root, args)
+            elif cmd == "heartbeat":
+                result = cmd_heartbeat(adapter, args)
+            elif cmd == "release":
+                result = cmd_release(adapter, args)
+            elif cmd == "close":
+                result = cmd_close(adapter, root, args)
+            elif cmd == "summary":
+                result = cmd_summary(adapter)
+            elif cmd == "export-feishu-csv":
+                result = cmd_export_feishu_csv(adapter, args)
+            elif cmd == "import-feishu-csv":
+                result = cmd_import_feishu_csv(adapter, args)
+            else:
+                raise ValueError(f"Unsupported command: {cmd}")
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0
+        return exit_code
     except (DemandNotFoundError, DemandConflictError, DemandConfigError, DemandError, ValueError, NotImplementedError) as exc:
         print(json.dumps({"error": type(exc).__name__, "message": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 1

@@ -14,7 +14,7 @@ BIN_DIR = Path(__file__).resolve().parent
 if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
-from env_run import accounts_config_path, read_env, runtime_config_path  # noqa: E402
+from env_run import accounts_config_path, read_env, role_env, runtime_config_path  # noqa: E402
 import lca_gate  # noqa: E402
 
 
@@ -90,8 +90,26 @@ def _check_env(root):
         roles.append('storage-read')
     if any(k.startswith(('TIANGONG_LCA_KB_SEARCH_', 'TIANGONG_LCA_UNSTRUCTURED_', 'TIANGONG_AI_', 'TIANGONG_SCI_', 'TIANGONG_REPORT_', 'DIFY_', 'UNSTRUCTURED_')) for k in nonempty):
         roles.append('research')
-    return {'status': 'ready' if nonempty else 'empty', 'path': '.env', 'mode': oct(mode),
-            'configured_key_count': len(nonempty), 'configured_roles': sorted(roles)}
+    research_tools = {}
+    research_warnings = []
+    if 'research' in roles:
+        eff = role_env('research', values, root)
+        eff_nonempty = {k for k, v in eff.items() if isinstance(v, str) and v.strip()}
+        unstructured_missing = [k for k in ('UNSTRUCTURED_API_BASE_URL', 'UNSTRUCTURED_AUTH_TOKEN') if k not in eff_nonempty]
+        research_tools['mineru_unstructured'] = 'ready' if not unstructured_missing else f"missing:{','.join(unstructured_missing)}"
+        research_tools['kb_sci_search'] = 'ready' if (eff.get('TIANGONG_SCI_APIKEY') or eff.get('TIANGONG_AI_APIKEY')) else 'missing:TIANGONG_SCI_APIKEY|TIANGONG_AI_APIKEY'
+        research_tools['kb_report_search'] = 'ready' if (eff.get('TIANGONG_REPORT_APIKEY') or eff.get('TIANGONG_AI_APIKEY')) else 'missing:TIANGONG_REPORT_APIKEY|TIANGONG_AI_APIKEY'
+        dify_missing = [k for k in ('DIFY_API_BASE_URL', 'DIFY_KNOWLEDGE_API_KEY') if k not in eff_nonempty]
+        research_tools['dify_knowledge'] = 'ready' if not dify_missing else f"missing:{','.join(dify_missing)}"
+        for tool_name, tool_state in research_tools.items():
+            if tool_state != 'ready':
+                research_warnings.append(f"{tool_name}:{tool_state}")
+    env_payload = {'status': 'ready' if nonempty else 'empty', 'path': '.env', 'mode': oct(mode),
+                   'configured_key_count': len(nonempty), 'configured_roles': sorted(roles)}
+    if research_tools:
+        env_payload['research_tools'] = research_tools
+        env_payload['research_warnings'] = research_warnings
+    return env_payload
 
 
 def _check_runtime(root):
@@ -203,11 +221,16 @@ def doctor(root):
     runtime_info = _check_runtime(root)
     accounts_info = _check_accounts(root)
     skills_info = _check_skills(root)
+    research_tools = env_info.get('research_tools') or {}
+    research_ok = True
+    if research_tools:
+        research_ok = any(v == 'ready' for v in research_tools.values())
     ok = (
         env_info['status'] == 'ready'
         and runtime_info['status'] == 'ready'
         and accounts_info['status'] == 'ready'
         and skills_info.get('status') == 'lock_verified'
+        and research_ok
     )
     return {
         'schema': 'data-workspace.local-doctor.v1',

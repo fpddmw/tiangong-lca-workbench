@@ -12,18 +12,31 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 from pathlib import Path
 from typing import Any
 
+BIN_DIR = Path(__file__).resolve().parent
+if str(BIN_DIR) not in sys.path:
+    sys.path.insert(0, str(BIN_DIR))
+
+from flow_registry import (  # noqa: E402
+    DEFAULT_OVERLAY_REL,
+    load_overlay,
+    parse_forbidden_held_m3,
+    resolve_overlay_path,
+)
+
 SCHEMA = "tiangong-lca-workbench.package-closure-check.v1"
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = BIN_DIR.parent
 
 DEFAULT_CATALOG_REL = "workspace/references/flow-lock-v2/01_final_locked_flow_catalog_v2.csv"
 DEFAULT_NEW_FLOWS_REL = "workspace/references/flow-lock-v2/06_new_flows_to_create_in_dw.csv"
 DEFAULT_POISONED_REL = "workspace/references/flow-lock-v2/05_console_t3_unit_convert_and_poisoned_cleanup.csv"
 DEFAULT_EF31_REL = "workspace/references/ef31-protection/effective-protected-uuid-families.csv"
+DEFAULT_ELEMENTARY_REL = "workspace/references/flow-lock-v2/elementary_flows.txt"
 
 # Generically pooled waste sinks prohibited by R1/R7.
 BANNED_GENERIC_WASTE_UUIDS = frozenset(
@@ -34,7 +47,37 @@ BANNED_GENERIC_WASTE_UUIDS = frozenset(
 )
 BANNED_GENERIC_WASTE_PREFIXES = ("31fba8ef-", "4e05fec1-")
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
-IGNORED_JSON_NAMES = frozenset({"demand.json", "skeleton.json", "OUTCOME.json", "package-closure-report.json"})
+FLOW_KEY_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@[0-9]{2}\.[0-9]{2}\.[0-9]{3}", re.IGNORECASE)
+IGNORED_JSON_NAMES = frozenset(
+    {
+        "demand.json",
+        "skeleton.json",
+        "OUTCOME.json",
+        "package-closure-report.json",
+        "console_action_needed.json",
+        "counterexample-held-m3-closure-report.json",
+        "reference-documents.json",
+        "flow-contract.json",
+        "process-contract.json",
+    }
+)
+IGNORED_DIR_NAMES = frozenset({"ref-flows", "readbacks", "receipts", "__pycache__"})
+IGNORED_SUFFIXES = (
+    "-closure-report.json",
+    "-create-request.json",
+    "-validation.json",
+    "-validation-offline.json",
+    "-validation-online.json",
+)
+ILCD_FP_UUID_TO_UNIT = {
+    "93a60a56-a3c8-11da-a746-0800200b9a66": "kg",      # Mass
+    "93a60a56-a3c8-22da-a746-0800200c9a66": "m3",      # Volume
+    "93a60a56-a3c8-11da-a746-0800200c9a66": "MJ",      # Net calorific value
+    "93a60a56-a3c8-14da-a746-0800200c9a66": "MJ",      # Gross calorific value
+    "93a60a56-a3c8-19da-a746-0800200c9a66": "m2",      # Area
+    "01846770-4cfe-4a25-8ad9-919d8d378345": "Item(s)", # Number of items
+    "838aaa20-0117-11db-92e3-0800200c9a66": "t*km",    # Goods transport
+}
 
 
 def _extract_uuid(ref: str) -> str:
@@ -61,6 +104,51 @@ def _text_from_lang(val: Any) -> str:
                 return str(entry["#text"]).strip()
     if isinstance(val, dict) and val.get("#text"):
         return str(val["#text"]).strip()
+    return ""
+
+
+def _all_texts_from_lang(val: Any) -> list[str]:
+    texts: list[str] = []
+    if isinstance(val, str):
+        if val.strip():
+            texts.append(val.strip())
+    elif isinstance(val, list):
+        for entry in val:
+            if isinstance(entry, dict) and entry.get("#text"):
+                t = str(entry["#text"]).strip()
+                if t and t not in texts:
+                    texts.append(t)
+    elif isinstance(val, dict) and val.get("#text"):
+        t = str(val["#text"]).strip()
+        if t:
+            texts.append(t)
+    return texts
+
+
+def _extract_tidas_flow_ref_unit(fds: dict[str, Any]) -> str:
+    info = fds.get("flowInformation") or {}
+    ref_fp_id = str((info.get("quantitativeReference") or {}).get("referenceToReferenceFlowProperty") or "").strip()
+    fps = (fds.get("flowProperties") or {}).get("flowProperty") or []
+    if isinstance(fps, dict):
+        fps = [fps]
+    chosen = None
+    for fp in fps:
+        if isinstance(fp, dict) and ref_fp_id and str(fp.get("@dataSetInternalID") or "") == ref_fp_id:
+            chosen = fp
+            break
+    if chosen is None and fps and isinstance(fps[0], dict):
+        chosen = fps[0]
+    if not isinstance(chosen, dict):
+        return ""
+    ref = chosen.get("referenceToFlowPropertyDataSet") or {}
+    fp_uuid = _extract_uuid(str(ref.get("@refObjectId") or ""))
+    if fp_uuid in ILCD_FP_UUID_TO_UNIT:
+        return ILCD_FP_UUID_TO_UNIT[fp_uuid]
+    desc = " ".join(_all_texts_from_lang(ref.get("common:shortDescription"))).casefold()
+    if "mass" in desc or "质量" in desc:
+        return "kg"
+    if "volume" in desc or "体积" in desc:
+        return "m3"
     return ""
 
 
@@ -111,6 +199,25 @@ def _parse_poisoned(path: Path | None) -> tuple[set[str], set[str]]:
     return poisoned_flows, poisoned_entities
 
 
+_parse_forbidden_held_m3 = parse_forbidden_held_m3
+
+
+def _parse_elementary_flows(path: Path | None) -> tuple[set[str], set[str]]:
+    keys: set[str] = set()
+    uuids: set[str] = set()
+    if not path or not path.is_file():
+        return keys, uuids
+    for raw in path.read_text(encoding="utf-8-sig").splitlines():
+        fk = raw.strip()
+        if not fk or fk.startswith("#"):
+            continue
+        keys.add(fk)
+        uid = _extract_uuid(fk)
+        if uid:
+            uuids.add(uid)
+    return keys, uuids
+
+
 def _parse_ef31(path: Path | None) -> set[tuple[str, str]]:
     protected: set[tuple[str, str]] = set()
     if not path or not path.is_file():
@@ -128,7 +235,7 @@ def _extract_tidas_process(doc: dict[str, Any], rel: str) -> dict[str, Any]:
     pds = doc["processDataSet"]
     info = pds.get("processInformation") or {}
     data_info = info.get("dataSetInformation") or {}
-    uuid_val = data_info.get("UUID") or ""
+    uuid_val = data_info.get("common:UUID") or data_info.get("UUID") or ""
     ver = ((pds.get("administrativeInformation") or {}).get("publicationAndOwnership") or {}).get(
         "common:dataSetVersion"
     ) or ""
@@ -180,13 +287,15 @@ def _extract_tidas_flow(doc: dict[str, Any], rel: str) -> dict[str, Any]:
     fds = doc["flowDataSet"]
     info = fds.get("flowInformation") or {}
     data_info = info.get("dataSetInformation") or {}
-    uuid_val = data_info.get("UUID") or ""
+    uuid_val = data_info.get("common:UUID") or data_info.get("UUID") or ""
     ver = ((fds.get("administrativeInformation") or {}).get("publicationAndOwnership") or {}).get(
         "common:dataSetVersion"
     ) or ""
     ftype = ((fds.get("modellingAndValidation") or {}).get("LCIMethod") or {}).get("typeOfDataSet") or "Product flow"
     name_block = data_info.get("name") or {}
-    base_name = _text_from_lang(name_block.get("baseName"))
+    names = _all_texts_from_lang(name_block.get("baseName"))
+    base_name = names[0] if names else ""
+    unit = str(doc.get("ref_unit") or "").strip() or _extract_tidas_flow_ref_unit(fds)
     return {
         "kind": "flow",
         "path": rel,
@@ -194,8 +303,9 @@ def _extract_tidas_flow(doc: dict[str, Any], rel: str) -> dict[str, Any]:
         "uuid": str(uuid_val).lower(),
         "flow_type": str(ftype),
         "name": base_name,
+        "names": names,
         "canonical_flow_id": doc.get("canonical_flow_id") or data_info.get("canonical_flow_id"),
-        "unit": str(doc.get("ref_unit") or "").strip(),
+        "unit": unit,
     }
 
 
@@ -203,7 +313,7 @@ def _extract_tidas_model(doc: dict[str, Any], rel: str) -> dict[str, Any]:
     mds = doc["lifeCycleModelDataSet"]
     info = mds.get("lifeCycleModelInformation") or {}
     data_info = info.get("dataSetInformation") or {}
-    uuid_val = data_info.get("UUID") or ""
+    uuid_val = data_info.get("common:UUID") or data_info.get("UUID") or ""
     ver = ((mds.get("administrativeInformation") or {}).get("publicationAndOwnership") or {}).get(
         "common:dataSetVersion"
     ) or ""
@@ -259,13 +369,15 @@ def _extract_simplified(doc: dict[str, Any], rel: str) -> dict[str, Any] | None:
             "exchanges": exchanges,
         }
     if dt == "flow":
+        name_str = str(doc.get("name") or "").strip()
         return {
             "kind": "flow",
             "path": rel,
             "key": key,
             "uuid": (_extract_uuid(key) or uid).lower(),
             "flow_type": str(doc.get("flow_type") or "Product flow"),
-            "name": str(doc.get("name") or "").strip(),
+            "name": name_str,
+            "names": [name_str] if name_str else [],
             "canonical_flow_id": doc.get("canonical_flow_id"),
             "unit": str(doc.get("unit") or "").strip(),
         }
@@ -282,9 +394,12 @@ def _extract_simplified(doc: dict[str, Any], rel: str) -> dict[str, Any] | None:
 def _collect_datasets(package_dir: Path) -> list[dict[str, Any]]:
     datasets: list[dict[str, Any]] = []
     for path in sorted(package_dir.rglob("*.json")):
-        if path.name in IGNORED_JSON_NAMES:
+        rel_path = path.relative_to(package_dir)
+        if path.name in IGNORED_JSON_NAMES or path.name.startswith("readback-") or path.name.endswith(IGNORED_SUFFIXES):
             continue
-        rel = str(path.relative_to(package_dir))
+        if set(rel_path.parts[:-1]) & IGNORED_DIR_NAMES:
+            continue
+        rel = str(rel_path)
         try:
             doc = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -311,22 +426,51 @@ def check_package_closure(
     new_flows_path: Path | None = None,
     poisoned_path: Path | None = None,
     ef31_path: Path | None = None,
+    elementary_path: Path | None = None,
+    overlay_path: Path | None = None,
 ) -> dict[str, Any]:
     pkg = package_dir.resolve()
     cat_path = catalog_path or (ROOT / DEFAULT_CATALOG_REL)
     if not cat_path.is_file():
         raise FileNotFoundError(f"Locked Flow catalog not found: {cat_path}")
 
+    resolved_new_flows = new_flows_path or (ROOT / DEFAULT_NEW_FLOWS_REL if (ROOT / DEFAULT_NEW_FLOWS_REL).is_file() else None)
     catalog_by_key, catalog_by_cid = _parse_reference_catalog(cat_path)
-    allowed_new_cids, allowed_new_names = _parse_new_flows(
-        new_flows_path or (ROOT / DEFAULT_NEW_FLOWS_REL if (ROOT / DEFAULT_NEW_FLOWS_REL).is_file() else None)
-    )
+    if overlay_path is not None:
+        resolved_overlay = overlay_path
+    elif catalog_path is not None and not os.environ.get("TIANGONG_FLOW_OVERLAY_PATH", "").strip():
+        resolved_overlay = catalog_path.parent / "flow_registry_overlay.jsonl"
+    else:
+        resolved_overlay = resolve_overlay_path(ROOT)
+    overlay_by_cid, _ = load_overlay(resolved_overlay)
+    for cid, entry in overlay_by_cid.items():
+        fk = str(entry.get("flow_key") or "").strip()
+        if not fk:
+            continue
+        synth_row = {
+            "canonical_flow_id": cid,
+            "final_flow_key": fk,
+            "locked_ref_unit": str(entry.get("ref_unit") or "").strip(),
+            "closure_status": f"OVERLAY_{str(entry.get('status') or 'state0_saved').upper()}",
+            "_source": "overlay",
+        }
+        if fk not in catalog_by_key:
+            catalog_by_key[fk] = synth_row
+        existing_cid_row = catalog_by_cid.get(cid)
+        if existing_cid_row is None or str(existing_cid_row.get("final_flow_key") or "").startswith("TO_CREATE_IN_DW"):
+            catalog_by_cid[cid] = synth_row
+
+    allowed_new_cids, allowed_new_names = _parse_new_flows(resolved_new_flows)
     poisoned_flows, poisoned_entities = _parse_poisoned(
         poisoned_path or (ROOT / DEFAULT_POISONED_REL if (ROOT / DEFAULT_POISONED_REL).is_file() else None)
     )
     ef31_protected = _parse_ef31(
         ef31_path or (ROOT / DEFAULT_EF31_REL if (ROOT / DEFAULT_EF31_REL).is_file() else None)
     )
+    elem_keys, elem_uuids = _parse_elementary_flows(
+        elementary_path or (ROOT / DEFAULT_ELEMENTARY_REL if (ROOT / DEFAULT_ELEMENTARY_REL).is_file() else None)
+    )
+    forbidden_held_m3_keys, forbidden_held_m3_uuids = parse_forbidden_held_m3(cat_path, resolved_new_flows)
 
     demand_meta: dict[str, Any] = {}
     if (pkg / "demand.json").is_file():
@@ -350,7 +494,7 @@ def check_package_closure(
             if ex.get("is_qref") and ex.get("flow_key"):
                 local_qref_keys.add(ex["flow_key"])
 
-    # 1. Target QRef match when demand.json binds a locked flow key
+    # 1. Target QRef match when demand.json binds a locked flow key (or locked canonical unit)
     target_ref = str(demand_meta.get("target_ref") or "").strip()
     canonical_id = str(demand_meta.get("canonical_flow_id") or "").strip()
     target_flow_type = str(demand_meta.get("target_type") or "").strip().lower()
@@ -380,6 +524,23 @@ def check_package_closure(
                     "detail": f"No process QRef exchange matches demand target_ref '{target_ref}'.",
                 }
             )
+    elif canonical_id and canonical_id in catalog_by_cid:
+        expected_target_unit = (catalog_by_cid[canonical_id].get("locked_ref_unit") or "").strip()
+        if expected_target_unit:
+            for p in processes:
+                for ex in p["exchanges"]:
+                    fk = ex.get("flow_key") or ""
+                    if ex.get("is_qref") and fk in local_flows_by_key:
+                        local_unit = (local_flows_by_key[fk].get("unit") or "").strip()
+                        if local_unit and local_unit != expected_target_unit:
+                            issues.append(
+                                {
+                                    "code": "target-unit-mismatch",
+                                    "path": local_flows_by_key[fk]["path"],
+                                    "flow_key": fk,
+                                    "detail": f"Canonical target '{canonical_id}' expects locked unit '{expected_target_unit}', local flow declares '{local_unit}'.",
+                                }
+                            )
 
     # 2. Validate every dataset against EF 3.1 protection
     for ds in datasets:
@@ -403,6 +564,7 @@ def check_package_closure(
 
     # 3. Validate all Process exchanges
     checked_tech = 0
+    checked_elem = 0
     for p in processes:
         if demand_meta.get("closure_status") == "SYSTEM_ASSEMBLY" and "Unit process" in p.get("tds", ""):
             issues.append(
@@ -414,13 +576,15 @@ def check_package_closure(
             )
 
         for ex in p["exchanges"]:
-            ftype = (ex.get("flow_type") or "").lower()
-            if "elementary" in ftype:
-                continue
-            checked_tech += 1
             fk = ex.get("flow_key") or ""
             uid = _extract_uuid(fk)
+            ftype = (ex.get("flow_type") or "").lower()
+            local_ftype = (local_flows_by_key.get(fk, {}).get("flow_type") or "").lower()
+            if "elementary" in ftype or "elementary" in local_ftype:
+                checked_elem += 1
+                continue
             if uid.startswith(BANNED_GENERIC_WASTE_PREFIXES):
+                checked_tech += 1
                 issues.append(
                     {
                         "code": "banned-generic-waste-sink",
@@ -430,7 +594,19 @@ def check_package_closure(
                     }
                 )
                 continue
+            if fk in forbidden_held_m3_keys or (uid and uid in forbidden_held_m3_uuids):
+                checked_tech += 1
+                issues.append(
+                    {
+                        "code": "forbidden-held-m3-flow",
+                        "path": p["path"],
+                        "flow_key": fk,
+                        "detail": f"Legacy HELD_M3 flow '{fk}' is prohibited (m3/kg mixed consumers); use the clean replacement kg Flow.",
+                    }
+                )
+                continue
             if fk in poisoned_flows:
+                checked_tech += 1
                 issues.append(
                     {
                         "code": "poisoned-flow-reference",
@@ -442,6 +618,7 @@ def check_package_closure(
                 continue
 
             if fk in catalog_by_key:
+                checked_tech += 1
                 expected_unit = (catalog_by_key[fk].get("locked_ref_unit") or "").strip()
                 if expected_unit and ex.get("unit") and ex["unit"] != expected_unit:
                     issues.append(
@@ -453,6 +630,7 @@ def check_package_closure(
                         }
                     )
             elif fk in local_flows_by_key and fk in local_qref_keys:
+                checked_tech += 1
                 expected_unit = local_flows_by_key[fk].get("unit") or ""
                 if expected_unit and ex.get("unit") and ex["unit"] != expected_unit:
                     issues.append(
@@ -465,8 +643,12 @@ def check_package_closure(
                     )
             elif ex.get("is_qref") and canonical_id and canonical_id in allowed_new_cids and fk in local_flows_by_key:
                 # Net-new target flow explicitly authorized in 06_new_flows_to_create_in_dw.csv
-                pass
+                checked_tech += 1
+            elif fk in elem_keys or (uid and uid in elem_uuids) or (uid and ("flows", uid) in ef31_protected):
+                checked_elem += 1
+                continue
             else:
+                checked_tech += 1
                 issues.append(
                     {
                         "code": "unresolved-tech-exchange",
@@ -487,9 +669,10 @@ def check_package_closure(
         if fk in catalog_by_key:
             continue
         has_qref_owner = fk in local_qref_keys
+        candidate_names = fobj.get("names") or ([fobj["name"]] if fobj.get("name") else [])
         is_authorized_new = bool(
             (fobj.get("canonical_flow_id") and fobj["canonical_flow_id"] in allowed_new_cids)
-            or (fobj.get("name") and fobj["name"].casefold() in allowed_new_names)
+            or any(n.casefold() in allowed_new_names for n in candidate_names)
             or (canonical_id and canonical_id in allowed_new_cids and has_qref_owner)
         )
         is_self_closed_internal = has_qref_owner and (fk in consumed_or_supplied_in_pkg)
@@ -545,7 +728,9 @@ def check_package_closure(
             "processes": len(processes),
             "flows": len(flows),
             "models": len(models),
+            "overlay_flows_loaded": len(overlay_by_cid),
             "checked_tech_exchanges": checked_tech,
+            "checked_elementary_exchanges": checked_elem,
             "issue_count": len(issues),
         },
         "issues": issues,
@@ -559,6 +744,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--new-flows", type=Path, help="Override 06_new_flows_to_create_in_dw.csv path")
     parser.add_argument("--poisoned", type=Path, help="Override 05_console_t3_unit_convert_and_poisoned_cleanup.csv path")
     parser.add_argument("--ef31", type=Path, help="Override effective-protected-uuid-families.csv path")
+    parser.add_argument("--elementary", type=Path, help="Override elementary_flows.txt path")
+    parser.add_argument("--overlay", type=Path, help=f"Override {DEFAULT_OVERLAY_REL} path")
     parser.add_argument("--json", action="store_true", help="Accepted for compatibility (output is always JSON)")
     args = parser.parse_args(argv)
     try:
@@ -568,6 +755,8 @@ def main(argv: list[str] | None = None) -> int:
             new_flows_path=args.new_flows,
             poisoned_path=args.poisoned,
             ef31_path=args.ef31,
+            elementary_path=args.elementary,
+            overlay_path=args.overlay,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report["ok"] else 1

@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tiangong.earth/schemas/tiangong-lca-workbench/console-action.schema.json",
+  "title": "TianGong LCA Workbench Console Action Request",
+  "type": "object",
+  "required": [
+    "schema",
+    "generated_at",
+    "demand_id",
+    "persistence_status"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "tiangong-lca-workbench.console-action-needed.v1"
+    },
+    "generated_at": {
+      "type": "string",
+      "minLength": 10
+    },
+    "demand_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "wave": {
+      "type": ["string", "null"]
+    },
+    "priority": {
+      "type": ["string", "null"],
+      "enum": ["P0", "P1", "P2", "P3", null]
+    },
+    "persistence_status": {
+      "type": "string",
+      "enum": [
+        "local_only",
+        "state0_saved_and_readback_verified",
+        "submitted",
+        "state100_published"
+      ]
+    },
+    "verified_readbacks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "array", "object", "null"]
+      }
+    },
+    "blocking_prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "status"],
+        "properties": {
+          "owner": {"type": "string"},
+          "action": {"type": "string"},
+          "status": {"type": "string"},
+          "notes": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    },
+    "net_new_artifacts": {
+      "type": "object",
+      "properties": {
+        "flow": {"type": "object"},
+        "process": {"type": "object"},
+        "source": {"type": "object"}
+      },
+      "additionalProperties": true
+    },
+    "upstream_linkage": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "post_publish_console_migration": {
+      "type": "object",
+      "required": ["action_type"],
+      "properties": {
+        "action_type": {"type": "string", "minLength": 1},
+        "legacy_held_flow": {"type": "object"},
+        "replacement_clean_flow": {"type": "string"},
+        "affected_live_consumer_edge_count": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "conversion_standard": {"type": ["string", "null"]},
+        "conversion_factor_m3_to_kg": {"type": ["number", "null"]},
+        "audit_warning": {"type": ["string", "null"]}
+      },
+      "additionalProperties": true
+    },
+    "downstream_workbench_backflow": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,3 +1,7 @@
+# 角色入口（历史多角色维护兼容说明）
+
+> **注意（Open Workbench 单轨化提示）**：开放贡献者与单兵自动化 Agent 请直接从根目录 **[`WORKER_PROTOCOL.md`](../WORKER_PROTOCOL.md)** 与 `bin/demand.py` 起步，**无需阅读本目录多岗位协作流程或使用 `bin/harness.py`**。本目录及各角色手册仅保留用于本仓共享基础设施（`maintainer.md`）及历史多角色包维护兼容性。
+
 # 按原委派找职责
 
 ## 数据交付与平台反馈

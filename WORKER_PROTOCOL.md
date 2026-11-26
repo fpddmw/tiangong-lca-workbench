@@ -1,0 +1,108 @@
+# TianGong LCA Open Worker Protocol (单兵与自动化 Agent 标准作业协议)
+
+本协议面向所有开源贡献者与自动化执行 Agent：**无需了解上游 Data Console 内部重构背景**，只需按本页 8 步闭环从看板接单、研发数据、过门禁、写回并循环领下一单。
+
+> 历史多岗位维护架构（`roles/`、`bin/harness.py`、`bin/dsh*.py`）仅保留作本仓维护兼容性入口；开放生产一律以 **`WORKER_PROTOCOL.md` + `bin/demand.py` + `bin/check_package_closure.py` + `workspace/runs/<demand_id>/`** 为唯一主线。
+
+---
+
+## 一、8 步自动化接力闭环
+
+```text
+setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & author
+   -> offline closure + CLI validate + composeFlowName -> independent review
+   -> ordered save/readback + register-flow -> export-console-issue (if needed) + close -> next
+```
+
+1. **环境自检（每台新机器 / 新会话一次）**
+   ```sh
+   .venv/bin/python bin/setup_local.py --doctor
+   ```
+   确认 `"ok": true` 且 `research_tools` 四项就绪（含隔离运行目录 `--cwd` 能力）。
+
+2. **拉取上游依赖已就绪的待办任务（`--ready-only`）**
+   ```sh
+   .venv/bin/python bin/demand.py pull --status open --ready-only --wave Wave_1_Foundation --limit 10
+   ```
+   - `--ready-only` 会自动过滤掉仍消耗未创建 `TO_CREATE_IN_DW:*` 上游流的卡片，只返回可立即动工的任务。
+   - 如需排查单张卡片的阻塞前驱：`.venv/bin/python bin/demand.py check-deps <demand_id>`。
+
+3. **带锁认领并初始化隔离现场（DAG 门禁 + 飞书读回 CAS）**
+   ```sh
+   .venv/bin/python bin/demand.py claim <demand_id> --assignee <your_name> --lease-hours 24
+   ```
+   - 若上游存在尚未注册的净新流，默认拒绝认领以防重复造流（同一强连通环 `SCC` 显式协同可加 `--allow-unresolved-deps`）。
+   - 飞书后端写回后立即按 `需求ID` 精确过滤读回验证 CAS；如遇并发抢单碰撞直接抛冲突错退出。
+   - 认领成功后现场自动生成于 `.gitignore` 下的 `workspace/runs/<demand_id>/`（含 `demand.json`、已合并终版锁库与增量回流的 `skeleton.json` 及 `README.md`）。
+
+4. **隔离取证与依据守则建模**
+   - 文献检索、全文下载与 PDF 解析统一在当前工单目录执行（禁止共用 `work/` 导致并发写穿）：
+     ```sh
+     .venv/bin/python bin/env_run.py research --cwd workspace/runs/<demand_id> <tool_cmd>
+     ```
+   - 原始 PDF/DOCX 存入 `workspace/sources/<demand_id>/`。
+   - 严格遵守三大科学/门禁底线：
+     - [入库硬边界](docs/data/rules.md#database-admission)（缺透明实物投入清单、仅报告单指标 GHG、ELCD/欧陆商业受限来源一律仅放 `workspace/references/local-only/` 并使用 `--status abandoned` 退单）。
+     - [EF 3.1 保护合同](docs/data/reference-packages.md)（只读引用，严禁新建版本或修改）。
+     - [五项内测硬原则与质量守恒模板](docs/data/mass-balance-checklist.md)（溶液浓度折算、干湿基三重守恒、禁止将 `m³` 旧骨架用量直接照搬到 `kg` 目标流）。
+
+5. **离线矩阵闭环 + TIDAS 静态与名称门禁（写前必过）**
+   - 矩阵闭环门禁（`NET_NEW_GAP == 0`、禁止旧 `HELD_M3` / 泛化废物汇 / 污染供方）：
+     ```sh
+     .venv/bin/python bin/check_package_closure.py workspace/runs/<demand_id>
+     ```
+   - 原生 CLI schema / business 校验 + `composeFlowName` 完整名称长度校验（详见 [workflows/dataset-review/门禁与引用检查.md](workflows/dataset-review/门禁与引用检查.md)）。
+   - 检查全部 `en` 字段不含中文字符或全角标点、`generalComment` ≤ 500 字符、`common:permanentDataSetURI` 非空。
+
+6. **独立科学复核**
+   - 在与作者隔离的独立上下文（如独立 subagent）按 [workflows/dataset-review/科学独审.md](workflows/dataset-review/科学独审.md) 核查证据、单位基准、干湿基守恒与残差局限；重大局限如实披露，不得隐藏问题。
+
+7. **按严格依赖顺序写草稿（`state=0`）、读回并增量回流新 Flow**
+   - 默认授权允许保存作者本人 `state=0` 草稿（见 `.control/policy.json`）；**严禁未经明确授权执行 `review submit`（非 dry-run）或 `publish`（`state=100`）**。
+   - 执行顺序：**`Source`（若新建）→ `Flow`（若新建）→ 完整读回 Flow → `register-flow` 登记增量台账 → `Process` → 完整读回 Process → 在线校验 `validate --checks schema,business,references` → 只读预演 `review submit --dry-run`**。
+   - 若本单新建了 `Flow` 替换 `TO_CREATE_IN_DW:<canonical_flow_id>`，读回验证后立即执行：
+     ```sh
+     .venv/bin/python bin/demand.py register-flow \
+       --canonical-id <canonical_flow_id> \
+       --flow-key <uuid@01.00.000> \
+       --unit <kg|m3|kWh|...> \
+       --demand-id <demand_id> \
+       --status state0_saved \
+       --replaces <legacy_held_flow_key_if_any> \
+       --readback workspace/sources/<demand_id>/readbacks/flow-readback.json \
+       --registered-by <your_name>
+     ```
+     登记后，下游依赖卡片将自动在 `pull --ready-only` 解锁并自动绑定新 `uuid@01.00.000`！
+
+8. **按需导出 Console 协同单、结单回写并自动进入下一单**
+   - 若新建的 Flow 替换了现库带病旧 Flow 或有受影响历史边等待 Leader 在 Data Console 批迁改，编写符合 [`schemas/console-action.schema.json`](schemas/console-action.schema.json) 的 `console_action_needed.json`，运行：
+     ```sh
+     .venv/bin/python bin/demand.py export-console-issue <demand_id>
+     ```
+     并在 GitHub 提交 `needs-console` Issue（模板：`.github/ISSUE_TEMPLATE/needs-console.yml`）。
+   - 回写飞书 / 本地看板状态并归档：
+     - 已获准并完成正式送审：`close <demand_id> --status submitted --result-ref <uuid@ver> --review-id <id> --summary "..."`（自动归档至 `workspace/archive/completed/`）
+     - 已保存完整 `state=0` 草稿待送审授权 / Console 迁移：`close <demand_id> --status blocked --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."`
+     - 触发入库红线或无合法证据：`close <demand_id> --status abandoned --reason-code rejected:admission-boundary --summary "..."`
+
+---
+
+## 二、问题升级入口（Leader Console / 原则 / 门禁修复）
+
+遇到超出单兵边界的问题时，直接通过 GitHub Issue 模板上报，勿在本地私自绕过：
+
+| 场景 | GitHub Issue 模板 | 触发时机 |
+| --- | --- | --- |
+| 需要 Leader 在天工 Data Console 迁改现库旧边或授权发布 | [`.github/ISSUE_TEMPLATE/needs-console.yml`](.github/ISSUE_TEMPLATE/needs-console.yml) | 新建清洁 `Flow` 读回后，配合 `bin/demand.py export-console-issue <id>` 提交 |
+| 遇到未明确的方法学/拆分/边界原则裁决 | [`.github/ISSUE_TEMPLATE/needs-principle.yml`](.github/ISSUE_TEMPLATE/needs-principle.yml) | 多产品分配歧义、新型工艺边界等需 Leader 定原则后沉淀进 `.control/policy.json` |
+| 发现工具坑、Schema 陷阱或静态门禁漏报 | [`.github/ISSUE_TEMPLATE/pitfall-or-gate-fix.yml`](.github/ISSUE_TEMPLATE/pitfall-or-gate-fix.yml) | 把一次性踩坑固化为 `bin/` 确定性检查与单元测试 |
+
+---
+
+## 三、常见术语速查（无需了解 Console 历史）
+
+- **`skeleton.json`**：为当前工单预编译的工艺输入/输出参考结构，已把可用背景流与已回流净新流映射为精确 `uuid@version`。
+- **`TO_CREATE_IN_DW:<cid>`**：尚无合法 UUID 的净新参考流占位符；对应工单须先建清洁 `Flow` 并通过 `register-flow` 注册，下游才会解锁。
+- **`HELD_M3`**：历史库中错误以体积 `m³` 作为质量型化工品参考属性的旧流（如 `74839d3b@01.01.000`），严禁新过程引用，必须替换为干净 `kg` 新流并交 `needs-console` 迁移旧边。
+- **`SCC`（Strongly Connected Component）**：工业互供耦合环（例如磷酸↔循环水）；如确需并线攻坚，需与相邻环工单确认清晰单位接口后方可加 `--allow-unresolved-deps`。
+- **`state=0` vs `state=100`**：`state=0` 为作者活动草稿（单兵默认授权可保存读回）；`state=100` 为全库公开正式版本（须另有明确提交审核与发布授权）。

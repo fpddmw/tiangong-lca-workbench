@@ -53,6 +53,23 @@ def role_env(role,values,root=None):
  if role=='research':
   for k,v in values.items():
    if k.startswith(('TIANGONG_REPORT_','TIANGONG_RESEARCH_','TIANGONG_REGION','TIANGONG_LCA_KB_SEARCH_','TIANGONG_LCA_UNSTRUCTURED_','TIANGONG_LCA_REVIEW_LLM_','DIFY_','TIANGONG_SCI_','TIANGONG_AI_','UNSTRUCTURED_')):out[k]=v
+  research_aliases=(
+   ('TIANGONG_LCA_UNSTRUCTURED_API_BASE_URL','UNSTRUCTURED_API_BASE_URL'),
+   ('TIANGONG_LCA_UNSTRUCTURED_API_KEY','UNSTRUCTURED_AUTH_TOKEN'),
+   ('TIANGONG_LCA_UNSTRUCTURED_PROVIDER','UNSTRUCTURED_PROVIDER'),
+   ('TIANGONG_LCA_UNSTRUCTURED_MODEL','UNSTRUCTURED_MODEL'),
+   ('TIANGONG_LCA_KB_SEARCH_API_KEY','TIANGONG_AI_APIKEY'),
+   ('TIANGONG_LCA_KB_SEARCH_API_KEY','TIANGONG_SCI_APIKEY'),
+   ('TIANGONG_LCA_KB_SEARCH_API_KEY','TIANGONG_REPORT_APIKEY'),
+   ('TIANGONG_LCA_KB_SEARCH_API_BASE_URL','TIANGONG_RESEARCH_API_BASE_URL'),
+   ('TIANGONG_LCA_KB_SEARCH_API_BASE_URL','TIANGONG_AI_SEARCH_API_BASE_URL'),
+   ('TIANGONG_LCA_KB_SEARCH_API_BASE_URL','TIANGONG_AI_API_BASE_URL'),
+   ('TIANGONG_LCA_KB_SEARCH_REGION','TIANGONG_REGION'),
+   ('TIANGONG_LCA_REGION','TIANGONG_REGION'),
+  )
+  for src,dst in research_aliases:
+   if values.get(src) and not out.get(dst):
+    out[dst]=values[src]
  if role=='storage-read':
   for k,v in values.items():
    if k.startswith('S3_'):out[k]=v
@@ -62,11 +79,17 @@ def role_env(role,values,root=None):
  # No process receives all roles, inherited tokens or unrelated service credentials.
  return out
 
-def tool_cwd(root):
- root=Path(root).resolve();cwd=root/'work'
- if not cwd.resolve().is_relative_to(root):
+def tool_cwd(root,explicit_cwd=None):
+ root=Path(root).resolve()
+ requested=explicit_cwd if explicit_cwd is not None else os.environ.get('WORKBENCH_TOOL_CWD')
+ if requested:
+  raw=Path(requested)
+  cwd=(raw if raw.is_absolute() else root/raw).resolve()
+ else:
+  cwd=(root/'work').resolve()
+ if not cwd.is_relative_to(root):
   raise ValueError('Tool execution directory must remain in the workspace')
- cwd.mkdir(exist_ok=True)
+ cwd.mkdir(parents=True,exist_ok=True)
  if (cwd/'.env').exists() or (cwd/'.env').is_symlink():
   raise ValueError('Tool work directory must not contain a nested .env')
  return cwd
@@ -115,14 +138,14 @@ def tool_environment(root,env):
  selected['PATH']=os.pathsep.join([*paths,env.get('PATH','')])
  return selected
 
-def skill_cli_environment(root,argv,env):
+def skill_cli_environment(root,argv,env,explicit_cwd=None):
  """Use one installed command for direct CLI calls and ordinary skill scripts."""
  root=Path(root).resolve();skills=(root/'.agents/skills').resolve()
  if argv and Path(argv[0]).name in ('tiangong-lca','tiangong-ai'):
   spec,_=load_runtime_config(root)
   key='cli' if Path(argv[0]).name=='tiangong-lca' else 'ai_cli'
   if not spec.get(key):raise ValueError(f'{key} is not configured in local runtime config')
-  return [str(root/spec['node']),str(root/spec[key]),*argv[1:]],tool_environment(root,env),tool_cwd(root)
+  return [str(root/spec['node']),str(root/spec[key]),*argv[1:]],tool_environment(root,env),tool_cwd(root,explicit_cwd)
  if len(argv)<2 or argv[1].startswith('-'):
   return argv,env,root
  script=Path(argv[1]);script=(script if script.is_absolute() else root/script).resolve()
@@ -136,7 +159,7 @@ def skill_cli_environment(root,argv,env):
  if Path(interpreter).name in ('node','node.exe'):
   spec,_=load_runtime_config(root)
   interpreter=str(root/spec['node'])
- return [interpreter,str(script),*argv[2:]],selected,tool_cwd(root)
+ return [interpreter,str(script),*argv[2:]],selected,tool_cwd(root,explicit_cwd)
 
 def main():
  p=argparse.ArgumentParser(description=__doc__)
@@ -144,12 +167,13 @@ def main():
  p.add_argument('--check',action='store_true')
  p.add_argument('--without-project-env',action='store_true',
                 help='Run a bound ordinary research skill with no project env or home session')
+ p.add_argument('--cwd',default=None,help='Optional isolated execution directory inside workspace root')
  a,command=p.parse_known_args()
  argv=command[1:] if command and command[0]=='--' else command
  if a.without_project_env:
   if a.role!='research' or a.check or not argv:
    raise ValueError('--without-project-env requires an ordinary research skill command')
-  argv,env,cwd=skill_cli_environment(ROOT,argv,role_env('research',{}))
+  argv,env,cwd=skill_cli_environment(ROOT,argv,role_env('research',{}),explicit_cwd=a.cwd)
   if 'TIANGONG_LCA_CLI_COMMAND' not in env:
    raise ValueError('--without-project-env requires a bound ordinary research skill')
   with tempfile.TemporaryDirectory(prefix='tiangong-local-skill-') as home:
@@ -164,7 +188,7 @@ def main():
  if a.check:print(json.dumps({'role':a.role,'injected_fields':sorted(set(env)-set(os.environ)),'secret_values':'never printed'}));return
  if not argv:raise ValueError('An explicit argv command is required')
  direct=bool(argv and Path(argv[0]).name=='tiangong-lca')
- argv,env,cwd=skill_cli_environment(ROOT,argv,env)
+ argv,env,cwd=skill_cli_environment(ROOT,argv,env,explicit_cwd=a.cwd)
  if direct:
   from delivery_evidence import execute_native
   raise SystemExit(execute_native(ROOT,argv[:2],argv[2:],env=env,cwd=cwd))

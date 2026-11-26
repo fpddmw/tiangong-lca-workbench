@@ -213,6 +213,15 @@ class DemandBoardTests(unittest.TestCase):
             def __exit__(self, *args):
                 return False
 
+        record_fields = {
+            "需求ID": "FEISHU-01",
+            "标题": "Feishu row",
+            "领域": "electricity-2023",
+            "优先级": "P1",
+            "状态": "open",
+            "对象类型": "process",
+        }
+
         def fake_urlopen(req, timeout=15):
             url = req.full_url
             if "tenant_access_token" in url:
@@ -225,21 +234,15 @@ class DemandBoardTests(unittest.TestCase):
                         "items": [
                             {
                                 "record_id": "rec_01",
-                                "fields": {
-                                    "需求ID": "FEISHU-01",
-                                    "标题": "Feishu row",
-                                    "领域": "electricity-2023",
-                                    "优先级": "P1",
-                                    "状态": "open",
-                                    "对象类型": "process",
-                                },
+                                "fields": dict(record_fields),
                             }
                         ],
                     },
                 }
             elif req.get_method() == "PUT":
                 payload = json.loads(req.data.decode("utf-8"))
-                body = {"code": 0, "data": {"record": {"record_id": "rec_01", "fields": payload["fields"]}}}
+                record_fields.update(payload["fields"])
+                body = {"code": 0, "data": {"record": {"record_id": "rec_01", "fields": dict(record_fields)}}}
             else:
                 raise AssertionError(f"Unexpected HTTP call: {req.get_method()} {url}")
             return FakeResp(json.dumps(body).encode("utf-8"))
@@ -273,6 +276,19 @@ class DemandBoardTests(unittest.TestCase):
             lark_cli_as="user",
         )
         upserts = []
+        filter_queries = []
+        row_state = {
+            "需求ID": "FORM-NEW-01",
+            "标题": "Form intake",
+            "领域": ["chemicals"],
+            "优先级": ["P1"],
+            "状态": None,
+            "对象类型": ["process"],
+            "认领人": None,
+            "认领时间": None,
+            "租约截止": None,
+            "更新时间": None,
+        }
 
         class FakeCompleted:
             def __init__(self, stdout, returncode=0):
@@ -282,14 +298,17 @@ class DemandBoardTests(unittest.TestCase):
 
         def fake_run(cmd, capture_output=True, text=True, timeout=20, check=False):
             if "+record-list" in cmd:
+                if "--filter-json" in cmd:
+                    filter_queries.append(json.loads(cmd[cmd.index("--filter-json") + 1]))
+                cols = list(row_state.keys())
                 return FakeCompleted(
                     json.dumps(
                         {
                             "ok": True,
                             "data": {
-                                "fields": ["需求ID", "标题", "领域", "优先级", "状态", "对象类型", "认领人"],
+                                "fields": cols,
                                 "record_id_list": ["rec_form_01"],
-                                "data": [["FORM-NEW-01", "Form intake", ["chemicals"], ["P1"], None, ["process"], None]],
+                                "data": [[row_state[c] for c in cols]],
                                 "has_more": False,
                             },
                         }
@@ -298,6 +317,7 @@ class DemandBoardTests(unittest.TestCase):
             if "+record-upsert" in cmd:
                 payload = json.loads(cmd[cmd.index("--json") + 1])
                 upserts.append((cmd[cmd.index("--record-id") + 1], payload))
+                row_state.update(payload)
                 return FakeCompleted(json.dumps({"ok": True, "data": {}}))
             raise AssertionError(f"Unexpected lark-cli invocation: {cmd}")
 
@@ -308,14 +328,127 @@ class DemandBoardTests(unittest.TestCase):
             self.assertEqual(len(items), 1)
             self.assertEqual(items[0]["demand_id"], "FORM-NEW-01")
             self.assertEqual(items[0]["status"], "open")
-            adapter.claim_demand("FORM-NEW-01", "worker-1", lease_hours=4)
+            self.assertEqual(filter_queries, [])
+
+            claimed = adapter.claim_demand("FORM-NEW-01", "worker-1", lease_hours=4)
+            self.assertEqual(claimed["status"], "claimed")
+            self.assertEqual(claimed["assignee"], "worker-1")
+            self.assertGreaterEqual(len(filter_queries), 2)
+            self.assertEqual(
+                filter_queries[-1],
+                {"logic": "and", "conditions": [["需求ID", "==", "FORM-NEW-01"]]},
+            )
             self.assertEqual(upserts[-1][0], "rec_form_01")
             self.assertEqual(upserts[-1][1]["状态"], ["claimed"])
             self.assertEqual(upserts[-1][1]["认领人"], "worker-1")
+
             adapter.release_demand("FORM-NEW-01", "worker-1", force=True)
             self.assertEqual(upserts[-1][1]["状态"], ["open"])
             self.assertIsNone(upserts[-1][1]["认领人"])
             self.assertIsNone(upserts[-1][1]["租约截止"])
+
+    def test_feishu_claim_and_heartbeat_cas_lost_race_raise_conflict(self):
+        adapter = FeishuBitableAdapter(
+            app_token="app_tok",
+            table_id="tbl_tok",
+            transport="lark-cli",
+            lark_cli_bin="lark-cli",
+            lark_cli_as="user",
+        )
+
+        class FakeCompleted:
+            def __init__(self, stdout, returncode=0):
+                self.stdout = stdout
+                self.stderr = ""
+                self.returncode = returncode
+
+        row_state = {
+            "需求ID": "RACE-01",
+            "标题": "Concurrent card",
+            "领域": ["chemicals"],
+            "优先级": ["P1"],
+            "状态": ["open"],
+            "对象类型": ["process"],
+            "认领人": None,
+            "认领时间": None,
+            "租约截止": None,
+            "更新时间": None,
+        }
+
+        def fake_race_claim(cmd, capture_output=True, text=True, timeout=20, check=False):
+            if "+record-list" in cmd:
+                cols = list(row_state.keys())
+                return FakeCompleted(
+                    json.dumps(
+                        {
+                            "ok": True,
+                            "data": {
+                                "fields": cols,
+                                "record_id_list": ["rec_race_01"],
+                                "data": [[row_state[c] for c in cols]],
+                                "has_more": False,
+                            },
+                        }
+                    )
+                )
+            if "+record-upsert" in cmd:
+                # Simulate another worker overwriting the same Feishu row before readback CAS check.
+                row_state["状态"] = ["claimed"]
+                row_state["认领人"] = "worker-b"
+                row_state["认领时间"] = "2099-01-01T00:00:00Z"
+                return FakeCompleted(json.dumps({"ok": True, "data": {}}))
+            raise AssertionError(f"Unexpected lark-cli invocation: {cmd}")
+
+        with patch("shutil.which", return_value="/opt/homebrew/bin/lark-cli"), patch(
+            "subprocess.run", side_effect=fake_race_claim
+        ):
+            with self.assertRaises(DemandConflictError) as ctx:
+                adapter.claim_demand("RACE-01", "worker-a", lease_hours=4)
+            self.assertIn("CAS readback conflict", str(ctx.exception))
+            self.assertIn("worker-b", str(ctx.exception))
+
+        # Now test heartbeat CAS loss: initial readback matches worker-a, upsert gets hijacked by worker-b.
+        hb_state = {
+            "需求ID": "RACE-02",
+            "标题": "Heartbeat race card",
+            "领域": ["chemicals"],
+            "优先级": ["P1"],
+            "状态": ["claimed"],
+            "对象类型": ["process"],
+            "认领人": "worker-a",
+            "认领时间": "2099-01-01T00:00:00Z",
+            "租约截止": "2099-01-02T00:00:00Z",
+            "更新时间": "2099-01-01T00:00:00Z",
+        }
+
+        def fake_race_heartbeat(cmd, capture_output=True, text=True, timeout=20, check=False):
+            if "+record-list" in cmd:
+                cols = list(hb_state.keys())
+                return FakeCompleted(
+                    json.dumps(
+                        {
+                            "ok": True,
+                            "data": {
+                                "fields": cols,
+                                "record_id_list": ["rec_race_02"],
+                                "data": [[hb_state[c] for c in cols]],
+                                "has_more": False,
+                            },
+                        }
+                    )
+                )
+            if "+record-upsert" in cmd:
+                hb_state["认领人"] = "worker-b"
+                return FakeCompleted(json.dumps({"ok": True, "data": {}}))
+            raise AssertionError(f"Unexpected lark-cli invocation: {cmd}")
+
+        with patch("shutil.which", return_value="/opt/homebrew/bin/lark-cli"), patch(
+            "subprocess.run", side_effect=fake_race_heartbeat
+        ):
+            with self.assertRaises(DemandConflictError) as hb_ctx:
+                adapter.heartbeat_demand("RACE-02", "worker-a", lease_hours=8)
+            self.assertIn("CAS readback conflict", str(hb_ctx.exception))
+            self.assertIn("worker-b", str(hb_ctx.exception))
 
     def test_wave_filtering_and_remapped_skeleton_scaffolding(self):
         refs = self.root / "workspace" / "references" / "flow-lock-v2"
@@ -387,6 +520,76 @@ class DemandBoardTests(unittest.TestCase):
             skel["inputs"][0]["locked_flow_key"], "22222222-2222-2222-2222-222222222222@01.00.000"
         )
         self.assertEqual(demand_cli.main(["--root", str(self.root), "--adapter", "file", "summary"]), 0)
+
+    def test_remapped_skeleton_normalizes_legacy_m3_ref_unit_to_locked_kg(self):
+        refs = self.root / "workspace" / "references" / "flow-lock-v2"
+        refs.mkdir(parents=True, exist_ok=True)
+        (refs / "locked_skeleton_flow_remapping.json").write_text(
+            json.dumps(
+                {
+                    "v1_to_v2_canonical_id": {},
+                    "v2_canonical_flow_keys": {
+                        "cf_held_m3_target": {
+                            "final_flow_key": "TO_CREATE_IN_DW:cf_held_m3_target",
+                            "locked_ref_unit": "kg",
+                            "closure_status": "TO_BUILD",
+                        }
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        (refs / "panoramic_process_skeletons.jsonl").write_text(
+            json.dumps(
+                {
+                    "skeleton_id": "skel_cf_held_m3_target",
+                    "layer_type": "UNIT_PROCESS_BASE",
+                    "target_flow_id": "cf_held_m3_target",
+                    "ref_unit": "m3",
+                    "inputs": [],
+                    "outputs": [
+                        {
+                            "flow_ref": "cf_held_m3_target",
+                            "is_qref": True,
+                            "coeff_est": 1.0,
+                            "unit": "m3",
+                        }
+                    ],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        self.adapter.upsert_demands(
+            [
+                {
+                    "demand_id": "P2-HELD-M3",
+                    "title": "Held M3 Replacement",
+                    "domain": "phase2-gap-closure",
+                    "priority": "P1",
+                    "status": "open",
+                    "target_type": "flow",
+                    "target_ref": "TO_CREATE_IN_DW:cf_held_m3_target",
+                    "canonical_flow_id": "cf_held_m3_target",
+                    "build_wave": "Wave_1_Foundation",
+                    "closure_status": "TO_BUILD",
+                    "deliverable_type": "Flow + Process",
+                    "flow_status": "缺UUID（随Process新建）",
+                }
+            ],
+            merge=True,
+        )
+        rc = demand_cli.main(
+            ["--root", str(self.root), "--adapter", "file", "claim", "P2-HELD-M3", "--assignee", "bob"]
+        )
+        self.assertEqual(rc, 0)
+        skel = json.loads((self.root / "workspace" / "runs" / "P2-HELD-M3" / "skeleton.json").read_text(encoding="utf-8"))
+        self.assertEqual(skel["ref_unit"], "kg")
+        self.assertEqual(skel["legacy_skeleton_ref_unit"], "m3")
+        self.assertIn("unit_basis_warning", skel)
+        self.assertEqual(skel["outputs"][0]["unit"], "kg")
+        self.assertEqual(skel["outputs"][0]["legacy_unit"], "m3")
+        self.assertEqual(skel["outputs"][0]["locked_flow_key"], "TO_CREATE_IN_DW:cf_held_m3_target")
 
 
 if __name__ == "__main__":

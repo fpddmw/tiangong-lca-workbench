@@ -98,16 +98,37 @@ FEISHU_BITABLE_APP_TOKEN=...
 FEISHU_BITABLE_TABLE_ID=...
 ```
 
-配置完成后即可直接使用同一套命令读写飞书多维表格：
+配置完成后即可直接使用同一套命令读写飞书多维表格（单单查询自动走 `--filter-json` 精确过滤，认领/续租自动执行写后读回 CAS 校验防止并发覆盖）：
 
 ```sh
-python3 bin/demand.py pull --wave Wave_1_Foundation --status open --limit 5
-python3 bin/demand.py pull --bundle "04-氟化工硅材与光伏电子链" --status open
-python3 bin/demand.py pull --flow-status "缺UUID（随Process新建）"
+# 仅拉取上游净新流依赖已就绪的可动工卡片
+python3 bin/demand.py pull --status open --ready-only --wave Wave_1_Foundation --limit 5
+python3 bin/demand.py check-deps P2-W2-108
+
+# 认领（自动执行 DAG 前置依赖门禁与写后读回 CAS 验证）
 python3 bin/demand.py claim P2-W1-001 --assignee <your_name>
 python3 bin/check_package_closure.py workspace/runs/P2-W1-001
+
+# 净新 Flow 写回读回后立即登记增量回流台账，解锁下游卡片
+python3 bin/demand.py register-flow --canonical-id <cid> --flow-key <uuid@01.00.000> --unit kg --demand-id <id> --status state0_saved
+python3 bin/demand.py list-overlay
+
+# 如有需 Leader 在 Console 迁改的旧边，渲染标准 GitHub needs-console Issue
+python3 bin/demand.py export-console-issue P2-W1-039
+
 python3 bin/demand.py close P2-W1-001 --status submitted --result-ref <uuid@ver> --summary "..."
 ```
+
+---
+
+## 2.5 并发协同、增量回流与 Leader Issue 升级机制
+
+1. **DAG 前置认领门禁（`bin/flow_registry.py`）**：`claim` 会读取 `bottom_up_build_dag.json`、`panoramic_process_skeletons.jsonl` 与增量台账 `workspace/references/flow-lock-v2/flow_registry_overlay.jsonl`。若上游 `TO_CREATE_IN_DW:*` 净新流尚未登记真实 UUID，默认拒绝提前认领（同一物理互供环 `SCC` 确认并线攻坚时可用 `--allow-unresolved-deps`）。
+2. **增量流回流（`register-flow`）**：一旦某个 Wave 1/2 卡片在平台保存并完整读回干净的 `Flow` UUID，运行 `register-flow` 写入 `flow_registry_overlay.jsonl`（带 `fcntl.flock` 文件锁与 `HELD_M3`/单位校验）。`demand.py` 与 `check_package_closure.py` 会自动叠加载入该台账，下游卡片无需等待 Console 重算即可解锁。
+3. **飞书精确过滤与 CAS 防撞锁**：`get_demand` / `claim` / `heartbeat` / `release` / `close` 在 `lark-cli` 模式下按 `--filter-json` 仅检索单条记录，且 `claim` / `heartbeat` 在 `+record-upsert` 后立即重查读回验证 `status`、`assignee`、`claimed_at` 与本地写入完全一致，冲突时抛出 `DemandConflictError`。
+4. **GitHub Issue 升级通道（`.github/ISSUE_TEMPLATE/`）**：
+   - `needs-console.yml`：配合 `export-console-issue <demand_id>`（遵循 [`schemas/console-action.schema.json`](../../schemas/console-action.schema.json)）把待 Leader 在 Data Console 批迁改的旧边与 audit warning 提交给 Leader。
+   - `needs-principle.yml` / `pitfall-or-gate-fix.yml`：上报新方法学边界歧义或工具踩坑以沉淀进 `.control/policy.json` 与 `bin/` 门禁。
 
 ---
 
