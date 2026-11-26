@@ -122,7 +122,8 @@ class FilePackageBoard:
                 card = next((row for row in data.get("demands", []) if row["demand_id"] == identity), None)
                 if (not card or card.get("status", "open") != "open" or card.get("assignee")
                         or card.get("work_bundle") != event["work_bundle"]
-                        or (card.get("target_ref") or None) != event.get("target_ref")):
+                        or (card.get("target_ref") or None) != event.get("target_ref")
+                        or ("canonical_flow_id" in event and card.get("canonical_flow_id") != event["canonical_flow_id"])):
                     raise DemandConflictError("The demand became occupied before attachment")
                 central_row = unique(json.loads(self.path.read_bytes())["demands"], "需求ID", identity)
                 if central_row and central_row.get("central") is not None:
@@ -360,7 +361,8 @@ class FeishuPackageBoard:
                 if (match["record_id"] != event.get("source_record_id")
                         or (text_cell(match["fields"], "状态") or "open") != "open" or match["fields"].get("认领人")
                         or text_cell(match["fields"], "工作包分组") != event["work_bundle"]
-                        or (text_cell(match["fields"], "目标UUID@版本") or None) != event.get("target_ref")):
+                        or (text_cell(match["fields"], "目标UUID@版本") or None) != event.get("target_ref")
+                        or ("canonical_flow_id" in event and text_cell(match["fields"], "规范流ID") != event["canonical_flow_id"])):
                     raise DemandConflictError("The demand became occupied before attachment")
                 if match.get("central") is not None or match.get("central_error"):
                     raise DemandConflictError("The demand acquired a central assignment before attachment")

@@ -478,6 +478,26 @@ class CentralPackagesTests(unittest.TestCase):
                          [{"claim_json"}, {"member_json"}, {"review_id", "request_json"}, {"delivery_json"}])
         self.assertEqual(data["packages"][0][1]["assignment_json"], '{"decided_by":"central"}')
 
+    def test_pending_flow_is_a_member_reference_before_it_has_a_platform_uuid(self):
+        self.open_offer()
+        cid = "cf_kaolin_clay_cn"
+        refs = {"PLAIN": "TO_CREATE_IN_DW", "KEYED": f"TO_CREATE_IN_DW:{cid}",
+                "WRONG": "TO_CREATE_IN_DW:another_flow", "INVALID": "not-a-uuid"}
+        with self.board._locked_board(write=True) as data:
+            data["demands"] = [{"demand_id": ident, "work_bundle": "water", "target_ref": ref,
+                                "canonical_flow_id": cid} for ident, ref in refs.items()]
+        self.local_cli("claim-package", "PKG-01")
+        for ident, ref in refs.items():
+            args = ("expand-package", "PKG-01", "--demand", ident)
+            if ident in ("WRONG", "INVALID"):
+                self.assertEqual(self.local_cli(*args, code=1)["members"][0]["status"], "pending")
+                continue
+            member = self.local_cli(*args)["members"][0]
+            self.assertEqual(member["receipt"]["target_ref"], ref)
+            self.assertEqual(member["receipt"]["canonical_flow_id"], cid)
+            self.assertNotIn("target_uuid", member["receipt"])
+            self.assertEqual(self.local_cli(*args)["members"][0], member)
+
     def test_exclusive_group_attaches_open_cards_and_registers_a_child(self):
         source = json.loads(self.central.read_bytes())
         assignment = source["packages"][0]["central"]

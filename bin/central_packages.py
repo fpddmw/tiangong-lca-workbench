@@ -445,6 +445,12 @@ def member_facts(board, config, assignment, demand_id, new_fields):
     facts = {"origin": "bundle_attachment", "demand_id": demand_id, "work_bundle": bundle}
     if row.get("record_id"):
         facts["source_record_id"] = row["record_id"]
+    canonical_flow = text_cell(fields, "规范流ID")
+    if target == "TO_CREATE_IN_DW" or (canonical_flow and target == f"TO_CREATE_IN_DW:{canonical_flow}"):
+        facts["target_ref"] = target
+        if canonical_flow:
+            facts["canonical_flow_id"] = canonical_flow
+        return facts
     if target:
         ident, at, version = target.partition("@")
         if not UUID.fullmatch(ident) or (at and not VERSION.fullmatch(version)):
