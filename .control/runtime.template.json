@@ -11,6 +11,8 @@
   "workspace_root": "workspace",
   "demand_adapter": "file",
   "demand_board_path": "workspace/inbox/demands.json",
+  "programmatic_worker": null,
+  "central_board": null,
   "external_materials": {
     "local_sources_root": "workspace/sources",
     "ef31_source_package": "",

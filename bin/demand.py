@@ -7,6 +7,7 @@ from collections import Counter
 import json
 import os
 import sys
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -313,6 +314,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_imp.add_argument("--csv", required=True)
     p_imp.add_argument("--replace", action="store_true")
 
+    from central_packages import add_parsers
+    add_parsers(sub)
     return parser
 
 
@@ -324,7 +327,13 @@ def main(argv: list[str] | None = None) -> int:
         _load_dotenv(root / ".env")
         adapter = create_adapter(args.adapter, root=root, board_path=args.board)
         cmd = args.command
-        if cmd in ("pull", "list"):
+        from central_packages import OPERATIONS, dispatch
+        if cmd in ("claim", "heartbeat", "close", "release"):
+            from demand_adapters.package_board import guard_legacy_demand
+            guard_legacy_demand(root, adapter, args.demand_id)
+        if cmd in OPERATIONS:
+            result = dispatch(root, adapter, args)
+        elif cmd in ("pull", "list"):
             result = cmd_pull(adapter, args)
         elif cmd == "show":
             result = cmd_show(adapter, args)
@@ -345,8 +354,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             raise ValueError(f"Unsupported command: {cmd}")
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0
-    except (DemandNotFoundError, DemandConflictError, DemandConfigError, DemandError, ValueError, OSError, NotImplementedError) as exc:
+        return 1 if result.get("status") == "partial" else 0
+    except (DemandNotFoundError, DemandConflictError, DemandConfigError, DemandError, ValueError, OSError, KeyError, sqlite3.Error, NotImplementedError) as exc:
         print(json.dumps({"error": type(exc).__name__, "message": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 1
 

@@ -1,5 +1,8 @@
 # TianGong LCA Workbench (`tiangong-lca-workbench`)
 
+有中央委派的维护者和任务主审使用三表工作流。[中央派包与核收](docs/workspace/central-packages.md)
+
+
 面向单兵研究员与自动化执行代理的 **天工生命周期评价（TIDAS）数据生产工作台**。
 
 本仓库将**公共生产能力（Git 追踪）**与**外部需求分工 + 本机执行/归档现场（`.gitignore`）**彻底解耦：

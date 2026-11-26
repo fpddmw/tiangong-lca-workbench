@@ -86,14 +86,13 @@ class NativeStartRejected(Exception):
 
 def installed_program(root):
     from pathlib import Path
-    import json
     import hashlib
     root_path = Path(root)
-    local = root_path / '.control/runtime.local.json'
-    path = local if local.is_file() else root_path / '.control/runtime.json'
-    if not path.is_file():
+    from env_run import runtime_config_path, load_runtime_config
+    if not runtime_config_path(root_path).is_file():
         return None
-    binding = json.loads(path.read_bytes()).get('programmatic_worker')
+    runtime, _ = load_runtime_config(root_path)
+    binding = runtime.get('programmatic_worker')
     if binding is None:
         return None
     selected = root_path / binding['path']

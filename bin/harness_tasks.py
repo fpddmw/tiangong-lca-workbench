@@ -343,8 +343,10 @@ def write_contention(error):
             and (getattr(error, 'sqlite_errorcode', 0) & 0xff) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED))
 
 
-def install_contract(c, actor, evidence, idempotency_key):
+def install_contract(c, actor, evidence, idempotency_key, *, initial_role="global_main"):
     """Install on a caller-owned transaction, including isolated migration copies."""
+    if initial_role not in ('global_main', 'task_lead', 'maintainer'):
+        raise ValueError('Select an explicit initial local responsibility')
     if _exists(c, 'work_contract'):
         ensure_schema(c)
         row = c.execute('SELECT * FROM work_contract WHERE singleton=1').fetchone()
@@ -355,7 +357,7 @@ def install_contract(c, actor, evidence, idempotency_key):
         c.execute('INSERT INTO work_contract VALUES (1,?,?,?,?,?)',
                   (VERSION, idempotency_key, _json(evidence), actor_key(actor), _now()))
         c.execute('INSERT INTO work_roles VALUES (?,?,?,?,?,?)',
-                  (actor_key(actor), 'global_main', _json(actor), actor_key(actor), _json(evidence), _now()))
+                  (actor_key(actor), initial_role, _json(actor), actor_key(actor), _json(evidence), _now()))
     # Extensions add references and observations to this same transaction.
     for name in ('harness_knowledge', 'harness_feedback', 'task_ledger.business', 'harness_scope'):
         try:
@@ -367,7 +369,7 @@ def install_contract(c, actor, evidence, idempotency_key):
         extension.install_schema(c)
 
 
-def initialize(root, actor, evidence, idempotency_key):
+def initialize(root, actor, evidence, idempotency_key, *, initial_role="global_main"):
     """Explicit additive installation; no production admission is implied."""
     root, actor = Path(root).resolve(), verified_actor(root, actor)
     evidence = evidence_ref(root, evidence)
@@ -377,10 +379,10 @@ def initialize(root, actor, evidence, idempotency_key):
     c.create_function('work_contract_writer', 0, lambda: VERSION)
     try:
         c.execute('BEGIN IMMEDIATE')
-        install_contract(c, actor, evidence, idempotency_key)
+        install_contract(c, actor, evidence, idempotency_key, initial_role=initial_role)
         c.execute('COMMIT')
         return {'status': 'installed', 'version': VERSION, 'migration_id': idempotency_key,
-                'database': str(root / '.control' / 'harness.sqlite'), 'production_admission': False}
+                'database': str(root / '.control' / 'harness.sqlite'), 'initial_role': initial_role, 'production_admission': False}
     except BaseException:
         if c.in_transaction:
             c.execute('ROLLBACK')
@@ -420,6 +422,9 @@ def _scope(task, values, name, nonempty=True):
 
 
 def _admit_scope(c, task):
+    from central_packages import fenced
+    if fenced(c, task['id']):
+        _fail('original_package_handed_off', 'The original package was stopped for central handoff.', task['id'])
     if task['state'] != 'active':
         _fail('task_not_active', 'Current task is ' + task['state'] + '; launch/resume remains gated', task['id'])
 
@@ -790,6 +795,16 @@ def apply(c, root, action, actor, payload, *, prepared=None):
             if native_key(event['actor_json']) != native_key(actor) or comparable(saved['action_payload']) != comparable(payload):
                 _fail('idempotency_conflict', 'The original action id must retain its actor and complete payload, including expected revision', ident)
             return saved['result']
+        from central_packages import binding, fenced
+        central = binding(c, task['id'])
+        if central and action == 'transfer':
+            _fail('central_transfer_required', 'Central must assign the next exact holder after the original handoff.', task['id'])
+        if central and action in ('resume', 'reopen') and fenced(c, task['id']):
+            _fail('original_package_handed_off', 'A new central assignment must precede any local continuation.', task['id'])
+        if central and action in ('resume', 'reopen', 'revise', 'pause', 'cancel') and native_key(actor) != native_key(task['owner_actor']):
+            _fail('central_package_owner_required', 'Use the current local lead and original authorization.', task['id'])
+        if central and action in ('revise', 'reopen') and 'required_scope' in payload and payload['required_scope'] != json.loads(task['required_scope_json']):
+            _fail('central_scope_change_required', 'Refer changes to the original package commitment to the central board.', task['id'])
         human_recovery = None
         if action == 'revise' and payload.get('human_authorization_ref'):
             # A direct user instruction can authorize this maintainer's edit
@@ -815,6 +830,12 @@ def apply(c, root, action, actor, payload, *, prepared=None):
                 _fail('closed_task', 'Continue a completed original task through work-reopen with the owner decision. Cancelled work retains its stop.', task['id'])
             old_scope = json.loads(task['required_scope_json'])
             new_scope = _list(payload.get('required_scope', old_scope), 'Declared task scope')
+            central_review = payload.get('central_review')
+            if central_review:
+                if not central or action != 'revise':
+                    raise ValueError('Use a central review only with the original central package revision.')
+                from central_packages import approved_revision
+                new_scope = approved_revision(c, root, task, central_review, payload['plan_ref'])
             affected = payload.get('affected_scope', [])
             targets = payload.get('affected_request_ids')
             plan = prepared['plan'] if prepared and 'plan' in prepared else _plan_ref(root, payload.get('plan_ref', previous_plan if action == 'reopen' else None))
@@ -831,6 +852,7 @@ def apply(c, root, action, actor, payload, *, prepared=None):
                                           'affected_scope': affected, 'plan_ref': plan,
                                           'previous_required_scope': old_scope, 'required_scope': new_scope,
                                           'previous_state': previous_state,
+                                          **({'central_review':central_review} if central_review else {}),
                                           'baseline': _freeze_plan(c, root, task, previous_plan, evidence),
                                           'affects_all_unsent': explicit_baseline and not (affected or targets),
                                           **({'human_authorization_ref': human_recovery} if human_recovery else {}),
@@ -1434,7 +1456,10 @@ def _snapshot(c, task):
     runs = [_run_view(c, row) for row in c.execute('SELECT r.* FROM work_runs r JOIN work_requests q ON q.id=r.request_id WHERE q.task_id=? ORDER BY r.created_at,r.id', (task['id'],))]
     from task_ledger import business as harness_business
     root = workspace_root(c)
+    from central_packages import package_view
+    central = package_view(c, task['id'])
     return {'task': task_view, 'requests': requests, 'returns': returns, 'runs': runs,
+            **({'central_package': central} if central else {}),
             'dispositions': [_decode(row) for row in _effective_dispositions(c, task['id'])],
             'business': harness_business.business_projection(c, root, task),
             'original_links': harness_business.project(c, root, task['id']),
@@ -1780,6 +1805,7 @@ def add_parsers(subparsers):
     q.add_argument('--finding', help='Append this observation to the exact original finding')
     q = subparsers.add_parser('work-init', help='Initialize the task store from an explicit user instruction')
     q.add_argument('--authorization', required=True)
+    q.add_argument('--role', choices=('global_main', 'task_lead', 'maintainer'), default='global_main')
     q = subparsers.add_parser('work-list', help='Generated current complete-task view; read-only')
     q.add_argument('--mine', action='store_true')
     q.add_argument('--limit', type=int, default=20)
@@ -1824,6 +1850,7 @@ def add_parsers(subparsers):
             why.add_argument('--reason',help='Original wording of the change decision')
             why.add_argument('--reason-file',help='Saved original change decision')
             q.add_argument('--contract', help='Accept these exact changed delivery terms in the same baseline revision')
+            q.add_argument('--central-review', help='Current central decision approving the exact new commitment')
             q.add_argument('--affected-scope', action='append', default=[], help='Scope changed by this decision, repeat for each exact item')
             q.add_argument('--affected-request', action='append', default=[], help='Unsent request affected by this decision, repeat as needed')
             q.add_argument('--authorization', help='Original explicit user instruction authorizing this maintainer to edit this plan; preserves the lead and scientific ownership')

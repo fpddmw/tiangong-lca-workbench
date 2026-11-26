@@ -127,6 +127,11 @@ def _add(c, root, document, actor, *, restoring=False, internal=False):
     ident = tasks._text(document.get('id'), 'Decision ID')
     selected = scope(document.get('scope'))
     subject = tasks._text(document.get('subject'), 'Decision subject')
+    from central_packages import CENTRAL_DECISION, binding
+    if subject == CENTRAL_DECISION and not internal:
+        raise ValueError('Record the central decision through demand.py sync from its controlled board source.')
+    if subject == 'scope-disposition' and selected.get('task') and binding(c, selected['task']):
+        raise ValueError('Request a central decision to change the original package commitment.')
     statement = tasks._text(document.get('statement'), 'Decision statement').strip()
     if subject in (DATASET_WRITE, DATASET_WRITE_GRANT):
         dataset_write_authority(c, selected, actor)
@@ -154,6 +159,8 @@ def _add(c, root, document, actor, *, restoring=False, internal=False):
         intake = role_intake.admit(c, root, actor, document)
     details = ({key: document['details'][key] for key in ('intake_id','matter')} if intake else
                wave.decision_details(c, root, {**document, 'scope': selected, 'statement': statement}, actor))
+    if subject == CENTRAL_DECISION:
+        details = document['details']
     if existing and subject == wave.WAIT:
         details['dependency_versions'] = json.loads(existing['details_json']).get('dependency_versions', {})
     if not existing and subject == wave.WAIT:
@@ -211,6 +218,9 @@ def withdraw(root, ident, source_ref, *, actor=None):
         if not tasks._exists(c, 'work_decisions'):
             raise ValueError('The original decision index is unconfigured')
         original = decode(tasks._row(c, 'work_decisions', ident))
+        from central_packages import CENTRAL_DECISION
+        if original['subject'] == CENTRAL_DECISION:
+            raise ValueError('Only the controlled central board can replace a central decision.')
         if original['subject'] in (DATASET_WRITE, DATASET_WRITE_GRANT):
             dataset_write_authority(c, original['scope'], actor)
         key = tasks.actor_key(actor)

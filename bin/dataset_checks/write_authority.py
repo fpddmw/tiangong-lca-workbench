@@ -161,6 +161,10 @@ def admit(root, run, mutation, env, *, pending=None):
         if (original_task['state']!='active' or row['stop_requested'] or row['outcome'] in ('stopped','failed','unknown','succeeded')
                 or controls.get(request_id,{}).get('action')=='end'):
             return {**result, 'status':'stopped'}
+        from central_packages import write_block
+        targets = [mutation['object'], *mutation.get('members', [])]
+        if blocked := write_block(c, root, task, targets):
+            return {**result, 'status': blocked}
         expanded=[scope]
         if mutation['action']=='result-group':
             expanded.append({**scope, 'action':'save' if mutation['request'].get('baseline') is not None else 'create'})

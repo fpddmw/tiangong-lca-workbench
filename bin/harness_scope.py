@@ -67,7 +67,9 @@ def _refs(root,refs):
 
 
 def _owner(c,task,actor,*,request=None,maintenance=False):
-    allowed=[task['owner_actor'],task['sponsor_actor']]
+    from central_packages import binding
+    allowed=[task['owner_actor']]
+    if not binding(c,task['id']):allowed.append(task['sponsor_actor'])
     if request is not None:allowed.append(request['sender_actor'])
     if any(t.native_key(value)==t.native_key(actor) for value in allowed):return
     if maintenance and 'maintainer' in t._roles(c,actor):return
@@ -307,7 +309,8 @@ def projection(c,root,task_id,*,compact=False,returns=None,detail_scope_id=None)
     submissions=submitted_members(c,task_id)
     items=[];filters={k:[] for k in ('unassigned','no_explicit_coverage','coverage_pending_adoption','execution_ended_incomplete','coverage_unindexed','mapping_unverified','execution_unknown','stopped_or_paused','never_started')}
     dispositioned={}
-    if t._exists(c,'work_decisions'):
+    from central_packages import binding
+    if t._exists(c,'work_decisions') and not binding(c,task_id):
         from task_ledger import decisions as harness_decisions
         for row in _scope_rows(c,task):
             resolved=harness_decisions.resolve(root,{'task':task_id,'object':row['scope_id']},connection=c,subject='scope-disposition',verify_sources=False)
