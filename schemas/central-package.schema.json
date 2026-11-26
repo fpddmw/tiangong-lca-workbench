@@ -4,7 +4,8 @@
   "oneOf": [
     {"$ref": "#/$defs/assignment"},
     {"$ref": "#/$defs/coordination"},
-    {"$ref": "#/$defs/decision"}
+    {"$ref": "#/$defs/decision"},
+    {"$ref": "#/$defs/stage_delivery"}
   ],
   "$defs": {
     "id": {"type": "string", "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9._-]+$"},
@@ -33,10 +34,17 @@
         "brief_ref": {"type": "string", "format": "uri"},
         "brief_sha256": {"$ref": "#/$defs/sha256"},
         "previous_handoff_receipt": {"$ref": "#/$defs/sha256"},
+        "work_bundle": {"type": ["string", "null"]},
+        "allow_bundle_expansion": {"type": "boolean"},
+        "native_input": {"type": "object"},
         "required_scope": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}}
       },
       "if": {"properties": {"assignment_revision": {"minimum": 2}}},
-      "then": {"required": ["previous_handoff_receipt"]}
+      "then": {"required": ["previous_handoff_receipt"]},
+      "allOf": [{
+        "if": {"required": ["allow_bundle_expansion"], "properties": {"allow_bundle_expansion": {"const": true}}},
+        "then": {"required": ["work_bundle"], "properties": {"work_bundle": {"$ref": "#/$defs/text"}}}
+      }]
     },
     "coordination": {
       "type": "object",
@@ -78,6 +86,23 @@
       "if": {"properties": {"action": {"enum": ["approved", "declined"]}}},
       "then": {"required": ["request_receipt_id"]},
       "else": {"required": ["delivery_receipt_id"]}
+    },
+    "stage_delivery": {
+      "type": "object",
+      "required": ["operation", "board_id", "package_id", "assignment_revision", "plan_revision", "receipt_id",
+                   "result_ref", "evidence_sha256", "remaining_scope", "pending_dependencies"],
+      "properties": {
+        "operation": {"const": "stage_delivery"},
+        "board_id": {"$ref": "#/$defs/id"},
+        "package_id": {"$ref": "#/$defs/id"},
+        "assignment_revision": {"$ref": "#/$defs/revision"},
+        "plan_revision": {"$ref": "#/$defs/revision"},
+        "receipt_id": {"$ref": "#/$defs/sha256"},
+        "result_ref": {"type": "string", "format": "uri"},
+        "evidence_sha256": {"$ref": "#/$defs/sha256"},
+        "remaining_scope": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+        "pending_dependencies": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}}
+      }
     }
   }
 }

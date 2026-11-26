@@ -328,9 +328,9 @@ def main(argv: list[str] | None = None) -> int:
     root = args.root.resolve()
     try:
         _load_dotenv(root / ".env")
-        adapter = create_adapter(args.adapter, root=root, board_path=args.board)
         cmd = args.command
         from central_packages import OPERATIONS, dispatch
+        adapter = None if cmd == "package-identity" else create_adapter(args.adapter, root=root, board_path=args.board)
         if cmd in ("claim", "heartbeat", "close", "release"):
             from demand_adapters.package_board import guard_legacy_demand
             guard_legacy_demand(root, adapter, args.demand_id)

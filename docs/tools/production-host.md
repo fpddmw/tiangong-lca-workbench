@@ -4,7 +4,7 @@
 
 ## 启动和观察
 
-新包从 `.control/runtime.json` 的 `programmatic_worker` 选择已安装配置，明确的 `--config` 可指定本次配置。已有运行保留当时配置作为历史；下一次明确接续选择当前配置，保留原 Session 和宿主账号。本次配置决定实际模型、工具与明确写域，brief 的目录不授予文件权限。所有 agent 使用工作区根目录，启动和接续输入列出 AGENTS、职责、当前任务计划、原 brief 及所选原件路径，由 agent 直接读取；历史brief与本次有效目标的关系由agent据原文判断。
+明确的 `--config` 可指定本次配置。新包默认使用本机 runtime 配置的 `programmatic_worker.path`，其次选择 `.control/programmatic-worker.local.json` 或 `.control/host.local.json`。两个默认入口均使用原生运行配置格式。已有运行保留当时配置作为历史；下一次明确接续选择当前配置，保留原 Session 和宿主账号。本次配置决定实际模型、工具与明确写域，brief 的目录不授予文件权限。所有 agent 使用工作区根目录，启动和接续输入列出 AGENTS、职责、当前任务计划、原 brief 及所选原件路径，由 agent 直接读取；历史brief与本次有效目标的关系由agent据原文判断。
 
 ```sh
 .venv/bin/python bin/harness.py work-dispatch --request ID --execute

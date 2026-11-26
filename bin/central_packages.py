@@ -3,23 +3,27 @@
 from __future__ import annotations
 
 from contextlib import closing
+from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
-import socket
 import uuid
 from urllib.parse import urlsplit
 
 import harness_tasks as tasks
 from dataset_checks.references import UUID, VERSION
 from demand_adapters.base import DemandConflictError, DemandError
-from demand_adapters.package_board import ID_COLUMNS, need, open_package_board, publish_worker
+from demand_adapters.package_board import (
+    ID_COLUMNS, FeishuPackageBoard, need, object_cell, open_package_board, publish_worker, workbench_host_id,
+)
+from demand_adapters.package_fields import assignment_input, text_cell
 from demand_archive import fingerprint, validate_demand_id
 from execution_lease import FileLock
 from production_review import _save_fixed, scientific_path
 from task_ledger.central_binding import BINDING, CENTRAL_DECISION, TASK_PREFIX, binding, fenced
 
-OPERATIONS = ("claim-package", "expand-package", "review-request", "sync", "deliver-package", "prepare-handoff")
+OPERATIONS = ("package-identity", "assign-package", "claim-package", "expand-package", "heartbeat-package",
+              "review-request", "review-decide", "sync", "deliver-package", "prepare-handoff", "handoff-local-package")
 
 
 def task_id(board_id, package_id):
@@ -41,6 +45,8 @@ def revision(value, label):
 
 
 def trusted_record(row, table, principals):
+    if row.get("central_error"):
+        raise DemandConflictError(row["central_error"])
     if not row.get("record_id"):
         raise DemandConflictError(f"{table} row needs a stable source record ID")
     record = row.get("central")
@@ -49,7 +55,7 @@ def trusted_record(row, table, principals):
     return record
 
 
-def assigned_package(board, config, package_id, *, actor=None, check_handoff=True):
+def assigned_package(board, config, package_id, *, check_handoff=True):
     row = need(board.rows("packages"), "packages", package_id)
     value = trusted_record(row, "Packages", config["central_principals"])
     if value.get("package_id") != package_id or value.get("board_id") != board.id:
@@ -57,11 +63,6 @@ def assigned_package(board, config, package_id, *, actor=None, check_handoff=Tru
     number = revision(value.get("assignment_revision"), "Central assignment")
     if value.get("state") != "assigned":
         raise DemandConflictError("Central package is not currently assigned")
-    if actor is not None:
-        lead = value.get("lead")
-        expected = {key: actor[key] for key in ("host", "kind", "id")}
-        if actor["host"] == "local" or lead != expected or value.get("machine") != socket.gethostname():
-            raise DemandConflictError("Central assignment names a different native lead or machine")
     if check_handoff and number > 1:
         previous = value.get("previous_handoff_receipt")
         observed = board.observed("packages", package_id, "handoff")
@@ -73,6 +74,81 @@ def assigned_package(board, config, package_id, *, actor=None, check_handoff=Tru
                 )):
             raise DemandConflictError("Central reassignment requires the original holder's observed handoff receipt")
     return row, value
+
+
+def lead_identity(actor):
+    return {key: actor[key] for key in ("host", "kind", "id")}
+
+
+def require_machine(config, assignment):
+    if assignment.get("machine") != config["host_id"]:
+        raise DemandConflictError("Central assignment names a different Workbench machine")
+
+
+def require_central_actor(root, config, principal=None):
+    actor = lead_identity(tasks.verified_actor(root))
+    principals = config.get("central_actors", {})
+    if not isinstance(principals, dict):
+        raise DemandConflictError("Configure the named central operators in the local runtime")
+    matching = [name for name, expected in principals.items()
+                if expected == actor and name in config["central_principals"]]
+    if principal is None and len(matching) == 1:
+        return matching[0]
+    if principal in matching:
+        return principal
+    raise DemandConflictError("Use the configured native central operator for this named principal")
+
+
+def seal_native_assignment(root, board, config, package_id, brief_path):
+    if not isinstance(board, FeishuPackageBoard) or not board.native:
+        raise DemandConflictError("This command seals a native Feishu Packages row")
+    row = need(board.rows("packages"), "packages", package_id)
+    snapshot = assignment_input(row["fields"])
+    principal = require_central_actor(root, config, snapshot["decided_by"])
+    locator(snapshot["brief_ref"], "Original central brief")
+    tasks._text(snapshot["purpose"], "Central package purpose")
+    tasks._list(snapshot["required_scope"], "Central required scope")
+    if snapshot["state"] != "assigned":
+        raise DemandConflictError("Set the native assignment status to assigned")
+    if snapshot["allow_bundle_expansion"] and not snapshot["work_bundle"]:
+        raise DemandConflictError("Select an exact work group for expansion")
+    bindings = config.get("lead_bindings", {})
+    lead = bindings.get(snapshot["person"]) if isinstance(bindings, dict) else None
+    if not isinstance(lead, dict) or not isinstance(lead.get("actor"), dict):
+        raise DemandConflictError("Bind the Feishu assignee to their observed native session and machine")
+    for key in ("host", "kind", "id"):
+        tasks._text(lead["actor"].get(key), f"Lead {key}")
+    from harness_hosts import is_observed_actor
+    if not is_observed_actor(lead["actor"]["host"], lead["actor"]["kind"]):
+        raise DemandConflictError("The named lead has no recognized native identity")
+    machine = tasks._text(lead.get("machine"), "Lead machine")
+    brief = reference(root, brief_path)
+    old = object_cell(row["fields"], "assignment_json")
+    fields = {key: snapshot[key] for key in ("state", "brief_ref", "purpose", "work_bundle",
+                                             "allow_bundle_expansion", "required_scope")}
+    facts = {**fields, "board_id": board.id, "package_id": package_id, "decided_by": principal,
+             "lead": lead_identity(lead["actor"]), "machine": machine, "brief_sha256": brief["sha256"],
+             "native_input": snapshot}
+    if old and all(old.get(key) == val for key, val in facts.items()):
+        return {"status": "assigned", "assignment": old}
+    number = revision(old.get("assignment_revision"), "Original assignment") + 1 if old else 1
+    if old:
+        handoff = board.observed("packages", package_id, "handoff")
+        if (not handoff or handoff.get("board_id") != board.id or handoff.get("package_id") != package_id
+                or handoff.get("operation") != "handoff" or handoff.get("assignment_revision") != number - 1):
+            raise DemandConflictError("Read the original holder's handoff before changing the central assignment")
+        facts["previous_handoff_receipt"] = handoff["receipt_id"]
+    ident = task_id(board.id, package_id)
+    with FileLock(root, ["central-native-assignment", board.id]):
+        if facts["allow_bundle_expansion"] and any(
+                other["package_id"] != package_id and grants_expansion(other.get("central"), facts["work_bundle"])
+                for other in board.rows("packages")):
+            raise DemandConflictError("Only one active package may hold this work group's expansion grant")
+        recorded = worker_event(root, board, ident, {"package_id": package_id, "assignment_revision": number},
+                                "seal-assignment", {"assignment": facts})
+        assignment = {**facts, "assigned_at": recorded["recorded_at"], "assignment_revision": number}
+        board.seal_assignment(row, snapshot, assignment)
+    return {"status": "assigned", "assignment": assignment}
 
 
 def frozen_bytes(root, ident, label, raw, extension="json"):
@@ -103,7 +179,7 @@ def worker_event(root, board, ident, assignment, operation, payload):
                 raise DemandConflictError("Worker receipt differs from the original attempt")
             return event
         event = {"receipt_id": receipt_id, "recorded_at": tasks._now(), **facts}
-        if operation == "request":
+        if operation in ("request", "member"):
             event["client_token"] = str(uuid.uuid4())
         _save_fixed(root, path, (tasks._json(event) + "\n").encode())
         return event
@@ -162,78 +238,184 @@ def _register(root, board, actor, row, assignment, ack, brief, config):
 
 def claim(root, board, config, package_id, brief_path):
     actor = tasks.verified_actor(root)
-    row, assignment = assigned_package(board, config, package_id, actor=actor)
-    locator(assignment.get("brief_ref"), "Original central brief")
-    tasks._text(assignment.get("assigned_at"), "Central assignment timestamp")
     brief = reference(root, brief_path)
-    if assignment.get("brief_sha256") != brief["sha256"]:
-        raise DemandConflictError("Local brief differs from the original central assignment")
     ident = task_id(board.id, package_id)
-    with FileLock(root, ["package-claim", ident]):
+    with FileLock(root, ["package-work", ident]):
+        row, assignment = assigned_package(board, config, package_id)
+        require_machine(config, assignment)
+        locator(assignment.get("brief_ref"), "Original central brief")
+        tasks._text(assignment.get("assigned_at"), "Central assignment timestamp")
+        if assignment.get("brief_sha256") != brief["sha256"]:
+            raise DemandConflictError("Local brief differs from the original central assignment")
+        expected = assignment.get("lead")
+        offer = None
+        if (root / ".control/harness.sqlite").is_file():
+            with closing(tasks._connect(root, True)) as c:
+                if tasks._exists(c, "work_contract") and (current := binding(c, ident)):
+                    if current["assignment_revision"] == assignment["assignment_revision"]:
+                        expected = current.get("local_lead", expected)
+                        if (current["source_key"] != fingerprint(board.source)
+                                or current["record_id"] != row["record_id"]
+                                or frozen_assignment(root, current) != assignment or fenced(c, ident)):
+                            raise DemandConflictError("Original assignment changed or has been handed off")
+                        pending = local_offer(c, tasks._row(c, "work_tasks", ident), current)
+                        if pending and pending["successor"] == lead_identity(actor):
+                            expected, offer = pending["successor"], pending
+        if actor["host"] == "local" or lead_identity(actor) != expected:
+            raise DemandConflictError("Central assignment names a different native lead or machine")
         ack = worker_event(root, board, ident, assignment, "claim",
                            {"lead": assignment["lead"], "machine": assignment["machine"]})
         publish_worker(board, "packages", package_id, "claim", ack)
+        if offer:
+            accept_local_offer(root, ident, actor, offer)
         task = _register(root, board, actor, row, assignment, ack, brief, config)
     return {"status": "claimed", "task": task, "receipt": ack}
 
 
+def frozen_assignment(root, item):
+    path = tasks.evidence_ref(root, item["assignment_ref"])["path"]
+    return json.loads(Path(path).read_bytes())["assignment"]
+
+
 def local_binding(root, board, config, package_id, *, require_active=True):
     actor = tasks.verified_actor(root)
-    row, assignment = assigned_package(board, config, package_id, actor=actor)
+    row, assignment = assigned_package(board, config, package_id)
+    require_machine(config, assignment)
     ident = task_id(board.id, package_id)
     with closing(tasks._connect(root, True)) as c:
         item = binding(c, ident)
         if (item is None or item["source_key"] != fingerprint(board.source) or item["record_id"] != row["record_id"]
                 or item["assignment_revision"] != assignment["assignment_revision"]):
             raise DemandConflictError("Confirm this exact central assignment with claim-package first")
-        saved = json.loads(Path(tasks.evidence_ref(root, item["assignment_ref"])["path"]).read_bytes())
-        if saved["assignment"] != assignment:
+        if frozen_assignment(root, item) != assignment:
             raise DemandConflictError("Central assignment changed without a new revision")
         task = tasks._row(c, "work_tasks", ident)
-        if tasks.native_key(task["owner_actor"]) != tasks.native_key(actor):
+        if (tasks.native_key(task["owner_actor"]) != tasks.native_key(actor)
+                or lead_identity(actor) != item.get("local_lead", assignment["lead"])):
             raise DemandConflictError("The observed caller is not the local task lead")
         if require_active:
-            tasks._active(task)
+            require_board_operation(c, task, task)
     return actor, task, assignment
 
 
-def _coordination_rows(board, config):
-    for row in board.rows("demands"):
+def _coordination_rows(rows, config):
+    for row in rows:
+        if row.get("central_error"):
+            raise DemandConflictError(row["central_error"])
         if row.get("central") is not None:
             yield row, trusted_record(row, "Demands", config["central_principals"])
 
 
 def _writer_owners(board, config, uuid):
-    return {coordinated["writer_package_id"] for _, coordinated in _coordination_rows(board, config)
+    return {coordinated["writer_package_id"] for _, coordinated in _coordination_rows(board.rows("demands"), config)
             if str(coordinated.get("target_uuid", "")).lower() == uuid.lower() and coordinated.get("writer_package_id")}
 
 
-def expand(root, board, config, package_id, selected):
-    actor, task, assignment = local_binding(root, board, config, package_id)
-    options = {row[ID_COLUMNS["demands"]]: value for row, value in _coordination_rows(board, config)
-               if value.get("package_id") == package_id}
+def grants_expansion(assignment, bundle):
+    return (isinstance(assignment, dict) and assignment.get("state") == "assigned"
+            and assignment.get("allow_bundle_expansion") is True and assignment.get("work_bundle") == bundle)
+
+
+def expansion_group(board, config, assignment):
+    bundle = assignment.get("work_bundle")
+    if not bundle or assignment.get("allow_bundle_expansion") is not True:
+        raise DemandConflictError("Central has not reserved an expansion group for this assignment")
+    grants = []
+    for row in board.rows("packages"):
+        if grants_expansion(row.get("central"), bundle):
+            grants.append(trusted_record(row, "Packages", config["central_principals"]))
+    if grants != [assignment]:
+        raise DemandConflictError("This assignment must hold the only expansion grant for the work group")
+    return bundle
+
+
+def member_facts(board, config, assignment, demand_id, new_fields):
+    if new_fields is not None:
+        bundle = expansion_group(board, config, assignment)
+        return {"origin": "lead_expanded", "demand_id": demand_id,
+                "demand_fields": {**new_fields, "工作包分组": bundle, "状态": "open"}}
+    row = need(board.rows("demands"), "demands", demand_id)
+    if row.get("central") is not None or row.get("central_error"):
+        coord = trusted_record(row, "Demands", config["central_principals"])
+        if (coord.get("package_id") != assignment["package_id"]
+                or coord.get("assignment_revision") != assignment["assignment_revision"]):
+            raise DemandConflictError("Demand is outside this package revision")
+        native_object = coord.get("target_uuid")
+        if native_object and (not UUID.fullmatch(native_object) or len(_writer_owners(board, config, native_object)) > 1):
+            raise DemandConflictError("Shared UUID must have a single centrally registered writer")
+        return {"demand_id": demand_id, "coordination": coord}
+    bundle = expansion_group(board, config, assignment)
+    fields = row["fields"]
+    if text_cell(fields, "工作包分组") != bundle:
+        raise DemandConflictError("Demand is outside the authorized work group")
+    if (text_cell(fields, "状态") or "open") != "open" or fields.get("认领人"):
+        raise DemandConflictError("Demand already has a holder or a recorded outcome")
+    target = text_cell(fields, "目标UUID@版本")
+    facts = {"origin": "bundle_attachment", "demand_id": demand_id, "work_bundle": bundle}
+    if row.get("record_id"):
+        facts["source_record_id"] = row["record_id"]
+    if target:
+        ident, at, version = target.partition("@")
+        if not UUID.fullmatch(ident) or (at and not VERSION.fullmatch(version)):
+            raise DemandConflictError("Verify the original target UUID and version before attaching the card")
+        facts["target_uuid"] = ident.lower()
+        facts["target_ref"] = target
+    return facts
+
+
+def expand(root, board, config, package_id, args):
+    _, task, assignment = local_binding(root, board, config, package_id)
+    child_fields = {}
+    if args.new:
+        validate_demand_id(args.new)
+        if not args.target_type:
+            raise ValueError("A new child requires --target-type")
+        child_id = f"lead-{fingerprint([board.id, package_id])[:16]}-{args.new}"
+        child_fields[child_id] = {"标题": tasks._text(args.title, "New child title"), "对象类型": args.target_type,
+                                  "范围说明": tasks._text(args.scope_summary, "Child scope and link to the original work")}
+    elif args.title or args.target_type or args.scope_summary:
+        raise ValueError("New child fields require --new")
+    selected = args.demand + list(child_fields)
+    if not selected:
+        selected = sorted(row[ID_COLUMNS["demands"]] for row, value in _coordination_rows(board.rows("demands"), config)
+                          if value.get("package_id") == package_id)
     results = []
-    for demand_id in selected or sorted(options):
+    for demand_id in dict.fromkeys(selected):
         try:
             validate_demand_id(demand_id)
-            coord = options.get(demand_id)
-            if not coord or coord.get("assignment_revision") != assignment["assignment_revision"]:
-                raise DemandConflictError("Demand is outside this package revision")
-            native_object = coord.get("target_uuid")
-            if native_object and (not UUID.fullmatch(native_object) or len(_writer_owners(board, config, native_object)) > 1):
-                raise DemandConflictError("Shared UUID must have a single centrally registered writer")
-            event = worker_event(root, board, task["id"], assignment, "member", {
-                "demand_id": demand_id, "coordination": coord,
-            })
             with FileLock(root, ["package-work", task["id"]]):
-                publish_worker(board, "demands", demand_id, "member", event)
+                actor, task, assignment = local_binding(root, board, config, package_id)
                 with tasks.transaction(root) as c:
-                    _event_once(c, task, actor, "central-package-member", event)
+                    live = tasks._row(c, "work_tasks", task["id"])
+                    require_board_operation(c, live, task)
+                    facts = member_facts(board, config, assignment, demand_id, child_fields.get(demand_id))
+                    event = worker_event(root, board, task["id"], assignment, "member", facts)
+                    publish_worker(board, "demands", demand_id, "member", event)
+                    _event_once(c, live, actor, "central-package-member", event)
             results.append({"demand_id": demand_id, "status": "attached", "receipt": event})
         except (DemandError, ValueError, OSError) as exc:
             results.append({"demand_id": demand_id, "status": "pending", "reason": str(exc)})
     return {"status": "partial" if any(r["status"] == "pending" for r in results) else "attached",
             "task_id": task["id"], "members": results}
+
+
+def require_board_operation(c, live, expected, *, states=("active",)):
+    if live["revision"] != expected["revision"] or live["state"] not in states or fenced(c, live["id"]):
+        raise DemandConflictError("Original task changed, paused or handed off before board update")
+
+
+def heartbeat(root, board, config, package_id):
+    ident = task_id(board.id, package_id)
+    with FileLock(root, ["package-work", ident]):
+        actor, task, assignment = local_binding(root, board, config, package_id)
+        with tasks.transaction(root) as c:
+            live = tasks._row(c, "work_tasks", ident)
+            require_board_operation(c, live, task)
+            minute = datetime.now(timezone.utc).replace(second=0, microsecond=0).isoformat()
+            event = worker_event(root, board, ident, assignment, "heartbeat",
+                                 {"observed_at": minute, "lead": lead_identity(actor)})
+            publish_worker(board, "packages", package_id, "heartbeat", event)
+    return {"status": "recorded", "task_id": ident, "receipt": event}
 
 
 def delivery_members(root, path):
@@ -265,45 +447,116 @@ def delivery_members(root, path):
 
 
 def submit(root, board, config, package_id, args, *, kind):
-    actor, task, assignment = local_binding(root, board, config, package_id, require_active=kind == "request")
-    if task["state"] not in ("active", "completed"):
-        raise DemandConflictError("Original task is paused or cancelled")
+    from harness_scope import projection
+    from task_ledger.sessions import summary
+
+    is_stage = kind == "stage_delivery"
+    ident = task_id(board.id, package_id)
     if kind == "request":
         validate_demand_id(args.review_id)
         facts = {"review_id": args.review_id, "question": tasks._text(args.question, "Original question"),
-                 "plan_revision": task["plan_revision"], "basis": locator(args.basis_ref, "Original review basis")}
+                 "basis": locator(args.basis_ref, "Original review basis")}
         table, identity = "reviews", args.review_id
     else:
-        from harness_scope import projection
-        with closing(tasks._connect(root, True)) as c:
-            if projection(c, root, task["id"], compact=True)["remaining_scope"]:
-                raise DemandConflictError("Resolve or disposition the remaining original scope before whole-package delivery")
         evidence = reference(root, args.evidence)
-        from task_ledger.sessions import summary
-        facts = {"plan_revision": task["plan_revision"], "result_ref": locator(args.result_ref, "Delivery"),
+        facts = {"result_ref": locator(args.result_ref, "Delivery"),
                  "evidence_sha256": evidence["sha256"], "summary": args.summary or summary(evidence["path"]),
                  "members": delivery_members(root, evidence["path"])}
+        if args.pending_dependency and not is_stage:
+            raise ValueError("Pending dependencies require a stage delivery")
         table, identity = "packages", package_id
-    event = worker_event(root, board, task["id"], assignment, kind, facts)
-    with FileLock(root, ["package-work", task["id"]]):
+    event_kind = f"central-package-{kind}"
+    with FileLock(root, ["package-work", ident]):
+        actor, task, assignment = local_binding(root, board, config, package_id, require_active=kind == "request")
         with tasks.transaction(root) as c:
-            live = tasks._row(c, "work_tasks", task["id"])
-            if live["revision"] != task["revision"] or live["state"] not in ("active", "completed") or fenced(c, live["id"]):
-                raise DemandConflictError("Original task changed or handed off before board update")
+            live = tasks._row(c, "work_tasks", ident)
+            require_board_operation(c, live, task, states=("active", "completed"))
+            facts["plan_revision"] = live["plan_revision"]
+            if kind != "request":
+                remaining = projection(c, root, ident, compact=True)["remaining_scope"]
+                if is_stage:
+                    facts.update(remaining_scope=remaining,
+                                 pending_dependencies=tasks._list(args.pending_dependency, "Pending dependencies"))
+                elif remaining:
+                    raise DemandConflictError("Resolve the remaining original scope or use --stage")
             old = board.observed(table, identity, kind)
-            if old and old != event:
-                if kind == "request" or old["assignment_revision"] > event["assignment_revision"]:
-                    raise DemandConflictError("The original board receipt is bound to different facts")
-                prior = [e for e in indexed_decisions(c, task["id"]) if e["status"] == "active"
-                         and e["details"].get("delivery_receipt_id") == old["receipt_id"]]
-                if not prior or prior[-1]["statement"] != "returned":
-                    raise DemandConflictError("A different delivery requires the central return of the original receipt")
-            publish_worker(board, table, identity, kind, event)
-            record = {"receipt": event}
-            if kind == "delivery":
-                record["evidence_ref"] = evidence
-            _event_once(c, live, actor, f"central-package-{kind}", record)
-    return {"status": "requested" if kind == "request" else "delivered", "task_id": task["id"], "receipt": event}
+            pending_stage = (is_stage and old and old["assignment_revision"] == assignment["assignment_revision"]
+                             and not delivery_record(c, ident, old["receipt_id"]))
+            if pending_stage:
+                original_keys = ("result_ref", "evidence_sha256", "summary", "members", "pending_dependencies")
+                if any(old.get(key) != facts[key] for key in original_keys):
+                    raise DemandConflictError("Reconcile the original stage delivery before sending a new one")
+                facts.update(plan_revision=old["plan_revision"], remaining_scope=old["remaining_scope"])
+            event = worker_event(root, board, ident, assignment, kind, facts)
+            if pending_stage and old != event:
+                raise DemandConflictError("The observed stage differs from the retained original attempt")
+            confirmed = delivery_record(c, ident, event["receipt_id"]) if kind != "request" else None
+            if not confirmed:
+                if is_stage:
+                    final = board.observed("packages", package_id, "delivery")
+                    if final and final["assignment_revision"] == event["assignment_revision"] and old != event:
+                        raise DemandConflictError("The current assignment already has a whole-package delivery")
+                if kind == "delivery" and old and old != event and old["assignment_revision"] == event["assignment_revision"]:
+                    prior = [d for d in indexed_decisions(c, ident) if d["status"] == "active"
+                             and d["details"].get("delivery_receipt_id") == old["receipt_id"]]
+                    if not prior or prior[-1]["statement"] != "returned":
+                        raise DemandConflictError("A different delivery requires the central return of the original receipt")
+                publish_worker(board, table, identity, kind, event)
+                record = {"receipt": event}
+                if kind != "request":
+                    record["evidence_ref"] = evidence
+                _event_once(c, live, actor, event_kind, record)
+        result = {"status": {"request": "requested", "stage_delivery": "partially_delivered", "delivery": "delivered"}[kind],
+                  "task_id": ident, "receipt": event}
+        if kind != "request" and getattr(board, "native", False):
+            result["review_id"] = request_delivery_review(root, board, ident, assignment, event)
+    return result
+
+
+def delivery_record(c, ident, receipt_id):
+    saved = c.execute(
+        """SELECT payload_json FROM work_task_events WHERE task_id=?
+           AND kind IN ('central-package-delivery', 'central-package-stage_delivery')
+           AND json_extract(payload_json, '$.receipt.receipt_id')=?""", (ident, receipt_id),
+    ).fetchone()
+    return json.loads(saved[0]) if saved else None
+
+
+def request_delivery_review(root, board, ident, assignment, delivery):
+    review_id = f"delivery-{delivery['receipt_id']}"
+    event = worker_event(root, board, ident, assignment, "request", {
+        "review_id": review_id, "request_kind": "delivery", "delivery_kind": delivery["operation"],
+        "delivery_receipt_id": delivery["receipt_id"], "plan_revision": delivery["plan_revision"],
+        "basis": delivery["result_ref"],
+        "question": "核收阶段交付" if delivery["operation"] == "stage_delivery" else "核收整包交付",
+        "remaining_scope": delivery.get("remaining_scope", []),
+        "pending_dependencies": delivery.get("pending_dependencies", []),
+    })
+    publish_worker(board, "reviews", review_id, "request", event)
+    return review_id
+
+
+def decide_native_review(root, board, config, package_id, args):
+    if not isinstance(board, FeishuPackageBoard) or not board.native:
+        raise DemandConflictError("This command records a decision on a native Feishu Reviews row")
+    validate_demand_id(args.review_id)
+    principal = require_central_actor(root, config, args.as_principal)
+    row = need(board.rows("reviews"), "reviews", args.review_id)
+    request = object_cell(row["fields"], "request_json")
+    if (not request or request.get("board_id") != board.id or request.get("review_id") != args.review_id
+            or request.get("package_id") != package_id):
+        raise DemandConflictError("The review must cite the exact original request or delivery")
+    approval = None
+    if args.plan:
+        if args.action != "approved" or args.scope is None and not args.empty_scope:
+            raise ValueError("An approved plan needs --scope or --empty-scope")
+        scope = tasks._list(args.scope or [], "Centrally approved scope")
+        approval = {"plan_sha256": reference(root, args.plan)["sha256"], "required_scope": scope}
+    elif args.scope is not None or args.empty_scope:
+        raise ValueError("A scope change requires its exact --plan")
+    comment = tasks._text(args.comment, "Original central decision").strip()
+    result = board.decide_review(row, request, principal, args.action, comment, approval)
+    return {"status": "decided", "decision": result}
 
 
 def indexed_decisions(c, ident):
@@ -322,29 +575,50 @@ def sync(root, board, config, package_id):
     actor, task, assignment = local_binding(root, board, config, package_id, require_active=False)
     statuses = []
     for row in board.rows("reviews"):
+        rid = row[ID_COLUMNS["reviews"]]
+        if row.get("central_error"):
+            request = board.observed("reviews", rid, "request")
+            if request and request.get("package_id") == package_id:
+                statuses.append({"review_id": rid, "status": "conflict", "reason": row["central_error"]})
+            continue
         value = row.get("central")
         if not isinstance(value, dict) or value.get("package_id") != package_id:
             continue
-        rid = row[ID_COLUMNS["reviews"]]
         validate_demand_id(rid)
-        value = trusted_record(row, "Reviews", config["central_principals"])
-        if value.get("review_id") != rid or value.get("board_id") != board.id:
-            statuses.append({"review_id": rid, "status": "conflict", "reason": "wrong source binding"})
+        try:
+            value = trusted_record(row, "Reviews", config["central_principals"])
+            if value.get("review_id") != rid or value.get("board_id") != board.id:
+                raise DemandConflictError("Wrong source binding")
+            number = revision(value.get("revision"), "Central decision")
+            original_text = tasks._text(value.get("original_text"), "Central decision text")
+        except (DemandError, ValueError) as exc:
+            statuses.append({"review_id": rid, "status": "conflict", "reason": str(exc)})
             continue
-        number = revision(value.get("revision"), "Central decision")
         action = value.get("action")
         if action not in ("approved", "declined", "returned", "accepted"):
             statuses.append({"review_id": rid, "status": "conflict", "reason": "unknown decision action"})
             continue
         request = board.observed("reviews", rid, "request")
-        delivery = board.observed("packages", package_id, "delivery")
         package_decision = action in ("returned", "accepted")
-        target = delivery if package_decision else request
         target_id = value.get("delivery_receipt_id" if package_decision else "request_receipt_id")
         source = frozen_record(root, task["id"], "central-decision", {"record_id": row["record_id"], "decision": value})
         key = f"central-review:{fingerprint([board.id, package_id, rid, number])}"
         with tasks.transaction(root) as c:
             live = tasks._row(c, "work_tasks", task["id"])
+            if tasks.native_key(live["owner_actor"]) != tasks.native_key(actor):
+                raise DemandConflictError("The local lead changed before indexing the decision")
+            target = request
+            if package_decision:
+                original_delivery = delivery_record(c, task["id"], target_id)
+                target = original_delivery["receipt"] if original_delivery else None
+                if target:
+                    current_board = board.observed("packages", package_id, target["operation"])
+                    reviewed_stage = (target["operation"] == "stage_delivery" and request
+                                      and request.get("request_kind") == "delivery"
+                                      and request.get("delivery_receipt_id") == target_id
+                                      and request.get("delivery_kind") == target["operation"])
+                    if current_board != target and not reviewed_stage:
+                        target = None
             original = indexed_decisions(c, task["id"])
             prior = [item for item in original if item["scope"]["object"] == rid]
             saved = next((item for item in prior if item["id"] == key), None)
@@ -357,6 +631,7 @@ def sync(root, board, config, package_id):
             active = active and target.get("plan_revision") == value.get("plan_revision") == live["plan_revision"]
             active = active and target.get("assignment_revision") == value.get("assignment_revision") == assignment["assignment_revision"]
             active = active and all(item["details"]["revision"] < number for item in prior)
+            active = active and not fenced(c, live["id"])
             if action in ("accepted", "returned"):
                 competing = [item for item in original if item["status"] == "active"
                              and item["details"].get("delivery_receipt_id") == target_id and item["scope"]["object"] != rid]
@@ -368,7 +643,7 @@ def sync(root, board, config, package_id):
                 "supersedes": [{"id": item["id"]} for item in current] if active else [],
                 "details": {"revision": number, "assignment_revision": value.get("assignment_revision"),
                             "plan_revision": value.get("plan_revision"), "delivery_receipt_id": value.get("delivery_receipt_id"),
-                            "original_text": tasks._text(value.get("original_text"), "Central decision text"),
+                            "original_text": original_text,
                             "approved_change": value.get("approved_change")},
             }, actor, internal=True)
             if not active:
@@ -412,39 +687,113 @@ def package_view(c, ident):
     decisions = [d for d in indexed_decisions(c, ident) if d["status"] == "active"
                  and d["details"].get("assignment_revision") == item["assignment_revision"]
                  and d["details"].get("plan_revision") == task["plan_revision"]]
-    delivery = c.execute("SELECT payload_json FROM work_task_events WHERE task_id=? AND kind='central-package-delivery' ORDER BY id DESC LIMIT 1",
-                         (ident,)).fetchone()
-    delivered = json.loads(delivery[0]) if delivery else None
+    deliveries = {}
+    for row in c.execute(
+        """SELECT kind, payload_json FROM work_task_events WHERE task_id=?
+           AND kind IN ('central-package-delivery', 'central-package-stage_delivery')
+           AND json_extract(payload_json,'$.receipt.assignment_revision')=?
+           AND json_extract(payload_json,'$.receipt.plan_revision')=? ORDER BY id""",
+        (ident, item["assignment_revision"], task["plan_revision"]),
+    ):
+        deliveries[row["kind"]] = json.loads(row["payload_json"])
+    delivered = deliveries.get("central-package-delivery")
+    stage = deliveries.get("central-package-stage_delivery")
     result = [d for d in decisions if delivered
               and d["details"].get("delivery_receipt_id") == delivered["receipt"]["receipt_id"]]
-    status = result[-1]["statement"] if result else "delivered" if delivered else "claimed"
-    return {**item, "status": status, "delivery": delivered, "current_decisions": decisions}
+    stage_result = [d for d in decisions if stage
+                    and d["details"].get("delivery_receipt_id") == stage["receipt"]["receipt_id"]]
+    status = "partially_delivered" if stage else "claimed"
+    if delivered:
+        status = result[-1]["statement"] if result else "delivered"
+    return {**item, "status": status, "delivery": delivered, "stage_delivery": stage,
+            "stage_review": stage_result[-1]["statement"] if stage_result else None, "current_decisions": decisions}
+
+
+def check_handoff_ready(c, live):
+    if live["state"] != "paused":
+        raise DemandConflictError("Pause the original local task before handing off")
+    requests = c.execute("SELECT id FROM work_requests WHERE task_id=?", (live["id"],))
+    if any(tasks.pending_runs(c, request[0]) for request in requests):
+        raise DemandConflictError("Reconcile original in-flight and unknown runs before handing off")
+    from platform_review.submission import latest_results
+    if any(item["state"] not in ("accepted", "rejected", "stopped_before_send") for item in latest_results(c, live["id"])):
+        raise DemandConflictError("Reconcile the original platform review attempt before handing off")
 
 
 def handoff(root, board, config, package_id, args):
-    actor, task, assignment = local_binding(root, board, config, package_id, require_active=False)
     evidence = reference(root, args.evidence)
-    if task["state"] != "paused":
-        raise DemandConflictError("Pause the original local task before handing off")
-    with FileLock(root, ["package-work", task["id"]]):
+    ident = task_id(board.id, package_id)
+    with FileLock(root, ["package-work", ident]):
+        actor, task, assignment = local_binding(root, board, config, package_id, require_active=False)
         with tasks.transaction(root) as c:
-            live = tasks._row(c, "work_tasks", task["id"])
-            if live["state"] != "paused":
-                raise DemandConflictError("Pause the original local task before handing off")
-            requests = c.execute("SELECT id FROM work_requests WHERE task_id=?", (task["id"],))
-            if any(tasks.pending_runs(c, request[0]) for request in requests):
-                raise DemandConflictError("Reconcile original in-flight and unknown runs before handing off")
-            from platform_review.submission import latest_results
-            if any(item["state"] not in ("accepted", "rejected", "stopped_before_send")
-                   for item in latest_results(c, task["id"])):
-                raise DemandConflictError("Reconcile the original platform review attempt before handing off")
-            event = worker_event(root, board, task["id"], assignment, "handoff",
+            live = tasks._row(c, "work_tasks", ident)
+            check_handoff_ready(c, live)
+            if live["revision"] != task["revision"]:
+                raise DemandConflictError("Read the current original task before handing off")
+            event = worker_event(root, board, ident, assignment, "handoff",
                                  {"evidence_sha256": evidence["sha256"],
                                   "previous_handoff_receipt": assignment.get("previous_handoff_receipt")})
+            if fenced(c, ident) and not c.execute(
+                    "SELECT 1 FROM work_task_events WHERE task_id=? AND kind='central-package-handoff' AND payload_json=?",
+                    (ident, tasks._json(event))).fetchone():
+                raise DemandConflictError("Reconcile the exact original handoff")
             _event_once(c, live, actor, "central-package-handoff", event)
         # A lost board acknowledgement must not roll back the old holder's stop.
         publish_worker(board, "packages", package_id, "handoff", event)
     return {"status": "handoff-ready", "task_id": task["id"], "receipt": event}
+
+
+def local_offer(c, task, item):
+    if task["state"] != "paused" or fenced(c, task["id"]):
+        return None
+    row = c.execute(
+        """SELECT payload_json FROM work_task_events WHERE task_id=? AND kind='central-package-local-handoff-offer'
+           ORDER BY id DESC LIMIT 1""", (task["id"],),
+    ).fetchone()
+    if row:
+        event = json.loads(row[0])
+        if (event["task_revision"] == task["revision"] and event["assignment_revision"] == item["assignment_revision"]
+                and tuple(event["previous_lead"][key] for key in ("host", "kind", "id")) == tasks.native_key(task["owner_actor"])):
+            return event
+    return None
+
+
+def offer_local_handoff(root, board, config, package_id, args):
+    evidence = reference(root, args.evidence)
+    successor = {"host": "codex", "kind": "thread", "id": tasks._text(args.successor_thread, "Successor thread").strip()}
+    ident = task_id(board.id, package_id)
+    with FileLock(root, ["package-work", ident]):
+        actor, task, assignment = local_binding(root, board, config, package_id, require_active=False)
+        if successor == lead_identity(actor):
+            raise ValueError("Choose a different observed Codex thread")
+        with tasks.transaction(root) as c:
+            live = tasks._row(c, "work_tasks", ident)
+            require_board_operation(c, live, task, states=("paused",))
+            check_handoff_ready(c, live)
+            event = worker_event(root, board, ident, assignment, "local-handoff-offer", {
+                "previous_lead": lead_identity(actor), "successor": successor, "task_revision": live["revision"],
+                "evidence_ref": evidence,
+            })
+            if local_offer(c, live, binding(c, ident)) != event:
+                tasks._event(c, live, "central-package-local-handoff-offer", actor, event)
+    return {"status": "handoff-offered", "task_id": ident, "receipt": event}
+
+
+def accept_local_offer(root, ident, actor, offer):
+    with tasks.transaction(root) as c:
+        live = tasks._row(c, "work_tasks", ident)
+        item = binding(c, ident)
+        if local_offer(c, live, item) != offer or offer["successor"] != lead_identity(actor):
+            raise DemandConflictError("The original lead must authorize this exact same-machine continuation")
+        check_handoff_ready(c, live)
+        tasks.evidence_ref(root, offer["evidence_ref"])
+        local = tasks._touch(c, live, owner_actor=tasks.actor_key(actor))
+        if "task_lead" not in tasks._roles(c, actor):
+            tasks.apply(c, root, "grant-role", actor, {
+                "id": ident, "actor": actor, "org_role": "task_lead", "evidence_ref": offer["evidence_ref"],
+            })
+        tasks._event(c, local, BINDING, actor, {**item, "local_lead": offer["successor"],
+                                              "local_handoff_receipt": offer["receipt_id"]})
 
 
 def write_block(c, root, ident, objects=()):
@@ -457,67 +806,119 @@ def write_block(c, root, ident, objects=()):
     try:
         board, config = open_package_board(root)
         row, active = assigned_package(board, config, item["package_id"], check_handoff=False)
-        saved = json.loads(Path(tasks.evidence_ref(root, item["assignment_ref"])["path"]).read_bytes())
-        if (row["record_id"] != item["record_id"] or saved["assignment"] != active or board.id != item["board_id"]
-                or item["source_key"] != fingerprint(board.source) or item["machine"] != socket.gethostname()
+        if (row["record_id"] != item["record_id"] or frozen_assignment(root, item) != active or board.id != item["board_id"]
+                or item["source_key"] != fingerprint(board.source) or item["machine"] != config["host_id"]
                 or active["assignment_revision"] != item["assignment_revision"] or active["lead"] != item["lead"]):
             return "central_assignment_changed"
         if objects:
-            coordination = [value for _, value in _coordination_rows(board, config)]
+            demands = board.rows("demands")
+            coordination = [value for _, value in _coordination_rows(demands, config)]
+            invalid_targets = {(text_cell(row["fields"], "目标UUID@版本") or "").split("@")[0].lower()
+                               for row in demands if row.get("member_error")}
+            # The board may have applied a member write whose response and local ledger event are still pending.
+            board_targets = {event.get("target_uuid") for row in demands if (event := row.get("member"))
+                             and event.get("origin") == "bundle_attachment"
+                             and event.get("board_id") == board.id and event.get("package_id") == item["package_id"]}
             for key in objects:
                 parts = key.split("/")
                 if len(parts) < 2:
                     continue
-                records = [r for r in coordination if str(r.get("target_uuid", "")).lower() == parts[1].lower()]
+                target = parts[1].lower()
+                if target in invalid_targets:
+                    return "central_assignment_unverified"
+                records = [r for r in coordination if str(r.get("target_uuid", "")).lower() == target]
                 owners = {r["writer_package_id"] for r in records if r.get("writer_package_id")}
                 if any(r.get("write_state") == "reconciling" for r in records):
                     return "central_original_effect_unknown"
                 if owners and owners != {item["package_id"]}:
                     return "central_object_writer_conflict"
+                observed = c.execute(
+                    """SELECT 1 FROM work_task_events WHERE task_id=? AND kind='central-package-member'
+                       AND json_extract(payload_json,'$.origin')='bundle_attachment'
+                       AND lower(json_extract(payload_json,'$.target_uuid'))=?""", (ident, target),
+                ).fetchone()
+                if (observed or target in board_targets) and owners != {item["package_id"]}:
+                    return "central_object_writer_unassigned"
     except (DemandError, OSError, ValueError, KeyError):
         return "central_assignment_unverified"
     return None
 
 
 def add_parsers(sub):
+    sub.add_parser("package-identity", help="Show this observed session and the configured Workbench machine ID")
+    assign = sub.add_parser("assign-package", help="Seal the native assignment with its exact local brief")
+    assign.add_argument("package_id")
+    assign.add_argument("--brief", type=Path, required=True)
     claim_cli = sub.add_parser("claim-package", help="Confirm the named central assignment and open its local task")
     claim_cli.add_argument("package_id")
     claim_cli.add_argument("--brief", type=Path, required=True)
-    extend = sub.add_parser("expand-package", help="Attach preassigned members to the original local task")
+    extend = sub.add_parser("expand-package", help="Attach demands or register a child under the original assignment")
     extend.add_argument("package_id")
     extend.add_argument("--demand", action="append", default=[])
+    extend.add_argument("--new", help="Stable child key in this package")
+    extend.add_argument("--title")
+    extend.add_argument("--target-type", choices=("flow", "process"))
+    extend.add_argument("--scope-summary")
+    pulse = sub.add_parser("heartbeat-package", help="Record the current lead's activity on the original package")
+    pulse.add_argument("package_id")
     review = sub.add_parser("review-request", help="Send a request to the central Reviews table")
     review.add_argument("package_id")
     review.add_argument("--review-id", required=True)
     review.add_argument("--question", required=True)
     review.add_argument("--basis-ref", required=True)
+    decide = sub.add_parser("review-decide", help="Record a native review or bind an approved scope to exact plan bytes")
+    decide.add_argument("package_id")
+    decide.add_argument("--review-id", required=True)
+    decide.add_argument("--as-principal")
+    decide.add_argument("--action", choices=("approved", "declined", "accepted", "returned"), required=True)
+    decide.add_argument("--comment", required=True)
+    decide.add_argument("--plan", type=Path)
+    scope = decide.add_mutually_exclusive_group()
+    scope.add_argument("--scope", action="append")
+    scope.add_argument("--empty-scope", action="store_true")
     sync_cli = sub.add_parser("sync", help="Read central decisions for the exact package and revision")
     sync_cli.add_argument("--package", dest="package_id", required=True)
-    deliver = sub.add_parser("deliver-package", help="Record the lead's whole-package delivery")
+    deliver = sub.add_parser("deliver-package", help="Record a whole-package or staged delivery")
     deliver.add_argument("package_id")
     deliver.add_argument("--result-ref", required=True)
     deliver.add_argument("--summary")
     deliver.add_argument("--evidence", type=Path, required=True)
+    deliver.add_argument("--stage", action="store_true")
+    deliver.add_argument("--pending-dependency", action="append", default=[])
     release = sub.add_parser("prepare-handoff", help="Publish a handoff after the original task is paused and reconciled")
     release.add_argument("package_id")
     release.add_argument("--evidence", type=Path, required=True)
+    continuation = sub.add_parser("handoff-local-package", help="Offer the paused package to a named thread on this machine")
+    continuation.add_argument("package_id")
+    continuation.add_argument("--successor-thread", required=True)
+    continuation.add_argument("--evidence", type=Path, required=True)
 
 
 def dispatch(root, adapter, args):
+    if args.command == "package-identity":
+        actor = tasks.verified_actor(root)
+        return {"lead": lead_identity(actor), "machine": workbench_host_id(root)}
     validate_demand_id(args.package_id)
     board, config = open_package_board(root, adapter)
     ident = args.package_id
-    match args.command:
-        case "claim-package":
-            return claim(root, board, config, ident, args.brief)
-        case "expand-package":
-            return expand(root, board, config, ident, args.demand)
-        case "review-request":
-            return submit(root, board, config, ident, args, kind="request")
-        case "deliver-package":
-            return submit(root, board, config, ident, args, kind="delivery")
-        case "sync":
-            return sync(root, board, config, ident)
-        case "prepare-handoff":
-            return handoff(root, board, config, ident, args)
+    if args.command == "assign-package":
+        return seal_native_assignment(root, board, config, ident, args.brief)
+    if args.command == "claim-package":
+        return claim(root, board, config, ident, args.brief)
+    if args.command == "expand-package":
+        return expand(root, board, config, ident, args)
+    if args.command == "heartbeat-package":
+        return heartbeat(root, board, config, ident)
+    if args.command == "review-request":
+        return submit(root, board, config, ident, args, kind="request")
+    if args.command == "deliver-package":
+        return submit(root, board, config, ident, args, kind="stage_delivery" if args.stage else "delivery")
+    if args.command == "review-decide":
+        return decide_native_review(root, board, config, ident, args)
+    if args.command == "sync":
+        return sync(root, board, config, ident)
+    if args.command == "prepare-handoff":
+        return handoff(root, board, config, ident, args)
+    if args.command == "handoff-local-package":
+        return offer_local_handoff(root, board, config, ident, args)
     raise ValueError("Unknown package command")

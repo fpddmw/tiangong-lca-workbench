@@ -1,1 +1,1 @@
-package_id,assignment_json,claim_json,delivery_json,handoff_json
+package_id,标题,产业链,建设波次,优先级,分配状态,主审,指派人,原委派链接,用途,范围项,工作包分组,允许组内接入,分配版次,工作状态,最近活动,交付链接,阶段交付链接,未决范围,未决依赖,assignment_json,claim_json,delivery_json,stage_delivery_json,heartbeat_json,handoff_json

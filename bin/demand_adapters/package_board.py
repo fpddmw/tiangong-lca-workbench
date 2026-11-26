@@ -4,17 +4,23 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 from pathlib import Path
 
 from env_run import load_runtime_config, read_env, runtime_config_path
-from .base import DemandConfigError, DemandConflictError, DemandEffectUnknownError, DemandError, DemandNotFoundError
+from .base import (FEISHU_COLUMNS, DemandConfigError, DemandConflictError, DemandEffectUnknownError, DemandError,
+                   DemandNotFoundError, normalize_item)
 from .feishu_bitable import FeishuBitableAdapter, _unwrap_cell
 from .file_adapter import FileDemandAdapter
+from .package_fields import (assignment_input, coordination_input, decision_input, encode_columns,
+                             json_cell, number_cell, text_cell, worker_columns)
 
 
 WORKER_COLUMNS = {
     ("packages", "claim"): "claim_json",
     ("packages", "delivery"): "delivery_json",
+    ("packages", "stage_delivery"): "stage_delivery_json",
+    ("packages", "heartbeat"): "heartbeat_json",
     ("packages", "handoff"): "handoff_json",
     ("demands", "member"): "member_json",
     ("reviews", "request"): "request_json",
@@ -63,7 +69,25 @@ class FilePackageBoard:
         data = json.loads(self.path.read_bytes())
         if data.get("board_id") != self.id or not isinstance(data.get(table), list):
             raise DemandConfigError(f"Central file board identity or {table} table differs")
-        return data[table]
+        rows = data[table]
+        if table != "demands":
+            return rows
+        with self.adapter._locked_board() as worker:
+            fields = worker.get("package_worker_fields", {}).get("demands", {})
+            cards = {item["demand_id"]: {column: item.get(key) for key, column in FEISHU_COLUMNS}
+                     for item in worker.get("demands", [])}
+            for ident, operations in fields.items():
+                if (member := operations.get("member")) and member.get("origin") == "lead_expanded":
+                    cards.setdefault(ident, {"需求ID": ident}).update(worker_columns(table, "member", member))
+        central_ids = {row[ID_COLUMNS[table]] for row in rows}
+        records = [{**row, "fields": {**cards.get(row[ID_COLUMNS[table]], {}), **row.get("fields", {})}}
+                   for row in rows] + [
+            {ID_COLUMNS[table]: ident, "fields": item, "central": None} for ident, item in cards.items()
+            if ident not in central_ids
+        ]
+        for row in records:
+            row["member"] = fields.get(row[ID_COLUMNS[table]], {}).get("member")
+        return records
 
     def observed(self, table, identity, operation):
         with self.adapter._locked_board() as data:
@@ -76,6 +100,21 @@ class FilePackageBoard:
             cards = data.setdefault("package_worker_fields", {}).setdefault(table, {})
             fields = cards.setdefault(identity, {})
             check_worker_revision(fields.get(operation), event, operation)
+            if table == "demands" and event.get("origin") == "bundle_attachment":
+                card = next((row for row in data.get("demands", []) if row["demand_id"] == identity), None)
+                if (not card or card.get("status", "open") != "open" or card.get("assignee")
+                        or card.get("work_bundle") != event["work_bundle"]
+                        or (card.get("target_ref") or None) != event.get("target_ref")):
+                    raise DemandConflictError("The demand became occupied before attachment")
+                central_row = unique(json.loads(self.path.read_bytes())["demands"], "需求ID", identity)
+                if central_row and central_row.get("central") is not None:
+                    raise DemandConflictError("The demand acquired a central assignment before attachment")
+            if table == "demands" and event.get("origin") == "lead_expanded" and not fields.get(operation):
+                if any(row["demand_id"] == identity for row in data.get("demands", [])):
+                    raise DemandConflictError("The proposed child ID already exists")
+                child = {key: event["demand_fields"][name] for key, name in FEISHU_COLUMNS
+                         if name in event["demand_fields"]}
+                data["demands"].append(normalize_item({"demand_id": identity, **child}))
             fields[operation] = event
 
 
@@ -87,6 +126,9 @@ class FeishuPackageBoard:
         if self.authority not in ("protected-fields", "central-copy"):
             raise DemandConfigError("Select protected Feishu fields or central recording with a read-only worker")
         self.id = config["board_id"]
+        if config.get("layout") not in (None, "json", "native"):
+            raise DemandConfigError("Select the native or JSON layout for the Feishu package board")
+        self.native = config.get("layout") == "native"
         self.adapter = adapter
         self.tables = config["tables"]
         if set(self.tables) != set(ID_COLUMNS) or len(set(self.tables.values())) != len(ID_COLUMNS):
@@ -102,41 +144,160 @@ class FeishuPackageBoard:
             identity = _unwrap_cell(fields.get(key))
             if not identity:
                 continue
-            records.append({key: str(identity), "record_id": row_id, "fields": fields,
-                            "central": object_cell(fields, CENTRAL_COLUMNS[table])})
+            row = {key: str(identity), "record_id": row_id, "fields": fields}
+            try:
+                row["central"] = self.central_record(table, fields)
+            except (ValueError, DemandConfigError) as exc:
+                row.update(central=None, central_error=str(exc))
+            if table == "demands":
+                try:
+                    row["member"] = object_cell(fields, "member_json")
+                except (ValueError, DemandConfigError) as exc:
+                    row["member_error"] = str(exc)
+            records.append(row)
         return records
+
+    def central_record(self, table, fields):
+        machine = object_cell(fields, CENTRAL_COLUMNS[table])
+        if not self.native:
+            return machine
+        if table == "packages":
+            draft = assignment_input(fields)
+            if machine and draft == machine.get("native_input"):
+                return machine
+            if machine or draft["state"]:
+                raise DemandConfigError("Seal the exact native assignment with assign-package")
+        elif table == "demands":
+            native = coordination_input(fields)
+            return native if native is not None else machine
+        elif table == "reviews":
+            request = object_cell(fields, "request_json")
+            native = decision_input(fields, request)
+            if native:
+                if machine and machine.get("native_decision") == native and machine.get("approved_change"):
+                    native["approved_change"] = machine["approved_change"]
+                return native
+            # Explicitly migrated historical decision rows have their original JSON.
+            if machine and "native_decision" not in machine and not request:
+                return machine
+        return None
+
+    def seal_assignment(self, row, snapshot, value):
+        current = need(self.rows("packages"), "packages", row["package_id"])
+        if (not row.get("record_id") or current["record_id"] != row["record_id"]
+                or assignment_input(current["fields"]) != snapshot):
+            raise DemandConflictError("Original assignment changed before sealing")
+        if current["central"] == value:
+            return
+        if object_cell(current["fields"], "assignment_json") != object_cell(row["fields"], "assignment_json"):
+            raise DemandConflictError("The protected assignment changed before sealing")
+        self.adapter.patch_fields(self.tables["packages"], row["record_id"], {
+            "assignment_json": json_cell(value), "分配版次": value["assignment_revision"],
+        })
+        observed = need(self.rows("packages"), "packages", row["package_id"])
+        if observed["record_id"] != row["record_id"] or observed["central"] != value:
+            raise DemandEffectUnknownError("Assignment seal has no matching readback")
+
+    def decide_review(self, row, request, principal, action, comment, approval):
+        fields = row["fields"]
+        prior = decision_input(fields, request)
+        machine = object_cell(fields, "decision_json") or {}
+        number = number_cell(fields, "批复版次") or (prior or machine.get("native_decision") or {}).get("revision", 0)
+        proposed = {"批复人": [{"id": principal}], "批复结论": action, "批复意见": comment, "批复版次": number or 1}
+        decision = decision_input(proposed, request)
+        if decision == prior and approval == (row["central"] or {}).get("approved_change"):
+            return row["central"]
+        proposed["批复版次"] = decision["revision"] = number + 1
+        snapshot = {"native_decision": decision}
+        if approval is not None:
+            snapshot["approved_change"] = approval
+        proposed["decision_json"] = json_cell(snapshot)
+        ident = row["review_id"]
+        current = need(self.rows("reviews"), "reviews", ident)
+        result = {**decision, **({"approved_change": approval} if approval is not None else {})}
+        if (not row.get("record_id") or current["record_id"] != row["record_id"]
+                or object_cell(current["fields"], "request_json") != request):
+            raise DemandConflictError("The original review row changed before recording the decision")
+        if current["central"] == result:
+            return result
+        if current["central"] != row["central"] or object_cell(current["fields"], "decision_json") != (machine or None):
+            raise DemandConflictError("The prior decision changed before recording this revision")
+        encoded = encode_columns(proposed, lark_shortcut=self.adapter._resolve_transport() == "lark-cli")
+        self.adapter.patch_fields(self.tables["reviews"], row["record_id"], encoded)
+        observed = need(self.rows("reviews"), "reviews", ident)
+        if (observed["record_id"] != row["record_id"] or observed["central"] != result
+                or object_cell(observed["fields"], "request_json") != request):
+            raise DemandEffectUnknownError("Native decision has no matching readback")
+        return result
 
     def rows(self, table):
         return self._records(table)
 
     def observed(self, table, identity, operation):
         match = unique(self._records(table), ID_COLUMNS[table], identity)
-        return object_cell(match["fields"], WORKER_COLUMNS[table, operation]) if match else None
+        if match:
+            event = object_cell(match["fields"], WORKER_COLUMNS[table, operation])
+            if event and event.get("source_record_id", match["record_id"]) != match["record_id"]:
+                raise DemandConflictError("The member receipt belongs to a different physical row")
+            return event
 
     def publish(self, table, identity, operation, event):
         column = WORKER_COLUMNS[table, operation]
         if self.authority == "central-copy":
             raise DemandConfigError(f"Central recording required for {table}/{identity} field {column}, receipt {event['receipt_id']}")
         match = unique(self._records(table), ID_COLUMNS[table], identity)
-        value = json.dumps(event, ensure_ascii=False, sort_keys=True)
+        fields = {column: json_cell(event)}
+        if self.native:
+            fields.update(worker_columns(table, operation, event))
         if match is not None:
-            check_worker_revision(object_cell(match["fields"], column), event, operation)
+            prior = object_cell(match["fields"], column)
+            check_worker_revision(prior, event, operation)
             if not match["record_id"]:
                 raise DemandConflictError("Board row is missing its original physical record ID")
-            self.adapter.patch_fields(self.tables[table], match["record_id"], {column: value})
-        elif table == "reviews" and operation == "request":
+            if table == "demands" and event.get("origin") == "lead_expanded":
+                if not prior:
+                    raise DemandConflictError("The proposed child ID already exists")
+            elif table == "demands" and event.get("origin") == "bundle_attachment":
+                if (match["record_id"] != event.get("source_record_id")
+                        or (text_cell(match["fields"], "状态") or "open") != "open" or match["fields"].get("认领人")
+                        or text_cell(match["fields"], "工作包分组") != event["work_bundle"]
+                        or (text_cell(match["fields"], "目标UUID@版本") or None) != event.get("target_ref")):
+                    raise DemandConflictError("The demand became occupied before attachment")
+                if match.get("central") is not None or match.get("central_error"):
+                    raise DemandConflictError("The demand acquired a central assignment before attachment")
+            encoded = encode_columns(fields, lark_shortcut=self.adapter._resolve_transport() == "lark-cli")
+            self.adapter.patch_fields(self.tables[table], match["record_id"], encoded)
+        elif (table, operation) == ("reviews", "request") or (
+                self.native and table == "demands" and event.get("origin") == "lead_expanded"):
             self.adapter.create_fields(
-                self.tables[table], {ID_COLUMNS[table]: identity, column: value}, event["client_token"]
+                self.tables[table], {ID_COLUMNS[table]: identity, **encode_columns(fields, lark_shortcut=False)},
+                event["client_token"],
             )
         else:
-            raise DemandNotFoundError(f"No centrally registered {table} row for {identity}")
+            raise DemandNotFoundError(f"No registered {table} row for {identity}")
+
+
+def workbench_host_id(root, runtime=None):
+    if runtime is None:
+        runtime = load_runtime_config(root)[0] if runtime_config_path(root).is_file() else {}
+    host_id = runtime.get("workbench_host_id")
+    env_path = root / ".env"
+    if host_id is None and env_path.is_file():
+        host_id = read_env(env_path).get("WORKBENCH_HOST_ID") or None
+    if host_id is not None and (not isinstance(host_id, str) or host_id != host_id.strip() or not host_id):
+        raise DemandConfigError("WORKBENCH_HOST_ID must be a stable, nonempty string")
+    return host_id or socket.gethostname()
 
 
 def open_package_board(root: Path, adapter=None):
     runtime, _ = load_runtime_config(root)
     config = runtime.get("central_board")
-    if not isinstance(config, dict) or not config.get("board_id") or not config.get("central_principals"):
+    if not isinstance(config, dict) or not config.get("board_id"):
         raise DemandConfigError("Configure the stable board ID and trusted central principals in the local runtime")
+    principals = config.get("central_principals")
+    if not isinstance(principals, list) or not principals or any(not isinstance(p, str) or not p.strip() for p in principals):
+        raise DemandConfigError("Central principals must be a list of exact account IDs")
+    config = {**config, "host_id": workbench_host_id(root, runtime)}
     if adapter is None:
         from . import create_adapter
         values = read_env(root / ".env") if (root / ".env").is_file() else {}
@@ -162,8 +323,9 @@ def check_worker_revision(observed, event, operation):
         return
     previous = observed.get("assignment_revision", 0)
     revision = event.get("assignment_revision", 0)
-    if (observed.get("package_id") != event.get("package_id") or previous > revision
-            or operation == "request" or (previous == revision and operation in ("claim", "handoff"))):
+    if (observed.get("board_id") != event.get("board_id") or observed.get("package_id") != event.get("package_id")
+            or previous > revision or operation == "request"
+            or (previous == revision and operation in ("claim", "handoff", "member"))):
         raise DemandConflictError("Worker field already holds a different original or newer assignment")
 
 
@@ -188,5 +350,11 @@ def guard_legacy_demand(root, adapter, demand_id):
         return
     board, _ = open_package_board(root, adapter)
     row = unique(board.rows("demands"), ID_COLUMNS["demands"], demand_id)
-    if row and row.get("central") is not None:
+    if row and (row.get("central") is not None or row.get("central_error")
+                or row.get("member") or row.get("member_error")):
         raise DemandConflictError("This demand belongs to the central Packages workflow. Use its original package.")
+    bundle = text_cell(row.get("fields", {}), "工作包分组") if row else None
+    if bundle and any(record.get("central") and record["central"].get("work_bundle") == bundle
+                      and record["central"].get("allow_bundle_expansion") and record["central"].get("state") == "assigned"
+                      for record in board.rows("packages")):
+        raise DemandConflictError("This demand belongs to a centrally reserved group. Use its original package.")

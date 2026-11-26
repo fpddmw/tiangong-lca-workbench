@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -100,5 +101,26 @@ class SkillCliEnvironmentTests(unittest.TestCase):
         self.assertEqual(result.exception.code,0)
         self.assertNotEqual(execute.call_args.kwargs['env']['HOME'],os.environ.get('HOME'))
         self.assertNotIn('TIANGONG_LCA_SESSION_FILE',execute.call_args.kwargs['env'])
+
+    def test_programmatic_worker_local_configuration_selection(self):
+        from harness_hosts import installed_program
+
+        control = self.root / '.control'
+        fallback = control / 'host.local.json'
+        default = control / 'programmatic-worker.local.json'
+        chosen = control / 'explicit-worker.local.json'
+        fallback.write_text('{}')
+        self.assertEqual(installed_program(self.root)['path'], str(fallback))
+        default.write_text('{"default": true}')
+        self.assertEqual(installed_program(self.root)['path'], str(default))
+        chosen.write_text('{"selected": true}')
+        expected = hashlib.sha256(chosen.read_bytes()).hexdigest()
+        (control / 'runtime.local.json').write_text(json.dumps({
+            **self.spec, 'programmatic_worker': {'path': str(chosen), 'sha256': expected},
+        }))
+        self.assertEqual(installed_program(self.root), {'path': str(chosen), 'sha256': expected})
+        chosen.write_text('{"changed": true}')
+        with self.assertRaisesRegex(ValueError, 'selected digest'):
+            installed_program(self.root)
 
 if __name__=='__main__': unittest.main()

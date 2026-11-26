@@ -12,6 +12,7 @@
   "demand_adapter": "file",
   "demand_board_path": "workspace/inbox/demands.json",
   "programmatic_worker": null,
+  "workbench_host_id": null,
   "central_board": null,
   "external_materials": {
     "local_sources_root": "workspace/sources",
