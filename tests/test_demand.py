@@ -591,6 +591,63 @@ class DemandBoardTests(unittest.TestCase):
         self.assertEqual(skel["outputs"][0]["legacy_unit"], "m3")
         self.assertEqual(skel["outputs"][0]["locked_flow_key"], "TO_CREATE_IN_DW:cf_held_m3_target")
 
+    def test_close_draft_for_review_archives_protects_claim_and_exports_console_issue(self):
+        self.assertEqual(
+            demand_cli.main(["--root", str(self.root), "--adapter", "file", "claim", "T-ELEC-01", "--assignee", "alice"]),
+            0,
+        )
+        run_dir = self.root / "workspace" / "runs" / "T-ELEC-01"
+        (run_dir / "console_action_needed.json").write_text(
+            json.dumps(
+                {
+                    "schema": "tiangong-lca-workbench.console-action-needed.v1",
+                    "generated_at": "2026-11-26T12:00:00Z",
+                    "demand_id": "T-ELEC-01",
+                    "persistence_status": "state0_saved_and_readback_verified",
+                    "post_publish_console_migration": {
+                        "action_type": "REPLACE_HELD_M3_FLOW_AND_CONVERT_EDGES",
+                        "affected_live_consumer_edge_count": 3,
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            demand_cli.main(
+                [
+                    "--root",
+                    str(self.root),
+                    "--adapter",
+                    "file",
+                    "close",
+                    "T-ELEC-01",
+                    "--status",
+                    "draft_for_review",
+                    "--reason-code",
+                    "draft_saved:ready-for-submit",
+                    "--result-ref",
+                    "5a489596@01.01.000",
+                    "--summary",
+                    "State=0 saved and readback verified, awaiting submit authorization.",
+                ]
+            ),
+            0,
+        )
+        self.assertFalse(run_dir.exists())
+        draft_dir = self.root / "workspace" / "archive" / "draft-saved" / "T-ELEC-01"
+        outcome = json.loads((draft_dir / "OUTCOME.json").read_text(encoding="utf-8"))
+        self.assertEqual(outcome["status"], "draft_for_review")
+        self.assertEqual(outcome["archived_to"], "workspace/archive/draft-saved/T-ELEC-01")
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "draft_for_review")
+
+        with self.assertRaises(DemandConflictError):
+            self.adapter.claim_demand("T-ELEC-01", "bob")
+
+        self.assertEqual(
+            demand_cli.main(["--root", str(self.root), "export-console-issue", "T-ELEC-01"]),
+            0,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

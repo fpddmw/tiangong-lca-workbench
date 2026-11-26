@@ -131,14 +131,14 @@
     "effective_date": "2026-11-26",
     "contract": {
       "path": "docs/data/mass-balance-checklist.md",
-      "sha256": "17c3b93223f8cab7cfa56f46f8d830a5d9b5c4e5fae6962cb49ab9da9e04ede8"
+      "sha256": "1bf8864881230106c7c050a8025d6c6c5c2b3843434c94eca259d05205d35a3b"
     },
     "rules": [
       "regional_gap_no_false_close: CN unit-process tasks require genuine China evidence and must not falsely close using non-CN background providers.",
       "solution_concentration_and_triple_conservation: harmonize solution concentrations (e.g. wt%) and national annual production bases; verify dry anhydrous, H2O equivalent, and total wet mass conservation; never copy legacy m3 quantities to locked kg targets.",
       "coproduct_boundary_and_sensitivity: model co-products via explicit boundary split or physical allocation with quantitative sensitivity disclosure rather than zeroing.",
       "strict_persistence_order: persist and read back Source -> Flow -> (register-flow overlay) -> Process -> online validate (schema,business,references) -> review submit --dry-run.",
-      "tidas_schema_traps: keep all en fields free of Chinese chars/fullwidth punctuation, enforce generalComment <= 500 chars, populate common:permanentDataSetURI, and run composeFlowName length check."
+      "tidas_schema_traps: keep all en fields free of Chinese chars/fullwidth punctuation, enforce generalComment <= 500 chars, populate common:permanentDataSetURI, align common:workflowAndPublicationStatus on draft Processes, and run composeFlowName length check."
     ]
   }
 }

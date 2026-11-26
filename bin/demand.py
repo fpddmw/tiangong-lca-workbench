@@ -273,8 +273,8 @@ def _write_run_scaffold(
 5. 如本单新建了 `Flow` 替换 `TO_CREATE_IN_DW` 或存在受影响的旧边待 Leader 在 Console 迁改，先生成 `console_action_needed.json` 并运行：
    `python3 bin/demand.py export-console-issue {did}`
 6. 回写看板并自动归档：
-   `python3 bin/demand.py close {did} --status submitted --result-ref <uuid@version> --summary "..."`
-   （若仅保存 `state=0` 待 Leader 授权送审，用 `--status blocked --reason-code draft_saved:ready-for-submit`；触发红线或废弃用 `--status abandoned --reason-code <code_name>`）。
+   `python3 bin/demand.py close {did} --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@version> --summary "..."`
+   （已获准并完成正式送审用 `--status submitted --review-id <id>`；真阻塞用 `--status blocked`；触发红线或废弃用 `--status abandoned --reason-code <code_name>`）。
 """
     (rdir / "README.md").write_text(readme, encoding="utf-8")
     return rdir
@@ -432,6 +432,8 @@ def cmd_close(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, A
         bucket: str | None = None
         if args.status in ("submitted", "published"):
             bucket = "completed"
+        elif args.status == "draft_for_review":
+            bucket = "draft-saved"
         elif args.status == "abandoned":
             bucket = "abandoned"
         elif args.status == "blocked" and args.archive_blocked:
@@ -537,6 +539,7 @@ def _find_console_action_file(root: Path, demand_id: str, explicit: Path | None)
         return explicit
     candidates = [
         root / "workspace" / "runs" / demand_id / "console_action_needed.json",
+        root / "workspace" / "archive" / "draft-saved" / demand_id / "console_action_needed.json",
         root / "workspace" / "archive" / "completed" / demand_id / "console_action_needed.json",
         root / "workspace" / "archive" / "abandoned" / demand_id / "console_action_needed.json",
     ]

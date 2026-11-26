@@ -81,8 +81,9 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
      ```
      并在 GitHub 提交 `needs-console` Issue（模板：`.github/ISSUE_TEMPLATE/needs-console.yml`）。
    - 回写飞书 / 本地看板状态并归档：
+     - 已保存完整 `state=0` 草稿并过独审，待 Leader 批量送审授权 / Console 迁移：`close <demand_id> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."`（自动归档至 `workspace/archive/draft-saved/`）
      - 已获准并完成正式送审：`close <demand_id> --status submitted --result-ref <uuid@ver> --review-id <id> --summary "..."`（自动归档至 `workspace/archive/completed/`）
-     - 已保存完整 `state=0` 草稿待送审授权 / Console 迁移：`close <demand_id> --status blocked --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."`
+     - 外部真阻塞（付费墙、缺证据、原则待裁决）：`close <demand_id> --status blocked --reason-code blocked:<reason> --summary "..."`（留在 `workspace/runs/<id>/`）
      - 触发入库红线或无合法证据：`close <demand_id> --status abandoned --reason-code rejected:admission-boundary --summary "..."`
 
 ---

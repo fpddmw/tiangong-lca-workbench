@@ -8,8 +8,8 @@ from typing import Any
 BOARD_SCHEMA = "tiangong-lca-workbench.demand-board.v1"
 OUTCOME_SCHEMA = "tiangong-lca-workbench.outcome.v1"
 
-VALID_STATUSES = ("open", "claimed", "submitted", "published", "blocked", "abandoned")
-CLOSE_STATUSES = ("submitted", "published", "blocked", "abandoned")
+VALID_STATUSES = ("open", "claimed", "draft_for_review", "submitted", "published", "blocked", "abandoned")
+CLOSE_STATUSES = ("draft_for_review", "submitted", "published", "blocked", "abandoned")
 VALID_PRIORITIES = ("P0", "P1", "P2", "P3")
 
 # Ordered columns for bilingual Feishu Bitable / Form CSV exchange.

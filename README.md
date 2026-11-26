@@ -8,7 +8,7 @@
 
 - **开源工作台仓（本仓）**：包含入库红线与五项内测守则（`.control/policy.json`、`docs/`）、开放作业协议（`WORKER_PROTOCOL.md`）、锁定版本的 `.agents/skills/`、TIDAS CLI 封装与门禁（`bin/`、`tests/`）、GitHub 协同模板（`.github/ISSUE_TEMPLATE/`）及可插拔 Demand Board 客户端（`bin/demand.py`）。不包含任何人员通讯录、私有文献、草稿备份或本机文件路径。
 - **外部需求看板（Demand Board）**：默认支持本地 `workspace/inbox/demands.json` 文件型看板，并内置**飞书多维表格 / 飞书表单**一键 CSV 导入导出与 `lark-cli` 精确过滤 / 读回 CAS 防撞适配器（同时预留 `github` 与 `console` 接口），支持多人及多 Agent 无冲突并发认领。
-- **本机执行与归档区（`workspace/`，除 `README.md` 外全部忽略）**：个人领单后在本机 `workspace/runs/<demand-id>/` 完成隔离取证（`bin/env_run.py research --cwd ...`）、草稿修订、科学独审与有序保存读回，新建净新流后通过 `bin/demand.py register-flow` 回流至本机增量台账解锁下游卡片，关闭工单后自动将产物移入本机 `workspace/archive/{completed,abandoned}/`。
+- **本机执行与归档区（`workspace/`，除 `README.md` 外全部忽略）**：个人领单后在本机 `workspace/runs/<demand-id>/` 完成隔离取证（`bin/env_run.py research --cwd ...`）、草稿修订、科学独审与有序保存读回，新建净新流后通过 `bin/demand.py register-flow` 回流至本机增量台账解锁下游卡片，关闭工单后按终态/待审态自动将产物移入本机 `workspace/archive/{draft-saved,completed,abandoned}/`。
 
 ---
 
@@ -53,7 +53,8 @@ python3 bin/demand.py register-flow --canonical-id <cid> --flow-key <uuid@01.00.
 # 5. 如存在待 Leader 在 Console 迁改的旧流边，渲染标准 GitHub needs-console Issue 内容
 python3 bin/demand.py export-console-issue <demand_id>
 
-# 6. 完成后回写成果并自动归档本机现场至 workspace/archive/{completed,abandoned}/
+# 6. 完成后回写成果并自动归档本机现场至 workspace/archive/{draft-saved,completed,abandoned}/
+python3 bin/demand.py close <demand_id> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@version> --summary "已过门禁独审并保存state=0待送审"
 python3 bin/demand.py close <demand_id> --status submitted --result-ref <uuid@version> --review-id <id> --summary "说明"
 python3 bin/demand.py close <demand_id> --status abandoned --reason-code rejected:admission-boundary --summary "仅含单指标GHG结果"
 ```

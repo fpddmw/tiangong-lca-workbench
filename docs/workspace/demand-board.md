@@ -6,16 +6,17 @@
 
 ## 1. 看板状态机与租约防撞
 
-每条需求遵循 6 态生命周期（见 [schemas/demand.schema.json](../../schemas/demand.schema.json) 与 [schemas/outcome.schema.json](../../schemas/outcome.schema.json)）：
+每条需求遵循 7 态生命周期（见 [schemas/demand.schema.json](../../schemas/demand.schema.json) 与 [schemas/outcome.schema.json](../../schemas/outcome.schema.json)）：
 
-| 状态 | 含义 | 本机现场目录去向 |
-| --- | --- | --- |
-| `open` | 待认领（或租约过期后自动回到可认领池） | — |
-| `claimed` | 已被认领（携带 `assignee` 与 `lease_until` 租约截止时间） | `workspace/runs/<demand_id>/` |
-| `submitted` | 已完成科学独审并在天工平台完成送审（写有 `result_ref` 与 `review_id`） | 自动归档至 `workspace/archive/completed/<demand_id>/` |
-| `published` | 已在天工平台发布（`state_code = 100`） | 自动归档至 `workspace/archive/completed/<demand_id>/` |
-| `blocked` | 因外部条件暂停（如 `blocked:paywall`、`blocked:upstream-bug`） | 保留在 `workspace/runs/<demand_id>/` 等待解除后继续 |
-| `abandoned` | 触发入库红线、重复对象或方案废弃（必须写 `reason_code` 与摘要） | 自动生成 `WHY.md` 并移入 `workspace/archive/abandoned/<demand_id>/` |
+| 状态 | 含义 | 平台 `state_code` / ILCD 对齐 | 本机现场目录去向 |
+| --- | --- | --- | --- |
+| `open` | 待认领（或租约过期后自动回到可认领池） | — | — |
+| `claimed` | 已被认领（携带 `assignee` 与 `lease_until` 租约截止时间） | `— / 0`（`Working draft`） | `workspace/runs/<demand_id>/` |
+| `draft_for_review` | 已过门禁与科学独审并存入账号草稿，待 Leader 批量送审或 Console 迁改 | `0`（Process 对应 `Final draft for external review`） | 自动归档至 `workspace/archive/draft-saved/<demand_id>/`（不可未 `--force` 重复认领） |
+| `submitted` | 已完成科学独审并在天工平台调用 `review submit` 送外审（写有 `result_ref` 与 `review_id`） | `20`（`Final draft for external review`） | 自动归档至 `workspace/archive/completed/<demand_id>/` |
+| `published` | 已在天工平台发布 | `100`（`Data set finalised; entirely published`） | 自动归档至 `workspace/archive/completed/<demand_id>/` |
+| `blocked` | 仅限真实外部阻塞暂停（如 `blocked:paywall`、`blocked:missing-evidence`、`blocked:upstream-bug`） | — | 保留在 `workspace/runs/<demand_id>/` 等待解除后继续 |
+| `abandoned` | 触发入库红线、重复对象或方案废弃（必须写 `reason_code` 与摘要） | — | 自动生成 `WHY.md` 并移入 `workspace/archive/abandoned/<demand_id>/` |
 
 ### 常用阻塞 / 废弃原因码（`reason_code`）
 
@@ -43,7 +44,7 @@ python3 bin/demand.py --board workspace/inbox/demands.json export-feishu-csv --o
 | `title` | `标题` | 文本 | 任务简要标题 |
 | `domain` | `领域` | 单选 | `electricity-2023`、`phase2-gap-closure` 等 |
 | `priority` | `优先级` | 单选 | `P0` / `P1` / `P2` / `P3` |
-| `status` | `状态` | 单选 | `open` / `claimed` / `submitted` / `published` / `blocked` / `abandoned` |
+| `status` | `状态` | 单选 | `open` / `claimed` / `draft_for_review` / `submitted` / `published` / `blocked` / `abandoned` |
 | `target_type` | `对象类型` | 单选 | `process` / `flow` / `model` / `source` / `topic` |
 | `target_ref` | `目标UUID@版本` | 文本 | 修订/挂靠目标引用 |
 | `demand_edges` | `关联缺口边数` | 数字 | 受影响上游/下游引用边数（排序依据） |

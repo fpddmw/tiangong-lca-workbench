@@ -59,4 +59,5 @@
 1. **英文文本绝对禁止中文字符与全角标点**：所有 `@xml:lang="en"` 字段（含 `baseName`、`shortDescription`、`generalComment`、`method`、`name`）不得混入汉字或中文标点（如 `、` `，` `。` `（` `）`），避免 TIDAS 校验失败或语义污染。
 2. **`generalComment` 严格 ≤ 500 字符**：中英文 `generalComment` 各自控制在 **500 字符以内**；详尽的质量平衡推导、敏感性分析和多篇出处对照表写入独立方法/技术备注文件或长文本允许字段，或精炼保留关键边界、参考年度与局限。
 3. **`common:permanentDataSetURI` 必填**：确认 `administrativeInformation.publicationAndOwnership` 下包含有效 `common:permanentDataSetURI`。
-4. **`Flow` 合成全名总长不超限**：即使 `baseName` / `treatmentStandardsRoutes` / `mixAndLocationTypes` 单段合规，拼接后仍可能超过 Process 引用描述长度上限。保存前务必使用 `composeFlowName`（见 [workflows/dataset-review/门禁与引用检查.md](../../workflows/dataset-review/门禁与引用检查.md#flow-完整名称自查)）离线校验长度与格式。
+4. **Process 工作流状态显式对齐**：新建或定稿保存待送审的 `Process`（`state_code = 0`）应将 `administrativeInformation.publicationAndOwnership["common:workflowAndPublicationStatus"]` 设为 `"Final draft for external review"`，并同步在看板通过 `close --status draft_for_review` 回写（`Flow` 与 `LifecycleModel` 无此字段，仅在平台 `state_code` 与看板 `draft_for_review` 体现）。
+5. **`Flow` 合成全名总长不超限**：即使 `baseName` / `treatmentStandardsRoutes` / `mixAndLocationTypes` 单段合规，拼接后仍可能超过 Process 引用描述长度上限。保存前务必使用 `composeFlowName`（见 [workflows/dataset-review/门禁与引用检查.md](../../workflows/dataset-review/门禁与引用检查.md#flow-完整名称自查)）离线校验长度与格式。
