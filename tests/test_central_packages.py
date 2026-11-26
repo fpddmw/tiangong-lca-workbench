@@ -191,7 +191,7 @@ class CentralPackagesTests(unittest.TestCase):
         self.cli("heartbeat-package", "PKG-01", code=1)
 
     def test_native_open_offer_lost_ack_and_out_of_order_visibility(self):
-        config = {**self.config, "central_authority": "protected-fields", "layout": "native", "central_principals": []}
+        config = {**self.config, "central_authority": "protected-fields", "layout": "native", "central_principals": [], "claim_ack_column": "claim_ack_json"}
         (self.root / ".control/runtime.local.json").write_text(json.dumps({"central_board": config}))
         adapter = FeishuBitableAdapter(app_token="base", table_id="shared", transport="api", app_id="test", app_secret="test")
         rows = {"pub": {"package_id": "PKG-01", "分配状态": ["open"], "用途": "Exact original use",
@@ -221,6 +221,8 @@ class CentralPackagesTests(unittest.TestCase):
             rows["earlier"] = {"领取序号": "0002", "需求ID": "D-water", "工作包分组": "water", "状态": "open"}
             self.assertEqual(self.local_cli("claim-package", "PKG-01")["status"], "claimed")
             self.assertEqual(len(creates), 1)
+            self.assertIn("claim_ack_json", rows["pub"])
+            self.assertNotIn("claim_json", rows["pub"])
             rows["occupied"] = {"领取序号": 4, "需求ID": "D-busy", "工作包分组": "water", "认领人": "prior-author"}
             rows["elsewhere"] = {"领取序号": 5, "需求ID": "D-other", "工作包分组": "other"}
             attached = self.local_cli("expand-package", "PKG-01")

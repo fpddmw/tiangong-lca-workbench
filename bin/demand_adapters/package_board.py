@@ -156,6 +156,9 @@ class FeishuPackageBoard:
             raise DemandConfigError("The package Demands table must match the demand adapter")
         self.publication_source = f"feishu:{adapter.app_token}/{self.tables['packages']}"
         self.source = (*adapter.board_identity(), self.tables["packages"], self.tables["reviews"])
+        # Sites with field-level grants keep the immutable first-claim journal in
+        # claim_json and put the mutable acknowledgement on the published row.
+        self.claim_ack_column = config.get("claim_ack_column", "claim_json")
         self._verified_sequence = False
 
     def claim_snapshot(self):
@@ -329,13 +332,16 @@ class FeishuPackageBoard:
     def observed(self, table, identity, operation):
         match = unique(self._records(table), ID_COLUMNS[table], identity)
         if match:
-            event = object_cell(match["fields"], WORKER_COLUMNS[table, operation])
+            column = self.claim_ack_column if (table, operation) == ("packages", "claim") else WORKER_COLUMNS[table, operation]
+            event = object_cell(match["fields"], column)
+            if not event and (table, operation) == ("packages", "claim") and column != "claim_json":
+                event = object_cell(match["fields"], "claim_json")
             if event and event.get("source_record_id", match["record_id"]) != match["record_id"]:
                 raise DemandConflictError("The member receipt belongs to a different physical row")
             return event
 
     def publish(self, table, identity, operation, event):
-        column = WORKER_COLUMNS[table, operation]
+        column = self.claim_ack_column if (table, operation) == ("packages", "claim") else WORKER_COLUMNS[table, operation]
         if self.authority == "central-copy":
             raise DemandConfigError(f"Central recording required for {table}/{identity} field {column}, receipt {event['receipt_id']}")
         match = unique(self._records(table), ID_COLUMNS[table], identity)
