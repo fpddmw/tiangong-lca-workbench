@@ -1,5 +1,7 @@
 """Identity and observation shapes for the built-in managed adapters."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 
 

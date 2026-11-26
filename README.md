@@ -20,8 +20,8 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
 
 # 生成本机 .env、.control/accounts.local.json、.control/runtime.local.json（已 .gitignore）
-python3 bin/setup_local.py --init
-python3 bin/setup_local.py --doctor
+.venv/bin/python bin/setup_local.py --init
+.venv/bin/python bin/setup_local.py --doctor
 
 # 运行仓门禁、Skill 锁与快速回归；按需跑完整回归
 make check PYTHON=.venv/bin/python
@@ -36,24 +36,24 @@ make test-harness PYTHON=.venv/bin/python
 
 ```sh
 # 1. 按波次、产业链分组或 Flow 状态拉取待认领需求
-python3 bin/demand.py pull --wave Wave_1_Foundation --status open --limit 10
-python3 bin/demand.py pull --bundle "04-氟化工硅材与光伏电子链" --status open
-python3 bin/demand.py pull --flow-status "缺UUID（随Process新建）"
+.venv/bin/python bin/demand.py pull --wave Wave_1_Foundation --status open --limit 10
+.venv/bin/python bin/demand.py pull --bundle "04-氟化工硅材与光伏电子链" --status open
+.venv/bin/python bin/demand.py pull --flow-status "缺UUID（随Process新建）"
 
 # 2. 认领一条需求（写入租约并自动初始化 workspace/runs/<id>/ 与重映射骨架 skeleton.json）
-python3 bin/demand.py claim <demand_id> --assignee <your_name> --lease-hours 24
+.venv/bin/python bin/demand.py claim <demand_id> --assignee <your_name> --lease-hours 24
 
 # 3. 离线校验交付包是否满足“包内矩阵 100% 闭环”（NET_NEW_GAP == 0、零禁区/带病流）
-python3 bin/check_package_closure.py workspace/runs/<demand_id>
+.venv/bin/python bin/check_package_closure.py workspace/runs/<demand_id>
 
 # 4. 完成后回写成果并自动归档本机现场至 workspace/archive/completed/
-python3 bin/demand.py close <demand_id> --status submitted --result-ref <uuid@version> --review-id <id> --summary "说明"
+.venv/bin/python bin/demand.py close <demand_id> --assignee <your_name> --status submitted --result-ref <uuid@version> --review-id <id> --summary "说明"
 
 # 或：中途触发红线/放弃时回写原因码并归档至 workspace/archive/abandoned/（自动生成 WHY.md）
-python3 bin/demand.py close <demand_id> --status abandoned --reason-code rejected:admission-boundary --summary "仅含单指标GHG结果"
+.venv/bin/python bin/demand.py close <demand_id> --assignee <your_name> --status abandoned --reason-code rejected:admission-boundary --summary "仅含单指标GHG结果"
 
 # 4. 一键导出/导入飞书多维表格 CSV
-python3 bin/demand.py export-feishu-csv --output workspace/inbox/feishu-board.csv
+.venv/bin/python bin/demand.py export-feishu-csv --output workspace/inbox/feishu-board.csv
 ```
 
 ---

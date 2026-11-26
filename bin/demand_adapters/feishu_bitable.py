@@ -11,6 +11,7 @@ import urllib.request
 from typing import Any
 
 from .base import (
+    assert_close_holder,
     close_fields,
     close_snapshot,
     FEISHU_COLUMNS,
@@ -436,6 +437,7 @@ class FeishuBitableAdapter(DemandAdapter):
         closed_at: str | None = None,
     ) -> dict[str, Any]:
         item = self.get_demand(demand_id)
+        assert_close_holder(item, assignee, status=status, result_ref=result_ref)
         if expected is not None and close_snapshot(item) != expected:
             raise DemandConflictError(f"{demand_id} changed before close")
         updates = close_fields(

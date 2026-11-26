@@ -109,6 +109,7 @@ class DemandBoardTests(unittest.TestCase):
                     str(self.root),
                     "close",
                     "T-ELEC-01",
+                    "--assignee", "alice",
                     "--status",
                     "submitted",
                     "--result-ref",
@@ -141,6 +142,7 @@ class DemandBoardTests(unittest.TestCase):
                     str(self.root),
                     "close",
                     "T-CHEM-02",
+                    "--assignee", "bob",
                     "--status",
                     "abandoned",
                     "--reason-code",
@@ -166,6 +168,7 @@ class DemandBoardTests(unittest.TestCase):
                     str(self.root),
                     "close",
                     "T-ELEC-01",
+                    "--assignee", "bob",
                     "--status",
                     "blocked",
                     "--reason-code",
@@ -186,7 +189,7 @@ class DemandBoardTests(unittest.TestCase):
         run = self.root / "workspace/runs/T-ELEC-01"
         archive = self.root / "workspace/archive/completed/T-ELEC-01"
         (run / "delivery.json").write_bytes(b'{"original": true}\n')
-        submitted = args + ["close", "T-ELEC-01", "--status", "submitted", "--summary", "Sent",
+        submitted = args + ["close", "T-ELEC-01", "--assignee", "alice", "--status", "submitted", "--summary", "Sent",
                             "--result-ref", "dataset@01.00.000", "--review-id", "review-1"]
         method = FileDemandAdapter.close_demand
         with patch.object(FileDemandAdapter, "close_demand", side_effect=OSError("board offline")):
@@ -206,7 +209,7 @@ class DemandBoardTests(unittest.TestCase):
             method(adapter, *args, **kwargs)
             raise DemandEffectUnknownError("connection ended after board write")
 
-        published = args + ["close", "T-ELEC-01", "--status", "published", "--summary", "Published",
+        published = args + ["close", "T-ELEC-01", "--assignee", "alice", "--status", "published", "--summary", "Published",
                            "--result-ref", "dataset@01.00.000", "--review-id", "review-1"]
         with patch.object(FileDemandAdapter, "close_demand", interrupted):
             with redirect_stderr(io.StringIO()):
@@ -225,13 +228,32 @@ class DemandBoardTests(unittest.TestCase):
         self.assertIn(first["receipt_id"], {item["receipt_id"] for item in outcomes})
 
     def test_close_rejects_mismatched_archive_before_board_write(self):
+        self.adapter.claim_demand("T-ELEC-01", "alice")
         archive = self.root / "workspace/archive/completed/T-ELEC-01"
         archive.mkdir()
         (archive / "OUTCOME.json").write_text('{"demand_id": "some-other-card"}')
         with redirect_stderr(io.StringIO()):
             self.assertEqual(demand_cli.main(["--root", str(self.root), "--adapter", "file", "close",
-                                             "T-ELEC-01", "--status", "submitted", "--summary", "Sent"]), 1)
-        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "open")
+                                             "T-ELEC-01", "--assignee", "alice", "--status", "submitted", "--summary", "Sent"]), 1)
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "claimed")
+
+    def test_single_card_delivery_requires_the_recorded_holder_and_a_result(self):
+        self.adapter.claim_demand("T-ELEC-01", "alice")
+        args = ["--root", str(self.root), "--adapter", "file", "close", "T-ELEC-01", "--status",
+                "delivered", "--summary", "Draft and evidence"]
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(demand_cli.main(args + ["--assignee", "bob", "--result-ref", "local-result"]), 1)
+            self.assertEqual(demand_cli.main(args + ["--assignee", "alice"]), 1)
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "claimed")
+        self.assertFalse((self.root / "workspace/archive/completed/T-ELEC-01").exists())
+        with self.assertRaisesRegex(DemandConflictError, "recorded holder"):
+            self.adapter.close_demand("T-ELEC-01", "delivered", assignee="bob", result_ref="local-result")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(demand_cli.main(args + ["--assignee", "alice", "--result-ref", "local-result"]), 0)
+        observed = self.adapter.get_demand("T-ELEC-01")
+        self.assertEqual(observed["status"], "delivered")
+        self.assertEqual(observed["assignee"], "alice")
+        self.assertIsNone(observed["review_id"])
 
     def test_feishu_csv_round_trip(self):
         csv_path = self.root / "workspace" / "inbox" / "feishu.csv"

@@ -21,7 +21,7 @@
     },
     "status": {
       "type": "string",
-      "enum": ["submitted", "published", "blocked", "abandoned"]
+      "enum": ["delivered", "submitted", "published", "blocked", "abandoned"]
     },
     "assignee": {
       "type": ["string", "null"]

@@ -25,13 +25,17 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def is_credential_filename(name):
+    name = name.lower()
+    return (name in CREDENTIAL_FILES or name.endswith(('.pem', '.key', '.p12', '.pfx'))
+            or (name.startswith(('cookies', 'storage-state')) and name.endswith('.json')))
+
+
 def is_credential_path(path):
     """True when any component names credential or session material."""
     path = Path(path)
-    name = path.name.lower()
     return (any(p.lower() in CREDENTIAL_PARTS or p.lower() == '.env' or p.lower().startswith('.env.') for p in path.parts)
-            or name in CREDENTIAL_FILES
-            or name.endswith(('.pem', '.key', '.p12', '.pfx')))
+            or is_credential_filename(path.name))
 
 
 def safe_path(root, value, *, must_exist=True):

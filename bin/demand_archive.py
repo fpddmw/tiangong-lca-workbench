@@ -11,6 +11,7 @@ from demand_adapters.base import (
     OUTCOME_SCHEMA,
     DemandConflictError,
     DemandEffectUnknownError,
+    assert_close_holder,
     close_fields,
     close_snapshot,
     utc_now,
@@ -43,13 +44,13 @@ def verify_local_card(root, path, demand_id):
             raise DemandConflictError(f"Demand ID differs in {marker}")
 
 
-def close_and_archive(adapter, root, args):
+def close_and_archive(adapter, root, args, *, assignee):
     demand_id = args.demand_id
     validate_demand_id(demand_id)
     journal = demand_path(root, root / "workspace/.demand-close")
     request = {
         "status": args.status,
-        "assignee": args.assignee,
+        "assignee": args.assignee.strip() if args.assignee else None,
         "reason_code": args.reason_code,
         "outcome_summary": args.summary,
         "result_ref": args.result_ref,
@@ -57,7 +58,7 @@ def close_and_archive(adapter, root, args):
     }
     bucket = None
     if not args.no_archive:
-        if args.status in ("submitted", "published"):
+        if args.status in ("delivered", "submitted", "published"):
             bucket = "completed"
         elif args.status == "abandoned" or (args.status == "blocked" and args.archive_blocked):
             bucket = "abandoned"
@@ -66,6 +67,7 @@ def close_and_archive(adapter, root, args):
         item = adapter.get_demand(demand_id)
         if item["demand_id"] != demand_id:
             raise DemandConflictError("Board returned a different demand ID")
+        assert_close_holder(item, assignee)
         board = fingerprint(adapter.board_identity())
         supplied_id = args.receipt_id
         basis = ["source-receipt", supplied_id] if supplied_id else ["facts", request, bucket]
@@ -85,6 +87,7 @@ def close_and_archive(adapter, root, args):
             if attempt["outcome"].get("board_confirmed"):
                 return item, attempt["outcome"]
         else:
+            assert_close_holder(item, assignee, status=args.status, result_ref=args.result_ref)
             for pending in card_journal.glob("*.json"):
                 if not json.loads(demand_path(root, pending).read_text())["outcome"].get("board_confirmed"):
                     raise DemandConflictError(f"Resolve the original close attempt first: {pending.stem}")
@@ -134,7 +137,8 @@ def close_and_archive(adapter, root, args):
             if close_snapshot(item) != attempt["before"]:
                 raise DemandConflictError(f"Board changed during close attempt {key}; inspect its original readback")
             adapter.close_demand(
-                demand_id, expected=attempt["before"], closed_at=outcome["closed_at"], **request
+                demand_id, expected=attempt["before"], closed_at=outcome["closed_at"],
+                **{**request, "assignee": assignee}
             )
             confirmed = adapter.get_demand(demand_id)
             if any(confirmed.get(k) != v for k, v in attempt["patch"].items()):

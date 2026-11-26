@@ -1,4 +1,4 @@
-PYTHON ?= python3
+PYTHON ?= .venv/bin/python
 REPOSITORY_WORKERS ?= 4
 PUBLIC_TESTS := test_repository test_setup_local test_demand test_package_closure test_harness_tasks test_agent_review test_review_revision test_harness_decisions test_env_run test_write_authority test_delivery_evidence test_identity_preflight
 

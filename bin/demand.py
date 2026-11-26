@@ -151,7 +151,7 @@ def _write_run_scaffold(root: Path, item: dict[str, Any]) -> Path:
    `python3 bin/check_package_closure.py workspace/runs/{item['demand_id']}`
 4. Run scientific review (`workflows/dataset-review/README.md`), save owner draft, read back, and submit if authorized.
 5. Close the card back to the board:
-   `python3 bin/demand.py close {item['demand_id']} --status submitted --result-ref <uuid@version> --summary "..."`
+   `python3 bin/demand.py close {item['demand_id']} --assignee "{item['assignee']}" --status submitted --result-ref <uuid@version> --summary "..."`
    (or `--status blocked` / `--status abandoned --reason-code <code_name>`).
 """
     (rdir / "README.md").write_text(readme, encoding="utf-8")
@@ -206,7 +206,10 @@ def cmd_release(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def cmd_close(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
-    item, outcome = close_and_archive(adapter, root, args)
+    configured = os.environ.get("DEMAND_ASSIGNEE", "").strip()
+    if configured and args.assignee and args.assignee.strip() != configured:
+        raise DemandConflictError("The supplied assignee differs from this Workbench operator")
+    item, outcome = close_and_archive(adapter, root, args, assignee=_default_assignee(args.assignee))
     return {
         "schema": "tiangong-lca-workbench.demand-close.v1",
         "demand": item,

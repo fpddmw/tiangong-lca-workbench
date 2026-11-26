@@ -6,9 +6,9 @@ Agent 按当前问题选择并读取完整方法、案例和证据，判断其�
 
 有复用价值的观察直接写在原返回或原方法文件中，说明问题、证据与用途限制；不要求 method_uses、remaining_branches 或生命周期表单。`harness_knowledge.py discover --task TASK_ID` 可查已有原文关系索引，记录按原样保留，索引不会成为准入或采用门槛。
 
-## 原案例
+<a id="原案例"></a>
+## 复用检查方法
 
-- 宁国铸造的两种年度量来自不同的设计口径。按原源表与数量链判断各自适用范围，复用已有的单位化影响核对。两个年量的来源（原仓外部历史路径：`/projects/htam/materials/packages/lca-todo-discovery-20261030/v2-native-validation-20261108/README.md#两个年量的来源`）
-- HyInHeat 的工段代理投入、覆盖边界和说明与正文的差异有完整原件。按实际工段核对来源与入账，保留原审结论及条件。 同一回放保留文件 SHA-256 和载荷 SHA-256 的实际比对。原件只读回放（v1 历史路径：`../../materials/packages/lca-todo-discovery-20261030/v2-native-validation-20261108/hyinheat-original-readback.json`）
-
-- 广美 CO₂ 修订中，交换值更新后原量账仍显示早先数值。沿原复盘核实际影响和恢复点。苹果执行复盘第 2 节（原仓外部历史路径：`/projects/htam/workspaces/lca/apple-recycled-materials/runs/2026-10-30-todo-handoff/execution-efficiency-review-20261106.md#2-目标已有基础与实际增量`）
+- 年度量来自不同设计口径时，回读来源表与数量推导，分别说明适用范围，并以同一参考量核对单位化影响。
+- 使用工段代理数据时，核对代理投入、覆盖边界和正文差异，保留原复核的采用条件。回放时分别比较原件与数据载荷的 SHA-256。
+- 修订交换量后，回读正文和量账，确认已更正的量进入后续计算，并把实际效果及恢复点留在原任务。

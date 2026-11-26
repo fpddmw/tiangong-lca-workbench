@@ -6,18 +6,19 @@
 
 ## 1. 看板状态机与租约防撞
 
-每条需求遵循 6 态生命周期（见 [schemas/demand.schema.json](../../schemas/demand.schema.json) 与 [schemas/outcome.schema.json](../../schemas/outcome.schema.json)）：
+每条需求支持以下状态（见 [schemas/demand.schema.json](../../schemas/demand.schema.json) 与 [schemas/outcome.schema.json](../../schemas/outcome.schema.json)）：
 
 | 状态 | 含义 | 本机现场目录去向 |
 | --- | --- | --- |
 | `open` | 待认领（或租约过期后自动回到可认领池） | — |
 | `claimed` | 已被认领（携带 `assignee` 与 `lease_until` 租约截止时间） | `workspace/runs/<demand_id>/` |
+| `delivered` | 已按原委派交回证据、候选或草稿，并记录 `result_ref` | 自动归档至 `workspace/archive/completed/<demand_id>/` |
 | `submitted` | 已完成科学独审并在天工平台完成送审（写有 `result_ref` 与 `review_id`） | 自动归档至 `workspace/archive/completed/<demand_id>/` |
 | `published` | 已在天工平台发布（`state_code = 100`） | 自动归档至 `workspace/archive/completed/<demand_id>/` |
 | `blocked` | 因外部条件暂停（如 `blocked:paywall`、`blocked:upstream-bug`） | 保留在 `workspace/runs/<demand_id>/` 等待解除后继续 |
 | `abandoned` | 触发入库红线、重复对象或方案废弃（必须写 `reason_code` 与摘要） | 自动生成 `WHY.md` 并移入 `workspace/archive/abandoned/<demand_id>/` |
 
-结单前先校验卡号并登记本机尝试。每条结单事实追加到归档目录的 `.outcomes/`，之后的送审或发布回执沿用原交付目录。`OUTCOME.json` 保留第一份已确认回执，`close` 输出本次回执和当前卡片。可用 `--receipt-id` 绑定已有原回执号。遇到超时或部分失败，用相同参数再执行一次。程序核对原看板及原写前状态，补齐缺少的一侧。如果已出现其他状态变更，先查输出中的原尝试。
+结单前核对卡号和当前持有人，再登记本机尝试。结单时使用领取时的 `--assignee`，也可用本机 `DEMAND_ASSIGNEE` 保持一致。每条结单事实追加到归档目录的 `.outcomes/`，之后的送审或发布回执沿用原交付目录。`OUTCOME.json` 保留第一份已确认回执，`close` 输出本次回执和当前卡片。可用 `--receipt-id` 绑定已有原回执号。遇到超时或部分失败，用相同参数再执行一次。程序核对原看板及原写前状态，补齐缺少的一侧。如果已出现其他状态变更，先查输出中的原尝试。
 
 ### 常用阻塞 / 废弃原因码（`reason_code`）
 
@@ -34,7 +35,7 @@
 ### 第一步：一键导出种子并导入飞书多维表格
 
 ```sh
-python3 bin/demand.py --board workspace/inbox/demands.json export-feishu-csv --output workspace/inbox/feishu-board.csv
+.venv/bin/python bin/demand.py --board workspace/inbox/demands.json export-feishu-csv --output workspace/inbox/feishu-board.csv
 ```
 
 在飞书中新建一个 **多维表格（Bitable）**，选择 **“从 Excel / CSV 导入”**，上传生成的 UTF-8-SIG CSV（列名已按双语配置对齐，建议将 `优先级`、`状态`、`领域`、`对象类型` 列改为 **单选** 字段）：
@@ -45,7 +46,7 @@ python3 bin/demand.py --board workspace/inbox/demands.json export-feishu-csv --o
 | `title` | `标题` | 文本 | 任务简要标题 |
 | `domain` | `领域` | 单选 | `electricity-2023`、`phase2-gap-closure` 等 |
 | `priority` | `优先级` | 单选 | `P0` / `P1` / `P2` / `P3` |
-| `status` | `状态` | 单选 | `open` / `claimed` / `submitted` / `published` / `blocked` / `abandoned` |
+| `status` | `状态` | 单选 | `open` / `claimed` / `delivered` / `submitted` / `published` / `blocked` / `abandoned` |
 | `target_type` | `对象类型` | 单选 | `process` / `flow` / `model` / `source` / `topic` |
 | `target_ref` | `目标UUID@版本` | 文本 | 修订/挂靠目标引用 |
 | `demand_edges` | `关联缺口边数` | 数字 | 受影响上游/下游引用边数（排序依据） |
@@ -103,12 +104,12 @@ FEISHU_BITABLE_TABLE_ID=...
 配置完成后即可直接使用同一套命令读写飞书多维表格：
 
 ```sh
-python3 bin/demand.py pull --wave Wave_1_Foundation --status open --limit 5
-python3 bin/demand.py pull --bundle "04-氟化工硅材与光伏电子链" --status open
-python3 bin/demand.py pull --flow-status "缺UUID（随Process新建）"
-python3 bin/demand.py claim P2-W1-001 --assignee <your_name>
-python3 bin/check_package_closure.py workspace/runs/P2-W1-001
-python3 bin/demand.py close P2-W1-001 --status submitted --result-ref <uuid@ver> --summary "..."
+.venv/bin/python bin/demand.py pull --wave Wave_1_Foundation --status open --limit 5
+.venv/bin/python bin/demand.py pull --bundle "04-氟化工硅材与光伏电子链" --status open
+.venv/bin/python bin/demand.py pull --flow-status "缺UUID（随Process新建）"
+.venv/bin/python bin/demand.py claim P2-W1-001 --assignee <your_name>
+.venv/bin/python bin/check_package_closure.py workspace/runs/P2-W1-001
+.venv/bin/python bin/demand.py close P2-W1-001 --assignee <your_name> --status submitted --result-ref <uuid@ver> --summary "..."
 ```
 
 ### 离线交付检查
