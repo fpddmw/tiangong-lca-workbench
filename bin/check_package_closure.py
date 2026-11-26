@@ -11,11 +11,14 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Any
+
+from dataset_checks.projection import array, at, reference_status, unit_chain
+from dataset_checks.references import SHA256, UUID, VERSION, reference_body, reference_rows
 
 SCHEMA = "tiangong-lca-workbench.package-closure-check.v1"
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,6 +27,8 @@ DEFAULT_CATALOG_REL = "workspace/references/flow-lock-v2/01_final_locked_flow_ca
 DEFAULT_NEW_FLOWS_REL = "workspace/references/flow-lock-v2/06_new_flows_to_create_in_dw.csv"
 DEFAULT_POISONED_REL = "workspace/references/flow-lock-v2/05_console_t3_unit_convert_and_poisoned_cleanup.csv"
 DEFAULT_EF31_REL = "workspace/references/ef31-protection/effective-protected-uuid-families.csv"
+DEFAULT_MANIFEST_REL = "workspace/references/package-closure-manifest.json"
+MANIFEST_SCHEMA = "tiangong-lca-workbench.closure-references.v1"
 
 # Generically pooled waste sinks prohibited by R1/R7.
 BANNED_GENERIC_WASTE_UUIDS = frozenset(
@@ -33,12 +38,11 @@ BANNED_GENERIC_WASTE_UUIDS = frozenset(
     }
 )
 BANNED_GENERIC_WASTE_PREFIXES = ("31fba8ef-", "4e05fec1-")
-UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 IGNORED_JSON_NAMES = frozenset({"demand.json", "skeleton.json", "OUTCOME.json", "package-closure-report.json"})
 
 
 def _extract_uuid(ref: str) -> str:
-    m = UUID_RE.search(ref or "")
+    m = UUID.search(ref or "")
     return m.group(0).lower() if m else ""
 
 
@@ -74,7 +78,13 @@ def _parse_reference_catalog(catalog_path: Path) -> tuple[dict[str, dict[str, An
             if cid:
                 by_cid[cid] = row
             if fk and not fk.startswith("TO_CREATE_IN_DW"):
-                by_key[fk] = row
+                uuid, _, version = fk.partition("@")
+                if not UUID.fullmatch(uuid) or not VERSION.fullmatch(version):
+                    raise ValueError(f"Locked Flow catalog contains an invalid exact key: {fk!r}")
+                key = f"{uuid.lower()}@{version}"
+                if key in by_key and by_key[key] != row:
+                    raise ValueError(f"Locked Flow catalog contains conflicting rows for {key}")
+                by_key[key] = row
     return by_key, by_cid
 
 
@@ -124,105 +134,73 @@ def _parse_ef31(path: Path | None) -> set[tuple[str, str]]:
     return protected
 
 
+def _native_identity(doc, kind):
+    identity, _ = reference_body(doc)
+    if isinstance(identity, tuple) and identity[0] == kind:
+        return identity[1:]
+    return "", ""
+
+
+def _exact_handle(ref, kind):
+    state = reference_status(ref if isinstance(ref, dict) else {}, {})
+    requested = state.get("requested", "")
+    return requested.split("/", 1)[1].replace("/", "@") if requested.startswith(kind + "/") else ""
+
+
 def _extract_tidas_process(doc: dict[str, Any], rel: str) -> dict[str, Any]:
-    pds = doc["processDataSet"]
-    info = pds.get("processInformation") or {}
-    data_info = info.get("dataSetInformation") or {}
-    uuid_val = data_info.get("UUID") or ""
-    ver = ((pds.get("administrativeInformation") or {}).get("publicationAndOwnership") or {}).get(
-        "common:dataSetVersion"
-    ) or ""
-    qref_block = info.get("quantitativeReference") or {}
-    ref_ids_raw = qref_block.get("referenceToReferenceFlow")
-    if isinstance(ref_ids_raw, list):
-        ref_ids = {str(x) for x in ref_ids_raw}
-    elif ref_ids_raw is not None:
-        ref_ids = {str(ref_ids_raw)}
-    else:
-        ref_ids = set()
-
-    exchanges_raw = (pds.get("exchanges") or {}).get("exchange") or []
-    if isinstance(exchanges_raw, dict):
-        exchanges_raw = [exchanges_raw]
-
+    body = doc["processDataSet"]
+    ident, version = _native_identity(doc, "process")
+    ref_ids = {str(value) for value in array(at(body, "processInformation", "quantitativeReference",
+                                                "referenceToReferenceFlow"))}
     exchanges = []
-    for ex in exchanges_raw:
-        iid = str(ex.get("@dataSetInternalID") or "")
-        ref_flow = ex.get("referenceToFlowDataSet") or {}
-        flow_key = _flow_key(ref_flow.get("@refObjectId"), ref_flow.get("@version"))
-        flow_type = (ex.get("exchangeFunction") or ex.get("flowType") or "").strip()
-        exchanges.append(
-            {
-                "id": iid,
-                "is_qref": iid in ref_ids,
-                "flow_key": flow_key,
-                "flow_name": _text_from_lang(ref_flow.get("common:shortDescription")),
-                "direction": (ex.get("exchangeDirection") or "").strip(),
-                "flow_type": flow_type,
-                "unit": (ex.get("unit") or "").strip(),
-            }
-        )
-
-    lci_method = ((pds.get("modellingAndValidation") or {}).get("LCIMethodAndAllocation") or {}).get("typeOfDataSet") or ""
+    for index, exchange in enumerate(array(at(body, "exchanges", "exchange"))):
+        exchange_id = str(at(exchange, "@dataSetInternalID"))
+        reference = at(exchange, "referenceToFlowDataSet")
+        exchanges.append({
+            "id": exchange_id,
+            "path": f"/processDataSet/exchanges/exchange/{index}",
+            "is_qref": exchange_id in ref_ids,
+            "reference": reference,
+            "flow_key": _exact_handle(reference, "flow"),
+            "flow_name": _text_from_lang(at(reference, "common:shortDescription")),
+            "direction": at(exchange, "exchangeDirection") or "",
+            "flow_type": "",
+            "unit": str(at(exchange, "unit") or at(exchange, "unitName") or "").strip(),
+        })
+    metadata = at(body, "processInformation", "dataSetInformation")
     return {
-        "kind": "process",
-        "path": rel,
-        "key": _flow_key(uuid_val, ver),
-        "uuid": str(uuid_val).lower(),
-        "tds": str(lci_method),
-        "model_id": doc.get("model_id") or data_info.get("model_id"),
-        "model_version": doc.get("model_version") or data_info.get("model_version"),
-        "exchanges": exchanges,
+        "kind": "process", "path": rel, "native": True, "key": _flow_key(ident, version), "uuid": ident,
+        "tds": at(body, "modellingAndValidation", "LCIMethodAndAllocation", "typeOfDataSet") or "",
+        "model_id": doc.get("model_id") or at(metadata, "model_id"),
+        "model_version": doc.get("model_version") or at(metadata, "model_version"),
+        "qref_ids": sorted(ref_ids), "exchanges": exchanges,
     }
 
 
 def _extract_tidas_flow(doc: dict[str, Any], rel: str) -> dict[str, Any]:
-    fds = doc["flowDataSet"]
-    info = fds.get("flowInformation") or {}
-    data_info = info.get("dataSetInformation") or {}
-    uuid_val = data_info.get("UUID") or ""
-    ver = ((fds.get("administrativeInformation") or {}).get("publicationAndOwnership") or {}).get(
-        "common:dataSetVersion"
-    ) or ""
-    ftype = ((fds.get("modellingAndValidation") or {}).get("LCIMethod") or {}).get("typeOfDataSet") or "Product flow"
-    name_block = data_info.get("name") or {}
-    base_name = _text_from_lang(name_block.get("baseName"))
+    body = doc["flowDataSet"]
+    ident, version = _native_identity(doc, "flow")
+    info = at(body, "flowInformation", "dataSetInformation")
     return {
-        "kind": "flow",
-        "path": rel,
-        "key": _flow_key(uuid_val, ver),
-        "uuid": str(uuid_val).lower(),
-        "flow_type": str(ftype),
-        "name": base_name,
-        "canonical_flow_id": doc.get("canonical_flow_id") or data_info.get("canonical_flow_id"),
-        "unit": str(doc.get("ref_unit") or "").strip(),
+        "kind": "flow", "path": rel, "native": True, "key": _flow_key(ident, version), "uuid": ident,
+        "flow_type": at(body, "modellingAndValidation", "LCIMethod", "typeOfDataSet"),
+        "name": _text_from_lang(at(info, "name", "baseName")),
+        "canonical_flow_id": doc.get("canonical_flow_id") or at(info, "canonical_flow_id"),
+        "unit": "",
     }
 
 
 def _extract_tidas_model(doc: dict[str, Any], rel: str) -> dict[str, Any]:
-    mds = doc["lifeCycleModelDataSet"]
-    info = mds.get("lifeCycleModelInformation") or {}
-    data_info = info.get("dataSetInformation") or {}
-    uuid_val = data_info.get("UUID") or ""
-    ver = ((mds.get("administrativeInformation") or {}).get("publicationAndOwnership") or {}).get(
-        "common:dataSetVersion"
-    ) or ""
-    procs = ((info.get("technology") or {}).get("processes") or {}).get("processInstance") or []
-    if isinstance(procs, dict):
-        procs = [procs]
-    refs = []
-    for p in procs:
-        rp = p.get("referenceToProcess") or {}
-        k = _flow_key(rp.get("@refObjectId"), rp.get("@version"))
-        if k:
-            refs.append(k)
+    body = doc["lifeCycleModelDataSet"]
+    ident, version = _native_identity(doc, "lifecyclemodel")
+    info = at(body, "lifeCycleModelInformation")
+    refs = [_exact_handle(at(node, "referenceToProcess"), "process")
+            for node in array(at(info, "technology", "processes", "processInstance"))]
+    result = at(info, "dataSetInformation", "referenceToResultingProcess")
     return {
-        "kind": "model",
-        "path": rel,
-        "key": _flow_key(uuid_val, ver),
-        "uuid": str(uuid_val).lower(),
-        "version": str(ver),
-        "process_refs": refs,
+        "kind": "model", "path": rel, "native": True, "key": _flow_key(ident, version), "uuid": ident,
+        "version": version, "process_refs": refs, "result_ref": _exact_handle(result, "process"),
+        "result_declared": result is not None,
     }
 
 
@@ -279,29 +257,150 @@ def _extract_simplified(doc: dict[str, Any], rel: str) -> dict[str, Any] | None:
     }
 
 
-def _collect_datasets(package_dir: Path) -> list[dict[str, Any]]:
-    datasets: list[dict[str, Any]] = []
-    for path in sorted(package_dir.rglob("*.json")):
-        if path.name in IGNORED_JSON_NAMES:
-            continue
-        rel = str(path.relative_to(package_dir))
-        try:
-            doc = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if not isinstance(doc, dict):
-            continue
-        if "processDataSet" in doc:
-            datasets.append(_extract_tidas_process(doc, rel))
-        elif "flowDataSet" in doc:
-            datasets.append(_extract_tidas_flow(doc, rel))
-        elif "lifeCycleModelDataSet" in doc:
-            datasets.append(_extract_tidas_model(doc, rel))
+def _collect_datasets(package_dir, reference_paths, issues):
+    datasets, bodies, sources, conflicts = [], {}, {}, set()
+    projectors = {
+        "process": _extract_tidas_process, "flow": _extract_tidas_flow, "lifecyclemodel": _extract_tidas_model,
+    }
+    references = set()
+    for path in reference_paths:
+        if path.is_dir():
+            references.update(p.resolve() for p in path.rglob("*") if p.suffix in (".json", ".jsonl"))
         else:
-            simple = _extract_simplified(doc, rel)
-            if simple:
+            references.add(path.resolve())
+    candidates = {p.resolve() for p in package_dir.rglob("*.json")
+                  if p.name not in IGNORED_JSON_NAMES and ".outcomes" not in p.parts
+                  and not p.is_symlink()} - references
+    seen_candidates = set()
+    for path in sorted(candidates | references):
+        is_candidate = path in candidates
+        display = str(path.relative_to(package_dir)) if path.is_relative_to(package_dir) else str(path)
+        try:
+            rows = reference_rows(path)
+        except (OSError, ValueError) as exc:
+            issues.append({"code": "unreadable-dataset", "path": display, "detail": type(exc).__name__})
+            continue
+        for row in rows:
+            identity, raw = reference_body(row)
+            if isinstance(identity, str):
+                issues.append({"code": "invalid-dataset-identity", "path": display, "kind": identity})
+                continue
+            if identity:
+                kind, ident, version = identity
+                handle = "/".join(identity)
+                if handle in bodies and bodies[handle] != raw:
+                    conflicts.add(handle)
+                else:
+                    sources.setdefault(handle, []).append(display)
+                    bodies[handle] = raw
+                if is_candidate:
+                    if handle in seen_candidates:
+                        issues.append({"code": "duplicate-candidate-identity", "path": display, "handle": handle})
+                    seen_candidates.add(handle)
+                    if kind in projectors:
+                        projected = projectors[kind](raw, display)
+                        if kind == "process":
+                            projected["model_id"] = projected["model_id"] or row.get("model_id")
+                            projected["model_version"] = projected["model_version"] or row.get("model_version")
+                    else:
+                        projected = {"kind": kind, "path": display, "uuid": ident, "key": f"{ident}@{version}"}
+                    datasets.append(projected)
+            elif is_candidate and isinstance(row, dict) and (simple := _extract_simplified(row, display)):
                 datasets.append(simple)
-    return datasets
+    for handle in sorted(conflicts):
+        del bodies[handle]
+        issues.append({"code": "ambiguous-reference", "path": sources[handle][0], "handle": handle})
+    return datasets, bodies, sources
+
+
+def _matrix_inputs(manifest_path, paths, issues):
+    status = {}
+    try:
+        manifest = json.loads(manifest_path.read_text())
+        entries = manifest["inputs"] if manifest["schema"] == MANIFEST_SCHEMA else {}
+        if not isinstance(entries, dict):
+            entries = {}
+    except (OSError, ValueError, TypeError, KeyError):
+        entries = {}
+
+    for label, (path, family) in paths.items():
+        entry = entries.get(label) or {}
+        digest = entry.get("sha256") if isinstance(entry, dict) else None
+        version = entry.get("version") if isinstance(entry, dict) else None
+        verified = False
+        actual = None
+        if path.is_file():
+            actual = hashlib.sha256(path.read_bytes()).hexdigest()
+            verified = version == family and isinstance(digest, str) and SHA256.fullmatch(digest) and digest == actual
+        status[label] = {"path": str(path), "expected_version": family, "declared_version": version,
+                         "sha256": actual, "status": "verified" if verified else "incomplete"}
+        if not verified:
+            issues.append({"code": "unverified-matrix-input", "path": str(path), "input": label,
+                           "manifest": str(manifest_path), "detail": "Provide the required version and matching local SHA-256."})
+    return status
+
+
+def _evidence_report(package, demand, issues):
+    refs = demand.get("evidence") or []
+    if not isinstance(refs, list) or not refs or not demand.get("acceptance_criteria"):
+        issues.append({"code": "missing-evidence-acceptance", "path": "demand.json"})
+        return
+    for entry in refs:
+        if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+            issues.append({"code": "invalid-evidence-reference", "path": "demand.json"})
+            continue
+        path = (package / entry["path"]).resolve()
+        if (not path.is_relative_to(package) or not path.is_file()
+                or hashlib.sha256(path.read_bytes()).hexdigest() != entry.get("sha256")):
+            issues.append({"code": "unverified-evidence", "path": entry["path"]})
+
+
+def _resolve_native_exchanges(processes, bodies, sources, issues):
+    resolutions = []
+    for process in processes:
+        if not process.get("native"):
+            continue
+        ids = [ex["id"] for ex in process["exchanges"]]
+        if not process["qref_ids"] or not set(process["qref_ids"]).issubset(ids) or len(ids) != len(set(ids)):
+            issues.append({"code": "invalid-quantitative-reference", "path": process["path"]})
+        for exchange in process["exchanges"]:
+            reference = exchange["reference"] if isinstance(exchange["reference"], dict) else {}
+            chain, status = unit_chain(reference, bodies, bodies)
+            for member in chain.values():
+                if member.get("handle"):
+                    member["paths"] = sources[member["handle"]]
+            flow_handle = at(chain, "flow", "handle")
+            exchange["flow_type"] = at(bodies.get(flow_handle), "flowDataSet", "modellingAndValidation",
+                                       "LCIMethod", "typeOfDataSet") or ""
+            if status == "resolved":
+                exchange["reference_unit"] = chain["unit"]["name"]
+                exchange["unit"] = exchange["unit"] or exchange["reference_unit"]
+                exchange["unit_factors"] = chain["unit_group"].get("factors_to_reference", {})
+            result = {"process": process["key"], "path": process["path"],
+                      "exchange_path": exchange["path"], "flow_key": exchange["flow_key"],
+                      "flow_type": exchange["flow_type"], "unit": exchange["unit"], "status": status, "chain": chain}
+            resolutions.append(result)
+            if status != "resolved" or exchange["flow_type"] not in ("Elementary flow", "Product flow", "Waste flow"):
+                issues.append({"code": "unresolved-exchange-basis", **result})
+            elif exchange["unit"] != exchange["reference_unit"] and exchange["unit"] not in exchange["unit_factors"]:
+                issues.append({"code": "exchange-unit-mismatch", **result})
+    return resolutions
+
+
+def _check_unit(process, exchange, expected, issues):
+    unit = exchange.get("unit")
+    if unit == expected and unit:
+        return
+    factors = exchange.get("unit_factors", {})
+    if unit in factors and expected in factors:
+        exchange["conversion"] = {"from": unit, "to": expected, "numerator": factors[unit],
+                                  "denominator": factors[expected]}
+        return
+    issues.append({
+        "code": "exchange-unit-mismatch" if unit and expected else "unverified-exchange-unit",
+        "path": process["path"], "exchange_path": exchange.get("path"), "flow_key": exchange["flow_key"],
+        "detail": f"Expected unit {expected!r}; exchange unit {unit!r} lacks a supported conversion.",
+    })
 
 
 def check_package_closure(
@@ -311,33 +410,37 @@ def check_package_closure(
     new_flows_path: Path | None = None,
     poisoned_path: Path | None = None,
     ef31_path: Path | None = None,
+    manifest_path: Path | None = None,
+    reference_paths: tuple[Path, ...] = (),
 ) -> dict[str, Any]:
-    pkg = package_dir.resolve()
-    cat_path = catalog_path or (ROOT / DEFAULT_CATALOG_REL)
-    if not cat_path.is_file():
-        raise FileNotFoundError(f"Locked Flow catalog not found: {cat_path}")
-
-    catalog_by_key, catalog_by_cid = _parse_reference_catalog(cat_path)
-    allowed_new_cids, allowed_new_names = _parse_new_flows(
-        new_flows_path or (ROOT / DEFAULT_NEW_FLOWS_REL if (ROOT / DEFAULT_NEW_FLOWS_REL).is_file() else None)
-    )
-    poisoned_flows, poisoned_entities = _parse_poisoned(
-        poisoned_path or (ROOT / DEFAULT_POISONED_REL if (ROOT / DEFAULT_POISONED_REL).is_file() else None)
-    )
-    ef31_protected = _parse_ef31(
-        ef31_path or (ROOT / DEFAULT_EF31_REL if (ROOT / DEFAULT_EF31_REL).is_file() else None)
-    )
-
-    demand_meta: dict[str, Any] = {}
+    pkg = package_dir.resolve(strict=True)
+    demand_meta = {}
     if (pkg / "demand.json").is_file():
         demand_meta = json.loads((pkg / "demand.json").read_text(encoding="utf-8"))
 
-    datasets = _collect_datasets(pkg)
+    issues: list[dict[str, Any]] = []
+    datasets, bodies, sources = _collect_datasets(pkg, reference_paths, issues)
+    if demand_meta.get("verification_kind") == "evidence" and not datasets:
+        _evidence_report(pkg, demand_meta, issues)
+        return {"schema": SCHEMA, "verification_kind": "evidence", "ok": not issues,
+                "package": str(pkg), "issues": issues, "summary": {"issue_count": len(issues)}}
+
+    paths = {
+        "flow_lock": (catalog_path or ROOT / DEFAULT_CATALOG_REL, "Flow-Lock v2"),
+        "new_flows": (new_flows_path or ROOT / DEFAULT_NEW_FLOWS_REL, "Flow-Lock v2"),
+        "poisoned_providers": (poisoned_path or ROOT / DEFAULT_POISONED_REL, "Flow-Lock v2"),
+        "ef31": (ef31_path or ROOT / DEFAULT_EF31_REL, "EF 3.1"),
+    }
+    inputs = _matrix_inputs(manifest_path or ROOT / DEFAULT_MANIFEST_REL, paths, issues)
+    cat_path = paths["flow_lock"][0]
+    catalog_by_key, _ = _parse_reference_catalog(cat_path) if cat_path.is_file() else ({}, {})
+    allowed_new_cids, allowed_new_names = _parse_new_flows(paths["new_flows"][0])
+    poisoned_flows, poisoned_entities = _parse_poisoned(paths["poisoned_providers"][0])
+    ef31_protected = _parse_ef31(paths["ef31"][0])
     processes = [d for d in datasets if d["kind"] == "process"]
     flows = [d for d in datasets if d["kind"] == "flow"]
     models = [d for d in datasets if d["kind"] == "model"]
-
-    issues: list[dict[str, Any]] = []
+    resolutions = _resolve_native_exchanges(processes, bodies, sources, issues)
 
     if not processes:
         issues.append({"code": "no-process-dataset", "path": ".", "detail": "Package contains zero process datasets."})
@@ -360,17 +463,6 @@ def check_package_closure(
             for ex in p["exchanges"]:
                 if ex.get("is_qref") and ex.get("flow_key") == target_ref:
                     matched_target = True
-                    cat_row = catalog_by_key.get(target_ref)
-                    if cat_row and ex.get("unit") and cat_row.get("locked_ref_unit"):
-                        if ex["unit"] != cat_row["locked_ref_unit"]:
-                            issues.append(
-                                {
-                                    "code": "target-unit-mismatch",
-                                    "path": p["path"],
-                                    "flow_key": target_ref,
-                                    "detail": f"Expected locked unit '{cat_row['locked_ref_unit']}', got '{ex['unit']}'.",
-                                }
-                            )
         if not matched_target and processes:
             issues.append(
                 {
@@ -391,7 +483,8 @@ def check_package_closure(
                     "detail": f"Process key {ds['key']} is flagged for poisoned provider cleanup.",
                 }
             )
-        dt_plural = {"process": "processes", "flow": "flows", "model": "lifecyclemodels"}.get(ds["kind"], ds["kind"])
+        dt_plural = {"process": "processes", "flow": "flows", "model": "lifecyclemodels",
+                     "flowproperty": "flowproperties", "unitgroup": "unitgroups"}.get(ds["kind"], ds["kind"])
         if ds.get("uuid") and ((dt_plural, ds["uuid"]) in ef31_protected or (ds["kind"], ds["uuid"]) in ef31_protected):
             issues.append(
                 {
@@ -416,6 +509,8 @@ def check_package_closure(
         for ex in p["exchanges"]:
             ftype = (ex.get("flow_type") or "").lower()
             if "elementary" in ftype:
+                continue
+            if p.get("native") and not ftype:
                 continue
             checked_tech += 1
             fk = ex.get("flow_key") or ""
@@ -443,26 +538,11 @@ def check_package_closure(
 
             if fk in catalog_by_key:
                 expected_unit = (catalog_by_key[fk].get("locked_ref_unit") or "").strip()
-                if expected_unit and ex.get("unit") and ex["unit"] != expected_unit:
-                    issues.append(
-                        {
-                            "code": "exchange-unit-mismatch",
-                            "path": p["path"],
-                            "flow_key": fk,
-                            "detail": f"Locked catalog expects unit '{expected_unit}' for {fk}, got '{ex['unit']}'.",
-                        }
-                    )
+                _check_unit(p, ex, expected_unit, issues)
             elif fk in local_flows_by_key and fk in local_qref_keys:
-                expected_unit = local_flows_by_key[fk].get("unit") or ""
-                if expected_unit and ex.get("unit") and ex["unit"] != expected_unit:
-                    issues.append(
-                        {
-                            "code": "exchange-unit-mismatch",
-                            "path": p["path"],
-                            "flow_key": fk,
-                            "detail": f"Local flow {fk} declares unit '{expected_unit}', exchange uses '{ex['unit']}'.",
-                        }
-                    )
+                local_flow = local_flows_by_key[fk]
+                expected_unit = (ex.get("reference_unit") if local_flow.get("native") else local_flow.get("unit"))
+                _check_unit(p, ex, expected_unit, issues)
             elif ex.get("is_qref") and canonical_id and canonical_id in allowed_new_cids and fk in local_flows_by_key:
                 # Net-new target flow explicitly authorized in 06_new_flows_to_create_in_dw.csv
                 pass
@@ -471,6 +551,7 @@ def check_package_closure(
                     {
                         "code": "unresolved-tech-exchange",
                         "path": p["path"],
+                        "exchange_path": ex.get("path"),
                         "flow_key": fk,
                         "detail": f"Exchange flow '{fk}' is neither in the locked catalog nor self-closed inside this package.",
                     }
@@ -484,6 +565,9 @@ def check_package_closure(
                 consumed_or_supplied_in_pkg.add(ex["flow_key"])
 
     for fk, fobj in local_flows_by_key.items():
+        if fobj.get("flow_type") == "Elementary flow":
+            issues.append({"code": "elementary-flow-candidate", "path": fobj["path"], "flow_key": fk})
+            continue
         if fk in catalog_by_key:
             continue
         has_qref_owner = fk in local_qref_keys
@@ -513,34 +597,45 @@ def check_package_closure(
             )
 
     # 5. Model & Resulting Process lineage check
-    model_ids = {(m["uuid"], m["version"]) for m in models}
+    model_keys = {m["key"] for m in models}
+    process_keys = {p["key"] for p in processes}
+    process_keys.update(handle.split("/", 1)[1].replace("/", "@")
+                        for handle in bodies if handle.startswith("process/"))
+    resulting = {}
     for m in models:
-        for pref in m.get("process_refs") or []:
-            if pref in poisoned_entities:
-                issues.append(
-                    {
-                        "code": "poisoned-model-member",
-                        "path": m["path"],
-                        "detail": f"Model references poisoned process {pref}.",
-                    }
-                )
+        for index, pref in enumerate(m.get("process_refs") or []):
+            if pref in poisoned_entities or pref not in process_keys:
+                issues.append({"code": "poisoned-model-member" if pref in poisoned_entities else "unresolved-model-member",
+                               "path": m["path"], "member_index": index, "process_key": pref})
+        if m.get("result_declared"):
+            pref = m.get("result_ref")
+            if pref not in process_keys or pref in poisoned_entities:
+                issues.append({"code": "unresolved-resulting-process", "path": m["path"], "process_key": pref})
+            else:
+                resulting.setdefault(pref, []).append(m["key"])
     for p in processes:
+        associated = resulting.get(p["key"], [])
+        if len(associated) > 1:
+            issues.append({"code": "ambiguous-model-lineage", "path": p["path"], "model_keys": associated})
         mid = str(p.get("model_id") or "").strip().lower()
-        mver = str(p.get("model_version") or "").strip()
-        if mid and models:
-            if not any(mu == mid and (not mver or mv == mver) for mu, mv in model_ids):
-                issues.append(
-                    {
-                        "code": "model-lineage-mismatch",
-                        "path": p["path"],
-                        "detail": f"Resulting process declares model_id={mid}@{mver} absent from package models.",
-                    }
-                )
+        version = str(p.get("model_version") or "").strip()
+        model_key = _flow_key(mid, version)
+        if mid and ((model_key not in model_keys and f"lifecyclemodel/{mid}/{version}" not in bodies)
+                    or (associated and model_key not in associated)):
+            issues.append({"code": "model-lineage-mismatch", "path": p["path"], "model_key": model_key})
+    for entry, exchange in zip(resolutions, (e for p in processes if p.get("native") for e in p["exchanges"])):
+        if "conversion" in exchange:
+            entry["conversion"] = exchange["conversion"]
 
     return {
         "schema": SCHEMA,
-        "ok": len(issues) == 0,
+        "ok": not issues,
+        "verification_kind": "matrix",
         "package": str(pkg),
+        "matrix_inputs": inputs,
+        "candidate_identities": [{"kind": d["kind"], "key": d["key"], "path": d["path"]} for d in datasets],
+        "exchange_resolutions": resolutions,
+        "resulting_processes": resulting,
         "summary": {
             "processes": len(processes),
             "flows": len(flows),
@@ -559,6 +654,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--new-flows", type=Path, help="Override 06_new_flows_to_create_in_dw.csv path")
     parser.add_argument("--poisoned", type=Path, help="Override 05_console_t3_unit_convert_and_poisoned_cleanup.csv path")
     parser.add_argument("--ef31", type=Path, help="Override effective-protected-uuid-families.csv path")
+    parser.add_argument("--manifest", type=Path, help="Local matrix input versions and expected SHA-256 values")
+    parser.add_argument("--references", type=Path, action="append", default=[],
+                        help="Read-only reference body, rows file or directory (repeatable)")
     parser.add_argument("--json", action="store_true", help="Accepted for compatibility (output is always JSON)")
     args = parser.parse_args(argv)
     try:
@@ -568,10 +666,12 @@ def main(argv: list[str] | None = None) -> int:
             new_flows_path=args.new_flows,
             poisoned_path=args.poisoned,
             ef31_path=args.ef31,
+            manifest_path=args.manifest,
+            reference_paths=tuple(args.references),
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report["ok"] else 1
-    except FileNotFoundError as exc:
+    except (OSError, ValueError) as exc:
         print(json.dumps({"schema": SCHEMA, "ok": False, "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 2
 

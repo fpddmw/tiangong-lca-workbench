@@ -14,7 +14,7 @@ BIN_DIR = Path(__file__).resolve().parent
 if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
-from env_run import accounts_config_path, read_env, runtime_config_path  # noqa: E402
+from env_run import accounts_config_path, load_runtime_config, read_env, runtime_config_path  # noqa: E402
 import lca_gate  # noqa: E402
 
 
@@ -100,7 +100,7 @@ def _check_runtime(root):
     if not path.is_file():
         return {'status': 'missing', 'path': rel, 'hint': 'Copy .control/runtime.template.json to .control/runtime.local.json'}
     try:
-        spec = json.loads(path.read_text(encoding='utf-8'))
+        spec, _ = load_runtime_config(root)
     except (OSError, ValueError) as exc:
         return {'status': 'invalid', 'path': rel, 'error': str(exc)}
     checks = {}

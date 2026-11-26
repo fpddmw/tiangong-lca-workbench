@@ -142,6 +142,8 @@ def skill_binding(root):
         if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(skills):
             actual = sha256_file(path)
             mode = oct(stat.S_IMODE(path.stat().st_mode))
+        if actual and 'bytes' in item and path.stat().st_size != item['bytes']:
+            actual = None
         observations.append((str(name), actual, mode, item['sha256'], item.get('mode', mode)))
     matching = sum(actual == expected and mode == expected_mode
                    for _, actual, mode, expected, expected_mode in observations)
@@ -151,6 +153,8 @@ def skill_binding(root):
     return {'status': 'lock_verified' if matching == len(items) else 'installation_incomplete_or_changed',
             'launcher_verified': bool(launcher) and all(launcher),
             'locked_files': len(items), 'verified_files': matching,
+            'mismatched_files': [name for name, actual, mode, expected, expected_mode in observations
+                                 if actual != expected or mode != expected_mode],
             'lock_sha256': sha256_file(lock), 'observed_sha256': fingerprint(observations)}
 
 

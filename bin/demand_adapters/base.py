@@ -158,8 +158,35 @@ def normalize_item(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+class DemandEffectUnknownError(DemandError):
+    """A possibly applied write requires independent readback."""
+
+
+def close_snapshot(item):
+    return {key: item.get(key) for key in (
+        "demand_id", "external_id", "updated_at", "status", "assignee", "claimed_at",
+        "lease_until", "reason_code", "outcome_summary", "result_ref", "review_id",
+    )}
+
+
+def close_fields(status, *, closed_at, assignee=None, reason_code=None,
+                 outcome_summary="", result_ref=None, review_id=None):
+    if status not in CLOSE_STATUSES:
+        raise ValueError(f"close status must be one of {CLOSE_STATUSES}, got {status!r}")
+    fields = {"status": status, "updated_at": closed_at, "lease_until": None}
+    for key, value in (("assignee", assignee), ("reason_code", reason_code),
+                       ("outcome_summary", outcome_summary), ("result_ref", result_ref),
+                       ("review_id", review_id)):
+        if value or (key in ("result_ref", "review_id") and value is not None):
+            fields[key] = value or None
+    return fields
+
+
 class DemandAdapter(ABC):
     """Abstract interface for external or local Demand Boards."""
+
+    def board_identity(self) -> tuple[str, ...]:
+        raise NotImplementedError("Board does not expose a stable identity")
 
     @abstractmethod
     def list_demands(
@@ -223,5 +250,7 @@ class DemandAdapter(ABC):
         outcome_summary: str = "",
         result_ref: str | None = None,
         review_id: str | None = None,
+        expected: dict[str, Any] | None = None,
+        closed_at: str | None = None,
     ) -> dict[str, Any]:
         """Close or block a demand and persist its structured outcome."""

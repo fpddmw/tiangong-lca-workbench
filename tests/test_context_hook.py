@@ -99,11 +99,10 @@ class ContextHookTests(unittest.TestCase):
         subprocess.run(['git', 'init', '-q', str(checkout)], check=True)
         nested = checkout/'a nested package'
         nested.mkdir()
-        shim = self.root/'interpreter-bin'
-        shim.mkdir()
-        (shim/'python3').symlink_to(sys.executable)
+        interpreter = checkout / '.venv/bin/python'
+        interpreter.parent.mkdir(parents=True)
+        interpreter.symlink_to(sys.executable)
         env = {k: v for k, v in os.environ.items() if k != 'CODEX_THREAD_ID'}
-        env['PATH'] = str(shim) + os.pathsep + env.get('PATH', os.defpath)
         event = self.event(cwd=str(nested), session_id='portable-lead')
 
         def invoke():

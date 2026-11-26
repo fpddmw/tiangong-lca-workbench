@@ -78,3 +78,22 @@ tmp/
 !/workspace/archive/abandoned/
 /workspace/archive/abandoned/*
 !/workspace/archive/abandoned/README.md
+
+# Host state, credentials and execution directories
+!/.agents/skills/academic-paper-download/requirements.lock
+.harness-local/
+.aws/
+node_modules/
+credentials.json
+auth.json
+oauth.json
+session.json
+sessions.json
+private-session.json
+*.session.json
+connections.local.json
+worker-local-connection.json
+local-environment/
+worker-target/
+developer-toolchain/
+pydeps/

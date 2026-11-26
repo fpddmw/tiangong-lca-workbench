@@ -16,15 +16,16 @@
 git clone https://github.com/changmillet/tiangong-lca-workbench.git
 cd tiangong-lca-workbench
 
-python3 -m venv .venv
+python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
 
 # 生成本机 .env、.control/accounts.local.json、.control/runtime.local.json（已 .gitignore）
 python3 bin/setup_local.py --init
 python3 bin/setup_local.py --doctor
 
-# 运行全量仓门禁、Skill 锁校验与单元测试
+# 运行仓门禁、Skill 锁与快速回归；按需跑完整回归
 make check PYTHON=.venv/bin/python
+make test-harness PYTHON=.venv/bin/python
 ```
 
 ---

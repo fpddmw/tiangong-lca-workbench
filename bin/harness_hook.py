@@ -21,6 +21,8 @@ import tempfile
 import harness_tasks as tasks
 from task_ledger import sessions
 
+from env_run import runtime_config_path
+
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = 'data-workspace.tool-observation.v1'
 UNKNOWN_RUNTIME = {'config_sha256': 'unknown', 'reported_tool_version': 'unknown'}
@@ -161,7 +163,7 @@ def runtime_binding(root, event):
     binding = dict(UNKNOWN_RUNTIME)
     # This identifies the configured launch binding. Actual installed tool
     # version remains unknown unless the original event carries it explicitly.
-    path = root / '.control' / 'runtime.json'
+    path = runtime_config_path(root)
     try:
         if (not path.is_symlink() and path.resolve().is_relative_to(root.resolve())
                 and path.is_file() and path.stat().st_size <= 1024 * 1024):

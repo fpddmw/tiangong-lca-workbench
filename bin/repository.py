@@ -33,14 +33,19 @@ CONTROL_FILES = {
 }
 CONTROL_ORIGINALS = {".control/backups/policy-20260919-pre-codex-supervision.json"}
 LOCAL_PARTS = {
-    ".secrets", ".state", ".runtime", ".toolchain", ".agents",
+    ".secrets", ".state", ".runtime", ".toolchain", ".agents", ".harness-local", ".aws",
     ".claude", ".foundry", ".cache", "node_modules", ".venv", "venv",
     "__pycache__", ".playwright-mcp", ".npm", ".pnpm-store", "local-environment", "worker-target",
     "developer-toolchain",
 }
 SKILL_ENV_TEMPLATE = ".agents/skills/document-granular-decompose/assets/config.example.env"
 SKILL_REQUIREMENTS_LOCK = ".agents/skills/academic-paper-download/requirements.lock"
-LOCAL_ROOTS = {"tmp"}
+LOCAL_ROOTS = {"tmp", "work"}
+WORKSPACE_PUBLIC_FILES = {
+    "workspace/README.md", "workspace/inbox/README.md", "workspace/runs/README.md",
+    "workspace/sources/README.md", "workspace/references/README.md", "workspace/archive/README.md",
+    "workspace/archive/completed/README.md", "workspace/archive/abandoned/README.md",
+}
 LOCAL_FILES = {".runtime.initialize.json", "runtime-installation.json", "runtime-installation.local.json"}
 PRIVATE_FILE_NAMES = {"session.json", "sessions.json", "private-session.json", "credentials.json", "oauth.json", "auth.json",
                       "connections.local.json", "worker-local-connection.json"}
@@ -175,6 +180,10 @@ def forbidden_path(relative, reviewed_template=False):
             return "local-state"
     local_parts = parts[1:] if len(parts) > 2 and parts[:2] == (".agents", "skills") else parts
     if any(part in LOCAL_PARTS for part in local_parts) or parts[0] in LOCAL_ROOTS or relative in LOCAL_FILES:
+        return "local-state"
+    if parts[0] == "workspace" and relative not in WORKSPACE_PUBLIC_FILES:
+        return "local-state"
+    if ".codex" in parts and relative != ".codex/hooks.example.json":
         return "local-state"
     directories = parts[:-1]
     if ("pydeps" in directories or parts[-1].startswith("~$")

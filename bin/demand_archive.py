@@ -1,0 +1,159 @@
+"""Resume a local close and a board update from the same recorded attempt."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from demand_adapters.base import (
+    OUTCOME_SCHEMA,
+    DemandConflictError,
+    DemandEffectUnknownError,
+    close_fields,
+    close_snapshot,
+    utc_now,
+)
+from execution_lease import FileLock, atomic_json
+
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def demand_path(root, path):
+    if path.resolve() != path or not path.is_relative_to(root):
+        raise DemandConflictError(f"Unsafe demand path: {path}")
+    return path
+
+
+def validate_demand_id(demand_id):
+    if demand_id in (".", "..") or not re.fullmatch(r"[A-Za-z0-9._-]+", demand_id):
+        raise ValueError("Demand ID must be a single safe path component")
+
+
+def verify_local_card(root, path, demand_id):
+    demand_path(root, path)
+    if path.exists() and not path.is_dir():
+        raise DemandConflictError(f"Expected a demand directory at {path}")
+    for name in ("demand.json", "OUTCOME.json"):
+        marker = demand_path(root, path / name)
+        if marker.exists() and json.loads(marker.read_text())["demand_id"] != demand_id:
+            raise DemandConflictError(f"Demand ID differs in {marker}")
+
+
+def close_and_archive(adapter, root, args):
+    demand_id = args.demand_id
+    validate_demand_id(demand_id)
+    journal = demand_path(root, root / "workspace/.demand-close")
+    request = {
+        "status": args.status,
+        "assignee": args.assignee,
+        "reason_code": args.reason_code,
+        "outcome_summary": args.summary,
+        "result_ref": args.result_ref,
+        "review_id": args.review_id,
+    }
+    bucket = None
+    if not args.no_archive:
+        if args.status in ("submitted", "published"):
+            bucket = "completed"
+        elif args.status == "abandoned" or (args.status == "blocked" and args.archive_blocked):
+            bucket = "abandoned"
+
+    with FileLock(root, ["demand-close", demand_id], directory=demand_path(root, journal / "locks")):
+        item = adapter.get_demand(demand_id)
+        if item["demand_id"] != demand_id:
+            raise DemandConflictError("Board returned a different demand ID")
+        board = fingerprint(adapter.board_identity())
+        supplied_id = args.receipt_id
+        basis = ["source-receipt", supplied_id] if supplied_id else ["facts", request, bucket]
+        key = fingerprint([demand_id, basis])
+        card_journal = demand_path(root, journal / board / demand_id)
+        attempt_path = demand_path(root, card_journal / f"{key}.json")
+        run = root / "workspace/runs" / demand_id
+        archives = [root / "workspace/archive" / name / demand_id for name in ("completed", "abandoned")]
+        dest = root / "workspace/archive" / bucket / demand_id if bucket else run
+        for path in [run, *archives]:
+            verify_local_card(root, path, demand_id)
+
+        if attempt_path.exists():
+            attempt = json.loads(attempt_path.read_text())
+            if attempt["request"] != request or attempt["bucket"] != bucket:
+                raise DemandConflictError(f"Close receipt {key} is already bound to different facts")
+            if attempt["outcome"].get("board_confirmed"):
+                return item, attempt["outcome"]
+        else:
+            for pending in card_journal.glob("*.json"):
+                if not json.loads(demand_path(root, pending).read_text())["outcome"].get("board_confirmed"):
+                    raise DemandConflictError(f"Resolve the original close attempt first: {pending.stem}")
+            if bucket and run.exists() and dest.exists():
+                dest = demand_path(root, dest / "runs" / key)
+            elif not run.exists() and not dest.exists():
+                dest = next((path for path in archives if path.is_dir()), dest)
+            closed_at = utc_now().isoformat(timespec="microseconds").replace("+00:00", "Z")
+            values = close_fields(closed_at=closed_at, **request)
+            archived_to = str(dest.relative_to(root)) if dest != run else None
+            outcome = {
+                "schema": OUTCOME_SCHEMA,
+                "receipt_id": key,
+                "source_receipt_id": args.receipt_id,
+                "board_confirmed": False,
+                "demand_id": demand_id,
+                "status": args.status,
+                "assignee": values.get("assignee", item.get("assignee")),
+                "closed_at": closed_at,
+                "reason_code": values.get("reason_code", item.get("reason_code")),
+                "summary": args.summary,
+                "result_ref": values.get("result_ref", item.get("result_ref")),
+                "review_id": values.get("review_id", item.get("review_id")),
+                "archived_to": archived_to,
+                "delivery_dir": str(dest.relative_to(root)),
+            }
+            attempt = {"request": request, "bucket": bucket, "before": close_snapshot(item),
+                       "patch": values, "outcome": outcome}
+            atomic_json(attempt_path, attempt)
+
+        outcome = attempt["outcome"]
+        dest = demand_path(root, root / outcome["delivery_dir"])
+        if dest != run and not any(dest in (archive, archive / "runs" / key) for archive in archives):
+            raise DemandConflictError("Recorded close destination differs from the card archive")
+        verify_local_card(root, dest, demand_id)
+        if bucket and run.is_dir() and not dest.exists():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            run.rename(dest)
+        dest.mkdir(parents=True, exist_ok=True)
+        receipt = demand_path(root, dest / ".outcomes" / f"{key}.json")
+        if not receipt.exists():
+            atomic_json(receipt, outcome)
+
+        if all(item.get(k) == v for k, v in attempt["patch"].items()):
+            confirmed = item
+        else:
+            if close_snapshot(item) != attempt["before"]:
+                raise DemandConflictError(f"Board changed during close attempt {key}; inspect its original readback")
+            adapter.close_demand(
+                demand_id, expected=attempt["before"], closed_at=outcome["closed_at"], **request
+            )
+            confirmed = adapter.get_demand(demand_id)
+            if any(confirmed.get(k) != v for k, v in attempt["patch"].items()):
+                raise DemandEffectUnknownError(f"Close attempt {key} has no matching board readback")
+
+        outcome["board_confirmed"] = True
+        atomic_json(receipt, outcome)
+        first_outcome = demand_path(root, dest / "OUTCOME.json")
+        if not first_outcome.exists():
+            atomic_json(first_outcome, outcome)
+        if args.status == "abandoned":
+            why = demand_path(root, dest / "WHY.md")
+            if not why.exists():
+                why.write_text(
+                    f"# Abandoned: {demand_id}\n\n"
+                    f"- **Reason code**: `{outcome['reason_code'] or 'abandoned:unspecified'}`\n"
+                    f"- **Closed at**: `{outcome['closed_at']}`\n"
+                    f"- **Summary**: {args.summary}\n",
+                    encoding="utf-8",
+                )
+        atomic_json(attempt_path, attempt)
+        return confirmed, outcome

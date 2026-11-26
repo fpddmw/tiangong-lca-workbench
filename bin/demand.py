@@ -6,7 +6,6 @@ import argparse
 from collections import Counter
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -18,14 +17,14 @@ if str(BIN_DIR) not in sys.path:
 from demand_adapters import create_adapter  # noqa: E402
 from demand_adapters.base import (  # noqa: E402
     CLOSE_STATUSES,
-    OUTCOME_SCHEMA,
     DemandConfigError,
     DemandConflictError,
     DemandError,
     DemandNotFoundError,
-    format_utc,
 )
 from demand_adapters.file_adapter import FileDemandAdapter  # noqa: E402
+from demand_archive import close_and_archive, demand_path, validate_demand_id  # noqa: E402
+from env_run import read_env  # noqa: E402
 
 ROOT = BIN_DIR.parent
 
@@ -33,25 +32,13 @@ ROOT = BIN_DIR.parent
 def _load_dotenv(env_path: Path) -> None:
     if not env_path.is_file():
         return
-    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
-            value = value[1:-1]
-        if key and key not in os.environ:
-            os.environ[key] = value
+    for key, value in read_env(env_path).items():
+        os.environ.setdefault(key, value)
 
 
 def _run_dir(root: Path, demand_id: str) -> Path:
-    return root / "workspace" / "runs" / demand_id
-
-
-def _archive_dir(root: Path, bucket: str, demand_id: str) -> Path:
-    return root / "workspace" / "archive" / bucket / demand_id
+    validate_demand_id(demand_id)
+    return demand_path(root, root / "workspace/runs" / demand_id)
 
 
 def _default_assignee(explicit: str | None) -> str:
@@ -171,15 +158,6 @@ def _write_run_scaffold(root: Path, item: dict[str, Any]) -> Path:
     return rdir
 
 
-def _move_to_archive(root: Path, run_dir: Path, bucket: str, demand_id: str) -> str:
-    dest = _archive_dir(root, bucket, demand_id)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists():
-        shutil.rmtree(dest)
-    shutil.move(str(run_dir), str(dest))
-    return str(dest.relative_to(root))
-
-
 def cmd_pull(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
     items = adapter.list_demands(
         status=args.status,
@@ -200,6 +178,7 @@ def cmd_show(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def cmd_claim(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
+    _run_dir(root, args.demand_id)
     assignee = _default_assignee(args.assignee)
     item = adapter.claim_demand(
         args.demand_id,
@@ -227,64 +206,12 @@ def cmd_release(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def cmd_close(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
-    item = adapter.close_demand(
-        args.demand_id,
-        args.status,
-        assignee=args.assignee,
-        reason_code=args.reason_code,
-        outcome_summary=args.summary,
-        result_ref=args.result_ref,
-        review_id=args.review_id,
-    )
-    rdir = _run_dir(root, args.demand_id)
-    rdir.mkdir(parents=True, exist_ok=True)
-
-    if args.status == "abandoned" and not (rdir / "WHY.md").exists():
-        why = (
-            f"# Abandoned: {args.demand_id}\n\n"
-            f"- **Reason code**: `{args.reason_code or 'abandoned:unspecified'}`\n"
-            f"- **Closed at**: `{item.get('updated_at')}`\n"
-            f"- **Summary**: {args.summary}\n"
-        )
-        (rdir / "WHY.md").write_text(why, encoding="utf-8")
-
-    archived_to: str | None = None
-    outcome = {
-        "schema": OUTCOME_SCHEMA,
-        "demand_id": args.demand_id,
-        "status": args.status,
-        "assignee": item.get("assignee"),
-        "closed_at": item.get("updated_at") or format_utc(),
-        "reason_code": item.get("reason_code"),
-        "summary": args.summary,
-        "result_ref": item.get("result_ref"),
-        "review_id": item.get("review_id"),
-        "archived_to": None,
-    }
-    outcome_path = rdir / "OUTCOME.json"
-    outcome_path.write_text(json.dumps(outcome, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-    if not args.no_archive:
-        bucket: str | None = None
-        if args.status in ("submitted", "published"):
-            bucket = "completed"
-        elif args.status == "abandoned":
-            bucket = "abandoned"
-        elif args.status == "blocked" and args.archive_blocked:
-            bucket = "abandoned"
-        if bucket:
-            archived_to = _move_to_archive(root, rdir, bucket, args.demand_id)
-            outcome["archived_to"] = archived_to
-            archived_outcome = root / archived_to / "OUTCOME.json"
-            archived_outcome.write_text(
-                json.dumps(outcome, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-            )
-
+    item, outcome = close_and_archive(adapter, root, args)
     return {
         "schema": "tiangong-lca-workbench.demand-close.v1",
         "demand": item,
         "outcome": outcome,
-        "archived_to": archived_to,
+        "archived_to": outcome["archived_to"],
     }
 
 
@@ -373,6 +300,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_close.add_argument("--reason-code")
     p_close.add_argument("--result-ref")
     p_close.add_argument("--review-id")
+    p_close.add_argument("--receipt-id", help="Original receipt ID for this close fact")
     p_close.add_argument("--no-archive", action="store_true")
     p_close.add_argument("--archive-blocked", action="store_true")
 
@@ -392,8 +320,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     root = args.root.resolve()
-    _load_dotenv(root / ".env")
     try:
+        _load_dotenv(root / ".env")
         adapter = create_adapter(args.adapter, root=root, board_path=args.board)
         cmd = args.command
         if cmd in ("pull", "list"):
@@ -418,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError(f"Unsupported command: {cmd}")
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
-    except (DemandNotFoundError, DemandConflictError, DemandConfigError, DemandError, ValueError, NotImplementedError) as exc:
+    except (DemandNotFoundError, DemandConflictError, DemandConfigError, DemandError, ValueError, OSError, NotImplementedError) as exc:
         print(json.dumps({"error": type(exc).__name__, "message": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 1
 

@@ -218,6 +218,10 @@ class RepositoryTests(unittest.TestCase):
     def test_native_state_is_rejected_without_reading(self):
         self.write(".control/config.json", "sensitive state")
         self.write("work/.foundry/tasks/attempt.json", "native attempt")
+        self.write("workspace/runs/card/candidate.json", "run evidence")
+        self.write(".harness-local/session.json", "local host")
+        self.write("ops/.aws/config", "local account")
+        self.write(".codex/hooks.json", "local hooks")
         code, value, output = self.invoke("check")
         self.assertEqual(code, 1)
         self.assertEqual({item["code"] for item in value["issues"]}, {"local-state"})
@@ -226,7 +230,7 @@ class RepositoryTests(unittest.TestCase):
 
     def test_materials_and_portable_control_files_are_allowed(self):
         for path in ("projects/example/candidate.json", "materials/source.pdf",
-                     "research/findings.md", "reports/check.json", "work/runs/input.json",
+                     "research/findings.md", "reports/check.json",
                      "archive/evidence.json", "outputs/export.csv", "installation/README.md",
                      "runtime-manifests/tool.json", "skills-lock.json",
                      ".agents/skills/example/SKILL.md",

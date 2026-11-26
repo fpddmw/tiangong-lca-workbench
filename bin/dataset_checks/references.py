@@ -46,7 +46,8 @@ def reference_body(row):
     if not isinstance(row, dict):
         return None, None
     wrappers = ('json_ordered', 'jsonOrdered', 'json', 'payload', *(kind for kind, _ in KINDS.values()))
-    payload = next((row[key] for key in wrappers if isinstance(row.get(key), dict)), row)
+    envelope = object_value(row.get('data')) or row
+    payload = next((envelope[key] for key in wrappers if isinstance(envelope.get(key), dict)), envelope)
     for key, (kind, information) in KINDS.items():
         body = payload.get(key)
         if not isinstance(body, dict):
@@ -54,14 +55,17 @@ def reference_body(row):
         info = object_value(object_value(body.get(information)).get('dataSetInformation'))
         admin = object_value(body.get('administrativeInformation'))
         publication = object_value(admin.get('publicationAndOwnership'))
-        ident, version = info.get('common:UUID'), publication.get('common:dataSetVersion')
+        ident = info.get('common:UUID', info.get('UUID'))
+        version = publication.get('common:dataSetVersion', publication.get('dataSetVersion'))
         if not isinstance(ident, str) or not UUID.fullmatch(ident):
             return kind, None
         if not isinstance(version, str) or not VERSION.fullmatch(version):
             return kind, None
-        if row.get('id', ident) != ident or row.get('version', version) != version:
-            return kind, None
-        return (kind, ident, version), payload
+        for wrapper in (envelope, row):
+            meta_id = wrapper.get('id', ident)
+            if not isinstance(meta_id, str) or meta_id.lower() != ident.lower() or wrapper.get('version', version) != version:
+                return kind, None
+        return (kind, ident.lower(), version), payload
     return None, None
 
 

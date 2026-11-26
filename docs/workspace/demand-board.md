@@ -17,6 +17,8 @@
 | `blocked` | 因外部条件暂停（如 `blocked:paywall`、`blocked:upstream-bug`） | 保留在 `workspace/runs/<demand_id>/` 等待解除后继续 |
 | `abandoned` | 触发入库红线、重复对象或方案废弃（必须写 `reason_code` 与摘要） | 自动生成 `WHY.md` 并移入 `workspace/archive/abandoned/<demand_id>/` |
 
+结单前先校验卡号并登记本机尝试。每条结单事实追加到归档目录的 `.outcomes/`，之后的送审或发布回执沿用原交付目录。`OUTCOME.json` 保留第一份已确认回执，`close` 输出本次回执和当前卡片。可用 `--receipt-id` 绑定已有原回执号。遇到超时或部分失败，用相同参数再执行一次。程序核对原看板及原写前状态，补齐缺少的一侧。如果已出现其他状态变更，先查输出中的原尝试。
+
 ### 常用阻塞 / 废弃原因码（`reason_code`）
 
 - `rejected:admission-boundary`：命中 `docs/data/rules.md` 入库红线（如仅报告单指标 GHG 结果、缺乏透明物料能源清单、ELCD/欧洲商业受限来源）
@@ -108,6 +110,14 @@ python3 bin/demand.py claim P2-W1-001 --assignee <your_name>
 python3 bin/check_package_closure.py workspace/runs/P2-W1-001
 python3 bin/demand.py close P2-W1-001 --status submitted --result-ref <uuid@ver> --summary "..."
 ```
+
+### 离线交付检查
+
+`check_package_closure.py` 读取候选目录。用可重复的 `--references <路径>` 交给它准确版本的只读依赖，可传原始 JSON、JSONL 或目录。原生过程交换由 Flow、流属性和单位组确定类型及参考单位。报告指出未找到的对象及其文件和交换路径，并记录有单位组依据的换算。
+
+矩阵检查使用本机 `workspace/references/package-closure-manifest.json`，也可用 `--manifest` 指定原清单。`schema` 为 `tiangong-lca-workbench.closure-references.v1`，`inputs` 中 `flow_lock`、`new_flows`、`poisoned_providers` 的 `version` 为 `Flow-Lock v2`，`ef31` 的为 `EF 3.1`。每项还须包含该次采用的 `sha256`。缺文件、版次或字节不符时报告该检查未完成。
+
+对于仅交证据的明确委派，可在本机 `demand.json` 记录 `verification_kind: evidence`、原 `acceptance_criteria` 和 `evidence` 的相对 `path` 与 `sha256`。检查验证原件绑定，采用由委派指定的负责人判断。
 
 ---
 
