@@ -18,15 +18,16 @@
 git clone https://github.com/changmillet/tiangong-lca-workbench.git
 cd tiangong-lca-workbench
 
-python3 -m venv .venv
+python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
 
 # 生成本机 .env、.control/accounts.local.json、.control/runtime.local.json（已 .gitignore）
-python3 bin/setup_local.py --init
-python3 bin/setup_local.py --doctor
+.venv/bin/python bin/setup_local.py --init
+.venv/bin/python bin/setup_local.py --doctor
 
-# 运行全量仓门禁、Skill 锁校验与单元测试
+# 运行仓门禁、Skill 锁与快速回归；按需跑完整回归
 make check PYTHON=.venv/bin/python
+make test-harness PYTHON=.venv/bin/python
 ```
 
 ---
@@ -37,26 +38,29 @@ make check PYTHON=.venv/bin/python
 
 ```sh
 # 1. 只拉取上游净新流依赖已满足的待认领需求（支持 --wave / --bundle / --flow-status）
-python3 bin/demand.py pull --status open --ready-only --wave Wave_1_Foundation --limit 10
-python3 bin/demand.py check-deps <demand_id>
+.venv/bin/python bin/demand.py pull --status open --ready-only --wave Wave_1_Foundation --limit 10
+.venv/bin/python bin/demand.py check-deps <demand_id>
 
 # 2. 认领一条需求（DAG 依赖前置校验 + 飞书读回 CAS 防撞锁，初始化 workspace/runs/<id>/ 与 skeleton.json）
-python3 bin/demand.py claim <demand_id> --assignee <your_name> --lease-hours 24
+.venv/bin/python bin/demand.py claim <demand_id> --assignee <your_name> --lease-hours 24
 
 # 3. 隔离取证与离线矩阵闭环检查（NET_NEW_GAP == 0、零 HELD_M3/泛化废物汇/污染供方）
-python3 bin/env_run.py research --cwd workspace/runs/<demand_id> <research_cmd>
-python3 bin/check_package_closure.py workspace/runs/<demand_id>
+.venv/bin/python bin/env_run.py research --cwd workspace/runs/<demand_id> <research_cmd>
+.venv/bin/python bin/check_package_closure.py workspace/runs/<demand_id>
 
 # 4. 新建并读回净新 Flow（TO_CREATE_IN_DW:*）后，登记增量回流台账以解锁下游卡片
-python3 bin/demand.py register-flow --canonical-id <cid> --flow-key <uuid@01.00.000> --unit kg --demand-id <demand_id> --status state0_saved
+.venv/bin/python bin/demand.py register-flow --canonical-id <cid> --flow-key <uuid@01.00.000> --unit kg --demand-id <demand_id> --status state0_saved
 
 # 5. 如存在待 Leader 在 Console 迁改的旧流边，渲染标准 GitHub needs-console Issue 内容
-python3 bin/demand.py export-console-issue <demand_id>
+.venv/bin/python bin/demand.py export-console-issue <demand_id>
 
 # 6. 完成后回写成果并自动归档本机现场至 workspace/archive/{draft-saved,completed,abandoned}/
-python3 bin/demand.py close <demand_id> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@version> --summary "已过门禁独审并保存state=0待送审"
-python3 bin/demand.py close <demand_id> --status submitted --result-ref <uuid@version> --review-id <id> --summary "说明"
-python3 bin/demand.py close <demand_id> --status abandoned --reason-code rejected:admission-boundary --summary "仅含单指标GHG结果"
+.venv/bin/python bin/demand.py close <demand_id> --assignee <your_name> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@version> --summary "已过门禁独审并保存state=0待送审"
+.venv/bin/python bin/demand.py close <demand_id> --assignee <your_name> --status submitted --result-ref <uuid@version> --review-id <id> --summary "说明"
+.venv/bin/python bin/demand.py close <demand_id> --assignee <your_name> --status abandoned --reason-code rejected:admission-boundary --summary "仅含单指标GHG结果"
+
+# 7. 一键导出/导入飞书多维表格 CSV
+.venv/bin/python bin/demand.py export-feishu-csv --output workspace/inbox/feishu-board.csv
 ```
 
 ---

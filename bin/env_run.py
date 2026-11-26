@@ -103,7 +103,9 @@ def load_runtime_config(root):
  path=runtime_config_path(root)
  if not path.is_file():
   raise ValueError('Missing local runtime config: copy .control/runtime.template.json to .control/runtime.local.json (or .control/runtime.json)')
- return json.loads(path.read_text(encoding='utf-8')),path
+ data=json.loads(path.read_text(encoding='utf-8'))
+ if not isinstance(data,dict):raise ValueError('Local runtime config must be an object')
+ return data,path
 
 def accounts_config_path(root):
  root=Path(root).resolve()

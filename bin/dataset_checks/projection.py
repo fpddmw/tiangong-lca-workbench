@@ -1,5 +1,6 @@
 """Display exact candidate quantities and references without a scientific verdict."""
 
+from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 from pathlib import Path
@@ -25,7 +26,12 @@ def reference_status(value, inventory):
             return {'status': 'invalid_reference_uri', 'declared_id': identifier}
         if UUID.fullmatch(stem) and stem.casefold() != identifier.casefold():
             return {'status': 'reference_uri_conflict', 'declared_id': identifier, 'uri_id': stem}
-    key = '/'.join((kind, identifier, version))
+        declared_uri = tiangong_self_uri(uri, kind, identifier, version)
+        if declared_uri['status'] == 'differs':
+            return {'status': 'reference_uri_conflict', **{k: v for k, v in declared_uri.items() if k != 'status'}}
+        if (match := VERSION.search(stem)) and match.group() != version:
+            return {'status': 'reference_uri_conflict', 'declared_version': version, 'uri_version': match.group()}
+    key = '/'.join((kind, identifier.lower(), version))
     return ({'status': 'bound_local_body', 'handle': key}
             if key in inventory else {'status': 'unresolved', 'requested': key})
 
@@ -82,6 +88,7 @@ def unit_chain(reference, bodies, inventory):
         chain[name]['body_sha256'] = hashlib.sha256(
             json.dumps(body, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         if name == 'flow':
+            chain['flow']['flow_type'] = at(body, 'modellingAndValidation', 'LCIMethod', 'typeOfDataSet')
             identifier = at(body, 'flowInformation', 'quantitativeReference', 'referenceToReferenceFlowProperty')
             member = internal_member(at(body, 'flowProperties', 'flowProperty'), identifier)
             if member is None:
@@ -98,6 +105,24 @@ def unit_chain(reference, bodies, inventory):
             if not isinstance(unit, str) or not unit.strip():
                 return chain, 'missing_or_ambiguous_reference_unit'
             chain['unit'] = {'id': str(identifier), 'name': unit}
+            factors = {}
+            ambiguous = set()
+            for entry in array(at(body, 'units', 'unit')):
+                unit_name, value = at(entry, 'name'), at(entry, 'meanValue')
+                if not isinstance(unit_name, str) or unit_name in ambiguous:
+                    continue
+                if unit_name in factors:
+                    factors.pop(unit_name)
+                    ambiguous.add(unit_name)
+                    continue
+                try:
+                    factor = Decimal(str(value))
+                except InvalidOperation:
+                    continue
+                if factor.is_finite() and factor > 0:
+                    factors[unit_name] = str(factor)
+            if factors.get(unit) and Decimal(factors[unit]) == 1:
+                chain['unit_group']['factors_to_reference'] = factors
     return chain, 'resolved'
 
 

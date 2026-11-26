@@ -1,3 +1,4 @@
+from contextlib import redirect_stderr, redirect_stdout
 import csv
 import io
 import json
@@ -20,7 +21,7 @@ from demand_adapters import (
     GitHubIssuesAdapter,
     create_adapter,
 )
-from demand_adapters.base import DemandConfigError, DemandConflictError
+from demand_adapters.base import DemandConfigError, DemandConflictError, DemandEffectUnknownError
 
 
 class DemandBoardTests(unittest.TestCase):
@@ -108,6 +109,7 @@ class DemandBoardTests(unittest.TestCase):
                     str(self.root),
                     "close",
                     "T-ELEC-01",
+                    "--assignee", "alice",
                     "--status",
                     "submitted",
                     "--result-ref",
@@ -140,6 +142,7 @@ class DemandBoardTests(unittest.TestCase):
                     str(self.root),
                     "close",
                     "T-CHEM-02",
+                    "--assignee", "bob",
                     "--status",
                     "abandoned",
                     "--reason-code",
@@ -165,6 +168,7 @@ class DemandBoardTests(unittest.TestCase):
                     str(self.root),
                     "close",
                     "T-ELEC-01",
+                    "--assignee", "bob",
                     "--status",
                     "blocked",
                     "--reason-code",
@@ -177,6 +181,79 @@ class DemandBoardTests(unittest.TestCase):
         )
         # Blocked tasks remain in workspace/runs/ so operator can resume once unblocked.
         self.assertTrue((self.root / "workspace" / "runs" / "T-ELEC-01" / "OUTCOME.json").is_file())
+
+    def test_close_retries_local_archive_and_board_readback_independently(self):
+        args = ["--root", str(self.root), "--adapter", "file"]
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(demand_cli.main(args + ["claim", "T-ELEC-01", "--assignee", "alice"]), 0)
+        run = self.root / "workspace/runs/T-ELEC-01"
+        archive = self.root / "workspace/archive/completed/T-ELEC-01"
+        (run / "delivery.json").write_bytes(b'{"original": true}\n')
+        submitted = args + ["close", "T-ELEC-01", "--assignee", "alice", "--status", "submitted", "--summary", "Sent",
+                            "--result-ref", "dataset@01.00.000", "--review-id", "review-1"]
+        method = FileDemandAdapter.close_demand
+        with patch.object(FileDemandAdapter, "close_demand", side_effect=OSError("board offline")):
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(demand_cli.main(submitted), 1)
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "claimed")
+        self.assertFalse(run.exists())
+        self.assertEqual((archive / "delivery.json").read_bytes(), b'{"original": true}\n')
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(demand_cli.main(submitted), 0)
+        first = json.loads(output.getvalue())["outcome"]
+        old = (archive / "OUTCOME.json").read_bytes()
+
+        def interrupted(adapter, *args, **kwargs):
+            method(adapter, *args, **kwargs)
+            raise DemandEffectUnknownError("connection ended after board write")
+
+        published = args + ["close", "T-ELEC-01", "--assignee", "alice", "--status", "published", "--summary", "Published",
+                           "--result-ref", "dataset@01.00.000", "--review-id", "review-1"]
+        with patch.object(FileDemandAdapter, "close_demand", interrupted):
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(demand_cli.main(published), 1)
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "published")
+        with patch.object(FileDemandAdapter, "close_demand", side_effect=AssertionError("unexpected write")):
+            for call in (published, published, submitted):
+                with redirect_stdout(io.StringIO()):
+                    self.assertEqual(demand_cli.main(call), 0)
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "published")
+        self.assertEqual((archive / "OUTCOME.json").read_bytes(), old)
+        self.assertEqual((archive / "delivery.json").read_bytes(), b'{"original": true}\n')
+        outcomes = [json.loads(path.read_text()) for path in (archive / ".outcomes").glob("*.json")]
+        self.assertEqual({item["status"] for item in outcomes}, {"submitted", "published"})
+        self.assertTrue(all(item["board_confirmed"] for item in outcomes))
+        self.assertIn(first["receipt_id"], {item["receipt_id"] for item in outcomes})
+
+    def test_close_rejects_mismatched_archive_before_board_write(self):
+        self.adapter.claim_demand("T-ELEC-01", "alice")
+        archive = self.root / "workspace/archive/completed/T-ELEC-01"
+        archive.mkdir()
+        (archive / "OUTCOME.json").write_text('{"demand_id": "some-other-card"}')
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(demand_cli.main(["--root", str(self.root), "--adapter", "file", "close",
+                                             "T-ELEC-01", "--assignee", "alice", "--status", "submitted", "--summary", "Sent"]), 1)
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "claimed")
+
+    def test_single_card_delivery_requires_the_recorded_holder_and_a_result(self):
+        self.adapter.claim_demand("T-ELEC-01", "alice")
+        args = ["--root", str(self.root), "--adapter", "file", "close", "T-ELEC-01", "--status",
+                "draft_for_review", "--summary", "Draft and evidence"]
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(demand_cli.main(args + ["--assignee", "bob", "--result-ref", "local-result"]), 1)
+            self.assertEqual(demand_cli.main(args + ["--assignee", "alice"]), 1)
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "claimed")
+        self.assertFalse((self.root / "workspace/archive/draft-saved/T-ELEC-01").exists())
+        with self.assertRaisesRegex(DemandConflictError, "recorded holder"):
+            self.adapter.close_demand("T-ELEC-01", "draft_for_review", assignee="bob", result_ref="local-result")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(demand_cli.main(args + ["--assignee", "alice", "--result-ref", "local-result"]), 0)
+        observed = self.adapter.get_demand("T-ELEC-01")
+        self.assertEqual(observed["status"], "draft_for_review")
+        self.assertEqual(observed["assignee"], "alice")
+        self.assertIsNone(observed["review_id"])
 
     def test_feishu_csv_round_trip(self):
         csv_path = self.root / "workspace" / "inbox" / "feishu.csv"
@@ -213,36 +290,23 @@ class DemandBoardTests(unittest.TestCase):
             def __exit__(self, *args):
                 return False
 
-        record_fields = {
-            "需求ID": "FEISHU-01",
-            "标题": "Feishu row",
-            "领域": "electricity-2023",
-            "优先级": "P1",
-            "状态": "open",
-            "对象类型": "process",
-        }
+        row = {"需求ID": "FEISHU-01", "标题": "Feishu row", "领域": "electricity-2023",
+               "优先级": "P1", "状态": "open", "对象类型": "process", "验收标准": "original"}
+        sent = []
 
         def fake_urlopen(req, timeout=15):
             url = req.full_url
             if "tenant_access_token" in url:
                 body = {"code": 0, "tenant_access_token": "tok-123"}
             elif req.get_method() == "GET":
-                body = {
-                    "code": 0,
-                    "data": {
-                        "has_more": False,
-                        "items": [
-                            {
-                                "record_id": "rec_01",
-                                "fields": dict(record_fields),
-                            }
-                        ],
-                    },
-                }
+                body = {"code": 0, "data": {"has_more": False,
+                                          "items": [{"record_id": "rec_01", "fields": dict(row)}]}}
             elif req.get_method() == "PUT":
-                payload = json.loads(req.data.decode("utf-8"))
-                record_fields.update(payload["fields"])
-                body = {"code": 0, "data": {"record": {"record_id": "rec_01", "fields": dict(record_fields)}}}
+                payload = json.loads(req.data.decode("utf-8"))["fields"]
+                sent.append(payload)
+                row["验收标准"] = "changed by a reviewer"
+                row.update(payload)
+                body = {"code": 0, "data": {"record": {"record_id": "rec_01", "fields": {}}}}
             else:
                 raise AssertionError(f"Unexpected HTTP call: {req.get_method()} {url}")
             return FakeResp(json.dumps(body).encode("utf-8"))
@@ -254,6 +318,27 @@ class DemandBoardTests(unittest.TestCase):
             claimed = adapter.claim_demand("FEISHU-01", "feishu-bot", lease_hours=6)
             self.assertEqual(claimed["status"], "claimed")
             self.assertEqual(claimed["assignee"], "feishu-bot")
+            self.assertEqual(sent[0]["状态"], "claimed")
+            self.assertNotIn("验收标准", sent[0])
+            self.assertEqual(claimed["acceptance_criteria"], "changed by a reviewer")
+
+    def test_shared_configuration_precedence_for_board_and_hook(self):
+        import hashlib
+        import harness_hook
+
+        control = self.root / ".control"
+        control.mkdir()
+        legacy = control / "runtime.json"
+        legacy.write_text('{"demand_board_path": "workspace/inbox/legacy.json"}')
+        local = control / "runtime.local.json"
+        local.write_text('{"demand_board_path": "workspace/inbox/new.json"}')
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(create_adapter(root=self.root).board_path.name, "new.json")
+            self.assertEqual(create_adapter(root=self.root, board_path="explicit.json").board_path.name, "explicit.json")
+            observed = harness_hook.runtime_binding(self.root, {})
+            self.assertEqual(observed["config_sha256"], hashlib.sha256(local.read_bytes()).hexdigest())
+            local.unlink()
+            self.assertEqual(create_adapter(root=self.root).board_path.name, "legacy.json")
 
     def test_dotenv_loader_and_lark_cli_transport(self):
         env_file = self.root / ".env"
@@ -261,6 +346,7 @@ class DemandBoardTests(unittest.TestCase):
             '# Comment\nDEMAND_ADAPTER=feishu\nFEISHU_TRANSPORT="lark-cli"\nPRESET_KEY=from-file\n',
             encoding="utf-8",
         )
+        env_file.chmod(0o600)
         with patch.dict("os.environ", {"PRESET_KEY": "explicit-env"}, clear=False):
             demand_cli._load_dotenv(env_file)
             import os
@@ -317,6 +403,7 @@ class DemandBoardTests(unittest.TestCase):
             if "+record-upsert" in cmd:
                 payload = json.loads(cmd[cmd.index("--json") + 1])
                 upserts.append((cmd[cmd.index("--record-id") + 1], payload))
+                row_state["标题"] = "concurrent editor"
                 row_state.update(payload)
                 return FakeCompleted(json.dumps({"ok": True, "data": {}}))
             raise AssertionError(f"Unexpected lark-cli invocation: {cmd}")
@@ -330,9 +417,11 @@ class DemandBoardTests(unittest.TestCase):
             self.assertEqual(items[0]["status"], "open")
             self.assertEqual(filter_queries, [])
 
-            claimed = adapter.claim_demand("FORM-NEW-01", "worker-1", lease_hours=4)
-            self.assertEqual(claimed["status"], "claimed")
-            self.assertEqual(claimed["assignee"], "worker-1")
+            observed = adapter.claim_demand("FORM-NEW-01", "worker-1", lease_hours=4)
+            self.assertEqual(observed["status"], "claimed")
+            self.assertEqual(observed["assignee"], "worker-1")
+            self.assertEqual(observed["title"], "concurrent editor")
+            self.assertNotIn("标题", upserts[-1][1])
             self.assertGreaterEqual(len(filter_queries), 2)
             self.assertEqual(
                 filter_queries[-1],
@@ -621,6 +710,8 @@ class DemandBoardTests(unittest.TestCase):
                     "file",
                     "close",
                     "T-ELEC-01",
+                    "--assignee",
+                    "alice",
                     "--status",
                     "draft_for_review",
                     "--reason-code",
@@ -694,6 +785,53 @@ class DemandBoardTests(unittest.TestCase):
         self.assertIn("current label: `11.0 MPaG`", rendered)
         self.assertIn("Target Flow Defects", rendered)
         self.assertNotIn("- -> -", rendered)
+
+    def test_close_rolls_back_local_state_on_deterministic_board_error(self):
+        self.assertEqual(
+            demand_cli.main(["--root", str(self.root), "--adapter", "file", "claim", "T-ELEC-01", "--assignee", "alice"]),
+            0,
+        )
+        args = [
+            "--root", str(self.root), "--adapter", "file", "close", "T-ELEC-01",
+            "--assignee", "alice", "--status", "draft_for_review",
+            "--reason-code", "draft_saved:ready-for-submit",
+            "--result-ref", "5a489596@01.01.000",
+            "--summary", "Ready for submit.",
+        ]
+        with patch.object(FileDemandAdapter, "close_demand", side_effect=DemandConflictError("simulated HTTP 400")), redirect_stderr(io.StringIO()):
+            self.assertEqual(demand_cli.main(args), 1)
+        self.assertTrue((self.root / "workspace" / "runs" / "T-ELEC-01").is_dir())
+        self.assertFalse((self.root / "workspace" / "archive" / "draft-saved" / "T-ELEC-01").exists())
+        self.assertEqual(list((self.root / "workspace" / ".demand-close").rglob("*.json")), [])
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(demand_cli.main(args), 0)
+        self.assertTrue((self.root / "workspace" / "archive" / "draft-saved" / "T-ELEC-01").is_dir())
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "draft_for_review")
+
+    def test_close_retry_normalizes_env_assignee_with_explicit_flag(self):
+        import os
+
+        self.assertEqual(
+            demand_cli.main(["--root", str(self.root), "--adapter", "file", "claim", "T-ELEC-01", "--assignee", "alice"]),
+            0,
+        )
+        base_args = [
+            "--root", str(self.root), "--adapter", "file", "close", "T-ELEC-01",
+            "--status", "draft_for_review",
+            "--reason-code", "draft_saved:ready-for-submit",
+            "--result-ref", "5a489596@01.01.000",
+            "--summary", "Ready for submit.",
+        ]
+        with patch.dict(os.environ, {"DEMAND_ASSIGNEE": "alice"}):
+            with patch.object(FileDemandAdapter, "close_demand", side_effect=OSError("network down")), redirect_stderr(io.StringIO()):
+                self.assertEqual(demand_cli.main(base_args), 1)
+            pending = list((self.root / "workspace" / ".demand-close").rglob("*.json"))
+            self.assertEqual(len(pending), 1)
+            self.assertFalse(json.loads(pending[0].read_text(encoding="utf-8"))["outcome"]["board_confirmed"])
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(demand_cli.main(base_args + ["--assignee", "alice"]), 0)
+        self.assertTrue(json.loads(pending[0].read_text(encoding="utf-8"))["outcome"]["board_confirmed"])
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "draft_for_review")
 
 
 if __name__ == "__main__":

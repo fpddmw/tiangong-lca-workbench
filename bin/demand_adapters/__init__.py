@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from env_run import load_runtime_config, runtime_config_path
+
 from .base import DemandAdapter, DemandConfigError
 from .console_adapter import ConsoleDemandAdapter
 from .feishu_bitable import FeishuBitableAdapter
@@ -21,10 +23,11 @@ def create_adapter(
     board_path: str | Path | None = None,
     **kwargs: Any,
 ) -> DemandAdapter:
-    backend = (name or os.environ.get("DEMAND_ADAPTER") or "file").strip().lower()
     repo_root = (root or Path.cwd()).resolve()
+    config, _ = load_runtime_config(repo_root) if runtime_config_path(repo_root).is_file() else ({}, None)
+    backend = (name or os.environ.get("DEMAND_ADAPTER") or config.get("demand_adapter") or "file").strip().lower()
     if backend == "file":
-        raw_path = board_path or os.environ.get("DEMAND_BOARD_PATH") or DEFAULT_BOARD_PATH
+        raw_path = board_path or os.environ.get("DEMAND_BOARD_PATH") or config.get("demand_board_path") or DEFAULT_BOARD_PATH
         path = Path(raw_path)
         if not path.is_absolute():
             path = repo_root / path

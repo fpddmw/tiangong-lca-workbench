@@ -12,7 +12,9 @@ from typing import Any, Iterator
 
 from .base import (
     BOARD_SCHEMA,
-    CLOSE_STATUSES,
+    assert_close_holder,
+    close_fields,
+    close_snapshot,
     FEISHU_COLUMNS,
     VALID_STATUSES,
     DemandAdapter,
@@ -32,6 +34,9 @@ class FileDemandAdapter(DemandAdapter):
 
     def __init__(self, board_path: str | Path) -> None:
         self.board_path = Path(board_path)
+
+    def board_identity(self) -> tuple[str, ...]:
+        return ("file", str(self.board_path.resolve()))
 
     @contextmanager
     def _locked_board(self, write: bool = False) -> Iterator[dict[str, Any]]:
@@ -210,26 +215,22 @@ class FileDemandAdapter(DemandAdapter):
         outcome_summary: str = "",
         result_ref: str | None = None,
         review_id: str | None = None,
+        expected: dict[str, Any] | None = None,
+        closed_at: str | None = None,
     ) -> dict[str, Any]:
-        if status not in CLOSE_STATUSES:
-            raise ValueError(f"close status must be one of {CLOSE_STATUSES}, got '{status}'")
-        now = utc_now()
+        updates = close_fields(
+            status, closed_at=closed_at or format_utc(), assignee=assignee,
+            reason_code=reason_code, outcome_summary=outcome_summary,
+            result_ref=result_ref, review_id=review_id,
+        )
         with self._locked_board(write=True) as board:
             idx = self._find_index(board, demand_id)
             item = normalize_item(board["demands"][idx])
-            item["status"] = status
-            if assignee:
-                item["assignee"] = assignee
-            item["lease_until"] = None
-            item["reason_code"] = reason_code or item.get("reason_code")
-            item["outcome_summary"] = outcome_summary or item.get("outcome_summary")
-            if result_ref is not None:
-                item["result_ref"] = result_ref or None
-            if review_id is not None:
-                item["review_id"] = review_id or None
-            item["updated_at"] = format_utc(now)
-            board["demands"][idx] = item
-            return dict(item)
+            assert_close_holder(item, assignee, status=status, result_ref=result_ref)
+            if expected is not None and close_snapshot(item) != expected:
+                raise DemandConflictError(f"{demand_id} changed before close")
+            board["demands"][idx].update(updates)
+            return {**item, **updates}
 
     def upsert_demands(self, items: list[dict[str, Any]], *, merge: bool = True) -> dict[str, int]:
         with self._locked_board(write=True) as board:

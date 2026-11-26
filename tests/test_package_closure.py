@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import json
 import sys
 import tempfile
@@ -78,6 +79,17 @@ class PackageClosureTests(unittest.TestCase):
         self._write_csv(self.poisoned_csv, POISONED_ROWS)
         self.ef31_csv = self.refs / "ef31.csv"
         self._write_csv(self.ef31_csv, EF31_ROWS)
+        self.manifest = self.refs / "manifest.json"
+        self.manifest.write_text(json.dumps({
+            "schema": gate.MANIFEST_SCHEMA,
+            "inputs": {label: {"version": version, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                       for label, path, version in (
+                           ("flow_lock", self.cat_csv, "Flow-Lock v2"),
+                           ("new_flows", self.new_csv, "Flow-Lock v2"),
+                           ("poisoned_providers", self.poisoned_csv, "Flow-Lock v2"),
+                           ("ef31", self.ef31_csv, "EF 3.1"),
+                       )},
+        }))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -95,6 +107,8 @@ class PackageClosureTests(unittest.TestCase):
             new_flows_path=self.new_csv,
             poisoned_path=self.poisoned_csv,
             ef31_path=self.ef31_csv,
+            manifest_path=self.manifest,
+            reference_paths=(self.refs / "bodies",) if (self.refs / "bodies").exists() else (),
         )
 
     def test_valid_closed_unit_process_and_model_group_passes(self):
@@ -207,6 +221,85 @@ class PackageClosureTests(unittest.TestCase):
         self.assertEqual(report["summary"]["processes"], 2)
         self.assertEqual(report["summary"]["flows"], 1)
         self.assertEqual(report["summary"]["models"], 1)
+
+    def test_exact_tidas_bodies_resolve_units_and_exempt_read_only_elementary_references(self):
+        bodies = self.refs / "bodies"
+        bodies.mkdir()
+        version = "01.00.000"
+        product = CATALOG_ROWS[0]["final_flow_key"].split("@")[0]
+        elementary = "77777777-7777-7777-7777-777777777777"
+        process = "55555555-5555-5555-5555-555555555553"
+        property_id = "88888888-8888-8888-8888-888888888888"
+        unit_group = "99999999-9999-9999-9999-999999999999"
+
+        def ref(kind, uuid):
+            return {"@type": f"{kind} data set", "@refObjectId": uuid, "@version": version}
+
+        def write(path, main, info, uuid, quantitative, *, identity=None, **fields):
+            root = {main: {
+                info: {"dataSetInformation": {"common:UUID": uuid, **(identity or {})},
+                       "quantitativeReference": quantitative},
+                "administrativeInformation": {"publicationAndOwnership": {"common:dataSetVersion": version}},
+                **fields,
+            }}
+            path.write_text(json.dumps(root))
+
+        product_body = bodies / "product.json"
+        for ident, flow_type, target in ((product, "Product flow", product_body),
+                                         (elementary, "Elementary flow", bodies / "elementary.json")):
+            write(target, "flowDataSet", "flowInformation", ident, {"referenceToReferenceFlowProperty": 0},
+                  flowProperties={"flowProperty": {"@dataSetInternalID": "0",
+                                                   "referenceToFlowPropertyDataSet": ref("flow property", property_id)}},
+                  modellingAndValidation={"LCIMethod": {"typeOfDataSet": flow_type}})
+        write(bodies / "property.json", "flowPropertyDataSet", "flowPropertiesInformation", property_id,
+              {"referenceToReferenceUnitGroup": ref("unit group", unit_group)})
+        write(bodies / "units.json", "unitGroupDataSet", "unitGroupInformation", unit_group,
+              {"referenceToReferenceUnit": 0}, units={"unit": [
+                  {"@dataSetInternalID": "0", "name": "kg", "meanValue": "1"},
+                  {"@dataSetInternalID": "1", "name": "g", "meanValue": "0.001"},
+              ]})
+        candidate = self.pkg / "process.json"
+        exchanges = [{"@dataSetInternalID": "0", "referenceToFlowDataSet": ref("flow", product),
+                      "exchangeDirection": "Output", "unit": "g"},
+                     {"@dataSetInternalID": "1", "referenceToFlowDataSet": ref("flow", elementary),
+                      "exchangeDirection": "Output"}]
+        write(candidate, "processDataSet", "processInformation", process, {"referenceToReferenceFlow": "0"},
+              exchanges={"exchange": exchanges})
+        model = "66666666-6666-6666-6666-666666666666"
+        write(self.pkg / "model.json", "lifeCycleModelDataSet", "lifeCycleModelInformation", model,
+              {"referenceToReferenceProcess": "0"},
+              identity={"referenceToResultingProcess": ref("process", process)})
+        result = self._run()
+        self.assertTrue(result["ok"], result["issues"])
+        self.assertEqual(result["resulting_processes"], {f"{process}@{version}": [f"{model}@{version}"]})
+        self.assertEqual(result["summary"]["checked_tech_exchanges"], 1)
+        self.assertEqual(result["exchange_resolutions"][0]["conversion"]["numerator"], "0.001")
+        self.assertEqual(result["exchange_resolutions"][1]["unit"], "kg")
+
+        exchanges[0]["unit"] = "kWh"
+        write(candidate, "processDataSet", "processInformation", process, {"referenceToReferenceFlow": "0"},
+              exchanges={"exchange": exchanges})
+        result = self._run()
+        self.assertTrue(any(i["code"] == "exchange-unit-mismatch" for i in result["issues"]))
+        product_body.unlink()
+        missing = self._run()["exchange_resolutions"][0]
+        self.assertEqual(missing["status"], "unresolved_flow")
+        self.assertEqual(missing["chain"]["flow"]["requested"], f"flow/{product}/{version}")
+
+    def test_reference_inputs_report_wrong_hash_and_evidence_uses_demand_criteria(self):
+        self.ef31_csv.write_bytes(self.ef31_csv.read_bytes() + b"\n")
+        matrix = self._run()
+        self.assertEqual(matrix["matrix_inputs"]["ef31"]["status"], "incomplete")
+        evidence = self.pkg / "measurement.txt"
+        evidence.write_text("Measured 1 kg")
+        (self.pkg / "demand.json").write_text(json.dumps({
+            "verification_kind": "evidence",
+            "acceptance_criteria": "Provide the measurement record",
+            "evidence": [{"path": evidence.name, "sha256": hashlib.sha256(evidence.read_bytes()).hexdigest()}],
+        }))
+        self.assertTrue(self._run()["ok"])
+        evidence.write_text("Changed")
+        self.assertFalse(self._run()["ok"])
 
     def test_rejects_dangling_banned_poisoned_ef31_and_unit_mismatch(self):
         (self.pkg / "bad_proc.json").write_text(

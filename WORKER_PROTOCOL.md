@@ -52,7 +52,7 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
      .venv/bin/python bin/check_package_closure.py workspace/runs/<demand_id> \
        --reference-documents workspace/sources/<demand_id>/reference-documents.json
      ```
-     （`--reference-documents` 可复用同一份传给 `dataset process validate --reference-documents` 的只读参考合集或 `ref-flows/` 目录，用于权威核验基本流 `LCIMethod.typeOfDataSet` 与引用 Flow 单位；省略时对官方 EF 3.1 族回退查 `effective-protected-uuid-families.csv`。）
+     （`--reference-documents` / `--references` 可复用同一份传给 `dataset process validate --reference-documents` 的只读参考合集或 `ref-flows/` 目录，用于权威核验基本流 `LCIMethod.typeOfDataSet`、三跳 `FlowProperty/UnitGroup` 单位及换算；省略时对官方 EF 3.1 族回退查 `effective-protected-uuid-families.csv`。如需对本地 4 份参考清单固定 SHA-256 校验，可提供 `--manifest` 或 `workspace/references/package-closure-manifest.json`；纯证据交付委派可在 `demand.json` 声明 `verification_kind: "evidence"`。）
    - 原生 CLI schema / business 校验 + `composeFlowName` 完整名称长度校验（详见 [workflows/dataset-review/门禁与引用检查.md](workflows/dataset-review/门禁与引用检查.md)）。
    - 检查全部 `en` 字段不含中文字符或全角标点、`generalComment` ≤ 500 字符、`common:permanentDataSetURI` 非空。
 
@@ -82,11 +82,11 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
      .venv/bin/python bin/demand.py export-console-issue <demand_id>
      ```
      并在 GitHub 提交 `needs-console` Issue（模板：`.github/ISSUE_TEMPLATE/needs-console.yml`）。
-   - 回写飞书 / 本地看板状态并归档：
-     - 已保存完整 `state=0` 草稿并过独审，待 Leader 批量送审授权 / Console 迁移：`close <demand_id> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."`（自动归档至 `workspace/archive/draft-saved/`）
-     - 已获准并完成正式送审：`close <demand_id> --status submitted --result-ref <uuid@ver> --review-id <id> --summary "..."`（自动归档至 `workspace/archive/completed/`）
-     - 外部真阻塞（付费墙、缺证据、原则待裁决）：`close <demand_id> --status blocked --reason-code blocked:<reason> --summary "..."`（留在 `workspace/runs/<id>/`）
-     - 触发入库红线或无合法证据：`close <demand_id> --status abandoned --reason-code rejected:admission-boundary --summary "..."`
+   - 回写飞书 / 本地看板状态并归档（请传 `--assignee <your_name>` 或在 `.env` 配置一致的 `DEMAND_ASSIGNEE`；如遇到看板超时重试，保持相同参数重跑或传 `--receipt-id` 补齐缺失侧）：
+     - 已保存完整 `state=0` 草稿并过独审，待 Leader 批量送审授权 / Console 迁移：`close <demand_id> --assignee <your_name> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."`（自动归档至 `workspace/archive/draft-saved/`）
+     - 已获准并完成正式送审：`close <demand_id> --assignee <your_name> --status submitted --result-ref <uuid@ver> --review-id <id> --summary "..."`（自动归档至 `workspace/archive/completed/`）
+     - 外部真阻塞（付费墙、缺证据、原则待裁决）：`close <demand_id> --assignee <your_name> --status blocked --reason-code blocked:<reason> --summary "..."`（留在 `workspace/runs/<id>/`）
+     - 触发入库红线或无合法证据：`close <demand_id> --assignee <your_name> --status abandoned --reason-code rejected:admission-boundary --summary "..."`
 
 ---
 

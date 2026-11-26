@@ -5,14 +5,14 @@
 ```sh
 git clone https://github.com/changmillet/tiangong-lca-workbench.git && cd tiangong-lca-workbench
 
-python3 -m venv .venv
+python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
 ```
 
 ## 2. 生成本机私有配置
 
 ```sh
-python3 bin/setup_local.py --init
+.venv/bin/python bin/setup_local.py --init
 ```
 
 上述命令会从模板生成以下**已 `.gitignore`** 的本机文件（不会覆盖已有文件）：
@@ -23,11 +23,11 @@ python3 bin/setup_local.py --init
 完成后运行脱敏自检：
 
 ```sh
-python3 bin/setup_local.py --doctor
+.venv/bin/python bin/setup_local.py --doctor
 ```
 
 ## 3. Skills、Demand 看板与离线门禁
 
-- 项目内 [`.agents/skills`](../.agents/skills) 已随仓版本控制，运行 `python3 bin/check_skill_lock.py` 可核对 [`skills-lock.json`](../skills-lock.json) 的全部哈希。
+- 项目内 [`.agents/skills`](../.agents/skills) 已随仓版本控制，运行 `.venv/bin/python bin/check_skill_lock.py` 可核对 [`skills-lock.json`](../skills-lock.json) 的全部哈希。
 - 运行 `make check PYTHON=.venv/bin/python` 验证仓库忽略/凭据规则、Skills 哈希与可移植单元测试。
 - 外部文献 PDF/DOCX、需求列表与任务归档统一放置在 [`workspace/`](../workspace/README.md)（除 `README.md` 外全部 `.gitignore`），用法见 [`docs/workspace/demand-board.md`](../docs/workspace/demand-board.md)。

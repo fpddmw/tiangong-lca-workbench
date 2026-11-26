@@ -44,5 +44,5 @@
 ## 交付、科学独审与平台动作
 
 - 先用[门禁与引用检查](../../workflows/dataset-review/门禁与引用检查.md)检查同一候选，再将用途、参考基准、关键交换、适用组分、模型连接、原件和报告交[科学独审](../../workflows/dataset-review/科学独审.md)。已有效的原报告与审阅随绑定复用，实质变化后复核受影响部分。
-- 计算可解性、覆盖、背景与 CF、科学用途和发布资格各取实际证据。原 Calculator 按[固定输入方法](../../roles/calculator.md)接续。平台数据动作按原账号、对象、动作和写责核实际授权；`auth identity-receipt` 取真实项目、账号和角色。公开可见范围为 state 100–199，editor 按适用权限诊断自有 state 0。准确删除排除、私有陆良范围和历史只读例外沿 `.control/sources.json` 的原件。
+- 计算可解性、覆盖、背景与 CF、科学用途和发布资格各取实际证据。原 Calculator 按[固定输入方法](../../roles/calculator.md)接续。平台数据动作按原账号、对象、动作和写责核实际授权；`auth identity-receipt` 取真实项目、账号和角色。公开可见范围为 state 100–199，editor 按适用权限诊断自有 state 0。具名删除排除和历史只读例外回到原任务的授权记录核对。
 - Foundry Task 沿其公共合同及原尝试推进。固定草稿修订使用适用[官方 Skill 与 CLI](../tools/data-cli.md#按工作选择技能)，按[保存与读回](../../workflows/dataset-review/保存与读回.md)核预检、保存和完整原生正文。主审接手成熟候选的[实际送审](../../workflows/dataset-review/送审准备与实际送审.md)，核提交状态、review ID、成员关系和正文差异；作者配合科学返修。阶段成果交回后，主审继续落实原目标的剩余交付。

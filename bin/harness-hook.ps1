@@ -15,7 +15,7 @@ if ($hookWorkspace -match '^\\\\(?:wsl\$|wsl\.localhost)\\([^\\]+)\\(.*)$') {
     if ($hookBridgePath -notmatch $hookPrefix) { throw 'Hook implementation and workspace must use the same WSL distribution.' }
     $hookLinuxScript = '/' + $Matches[1].Replace('\', '/')
     $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-    $hookEventInput | wsl.exe -d $hookDistribution --cd $hookLinuxRoot --exec env "CODEX_THREAD_ID=$hookActorId" python3 -B $hookLinuxScript --root $hookLinuxRoot
+    $hookEventInput | wsl.exe -d $hookDistribution --cd $hookLinuxRoot --exec env "CODEX_THREAD_ID=$hookActorId" ("$hookLinuxRoot/.venv/bin/python") -B $hookLinuxScript --root $hookLinuxRoot
     exit $LASTEXITCODE
 }
 throw 'This host bridge requires the original WSL workspace; no alternate checkout is selected.'

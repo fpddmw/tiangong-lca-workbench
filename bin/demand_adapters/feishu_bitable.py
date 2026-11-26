@@ -11,12 +11,15 @@ import urllib.request
 from typing import Any
 
 from .base import (
-    CLOSE_STATUSES,
+    assert_close_holder,
+    close_fields,
+    close_snapshot,
     FEISHU_COLUMNS,
     DemandAdapter,
     DemandConfigError,
     DemandConflictError,
     DemandError,
+    DemandEffectUnknownError,
     DemandNotFoundError,
     compute_lease_until,
     effective_status,
@@ -41,21 +44,6 @@ SELECT_FIELDS = frozenset(
         "work_bundle",
         "flow_status",
         "scc_id",
-    }
-)
-NULLABLE_TEXT_FIELDS = frozenset(
-    {
-        "target_ref",
-        "scope_summary",
-        "acceptance_criteria",
-        "assignee",
-        "claimed_at",
-        "lease_until",
-        "reason_code",
-        "outcome_summary",
-        "result_ref",
-        "review_id",
-        "updated_at",
     }
 )
 
@@ -100,6 +88,10 @@ class FeishuBitableAdapter(DemandAdapter):
         self.timeout_seconds = timeout_seconds
         self._token_cache: str | None = None
 
+    def board_identity(self) -> tuple[str, ...]:
+        endpoint = self.base_url if self.base_url != "https://open.feishu.cn" else "feishu"
+        return ("feishu", endpoint, self.app_token, self.table_id)
+
     def _resolve_transport(self) -> str:
         if not self.app_token or not self.table_id:
             raise DemandConfigError(
@@ -128,7 +120,7 @@ class FeishuBitableAdapter(DemandAdapter):
             raise DemandConfigError(f"`{self.lark_cli_bin}` executable not found in PATH.")
         return mode
 
-    def _run_lark_cli(self, args: list[str]) -> dict[str, Any]:
+    def _run_lark_cli(self, args: list[str], *, write: bool = False) -> dict[str, Any]:
         cmd = [self.lark_cli_bin, *args]
         try:
             proc = subprocess.run(
@@ -141,19 +133,28 @@ class FeishuBitableAdapter(DemandAdapter):
         except OSError as exc:
             raise DemandError(f"Failed to invoke `{self.lark_cli_bin}`: {exc}") from exc
         except subprocess.TimeoutExpired as exc:
-            raise DemandError(f"`{self.lark_cli_bin}` timed out after {self.timeout_seconds}s") from exc
+            error = DemandEffectUnknownError if write else DemandError
+            raise error(f"Feishu lark-cli timed out after {self.timeout_seconds}s") from exc
 
         raw_out = (proc.stdout or "").strip()
         if not raw_out:
-            raise DemandError(f"`{self.lark_cli_bin}` exited {proc.returncode}: {(proc.stderr or '').strip()}")
+            error = DemandEffectUnknownError if write else DemandError
+            raise error(f"Feishu lark-cli exited {proc.returncode} without a response")
         try:
             payload = json.loads(raw_out)
         except ValueError as exc:
-            raise DemandError(f"Invalid JSON from `{self.lark_cli_bin}`: {raw_out[:200]}") from exc
+            error = DemandEffectUnknownError if write else DemandError
+            raise error("Invalid JSON from Feishu lark-cli") from exc
         if not payload.get("ok"):
             err = payload.get("error") or {}
             msg = err.get("message") or json.dumps(err, ensure_ascii=False)
-            raise DemandError(f"Feishu lark-cli error: {msg}")
+            error = DemandError
+            if write and (err.get("type") in {"api_error", "network_error"} and not err.get("code")):
+                error = DemandEffectUnknownError
+            raise error(f"Feishu lark-cli error: {msg}")
+        if proc.returncode != 0:
+            error = DemandEffectUnknownError if write else DemandError
+            raise error(f"Feishu lark-cli exited {proc.returncode}")
         return payload
 
     def _http_json(
@@ -163,6 +164,7 @@ class FeishuBitableAdapter(DemandAdapter):
         *,
         body: dict[str, Any] | None = None,
         token: str | None = None,
+        write: bool = False,
     ) -> dict[str, Any]:
         headers = {"Content-Type": "application/json; charset=utf-8"}
         if token:
@@ -173,9 +175,11 @@ class FeishuBitableAdapter(DemandAdapter):
             with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            raise DemandError(f"Feishu API HTTP {exc.code} on {path}") from exc
-        except urllib.error.URLError as exc:
-            raise DemandError(f"Feishu API network error on {path}: {exc.reason}") from exc
+            error = DemandEffectUnknownError if write and exc.code >= 500 else DemandError
+            raise error(f"Feishu API returned HTTP {exc.code} for {method}") from exc
+        except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+            error = DemandEffectUnknownError if write else DemandError
+            raise error(f"Feishu API {method} failed: {type(exc).__name__}") from exc
         if payload.get("code", 0) != 0:
             raise DemandError(f"Feishu API error {payload.get('code')}: {payload.get('msg')}")
         return payload
@@ -210,33 +214,12 @@ class FeishuBitableAdapter(DemandAdapter):
             mapped["status"] = "open"
         return normalize_item(mapped)
 
-    def _item_to_fields(self, item: dict[str, Any], *, null_empty: bool = False) -> dict[str, Any]:
+    def _item_to_fields(self, updates: dict[str, Any], *, transport: str) -> dict[str, Any]:
         fields: dict[str, Any] = {}
-        for key, zh in FEISHU_COLUMNS:
-            if key == "external_id":
-                continue
-            val = item.get(key)
-            if key in SELECT_FIELDS:
-                if val:
-                    fields[zh] = [str(val)]
-                elif null_empty:
-                    fields[zh] = None
-            elif key == "source_hints":
-                joined = "; ".join(val or [])
-                if joined:
-                    fields[zh] = joined
-                elif null_empty:
-                    fields[zh] = None
-            elif key == "demand_edges":
-                if val is not None:
-                    fields[zh] = int(val)
-                elif null_empty:
-                    fields[zh] = None
-            else:
-                if val is None or val == "":
-                    fields[zh] = None if null_empty else ""
-                else:
-                    fields[zh] = str(val)
+        for key, value in updates.items():
+            if value is not None and key in SELECT_FIELDS:
+                value = [str(value)] if transport == "lark-cli" else str(value)
+            fields[KEY_TO_ZH[key]] = value
         return fields
 
     def _fetch_via_lark_cli(self, *, demand_id: str | None = None) -> list[dict[str, Any]]:
@@ -316,37 +299,65 @@ class FeishuBitableAdapter(DemandAdapter):
                 break
         return items
 
-    def _update_record(self, record_id: str, item: dict[str, Any]) -> dict[str, Any]:
+    def _update_record(
+        self,
+        item: dict[str, Any],
+        updates: dict[str, Any],
+        *,
+        cas_operation: str | None = None,
+        expected_assignee: str | None = None,
+    ) -> dict[str, Any]:
         mode = self._resolve_transport()
+        record_id = item.get("external_id")
+        if not record_id:
+            raise DemandConflictError("Feishu row has no physical record ID")
+        fields = self._item_to_fields(updates, transport=mode)
         if mode == "lark-cli":
-            payload = json.dumps(self._item_to_fields(item, null_empty=True), ensure_ascii=False)
             self._run_lark_cli(
                 [
-                    "base",
-                    "+record-upsert",
-                    "--as",
-                    self.lark_cli_as,
-                    "--base-token",
-                    self.app_token,
-                    "--table-id",
-                    self.table_id,
-                    "--record-id",
-                    record_id,
-                    "--json",
-                    payload,
-                ]
+                    "base", "+record-upsert", "--as", self.lark_cli_as,
+                    "--base-token", self.app_token, "--table-id", self.table_id,
+                    "--record-id", record_id, "--json", json.dumps(fields, ensure_ascii=False),
+                ],
+                write=True,
             )
-            return dict(item)
-
-        token = self._get_token()
-        resp = self._http_json(
-            "PUT",
-            f"/open-apis/bitable/v1/apps/{self.app_token}/tables/{self.table_id}/records/{record_id}",
-            body={"fields": self._item_to_fields(item, null_empty=False)},
-            token=token,
-        )
-        rec = (resp.get("data") or {}).get("record")
-        return self._fields_dict_to_item(rec.get("record_id"), rec.get("fields") or {}) if rec else item
+        else:
+            self._http_json(
+                "PUT",
+                f"/open-apis/bitable/v1/apps/{self.app_token}/tables/{self.table_id}/records/{record_id}",
+                body={"fields": fields},
+                token=self._get_token(),
+                write=True,
+            )
+        try:
+            observed = self.get_demand(item["demand_id"])
+        except DemandError as exc:
+            raise DemandEffectUnknownError(f"Feishu {mode} write has no independent readback: {exc}") from exc
+        if cas_operation == "claim":
+            actual_status = observed.get("status")
+            actual_assignee = (observed.get("assignee") or "").strip()
+            actual_claimed_at = observed.get("claimed_at")
+            if (
+                actual_status != "claimed"
+                or actual_assignee != updates["assignee"]
+                or (actual_claimed_at and actual_claimed_at != updates["claimed_at"])
+            ):
+                raise DemandConflictError(
+                    f"CAS readback conflict on {item['demand_id']}: expected claimed by '{updates['assignee']}' "
+                    f"at {updates['claimed_at']}, but live Feishu board shows status='{actual_status}', "
+                    f"assignee='{actual_assignee}', claimed_at='{actual_claimed_at}'."
+                )
+        elif cas_operation == "heartbeat":
+            actual_status = observed.get("status")
+            actual_assignee = (observed.get("assignee") or "").strip()
+            if actual_status != "claimed" or actual_assignee != (expected_assignee or ""):
+                raise DemandConflictError(
+                    f"CAS readback conflict on {item['demand_id']} heartbeat: expected claimed by '{expected_assignee}', "
+                    f"but live Feishu board shows status='{actual_status}', assignee='{actual_assignee}'."
+                )
+        if observed.get("external_id") != record_id or any(observed.get(k) != v for k, v in updates.items()):
+            raise DemandEffectUnknownError(f"Feishu {mode} write differs from independent readback")
+        return observed
 
     def list_demands(
         self,
@@ -389,10 +400,12 @@ class FeishuBitableAdapter(DemandAdapter):
     def get_demand(self, demand_id: str) -> dict[str, Any]:
         mode = self._resolve_transport()
         records = self._fetch_via_lark_cli(demand_id=demand_id) if mode == "lark-cli" else self._fetch_all_records()
-        for item in records:
-            if item["demand_id"] == demand_id:
-                return item
-        raise DemandNotFoundError(f"Demand not found in Feishu Bitable: {demand_id}")
+        matches = [item for item in records if item["demand_id"] == demand_id]
+        if len(matches) > 1:
+            raise DemandConflictError(f"Multiple Feishu rows use demand ID {demand_id}")
+        if not matches:
+            raise DemandNotFoundError(f"Demand not found: {demand_id}")
+        return matches[0]
 
     def claim_demand(
         self,
@@ -416,29 +429,14 @@ class FeishuBitableAdapter(DemandAdapter):
             if cur_status not in ("open", "claimed", "blocked"):
                 raise DemandConflictError(f"{demand_id} has status '{cur_status}'; use --force to override")
         now_str = format_utc(now)
-        item["status"] = "claimed"
-        item["assignee"] = expected_assignee
-        item["claimed_at"] = now_str
-        item["lease_until"] = compute_lease_until(lease_hours, now)
-        item["updated_at"] = now_str
-        self._update_record(str(item["external_id"]), item)
-
-        # Post-write readback CAS verification catches concurrent claim races.
-        verified = self.get_demand(demand_id)
-        actual_status = verified.get("status")
-        actual_assignee = (verified.get("assignee") or "").strip()
-        actual_claimed_at = verified.get("claimed_at")
-        if (
-            actual_status != "claimed"
-            or actual_assignee != expected_assignee
-            or (actual_claimed_at and actual_claimed_at != now_str)
-        ):
-            raise DemandConflictError(
-                f"CAS readback conflict on {demand_id}: expected claimed by '{expected_assignee}' "
-                f"at {now_str}, but live Feishu board shows status='{actual_status}', "
-                f"assignee='{actual_assignee}', claimed_at='{actual_claimed_at}'."
-            )
-        return verified
+        return self._update_record(
+            item,
+            {
+                "status": "claimed", "assignee": expected_assignee, "claimed_at": now_str,
+                "lease_until": compute_lease_until(lease_hours, now), "updated_at": now_str,
+            },
+            cas_operation="claim",
+        )
 
     def heartbeat_demand(
         self,
@@ -454,19 +452,14 @@ class FeishuBitableAdapter(DemandAdapter):
             raise DemandConflictError(f"{demand_id} is '{item['status']}', not claimed")
         if (item.get("assignee") or "").strip() != expected_assignee:
             raise DemandConflictError(f"{demand_id} is claimed by {item.get('assignee')}, not {expected_assignee}")
-        item["lease_until"] = compute_lease_until(lease_hours, now)
-        item["updated_at"] = format_utc(now)
-        self._update_record(str(item["external_id"]), item)
-
-        verified = self.get_demand(demand_id)
-        actual_status = verified.get("status")
-        actual_assignee = (verified.get("assignee") or "").strip()
-        if actual_status != "claimed" or actual_assignee != expected_assignee:
-            raise DemandConflictError(
-                f"CAS readback conflict on {demand_id} heartbeat: expected claimed by '{expected_assignee}', "
-                f"but live Feishu board shows status='{actual_status}', assignee='{actual_assignee}'."
-            )
-        return verified
+        return self._update_record(
+            item,
+            {
+                "lease_until": compute_lease_until(lease_hours, now), "updated_at": format_utc(now),
+            },
+            cas_operation="heartbeat",
+            expected_assignee=expected_assignee,
+        )
 
     def release_demand(
         self,
@@ -479,12 +472,10 @@ class FeishuBitableAdapter(DemandAdapter):
         item = self.get_demand(demand_id)
         if not force and assignee and item.get("assignee") and item.get("assignee") != assignee:
             raise DemandConflictError(f"{demand_id} is claimed by {item.get('assignee')}, not {assignee}")
-        item["status"] = "open"
-        item["assignee"] = None
-        item["claimed_at"] = None
-        item["lease_until"] = None
-        item["updated_at"] = format_utc(now)
-        return self._update_record(str(item["external_id"]), item)
+        return self._update_record(item, {
+            "status": "open", "assignee": None, "claimed_at": None,
+            "lease_until": None, "updated_at": format_utc(now),
+        })
 
     def close_demand(
         self,
@@ -496,24 +487,16 @@ class FeishuBitableAdapter(DemandAdapter):
         outcome_summary: str = "",
         result_ref: str | None = None,
         review_id: str | None = None,
+        expected: dict[str, Any] | None = None,
+        closed_at: str | None = None,
     ) -> dict[str, Any]:
-        if status not in CLOSE_STATUSES:
-            raise ValueError(f"close status must be one of {CLOSE_STATUSES}, got '{status}'")
-        mode = self._resolve_transport()
-        now = utc_now()
         item = self.get_demand(demand_id)
-        item["status"] = status
-        if assignee:
-            item["assignee"] = assignee
-        item["lease_until"] = None
-        item["reason_code"] = reason_code or item.get("reason_code")
-        item["outcome_summary"] = outcome_summary or item.get("outcome_summary")
-        if result_ref is not None:
-            item["result_ref"] = result_ref or None
-        if review_id is not None:
-            item["review_id"] = review_id or None
-        item["updated_at"] = format_utc(now)
-        updated = self._update_record(str(item["external_id"]), item)
-        if mode == "lark-cli":
-            return self.get_demand(demand_id)
-        return updated
+        assert_close_holder(item, assignee, status=status, result_ref=result_ref)
+        if expected is not None and close_snapshot(item) != expected:
+            raise DemandConflictError(f"{demand_id} changed before close")
+        updates = close_fields(
+            status, closed_at=closed_at or format_utc(), assignee=assignee,
+            reason_code=reason_code, outcome_summary=outcome_summary,
+            result_ref=result_ref, review_id=review_id,
+        )
+        return self._update_record(item, updates)

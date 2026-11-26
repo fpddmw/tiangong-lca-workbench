@@ -97,7 +97,7 @@
     "effective_date": "2026-11-22",
     "contract": {
       "path": "docs/data/rules.md",
-      "sha256": "45def1ce913344899d0fbceb28b7d2c477ac6038384d99f9d66df7c22b199a9d"
+      "sha256": "dbf7a0100e8c1bed2a32161448586bac53458bbbae34144a50cbe60de557a02c"
     },
     "contract_section": "database-admission",
     "eligible_scope": "Only actual unit-process data inside the declared study boundary with verifiable physical material and energy input-output inventories (genuine China representativeness where geographically CN), with all source exclusions and original ownership/state checks still applicable.",

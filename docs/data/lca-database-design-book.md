@@ -2,7 +2,7 @@
 
 版本：0.3 实施基准 · 日期：2026-10-29 · 状态：已批准在独立功能分支实施；尚未部署。
 
-修订基准为 data-workspace 的 [v0.1 原文，提交 695eb4b2](https://thuenv.synology.me:50080/Chang_Huimin/data-workspace/-/blob/695eb4b2bfd7f78b4c62dc26ec1deb5c56af68c9/docs/data/lca-database-design-book.md)。本稿重组原有十二章，将数据研制、送审、评审返修和发布放入稳定任务责任之中，统一说明知识复用、共享维护与上游改进。现有科学要求、专业对象、原生任务与操作证据继续保留。
+修订基准为原 data-workspace 的 v0.1 原文（提交 `695eb4b2`）。本稿重组原有十二章，将数据研制、送审、评审返修和发布放入稳定任务责任之中，统一说明知识复用、共享维护与上游改进。现有科学要求、专业对象、原生任务与操作证据继续保留。
 
 这份设计服务于持续的 LCA 数据库建设：发现有价值的缺口，组织完整任务，取得可使用且可追溯的成果，并让真实使用中发现的问题改善后续工作。可靠性同时体现为科学质量、任务方向、实际可用性、交接成本和推进效率。不同模型应遵守相同的事实、证据与操作约束；科学判断的分歧应能追溯到用途、证据和假设。
 
@@ -405,19 +405,16 @@ Model 派生的 Process 从原单元过程、模型连接和目标量修订后�
 
 ### 7.3 现有专业依据
 
-以下链接固定到本稿基准提交，便于审阅原业务要求；正式采用时同时核实际运行的合同版本及变化。此处保留引用，正文不再复制各文件的全部细则。
+下列入口对应 Workbench 当前公开合同。原基准的历史验证材料由原工作区保管。
 
-| 内容 | 基准依据 |
+| 内容 | 公开入口 |
 | --- | --- |
-| 研制主线与接续 | [roles/WORKFLOW.md](https://thuenv.synology.me:50080/Chang_Huimin/data-workspace/-/blob/695eb4b2bfd7f78b4c62dc26ec1deb5c56af68c9/roles/WORKFLOW.md) |
-| reference flow、过程结构与滚动计划 | [roles/SYSTEM-PLANNING.md](https://thuenv.synology.me:50080/Chang_Huimin/data-workspace/-/blob/695eb4b2bfd7f78b4c62dc26ec1deb5c56af68c9/roles/SYSTEM-PLANNING.md) |
-| 底稿与完整候选 | [roles/CANDIDATE-PREPARATION.md](https://thuenv.synology.me:50080/Chang_Huimin/data-workspace/-/blob/695eb4b2bfd7f78b4c62dc26ec1deb5c56af68c9/roles/CANDIDATE-PREPARATION.md) |
-| 科学要求、假设与质量平衡 | [roles/DATA-RULES.md](https://thuenv.synology.me:50080/Chang_Huimin/data-workspace/-/blob/695eb4b2bfd7f78b4c62dc26ec1deb5c56af68c9/roles/DATA-RULES.md)及其绑定原则 |
-| 0／20／公开版本与模型派生组 | [dataset-lifecycle.md](https://thuenv.synology.me:50080/Chang_Huimin/data-workspace/-/blob/695eb4b2bfd7f78b4c62dc26ec1deb5c56af68c9/docs/data/dataset-lifecycle.md) |
-| 42 节点及合法转移 | [workflows/dataset-review/README.md](https://thuenv.synology.me:50080/Chang_Huimin/data-workspace/-/blob/695eb4b2bfd7f78b4c62dc26ec1deb5c56af68c9/workflows/dataset-review/README.md) |
-| 单写者与真实交接 | [roles/COORDINATION.md](https://thuenv.synology.me:50080/Chang_Huimin/data-workspace/-/blob/695eb4b2bfd7f78b4c62dc26ec1deb5c56af68c9/roles/COORDINATION.md) |
-| 材料位置与原件保管 | [NAVIGATION.md](https://thuenv.synology.me:50080/Chang_Huimin/data-workspace/-/blob/695eb4b2bfd7f78b4c62dc26ec1deb5c56af68c9/NAVIGATION.md) |
-| 九条历史报告兼容性与节点覆盖验证 | [historical/README.md](https://thuenv.synology.me:50080/Chang_Huimin/data-workspace/-/blob/695eb4b2bfd7f78b4c62dc26ec1deb5c56af68c9/materials/packages/node-decision-pilot-20261028/historical/README.md) |
+| 研制主线、reference flow 和滚动计划 | [业务流程](../../workflows/business-flow/README.md) |
+| 科学依据和候选检查 | [数据规则](rules.md)与[现行原则](principles.md) |
+| 草稿、送审、公开版本与模型派生组 | [数据生命周期](dataset-lifecycle.md) |
+| 送审节点与合法转移 | [数据评审](../../workflows/dataset-review/README.md) |
+| 单写者与真实交接 | [岗位协作](../../roles/COORDINATION.md) |
+| 材料位置与原件保管 | [工作区导航](../../NAVIGATION.md) |
 
 九条历史验证提供原件、版本、报告差异及节点覆盖证据。局部 accepted、有限质量审查和历史保存成功各保留原含义，不能直接升级为当前完整 PASS 或线上资格。该验证不证明本稿四类职责、定期反馈或规模协作已经运行有效。
 

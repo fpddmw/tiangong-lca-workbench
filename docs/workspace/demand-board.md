@@ -18,6 +18,8 @@
 | `blocked` | 仅限真实外部阻塞暂停（如 `blocked:paywall`、`blocked:missing-evidence`、`blocked:upstream-bug`） | — | 保留在 `workspace/runs/<demand_id>/` 等待解除后继续 |
 | `abandoned` | 触发入库红线、重复对象或方案废弃（必须写 `reason_code` 与摘要） | — | 自动生成 `WHY.md` 并移入 `workspace/archive/abandoned/<demand_id>/` |
 
+结单前核对卡号和当前持有人，再登记本机尝试。结单时使用领取时的 `--assignee`，也可用本机 `DEMAND_ASSIGNEE` 保持一致。每条结单事实追加到归档目录的 `.outcomes/`，之后的送审或发布回执沿用原交付目录。`OUTCOME.json` 保留第一份已确认回执，`close` 输出本次回执和当前卡片。可用 `--receipt-id` 绑定已有原回执号。遇到超时或部分失败，用相同参数再执行一次。程序核对原看板及原写前状态，补齐缺少的一侧。如果已出现其他状态变更，先查输出中的原尝试。
+
 ### 常用阻塞 / 废弃原因码（`reason_code`）
 
 - `rejected:admission-boundary`：命中 `docs/data/rules.md` 入库红线（如仅报告单指标 GHG 结果、缺乏透明物料能源清单、ELCD/欧洲商业受限来源）
@@ -33,7 +35,7 @@
 ### 第一步：一键导出种子并导入飞书多维表格
 
 ```sh
-python3 bin/demand.py --board workspace/inbox/demands.json export-feishu-csv --output workspace/inbox/feishu-board.csv
+.venv/bin/python bin/demand.py --board workspace/inbox/demands.json export-feishu-csv --output workspace/inbox/feishu-board.csv
 ```
 
 在飞书中新建一个 **多维表格（Bitable）**，选择 **“从 Excel / CSV 导入”**，上传生成的 UTF-8-SIG CSV（列名已按双语配置对齐，建议将 `优先级`、`状态`、`领域`、`对象类型` 列改为 **单选** 字段）：
@@ -103,22 +105,31 @@ FEISHU_BITABLE_TABLE_ID=...
 
 ```sh
 # 仅拉取上游净新流依赖已就绪的可动工卡片
-python3 bin/demand.py pull --status open --ready-only --wave Wave_1_Foundation --limit 5
-python3 bin/demand.py check-deps P2-W2-108
+.venv/bin/python bin/demand.py pull --status open --ready-only --wave Wave_1_Foundation --limit 5
+.venv/bin/python bin/demand.py check-deps P2-W2-108
 
 # 认领（自动执行 DAG 前置依赖门禁与写后读回 CAS 验证）
-python3 bin/demand.py claim P2-W1-001 --assignee <your_name>
-python3 bin/check_package_closure.py workspace/runs/P2-W1-001
+.venv/bin/python bin/demand.py claim P2-W1-001 --assignee <your_name>
+.venv/bin/python bin/check_package_closure.py workspace/runs/P2-W1-001
 
 # 净新 Flow 写回读回后立即登记增量回流台账，解锁下游卡片
-python3 bin/demand.py register-flow --canonical-id <cid> --flow-key <uuid@01.00.000> --unit kg --demand-id <id> --status state0_saved
-python3 bin/demand.py list-overlay
+.venv/bin/python bin/demand.py register-flow --canonical-id <cid> --flow-key <uuid@01.00.000> --unit kg --demand-id <id> --status state0_saved
+.venv/bin/python bin/demand.py list-overlay
 
 # 如有需 Leader 在 Console 迁改的旧边，渲染标准 GitHub needs-console Issue
-python3 bin/demand.py export-console-issue P2-W1-039
+.venv/bin/python bin/demand.py export-console-issue P2-W1-039
 
-python3 bin/demand.py close P2-W1-001 --status submitted --result-ref <uuid@ver> --summary "..."
+.venv/bin/python bin/demand.py close P2-W1-001 --assignee <your_name> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."
+.venv/bin/python bin/demand.py close P2-W1-001 --assignee <your_name> --status submitted --result-ref <uuid@ver> --summary "..."
 ```
+
+### 离线交付检查
+
+`check_package_closure.py` 读取候选目录。用可重复的 `--references <路径>` 交给它准确版本的只读依赖，可传原始 JSON、JSONL 或目录。原生过程交换由 Flow、流属性和单位组确定类型及参考单位。报告指出未找到的对象及其文件和交换路径，并记录有单位组依据的换算。
+
+矩阵检查使用本机 `workspace/references/package-closure-manifest.json`，也可用 `--manifest` 指定原清单。`schema` 为 `tiangong-lca-workbench.closure-references.v1`，`inputs` 中 `flow_lock`、`new_flows`、`poisoned_providers` 的 `version` 为 `Flow-Lock v2`，`ef31` 的为 `EF 3.1`。每项还须包含该次采用的 `sha256`。缺文件、版次或字节不符时报告该检查未完成。
+
+对于仅交证据的明确委派，可在本机 `demand.json` 记录 `verification_kind: evidence`、原 `acceptance_criteria` 和 `evidence` 的相对 `path` 与 `sha256`。检查验证原件绑定，采用由委派指定的负责人判断。
 
 ---
 
