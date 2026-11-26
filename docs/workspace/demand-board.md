@@ -1,6 +1,6 @@
 # Demand Board 与飞书多维表格 / 表单对接指南
 
-中央预派整包使用 Packages、Demands 和 Reviews 三张表。[中央派包与核收](central-packages.md)
+主审自领中央在看板开放的整包。[中央派包与核收](central-packages.md)
 
 
 `tiangong-lca-workbench` 采用 **“无状态开源工作台 + 外部 Demand Board 协调层 + 本机隔离执行现场”** 模式。任何人（或未来的自动化 Worker）只需从看板领一张单，即可在本地完成全套 LCA 数据研制、科学独审与送审，无需向本 Git 仓库提交任务过程文件。

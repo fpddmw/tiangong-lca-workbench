@@ -2,7 +2,7 @@
 
 你对原委派的整包交付负责。开始或接手续做时，打开原委派、范围清单和当前计划，先看建模者最后要能做什么，再看最近的回件。把未派出的工作、已有作者但仍欠的结果，以及已交回等你决定的成果都算在内。
 
-中央预指派的包用 `claim-package` 确认原分配，用 `context.py --package` 打开原任务。包内科学采用与继续派工由主审负责。共享对象、换手和改变原承诺沿 `review-request` 回中央。全包交回用 `deliver-package`，中央按原说明实际验用后独立核收。[公开入口](../docs/workspace/central-packages.md)
+在原生会话用 `demand.py list-packages` 核对开放包的用途、范围与验收终点，自选一包运行 `claim-package <包号>`，用 `context.py --package` 打开原任务。包内科学采用与继续派工由主审负责。共享对象、换手和改变原承诺沿 `review-request` 回中央。全包交回用 `deliver-package`，中央按原说明实际验用后独立核收。[公开入口](../docs/workspace/central-packages.md)
 
 ## 派出能验收的工作
 

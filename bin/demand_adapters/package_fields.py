@@ -84,6 +84,8 @@ def number_cell(fields, name):
 def assignment_input(fields):
     result = {key: text_cell(fields, column) for key, column in PACKAGE_INPUT.items()
               if key not in ("person", "decided_by", "brief_ref", "allow_bundle_expansion", "required_scope")}
+    if result["state"] == "open" and (acceptance := text_cell(fields, "验收标准")):
+        result["acceptance"] = acceptance
     result["person"] = person_cell(fields, PACKAGE_INPUT["person"])
     result["decided_by"] = person_cell(fields, PACKAGE_INPUT["decided_by"])
     result["brief_ref"] = link_cell(fields, PACKAGE_INPUT["brief_ref"])

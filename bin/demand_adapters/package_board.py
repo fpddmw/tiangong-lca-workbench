@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import socket
+from urllib.parse import urlencode, urlsplit
 from pathlib import Path
 
 from env_run import load_runtime_config, read_env, runtime_config_path
@@ -59,11 +60,28 @@ class FilePackageBoard:
     def __init__(self, config, root, adapter):
         path = root / config["central_file"]
         self.path = path.resolve()
+        if self.path == adapter.board_path.resolve():
+            raise DemandConfigError("The central file and worker board must be separate")
         self.id = config["board_id"]
         self.adapter = adapter
         self.source = ("file", str(self.path))
-        if self.path == adapter.board_path.resolve():
-            raise DemandConfigError("The central file and worker board must be separate")
+        # All checkouts of this board arbitrate through the same locked file.
+        self.claims = FileDemandAdapter(self.path.with_suffix(self.path.suffix + ".claims"))
+
+    def claim_snapshot(self):
+        if not self.claims.board_path.exists():
+            return {}
+        with self.claims._locked_board() as data:
+            return data.get("owners", {})
+
+    def has_reservation(self, key):
+        return key in self.claim_snapshot()
+
+    def reservation(self, key, intent=None, *, anchor=None, snapshot=None):
+        if intent is None:
+            return (self.claim_snapshot() if snapshot is None else snapshot).get(key)
+        with self.claims._locked_board(write=True) as data:
+            return data.setdefault("owners", {}).setdefault(key, intent)
 
     def rows(self, table):
         data = json.loads(self.path.read_bytes())
@@ -129,13 +147,72 @@ class FeishuPackageBoard:
         if config.get("layout") not in (None, "json", "native"):
             raise DemandConfigError("Select the native or JSON layout for the Feishu package board")
         self.native = config.get("layout") == "native"
+        self.board_url = config.get("board_url") or f"https://feishu.cn/base/{adapter.app_token}"
         self.adapter = adapter
-        self.tables = config["tables"]
-        if set(self.tables) != set(ID_COLUMNS) or len(set(self.tables.values())) != len(ID_COLUMNS):
-            raise DemandConfigError("Configure three distinct Feishu table IDs")
+        self.tables = config.get("tables") or {k: adapter.table_id for k in ID_COLUMNS}
+        if set(self.tables) != set(ID_COLUMNS) or not all(self.tables.values()):
+            raise DemandConfigError("Configure the Feishu Packages, Demands and Reviews table IDs")
         if self.tables["demands"] != self.adapter.table_id:
             raise DemandConfigError("The package Demands table must match the demand adapter")
+        self.publication_source = f"feishu:{adapter.app_token}/{self.tables['packages']}"
         self.source = (*adapter.board_identity(), self.tables["packages"], self.tables["reviews"])
+        self._verified_sequence = False
+
+    def claim_snapshot(self):
+        return self.adapter.raw_records(self.tables["packages"])
+
+    @staticmethod
+    def claim_entry(fields):
+        # Ownership intents are standalone worker receipts. The central ID is protected.
+        return {} if fields.get("package_id") else object_cell(fields, "claim_json") or {}
+
+    def has_reservation(self, key):
+        return any(self.claim_entry(fields).get("reservation_key") == key for _, fields in self.claim_snapshot())
+
+    def reservation(self, key, intent=None, *, anchor=None, snapshot=None):
+        """First append wins, even if simultaneous creates become visible out of order."""
+        if intent is not None and self.authority != "protected-fields":
+            raise DemandConfigError("Self-claim needs append access to the protected board")
+        journal = self.tables["packages"]
+        if not self._verified_sequence:
+            self.adapter.require_auto_number(journal, "领取序号")
+            self._verified_sequence = True
+
+        def first(records):
+            numbers = set()
+            published_at = None
+            winner = None
+            first_number = None
+            for record_id, fields in records:
+                ordinal = number_cell(fields, "领取序号")
+                if not record_id or ordinal is None or ordinal in numbers:
+                    raise DemandConflictError("Claim journal has missing or duplicate server numbers")
+                numbers.add(ordinal)
+                if record_id == anchor:
+                    published_at = ordinal
+                entry = self.claim_entry(fields)
+                if entry.get("reservation_key") == key:
+                    if first_number is None or ordinal < first_number:
+                        winner = entry
+                        if not winner or winner.get("operation") != "self-claim":
+                            raise DemandConflictError("Original claim journal entry is unreadable")
+                        first_number = ordinal
+            if published_at is None:
+                raise DemandConflictError("The original publication is missing from the claim journal")
+            if first_number is not None and (first_number <= published_at or
+                    sum(published_at < n <= first_number for n in numbers) != first_number - published_at):
+                raise DemandConflictError("Claim journal prefix is incomplete; retry reading the original offer")
+            return winner
+
+        owner = first(self.claim_snapshot() if snapshot is None else snapshot)
+        if owner or intent is None:
+            return owner
+        self.adapter.create_fields(journal, {"claim_json": json_cell({**intent, "reservation_key": key})},
+                                   intent["client_token"])
+        owner = first(self.claim_snapshot())
+        if owner is None:
+            raise DemandEffectUnknownError("Claim was sent; retry the original package to reconcile its receipt")
+        return owner
 
     def _records(self, table):
         key = ID_COLUMNS[table]
@@ -146,7 +223,7 @@ class FeishuPackageBoard:
                 continue
             row = {key: str(identity), "record_id": row_id, "fields": fields}
             try:
-                row["central"] = self.central_record(table, fields)
+                row["central"] = self.central_record(table, fields, row_id)
             except (ValueError, DemandConfigError) as exc:
                 row.update(central=None, central_error=str(exc))
             if table == "demands":
@@ -157,7 +234,12 @@ class FeishuPackageBoard:
             records.append(row)
         return records
 
-    def central_record(self, table, fields):
+    def original_link(self, record_id):
+        url = urlsplit(self.board_url)
+        return url._replace(query=urlencode({"table": self.tables["packages"], "record": record_id}),
+                            fragment="").geturl()
+
+    def central_record(self, table, fields, record_id=None):
         machine = object_cell(fields, CENTRAL_COLUMNS[table])
         if not self.native:
             return machine
@@ -165,6 +247,17 @@ class FeishuPackageBoard:
             draft = assignment_input(fields)
             if machine and draft == machine.get("native_input"):
                 return machine
+            if not machine and draft["state"] == "open":
+                if draft["person"] or number_cell(fields, "分配版次") not in (None, 1):
+                    raise DemandConfigError("A newly open package has no named assignee and starts at revision 1")
+                if not draft["brief_ref"]:
+                    if not draft.get("acceptance") or not record_id:
+                        raise DemandConfigError("Publish the acceptance text on the package or link its original brief")
+                    draft["brief_ref"] = self.original_link(record_id)
+                return {**{k: v for k, v in draft.items() if k != "person"},
+                        "decided_by": draft["decided_by"] or self.publication_source,
+                        "package_id": text_cell(fields, "package_id"), "board_id": self.id,
+                        "assignment_revision": 1}
             if machine or draft["state"]:
                 raise DemandConfigError("Seal the exact native assignment with assign-package")
         elif table == "demands":
@@ -294,10 +387,10 @@ def open_package_board(root: Path, adapter=None):
     config = runtime.get("central_board")
     if not isinstance(config, dict) or not config.get("board_id"):
         raise DemandConfigError("Configure the stable board ID and trusted central principals in the local runtime")
-    principals = config.get("central_principals")
-    if not isinstance(principals, list) or not principals or any(not isinstance(p, str) or not p.strip() for p in principals):
+    principals = config.get("central_principals", [])
+    if not isinstance(principals, list) or any(not isinstance(p, str) or not p.strip() for p in principals):
         raise DemandConfigError("Central principals must be a list of exact account IDs")
-    config = {**config, "host_id": workbench_host_id(root, runtime)}
+    config = {**config, "central_principals": principals, "host_id": workbench_host_id(root, runtime)}
     if adapter is None:
         from . import create_adapter
         values = read_env(root / ".env") if (root / ".env").is_file() else {}
@@ -306,7 +399,7 @@ def open_package_board(root: Path, adapter=None):
             env_names = {"app_id": "FEISHU_APP_ID", "app_secret": "FEISHU_APP_SECRET",
                          "app_token": "FEISHU_BITABLE_APP_TOKEN", "table_id": "FEISHU_BITABLE_TABLE_ID",
                          "transport": "FEISHU_TRANSPORT", "lark_cli_bin": "LARK_CLI_BIN",
-                         "lark_cli_as": "FEISHU_LARK_CLI_AS"}
+                         "lark_cli_as": "FEISHU_LARK_CLI_AS", "lark_cli_profile": "FEISHU_LARK_CLI_PROFILE"}
             adapter = FeishuBitableAdapter(**{key: os.environ.get(name) or values.get(name) for key, name in env_names.items()})
         else:
             scoped = os.environ.get("DEMAND_BOARD_PATH") or values.get("DEMAND_BOARD_PATH")
@@ -360,12 +453,12 @@ def guard_legacy_demand(root, adapter, demand_id, operation):
         return
     for record in board.rows("packages"):
         central = record.get("central")
-        if central and central.get("work_bundle") == bundle and central.get("allow_bundle_expansion") and central.get("state") == "assigned":
+        if central and central.get("work_bundle") == bundle and central.get("allow_bundle_expansion") and central.get("state") in ("open", "assigned"):
             raise DemandConflictError("This demand belongs to a centrally reserved group. Use its original package.")
         if record.get("central_error"):
             try:
                 draft = assignment_input(record.get("fields") or {})
             except (ValueError, DemandConfigError):
                 continue
-            if draft.get("work_bundle") == bundle and draft.get("allow_bundle_expansion") and draft.get("state") == "assigned":
+            if draft.get("work_bundle") == bundle and draft.get("allow_bundle_expansion") and draft.get("state") in ("open", "assigned"):
                 raise DemandConflictError("This demand belongs to a centrally reserved group. Use its original package.")

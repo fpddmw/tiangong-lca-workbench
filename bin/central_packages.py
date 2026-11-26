@@ -22,7 +22,7 @@ from execution_lease import FileLock
 from production_review import _save_fixed, scientific_path
 from task_ledger.central_binding import BINDING, CENTRAL_DECISION, TASK_PREFIX, binding, fenced
 
-OPERATIONS = ("package-identity", "assign-package", "claim-package", "expand-package", "heartbeat-package",
+OPERATIONS = ("list-packages", "package-identity", "assign-package", "claim-package", "expand-package", "heartbeat-package",
               "review-request", "review-decide", "sync", "deliver-package", "prepare-handoff", "handoff-local-package")
 
 
@@ -55,13 +55,55 @@ def trusted_record(row, table, principals):
     return record
 
 
-def assigned_package(board, config, package_id, *, check_handoff=True):
-    row = need(board.rows("packages"), "packages", package_id)
-    value = trusted_record(row, "Packages", config["central_principals"])
+def published_package(board, row, config):
+    principals = config["central_principals"]
+    if isinstance(board, FeishuPackageBoard) and board.native and (row.get("central") or {}).get("state") == "open":
+        principals = [*principals, board.publication_source]
+    return trusted_record(row, "Packages", principals)
+
+
+def claim_key(assignment):
+    # The journal lives on the physical Packages table. Local aliases never split its contenders.
+    return "wb-claim-" + fingerprint([assignment["package_id"], assignment["assignment_revision"]])
+
+
+def offer_fingerprint(row, value):
+    return fingerprint([row["record_id"], value])
+
+
+def with_holder(row, value, owner):
+    if owner:
+        if (owner.get("offer") != offer_fingerprint(row, value)
+                or owner.get("package_id") != value["package_id"] or owner.get("board_id") != value["board_id"]
+                or owner.get("assignment_revision") != value["assignment_revision"]):
+            raise DemandConflictError("The published package changed after reservation; reconcile the original holder")
+        lead = owner.get("lead")
+        if (not isinstance(lead, dict) or not all(isinstance(lead.get(k), str) and lead[k] for k in ("host", "kind", "id"))
+                or not isinstance(owner.get("machine"), str) or not owner["machine"]):
+            raise DemandConflictError("The original claim is missing its native holder or machine")
+        return {**value, "lead": lead, "machine": owner["machine"]}
+    return value
+
+
+def assigned_package(board, config, package_id, *, check_handoff=True, allow_open=False, rows=None, snapshot=None):
+    row = need(board.rows("packages") if rows is None else rows, "packages", package_id)
+    value = published_package(board, row, config)
     if value.get("package_id") != package_id or value.get("board_id") != board.id:
         raise DemandConflictError("Central assignment does not bind this board and package")
     number = revision(value.get("assignment_revision"), "Central assignment")
-    if value.get("state") != "assigned":
+    if value.get("state") == "open":
+        if value.get("lead") or value.get("machine"):
+            raise DemandConflictError("An open offer cannot name a lead or machine")
+        tasks._text(value.get("purpose"), "Published purpose")
+        tasks._list(value.get("required_scope"), "Published scope", nonempty=True)
+        locator(value.get("brief_ref"), "Original published brief")
+        if value.get("allow_bundle_expansion") and not value.get("work_bundle"):
+            raise DemandConflictError("An expansion grant needs the original work group")
+        owner = board.reservation(claim_key(value), anchor=row["record_id"], snapshot=snapshot)
+        if owner is None and not allow_open:
+            raise DemandConflictError("Claim the open package first")
+        value = with_holder(row, value, owner)
+    elif value.get("state") != "assigned":
         raise DemandConflictError("Central package is not currently assigned")
     if check_handoff and number > 1:
         previous = value.get("previous_handoff_receipt")
@@ -105,37 +147,54 @@ def seal_native_assignment(root, board, config, package_id, brief_path):
     row = need(board.rows("packages"), "packages", package_id)
     snapshot = assignment_input(row["fields"])
     principal = require_central_actor(root, config, snapshot["decided_by"])
-    locator(snapshot["brief_ref"], "Original central brief")
+    brief_url = snapshot["brief_ref"]
+    if not brief_url and (snapshot.get("acceptance") or snapshot["state"] == "withdrawn"):
+        brief_url = board.original_link(row["record_id"])
+    locator(brief_url, "Original central brief")
     tasks._text(snapshot["purpose"], "Central package purpose")
     tasks._list(snapshot["required_scope"], "Central required scope")
-    if snapshot["state"] not in ("assigned", "withdrawn"):
-        raise DemandConflictError("Set the native assignment status to assigned or withdrawn")
+    if snapshot["state"] not in ("open", "assigned", "withdrawn"):
+        raise DemandConflictError("Choose an open, assigned or withdrawn package")
     if snapshot["allow_bundle_expansion"] and not snapshot["work_bundle"]:
         raise DemandConflictError("Select an exact work group for expansion")
-    bindings = config.get("lead_bindings", {})
-    lead = bindings.get(snapshot["person"]) if isinstance(bindings, dict) else None
-    if not isinstance(lead, dict) or not isinstance(lead.get("actor"), dict):
-        raise DemandConflictError("Bind the Feishu assignee to their observed native session and machine")
-    for key in ("host", "kind", "id"):
-        tasks._text(lead["actor"].get(key), f"Lead {key}")
-    from harness_hosts import is_observed_actor
-    if not is_observed_actor(lead["actor"]["host"], lead["actor"]["kind"]):
-        raise DemandConflictError("The named lead has no recognized native identity")
-    machine = tasks._text(lead.get("machine"), "Lead machine")
-    brief = reference(root, brief_path)
     old = object_cell(row["fields"], "assignment_json")
     fields = {key: snapshot[key] for key in ("state", "brief_ref", "purpose", "work_bundle",
                                              "allow_bundle_expansion", "required_scope")}
-    facts = {**fields, "board_id": board.id, "package_id": package_id, "decided_by": principal,
-             "lead": lead_identity(lead["actor"]), "machine": machine, "brief_sha256": brief["sha256"],
-             "native_input": snapshot}
-    if old and all(old.get(key) == val for key, val in facts.items()):
+    facts = {**fields, "brief_ref": brief_url, "board_id": board.id, "package_id": package_id, "decided_by": principal,
+             "native_input": snapshot, **({"acceptance": snapshot["acceptance"]} if "acceptance" in snapshot else {})}
+    if snapshot["state"] == "assigned" or snapshot["person"]:
+        bindings = config.get("lead_bindings") or {}
+        lead = bindings.get(snapshot["person"])
+        if snapshot["state"] == "open" or not isinstance(lead, dict) or not isinstance(lead.get("actor"), dict):
+            raise DemandConflictError("A named assignment needs its bound native lead; an open offer has no assignee")
+        for key in ("host", "kind", "id"):
+            tasks._text(lead["actor"].get(key), f"Lead {key}")
+        from harness_hosts import is_observed_actor
+        if not is_observed_actor(lead["actor"]["host"], lead["actor"]["kind"]):
+            raise DemandConflictError("The named lead has no recognized native identity")
+        facts.update(lead=lead_identity(lead["actor"]), machine=tasks._text(lead.get("machine"), "Lead machine"))
+    if brief_path:
+        facts["brief_sha256"] = reference(root, brief_path)["sha256"]
+    elif snapshot["state"] == "assigned":
+        raise ValueError("Provide the original --brief for the named assignment")
+    handoff = board.observed("packages", package_id, "handoff") if snapshot["state"] == "open" else None
+    if not old:
+        first = {**facts, "assignment_revision": 1}
+        if board.has_reservation(claim_key(first)):
+            # The initial offer was published directly in protected native columns.
+            owner = board.reservation(claim_key(first), anchor=row["record_id"])
+            if (row.get("central") and owner["offer"] == offer_fingerprint(row, row["central"])
+                    and not (handoff and handoff["assignment_revision"] == 1)):
+                return {"status": snapshot["state"], "assignment": row["central"]}
+            old = {"assignment_revision": 1, "state": "open"}
+    if (old and all(old.get(key) == val for key, val in facts.items())
+            and not (handoff and handoff["assignment_revision"] == old["assignment_revision"])):
         return {"status": snapshot["state"], "assignment": old}
     number = revision(old.get("assignment_revision"), "Original assignment") + 1 if old else 1
     if old:
         claimed = board.observed("packages", package_id, "claim")
         was_claimed = bool(claimed and claimed.get("assignment_revision") == number - 1)
-        if snapshot["state"] == "assigned" or was_claimed:
+        if snapshot["state"] in ("assigned", "open") or was_claimed or old.get("state") == "open":
             handoff = board.observed("packages", package_id, "handoff")
             if (not handoff or handoff.get("board_id") != board.id or handoff.get("package_id") != package_id
                     or handoff.get("operation") != "handoff" or handoff.get("assignment_revision") != number - 1):
@@ -143,7 +202,7 @@ def seal_native_assignment(root, board, config, package_id, brief_path):
             facts["previous_handoff_receipt"] = handoff["receipt_id"]
     ident = task_id(board.id, package_id)
     with FileLock(root, ["central-native-assignment", board.id]):
-        if snapshot["state"] == "assigned" and facts["allow_bundle_expansion"] and any(
+        if snapshot["state"] in ("open", "assigned") and facts["allow_bundle_expansion"] and any(
                 other["package_id"] != package_id and grants_expansion(other.get("central"), facts["work_bundle"])
                 for other in board.rows("packages")):
             raise DemandConflictError("Only one active package may hold this work group's expansion grant")
@@ -182,7 +241,7 @@ def worker_event(root, board, ident, assignment, operation, payload):
                 raise DemandConflictError("Worker receipt differs from the original attempt")
             return event
         event = {"receipt_id": receipt_id, "recorded_at": tasks._now(), **facts}
-        if operation in ("request", "member"):
+        if operation in ("request", "member", "self-claim"):
             event["client_token"] = str(uuid.uuid4())
         _save_fixed(root, path, (tasks._json(event) + "\n").encode())
         return event
@@ -241,15 +300,40 @@ def _register(root, board, actor, row, assignment, ack, brief, config):
 
 def claim(root, board, config, package_id, brief_path):
     actor = tasks.verified_actor(root)
-    brief = reference(root, brief_path)
     ident = task_id(board.id, package_id)
     with FileLock(root, ["package-work", ident]):
-        row, assignment = assigned_package(board, config, package_id)
+        row, assignment = assigned_package(board, config, package_id, allow_open=True)
+        published = row["central"]
+        if published["state"] == "assigned" and board.has_reservation(claim_key(published)):
+            raise DemandConflictError("This revision has a self-claim; transfer it using the original handoff")
+        locator(published.get("brief_ref"), "Original central brief")
+        if published["state"] == "assigned":
+            tasks._text(published.get("assigned_at"), "Central assignment timestamp")
+        if published["state"] == "open" and not published.get("brief_sha256"):
+            if brief_path is not None:
+                raise ValueError("The open offer carries its brief on the board; omit --brief")
+            brief = frozen_record(root, ident, "published-brief", published)
+        else:
+            if brief_path is None:
+                raise ValueError("Provide --brief for the centrally fingerprinted original")
+            brief = reference(root, brief_path)
+            if published.get("brief_sha256") != brief["sha256"]:
+                raise DemandConflictError("Local brief differs from the original central assignment")
+        if published["state"] == "open" and not assignment.get("lead"):
+            if actor["host"] == "local":
+                raise DemandConflictError("Open the package from the lead's native session")
+            proposal = worker_event(root, board, ident, published, "self-claim", {
+                "lead": lead_identity(actor), "machine": config["host_id"], "offer": offer_fingerprint(row, published),
+            })
+            owner = board.reservation(claim_key(published), proposal, anchor=row["record_id"])
+            assignment = with_holder(row, published, owner)
+            # Publication may have changed while the append was being acknowledged.
+            current, resolved = assigned_package(board, config, package_id)
+            if current["record_id"] != row["record_id"] or resolved != assignment:
+                raise DemandConflictError("The central offer changed while claiming")
+        if published["state"] == "open" and assignment["machine"] != config["host_id"]:
+            raise DemandConflictError(f"Package held by {assignment['lead']['id']} on {assignment['machine']}")
         require_machine(config, assignment)
-        locator(assignment.get("brief_ref"), "Original central brief")
-        tasks._text(assignment.get("assigned_at"), "Central assignment timestamp")
-        if assignment.get("brief_sha256") != brief["sha256"]:
-            raise DemandConflictError("Local brief differs from the original central assignment")
         expected = assignment.get("lead")
         offer = None
         if (root / ".control/harness.sqlite").is_file():
@@ -265,6 +349,8 @@ def claim(root, board, config, package_id, brief_path):
                         if pending and pending["successor"] == lead_identity(actor):
                             expected, offer = pending["successor"], pending
         if actor["host"] == "local" or lead_identity(actor) != expected:
+            if published["state"] == "open":
+                raise DemandConflictError(f"Package held by {expected['id']} on {assignment['machine']}")
             raise DemandConflictError("Central assignment names a different native lead or machine")
         ack = worker_event(root, board, ident, assignment, "claim",
                            {"lead": assignment["lead"], "machine": assignment["machine"]})
@@ -315,7 +401,7 @@ def _writer_owners(board, config, uuid):
 
 
 def grants_expansion(assignment, bundle):
-    return (isinstance(assignment, dict) and assignment.get("state") == "assigned"
+    return (isinstance(assignment, dict) and assignment.get("state") in ("open", "assigned")
             and assignment.get("allow_bundle_expansion") is True and assignment.get("work_bundle") == bundle)
 
 
@@ -326,8 +412,10 @@ def expansion_group(board, config, assignment):
     grants = []
     for row in board.rows("packages"):
         if grants_expansion(row.get("central"), bundle):
-            grants.append(trusted_record(row, "Packages", config["central_principals"]))
-    if grants != [assignment]:
+            grants.append(published_package(board, row, config))
+    authorized = assignment if assignment.get("state") != "open" else {
+        k: v for k, v in assignment.items() if k not in ("lead", "machine")}
+    if grants != [authorized]:
         raise DemandConflictError("This assignment must hold the only expansion grant for the work group")
     return bundle
 
@@ -380,8 +468,21 @@ def expand(root, board, config, package_id, args):
         raise ValueError("New child fields require --new")
     selected = args.demand + list(child_fields)
     if not selected:
-        selected = sorted(row[ID_COLUMNS["demands"]] for row, value in _coordination_rows(board.rows("demands"), config)
-                          if value.get("package_id") == package_id)
+        rows = board.rows("demands")
+        selected = {row[ID_COLUMNS["demands"]] for row, value in _coordination_rows(rows, config)
+                    if value.get("package_id") == package_id}
+        if assignment["state"] == "open" and assignment.get("allow_bundle_expansion"):
+            bundle = expansion_group(board, config, assignment)
+            for row in rows:
+                fields = row.get("fields") or {}
+                prior = row.get("member")
+                same_member = (prior and prior.get("origin") == "bundle_attachment" and prior.get("package_id") == package_id
+                               and prior.get("assignment_revision") == assignment["assignment_revision"])
+                if (not row.get("central") and (not prior or same_member) and not row.get("member_error")
+                        and text_cell(fields, "工作包分组") == bundle and not fields.get("认领人")
+                        and (text_cell(fields, "状态") or "open") == "open"):
+                    selected.add(row[ID_COLUMNS["demands"]])
+        selected = sorted(selected)
     results = []
     for demand_id in dict.fromkeys(selected):
         try:
@@ -871,13 +972,14 @@ def write_block(c, root, ident, objects=()):
 
 
 def add_parsers(sub):
+    sub.add_parser("list-packages", help="List published whole packages and their current holders")
     sub.add_parser("package-identity", help="Show this observed session and the configured Workbench machine ID")
     assign = sub.add_parser("assign-package", help="Seal the native assignment with its exact local brief")
     assign.add_argument("package_id")
-    assign.add_argument("--brief", type=Path, required=True)
-    claim_cli = sub.add_parser("claim-package", help="Confirm the named central assignment and open its local task")
+    assign.add_argument("--brief", type=Path)
+    claim_cli = sub.add_parser("claim-package", help="Claim an open whole package or resume its original task")
     claim_cli.add_argument("package_id")
-    claim_cli.add_argument("--brief", type=Path, required=True)
+    claim_cli.add_argument("--brief", type=Path, help="Local original for an assignment with a published SHA-256")
     extend = sub.add_parser("expand-package", help="Attach demands or register a child under the original assignment")
     extend.add_argument("package_id")
     extend.add_argument("--demand", action="append", default=[])
@@ -924,8 +1026,26 @@ def dispatch(root, adapter, args):
     if args.command == "package-identity":
         actor = tasks.verified_actor(root)
         return {"lead": lead_identity(actor), "machine": workbench_host_id(root)}
-    validate_demand_id(args.package_id)
     board, config = open_package_board(root, adapter)
+    if args.command == "list-packages":
+        result = []
+        rows = board.rows("packages")
+        snapshot = board.claim_snapshot() if any((r.get("central") or {}).get("state") == "open" for r in rows) else None
+        for row in rows:
+            value = row.get("central")
+            if row.get("central_error"):
+                result.append({"package_id": row["package_id"], "status": "unavailable", "reason": row["central_error"]})
+            elif value and value.get("state") in ("open", "assigned"):
+                try:
+                    _, active = assigned_package(board, config, row["package_id"], allow_open=True,
+                                                 rows=rows, snapshot=snapshot)
+                    status = "held" if active["state"] == "open" and active.get("lead") else active["state"]
+                    result.append({"package_id": row["package_id"], "status": status,
+                                   **{k: active.get(k) for k in ("purpose", "required_scope", "acceptance", "brief_ref", "lead", "machine")}})
+                except (DemandError, ValueError) as exc:
+                    result.append({"package_id": row["package_id"], "status": "unavailable", "reason": str(exc)})
+        return {"packages": result}
+    validate_demand_id(args.package_id)
     ident = args.package_id
     if args.command == "assign-package":
         return seal_native_assignment(root, board, config, ident, args.brief)

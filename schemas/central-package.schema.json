@@ -14,15 +14,14 @@
     "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "assignment": {
       "type": "object",
-      "required": ["board_id", "package_id", "assignment_revision", "decided_by", "assigned_at", "state",
-                   "lead", "machine", "purpose", "brief_ref", "brief_sha256"],
+      "required": ["board_id", "package_id", "assignment_revision", "decided_by", "state", "purpose", "brief_ref"],
       "properties": {
         "board_id": {"$ref": "#/$defs/id"},
         "package_id": {"$ref": "#/$defs/id"},
         "assignment_revision": {"$ref": "#/$defs/revision"},
         "decided_by": {"$ref": "#/$defs/text"},
         "assigned_at": {"type": "string", "format": "date-time"},
-        "state": {"enum": ["assigned", "withdrawn"]},
+        "state": {"enum": ["open", "assigned", "withdrawn"]},
         "lead": {
           "type": "object",
           "required": ["host", "kind", "id"],
@@ -42,6 +41,13 @@
       "if": {"properties": {"assignment_revision": {"minimum": 2}}},
       "then": {"required": ["previous_handoff_receipt"]},
       "allOf": [{
+        "if": {"properties": {"state": {"const": "assigned"}}},
+        "then": {"required": ["lead", "machine", "brief_sha256", "assigned_at"]}
+      }, {
+        "if": {"properties": {"state": {"const": "open"}}},
+        "then": {"required": ["required_scope"], "properties": {"required_scope": {"minItems": 1}},
+                 "not": {"anyOf": [{"required": ["lead"]}, {"required": ["machine"]}]}}
+      }, {
         "if": {"required": ["allow_bundle_expansion"], "properties": {"allow_bundle_expansion": {"const": true}}},
         "then": {"required": ["work_bundle"], "properties": {"work_bundle": {"$ref": "#/$defs/text"}}}
       }]
