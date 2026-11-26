@@ -333,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
         adapter = None if cmd == "package-identity" else create_adapter(args.adapter, root=root, board_path=args.board)
         if cmd in ("claim", "heartbeat", "close", "release"):
             from demand_adapters.package_board import guard_legacy_demand
-            guard_legacy_demand(root, adapter, args.demand_id)
+            guard_legacy_demand(root, adapter, args.demand_id, cmd)
         if cmd in OPERATIONS:
             result = dispatch(root, adapter, args)
         elif cmd in ("pull", "list"):

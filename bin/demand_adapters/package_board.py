@@ -342,7 +342,7 @@ def publish_worker(board, table, identity, operation, event):
         raise DemandEffectUnknownError(f"{table}/{identity} {operation} receipt {event['receipt_id']}: {exc}") from exc
 
 
-def guard_legacy_demand(root, adapter, demand_id):
+def guard_legacy_demand(root, adapter, demand_id, operation):
     if not runtime_config_path(root).is_file():
         return
     runtime, _ = load_runtime_config(root)
@@ -353,6 +353,8 @@ def guard_legacy_demand(root, adapter, demand_id):
     if row and (row.get("central") is not None or row.get("central_error")
                 or row.get("member") or row.get("member_error")):
         raise DemandConflictError("This demand belongs to the central Packages workflow. Use its original package.")
+    if operation != "claim":
+        return
     bundle = text_cell(row.get("fields", {}), "工作包分组") if row else None
     if bundle and any(record.get("central") and record["central"].get("work_bundle") == bundle
                       and record["central"].get("allow_bundle_expansion") and record["central"].get("state") == "assigned"

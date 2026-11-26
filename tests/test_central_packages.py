@@ -356,6 +356,8 @@ class CentralPackagesTests(unittest.TestCase):
         self.assertEqual([m["status"] for m in members], ["attached", "pending", "pending"])
         self.assertEqual(members[0]["receipt"]["origin"], "bundle_attachment")
         self.assertEqual(self.cli("expand-package", "PKG-01", "--demand", "OPEN")["members"], members[:1])
+        self.cli("release", "EXPIRED", "--assignee", "original-holder")
+        self.assertEqual(self.cli("expand-package", "PKG-01", "--demand", "EXPIRED")["status"], "attached")
         with closing(tasks._connect(self.root, True)) as c:
             self.assertEqual(central_packages.write_block(c, self.root, task["id"], [object_key]),
                              "central_object_writer_unassigned")
