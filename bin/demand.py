@@ -556,13 +556,17 @@ def _render_console_issue_markdown(doc: dict[str, Any], source_rel: str) -> tupl
     mig = doc.get("post_publish_console_migration") or {}
     action_type = str(mig.get("action_type") or doc.get("action_type") or "CONSOLE_POST_PUBLISH_MIGRATION")
     legacy = mig.get("legacy_held_flow") or doc.get("target_legacy_flow") or {}
-    legacy_key = (
-        f"{legacy.get('uuid')}@{legacy.get('version')}"
-        if legacy.get("uuid") and legacy.get("version")
-        else str(legacy.get("flow_key") or mig.get("legacy_flow_key") or "-")
+    locked_target = mig.get("target_locked_flow") or doc.get("target_locked_flow") or {}
+    flow_target = legacy or locked_target
+    is_locked_cleanup = bool(locked_target and not legacy)
+    flow_target_key = (
+        f"{flow_target.get('uuid')}@{flow_target.get('version')}"
+        if flow_target.get("uuid") and flow_target.get("version")
+        else str(flow_target.get("flow_key") or mig.get("legacy_flow_key") or "-")
     )
     net_new = doc.get("net_new_artifacts") or {}
     new_flow = net_new.get("flow") or {}
+    has_new_flow = bool((new_flow.get("uuid") and new_flow.get("version")) or mig.get("replacement_clean_flow"))
     new_flow_key = (
         f"{new_flow.get('uuid')}@{new_flow.get('version')}"
         if new_flow.get("uuid") and new_flow.get("version")
@@ -581,7 +585,22 @@ def _render_console_issue_markdown(doc: dict[str, Any], source_rel: str) -> tupl
     audit_warn = mig.get("audit_warning") or "Verify every consumer edge unit before applying conversion."
     persistence_status = str(doc.get("persistence_status") or "-")
 
-    title = f"[needs-console] {demand_id}: {action_type} ({legacy_key} -> {new_flow_key})"
+    if has_new_flow or not is_locked_cleanup:
+        title = f"[needs-console] {demand_id}: {action_type} ({flow_target_key} -> {new_flow_key})"
+    else:
+        title = f"[needs-console] {demand_id}: {action_type} ({flow_target_key})"
+
+    if has_new_flow or not is_locked_cleanup:
+        flow_artifact_line = (
+            f"- **Clean Flow**: `{new_flow_key}` (`{new_flow.get('canonical_key') or '-'}`, "
+            f"`{new_flow.get('reference_property', {}).get('unit') or '-'}`, "
+            f"`{new_flow.get('baseName_zh') or '-'} / {new_flow.get('baseName_en') or '-'}`)"
+        )
+    else:
+        flow_artifact_line = (
+            f"- **Target Locked Flow (No Net-New Flow)**: `{flow_target_key}` "
+            f"(`{flow_target.get('unit') or '-'}`)"
+        )
 
     lines = [
         f"## Leader Console Action Request: `{demand_id}`",
@@ -592,7 +611,7 @@ def _render_console_issue_markdown(doc: dict[str, Any], source_rel: str) -> tupl
         f"- **Source Artifact**: `{source_rel}`",
         "",
         "### 1. New Workbench Artifacts (Saved & Readback Verified)",
-        f"- **Clean Flow**: `{new_flow_key}` (`{new_flow.get('canonical_key') or '-'}`, `{new_flow.get('reference_property', {}).get('unit') or '-'}`, `{new_flow.get('baseName_zh') or '-'} / {new_flow.get('baseName_en') or '-'}`)",
+        flow_artifact_line,
         f"- **Supporting Process**: `{new_proc_key}` (`{new_proc.get('location') or '-'}`)",
     ]
     if net_new.get("source"):
@@ -608,18 +627,32 @@ def _render_console_issue_markdown(doc: dict[str, Any], source_rel: str) -> tupl
             lines.append(
                 f"- **{blk.get('action') or '-'}** (`{blk.get('status') or '-'}`, owner `{blk.get('owner') or '-'}`): {blk.get('notes') or ''}"
             )
-    lines.extend(
-        [
-            "",
-            "### 4. Legacy Flow & Downstream Console Migration Scope",
-            f"- **Legacy Flow**: `{legacy_key}` (legacy unit: `{legacy.get('legacy_unit') or '-'}`)",
-            f"- **Affected Consumer Edges**: `{edge_text}`",
-            f"- **Conversion Factor / Standard**: `{conv_factor if conv_factor is not None else '-'}` ({conv_std})",
-            f"- **Pre-Scale Audit Warning**: {audit_warn}",
-        ]
-    )
-    if legacy.get("defects"):
-        lines.append("- **Legacy Defects**: " + "; ".join(str(d) for d in legacy["defects"]))
+    if is_locked_cleanup:
+        lines.extend(
+            [
+                "",
+                "### 4. Locked Flow Metadata Cleanup Scope",
+                f"- **Target Locked Flow**: `{flow_target_key}` (unit: `{flow_target.get('unit') or '-'}`, current label: `{flow_target.get('current_flowProperties_label') or '-'}`)",
+                f"- **Affected Consumer Edges**: `{edge_text}`",
+            ]
+        )
+        if conv_factor is not None or conv_std != "-":
+            lines.append(f"- **Conversion Factor / Standard**: `{conv_factor if conv_factor is not None else '-'}` ({conv_std})")
+        lines.append(f"- **Audit Warning**: {audit_warn}")
+    else:
+        lines.extend(
+            [
+                "",
+                "### 4. Legacy Flow & Downstream Console Migration Scope",
+                f"- **Legacy Flow**: `{flow_target_key}` (legacy unit: `{flow_target.get('legacy_unit') or '-'}`)",
+                f"- **Affected Consumer Edges**: `{edge_text}`",
+                f"- **Conversion Factor / Standard**: `{conv_factor if conv_factor is not None else '-'}` ({conv_std})",
+                f"- **Pre-Scale Audit Warning**: {audit_warn}",
+            ]
+        )
+    if flow_target.get("defects"):
+        defect_label = "Target Flow Defects" if is_locked_cleanup else "Legacy Defects"
+        lines.append(f"- **{defect_label}**: " + "; ".join(str(d) for d in flow_target["defects"]))
 
     backflow = doc.get("downstream_workbench_backflow") or {}
     if backflow:

@@ -1477,16 +1477,16 @@
           "path": "scripts/report_search.sh",
           "bytes": 9870,
           "sha256": "c8ddb4473e69809a718ed5ca0b5e047558cada341883080859988cb35cf913c5",
-          "mode": "0o644"
+          "mode": "0o755"
         },
         {
           "path": "scripts/test-report-search.sh",
           "bytes": 3477,
           "sha256": "a2c94f640167cd7a52dd96452e18ad684400d68a3a499c8247c393162b17e190",
-          "mode": "0o644"
+          "mode": "0o755"
         }
       ],
-      "inventory_sha256": "080796fefc107cbb898ee429ee952ed3bf05ac1474b331281f050d9811bbb9fd"
+      "inventory_sha256": "edefd156c44a862c85e35a99428c36368d1307383328064adda4ec6841b36010"
     },
     {
       "name": "tiangong-kb-sci-search",
@@ -1509,16 +1509,16 @@
           "path": "scripts/sci_search.sh",
           "bytes": 10091,
           "sha256": "559ecd7e8b442874afe10889e62358d779bf1041349928a87cf5c1338d7a6741",
-          "mode": "0o644"
+          "mode": "0o755"
         },
         {
           "path": "scripts/test-sci-search.sh",
           "bytes": 6154,
           "sha256": "a48c674c23aa236686566f4569b7b83a7c6043f1bdbcc3642722ec9962874ac6",
-          "mode": "0o644"
+          "mode": "0o755"
         }
       ],
-      "inventory_sha256": "764d9af6412cec2c0171d20b79c75d6ad697f46a7a916e0780148152cd12b31c"
+      "inventory_sha256": "90708dedce31496113d46d2407e050cc8b18e24290a891880c34242771978d79"
     },
     {
       "name": "tiangong-lca-remote-ops",

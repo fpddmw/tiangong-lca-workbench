@@ -49,8 +49,10 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
 5. **离线矩阵闭环 + TIDAS 静态与名称门禁（写前必过）**
    - 矩阵闭环门禁（`NET_NEW_GAP == 0`、禁止旧 `HELD_M3` / 泛化废物汇 / 污染供方）：
      ```sh
-     .venv/bin/python bin/check_package_closure.py workspace/runs/<demand_id>
+     .venv/bin/python bin/check_package_closure.py workspace/runs/<demand_id> \
+       --reference-documents workspace/sources/<demand_id>/reference-documents.json
      ```
+     （`--reference-documents` 可复用同一份传给 `dataset process validate --reference-documents` 的只读参考合集或 `ref-flows/` 目录，用于权威核验基本流 `LCIMethod.typeOfDataSet` 与引用 Flow 单位；省略时对官方 EF 3.1 族回退查 `effective-protected-uuid-families.csv`。）
    - 原生 CLI schema / business 校验 + `composeFlowName` 完整名称长度校验（详见 [workflows/dataset-review/门禁与引用检查.md](workflows/dataset-review/门禁与引用检查.md)）。
    - 检查全部 `en` 字段不含中文字符或全角标点、`generalComment` ≤ 500 字符、`common:permanentDataSetURI` 非空。
 

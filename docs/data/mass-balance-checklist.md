@@ -27,6 +27,9 @@
 | **干基 / 无水有效物平衡** | 投入有效组分 + 反应转化净变化 = 主产品有效组分 + 副产/固废/排放损失 | 如按元素（`P` / `S` / `C` / `Cl`）或有效物（`H₃PO₄`、`H₂SO₄`）摩尔质量守恒核算收率 | 披露收率与未收率去向（磷石膏夹带、滤饼损失、酸雾排放等） |
 | **水（H₂O）当量平衡** | 稀释水 + 反应生成/消耗水 + 洗水 + 湿原料带入水 = 产品含水 + 废水 + 蒸发/汽提水汽 + 固废结晶水/附着水 | 明确结晶水（如二水磷石膏 `CaSO₄·2H₂O`）与溶剂水分离，不把工艺蒸汽漏计为无源水 | 核实冷却/循环水是否仅为显热换热或计入补水/蒸发排污损耗 |
 | **总湿基质量总平衡** | `Σ 物料总投入 (kg)` = `Σ 主/副产品 + 废水 + 固废 + 气态排放 (kg)` | 含水率、浓度 `wt%` 与体积-密度换算系数均写明来源（如 `20 °C` 密度） | 明确未计入边界项（如吹扫氮气、微量溶解氧等）并解释闭合差 |
+4. **末端处置 / 填埋过程（`Waste flow`）方向与库体封存独立核对**：
+   - `Waste flow` 处置单元过程（如卫生填埋、焚烧、工业废水处理）的定量参考流（`QRef`）采用 `exchangeDirection = "Input"`，确保与上游产废端 `Output` 废物流正确衔接。
+   - 填埋或永久封存过程**不得仅用 `库体封存 = 总投入 - 总排出` 单式倒推**，必须同步独立核对 `干基留存（无机惰性组分 + 未降解有机物 + 防渗耗材） + 孔隙水留存（来水 + 降水入渗 - 渗滤液 - 厌氧水解耗水）`，确认声明的可降解有机碳（`DOC`）与未降解残渣含碳量不超过干基有机物物理上限。
 
 ---
 
@@ -56,7 +59,7 @@
 
 提交本地闭环与远端草稿前逐项自查以下硬性格式陷阱：
 
-1. **英文文本绝对禁止中文字符与全角标点**：所有 `@xml:lang="en"` 字段（含 `baseName`、`shortDescription`、`generalComment`、`method`、`name`）不得混入汉字或中文标点（如 `、` `，` `。` `（` `）`），避免 TIDAS 校验失败或语义污染。
+1. **英文文本绝对禁止中文字符与全角标点**：所有作者新撰写的 `@xml:lang="en"` 字段（含 `baseName`、`shortDescription`、`generalComment`、`method`、`name`）不得混入汉字或中文标点（如 `、` `，` `。` `（` `）`），避免 TIDAS 校验失败或语义污染；若引用的现库锁定 `ST100` `Flow` 本身在英文名称中遗留全角标点（如 `5b3acbab@01.01.000`、`e64eb06c@01.01.001`），仅 `referenceToFlowDataSet.common:shortDescription` 须原样复制 `composeFlowName` 输出以通过 `flow_reference_names` 校验，其余作者撰写英文字段仍严禁出现。
 2. **`generalComment` 严格 ≤ 500 字符**：中英文 `generalComment` 各自控制在 **500 字符以内**；详尽的质量平衡推导、敏感性分析和多篇出处对照表写入独立方法/技术备注文件或长文本允许字段，或精炼保留关键边界、参考年度与局限。
 3. **`common:permanentDataSetURI` 必填**：确认 `administrativeInformation.publicationAndOwnership` 下包含有效 `common:permanentDataSetURI`。
 4. **Process 工作流状态显式对齐**：新建或定稿保存待送审的 `Process`（`state_code = 0`）应将 `administrativeInformation.publicationAndOwnership["common:workflowAndPublicationStatus"]` 设为 `"Final draft for external review"`，并同步在看板通过 `close --status draft_for_review` 回写（`Flow` 与 `LifecycleModel` 无此字段，仅在平台 `state_code` 与看板 `draft_for_review` 体现）。

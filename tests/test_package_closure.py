@@ -320,7 +320,15 @@ class PackageClosureTests(unittest.TestCase):
             }
         }
 
-    def _tidas_flow_doc(self, uuid_val: str, fp_uuid: str, name_en: str = "Target chemical", *, ver: str = "01.00.000") -> dict:
+    def _tidas_flow_doc(
+        self,
+        uuid_val: str,
+        fp_uuid: str,
+        name_en: str = "Target chemical",
+        *,
+        ver: str = "01.00.000",
+        flow_type: str = "Product flow",
+    ) -> dict:
         return {
             "flowDataSet": {
                 "flowInformation": {
@@ -341,7 +349,7 @@ class PackageClosureTests(unittest.TestCase):
                         },
                     }
                 },
-                "modellingAndValidation": {"LCIMethod": {"typeOfDataSet": "Product flow"}},
+                "modellingAndValidation": {"LCIMethod": {"typeOfDataSet": flow_type}},
                 "administrativeInformation": {
                     "publicationAndOwnership": {"common:dataSetVersion": ver}
                 },
@@ -356,8 +364,6 @@ class PackageClosureTests(unittest.TestCase):
                 {"dataset_type": "flows", "uuid": "fe0acd60-3ddc-11dd-ac4b-0050c2490048"},
             ],
         )
-        elem_txt = self.refs / "elementary_flows.txt"
-        elem_txt.write_text("fe0acd60-3ddc-11dd-ac4b-0050c2490048@03.00.004\n", encoding="utf-8")
 
         (self.pkg / "demand.json").write_text(
             json.dumps(
@@ -405,18 +411,227 @@ class PackageClosureTests(unittest.TestCase):
             ],
         )
         (self.pkg / "proc.json").write_text(json.dumps(proc), encoding="utf-8")
+
+        # 1) Without --reference-documents: EF 3.1 fallback passes
         report = gate.check_package_closure(
             self.pkg,
             catalog_path=self.cat_csv,
             new_flows_path=self.new_csv,
             poisoned_path=self.poisoned_csv,
             ef31_path=ef31_full,
-            elementary_path=elem_txt,
         )
         self.assertTrue(report["ok"], report["issues"])
         self.assertEqual(report["summary"]["processes"], 1)
+        self.assertEqual(report["summary"]["reference_flows_loaded"], 0)
         self.assertEqual(report["summary"]["checked_tech_exchanges"], 2)
         self.assertEqual(report["summary"]["checked_elementary_exchanges"], 1)
+
+        # 2) With --reference-documents envelope: also passes without false EF 3.1 mutation
+        ref_docs = self.refs / "reference-documents.json"
+        ref_docs.write_text(
+            json.dumps(
+                {
+                    "documents": [
+                        self._tidas_flow_doc(
+                            "fe0acd60-3ddc-11dd-ac4b-0050c2490048",
+                            "93a60a56-a3c8-11da-a746-0800200b9a66",
+                            "sulfur dioxide",
+                            ver="03.00.004",
+                            flow_type="Elementary flow",
+                        ),
+                        self._tidas_flow_doc(
+                            "11111111-1111-1111-1111-111111111111",
+                            "93a60a56-a3c8-11da-a746-0800200b9a66",
+                            "Target chemical",
+                            ver="01.00.000",
+                            flow_type="Product flow",
+                        ),
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        report_ref = gate.check_package_closure(
+            self.pkg,
+            catalog_path=self.cat_csv,
+            new_flows_path=self.new_csv,
+            poisoned_path=self.poisoned_csv,
+            ef31_path=ef31_full,
+            reference_documents_paths=[ref_docs],
+        )
+        self.assertTrue(report_ref["ok"], report_ref["issues"])
+        self.assertEqual(report_ref["summary"]["reference_flows_loaded"], 2)
+        self.assertEqual(report_ref["summary"]["checked_tech_exchanges"], 2)
+        self.assertEqual(report_ref["summary"]["checked_elementary_exchanges"], 1)
+
+    def test_reference_documents_elementary_verification_and_fallback_boundaries(self):
+        ef31_full = self.refs / "ef31_full.csv"
+        self._write_csv(
+            ef31_full,
+            [
+                {"dataset_type": "flows", "uuid": "ef310000-0000-4000-8000-000000000001"},
+            ],
+        )
+        non_ef31_elem_uuid = "0006a87e-e928-3841-a8b5-a06ec99f9bbf"
+        (self.pkg / "demand.json").write_text(
+            json.dumps(
+                {
+                    "demand_id": "P2-W1-060",
+                    "target_type": "flow",
+                    "target_ref": "11111111-1111-1111-1111-111111111111@01.00.000",
+                    "canonical_flow_id": "cf_target_chem",
+                }
+            ),
+            encoding="utf-8",
+        )
+        (self.pkg / "proc.json").write_text(
+            json.dumps(
+                self._tidas_process_doc(
+                    "aaaa1111-1111-4111-8111-111111111112",
+                    [
+                        {
+                            "@dataSetInternalID": "0",
+                            "exchangeDirection": "Output",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": "11111111-1111-1111-1111-111111111111",
+                                "@version": "01.00.000",
+                            },
+                        },
+                        {
+                            "@dataSetInternalID": "1",
+                            "exchangeDirection": "Output",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": non_ef31_elem_uuid,
+                                "@version": "00.00.001",
+                            },
+                        },
+                    ],
+                )
+            ),
+            encoding="utf-8",
+        )
+
+        # Without --reference-documents, non-EF-3.1 00.00.001 flow is rejected (no blind bypass list)
+        no_ref = gate.check_package_closure(
+            self.pkg,
+            catalog_path=self.cat_csv,
+            new_flows_path=self.new_csv,
+            poisoned_path=self.poisoned_csv,
+            ef31_path=ef31_full,
+        )
+        self.assertFalse(no_ref["ok"])
+        self.assertEqual([i["code"] for i in no_ref["issues"]], ["unresolved-tech-exchange"])
+
+        # Auto-loaded pkg/reference-documents.json proving Elementary flow passes cleanly
+        (self.pkg / "reference-documents.json").write_text(
+            json.dumps(
+                {
+                    "documents": [
+                        self._tidas_flow_doc(
+                            non_ef31_elem_uuid,
+                            "93a60a56-a3c8-11da-a746-0800200b9a66",
+                            "Legacy elementary emission",
+                            ver="00.00.001",
+                            flow_type="Elementary flow",
+                        ),
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        auto_ok = gate.check_package_closure(
+            self.pkg,
+            catalog_path=self.cat_csv,
+            new_flows_path=self.new_csv,
+            poisoned_path=self.poisoned_csv,
+            ef31_path=ef31_full,
+        )
+        self.assertTrue(auto_ok["ok"], auto_ok["issues"])
+        self.assertEqual(auto_ok["summary"]["reference_flows_loaded"], 1)
+        self.assertEqual(auto_ok["summary"]["checked_elementary_exchanges"], 1)
+
+        # Directory reference-documents & EF 3.1 Product flow must NOT fall back to elementary
+        (self.pkg / "reference-documents.json").unlink()
+        (self.pkg / "proc.json").write_text(
+            json.dumps(
+                self._tidas_process_doc(
+                    "aaaa1111-1111-4111-8111-111111111112",
+                    [
+                        {
+                            "@dataSetInternalID": "0",
+                            "exchangeDirection": "Output",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": "11111111-1111-1111-1111-111111111111",
+                                "@version": "01.00.000",
+                            },
+                        },
+                        {
+                            "@dataSetInternalID": "1",
+                            "exchangeDirection": "Input",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": "ef310000-0000-4000-8000-000000000001",
+                                "@version": "03.00.003",
+                            },
+                        },
+                    ],
+                )
+            ),
+            encoding="utf-8",
+        )
+        ref_dir = self.refs / "ref-flows"
+        ref_dir.mkdir()
+        # Mismatched unit on catalog flow (Volume m3 vs kg) + EF 3.1 UUID that is Product flow
+        (ref_dir / "target.json").write_text(
+            json.dumps(
+                self._tidas_flow_doc(
+                    "11111111-1111-1111-1111-111111111111",
+                    "93a60a56-a3c8-22da-a746-0800200c9a66",
+                    "Target chemical",
+                    ver="01.00.000",
+                    flow_type="Product flow",
+                )
+            ),
+            encoding="utf-8",
+        )
+        (ref_dir / "ef_prod.json").write_text(
+            json.dumps(
+                self._tidas_flow_doc(
+                    "ef310000-0000-4000-8000-000000000001",
+                    "93a60a56-a3c8-11da-a746-0800200b9a66",
+                    "EF31 Product",
+                    ver="03.00.003",
+                    flow_type="Product flow",
+                )
+            ),
+            encoding="utf-8",
+        )
+        dir_bad = gate.check_package_closure(
+            self.pkg,
+            catalog_path=self.cat_csv,
+            new_flows_path=self.new_csv,
+            poisoned_path=self.poisoned_csv,
+            ef31_path=ef31_full,
+            reference_documents_paths=[ref_dir],
+        )
+        self.assertFalse(dir_bad["ok"])
+        self.assertEqual(dir_bad["summary"]["reference_flows_loaded"], 2)
+        codes = {i["code"] for i in dir_bad["issues"]}
+        self.assertIn("exchange-unit-mismatch", codes)
+        self.assertIn("unresolved-tech-exchange", codes)
+
+        with self.assertRaises(FileNotFoundError):
+            gate.check_package_closure(
+                self.pkg,
+                catalog_path=self.cat_csv,
+                new_flows_path=self.new_csv,
+                poisoned_path=self.poisoned_csv,
+                ef31_path=ef31_full,
+                reference_documents_paths=[self.refs / "does-not-exist.json"],
+            )
 
     def test_real_tidas_net_new_kg_flow_and_held_m3_rejection(self):
         cat_held = self.refs / "catalog_held.csv"

@@ -36,7 +36,6 @@ DEFAULT_CATALOG_REL = "workspace/references/flow-lock-v2/01_final_locked_flow_ca
 DEFAULT_NEW_FLOWS_REL = "workspace/references/flow-lock-v2/06_new_flows_to_create_in_dw.csv"
 DEFAULT_POISONED_REL = "workspace/references/flow-lock-v2/05_console_t3_unit_convert_and_poisoned_cleanup.csv"
 DEFAULT_EF31_REL = "workspace/references/ef31-protection/effective-protected-uuid-families.csv"
-DEFAULT_ELEMENTARY_REL = "workspace/references/flow-lock-v2/elementary_flows.txt"
 
 # Generically pooled waste sinks prohibited by R1/R7.
 BANNED_GENERIC_WASTE_UUIDS = frozenset(
@@ -202,20 +201,65 @@ def _parse_poisoned(path: Path | None) -> tuple[set[str], set[str]]:
 _parse_forbidden_held_m3 = parse_forbidden_held_m3
 
 
-def _parse_elementary_flows(path: Path | None) -> tuple[set[str], set[str]]:
-    keys: set[str] = set()
-    uuids: set[str] = set()
-    if not path or not path.is_file():
-        return keys, uuids
-    for raw in path.read_text(encoding="utf-8-sig").splitlines():
-        fk = raw.strip()
-        if not fk or fk.startswith("#"):
+def _unwrap_flow_dataset(entry: Any) -> dict[str, Any] | None:
+    if not isinstance(entry, dict):
+        return None
+    if "flowDataSet" in entry:
+        return entry
+    content = entry.get("content")
+    if isinstance(content, dict) and "flowDataSet" in content:
+        return content
+    record = (entry.get("data") or {}).get("record") if isinstance(entry.get("data"), dict) else None
+    if isinstance(record, dict):
+        rec_content = record.get("content")
+        if isinstance(rec_content, dict) and "flowDataSet" in rec_content:
+            return rec_content
+    return None
+
+
+def _extract_flows_from_json_payload(payload: Any, label: str, ref_flows_by_key: dict[str, dict[str, Any]]) -> None:
+    entries: list[Any]
+    if isinstance(payload, dict) and isinstance(payload.get("documents"), list):
+        entries = payload["documents"]
+    elif isinstance(payload, list):
+        entries = payload
+    else:
+        entries = [payload]
+    for item in entries:
+        flow_doc = _unwrap_flow_dataset(item)
+        if flow_doc is None:
             continue
-        keys.add(fk)
-        uid = _extract_uuid(fk)
-        if uid:
-            uuids.add(uid)
-    return keys, uuids
+        flow_meta = _extract_tidas_flow(flow_doc, label)
+        if flow_meta.get("key"):
+            ref_flows_by_key[flow_meta["key"]] = flow_meta
+
+
+def _load_reference_flows(
+    package_dir: Path,
+    explicit_paths: list[Path] | tuple[Path, ...] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Load read-only reference Flow datasets without adding them to authored datasets."""
+    ref_flows_by_key: dict[str, dict[str, Any]] = {}
+    auto_path = package_dir / "reference-documents.json"
+    sources: list[tuple[Path, bool]] = []
+    if auto_path.is_file():
+        sources.append((auto_path, False))
+    for raw_path in explicit_paths or ():
+        sources.append((Path(raw_path), True))
+
+    for src, required in sources:
+        if not src.exists():
+            if required:
+                raise FileNotFoundError(f"Reference documents path not found: {src}")
+            continue
+        json_files = sorted(src.rglob("*.json")) if src.is_dir() else [src]
+        for jf in json_files:
+            try:
+                payload = json.loads(jf.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            _extract_flows_from_json_payload(payload, str(jf), ref_flows_by_key)
+    return ref_flows_by_key
 
 
 def _parse_ef31(path: Path | None) -> set[tuple[str, str]]:
@@ -426,7 +470,7 @@ def check_package_closure(
     new_flows_path: Path | None = None,
     poisoned_path: Path | None = None,
     ef31_path: Path | None = None,
-    elementary_path: Path | None = None,
+    reference_documents_paths: list[Path] | tuple[Path, ...] | None = None,
     overlay_path: Path | None = None,
 ) -> dict[str, Any]:
     pkg = package_dir.resolve()
@@ -467,9 +511,7 @@ def check_package_closure(
     ef31_protected = _parse_ef31(
         ef31_path or (ROOT / DEFAULT_EF31_REL if (ROOT / DEFAULT_EF31_REL).is_file() else None)
     )
-    elem_keys, elem_uuids = _parse_elementary_flows(
-        elementary_path or (ROOT / DEFAULT_ELEMENTARY_REL if (ROOT / DEFAULT_ELEMENTARY_REL).is_file() else None)
-    )
+    ref_flows_by_key = _load_reference_flows(pkg, reference_documents_paths)
     forbidden_held_m3_keys, forbidden_held_m3_uuids = parse_forbidden_held_m3(cat_path, resolved_new_flows)
 
     demand_meta: dict[str, Any] = {}
@@ -580,7 +622,9 @@ def check_package_closure(
             uid = _extract_uuid(fk)
             ftype = (ex.get("flow_type") or "").lower()
             local_ftype = (local_flows_by_key.get(fk, {}).get("flow_type") or "").lower()
-            if "elementary" in ftype or "elementary" in local_ftype:
+            ref_flow = ref_flows_by_key.get(fk)
+            ref_ftype = (ref_flow.get("flow_type") or "").lower() if ref_flow else ""
+            if "elementary" in ftype or "elementary" in local_ftype or "elementary" in ref_ftype:
                 checked_elem += 1
                 continue
             if uid.startswith(BANNED_GENERIC_WASTE_PREFIXES):
@@ -620,13 +664,14 @@ def check_package_closure(
             if fk in catalog_by_key:
                 checked_tech += 1
                 expected_unit = (catalog_by_key[fk].get("locked_ref_unit") or "").strip()
-                if expected_unit and ex.get("unit") and ex["unit"] != expected_unit:
+                actual_unit = ex.get("unit") or (ref_flow.get("unit") if ref_flow else "")
+                if expected_unit and actual_unit and actual_unit != expected_unit:
                     issues.append(
                         {
                             "code": "exchange-unit-mismatch",
                             "path": p["path"],
                             "flow_key": fk,
-                            "detail": f"Locked catalog expects unit '{expected_unit}' for {fk}, got '{ex['unit']}'.",
+                            "detail": f"Locked catalog expects unit '{expected_unit}' for {fk}, got '{actual_unit}'.",
                         }
                     )
             elif fk in local_flows_by_key and fk in local_qref_keys:
@@ -644,7 +689,7 @@ def check_package_closure(
             elif ex.get("is_qref") and canonical_id and canonical_id in allowed_new_cids and fk in local_flows_by_key:
                 # Net-new target flow explicitly authorized in 06_new_flows_to_create_in_dw.csv
                 checked_tech += 1
-            elif fk in elem_keys or (uid and uid in elem_uuids) or (uid and ("flows", uid) in ef31_protected):
+            elif ref_flow is None and uid and ("flows", uid) in ef31_protected:
                 checked_elem += 1
                 continue
             else:
@@ -729,6 +774,7 @@ def check_package_closure(
             "flows": len(flows),
             "models": len(models),
             "overlay_flows_loaded": len(overlay_by_cid),
+            "reference_flows_loaded": len(ref_flows_by_key),
             "checked_tech_exchanges": checked_tech,
             "checked_elementary_exchanges": checked_elem,
             "issue_count": len(issues),
@@ -744,7 +790,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--new-flows", type=Path, help="Override 06_new_flows_to_create_in_dw.csv path")
     parser.add_argument("--poisoned", type=Path, help="Override 05_console_t3_unit_convert_and_poisoned_cleanup.csv path")
     parser.add_argument("--ef31", type=Path, help="Override effective-protected-uuid-families.csv path")
-    parser.add_argument("--elementary", type=Path, help="Override elementary_flows.txt path")
+    parser.add_argument(
+        "--reference-documents",
+        action="append",
+        type=Path,
+        default=None,
+        help="Read-only reference Flow JSON file or directory (repeatable; e.g. reference-documents.json or ref-flows/)",
+    )
     parser.add_argument("--overlay", type=Path, help=f"Override {DEFAULT_OVERLAY_REL} path")
     parser.add_argument("--json", action="store_true", help="Accepted for compatibility (output is always JSON)")
     args = parser.parse_args(argv)
@@ -755,7 +807,7 @@ def main(argv: list[str] | None = None) -> int:
             new_flows_path=args.new_flows,
             poisoned_path=args.poisoned,
             ef31_path=args.ef31,
-            elementary_path=args.elementary,
+            reference_documents_paths=args.reference_documents,
             overlay_path=args.overlay,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))

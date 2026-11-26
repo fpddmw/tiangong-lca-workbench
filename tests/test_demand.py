@@ -648,6 +648,53 @@ class DemandBoardTests(unittest.TestCase):
             0,
         )
 
+    def test_export_console_issue_supports_locked_flow_metadata_cleanup(self):
+        self.assertEqual(
+            demand_cli.main(["--root", str(self.root), "--adapter", "file", "claim", "T-ELEC-01", "--assignee", "alice"]),
+            0,
+        )
+        run_dir = self.root / "workspace" / "runs" / "T-ELEC-01"
+        (run_dir / "console_action_needed.json").write_text(
+            json.dumps(
+                {
+                    "schema": "tiangong-lca-workbench.console-action-needed.v1",
+                    "generated_at": "2026-11-26T13:47:00Z",
+                    "demand_id": "T-ELEC-01",
+                    "persistence_status": "state0_saved_and_readback_verified",
+                    "net_new_artifacts": {
+                        "process": {"uuid": "7d60aa5b-8b43-4903-9585-6f5620daf599", "version": "01.00.000", "location": "CN"}
+                    },
+                    "post_publish_console_migration": {
+                        "action_type": "HARMONIZE_LOCKED_FLOW_PRESSURE_METADATA_AND_TSR_MLT",
+                        "target_locked_flow": {
+                            "uuid": "293f9fd9-5182-4d35-8aa5-ce73d4f322b7",
+                            "version": "01.01.000",
+                            "current_flowProperties_label": "11.0 MPaG",
+                            "unit": "kg",
+                            "defects": ["Pressure label mismatch against ~1.0 MPa demand"],
+                        },
+                        "affected_live_consumer_edge_count": 275,
+                        "audit_warning": "Audit high-pressure steam edges before harmonizing label.",
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        out_md = self.root / "workspace" / "archive" / "console-handoff" / "T-ELEC-01.md"
+        self.assertEqual(
+            demand_cli.main(
+                ["--root", str(self.root), "export-console-issue", "T-ELEC-01", "--output", str(out_md)]
+            ),
+            0,
+        )
+        rendered = out_md.read_text(encoding="utf-8")
+        self.assertIn("Target Locked Flow (No Net-New Flow)", rendered)
+        self.assertIn("293f9fd9-5182-4d35-8aa5-ce73d4f322b7@01.01.000", rendered)
+        self.assertIn("### 4. Locked Flow Metadata Cleanup Scope", rendered)
+        self.assertIn("current label: `11.0 MPaG`", rendered)
+        self.assertIn("Target Flow Defects", rendered)
+        self.assertNotIn("- -> -", rendered)
+
 
 if __name__ == "__main__":
     unittest.main()
