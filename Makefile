@@ -1,6 +1,6 @@
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 REPOSITORY_WORKERS ?= 4
-PUBLIC_TESTS := test_repository test_setup_local test_demand test_package_closure test_flow_registry_and_dag test_harness_tasks test_agent_review test_review_revision test_harness_decisions test_env_run test_write_authority test_delivery_evidence test_identity_preflight
+PUBLIC_TESTS := test_repository test_setup_local test_demand test_central_packages test_package_closure test_flow_registry_and_dag test_harness_tasks test_agent_review test_review_revision test_harness_decisions test_env_run test_write_authority test_delivery_evidence test_identity_preflight
 
 .PHONY: check inventory test test-harness skills doctor demand
 

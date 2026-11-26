@@ -164,8 +164,11 @@ class FeishuBitableAdapter(DemandAdapter):
         *,
         body: dict[str, Any] | None = None,
         token: str | None = None,
-        write: bool = False,
+        write: bool | None = None,
     ) -> dict[str, Any]:
+        is_write = (
+            method == "PUT" or (method == "POST" and "/tenant_access_token/" not in path)
+        ) if write is None else write
         headers = {"Content-Type": "application/json; charset=utf-8"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
@@ -175,10 +178,10 @@ class FeishuBitableAdapter(DemandAdapter):
             with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            error = DemandEffectUnknownError if write and exc.code >= 500 else DemandError
+            error = DemandEffectUnknownError if is_write and exc.code >= 500 else DemandError
             raise error(f"Feishu API returned HTTP {exc.code} for {method}") from exc
         except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
-            error = DemandEffectUnknownError if write else DemandError
+            error = DemandEffectUnknownError if is_write else DemandError
             raise error(f"Feishu API {method} failed: {type(exc).__name__}") from exc
         if payload.get("code", 0) != 0:
             raise DemandError(f"Feishu API error {payload.get('code')}: {payload.get('msg')}")
@@ -222,8 +225,11 @@ class FeishuBitableAdapter(DemandAdapter):
             fields[KEY_TO_ZH[key]] = value
         return fields
 
-    def _fetch_via_lark_cli(self, *, demand_id: str | None = None) -> list[dict[str, Any]]:
-        items: list[dict[str, Any]] = []
+    def _fetch_via_lark_cli(
+        self, table_id: str | None = None, *, demand_id: str | None = None
+    ) -> list[tuple[str | None, dict[str, Any]]]:
+        target_table = table_id or self.table_id
+        items: list[tuple[str | None, dict[str, Any]]] = []
         offset = 0
         filter_json = (
             json.dumps(
@@ -242,7 +248,7 @@ class FeishuBitableAdapter(DemandAdapter):
                 "--base-token",
                 self.app_token,
                 "--table-id",
-                self.table_id,
+                target_table,
                 "--format",
                 "json",
                 "--limit",
@@ -262,20 +268,21 @@ class FeishuBitableAdapter(DemandAdapter):
                     field_names[col_idx]: row[col_idx]
                     for col_idx in range(min(len(field_names), len(row)))
                 }
-                if fields_dict.get(KEY_TO_ZH["demand_id"]) or fields_dict.get("demand_id"):
-                    items.append(self._fields_dict_to_item(rec_id, fields_dict))
+                items.append((rec_id, fields_dict))
             if filter_json or not data.get("has_more") or not rows:
                 break
             offset += len(rows)
         return items
 
-    def _fetch_all_records(self) -> list[dict[str, Any]]:
+    def raw_records(
+        self, table_id: str, *, demand_id: str | None = None
+    ) -> list[tuple[str | None, dict[str, Any]]]:
         mode = self._resolve_transport()
         if mode == "lark-cli":
-            return self._fetch_via_lark_cli()
+            return self._fetch_via_lark_cli(table_id, demand_id=demand_id)
 
         token = self._get_token()
-        items: list[dict[str, Any]] = []
+        items: list[tuple[str | None, dict[str, Any]]] = []
         page_token: str | None = None
         while True:
             query = {"page_size": "100"}
@@ -284,20 +291,50 @@ class FeishuBitableAdapter(DemandAdapter):
             qs = urllib.parse.urlencode(query)
             resp = self._http_json(
                 "GET",
-                f"/open-apis/bitable/v1/apps/{self.app_token}/tables/{self.table_id}/records?{qs}",
+                f"/open-apis/bitable/v1/apps/{self.app_token}/tables/{table_id}/records?{qs}",
                 token=token,
             )
             data = resp.get("data") or {}
             for rec in data.get("items") or []:
-                fields = rec.get("fields") or {}
-                if fields.get(KEY_TO_ZH["demand_id"]) or fields.get("demand_id"):
-                    items.append(self._fields_dict_to_item(rec.get("record_id"), fields))
+                items.append((rec.get("record_id"), rec.get("fields") or {}))
             if not data.get("has_more"):
                 break
             page_token = data.get("page_token")
             if not page_token:
                 break
         return items
+
+    def _fetch_all_records(self) -> list[dict[str, Any]]:
+        return [
+            self._fields_dict_to_item(record, fields)
+            for record, fields in self.raw_records(self.table_id)
+            if fields.get(KEY_TO_ZH["demand_id"]) or fields.get("demand_id")
+        ]
+
+    def patch_fields(self, table_id: str, record_id: str, fields: dict[str, Any]) -> None:
+        if self._resolve_transport() == "lark-cli":
+            self._run_lark_cli(
+                ["base", "+record-upsert", "--as", self.lark_cli_as,
+                 "--base-token", self.app_token, "--table-id", table_id,
+                 "--record-id", record_id, "--json", json.dumps(fields, ensure_ascii=False)],
+                write=True,
+            )
+        else:
+            self._http_json("PUT", self.record_path(table_id) + f"/{record_id}",
+                            body={"fields": fields}, token=self._get_token())
+
+    def record_path(self, table_id: str) -> str:
+        return f"/open-apis/bitable/v1/apps/{self.app_token}/tables/{table_id}/records"
+
+    def create_fields(self, table_id: str, fields: dict[str, Any], token: str) -> None:
+        query = urllib.parse.urlencode({"client_token": token})
+        path = self.record_path(table_id)
+        if self._resolve_transport() == "lark-cli":
+            self._run_lark_cli(["api", "POST", path, "--as", self.lark_cli_as,
+                                "--params", json.dumps({"client_token": token}),
+                                "--data", json.dumps({"fields": fields}, ensure_ascii=False)], write=True)
+        else:
+            self._http_json("POST", path + "?" + query, body={"fields": fields}, token=self._get_token())
 
     def _update_record(
         self,
@@ -312,23 +349,7 @@ class FeishuBitableAdapter(DemandAdapter):
         if not record_id:
             raise DemandConflictError("Feishu row has no physical record ID")
         fields = self._item_to_fields(updates, transport=mode)
-        if mode == "lark-cli":
-            self._run_lark_cli(
-                [
-                    "base", "+record-upsert", "--as", self.lark_cli_as,
-                    "--base-token", self.app_token, "--table-id", self.table_id,
-                    "--record-id", record_id, "--json", json.dumps(fields, ensure_ascii=False),
-                ],
-                write=True,
-            )
-        else:
-            self._http_json(
-                "PUT",
-                f"/open-apis/bitable/v1/apps/{self.app_token}/tables/{self.table_id}/records/{record_id}",
-                body={"fields": fields},
-                token=self._get_token(),
-                write=True,
-            )
+        self.patch_fields(self.table_id, record_id, fields)
         try:
             observed = self.get_demand(item["demand_id"])
         except DemandError as exc:
@@ -399,7 +420,14 @@ class FeishuBitableAdapter(DemandAdapter):
 
     def get_demand(self, demand_id: str) -> dict[str, Any]:
         mode = self._resolve_transport()
-        records = self._fetch_via_lark_cli(demand_id=demand_id) if mode == "lark-cli" else self._fetch_all_records()
+        if mode == "lark-cli":
+            records = [
+                self._fields_dict_to_item(rec_id, fields)
+                for rec_id, fields in self.raw_records(self.table_id, demand_id=demand_id)
+                if fields.get(KEY_TO_ZH["demand_id"]) or fields.get("demand_id")
+            ]
+        else:
+            records = self._fetch_all_records()
         matches = [item for item in records if item["demand_id"] == demand_id]
         if len(matches) > 1:
             raise DemandConflictError(f"Multiple Feishu rows use demand ID {demand_id}")

@@ -2,7 +2,7 @@
 
 面向单兵研究员与自动化执行代理的 **天工生命周期评价（TIDAS）开放数据生产工作台**。
 
-> **单兵与开放 Agent 统一入口**：[`WORKER_PROTOCOL.md`](WORKER_PROTOCOL.md)（8 步闭环、DAG 依赖门禁、增量流回流与质量守恒核对）。历史多岗位调度文档（`roles/`、`bin/harness.py`）仅保留作本仓维护兼容性，不再作为开放生产主路径。
+> **单兵与开放 Agent 统一入口**：[`WORKER_PROTOCOL.md`](WORKER_PROTOCOL.md)（8 步闭环、DAG 依赖门禁、增量流回流与质量守恒核对）。针对中央预指派大型整包协同，可走正交并存的三表工作流（[中央派包与核收](docs/workspace/central-packages.md)）；历史多岗位调度文档（`roles/`、`bin/harness.py`）仅保留作本仓维护兼容性，不再作为开放生产主路径。
 
 本仓库将**公共生产能力（Git 追踪）**与**外部需求分工 + 本机执行/归档现场（`.gitignore`）**彻底解耦：
 
@@ -70,6 +70,7 @@ make test-harness PYTHON=.venv/bin/python
 - **开放单兵与 Agent 唯一执行协议**：[`WORKER_PROTOCOL.md`](WORKER_PROTOCOL.md)
 - **最高红线、原则与质量守恒核对**：[AGENTS.md](AGENTS.md) · [docs/data/principles.md](docs/data/principles.md) · [docs/data/rules.md](docs/data/rules.md#database-admission) · [docs/data/mass-balance-checklist.md](docs/data/mass-balance-checklist.md)
 - **需求看板、DAG 门禁与飞书对接**：[docs/workspace/demand-board.md](docs/workspace/demand-board.md) · [`schemas/console-action.schema.json`](schemas/console-action.schema.json)
+- **中央派包与三表协同（正交路径）**：[docs/workspace/central-packages.md](docs/workspace/central-packages.md) · [docs/workspace/2026-11-25-workbench-migration.md](docs/workspace/2026-11-25-workbench-migration.md)
 - **安装、本机配置与自检**：[installation/README.md](installation/README.md) · [.control/README.md](.control/README.md)
 - **科学独审与校验/写回手册**：[workflows/dataset-review/README.md](workflows/dataset-review/README.md) · [workspace/README.md](workspace/README.md)
 - **历史多角色维护兼容（仅本仓维护）**：[roles/README.md](roles/README.md)

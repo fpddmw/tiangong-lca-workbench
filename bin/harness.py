@@ -174,6 +174,8 @@ def task_command(root, args):
             if len(args.base_sha256) != 64 or any(ch not in '0123456789abcdef' for ch in args.base_sha256):
                 raise ValueError('Use the SHA-256 of the accepted commitment returned by work-show.')
             key.extend((args.base_sha256, note['sha256'],sorted(args.affected_scope),sorted(args.affected_request)))
+            if args.central_review:
+                key.append(args.central_review)
             if args.contract:
                 import harness_scope
                 contract_ref = harness_sessions.reference(root,args.contract)
@@ -191,7 +193,8 @@ def task_command(root, args):
                             and saved.get('evidence_ref',{}).get('sha256')==ref['sha256']
                             and sorted(saved.get('affected_scope',[]))==sorted(args.affected_scope)
                             and sorted(saved.get('affected_request_ids',[]))==sorted(args.affected_request)
-                            and saved.get('delivery_contract')==contract_body):
+                            and saved.get('delivery_contract')==contract_body
+                            and saved.get('central_review')==args.central_review):
                         prior=event
                         break
             if prior and tasks.native_key(prior['actor_json']) == tasks.native_key(actor):
@@ -209,6 +212,8 @@ def task_command(root, args):
                            affected_request_ids=args.affected_request)
             if contract_body is not None:
                 payload['delivery_contract']=contract_body
+            if args.central_review:
+                payload['central_review']=args.central_review
         if action == 'revise' and args.authorization:
             payload['human_authorization_ref'] = harness_sessions.reference(root,args.authorization)
         if action == 'transfer':
@@ -220,7 +225,7 @@ def task_command(root, args):
     if action == 'init':
         from task_ledger.sessions import reference
         ref = reference(root,args.authorization)
-        return tasks.initialize(root,actor,ref,'init:'+ref['sha256'])
+        return tasks.initialize(root,actor,ref,'init:'+ref['sha256'],initial_role=args.role)
     if action == 'return' and (args.result or args.run):
         import run_worker
         return run_worker.return_result(root, actor, args.result, request_id=args.request, run_id=args.run,

@@ -7,6 +7,7 @@ import shlex
 import sys
 import time
 import harness_tasks as t
+from task_ledger.central_binding import binding as central_binding, view as package_view
 import harness_scope as scope
 from safe_diagnostics import safe_value
 
@@ -186,6 +187,7 @@ def task_view(c,root,task_id,*,request_id=None,limit=10,offset=0,history=False,w
         'pagination':{'total':count,'shown':len(requests),'offset':offset,'next_offset':offset+limit if not request_id and offset+limit<count else None,
             'filter':{'request_id':request_id},'full_scope_total':projected['total']},
         'history':{'total':c.execute('SELECT count(*) FROM work_task_events WHERE task_id=?',(task_id,)).fetchone()[0],'command':history_command},
+        **({'central_package': package} if (package := package_view(c,task_id)) else {}),
         'original_brief':task['original_ref'],'current_plan':current_plan_ref(root,task['plan_ref']),
         'commitment':commitment(c,root,task_id,task['plan_revision'],task['plan_ref']),
         'wave_command':command(root,task_id)+' --wave',
@@ -241,8 +243,11 @@ def bundle(root,actor=None,*,request_id=None,timeout=1):
         c.execute('BEGIN');t.ensure_schema(c)
         tasks,request=actor_tasks(c,actor,request_id)
         role=_role(c,actor,request)
+        if not request and actor and tasks and all(
+                central_binding(c,row['id']) and t.native_key(row['owner_actor'])==t.native_key(actor) for row in tasks):
+            role='task_lead'
         if role=='unknown' and tasks:
-            if all(t.native_key(row['sponsor_actor'])==t.native_key(actor) for row in tasks):role='global_main'
+            if all(not central_binding(c,row['id']) and t.native_key(row['sponsor_actor'])==t.native_key(actor) for row in tasks):role='global_main'
             elif all(t.native_key(row['owner_actor'])==t.native_key(actor) for row in tasks):role='task_lead'
         views=[];basis=[]
         for task in tasks:
@@ -256,6 +261,7 @@ def bundle(root,actor=None,*,request_id=None,timeout=1):
             view={'task':summary,'scope':p,'request_binding':request['id'] if request else None,
                 'request_brief':json.loads(request['input_ref_json']) if request else None,
                 'request_contract':scope.contract(c,'request',request['id']) if request else None,
+                **({'central_package': package} if (package := package_view(c,task['id'])) else {}),
                 'original_brief':json.loads(task['original_ref_json']),'current_plan':current_plan_ref(root,binding),
                 'commitment':commitment(c,root,task['id'],task['plan_revision'],binding),
                 'detail_command':command(root,task['id']),

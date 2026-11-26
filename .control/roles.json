@@ -7,5 +7,6 @@
     "maintainer": "roles/maintainer.md"
   },
   "actual_assignments": "Original work_tasks/work_requests and native run records",
+  "central_package": "docs/workspace/central-packages.md",
   "entry": "AGENTS.md"
 }

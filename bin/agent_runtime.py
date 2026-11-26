@@ -41,6 +41,12 @@ OBSERVATION_SCHEMA = 'data-workspace.agent-runtime-observation.v1'
 
 def load_config(root, path, role):
     """Read one exact configuration; configured models are never advertised live."""
+    if path is None:
+        from harness_hosts import installed_program
+        installed = installed_program(root)
+        if installed is None:
+            raise CapabilityUnavailable('No programmatic worker is selected in the local runtime.')
+        path = installed['path']
     path = entry.safe_path(root, path)
     raw = path.read_bytes()
     value = json.loads(raw)

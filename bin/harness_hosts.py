@@ -87,16 +87,26 @@ class NativeStartRejected(Exception):
 
 
 def installed_program(root):
-    from pathlib import Path
-    import json
+    """Select one local runtime. Explicit selections must resolve and match."""
     import hashlib
-    root_path = Path(root)
-    local = root_path / '.control/runtime.local.json'
-    path = local if local.is_file() else root_path / '.control/runtime.json'
-    if not path.is_file():
-        return None
-    binding = json.loads(path.read_bytes()).get('programmatic_worker')
-    if binding is None:
-        return None
-    selected = root_path / binding['path']
-    return {'path': str(selected), 'sha256': hashlib.sha256(selected.read_bytes()).hexdigest()}
+    from pathlib import Path
+    from env_run import load_runtime_config, runtime_config_path
+    from workspace_files import safe_path
+
+    root = Path(root).resolve()
+    runtime = load_runtime_config(root)[0] if runtime_config_path(root).is_file() else {}
+    binding = runtime.get('programmatic_worker')
+    if binding is not None:
+        if not isinstance(binding, dict) or not isinstance(binding.get('path'), str) or not binding['path'].strip():
+            raise ValueError('runtime.programmatic_worker needs an explicit configuration path.')
+        path = safe_path(root, binding['path'])
+    else:
+        paths = (root / '.control/programmatic-worker.local.json', root / '.control/host.local.json')
+        preferred = next((path for path in paths if path.is_file() or path.is_symlink()), None)
+        if preferred is None:
+            return None
+        path = safe_path(root, preferred)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if binding is not None and binding.get('sha256', digest) != digest:
+        raise ValueError('The installed programmatic worker configuration differs from its selected digest.')
+    return {'path': str(path), 'sha256': digest}

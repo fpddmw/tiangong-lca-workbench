@@ -66,7 +66,12 @@ if action in ('create','save','delete','result-group') and '--dry-run' not in ar
     with Path(__file__).with_name('sent.jsonl').open('a') as log:
         log.write(json.dumps({'action':action,'intent':value})+'\\n')
     if value.get('requestId')=='hold-first':
-        time.sleep(.45)
+        release = Path(__file__).with_name('release-first')
+        deadline = time.monotonic() + 25
+        while not release.is_file():
+            if time.monotonic() >= deadline:
+                raise TimeoutError('Test did not release the first native writer')
+            time.sleep(.01)
 print(json.dumps({'action':action,'outcome':'local_receiver','dryRun':'--dry-run' in argv}))
 ''')
         (self.root/'.control/runtime.json').write_text(json.dumps({'node':sys.executable,'cli':str(self.receiver)}))
@@ -246,15 +251,18 @@ print(json.dumps({'action':action,'outcome':'local_receiver','dryRun':'--dry-run
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(1) as executor:
             original=executor.submit(self.public,origin)
-            deadline=time.monotonic()+3
-            while not self.sent() and time.monotonic()<deadline:
-                time.sleep(.01)
-            self.assertEqual(self.sent()[0]['intent']['requestId'],'hold-first')
-            refused=self.public(other)
-            self.assertNotEqual(refused.returncode,0,refused.stdout)
-            self.assertEqual(json.loads(refused.stderr)['reason'],'ExecutionBusy')
-            self.assertEqual(self.public(next_object).returncode,0)
-            self.assertEqual(original.result(timeout=3).returncode,0)
+            try:
+                deadline = time.monotonic() + 8
+                while not self.sent() and time.monotonic() < deadline:
+                    time.sleep(.01)
+                self.assertEqual([row['intent']['requestId'] for row in self.sent()], ['hold-first'])
+                refused = self.public(other)
+                self.assertNotEqual(refused.returncode, 0, refused.stdout)
+                self.assertEqual(json.loads(refused.stderr)['reason'], 'ExecutionBusy')
+                self.assertEqual(self.public(next_object).returncode, 0)
+            finally:
+                (self.home / 'release-first').touch()
+            self.assertEqual(original.result(timeout=8).returncode, 0)
         self.assertEqual([row['intent']['requestId'] for row in self.sent()],['hold-first','independent'])
 
     def test_result_group_authorizes_compound_change_and_honors_member_stop(self):

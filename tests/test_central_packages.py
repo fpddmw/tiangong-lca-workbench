@@ -1,0 +1,657 @@
+"""Offline central assignments, board recovery and independent decision authority."""
+
+from contextlib import closing, redirect_stdout, redirect_stderr
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import unittest
+import urllib.error
+import uuid
+from unittest.mock import patch
+
+import central_packages
+import demand
+from demand_adapters.base import DemandConflictError, DemandEffectUnknownError, DemandError
+from demand_adapters.file_adapter import FileDemandAdapter
+from demand_adapters.package_board import (
+    FilePackageBoard, FeishuPackageBoard, guard_legacy_demand, open_package_board,
+)
+from demand_adapters.feishu_bitable import FeishuBitableAdapter
+import harness_tasks as tasks
+from task_ledger import decisions
+
+BIN = Path(demand.__file__).parent
+
+
+def create_fixture(root, lead, *, package="PKG-01", machine=None, path=None):
+    control = root / ".control"
+    control.mkdir(exist_ok=True)
+    path = path or root / "central.json"
+    config = {"board_id": "offline-board", "central_principals": ["central-operator"],
+              "central_file": str(path), "board_url": "https://example.invalid/central-base"}
+    runtime_path = control / "runtime.local.json"
+    runtime = json.loads(runtime_path.read_bytes()) if runtime_path.is_file() else {}
+    runtime_path.write_text(json.dumps({**runtime, "central_board": config}))
+    brief = root / "original.md"
+    brief.write_text("Use the two verified local deliveries and retain the original limits.\n")
+    assignment = {"board_id": config["board_id"], "package_id": package, "decided_by": "central-operator",
+                  "assignment_revision": 1, "state": "assigned", "assigned_at": "2026-11-26T08:00:00+00:00",
+                  "lead": {"host": "codex", "kind": "thread", "id": lead},
+                  "machine": machine or socket.gethostname(),
+                  "purpose": "Verify the package for the original use",
+                  "brief_ref": "https://example.invalid/original-brief",
+                  "brief_sha256": hashlib.sha256(brief.read_bytes()).hexdigest()}
+    if not path.is_file():
+        path.write_text(json.dumps({
+            "board_id": config["board_id"],
+            "packages": [{"package_id": package, "record_id": "package-row", "central": assignment}],
+            "demands": [{"需求ID": "DEMAND-A", "record_id": "demand-row", "central": {
+                "decided_by": "central-operator", "package_id": package, "assignment_revision": 1,
+                "target_uuid": "11111111-1111-1111-1111-111111111111", "writer_package_id": package,
+            }}],
+            "reviews": [],
+        }))
+    return config, brief, path
+
+
+class CentralPackagesTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name).resolve()
+        self.config, self.brief, self.central = create_fixture(self.root, "lead")
+        self.board = FileDemandAdapter(self.root / "workspace/inbox/demands.json")
+        self.env = patch.dict(os.environ, {"CODEX_THREAD_ID": "lead", "DEMAND_ADAPTER": "file"})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def cli(self, *args, code=0, root=None, actor="lead", command="demand"):
+        root = root or self.root
+        result = subprocess.run([sys.executable, str(BIN / (command + ".py")), "--root", str(root), *args],
+                                env={**os.environ, "CODEX_THREAD_ID": actor}, capture_output=True, text=True)
+        self.assertEqual(result.returncode, code, result.stderr)
+        response = result.stdout or result.stderr
+        try:
+            return json.loads(response)
+        except json.JSONDecodeError:
+            if code and command == "harness":
+                return {"message": response}
+            raise
+
+    def local_cli(self, *args, code=0):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            result = demand.main(["--root", str(self.root), *args])
+        self.assertEqual(result, code, stderr.getvalue())
+        return json.loads(stdout.getvalue() or stderr.getvalue())
+
+    def claim(self):
+        return self.cli("claim-package", "PKG-01", "--brief", str(self.brief))
+
+    def central_review(self, rid, **values):
+        raw = json.loads(self.central.read_bytes())
+        row = next((item for item in raw["reviews"] if item["review_id"] == rid), None)
+        if row is None:
+            row = {"review_id": rid, "record_id": "row-" + rid}
+            raw["reviews"].append(row)
+        row["central"] = {"board_id": "offline-board", "package_id": "PKG-01", "review_id": rid,
+                          "assignment_revision": 1, "decided_by": "central-operator",
+                          "original_text": "Original central decision retained.", **values}
+        self.central.write_text(json.dumps(raw))
+
+    def test_correct_machine_only_and_duplicate_claim_uses_original_task(self):
+        raw = json.loads(self.central.read_bytes())
+        raw["packages"][0]["central"]["machine"] = "another-machine"
+        self.central.write_text(json.dumps(raw))
+        denied = self.cli("claim-package", "PKG-01", "--brief", str(self.brief), code=1)
+        self.assertIn("machine", denied["message"])
+        self.assertFalse((self.root / ".control/harness.sqlite").exists())
+        raw["packages"][0]["central"]["machine"] = socket.gethostname()
+        self.central.write_text(json.dumps(raw))
+        first = self.claim()
+        again = self.claim()
+        self.assertEqual(first["task"]["id"], again["task"]["id"])
+        self.assertEqual(first["receipt"], again["receipt"])
+        with closing(tasks._connect(self.root, True)) as c:
+            self.assertEqual(c.execute("SELECT count(*) FROM work_tasks").fetchone()[0], 1)
+            self.assertEqual(tasks._roles(c, tasks.verified_actor(self.root)), {"task_lead"})
+        partial = self.cli("expand-package", "PKG-01", "--demand", "DEMAND-A", "--demand", "not-assigned", code=1)
+        self.assertEqual([d["status"] for d in partial["members"]], ["attached", "pending"])
+        original = self.cli("expand-package", "PKG-01", "--demand", "DEMAND-A")
+        self.assertEqual(partial["members"][0]["receipt"], original["members"][0]["receipt"])
+        legacy = self.cli("claim", "DEMAND-A", "--force", code=1)
+        self.assertIn("central Packages", legacy["message"])
+        context = self.cli("--package", "PKG-01", command="context")
+        work = context["current"]["work"]
+        self.assertEqual(work["central_package"]["package_id"], "PKG-01")
+
+    def test_lost_claim_and_delivery_responses_only_reconcile_board_action(self):
+        publish = FilePackageBoard.publish
+        attempts = []
+
+        def response_lost(board, table, ident, operation, event):
+            attempts.append(operation)
+            publish(board, table, ident, operation, event)
+            raise DemandEffectUnknownError("offline reply lost after applying")
+
+        with patch.object(FilePackageBoard, "publish", response_lost):
+            error = self.local_cli("claim-package", "PKG-01", "--brief", str(self.brief), code=1)
+        self.assertIn("receipt", error["message"])
+        self.assertFalse((self.root / ".control/harness.sqlite").exists())
+        with patch.object(FilePackageBoard, "publish", side_effect=AssertionError("duplicate board write")):
+            initial = self.local_cli("claim-package", "PKG-01", "--brief", str(self.brief))
+        evidence = self.root / "delivery.json"
+        originals = []
+        for kind, object_key in (
+            ("draft", "process/11111111-1111-1111-1111-111111111111/01.00.000"),
+            ("submitted", "process/22222222-2222-2222-2222-222222222222/01.00.001"),
+            ("evidence", None),
+        ):
+            original = self.root / (kind + ".receipt.json")
+            original.write_text(json.dumps({"fixture": kind, "object": object_key}))
+            member = {"kind": kind, "receipt_ref": f"https://example.invalid/{kind}-receipt",
+                      "receipt": {"path": str(original), "sha256": hashlib.sha256(original.read_bytes()).hexdigest()}}
+            if object_key:
+                member["object"] = object_key
+            if kind == "submitted":
+                member["review_id"] = "isolated-review-1"
+            originals.append(member)
+        evidence.write_text(json.dumps({"members": originals}))
+        args = ("deliver-package", "PKG-01", "--result-ref", "https://example.invalid/result-a",
+                "--summary", "Mixed package with exact component references", "--evidence", str(evidence))
+        with patch.object(FilePackageBoard, "publish", response_lost):
+            self.local_cli(*args, code=1)
+        with patch.object(FilePackageBoard, "publish", side_effect=AssertionError("duplicate board write")):
+            delivered = self.local_cli(*args)
+        self.assertEqual(attempts, ["claim", "delivery"])
+        self.assertEqual(initial["task"]["id"], delivered["task_id"])
+        self.assertEqual(delivered["receipt"]["evidence_sha256"], hashlib.sha256(evidence.read_bytes()).hexdigest())
+        self.central_review("bundle-accept", revision=2, plan_revision=1, action="accepted",
+                            delivery_receipt_id=delivered["receipt"]["receipt_id"])
+        synced = self.cli("sync", "--package", "PKG-01")
+        self.assertEqual(synced["status"], "accepted")
+        self.assertEqual(synced["package"]["delivery"]["receipt"]["receipt_id"], delivered["receipt"]["receipt_id"])
+        original = synced["package"]["current_decisions"][0]
+        self.assertEqual(original["source_ref"]["decided_by"], "central-operator")
+        self.assertEqual(original["recorded_by"]["id"], "lead")
+        accepted = synced["package"]["delivery"]["receipt"]["members"]
+        self.assertEqual([member["receipt_sha256"] for member in accepted],
+                         [member["receipt"]["sha256"] for member in originals])
+        self.assertEqual(accepted[1]["review_id"], "isolated-review-1")
+        self.assertEqual(accepted[0]["object"], originals[0]["object"])
+        self.assertEqual(self.cli("sync", "--package", "PKG-01")["decisions"][0]["status"], "already-indexed")
+        self.central_review("bundle-accept", revision=1, plan_revision=1, action="returned",
+                            delivery_receipt_id=delivered["receipt"]["receipt_id"])
+        self.assertEqual(self.cli("sync", "--package", "PKG-01")["status"], "accepted")
+        with self.assertRaisesRegex(ValueError, "controlled central board"):
+            decisions.withdraw(self.root, original["id"], original["source_ref"])
+        with self.assertRaisesRegex(ValueError, "controlled board source"):
+            decisions.add(self.root, {"id": "fake", "subject": central_packages.CENTRAL_DECISION,
+                                       "scope": original["scope"], "statement": "accepted",
+                                       "source_ref": original["source_ref"]})
+
+    def test_handoff_fences_old_holder_and_requires_an_observed_stop(self):
+        initial = self.claim()
+        ident = initial["task"]["id"]
+        board = json.loads(self.central.read_bytes())
+        assignment = board["packages"][0]["central"]
+        self.cli("work-pause", "--task", ident, "--note", str(self.brief), command="harness")
+        changed = {**assignment, "assignment_revision": 2, "lead": {**assignment["lead"], "id": "successor"},
+                   "previous_handoff_receipt": "unobserved"}
+        board["packages"][0]["central"] = changed
+        self.central.write_text(json.dumps(board))
+        self.assertIn("observed handoff", self.cli("claim-package", "PKG-01", "--brief", str(self.brief),
+                                                   actor="successor", code=1)["message"])
+        board["packages"][0]["central"] = assignment
+        self.central.write_text(json.dumps(board))
+        observed = FilePackageBoard.publish
+
+        def fail_after_apply(board, table, ident, operation, event):
+            observed(board, table, ident, operation, event)
+            raise DemandEffectUnknownError("lost handoff response")
+
+        with patch.object(FilePackageBoard, "publish", fail_after_apply):
+            self.local_cli("prepare-handoff", "PKG-01", "--evidence", str(self.brief), code=1)
+        with closing(tasks._connect(self.root, True)) as c:
+            self.assertEqual(central_packages.write_block(c, self.root, ident), "original_package_handed_off")
+        handoff = self.cli("prepare-handoff", "PKG-01", "--evidence", str(self.brief))
+        changed["previous_handoff_receipt"] = handoff["receipt"]["receipt_id"]
+        board["packages"][0]["central"] = changed
+        self.central.write_text(json.dumps(board))
+        self.assertIn("different native lead", self.cli("claim-package", "PKG-01", "--brief", str(self.brief), code=1)["message"])
+        same_task = self.cli("claim-package", "PKG-01", "--brief", str(self.brief), actor="successor")
+        self.assertEqual(same_task["task"]["id"], ident)
+        self.assertEqual(same_task["task"]["state"], "paused")
+        self.assertEqual(same_task["task"]["sponsor_actor"]["id"], "lead")
+        self.cli("work-resume", "--task", ident, "--note", str(self.brief), command="harness", code=1)
+
+    def test_stop_blocks_queued_native_start_and_preserves_original_unknown(self):
+        from test_agent_runtime import configuration
+
+        task = self.claim()["task"]
+        queued_brief = self.root / "queued.md"
+        queued_brief.write_text("Original queued write coordination.")
+        unknown_brief = self.root / "unknown.md"
+        unknown_brief.write_text("Read the original native mutation attempt.")
+        requests = [self.cli("work-request", "--task", task["id"], "--brief", str(brief), command="harness")
+                    for brief in (queued_brief, unknown_brief)]
+        config = self.root / "offline-runtime.json"
+        config.write_text(json.dumps(configuration()))
+        conf = {"path": str(config), "sha256": hashlib.sha256(config.read_bytes()).hexdigest()}
+        actor = tasks.verified_actor(self.root)
+        for name, request in zip(("queued-run", "unknown-run"), requests):
+            payload = {"id": name, "request_id": request["id"], "plan_revision": 1, "config_ref": conf,
+                       "input_refs": [request["input_ref"]], "target_host": "codex", "operation": "start"}
+            self.assertTrue(tasks.mutate(self.root, "run-intent", actor, payload)["may_launch"])
+        tasks.mutate(self.root, "run-outcome", actor, {"id": "unknown-run", "outcome": "unknown", "summary": "No reply"})
+        self.cli("work-pause", "--task", task["id"], "--note", str(self.brief), command="harness")
+        with self.assertRaises(tasks.WorkConflict):
+            with tasks.dispatch_admission(self.root, task["id"], actor, request_id=requests[0]["id"], run_id="queued-run"):
+                self.fail("The original queued writer started after the stop")
+        snapshot = self.cli("work-show", "--id", task["id"], "--detail", command="harness")
+        self.assertEqual([run["id"] for run in snapshot["runs"]], ["queued-run", "unknown-run"])
+        self.assertTrue(all(run["stop_requested"] for run in snapshot["runs"]))
+        self.assertIsNone(snapshot["runs"][0]["native_identity"])
+        self.assertEqual(snapshot["runs"][1]["outcome"], "unknown")
+        blocked = self.cli("prepare-handoff", "PKG-01", "--evidence", str(self.brief), code=1)
+        self.assertIn("original in-flight and unknown runs", blocked["message"])
+
+    def test_object_fence_is_scoped_and_central_plan_change_is_exact(self):
+        task = self.claim()["task"]
+        ident = task["id"]
+        board = json.loads(self.central.read_bytes())
+        board["demands"][0]["central"]["write_state"] = "reconciling"
+        self.central.write_text(json.dumps(board))
+        with closing(tasks._connect(self.root, True)) as c:
+            self.assertEqual(central_packages.write_block(
+                c, self.root, ident, ["process/11111111-1111-1111-1111-111111111111/01.00.000"]),
+                "central_original_effect_unknown")
+            self.assertIsNone(central_packages.write_block(
+                c, self.root, ident, ["process/22222222-2222-2222-2222-222222222222/01.00.000"]))
+        request = self.cli("review-request", "PKG-01", "--review-id", "scope-change",
+                           "--question", "Confirm the requested central scope change.",
+                           "--basis-ref", "https://example.invalid/evidence")["receipt"]
+        revised = self.root / "revised.md"
+        revised.write_text("New authorized scope: assess an extra dependency.")
+        digest = hashlib.sha256(revised.read_bytes()).hexdigest()
+        self.central_review("scope-change", revision=1, plan_revision=1, action="approved",
+                            request_receipt_id=request["receipt_id"],
+                            approved_change={"plan_sha256": digest, "required_scope": ["dependency"]})
+        linked = self.cli("sync", "--package", "PKG-01")["decisions"][0]["decision_id"]
+        args = ("work-revise", "--task", ident, "--note", str(revised), "--reason-file", str(self.brief),
+                "--base-sha256", task["plan_ref"]["sha256"], "--central-review", linked)
+        revised.write_text("Unrelated changed scope.")
+        self.cli(*args, command="harness", code=1)
+        revised.write_text("New authorized scope: assess an extra dependency.")
+        changed = self.cli(*args, command="harness")
+        self.assertEqual(changed["plan_revision"], 2)
+        self.assertEqual(changed["required_scope"], ["dependency"])
+        self.assertEqual(self.cli(*args, command="harness"), changed)
+
+    def test_feishu_three_tables_send_only_worker_columns(self):
+        transport = FeishuBitableAdapter(app_id="test", app_secret="test", app_token="base-fixture", table_id="demands")
+        config = {"board_id": "offline-board", "central_authority": "protected-fields",
+                  "tables": {key: key for key in ("packages", "demands", "reviews")}}
+        board = FeishuPackageBoard(config, transport)
+        data = {"packages": [("rec-package", {"package_id": "PKG-01", "assignment_json": '{"decided_by":"central"}'})],
+                "demands": [("rec-demand", {"需求ID": "D-01", "coordination_json": '{"writer_package_id":"PKG-01"}'})],
+                "reviews": []}
+        requests = []
+
+        def api(method, path, *, body=None, token=None):
+            table = path.split("/tables/")[1].split("/")[0]
+            if method == "GET":
+                return {"data": {"items": [{"record_id": key, "fields": dict(fields)} for key, fields in data[table]]}}
+            requests.append((method, path, body))
+            if method == "POST":
+                self.assertEqual(uuid.UUID(path.split("?client_token=")[1]).version, 4)
+                data[table].append(("rec-review", body["fields"]))
+            if method == "PUT":
+                data[table][0][1].update(body["fields"])
+            return {"data": {}}
+
+        with patch.object(transport, "_http_json", side_effect=api), patch.object(transport, "_get_token", return_value="offline"):
+            for table, ident, operation in (("packages", "PKG-01", "claim"), ("demands", "D-01", "member"),
+                                             ("reviews", "R-01", "request"), ("packages", "PKG-01", "delivery")):
+                event = {"receipt_id": "offline-" + operation, "client_token": str(uuid.uuid4())}
+                central_packages.publish_worker(board, table, ident, operation, event)
+                central_packages.publish_worker(board, table, ident, operation, event)
+        self.assertEqual(len(requests), 4)
+        self.assertEqual([set(body["fields"]) for _, _, body in requests],
+                         [{"claim_json"}, {"member_json"}, {"review_id", "request_json"}, {"delivery_json"}])
+        self.assertEqual(data["packages"][0][1]["assignment_json"], '{"decided_by":"central"}')
+
+    def test_exclusive_group_attaches_open_cards_and_registers_a_child(self):
+        source = json.loads(self.central.read_bytes())
+        assignment = source["packages"][0]["central"]
+        assignment.update(work_bundle="group-a", allow_bundle_expansion=True, required_scope=["original-scope"])
+        self.central.write_text(json.dumps(source))
+        uuid_key = "22222222-2222-2222-2222-222222222222"
+        with self.board._locked_board(write=True) as data:
+            data["demands"] = [
+                {"demand_id": "OPEN", "work_bundle": "group-a", "target_ref": uuid_key + "@01.00.000"},
+                {"demand_id": "EXPIRED", "work_bundle": "group-a", "status": "claimed",
+                 "assignee": "original-holder", "lease_until": "2000-01-01T00:00:00Z"},
+                {"demand_id": "OTHER", "work_bundle": "group-b"},
+            ]
+        task = self.claim()["task"]
+        self.assertIn("reserved group", self.cli("claim", "OPEN", "--force", code=1)["message"])
+        object_key = "flow/" + uuid_key + "/01.00.000"
+        publish = FilePackageBoard.publish
+
+        def lose_reply(board, table, identity, operation, event):
+            publish(board, table, identity, operation, event)
+            raise DemandEffectUnknownError("Member saved before timeout")
+
+        with patch.object(FilePackageBoard, "publish", lose_reply):
+            self.local_cli("expand-package", "PKG-01", "--demand", "OPEN", code=1)
+        with closing(tasks._connect(self.root, True)) as c:
+            self.assertEqual(central_packages.write_block(c, self.root, task["id"], [object_key]),
+                             "central_object_writer_unassigned")
+        members = self.cli("expand-package", "PKG-01", "--demand", "OPEN", "--demand", "EXPIRED",
+                           "--demand", "OTHER", code=1)["members"]
+        self.assertEqual([m["status"] for m in members], ["attached", "pending", "pending"])
+        self.assertEqual(members[0]["receipt"]["origin"], "bundle_attachment")
+        self.assertEqual(self.cli("expand-package", "PKG-01", "--demand", "OPEN")["members"], members[:1])
+        self.cli("release", "EXPIRED", "--assignee", "original-holder")
+        self.assertEqual(self.cli("expand-package", "PKG-01", "--demand", "EXPIRED")["status"], "attached")
+        with closing(tasks._connect(self.root, True)) as c:
+            self.assertEqual(central_packages.write_block(c, self.root, task["id"], [object_key]),
+                             "central_object_writer_unassigned")
+            source["demands"].append({"需求ID": "OPEN", "record_id": "open-row", "central": {
+                "target_uuid": uuid_key, "package_id": "PKG-01", "writer_package_id": "PKG-01",
+                "assignment_revision": 1, "decided_by": "central-operator",
+            }})
+            self.central.write_text(json.dumps(source))
+            self.assertIsNone(central_packages.write_block(c, self.root, task["id"], [object_key]))
+
+        child_args = ("expand-package", "PKG-01", "--new", "intermediate", "--title", "Intermediate flow",
+                      "--target-type", "flow", "--scope-summary", "Original scope needs this intermediate")
+        child = self.cli(*child_args)["members"][0]
+        self.assertEqual(child["receipt"]["origin"], "lead_expanded")
+        self.assertEqual(self.board.get_demand(child["demand_id"])["target_type"], "flow")
+        self.assertEqual(self.cli(*child_args)["members"], [child])
+        self.assertEqual(self.cli("work-show", "--id", task["id"], "--detail", command="harness")["task"]["required_scope"],
+                         ["original-scope"])
+        source["packages"].append({"package_id": "PKG-02", "record_id": "other-row",
+                                   "central": {**assignment, "package_id": "PKG-02"}})
+        self.central.write_text(json.dumps(source))
+        denied = self.cli(*child_args, code=1)["members"][0]
+        self.assertIn("only expansion grant", denied["reason"])
+
+    def test_stage_receipt_preserves_pending_scope_and_can_be_accepted_separately(self):
+        source = json.loads(self.central.read_bytes())
+        source["packages"][0]["central"]["required_scope"] = ["blocked-item"]
+        self.central.write_text(json.dumps(source))
+        ident = self.claim()["task"]["id"]
+        args = ("deliver-package", "PKG-01", "--result-ref", "https://example.invalid/stage",
+                "--evidence", str(self.brief))
+        self.assertIn("--stage", self.cli(*args, code=1)["message"])
+        stage_args = (*args, "--stage", "--pending-dependency", "Wait for the original source")
+        publish = FilePackageBoard.publish
+
+        def lose_reply(board, table, identity, operation, event):
+            publish(board, table, identity, operation, event)
+            raise DemandEffectUnknownError("Stage saved on board before timeout")
+
+        with patch.object(FilePackageBoard, "publish", lose_reply):
+            self.local_cli(*stage_args, code=1)
+        error = self.cli(*args, "--stage", "--summary", "Another submission", code=1)
+        self.assertIn("original stage delivery", error["message"])
+        with patch.object(FilePackageBoard, "publish", side_effect=AssertionError("duplicate stage write")):
+            first = self.local_cli(*stage_args)
+        receipt = first["receipt"]
+        self.assertEqual(receipt["remaining_scope"], ["blocked-item"])
+        self.assertEqual(receipt["pending_dependencies"], ["Wait for the original source"])
+        self.central_review("stage-accept", revision=1, plan_revision=1, action="accepted",
+                            delivery_receipt_id=receipt["receipt_id"])
+        view = self.cli("sync", "--package", "PKG-01")["package"]
+        self.assertEqual((view["status"], view["stage_review"], view["delivery"]),
+                         ("partially_delivered", "accepted", None))
+        next_stage = self.cli(*args, "--stage", "--summary", "Second staged result")
+        again = self.cli(*stage_args)
+        self.assertEqual(again, first)
+        view = self.cli("sync", "--package", "PKG-01")["package"]
+        self.assertEqual(view["stage_delivery"]["receipt"], next_stage["receipt"])
+        self.assertIsNone(view["stage_review"])
+        self.assertEqual(next_stage["task_id"], ident)
+        self.assertIn("--stage", self.cli(*args, code=1)["message"])
+
+    def test_stable_host_id_and_authorized_same_machine_thread_continuation(self):
+        runtime_path = self.root / ".control/runtime.local.json"
+        runtime = json.loads(runtime_path.read_bytes())
+        source = json.loads(self.central.read_bytes())
+        source["packages"][0]["central"]["machine"] = "stable-machine"
+        self.central.write_text(json.dumps(source))
+        env_file = self.root / ".env"
+        env_file.write_text("WORKBENCH_HOST_ID=stable-machine\n")
+        env_file.chmod(0o600)
+        with patch("demand_adapters.package_board.socket.gethostname", return_value="changed-host"):
+            self.assertEqual(self.local_cli("package-identity")["machine"], "stable-machine")
+            initial = self.local_cli("claim-package", "PKG-01", "--brief", str(self.brief))
+        runtime_path.write_text(json.dumps({**runtime, "workbench_host_id": "other-machine"}))
+        self.assertIn("different Workbench machine", self.local_cli("heartbeat-package", "PKG-01", code=1)["message"])
+        runtime_path.write_text(json.dumps({**runtime, "workbench_host_id": "stable-machine"}))
+        ident = initial["task"]["id"]
+        self.cli("work-pause", "--task", ident, "--note", str(self.brief), command="harness")
+        self.cli("claim-package", "PKG-01", "--brief", str(self.brief), actor="successor", code=1)
+        command = ("handoff-local-package", "PKG-01", "--successor-thread", "successor", "--evidence", str(self.brief))
+        offer = self.cli(*command)
+        self.assertEqual(self.cli(*command), offer)
+        self.cli("claim-package", "PKG-01", "--brief", str(self.brief), actor="bystander", code=1)
+        successor = self.cli("claim-package", "PKG-01", "--brief", str(self.brief), actor="successor")
+        self.assertEqual(successor["receipt"], initial["receipt"])
+        self.assertEqual(successor["task"]["id"], ident)
+        self.assertEqual(successor["task"]["owner_actor"]["id"], "successor")
+        self.assertEqual(successor["task"]["sponsor_actor"]["id"], "lead")
+        self.assertEqual(successor["task"]["state"], "paused")
+        self.cli("work-resume", "--task", ident, "--note", str(self.brief), command="harness", code=1)
+        self.cli("work-resume", "--task", ident, "--note", str(self.brief), command="harness", actor="successor")
+        self.cli("heartbeat-package", "PKG-01", code=1)
+        heartbeat = self.cli("heartbeat-package", "PKG-01", actor="successor")
+        self.assertEqual(heartbeat["receipt"]["lead"]["id"], "successor")
+        self.assertEqual(heartbeat["receipt"]["assignment_revision"], 1)
+        self.cli("work-request", "--task", ident, "--brief", str(self.brief), command="harness", code=1)
+
+    def test_native_feishu_lark_cli_seals_assignments_and_recovers_created_records(self):
+        native = {**self.config, "central_authority": "protected-fields", "layout": "native",
+                  "tables": {key: key for key in ("packages", "demands", "reviews")},
+                  "central_actors": {"central-operator": {"host": "codex", "kind": "thread", "id": "operator"}},
+                  "lead_bindings": {"lead-person": {"actor": {"host": "codex", "kind": "thread", "id": "lead"},
+                                                    "machine": "stable-machine"}}}
+        runtime = self.root / ".control/runtime.local.json"
+        runtime.write_text(json.dumps({"workbench_host_id": "stable-machine", "central_board": native}))
+        transport = FeishuBitableAdapter(app_token="base-fixture", table_id="demands", transport="lark-cli")
+        data = {
+            "packages": {"pack-row": {"package_id": "PKG-01", "分配状态": ["assigned"], "标题": "Original package",
+                                     "主审": [{"id": "lead-person"}], "指派人": [{"id": "central-operator"}],
+                                     "原委派链接": "[Brief](https://example.invalid/brief)",
+                                     "用途": [{"text": "Original work"}], "范围项": "S-01",
+                                     "工作包分组": ["group-a"], "允许组内接入": True}},
+            "demands": {"open-row": {"需求ID": "OPEN", "工作包分组": ["group-a"], "状态": ["open"]}},
+            "reviews": {},
+        }
+        creates, updates = [], []
+
+        def lark(cmd, **kwargs):
+            def option(name):
+                return cmd[cmd.index(name) + 1]
+
+            if cmd[1:3] == ["base", "+record-list"]:
+                records = data[option("--table-id")]
+                fields = list(dict.fromkeys(key for row in records.values() for key in row))
+                result = {"record_id_list": list(records), "fields": fields,
+                          "data": [[row.get(field) for field in fields] for row in records.values()]}
+            elif cmd[1:3] == ["base", "+record-upsert"]:
+                table, record = option("--table-id"), option("--record-id")
+                fields = json.loads(option("--json"))
+                updates.append((table, record, fields))
+                data[table][record].update(fields)
+                result = {}
+            else:
+                self.assertEqual(cmd[1:3], ["api", "POST"])
+                table = cmd[3].split("/tables/")[1].split("/")[0]
+                token = json.loads(option("--params"))["client_token"]
+                self.assertEqual(uuid.UUID(token).version, 4)
+                fields = json.loads(option("--data"))["fields"]
+                creates.append((table, fields, token))
+                data[table][f"record-{len(creates)}"] = fields
+                if len(creates) == 1:
+                    raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+                result = {}
+            return subprocess.CompletedProcess(cmd, 0, json.dumps({"ok": True, "data": result}), "")
+
+        with (patch("demand.create_adapter", return_value=transport),
+              patch.object(transport, "_resolve_transport", return_value="lark-cli"),
+              patch("demand_adapters.feishu_bitable.subprocess.run", side_effect=lark)):
+            self.assertIn("Seal", self.local_cli("claim-package", "PKG-01", "--brief", str(self.brief), code=1)["message"])
+            self.local_cli("assign-package", "PKG-01", "--brief", str(self.brief), code=1)
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "operator"}):
+                sealed = self.local_cli("assign-package", "PKG-01", "--brief", str(self.brief))
+                self.assertEqual(self.local_cli("assign-package", "PKG-01", "--brief", str(self.brief)), sealed)
+            self.assertEqual(sealed["assignment"]["brief_sha256"], hashlib.sha256(self.brief.read_bytes()).hexdigest())
+            self.assertEqual(set(updates[0][2]), {"assignment_json", "分配版次"})
+            self.local_cli("claim-package", "PKG-01", "--brief", str(self.brief))
+            self.assertEqual(updates[-1][2]["工作状态"], ["claimed"])
+            data["packages"]["pack-row"]["用途"] = "Unsealed edit"
+            self.assertIn("Seal", self.local_cli("heartbeat-package", "PKG-01", code=1)["message"])
+            data["packages"]["pack-row"]["用途"] = [{"text": "Original work"}]
+            request_args = ("review-request", "PKG-01", "--review-id", "R-scope",
+                            "--question", "Approve proposed scope", "--basis-ref", "https://example.invalid/proposal")
+            error = self.local_cli(*request_args, code=1)
+            self.assertIn("receipt", error["message"])
+            request = self.local_cli(*request_args)["receipt"]
+            self.assertEqual(len(creates), 1)
+            self.assertEqual(creates[0][2], request["client_token"])
+            self.assertEqual(creates[0][1]["依据链接"]["link"], request["basis"])
+            self.assertNotIn("decision_json", creates[0][1])
+            self.local_cli("expand-package", "PKG-01", "--demand", "OPEN")
+            self.assertEqual(set(updates[-1][2]), {"member_json", "承接包号", "成员来源"})
+            self.assertEqual(updates[-1][2]["成员来源"], ["bundle_attachment"])
+            self.local_cli("expand-package", "PKG-01", "--new", "child", "--title", "New child",
+                           "--target-type", "process", "--scope-summary", "Supports S-01")
+            self.assertEqual(creates[-1][1]["对象类型"], "process")
+            self.assertNotIn("coordination_json", creates[-1][1])
+
+            proposed = self.root / "revised.md"
+            proposed.write_text("Centrally approved new plan.")
+            review_args = ("review-decide", "PKG-01", "--review-id", "R-scope", "--action", "approved",
+                           "--comment", "Adopt the proposed plan", "--plan", str(proposed), "--scope", "S-02")
+            self.local_cli(*review_args, code=1)
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "operator"}):
+                decision = self.local_cli(*review_args)
+                self.assertEqual(decision, self.local_cli(*review_args))
+            self.assertEqual(decision["decision"]["request_receipt_id"], request["receipt_id"])
+            self.assertEqual(decision["decision"]["approved_change"]["plan_sha256"],
+                             hashlib.sha256(proposed.read_bytes()).hexdigest())
+            self.assertEqual(updates[-1][2]["批复结论"], ["approved"])
+            synced = self.local_cli("sync", "--package", "PKG-01")
+            self.assertEqual(synced["decisions"][0]["status"], "current")
+            stage = self.local_cli("deliver-package", "PKG-01", "--stage", "--evidence", str(self.brief),
+                                   "--result-ref", "https://example.invalid/stage")
+            stage_row = next(row for row in data["reviews"].values() if row["review_id"] == stage["review_id"])
+            stage_row.update(批复结论=["accepted"], 批复人=[{"id": "central-operator"}], 批复意见="核看本阶段说明")
+            view = self.local_cli("sync", "--package", "PKG-01")["package"]
+            self.assertEqual((view["status"], view["stage_review"]), ("partially_delivered", "accepted"))
+            self.assertEqual(stage_row["未决范围"], "S-01")
+            board, _ = open_package_board(self.root, transport)
+            self.assertEqual(board.observed("reviews", stage["review_id"], "request")["delivery_receipt_id"],
+                             stage["receipt"]["receipt_id"])
+
+    def test_board_writes_do_not_hold_sqlite_write_lock_and_reject_stale_delivery_replay(self):
+        source = json.loads(self.central.read_bytes())
+        source["packages"][0]["central"].update(work_bundle="group-a", allow_bundle_expansion=True)
+        self.central.write_text(json.dumps(source))
+        with self.board._locked_board(write=True) as data:
+            data["demands"] = [{"demand_id": "OPEN", "work_bundle": "group-a"}]
+        self.claim()
+
+        orig_publish = central_packages.publish_worker
+        observed_ops = []
+
+        def publish_without_sqlite_lock(board, table, identity, operation, event):
+            with tasks.transaction(self.root, timeout=0.05) as c:
+                c.execute("SELECT count(*) FROM work_tasks").fetchone()
+            observed_ops.append(operation)
+            return orig_publish(board, table, identity, operation, event)
+
+        with patch("central_packages.publish_worker", side_effect=publish_without_sqlite_lock):
+            self.local_cli("heartbeat-package", "PKG-01")
+            self.local_cli("expand-package", "PKG-01", "--demand", "OPEN")
+            first = self.local_cli("deliver-package", "PKG-01", "--result-ref", "https://example.invalid/d1",
+                                   "--evidence", str(self.brief), "--summary", "First delivery")
+        self.assertEqual(observed_ops, ["heartbeat", "member", "delivery"])
+
+        self.central_review("delivery-r1", revision=1, plan_revision=1, action="returned",
+                            delivery_receipt_id=first["receipt"]["receipt_id"])
+        self.cli("sync", "--package", "PKG-01")
+        second_ev = self.root / "second-delivery.md"
+        second_ev.write_text("Second revised delivery.")
+        self.local_cli("deliver-package", "PKG-01", "--result-ref", "https://example.invalid/d2",
+                       "--evidence", str(second_ev), "--summary", "Second delivery")
+        replayed = self.local_cli("deliver-package", "PKG-01", "--result-ref", "https://example.invalid/d1",
+                                  "--evidence", str(self.brief), "--summary", "First delivery", code=1)
+        self.assertIn("newer delivery", replayed["message"])
+
+    def test_review_hardening_bundle_guard_context_detail_withdrawn_and_feishu_post_errors(self):
+        native = {**self.config, "central_authority": "protected-fields", "layout": "native",
+                  "tables": {key: key for key in ("packages", "demands", "reviews")},
+                  "central_actors": {"central-operator": {"host": "codex", "kind": "thread", "id": "operator"}},
+                  "lead_bindings": {"lead-person": {"actor": {"host": "codex", "kind": "thread", "id": "lead"},
+                                                    "machine": socket.gethostname()}}}
+        runtime_path = self.root / ".control/runtime.local.json"
+        runtime_path.write_text(json.dumps({"central_board": native}))
+        transport = FeishuBitableAdapter(app_token="base-fixture", table_id="demands", transport="lark-cli")
+        raw_tables = {
+            "packages": [("pack-row", {"package_id": "PKG-01", "分配状态": ["assigned"], "标题": "Original package",
+                                       "主审": [{"id": "lead-person"}], "指派人": [{"id": "central-operator"}],
+                                       "原委派链接": "[Brief](https://example.invalid/brief)",
+                                       "用途": [{"text": "Original work"}], "范围项": "S-01",
+                                       "工作包分组": ["group-a"], "允许组内接入": True})],
+            "demands": [("open-row", {"需求ID": "OPEN", "工作包分组": ["group-a"], "状态": ["open"]})],
+            "reviews": [],
+        }
+        with patch.object(transport, "raw_records", side_effect=lambda table_id: raw_tables[table_id]):
+            with self.assertRaisesRegex(DemandConflictError, "reserved group"):
+                guard_legacy_demand(self.root, transport, "OPEN", "claim")
+
+        # Sealing withdrawn on an unclaimed package is allowed cleanly.
+        with (patch("demand.create_adapter", return_value=transport),
+              patch.object(transport, "_resolve_transport", return_value="lark-cli"),
+              patch.object(transport, "raw_records", side_effect=lambda table_id: raw_tables[table_id]),
+              patch.object(transport, "patch_fields",
+                           side_effect=lambda table_id, rec_id, fields: raw_tables["packages"][0][1].update(fields)),
+              patch.dict(os.environ, {"CODEX_THREAD_ID": "operator"})):
+            raw_tables["packages"][0][1]["分配状态"] = ["withdrawn"]
+            sealed = self.local_cli("assign-package", "PKG-01", "--brief", str(self.brief))
+            self.assertEqual(sealed["status"], "withdrawn")
+
+        # write_block_detail surfaces failure details, and context --package fails cleanly when central_board is null.
+        runtime_path.write_text(json.dumps({"central_board": self.config}))
+        task = self.claim()["task"]
+        self.central.unlink()
+        with closing(tasks._connect(self.root, True)) as c:
+            code, detail = central_packages.write_block_detail(c, self.root, task["id"])
+        self.assertEqual(code, "central_assignment_unverified")
+        self.assertIn("FileNotFoundError", detail)
+
+        runtime_path.write_text(json.dumps({"central_board": None}))
+        ctx_err = self.cli("--package", "PKG-01", code=1, command="context")
+        self.assertIn("central_board.board_id", ctx_err["error"])
+
+        # _get_token POST 500 stays DemandError while create_fields POST 500 becomes DemandEffectUnknownError.
+        api_adapter = FeishuBitableAdapter(app_id="a", app_secret="s", app_token="t", table_id="tbl", transport="api")
+        http_500 = urllib.error.HTTPError("https://open.feishu.cn", 500, "Server Error", {}, None)
+        with patch("urllib.request.urlopen", side_effect=http_500):
+            with self.assertRaises(DemandError) as tok_ctx:
+                api_adapter._get_token()
+            self.assertNotIsInstance(tok_ctx.exception, DemandEffectUnknownError)
+            with patch.object(api_adapter, "_get_token", return_value="tok"):
+                with self.assertRaises(DemandEffectUnknownError):
+                    api_adapter.create_fields("tbl", {"review_id": "R-1"}, str(uuid.uuid4()))

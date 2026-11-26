@@ -1,14 +1,28 @@
 {
-  "schema": "data-workspace.programmatic-worker.template.v1",
-  "note": "Copy to .control/programmatic-worker.local.json (gitignored) and reference it from .control/runtime.local.json if this host runs managed DSH/Devin/Codex workers.",
+  "schema": "data-workspace.agent-runtime-config.v1",
+  "version": "1",
+  "programmatic": true,
+  "hosts": {
+    "codex": {
+      "adapter": "codex-app-server",
+      "binary": "codex"
+    }
+  },
+  "providers": {
+    "codex": {}
+  },
   "roles": {
     "executor": {
       "host": "codex",
-      "model": ""
+      "provider": "codex",
+      "model": "",
+      "profile": "read-only-evidence"
     },
     "scientific_reviewer": {
       "host": "codex",
-      "model": ""
+      "provider": "codex",
+      "model": "",
+      "profile": "read-only-evidence"
     }
   }
 }

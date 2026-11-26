@@ -696,6 +696,116 @@ print('delta-local-check-passed')
         self.cli('work-complete','--task',task['id'],'--note',str(adopted))
         self.assertEqual(tasks.read_task(f.root, task['id'])['task']['state'], 'completed')
 
+    def test_central_package_two_author_branches_review_revision_and_acceptance(self):
+        from test_central_packages import create_fixture
+
+        f = self.f
+        _, brief, board = create_fixture(f.root, f.actor['id'])
+
+        def demand_cli(*args):
+            result = subprocess.run([sys.executable, str(Path(tasks.__file__).with_name('demand.py')),
+                '--root', str(f.root), '--adapter', 'file', *args], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return json.loads(result.stdout)
+
+        task = demand_cli('claim-package', 'PKG-01', '--brief', str(brief))['task']
+        task_id = task['id']
+        assign_a = f.home / 'verify-a.md'
+        assign_b = f.home / 'verify-b.md'
+        assign_a.write_text('Open A, verify dry mass and incorporate independent opinion.')
+        assign_b.write_text('Open B and retain its exact source and use limits.')
+        a = self.cli('work-request', '--task', task_id, '--brief', str(assign_a))
+        b = self.cli('work-request', '--task', task_id, '--brief', str(assign_b))
+        self.evidence_contract(task_id, a['id'], 'evidence-a')
+        self.evidence_contract(task_id, b['id'], 'evidence-b')
+        config = json.loads(f.config_path.read_text())
+        config['roles']['executor'].update(profile='native-workspace', native_policy={
+            'sandbox': 'workspace-write', 'network_access': False, 'writable_roots': [str(f.home)]})
+        config['roles']['scientific_reviewer'] = {**config['roles']['executor'],
+            'profile': 'read-only-evidence', 'native_policy': {'network_access': False}}
+        f.config_path.write_text(json.dumps(config))
+        runtime = f.root / '.control/runtime.local.json'
+        spec = json.loads(runtime.read_bytes())
+        spec['programmatic_worker'] = {'path': str(f.config_path)}
+        runtime.write_text(json.dumps(spec))
+        old_request = demand_cli('review-request', 'PKG-01', '--review-id', 'shared-dependency',
+                                 '--question', 'Confirm a possible cross-package reference change.',
+                                 '--basis-ref', 'https://example.invalid/input')['receipt']
+
+        def dispatch(request, candidate, *extra):
+            with patch.dict(os.environ, {'HTAM_FIXTURE_ARTIFACT': str(candidate)}):
+                return self.cli('work-dispatch', '--request', request['id'], '--execute', *extra)
+
+        candidate_a = run_worker.program_home(a, root=f.root) / 'work/candidate.json'
+        first = f._stream(final='A is preserved while its scientific opinion is acted on.')
+        first['write_artifact'] = True
+        first['checks'] = [
+            {'kind': 'request_review', 'accepted': True, 'text': json.dumps({
+                'artifacts': [str(candidate_a)], 'question': 'Check the dry mass denominator.'})},
+            {'kind': 'review_result', 'accepted': True},
+        ]
+        reviewer = f._stream(final='Correct the denominator using the dry mass evidence.')
+        reviewer['events'] = [event for event in reviewer['events']
+                              if event['type'] not in ('tool_call', 'tool_result', 'htam_shell_result')]
+        for event in reviewer['events']:
+            if 'sessionId' in event:
+                event['sessionId'] = 'central-review-a'
+        revised = f._stream(turn=5, final='A is corrected on its original dry mass basis.')
+        revised['write_artifact'] = True
+        revised['artifact_body'] = '{"synthetic":4,"basis":"dry mass"}'
+        f.state.write_text(json.dumps({**first, 'reviewer': reviewer, 'resumed': revised}))
+        run_a = tasks.read_run(f.root, dispatch(a, candidate_a)['run_id'])
+        self.assertEqual(run_a['outcome'], 'succeeded')
+        opinion, = [r for r in tasks.read_task(f.root, task_id)['runs'] if r['request_id'] != a['id']]
+        self.assertEqual(opinion['native_identity']['id'], 'central-review-a')
+        note = f.home / 'decision-a.md'
+        note.write_text('Keep original independent opinion and complete A with the revised basis.')
+        original_return = run_a['return_ids'][0]
+        for _ in range(2):
+            view = self.cli('work-show', '--id', task_id)
+            self.assertTrue(any(item.get('return_id') == original_return for item in view['pending']['actionable']))
+        self.cli('work-dispose', '--return-id', original_return, '--use', 'hold', '--decision', str(note))
+        plan = f.home / 'local-continuation.md'
+        plan.write_text('Original package and scope continue. A needs the updated dry mass basis.')
+        self.cli('work-revise', '--task', task_id, '--note', str(plan), '--base-sha256', task['plan_ref']['sha256'],
+                 '--reason-file', str(note), '--affected-request', a['id'])
+        remote = json.loads(board.read_bytes())
+        remote['reviews'].append({'review_id': 'shared-dependency', 'record_id': 'late-row', 'central': {
+            'board_id': 'offline-board', 'package_id': 'PKG-01', 'review_id': 'shared-dependency',
+            'revision': 1, 'plan_revision': 1, 'assignment_revision': 1, 'decided_by': 'central-operator',
+            'request_receipt_id': old_request['receipt_id'], 'action': 'approved',
+            'original_text': 'Resolution relates to the original plan only.'}})
+        board.write_text(json.dumps(remote))
+        self.assertEqual(demand_cli('sync', '--package', 'PKG-01')['decisions'][0]['status'], 'historical')
+
+        resume = tasks.read_run(f.root, dispatch(a, candidate_a, '--run-id', run_a['id'], '--instructions', str(note))['run_id'])
+        self.assertEqual(resume['native_identity']['id'], run_a['native_identity']['id'])
+        self.assertEqual(candidate_a.read_text(), revised['artifact_body'])
+        self.final_evidence_adoption(resume, note, scope_id='evidence-a')
+
+        candidate_b = run_worker.program_home(b, root=f.root) / 'work/candidate.json'
+        b_stream = f._stream(final='B is complete with its separate source and limitations.')
+        for event in b_stream['events']:
+            if 'sessionId' in event:
+                event['sessionId'] = 'central-author-b'
+        f.state.write_text(json.dumps(b_stream))
+        run_b = tasks.read_run(f.root, dispatch(b, candidate_b)['run_id'])
+        self.assertEqual(run_b['native_identity']['id'], 'central-author-b')
+        self.final_evidence_adoption(run_b, note, scope_id='evidence-b')
+        complete = self.cli('work-complete', '--task', task_id, '--note', str(note))
+        self.assertEqual(complete['state'], 'completed')
+        delivery = demand_cli('deliver-package', 'PKG-01', '--result-ref', 'https://example.invalid/delivery',
+                              '--evidence', str(note), '--summary', 'The original A and B are adopted.')
+        self.assertEqual(delivery['status'], 'delivered')
+        remote = json.loads(board.read_bytes())
+        remote['reviews'].append({'review_id': 'whole-package', 'record_id': 'acceptance-row', 'central': {
+            'board_id': 'offline-board', 'package_id': 'PKG-01', 'review_id': 'whole-package',
+            'revision': 1, 'plan_revision': 2, 'assignment_revision': 1, 'decided_by': 'central-operator',
+            'delivery_receipt_id': delivery['receipt']['receipt_id'], 'action': 'accepted',
+            'original_text': 'Central consumed the two exact local results for the original use.'}})
+        board.write_text(json.dumps(remote))
+        self.assertEqual(demand_cli('sync', '--package', 'PKG-01')['status'], 'accepted')
+
     def wait_native_turn(self, turn):
         deadline=time.monotonic()+10
         while time.monotonic()<deadline:

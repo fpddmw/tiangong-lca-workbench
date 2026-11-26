@@ -28,6 +28,9 @@ def check_reassignment(c, task, matter, identity):
 
 
 def _assignment(c, root, task, matter):
+    from task_ledger.central_binding import binding
+    if binding(c, task['id']):
+        return None
     assignment = wave._selected(c, root, {'task': task['id'], 'object': matter, 'action': 'intake'}, wave.INTAKE)
     if (assignment and assignment['details']['expires_at'] > tasks._now() and wave._valid(root, assignment)
             and tasks.native_key(assignment['recorded_by']) == tasks.native_key(task['sponsor_actor'])):
@@ -70,6 +73,10 @@ def offer(root, task_id, matter, host):
     actor = tasks.verified_actor(root)
     with closing(tasks._connect(root, True)) as c:
         task = tasks._row(c, 'work_tasks', task_id)
+        from task_ledger.central_binding import binding
+        if central := binding(c, task_id):
+            return {'status': 'central_board', 'package_id': central['package_id'],
+                    'board_url': central['board_url'], 'original_url': central['original_url'], 'matter': matter}
         original = json.loads(task['sponsor_actor'])
         decision = _assignment(c, root, task, matter)
         if task['state']!='active':

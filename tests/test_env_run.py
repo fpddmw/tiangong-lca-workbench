@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -124,5 +125,26 @@ class SkillCliEnvironmentTests(unittest.TestCase):
         self.assertEqual(isolated,(self.root/'workspace/runs/P2-W1-060').resolve())
         with self.assertRaisesRegex(ValueError,'remain in the workspace'):
             env_run.tool_cwd(self.root,'../outside')
+
+    def test_programmatic_worker_local_configuration_selection(self):
+        from harness_hosts import installed_program
+
+        control = self.root / '.control'
+        fallback = control / 'host.local.json'
+        default = control / 'programmatic-worker.local.json'
+        chosen = control / 'explicit-worker.local.json'
+        fallback.write_text('{}')
+        self.assertEqual(installed_program(self.root)['path'], str(fallback))
+        default.write_text('{"default": true}')
+        self.assertEqual(installed_program(self.root)['path'], str(default))
+        chosen.write_text('{"selected": true}')
+        expected = hashlib.sha256(chosen.read_bytes()).hexdigest()
+        (control / 'runtime.local.json').write_text(json.dumps({
+            **self.spec, 'programmatic_worker': {'path': str(chosen), 'sha256': expected},
+        }))
+        self.assertEqual(installed_program(self.root), {'path': str(chosen), 'sha256': expected})
+        chosen.write_text('{"changed": true}')
+        with self.assertRaisesRegex(ValueError, 'selected digest'):
+            installed_program(self.root)
 
 if __name__=='__main__': unittest.main()

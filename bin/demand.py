@@ -7,6 +7,7 @@ from collections import Counter
 import json
 import os
 import sys
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -711,6 +712,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_imp.add_argument("--csv", required=True)
     p_imp.add_argument("--replace", action="store_true")
 
+    from central_packages import add_parsers
+    add_parsers(sub)
     return parser
 
 
@@ -722,15 +725,25 @@ def main(argv: list[str] | None = None) -> int:
         _load_dotenv(root / ".env")
         cmd = args.command
         exit_code = 0
+        from central_packages import OPERATIONS, dispatch
         if cmd == "register-flow":
             result = cmd_register_flow(root, args)
         elif cmd == "list-overlay":
             result = cmd_list_overlay(root, args)
         elif cmd == "export-console-issue":
             result = cmd_export_console_issue(root, args)
+        elif cmd == "package-identity":
+            result = dispatch(root, None, args)
         else:
             adapter = create_adapter(args.adapter, root=root, board_path=args.board)
-            if cmd in ("pull", "list"):
+            if cmd in ("claim", "heartbeat", "close", "release"):
+                from demand_adapters.package_board import guard_legacy_demand
+                guard_legacy_demand(root, adapter, args.demand_id, cmd)
+            if cmd in OPERATIONS:
+                result = dispatch(root, adapter, args)
+                if result.get("status") == "partial":
+                    exit_code = 1
+            elif cmd in ("pull", "list"):
                 result = cmd_pull(adapter, root, args)
             elif cmd == "show":
                 result = cmd_show(adapter, args)
@@ -756,7 +769,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError(f"Unsupported command: {cmd}")
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return exit_code
-    except (DemandNotFoundError, DemandConflictError, DemandConfigError, DemandError, ValueError, OSError, NotImplementedError) as exc:
+    except (DemandNotFoundError, DemandConflictError, DemandConfigError, DemandError, ValueError, OSError, KeyError, sqlite3.Error, NotImplementedError) as exc:
         print(json.dumps({"error": type(exc).__name__, "message": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 1
 

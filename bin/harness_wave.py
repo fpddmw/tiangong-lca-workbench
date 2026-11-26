@@ -61,8 +61,14 @@ def decision_details(c, root, document, actor):
         return {}
     selected = document['scope']
     task = tasks._row(c, 'work_tasks', selected.get('task'))
+    from task_ledger.central_binding import binding
+    central = binding(c, task['id'])
+    if central and subject in (WAVE_CHECK, INTAKE):
+        tasks._fail('central_board_required', 'Send the original matter to the central Reviews table.', task['id'])
     key = tasks.native_key(actor)
     owners = (tasks.native_key(task['owner_actor']), tasks.native_key(task['sponsor_actor']))
+    if central:
+        owners = owners[:1]
     details = document.get('details') or {}
     if not isinstance(details, dict):
         raise ValueError('Work decision details must be an object')
@@ -743,6 +749,9 @@ def wait(root, task_ids, after, seconds, *, mine=False, cancelled=lambda: False,
 
 
 def _wave_checks(c,root,task):
+    from task_ledger.central_binding import binding
+    if binding(c, task['id']):
+        return
     done={json.loads(row[0])['bookmark'] for row in c.execute('SELECT payload_json FROM work_task_events WHERE task_id=? AND kind=?',
                                                             (task['id'],WAVE_HANDLED))}
     rows=c.execute("SELECT payload_json,created_at FROM work_task_events WHERE task_id=? AND kind='wave-closed' ORDER BY id",
@@ -839,6 +848,9 @@ def bookmark(root,task_id,decision_id):
 
 
 def record_wave_review(c, task, actor, bookmark_id, disposition):
+    from task_ledger.central_binding import binding
+    if binding(c, task['id']):
+        tasks._fail('central_board_required', 'Central review comes from the original controlled board.', task['id'])
     if tasks.native_key(actor)!=tasks.native_key(task['sponsor_actor']):
         tasks._fail('wave_check_authority_required','The original sponsor makes this wave review.',task['id'])
     row=c.execute("SELECT 1 FROM work_task_events WHERE task_id=? AND kind='wave-closed' AND json_extract(payload_json,'$.decision.id')=?",

@@ -200,6 +200,7 @@ def main(argv=None):
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--role', help='Optional reader label; grants no role or operation permission.')
     parser.add_argument('--task')
+    parser.add_argument('--package', help='Open the original local task by its stable central package ID.')
     parser.add_argument('--request')
     parser.add_argument('--query')
     parser.add_argument('--limit', type=int, default=10)
@@ -244,6 +245,16 @@ def main(argv=None):
             value = workspace_module('workspace_queries.historical_methods').discover(root, method_id=args.method,
                 limit=args.limit, offset=args.offset)
         else:
+            if args.package:
+                if args.task or args.request:
+                    raise ValueError('Select the original --package, --task or --request.')
+                from env_run import load_runtime_config
+                from central_packages import task_id
+                runtime, _ = load_runtime_config(root)
+                board = runtime.get('central_board')
+                if not isinstance(board, dict) or not isinstance(board.get('board_id'), str) or not board['board_id'].strip():
+                    raise ValueError('Configure central_board.board_id in local runtime before using --package.')
+                args.task = task_id(board['board_id'], args.package)
             value = build_daily_context(root, role=args.role, task=args.task, request=args.request,
                                         query=args.query, limit=args.limit, offset=args.offset,detail=args.detail)
         if args.output:
