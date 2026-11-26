@@ -10,4 +10,4 @@
 
 <a id="权限和恢复"></a>
 - **操作与恢复。** 操作平台前核对账号、对象、动作和授权，写后读回；效果未知时查原尝试，用户叫停后依原授权恢复。遇到超出边界的原则/Console 问题按 `.github/ISSUE_TEMPLATE/` 上报 Leader。详见 [权限与恢复](docs/data/authority.md) 与 [现行开发原则](docs/data/principles.md)。
-- **维护与上游边界。** 本工作台基础设施（`bin/`、`tests/`、Hook 与校验脚本）由 [维护者](roles/maintainer.md) 直接复现、修复并回验；历史多角色 `bin/harness.py` / `roles/` 仅作兼容留存。天工上游仓（`tiangong-cli`、`data-foundry`、`tidas` 等）缺陷默认以脱敏英文 GitHub Issue 为先并跟踪官方版本接入，未经用户另行具名委派不发起上游实现或 PR。
+- **维护与上游边界。** 本工作台基础设施（`bin/`、`tests/`、Hook 与校验脚本）由 [维护者](roles/maintainer.md) 直接复现、修复并回验；**任何修改本仓架构、看板接口、门禁或清理旧代码前，须先核对 [工作台演进蓝图与修改守则](docs/workspace/evolution-roadmap.md)**（四项不可推翻契约、Stage 0→1→2 量化门槛、先保多模型适配器再删旧调度器原则）。历史多角色 `bin/harness.py` / `roles/` 仅作兼容留存。天工上游仓（`tiangong-cli`、`data-foundry`、`tidas` 等）缺陷默认以脱敏英文 GitHub Issue 为先并跟踪官方版本接入，未经用户另行具名委派不发起上游实现或 PR。
