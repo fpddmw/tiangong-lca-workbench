@@ -22,6 +22,11 @@ BIN_DIR = Path(__file__).resolve().parent
 if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
+from dataset_checks.content_hygiene import (  # noqa: E402
+    CANONICAL_INITIAL_VERSION,
+    check_candidate_version,
+    check_native_dataset_hygiene,
+)
 from dataset_checks.projection import array, at, reference_status, unit_chain  # noqa: E402
 from dataset_checks.references import SHA256, UUID, VERSION, reference_body, reference_rows  # noqa: E402
 from flow_registry import (  # noqa: E402
@@ -383,7 +388,8 @@ def _extract_simplified(doc: dict[str, Any], rel: str) -> dict[str, Any] | None:
     if dt not in ("process", "flow", "model"):
         return None
     uid = str(doc.get("uuid") or "").strip()
-    ver = str(doc.get("version") or "01.00.000").strip()
+    ver = str(doc.get("version") or CANONICAL_INITIAL_VERSION).strip()
+    pred_ver = str(doc.get("predecessor_version") or "").strip()
     key = _flow_key(doc.get("key") or uid, ver if not doc.get("key") else "")
     if dt == "process":
         exchanges = []
@@ -405,6 +411,8 @@ def _extract_simplified(doc: dict[str, Any], rel: str) -> dict[str, Any] | None:
             "path": rel,
             "key": key,
             "uuid": (_extract_uuid(key) or uid).lower(),
+            "version": ver,
+            "predecessor_version": pred_ver,
             "tds": str(doc.get("type_of_dataset") or "Unit process, single operation"),
             "model_id": doc.get("model_id"),
             "model_version": doc.get("model_version"),
@@ -417,6 +425,8 @@ def _extract_simplified(doc: dict[str, Any], rel: str) -> dict[str, Any] | None:
             "path": rel,
             "key": key,
             "uuid": (_extract_uuid(key) or uid).lower(),
+            "version": ver,
+            "predecessor_version": pred_ver,
             "flow_type": str(doc.get("flow_type") or "Product flow"),
             "name": name_str,
             "names": [name_str] if name_str else [],
@@ -429,6 +439,7 @@ def _extract_simplified(doc: dict[str, Any], rel: str) -> dict[str, Any] | None:
         "key": key,
         "uuid": (_extract_uuid(key) or uid).lower(),
         "version": ver,
+        "predecessor_version": pred_ver,
         "process_refs": [str(r).strip() for r in (doc.get("process_refs") or []) if str(r).strip()],
     }
 
@@ -502,7 +513,14 @@ def _collect_datasets(
                             projected["model_id"] = projected["model_id"] or row.get("model_id")
                             projected["model_version"] = projected["model_version"] or row.get("model_version")
                     else:
-                        projected = {"kind": kind, "path": display, "uuid": ident, "key": f"{ident}@{version}"}
+                        projected = {
+                            "kind": kind,
+                            "path": display,
+                            "uuid": ident,
+                            "key": f"{ident}@{version}",
+                            "native": True,
+                        }
+                    projected["handle"] = handle
                     datasets.append(projected)
             elif is_candidate and isinstance(row, dict) and (simple := _extract_simplified(row, display)):
                 datasets.append(simple)
@@ -854,6 +872,28 @@ def check_package_closure(
                 }
             )
 
+    # 2b. Candidate bilingual hygiene & canonical version checks
+    hygiene_issue_count = 0
+    local_flow_keys_set = set(local_flows_by_key.keys())
+    for ds in datasets:
+        if ds.get("native") and ds.get("handle") in bodies:
+            hygiene_issues = check_native_dataset_hygiene(
+                bodies[ds["handle"]],
+                ds["path"],
+                local_flow_keys=local_flow_keys_set,
+            )
+            issues.extend(hygiene_issues)
+            hygiene_issue_count += len(hygiene_issues)
+        else:
+            preds = [ds["predecessor_version"]] if ds.get("predecessor_version") else []
+            ver_issues = check_candidate_version(
+                ds.get("version") or "",
+                ds["path"],
+                predecessor_versions=preds,
+            )
+            issues.extend(ver_issues)
+            hygiene_issue_count += len(ver_issues)
+
     # 3. Validate all Process exchanges
     checked_tech = 0
     checked_elem = 0
@@ -1041,6 +1081,7 @@ def check_package_closure(
             "reference_flows_loaded": len(ref_flows_by_key),
             "checked_tech_exchanges": checked_tech,
             "checked_elementary_exchanges": checked_elem,
+            "hygiene_issues": hygiene_issue_count,
             "issue_count": len(issues),
         },
         "issues": issues,

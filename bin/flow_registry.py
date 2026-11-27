@@ -24,6 +24,7 @@ DEPENDENCY_SCHEMA = "tiangong-lca-workbench.demand-deps.v1"
 DEFAULT_REF_DIR_REL = "workspace/references/flow-lock-v2"
 DEFAULT_OVERLAY_REL = "workspace/references/flow-lock-v2/flow_registry_overlay.jsonl"
 ALLOWED_OVERLAY_STATUSES = ("state0_saved", "submitted", "state100_published")
+CANONICAL_INITIAL_VERSION = "01.01.000"
 
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 FLOW_KEY_RE = re.compile(
@@ -182,6 +183,11 @@ def register_overlay_flow(
             f"flow_key must have format '<uuid>@<XX.YY.ZZZ>', got '{flow_key}'"
         )
     uuid_part, version_part = fk_clean.split("@", 1)
+    if version_part.startswith("00."):
+        raise ValueError(
+            f"flow_key version '{version_part}' is forbidden (00.xx.xxx); "
+            f"use canonical initial version '{CANONICAL_INITIAL_VERSION}' or a valid 01.xx.xxx+ version."
+        )
     uuid_lower = uuid_part.lower()
     fk_norm = f"{uuid_lower}@{version_part}"
 

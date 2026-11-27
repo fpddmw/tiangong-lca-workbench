@@ -1,4 +1,4 @@
-"""TianGong Console Demand API adapter interface (reserved for upstream integration)."""
+"""TianGong Platform Demand API adapter interface (reserved for upstream integration)."""
 from __future__ import annotations
 
 import os
@@ -8,15 +8,15 @@ from .base import DemandAdapter
 
 
 class ConsoleDemandAdapter(DemandAdapter):
-    """Reserved adapter for pulling and reporting demands via TianGong Data Console API."""
+    """Reserved adapter for pulling and reporting demands via TianGong Platform Demand API."""
 
     def __init__(self, *, base_url: str | None = None) -> None:
         self.base_url = base_url or os.environ.get("TIANGONG_LCA_API_BASE_URL", "")
 
     def _not_enabled(self) -> Any:
         raise NotImplementedError(
-            "ConsoleDemandAdapter is reserved for upstream TianGong Console API integration. "
-            "Export console handoff JSON into workspace/inbox/demands.json and use DEMAND_ADAPTER=file, "
+            "ConsoleDemandAdapter is reserved for upstream TianGong Platform Demand API integration. "
+            "Export demand handoff JSON into workspace/inbox/demands.json and use DEMAND_ADAPTER=file, "
             "or sync via DEMAND_ADAPTER=feishu."
         )
 

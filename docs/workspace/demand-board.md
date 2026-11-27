@@ -15,7 +15,7 @@
 | --- | --- | --- | --- |
 | `open` | 待认领（或租约过期后自动回到可认领池） | — | — |
 | `claimed` | 已被认领（携带 `assignee` 与 `lease_until` 租约截止时间） | `— / 0`（`Working draft`） | `workspace/runs/<demand_id>/` |
-| `draft_for_review` | 已过门禁与科学独审并存入账号草稿，待 Leader 批量送审或 Console 迁改 | `0`（Process 对应 `Final draft for external review`） | 自动归档至 `workspace/archive/draft-saved/<demand_id>/`（不可未 `--force` 重复认领） |
+| `draft_for_review` | 已过门禁与科学独审并存入账号草稿，待维护者批量送审或后台旧流边迁改 | `0`（Process 对应 `Final draft for external review`） | 自动归档至 `workspace/archive/draft-saved/<demand_id>/`（不可未 `--force` 重复认领） |
 | `submitted` | 已完成科学独审并在天工平台调用 `review submit` 送外审（写有 `result_ref` 与 `review_id`） | `20`（`Final draft for external review`） | 自动归档至 `workspace/archive/completed/<demand_id>/` |
 | `published` | 已在天工平台发布 | `100`（`Data set finalised; entirely published`） | 自动归档至 `workspace/archive/completed/<demand_id>/` |
 | `blocked` | 仅限真实外部阻塞暂停（如 `blocked:paywall`、`blocked:missing-evidence`、`blocked:upstream-bug`） | — | 保留在 `workspace/runs/<demand_id>/` 等待解除后继续 |
@@ -57,7 +57,7 @@
 | `closure_status` | `闭环类型` | 单选 | `TO_BUILD` / `WASTE_HUB` / `POISONED_REPLACE` / `SYSTEM_ASSEMBLY` / `ELECTRICITY` / `PAYWALL_CHECK` |
 | `deliverable_type` | `交付目标` | 单选 | `Process` / `Flow + Process` / `Process + Model + Resulting` / `Model + Resulting` / `Process 核查修订` |
 | `work_bundle` | `工作包分组` | 单选 | 12 个上下游产业链与专题分组（`01-公用工程与末端处置底座` .. `12-付费墙核查`） |
-| `flow_status` | `Flow状态` | 单选 | `已有锁定UUID（可直接建）` / `缺UUID（随Process新建）` / `需Console先修单位(m3→kg)` / `需Console先升版本` / `不适用（专题/模型/核查）` |
+| `flow_status` | `Flow状态` | 单选 | `已有锁定UUID（可直接建）` / `缺UUID（随Process新建）` / `需维护者先修单位(m3→kg)` / `需维护者先升版本` / `不适用（专题/模型/核查）` |
 | `canonical_flow_id` | `规范流ID` | 文本 | 终版锁库规范流 ID（自动生成 `skeleton.json`） |
 | `scc_id` | `强连通环SCC` | 单选 | 物理互供强连通环 `SCC_01`..`SCC_04` |
 | `scope_summary` | `范围说明` | 文本 | 边界与当前问题摘要 |
@@ -116,10 +116,10 @@ FEISHU_BITABLE_TABLE_ID=...
 .venv/bin/python bin/check_package_closure.py workspace/runs/P2-W1-001
 
 # 净新 Flow 写回读回后立即登记增量回流台账，解锁下游卡片
-.venv/bin/python bin/demand.py register-flow --canonical-id <cid> --flow-key <uuid@01.00.000> --unit kg --demand-id <id> --status state0_saved
+.venv/bin/python bin/demand.py register-flow --canonical-id <cid> --flow-key <uuid@01.01.000> --unit kg --demand-id <id> --status state0_saved
 .venv/bin/python bin/demand.py list-overlay
 
-# 如有需 Leader 在 Console 迁改的旧边，渲染标准 GitHub needs-console Issue
+# 如有需维护者批量迁改的现库旧流边，渲染标准 GitHub 协同 Issue
 .venv/bin/python bin/demand.py export-console-issue P2-W1-039
 
 .venv/bin/python bin/demand.py close P2-W1-001 --assignee <your_name> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."
@@ -139,10 +139,10 @@ FEISHU_BITABLE_TABLE_ID=...
 ## 2.5 并发协同、增量回流与 Leader Issue 升级机制
 
 1. **DAG 前置认领门禁（`bin/flow_registry.py`）**：`claim` 会读取 `bottom_up_build_dag.json`、`panoramic_process_skeletons.jsonl` 与增量台账 `workspace/references/flow-lock-v2/flow_registry_overlay.jsonl`。若上游 `TO_CREATE_IN_DW:*` 净新流尚未登记真实 UUID，默认拒绝提前认领（同一物理互供环 `SCC` 确认并线攻坚时可用 `--allow-unresolved-deps`）。
-2. **增量流回流（`register-flow`）**：一旦某个 Wave 1/2 卡片在平台保存并完整读回干净的 `Flow` UUID，运行 `register-flow` 写入 `flow_registry_overlay.jsonl`（带 `fcntl.flock` 文件锁与 `HELD_M3`/单位校验）。`demand.py` 与 `check_package_closure.py` 会自动叠加载入该台账，下游卡片无需等待 Console 重算即可解锁。
+2. **增量流回流（`register-flow`）**：一旦某个 Wave 1/2 卡片在平台保存并完整读回干净的 `Flow` UUID，运行 `register-flow` 写入 `flow_registry_overlay.jsonl`（带 `fcntl.flock` 文件锁与 `HELD_M3`/单位校验）。`demand.py` 与 `check_package_closure.py` 会自动叠加载入该台账，下游卡片无需等待全库重算即可解锁。
 3. **飞书精确过滤与 CAS 防撞锁**：`get_demand` / `claim` / `heartbeat` / `release` / `close` 在 `lark-cli` 模式下按 `--filter-json` 仅检索单条记录，且 `claim` / `heartbeat` 在 `+record-upsert` 后立即重查读回验证 `status`、`assignee`、`claimed_at` 与本地写入完全一致，冲突时抛出 `DemandConflictError`。
 4. **GitHub Issue 升级通道（`.github/ISSUE_TEMPLATE/`）**：
-   - `needs-console.yml`：配合 `export-console-issue <demand_id>`（遵循 [`schemas/console-action.schema.json`](../../schemas/console-action.schema.json)）把待 Leader 在 Data Console 批迁改的旧边与 audit warning 提交给 Leader。
+   - `needs-console.yml`：配合 `export-console-issue <demand_id>`（遵循 [`schemas/console-action.schema.json`](../../schemas/console-action.schema.json)）把待维护者批量迁改的旧流边与 audit warning 提交给维护者。
    - `needs-principle.yml` / `pitfall-or-gate-fix.yml`：上报新方法学边界歧义或工具踩坑以沉淀进 `.control/policy.json` 与 `bin/` 门禁。
 
 ---
@@ -154,4 +154,4 @@ FEISHU_BITABLE_TABLE_ID=...
 - `file`（默认）：[`bin/demand_adapters/file_adapter.py`](../../bin/demand_adapters/file_adapter.py)，基于 `fcntl.flock` 并发锁与原子替换写 `workspace/inbox/demands.json`，支持 `export-feishu-csv` / `import-feishu-csv`。
 - `feishu`：[`bin/demand_adapters/feishu_bitable.py`](../../bin/demand_adapters/feishu_bitable.py)，纯 Python 标准库对接飞书 Bitable Open API v1。
 - `github`（预留接口）：[`bin/demand_adapters/github_issues.py`](../../bin/demand_adapters/github_issues.py)，用于未来公开仓库的 GitHub Issues + Labels 协作。
-- `console`（预留接口）：[`bin/demand_adapters/console_adapter.py`](../../bin/demand_adapters/console_adapter.py)，用于未来对接 TianGong Data Console API 自动派单。
+- `console`（预留接口）：[`bin/demand_adapters/console_adapter.py`](../../bin/demand_adapters/console_adapter.py)，用于未来对接天工平台任务 API 自动派单。

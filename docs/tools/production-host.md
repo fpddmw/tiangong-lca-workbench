@@ -1,5 +1,12 @@
 # 原生运行与原尝试恢复
 
+> [!NOTE]
+> **文档说明与适用范围**
+>
+> - **文档状态**：v1 多角色 Harness 兼容参考（非开放单兵主线前置）。
+> - **适用范围**：仅在使用历史多角色调度器 `bin/harness.py` / `bin/run_worker.py` 托管 DSH / Codex / Devin 会话及排查其队列/恢复时查阅。
+> - **主线入口**：开放单兵闭环与未来无人值守主线请从 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md) 与 [演进蓝图与修改守则](../workspace/evolution-roadmap.md) 起步。
+
 当前运行入口是 `harness.py work-dispatch` / `run_worker.py`。实现状态和未完成验证见唯一重构计划（v1 历史路径：`../workspace/agent-autonomy-plan.md`）。业务职责见[日常入口](../../workflows/business-flow/README.md)。
 
 ## 启动和观察

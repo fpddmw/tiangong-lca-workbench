@@ -1,5 +1,12 @@
 # 天工 CLI 与数据工具
 
+> [!NOTE]
+> **文档说明与适用范围**
+>
+> - **文档状态**：活跃主线（公开工具公共入口规范）。
+> - **适用范围**：通过 `bin/launch.py`、`bin/env_run.py` 与 `tiangong_cli` 调用 `@tiangong-lca/cli`、`.agents/skills/` 及研究型 CLI（`tiangong-ai`）。
+> - **关联边界**：上游缺陷归属判定与每日版本监测见 [`engineering-dependencies.md`](engineering-dependencies.md)；本机安装与环境自检见 [安装记录](../../installation/README.md)。
+
 从工作区根目录调用以下命令。安装版本、账号绑定及升级回验见[安装记录](../../installation/README.md)。
 
 普通 Skill 将标准输出和错误直接交调用方；需要捕获结果的代码可显式使用捕获接口。本地安装锁记录了这项修订。升级时用 `node --test tests/test_skill_output.mjs` 对官方版本重验，再决定是否移除本地修订。[天工 Skills #165](https://github.com/tiangong-lca/agent-skills/issues/165)

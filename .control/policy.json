@@ -14,7 +14,13 @@
   "legacy_next_actions_executable": false,
   "engineering_delivery": {
     "mode": "workspace_maintainer_upstream_issue_first",
-    "source": "本工作台基础设施（bin/、tests/、Hook、宿主适配与校验脚本）由 maintainer 角色按 roles/maintainer.md 直接复现、修复并回验；天工上游开源仓库（tiangong-cli/data-foundry/platform/worker 等）缺陷默认以脱敏英文 Issue 为先，未经用户另行具名委派不发起上游实现或 PR。",
+    "attribution_principle": "local_first_upstream_only_when_universal",
+    "attribution_rubric": [
+      "universality: affects general TianGong users outside this workbench",
+      "nature: objective protocol/schema/runtime bug or reusable foundational capability rather than team-specific policy/heuristic",
+      "maturity: validated and stable enough to abstract into upstream contract"
+    ],
+    "source": "本仓优先、通用才上提：本工作台特定业务口径、门禁与基础设施（bin/、tests/、Hook、宿主适配与校验脚本）留在本仓，由 maintainer 角色按 roles/maintainer.md 直接复现、修复并回验；仅当问题满足 docs/tools/engineering-dependencies.md#归属判定三问 时，才向天工上游通用仓库（cli/tidas-sdks/agent-skills/platform 等）提交脱敏英文 Issue，未经用户另行具名委派不发起上游实现或 PR。",
     "permitted_actions": [
       "Workbench infrastructure (this repository): maintainer reproduces, repairs, tests, and verifies fixes under roles/maintainer.md.",
       "Upstream TianGong repositories: bounded read-only diagnosis, deduplicated sanitized English Issue creation/update with readback, and official release adoption."
@@ -128,17 +134,19 @@
   "authoring_guardrails": {
     "schema": "tiangong-lca-workbench.authoring-guardrails.v1",
     "status": "active",
-    "effective_date": "2026-11-26",
+    "effective_date": "2026-11-27",
     "contract": {
       "path": "docs/data/mass-balance-checklist.md",
-      "sha256": "5b2915d7fed9a48d57a2b9f95c4f2afb8adbaf2e45e613e9e3bdfa5ae622116b"
+      "sha256": "bbfd227d8bfe7085344942bc032d0a2e979d5d26093a28748e27328f5e7626c4"
     },
     "rules": [
       "regional_gap_no_false_close: CN unit-process tasks require genuine China evidence and must not falsely close using non-CN background providers.",
       "solution_concentration_and_triple_conservation: harmonize solution concentrations (e.g. wt%) and national annual production bases; verify dry anhydrous, H2O equivalent, and total wet mass conservation; never copy legacy m3 quantities to locked kg targets.",
       "coproduct_boundary_and_sensitivity: model co-products via explicit boundary split or physical allocation with quantitative sensitivity disclosure rather than zeroing.",
       "strict_persistence_order: persist and read back Source -> Flow -> (register-flow overlay) -> Process -> online validate (schema,business,references) -> review submit --dry-run.",
-      "tidas_schema_traps: keep all en fields free of Chinese chars/fullwidth punctuation, enforce generalComment <= 500 chars, populate common:permanentDataSetURI, align common:workflowAndPublicationStatus on draft Processes, and run composeFlowName length check."
+      "tidas_schema_traps: keep all en fields free of Chinese chars/fullwidth punctuation (except verbatim legacy locked Flow reference shortDescriptions), enforce exchange.generalComment <= 500 chars, populate common:permanentDataSetURI, align common:workflowAndPublicationStatus on draft Processes, and run composeFlowName length check.",
+      "bilingual_name_parity_and_hygiene: four-segment names must maintain en/zh parity across all populated segments, forbid duplicate treatmentStandardsRoutes and mixAndLocationTypes text, and keep zh free of untranslated English LCA boilerplate.",
+      "canonical_initial_version: net-new candidate datasets must use 01.01.000 (forbid 00.* such as 00.00.000 or 00.00.001); revisions must declare common:referenceToPrecedingDataSetVersion and strictly increment version."
     ]
   }
 }

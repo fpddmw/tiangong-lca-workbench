@@ -1,6 +1,6 @@
 # TianGong LCA Open Worker Protocol (单兵与自动化 Agent 标准作业协议)
 
-本协议面向所有开源贡献者与自动化执行 Agent：**无需了解上游 Data Console 内部重构背景**，只需按本页 8 步闭环从看板接单、研发数据、过门禁、写回并循环领下一单。
+本协议面向所有开源贡献者与自动化执行 Agent：只需按本页 8 步闭环从看板接单、研发数据、过门禁、写回并循环领下一单。
 
 > 历史多岗位维护架构（`roles/`、`bin/harness.py`、`bin/dsh*.py`）仅保留作本仓维护兼容性入口；开放生产一律以 **`WORKER_PROTOCOL.md` + `bin/demand.py` + `bin/check_package_closure.py` + `workspace/runs/<demand_id>/`** 为唯一主线。
 
@@ -17,6 +17,7 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
 1. **环境自检（每台新机器 / 新会话一次）**
    ```sh
    .venv/bin/python bin/setup_local.py --doctor
+   .venv/bin/python bin/check_upstream_updates.py   # 可选：只读核对远端 CLI/SDK/Skills 是否有新版（或 make check-updates）
    ```
    确认 `"ok": true` 且 `research_tools` 四项就绪（含隔离运行目录 `--cwd` 能力）。
 
@@ -54,7 +55,7 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
      ```
      （`--reference-documents` / `--references` 可复用同一份传给 `dataset process validate --reference-documents` 的只读参考合集或 `ref-flows/` 目录，用于权威核验基本流 `LCIMethod.typeOfDataSet`、三跳 `FlowProperty/UnitGroup` 单位及换算；省略时对官方 EF 3.1 族回退查 `effective-protected-uuid-families.csv`。如需对本地 4 份参考清单固定 SHA-256 校验，可提供 `--manifest` 或 `workspace/references/package-closure-manifest.json`；纯证据交付委派可在 `demand.json` 声明 `verification_kind: "evidence"`。）
    - 原生 CLI schema / business 校验 + `composeFlowName` 完整名称长度校验（详见 [workflows/dataset-review/门禁与引用检查.md](workflows/dataset-review/门禁与引用检查.md)）。
-   - 检查全部 `en` 字段不含中文字符或全角标点、`generalComment` ≤ 500 字符、`common:permanentDataSetURI` 非空。
+   - `check_package_closure.py` 同时离线校验双语名称与版本号硬门禁：四段名称 `en`/`zh` 对称、`treatmentStandardsRoutes` 与 `mixAndLocationTypes` 不重复、`en` 不含中文或全角标点、`zh` 不含未翻译英文模板短语、每条 `exchange.generalComment` ≤ 500 字符、`common:permanentDataSetURI` 非空，且净新建数据集统一使用 `01.01.000`（严禁 `00.*` 版本；修订须声明 `common:referenceToPrecedingDataSetVersion` 并递增）。
 
 6. **独立科学复核**
    - 在与作者隔离的独立上下文（如独立 subagent）按 [workflows/dataset-review/科学独审.md](workflows/dataset-review/科学独审.md) 核查证据、单位基准、干湿基守恒与残差局限；重大局限如实披露，不得隐藏问题。
@@ -66,7 +67,7 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
      ```sh
      .venv/bin/python bin/demand.py register-flow \
        --canonical-id <canonical_flow_id> \
-       --flow-key <uuid@01.00.000> \
+       --flow-key <uuid@01.01.000> \
        --unit <kg|m3|kWh|...> \
        --demand-id <demand_id> \
        --status state0_saved \
@@ -74,35 +75,35 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
        --readback workspace/sources/<demand_id>/readbacks/flow-readback.json \
        --registered-by <your_name>
      ```
-     登记后，下游依赖卡片将自动在 `pull --ready-only` 解锁并自动绑定新 `uuid@01.00.000`！
+     登记后，下游依赖卡片将自动在 `pull --ready-only` 解锁并自动绑定新 `uuid@01.01.000`！
 
-8. **按需导出 Console 协同单、结单回写并自动进入下一单**
-   - 若新建的 Flow 替换了现库带病旧 Flow 或有受影响历史边等待 Leader 在 Data Console 批迁改，编写符合 [`schemas/console-action.schema.json`](schemas/console-action.schema.json) 的 `console_action_needed.json`，运行：
+8. **按需导出旧流迁改协同单、结单回写并自动进入下一单**
+   - 若新建的 Flow 替换了现库带病旧 Flow 或有受影响历史边等待维护者在平台侧批量迁改，编写符合 [`schemas/console-action.schema.json`](schemas/console-action.schema.json) 的 `console_action_needed.json`，运行：
      ```sh
      .venv/bin/python bin/demand.py export-console-issue <demand_id>
      ```
      并在 GitHub 提交 `needs-console` Issue（模板：`.github/ISSUE_TEMPLATE/needs-console.yml`）。
    - 回写飞书 / 本地看板状态并归档（请传 `--assignee <your_name>` 或在 `.env` 配置一致的 `DEMAND_ASSIGNEE`；如遇到看板超时重试，保持相同参数重跑或传 `--receipt-id` 补齐缺失侧）：
-     - 已保存完整 `state=0` 草稿并过独审，待 Leader 批量送审授权 / Console 迁移：`close <demand_id> --assignee <your_name> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."`（自动归档至 `workspace/archive/draft-saved/`）
+     - 已保存完整 `state=0` 草稿并过独审，待维护者批量送审授权 / 旧流边迁改：`close <demand_id> --assignee <your_name> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."`（自动归档至 `workspace/archive/draft-saved/`）
      - 已获准并完成正式送审：`close <demand_id> --assignee <your_name> --status submitted --result-ref <uuid@ver> --review-id <id> --summary "..."`（自动归档至 `workspace/archive/completed/`）
      - 外部真阻塞（付费墙、缺证据、原则待裁决）：`close <demand_id> --assignee <your_name> --status blocked --reason-code blocked:<reason> --summary "..."`（留在 `workspace/runs/<id>/`）
      - 触发入库红线或无合法证据：`close <demand_id> --assignee <your_name> --status abandoned --reason-code rejected:admission-boundary --summary "..."`
 
 ---
 
-## 二、问题升级入口（Leader Console / 原则 / 门禁修复）
+## 二、问题升级入口（旧流迁改 / 原则裁决 / 门禁修复）
 
 遇到超出单兵边界的问题时，直接通过 GitHub Issue 模板上报，勿在本地私自绕过：
 
 | 场景 | GitHub Issue 模板 | 触发时机 |
 | --- | --- | --- |
-| 需要 Leader 在天工 Data Console 迁改现库旧边或授权发布 | [`.github/ISSUE_TEMPLATE/needs-console.yml`](.github/ISSUE_TEMPLATE/needs-console.yml) | 新建清洁 `Flow` 读回后，配合 `bin/demand.py export-console-issue <id>` 提交 |
+| 需要维护者在平台侧批量迁改现库旧边或授权发布 | [`.github/ISSUE_TEMPLATE/needs-console.yml`](.github/ISSUE_TEMPLATE/needs-console.yml) | 新建清洁 `Flow` 读回后，配合 `bin/demand.py export-console-issue <id>` 提交 |
 | 遇到未明确的方法学/拆分/边界原则裁决 | [`.github/ISSUE_TEMPLATE/needs-principle.yml`](.github/ISSUE_TEMPLATE/needs-principle.yml) | 多产品分配歧义、新型工艺边界等需 Leader 定原则后沉淀进 `.control/policy.json` |
 | 发现工具坑、Schema 陷阱或静态门禁漏报 | [`.github/ISSUE_TEMPLATE/pitfall-or-gate-fix.yml`](.github/ISSUE_TEMPLATE/pitfall-or-gate-fix.yml) | 把一次性踩坑固化为 `bin/` 确定性检查与单元测试 |
 
 ---
 
-## 三、常见术语速查（无需了解 Console 历史）
+## 三、常见术语速查
 
 - **`skeleton.json`**：为当前工单预编译的工艺输入/输出参考结构，已把可用背景流与已回流净新流映射为精确 `uuid@version`。
 - **`TO_CREATE_IN_DW:<cid>`**：尚无合法 UUID 的净新参考流占位符；对应工单须先建清洁 `Flow` 并通过 `register-flow` 注册，下游才会解锁。

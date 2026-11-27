@@ -1,14 +1,42 @@
 # 工具使用与能力入口
 
-- [持续执行宿主](production-host.md)：实际已实现的目标定位、暂停及宿主资格边界。
-- [持久交接](persistent-handoff.md)：真实负责人交接、原尝试和原件。
-- [候选初始化](candidate-initialization.md)：新建/保留 UUID 的正式使用说明。
-- [送审预检能力现状](review-preflight.md)：公开 CLI 的实测服务边界与主审的 Platform 接续。
-- [Utilities 结果诊断与修复验证](utilities.md)：`lcia-auditor` 的适用阶段、联网/写入边界、原生调查与 Foundry 往返；两条离线命令已受管验证，其他路径未开放。
-- [当前本地工具接口](data-cli.md)：实际调用方式和边界。
-- 原 Task 和显式本地工具（v1 历史绑定说明 `docs/tools/legacy-local-tools.md`，已精简合并到 [data-cli.md](data-cli.md)）。
-- [安装与环境配置说明](../../installation/README.md)：精确运行时及本机环境自检方法；旧 `installation/maintenance-*` 目录已退出当前仓库。
-- [科学方法入口](../../workflows/dataset-review/README.md)：送审前检查和相关工具映射。
-- [工具缺陷与历史复现](engineering-dependencies.md)：从准确工程问题进入；源码修复归所属 CLI／Foundry／SDK 仓库。
+> [!NOTE]
+> **目录导航与文档约定**
+>
+> - **适用范围**：本目录集中维护 `tiangong-lca-workbench` 所调用的数据 CLI、候选与送审工具、上游边界规则及历史调度宿主说明。
+> - **状态标注约定**：每篇工具文档文首均附 `> [!NOTE]` 说明，明确标出文档状态（`活跃主线` / `按需可选` / `v1 多角色兼容`）、目标读者、适用范围与关联入口，便于贡献者与 Agent 快速定位。
 
-新长期使用说明维护在本目录，独立工程观察报告放 reports/tooling。测试优先复用原工程验证包；确需本工作区保管且没有原拥有者时，在 materials/packages 的相应工程包保存验证原件。现有安装包、原生资格与恢复路径原位保持。
+---
+
+## 活跃主线工具文档
+
+| 文档 | 状态 | 核心用途与适用范围 |
+| :--- | :--- | :--- |
+| [当前本地工具接口](data-cli.md) | 活跃主线 | CLI / Skills / 取证研究的公共调用入口（`bin/launch.py`、`bin/env_run.py`）与输出/读回边界 |
+| [上游工具边界、归属判定与维护回验](engineering-dependencies.md) | 活跃主线（SSOT） | **本仓优先、通用才上提**归属判定三问、上游依赖矩阵、每日版本检查（`make check-updates`）与英文 Issue 提报规则 |
+| [候选初始化](candidate-initialization.md) | 活跃主线 | 新建或修订本地 TIDAS 候选数据集时的 UUID / 版本身份与离线合同校验 |
+| [送审预检能力现状](review-preflight.md) | 活跃主线 | 平台送审预检（`review submit/resubmit --dry-run`）、审核意见读取（`review opinions`）与原请求恢复边界 |
+
+## 按需可选工具
+
+| 文档 | 状态 | 核心用途与适用范围 |
+| :--- | :--- | :--- |
+| [Utilities 结果诊断与修复验证](utilities.md) | 按需可选（默认未安装） | `lcia-auditor` 特定计算问题诊断（不作为常规数据生产前置步骤） |
+
+## v1 多角色 Harness 兼容参考
+
+以下文档仅用于历史多角色调度器（`bin/harness.py` / `bin/run_worker.py`）的兼容运维，**不再作为开放单兵流水线的前置入口**；开放单兵与无人值守主线请从 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md) 起步：
+
+| 文档 | 状态 | 核心用途与适用范围 |
+| :--- | :--- | :--- |
+| [原生运行与原尝试恢复](production-host.md) | v1 兼容参考 | 仅在通过 `bin/harness.py` / `bin/run_worker.py` 托管 DSH / Codex / Devin 会话时查阅 |
+| [Devin / SWE-2 本地 worker](devin-host.md) | v1 兼容参考（专项宿主） | 仅在 `bin/harness.py work-dispatch` 显式选用 Devin / SWE-2 本地 ACP 时查阅 |
+| [负责人交接](persistent-handoff.md) | v1 兼容参考 | 仅用于历史多角色账本 `work-transfer` 交接；开放单兵退单请使用 `bin/demand.py release` |
+
+## 相关目录入口
+
+- [安装与环境配置说明](../../installation/README.md)：Python / Node 运行时初始化、`.control/*.local.json` 配置与脱敏自检（`bin/setup_local.py --doctor`）。
+- [科学方法入口](../../workflows/dataset-review/README.md)：送审前科学检查与门禁工具映射。
+- [演进蓝图与修改守则](../workspace/evolution-roadmap.md)：四项永不推翻的硬契约、阶段跃迁门槛与代码/架构修改边界。
+
+长期工具说明统一维护在本目录；本机版本检查与运行状态输出落在 `.harness-local/`（已 `.gitignore`），单卡业务运行现场、参考资料与归档材料统一放在 `workspace/`（见 [材料存放说明](../workspace/materials.md)）。

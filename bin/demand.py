@@ -233,7 +233,7 @@ def _write_run_scaffold(
     did = item["demand_id"]
     readme = f"""# {did} — {item['title']}
 
-> 开放工作区单兵闭环执行指南见根目录 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md)（无需了解 Console 内部上下文）。
+> 开放工作区单兵闭环执行指南见根目录 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md)。
 
 - **Domain**: `{item['domain']}` | **Wave**: `{item.get('build_wave') or '-'}` | **Bundle**: `{item.get('work_bundle') or '-'}`
 - **Priority**: `{item['priority']}` | **Status**: `{item['status']}`
@@ -258,7 +258,7 @@ def _write_run_scaffold(
    `python3 bin/check_package_closure.py workspace/runs/{did}`
    以及 `dataset validate` + `composeFlowName` 长度检查（见 `WORKER_PROTOCOL.md`）。
 4. 完成科学独审（`workflows/dataset-review/科学独审.md`），按 **`Source -> Flow -> 读回 -> (若净新流则 register-flow) -> Process -> 读回 -> 在线校验`** 顺序落库 `state=0`。
-5. 如本单新建了 `Flow` 替换 `TO_CREATE_IN_DW` 或存在受影响的旧边待 Leader 在 Console 迁改，先生成 `console_action_needed.json` 并运行：
+5. 如本单新建了 `Flow` 替换 `TO_CREATE_IN_DW` 或存在受影响的现库旧边待维护者批量迁改，先生成 `console_action_needed.json` 并运行：
    `python3 bin/demand.py export-console-issue {did}`
 6. 回写看板并自动归档：
    `python3 bin/demand.py close {did} --assignee "{item['assignee']}" --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@version> --summary "..."`
@@ -532,7 +532,7 @@ def _render_console_issue_markdown(doc: dict[str, Any], source_rel: str) -> tupl
         )
 
     lines = [
-        f"## Leader Console Action Request: `{demand_id}`",
+        f"## Maintainer Migration Action Request: `{demand_id}`",
         "",
         f"- **Demand ID**: `{demand_id}` | **Wave**: `{doc.get('wave') or '-'}` | **Priority**: `{doc.get('priority') or '-'}`",
         f"- **Action Type**: `{action_type}`",
@@ -551,7 +551,7 @@ def _render_console_issue_markdown(doc: dict[str, Any], source_rel: str) -> tupl
         for k, v in doc["verified_readbacks"].items():
             lines.append(f"- `{k}`: `{json.dumps(v, ensure_ascii=False) if isinstance(v, list) else v}`")
     if doc.get("blocking_prerequisites"):
-        lines.extend(["", "### 3. Blocking Prerequisites Before Console Execution"])
+        lines.extend(["", "### 3. Blocking Prerequisites Before Migration Execution"])
         for blk in doc["blocking_prerequisites"]:
             lines.append(
                 f"- **{blk.get('action') or '-'}** (`{blk.get('status') or '-'}`, owner `{blk.get('owner') or '-'}`): {blk.get('notes') or ''}"
@@ -572,7 +572,7 @@ def _render_console_issue_markdown(doc: dict[str, Any], source_rel: str) -> tupl
         lines.extend(
             [
                 "",
-                "### 4. Legacy Flow & Downstream Console Migration Scope",
+                "### 4. Legacy Flow & Downstream Migration Scope",
                 f"- **Legacy Flow**: `{flow_target_key}` (legacy unit: `{flow_target.get('legacy_unit') or '-'}`)",
                 f"- **Affected Consumer Edges**: `{edge_text}`",
                 f"- **Conversion Factor / Standard**: `{conv_factor if conv_factor is not None else '-'}` ({conv_std})",
@@ -700,7 +700,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ov = sub.add_parser("list-overlay", help="List flows registered in flow_registry_overlay.jsonl")
     p_ov.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
 
-    p_issue = sub.add_parser("export-console-issue", help="Render a GitHub needs-console issue from console_action_needed.json")
+    p_issue = sub.add_parser("export-console-issue", help="Render a GitHub migration issue from console_action_needed.json")
     p_issue.add_argument("demand_id")
     p_issue.add_argument("--input", type=Path, help="Override console_action_needed.json path")
     p_issue.add_argument("--output", type=Path, help="Optional Markdown file output path")

@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: TianGong Open Worker Protocol
     url: https://github.com/changmillet/tiangong-lca-workbench/blob/main/WORKER_PROTOCOL.md
-    about: Before opening a Console or Principle issue, review the 8-step open worker protocol and closure gates.
+    about: Before opening a migration or principle issue, review the 8-step open worker protocol and closure gates.

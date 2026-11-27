@@ -129,7 +129,7 @@ class PackageClosureTests(unittest.TestCase):
                 {
                     "dataset_type": "flow",
                     "uuid": "44444444-4444-4444-4444-444444444444",
-                    "version": "01.00.000",
+                    "version": "01.01.000",
                     "name": "Internal steam",
                     "unit": "MJ",
                 }
@@ -141,13 +141,13 @@ class PackageClosureTests(unittest.TestCase):
                 {
                     "dataset_type": "process",
                     "uuid": "55555555-5555-5555-5555-555555555551",
-                    "version": "01.00.000",
+                    "version": "01.01.000",
                     "exchanges": [
                         {
                             "is_qref": True,
                             "direction": "Output",
                             "flow_type": "Product flow",
-                            "flow_key": "44444444-4444-4444-4444-444444444444@01.00.000",
+                            "flow_key": "44444444-4444-4444-4444-444444444444@01.01.000",
                             "unit": "MJ",
                         },
                         {
@@ -167,9 +167,9 @@ class PackageClosureTests(unittest.TestCase):
                 {
                     "dataset_type": "process",
                     "uuid": "55555555-5555-5555-5555-555555555552",
-                    "version": "01.00.000",
+                    "version": "01.01.000",
                     "model_id": "66666666-6666-6666-6666-666666666666",
-                    "model_version": "01.00.000",
+                    "model_version": "01.01.000",
                     "exchanges": [
                         {
                             "is_qref": True,
@@ -182,7 +182,7 @@ class PackageClosureTests(unittest.TestCase):
                             "is_qref": False,
                             "direction": "Input",
                             "flow_type": "Product flow",
-                            "flow_key": "44444444-4444-4444-4444-444444444444@01.00.000",
+                            "flow_key": "44444444-4444-4444-4444-444444444444@01.01.000",
                             "unit": "MJ",
                         },
                         {
@@ -209,8 +209,8 @@ class PackageClosureTests(unittest.TestCase):
                 {
                     "dataset_type": "model",
                     "uuid": "66666666-6666-6666-6666-666666666666",
-                    "version": "01.00.000",
-                    "process_refs": ["55555555-5555-5555-5555-555555555551@01.00.000"],
+                    "version": "01.01.000",
+                    "process_refs": ["55555555-5555-5555-5555-555555555551@01.01.000"],
                 }
             ),
             encoding="utf-8",
@@ -225,21 +225,22 @@ class PackageClosureTests(unittest.TestCase):
     def test_exact_tidas_bodies_resolve_units_and_exempt_read_only_elementary_references(self):
         bodies = self.refs / "bodies"
         bodies.mkdir()
-        version = "01.00.000"
+        version = "01.01.000"
+        ref_version = "01.00.000"
         product = CATALOG_ROWS[0]["final_flow_key"].split("@")[0]
         elementary = "77777777-7777-7777-7777-777777777777"
         process = "55555555-5555-5555-5555-555555555553"
         property_id = "88888888-8888-8888-8888-888888888888"
         unit_group = "99999999-9999-9999-9999-999999999999"
 
-        def ref(kind, uuid):
-            return {"@type": f"{kind} data set", "@refObjectId": uuid, "@version": version}
+        def ref(kind, uuid, ver=ref_version):
+            return {"@type": f"{kind} data set", "@refObjectId": uuid, "@version": ver}
 
-        def write(path, main, info, uuid, quantitative, *, identity=None, **fields):
+        def write(path, main, info, uuid, quantitative, *, ver=version, identity=None, **fields):
             root = {main: {
                 info: {"dataSetInformation": {"common:UUID": uuid, **(identity or {})},
                        "quantitativeReference": quantitative},
-                "administrativeInformation": {"publicationAndOwnership": {"common:dataSetVersion": version}},
+                "administrativeInformation": {"publicationAndOwnership": {"common:dataSetVersion": ver}},
                 **fields,
             }}
             path.write_text(json.dumps(root))
@@ -248,13 +249,14 @@ class PackageClosureTests(unittest.TestCase):
         for ident, flow_type, target in ((product, "Product flow", product_body),
                                          (elementary, "Elementary flow", bodies / "elementary.json")):
             write(target, "flowDataSet", "flowInformation", ident, {"referenceToReferenceFlowProperty": 0},
+                  ver=ref_version,
                   flowProperties={"flowProperty": {"@dataSetInternalID": "0",
                                                    "referenceToFlowPropertyDataSet": ref("flow property", property_id)}},
                   modellingAndValidation={"LCIMethod": {"typeOfDataSet": flow_type}})
         write(bodies / "property.json", "flowPropertyDataSet", "flowPropertiesInformation", property_id,
-              {"referenceToReferenceUnitGroup": ref("unit group", unit_group)})
+              {"referenceToReferenceUnitGroup": ref("unit group", unit_group)}, ver=ref_version)
         write(bodies / "units.json", "unitGroupDataSet", "unitGroupInformation", unit_group,
-              {"referenceToReferenceUnit": 0}, units={"unit": [
+              {"referenceToReferenceUnit": 0}, ver=ref_version, units={"unit": [
                   {"@dataSetInternalID": "0", "name": "kg", "meanValue": "1"},
                   {"@dataSetInternalID": "1", "name": "g", "meanValue": "0.001"},
               ]})
@@ -268,7 +270,7 @@ class PackageClosureTests(unittest.TestCase):
         model = "66666666-6666-6666-6666-666666666666"
         write(self.pkg / "model.json", "lifeCycleModelDataSet", "lifeCycleModelInformation", model,
               {"referenceToReferenceProcess": "0"},
-              identity={"referenceToResultingProcess": ref("process", process)})
+              identity={"referenceToResultingProcess": ref("process", process, version)})
         result = self._run()
         self.assertTrue(result["ok"], result["issues"])
         self.assertEqual(result["resulting_processes"], {f"{process}@{version}": [f"{model}@{version}"]})
@@ -284,7 +286,7 @@ class PackageClosureTests(unittest.TestCase):
         product_body.unlink()
         missing = self._run()["exchange_resolutions"][0]
         self.assertEqual(missing["status"], "unresolved_flow")
-        self.assertEqual(missing["chain"]["flow"]["requested"], f"flow/{product}/{version}")
+        self.assertEqual(missing["chain"]["flow"]["requested"], f"flow/{product}/{ref_version}")
 
     def test_reference_inputs_report_wrong_hash_and_evidence_uses_demand_criteria(self):
         self.ef31_csv.write_bytes(self.ef31_csv.read_bytes() + b"\n")
@@ -307,7 +309,7 @@ class PackageClosureTests(unittest.TestCase):
                 {
                     "dataset_type": "process",
                     "uuid": "ef31ef31-0000-0000-0000-000000000001",
-                    "version": "01.00.000",
+                    "version": "01.01.000",
                     "exchanges": [
                         {
                             "is_qref": True,
@@ -353,7 +355,7 @@ class PackageClosureTests(unittest.TestCase):
                 {
                     "dataset_type": "flow",
                     "uuid": "77777777-7777-7777-7777-777777777777",
-                    "version": "01.00.000",
+                    "version": "01.01.000",
                     "name": "Stray new flow",
                 }
             ),
@@ -364,9 +366,9 @@ class PackageClosureTests(unittest.TestCase):
                 {
                     "dataset_type": "process",
                     "uuid": "88888888-8888-8888-8888-888888888888",
-                    "version": "01.00.000",
+                    "version": "01.01.000",
                     "model_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-                    "model_version": "01.00.000",
+                    "model_version": "01.01.000",
                     "exchanges": [
                         {
                             "is_qref": True,
@@ -384,7 +386,7 @@ class PackageClosureTests(unittest.TestCase):
                 {
                     "dataset_type": "model",
                     "uuid": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
-                    "version": "01.00.000",
+                    "version": "01.01.000",
                     "process_refs": [],
                 }
             ),
@@ -396,7 +398,7 @@ class PackageClosureTests(unittest.TestCase):
         self.assertIn("unclosed-new-flow", codes)
         self.assertIn("model-lineage-mismatch", codes)
 
-    def _tidas_process_doc(self, uuid_val: str, exchanges: list[dict], *, ver: str = "01.00.000") -> dict:
+    def _tidas_process_doc(self, uuid_val: str, exchanges: list[dict], *, ver: str = "01.01.000") -> dict:
         return {
             "processDataSet": {
                 "processInformation": {
@@ -419,7 +421,7 @@ class PackageClosureTests(unittest.TestCase):
         fp_uuid: str,
         name_en: str = "Target chemical",
         *,
-        ver: str = "01.00.000",
+        ver: str = "01.01.000",
         flow_type: str = "Product flow",
     ) -> dict:
         return {
@@ -781,7 +783,7 @@ class PackageClosureTests(unittest.TestCase):
                             "referenceToFlowDataSet": {
                                 "@type": "flow data set",
                                 "@refObjectId": new_flow_uuid,
-                                "@version": "01.00.000",
+                                "@version": "01.01.000",
                             },
                         }
                     ],
@@ -860,6 +862,272 @@ class PackageClosureTests(unittest.TestCase):
             ef31_path=ef31_full,
         )
         self.assertIn("ef31-protected-mutation", {i["code"] for i in rep["issues"]})
+
+    def test_bilingual_name_parity_and_duplicate_segment_rejected(self):
+        proc = self._tidas_process_doc(
+            "aaaa1111-1111-4111-8111-111111111121",
+            [
+                {
+                    "@dataSetInternalID": "0",
+                    "exchangeDirection": "Output",
+                    "referenceToFlowDataSet": {
+                        "@type": "flow data set",
+                        "@refObjectId": "11111111-1111-1111-1111-111111111111",
+                        "@version": "01.00.000",
+                    },
+                }
+            ],
+        )
+        proc["processDataSet"]["processInformation"]["dataSetInformation"]["name"] = {
+            "baseName": [
+                {"@xml:lang": "zh", "#text": "废铝熔化和铸锭 ; 再生铝锭 ; 新铝废料"},
+                {"@xml:lang": "en", "#text": "Scrap Aluminum Melting and Ingot Casting"},
+            ],
+            "treatmentStandardsRoutes": {"@xml:lang": "en", "#text": "Production mix, at plant"},
+            "mixAndLocationTypes": {"@xml:lang": "en", "#text": "Production mix, at plant"},
+        }
+        (self.pkg / "proc.json").write_text(json.dumps(proc), encoding="utf-8")
+        rep = self._run()
+        self.assertFalse(rep["ok"])
+        codes = {i["code"] for i in rep["issues"]}
+        self.assertIn("name-segment-language-mismatch", codes)
+        self.assertIn("duplicate-name-segment", codes)
+
+    def test_en_chinese_and_fullwidth_punctuation_rejected_with_external_ref_exemption(self):
+        new_flow_uuid = "3d58da88-b639-49c7-b539-5d57b6ea730e"
+        flow_doc = self._tidas_flow_doc(new_flow_uuid, "93a60a56-a3c8-11da-a746-0800200b9a66", "Acid（98%）")
+        flow_doc["flowDataSet"]["flowInformation"]["dataSetInformation"]["name"]["treatmentStandardsRoutes"] = [
+            {"@xml:lang": "zh", "#text": "工业级"},
+            {"@xml:lang": "en", "#text": "Industrial grade 含中文"},
+        ]
+        (self.pkg / "flow_new.json").write_text(json.dumps(flow_doc), encoding="utf-8")
+        proc = self._tidas_process_doc(
+            "aaaa1111-1111-4111-8111-111111111122",
+            [
+                {
+                    "@dataSetInternalID": "0",
+                    "exchangeDirection": "Output",
+                    "referenceToFlowDataSet": {
+                        "@type": "flow data set",
+                        "@refObjectId": new_flow_uuid,
+                        "@version": "01.01.000",
+                    },
+                },
+                {
+                    "@dataSetInternalID": "1",
+                    "exchangeDirection": "Input",
+                    "referenceToFlowDataSet": {
+                        "@type": "flow data set",
+                        "@refObjectId": "22222222-2222-2222-2222-222222222222",
+                        "@version": "01.00.000",
+                        "common:shortDescription": [
+                            {"@xml:lang": "zh", "#text": "中国电力"},
+                            {"@xml:lang": "en", "#text": "Electricity CN（legacy fullwidth）"},
+                        ],
+                    },
+                },
+            ],
+        )
+        proc["processDataSet"]["processInformation"]["dataSetInformation"]["name"] = {
+            "baseName": [
+                {"@xml:lang": "zh", "#text": "工业级测试化学品"},
+                {"@xml:lang": "en", "#text": "Industrial chemical，test"},
+            ]
+        }
+        (self.pkg / "proc.json").write_text(json.dumps(proc), encoding="utf-8")
+        rep = self._run()
+        self.assertFalse(rep["ok"])
+        codes = {i["code"] for i in rep["issues"]}
+        self.assertIn("en-contains-chinese", codes)
+        self.assertIn("en-contains-fullwidth-punctuation", codes)
+
+        # Now fix author fields while keeping legacy fullwidth punctuation ONLY in external catalog Flow shortDescription
+        clean_flow = self._tidas_flow_doc(new_flow_uuid, "93a60a56-a3c8-11da-a746-0800200b9a66", "Phosphoric acid")
+        (self.pkg / "flow_new.json").write_text(json.dumps(clean_flow), encoding="utf-8")
+        proc["processDataSet"]["processInformation"]["dataSetInformation"]["name"] = {
+            "baseName": [
+                {"@xml:lang": "zh", "#text": "工业级磷酸"},
+                {"@xml:lang": "en", "#text": "Phosphoric acid"},
+            ]
+        }
+        (self.pkg / "proc.json").write_text(json.dumps(proc), encoding="utf-8")
+        (self.pkg / "demand.json").write_text(
+            json.dumps(
+                {
+                    "demand_id": "P2-W1-TEST",
+                    "target_type": "flow",
+                    "target_ref": "TO_CREATE_IN_DW:cf_authorized_new",
+                    "canonical_flow_id": "cf_authorized_new",
+                }
+            ),
+            encoding="utf-8",
+        )
+        cat2 = self.refs / "cat_auth.csv"
+        self._write_csv(
+            cat2,
+            [
+                *CATALOG_ROWS,
+                {
+                    "canonical_flow_id": "cf_authorized_new",
+                    "final_flow_key": "TO_CREATE_IN_DW:cf_authorized_new",
+                    "closure_status": "TO_BUILD",
+                    "locked_ref_unit": "kg",
+                    "name_zh_clean": "授权净新流",
+                    "name_en_clean": "Phosphoric acid",
+                },
+            ],
+        )
+        rep_clean = gate.check_package_closure(
+            self.pkg,
+            catalog_path=cat2,
+            new_flows_path=self.new_csv,
+            poisoned_path=self.poisoned_csv,
+            ef31_path=self.ef31_csv,
+        )
+        self.assertTrue(rep_clean["ok"], rep_clean["issues"])
+
+    def test_zh_missing_chinese_and_untranslated_boilerplate_rejected_while_technical_acronyms_pass(self):
+        proc = self._tidas_process_doc(
+            "aaaa1111-1111-4111-8111-111111111123",
+            [
+                {
+                    "@dataSetInternalID": "0",
+                    "exchangeDirection": "Output",
+                    "referenceToFlowDataSet": {
+                        "@type": "flow data set",
+                        "@refObjectId": "11111111-1111-1111-1111-111111111111",
+                        "@version": "01.00.000",
+                    },
+                }
+            ],
+        )
+        proc["processDataSet"]["processInformation"]["dataSetInformation"]["name"] = {
+            "baseName": [
+                {"@xml:lang": "zh", "#text": "废铝熔化；Production mix, at plant"},
+                {"@xml:lang": "en", "#text": "Scrap aluminum melting"},
+            ],
+            "mixAndLocationTypes": [
+                {"@xml:lang": "zh", "#text": "Production mix, at plant"},
+                {"@xml:lang": "en", "#text": "Production mix, at plant"},
+            ],
+        }
+        (self.pkg / "proc.json").write_text(json.dumps(proc), encoding="utf-8")
+        rep = self._run()
+        self.assertFalse(rep["ok"])
+        codes = {i["code"] for i in rep["issues"]}
+        self.assertIn("zh-contains-untranslated-english", codes)
+        self.assertIn("zh-missing-chinese", codes)
+
+        proc["processDataSet"]["processInformation"]["dataSetInformation"]["name"] = {
+            "baseName": [
+                {"@xml:lang": "zh", "#text": "多晶硅；GB/T 2091-2008，纯度99.9999%（6N），HDPE防渗，11.0 MPaG"},
+                {"@xml:lang": "en", "#text": "Polycrystalline silicon, 6N purity"},
+            ],
+            "mixAndLocationTypes": [
+                {"@xml:lang": "zh", "#text": "生产混合，在工厂"},
+                {"@xml:lang": "en", "#text": "Production mix, at plant"},
+            ],
+        }
+        (self.pkg / "proc.json").write_text(json.dumps(proc), encoding="utf-8")
+        rep_ok = self._run()
+        self.assertTrue(rep_ok["ok"], rep_ok["issues"])
+
+    def test_single_language_english_candidate_passes_parity(self):
+        proc = self._tidas_process_doc(
+            "aaaa1111-1111-4111-8111-111111111124",
+            [
+                {
+                    "@dataSetInternalID": "0",
+                    "exchangeDirection": "Output",
+                    "referenceToFlowDataSet": {
+                        "@type": "flow data set",
+                        "@refObjectId": "11111111-1111-1111-1111-111111111111",
+                        "@version": "01.00.000",
+                    },
+                }
+            ],
+        )
+        proc["processDataSet"]["processInformation"]["dataSetInformation"]["name"] = {
+            "baseName": {"@xml:lang": "en", "#text": "Target chemical"},
+            "treatmentStandardsRoutes": {"@xml:lang": "en", "#text": "Contact process"},
+            "mixAndLocationTypes": {"@xml:lang": "en", "#text": "Production mix, at plant"},
+        }
+        (self.pkg / "proc.json").write_text(json.dumps(proc), encoding="utf-8")
+        rep = self._run()
+        self.assertTrue(rep["ok"], rep["issues"])
+
+    def test_exchange_general_comment_500_char_limit_enforced_while_dataset_comment_exempt(self):
+        proc = self._tidas_process_doc(
+            "aaaa1111-1111-4111-8111-111111111125",
+            [
+                {
+                    "@dataSetInternalID": "0",
+                    "exchangeDirection": "Output",
+                    "generalComment": {"@xml:lang": "en", "#text": "x" * 501},
+                    "referenceToFlowDataSet": {
+                        "@type": "flow data set",
+                        "@refObjectId": "11111111-1111-1111-1111-111111111111",
+                        "@version": "01.00.000",
+                    },
+                }
+            ],
+        )
+        proc["processDataSet"]["processInformation"]["dataSetInformation"]["common:generalComment"] = {
+            "@xml:lang": "en",
+            "#text": "Dataset-level free text description. " * 40,
+        }
+        (self.pkg / "proc.json").write_text(json.dumps(proc), encoding="utf-8")
+        rep = self._run()
+        self.assertFalse(rep["ok"])
+        self.assertEqual([i["code"] for i in rep["issues"]], ["exchange-general-comment-too-long"])
+
+        proc["processDataSet"]["exchanges"]["exchange"][0]["generalComment"]["#text"] = "x" * 500
+        (self.pkg / "proc.json").write_text(json.dumps(proc), encoding="utf-8")
+        rep_ok = self._run()
+        self.assertTrue(rep_ok["ok"], rep_ok["issues"])
+
+    def test_dataset_version_rules_canonical_initial_and_predecessor_increment(self):
+        def write_proc_with_version(ver: str, pred_ver: str | None = None):
+            proc = self._tidas_process_doc(
+                "aaaa1111-1111-4111-8111-111111111126",
+                [
+                    {
+                        "@dataSetInternalID": "0",
+                        "exchangeDirection": "Output",
+                        "referenceToFlowDataSet": {
+                            "@type": "flow data set",
+                            "@refObjectId": "11111111-1111-1111-1111-111111111111",
+                            "@version": "01.00.000",
+                        },
+                    }
+                ],
+                ver=ver,
+            )
+            if pred_ver is not None:
+                pub = proc["processDataSet"]["administrativeInformation"]["publicationAndOwnership"]
+                pub["common:referenceToPrecedingDataSetVersion"] = {
+                    "@type": "process data set",
+                    "@refObjectId": "aaaa1111-1111-4111-8111-111111111126",
+                    "@version": pred_ver,
+                }
+            (self.pkg / "proc.json").write_text(json.dumps(proc), encoding="utf-8")
+            return self._run()
+
+        for bad_ver in ("00.00.000", "00.00.001"):
+            rep = write_proc_with_version(bad_ver)
+            self.assertEqual([i["code"] for i in rep["issues"]], ["forbidden-dataset-version"])
+
+        rep_non_canon = write_proc_with_version("01.00.000")
+        self.assertEqual([i["code"] for i in rep_non_canon["issues"]], ["non-canonical-initial-version"])
+
+        rep_ok_init = write_proc_with_version("01.01.000")
+        self.assertTrue(rep_ok_init["ok"], rep_ok_init["issues"])
+
+        rep_ok_rev = write_proc_with_version("01.01.001", pred_ver="01.01.000")
+        self.assertTrue(rep_ok_rev["ok"], rep_ok_rev["issues"])
+
+        rep_bad_rev = write_proc_with_version("01.01.000", pred_ver="01.01.000")
+        self.assertEqual([i["code"] for i in rep_bad_rev["issues"]], ["version-not-greater-than-predecessor"])
 
 
 if __name__ == "__main__":

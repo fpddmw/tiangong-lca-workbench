@@ -7,7 +7,7 @@
 本仓库将**公共生产能力（Git 追踪）**与**外部需求分工 + 本机执行/归档现场（`.gitignore`）**彻底解耦：
 
 - **开源工作台仓（本仓）**：包含入库红线与五项内测守则（`.control/policy.json`、`docs/`）、开放作业协议（`WORKER_PROTOCOL.md`）、锁定版本的 `.agents/skills/`、TIDAS CLI 封装与门禁（`bin/`、`tests/`）、GitHub 协同模板（`.github/ISSUE_TEMPLATE/`）及可插拔 Demand Board 客户端（`bin/demand.py`）。不包含任何人员通讯录、私有文献、草稿备份或本机文件路径。
-- **外部需求看板（Demand Board）**：默认支持本地 `workspace/inbox/demands.json` 文件型看板，并内置**飞书多维表格 / 飞书表单**一键 CSV 导入导出与 `lark-cli` 精确过滤 / 读回 CAS 防撞适配器（同时预留 `github` 与 `console` 接口），支持多人及多 Agent 无冲突并发认领。
+- **外部需求看板（Demand Board）**：默认支持本地 `workspace/inbox/demands.json` 文件型看板，并内置**飞书多维表格 / 飞书表单**一键 CSV 导入导出与 `lark-cli` 精确过滤 / 读回 CAS 防撞适配器（同时预留 `github` 与平台 API 适配器接口），支持多人及多 Agent 无冲突并发认领。
 - **本机执行与归档区（`workspace/`，除 `README.md` 外全部忽略）**：个人领单后在本机 `workspace/runs/<demand-id>/` 完成隔离取证（`bin/env_run.py research --cwd ...`）、草稿修订、科学独审与有序保存读回，新建净新流后通过 `bin/demand.py register-flow` 回流至本机增量台账解锁下游卡片，关闭工单后按终态/待审态自动将产物移入本机 `workspace/archive/{draft-saved,completed,abandoned}/`。
 
 ---
@@ -25,8 +25,9 @@ python3.12 -m venv .venv
 .venv/bin/python bin/setup_local.py --init
 .venv/bin/python bin/setup_local.py --doctor
 
-# 运行仓门禁、Skill 锁与快速回归；按需跑完整回归
+# 运行仓门禁、Skill 锁与快速回归；检查远端工具更新；按需跑完整回归
 make check PYTHON=.venv/bin/python
+make check-updates PYTHON=.venv/bin/python
 make test-harness PYTHON=.venv/bin/python
 ```
 
@@ -49,9 +50,9 @@ make test-harness PYTHON=.venv/bin/python
 .venv/bin/python bin/check_package_closure.py workspace/runs/<demand_id>
 
 # 4. 新建并读回净新 Flow（TO_CREATE_IN_DW:*）后，登记增量回流台账以解锁下游卡片
-.venv/bin/python bin/demand.py register-flow --canonical-id <cid> --flow-key <uuid@01.00.000> --unit kg --demand-id <demand_id> --status state0_saved
+.venv/bin/python bin/demand.py register-flow --canonical-id <cid> --flow-key <uuid@01.01.000> --unit kg --demand-id <demand_id> --status state0_saved
 
-# 5. 如存在待 Leader 在 Console 迁改的旧流边，渲染标准 GitHub needs-console Issue 内容
+# 5. 如存在待维护者批量迁改的现库旧流边，渲染标准 GitHub 协同 Issue 内容
 .venv/bin/python bin/demand.py export-console-issue <demand_id>
 
 # 6. 完成后回写成果并自动归档本机现场至 workspace/archive/{draft-saved,completed,abandoned}/

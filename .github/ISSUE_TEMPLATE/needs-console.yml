@@ -1,5 +1,5 @@
-name: Needs Leader Console Action
-description: Request Leader execution in TianGong Data Console after Workbench state=0 artifacts are verified (auto-rendered via `bin/demand.py export-console-issue`).
+name: Needs Maintainer Migration Action
+description: Request maintainer batch migration of legacy flows/edges after Workbench state=0 artifacts are verified (auto-rendered via `bin/demand.py export-console-issue`).
 title: "[needs-console] <demand_id>: <ACTION_TYPE> (<legacy_uuid@ver> -> <clean_uuid@ver>)"
 labels:
   - needs-console
@@ -21,7 +21,7 @@ body:
   - type: dropdown
     id: action_type
     attributes:
-      label: Console Action Type
+      label: Migration Action Type
       options:
         - REPLACE_HELD_M3_FLOW_AND_CONVERT_EDGES
         - CONVERT_EXCHANGE_UNITS_AND_BUMP_VERSION
@@ -34,8 +34,8 @@ body:
     id: clean_artifacts
     attributes:
       label: Verified New Flow / Process / Source UUIDs (@version)
-      description: Exact `uuid@01.00.000` values saved and read back at `state=0` (and online validated).
-      placeholder: "Flow: 3d58da88-...@01.00.000 | Process: f36807dc-...@01.00.000 | Source: 9fc9141f-...@01.00.000"
+      description: Exact `uuid@01.01.000` values saved and read back at `state=0` (and online validated).
+      placeholder: "Flow: 3d58da88-...@01.01.000 | Process: f36807dc-...@01.01.000 | Source: 9fc9141f-...@01.01.000"
     validations:
       required: true
   - type: input

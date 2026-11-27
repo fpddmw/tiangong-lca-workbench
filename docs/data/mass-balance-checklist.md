@@ -55,12 +55,16 @@
 
 ---
 
-## 原则五：TIDAS Schema 与双语高频踩坑清单
+## 原则五：TIDAS Schema、双语一致性与版本号硬门禁
 
-提交本地闭环与远端草稿前逐项自查以下硬性格式陷阱：
+提交本地闭环与远端草稿前逐项自查以下硬性格式陷阱（`bin/check_package_closure.py` 已对以下双语及版本号门禁实施离线确定性拦截）：
 
-1. **英文文本绝对禁止中文字符与全角标点**：所有作者新撰写的 `@xml:lang="en"` 字段（含 `baseName`、`shortDescription`、`generalComment`、`method`、`name`）不得混入汉字或中文标点（如 `、` `，` `。` `（` `）`），避免 TIDAS 校验失败或语义污染；若引用的现库锁定 `ST100` `Flow` 本身在英文名称中遗留全角标点（如 `5b3acbab@01.01.000`、`e64eb06c@01.01.001`），仅 `referenceToFlowDataSet.common:shortDescription` 须原样复制 `composeFlowName` 输出以通过 `flow_reference_names` 校验，其余作者撰写英文字段仍严禁出现。
-2. **`generalComment` 严格 ≤ 500 字符**：中英文 `generalComment` 各自控制在 **500 字符以内**；详尽的质量平衡推导、敏感性分析和多篇出处对照表写入独立方法/技术备注文件或长文本允许字段，或精炼保留关键边界、参考年度与局限。
+1. **英文绝对禁中文/全角标点 + 四段名称双语对称与防混写**：
+   - 所有作者新撰写的 `@xml:lang="en"` 字段（含 `baseName`、`shortDescription`、`generalComment`、`method`、`name`）不得混入汉字或中文全角标点（如 `、` `，` `。` `（` `）`），避免 TIDAS 校验失败或语义污染；若引用的现库锁定 `ST100` `Flow` 本身在英文名称中遗留全角标点（如 `5b3acbab@01.01.000`、`e64eb06c@01.01.001`），仅该外部流对应的 `referenceToFlowDataSet.common:shortDescription` 须原样复制 `composeFlowName` 输出以通过 `flow_reference_names` 校验，其余作者撰写英文字段仍严禁出现。
+   - **四段名称双语对称（防中英拼接混杂）**：`Process` / `Flow` / `LifecycleModel` 的四段名称（`baseName`、`treatmentStandardsRoutes`、`mixAndLocationTypes`、`functionalUnitFlowProperties` / `flowProperties`）中，只要任一已填写段包含 `zh`（或 `en`），**所有已填写段及 `baseName` 均必须同步提供该语言**，严禁仅在 `baseName` 填中文而把其余段留空中文导致前端拼接出中英混杂名称。
+   - **禁止 `zh` 混入未翻译英文模板词与段间重复粘贴**：`@xml:lang="zh"` 字段必须含中文字符且严禁直接粘贴 `Production mix`、`Consumption mix`、`at plant`、`to consumers` 等未翻译英文模板短语；`treatmentStandardsRoutes` 与 `mixAndLocationTypes` 同一语言下严禁填成完全相同的重复文本。
+2. **`exchange.generalComment` 严格 ≤ 500 字符**：每条交换 `exchanges.exchange[*].generalComment` 的中英文各自严格控制在 **500 字符以内**（TIDAS `StringMultiLang` 上限）；详尽的质量平衡推导、敏感性分析和多篇出处对照表写入过程级 `dataSetInformation.common:generalComment`（`FTMultiLang`）或独立方法/技术备注字段，或在保留关键边界、参考年度与局限前提下精炼。
 3. **`common:permanentDataSetURI` 必填**：确认 `administrativeInformation.publicationAndOwnership` 下包含有效 `common:permanentDataSetURI`。
 4. **Process 工作流状态显式对齐**：新建或定稿保存待送审的 `Process`（`state_code = 0`）应将 `administrativeInformation.publicationAndOwnership["common:workflowAndPublicationStatus"]` 设为 `"Final draft for external review"`，并同步在看板通过 `close --status draft_for_review` 回写（`Flow` 与 `LifecycleModel` 无此字段，仅在平台 `state_code` 与看板 `draft_for_review` 体现）。
 5. **`Flow` 合成全名总长不超限**：即使 `baseName` / `treatmentStandardsRoutes` / `mixAndLocationTypes` 单段合规，拼接后仍可能超过 Process 引用描述长度上限。保存前务必使用 `composeFlowName`（见 [workflows/dataset-review/门禁与引用检查.md](../../workflows/dataset-review/门禁与引用检查.md#flow-完整名称自查)）离线校验长度与格式。
+6. **统一初始版本号与版本递增规则（`01.01.000` 起步）**：所有净新建数据集（`Flow`、`Process`、`Source`、`LifecycleModel`、`Contact`）的 `common:dataSetVersion` 必须统一使用 **`01.01.000`**（对齐 Web 前端 `initVersion` 与历史公开库主力版本）；**严禁使用 `00.00.000`、`00.00.001` 或任何 `00.*` 版本号**，亦禁止新建数据集无故使用 `01.00.000`；若是在既有版本基础上做科学修订，必须声明 `common:referenceToPrecedingDataSetVersion` 且新版本号严格大于前序版本（如 `01.01.001`）。

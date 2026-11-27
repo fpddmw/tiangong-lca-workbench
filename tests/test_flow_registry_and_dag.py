@@ -184,6 +184,19 @@ class FlowRegistryAndDagTests(unittest.TestCase):
         return rc, payload, err.getvalue()
 
     def test_overlay_safety_checks_conflict_and_force(self):
+        # Reject 00.* forbidden dataset versions
+        for bad_flow_key in (
+            "3d58da88-b639-49c7-b539-5d57b6ea730e@00.00.000",
+            "3d58da88-b639-49c7-b539-5d57b6ea730e@00.00.001",
+        ):
+            with self.assertRaises(ValueError):
+                flow_registry.register_overlay_flow(
+                    self.root,
+                    canonical_flow_id="cf_upstream_acid",
+                    flow_key=bad_flow_key,
+                    ref_unit="kg",
+                    origin_demand_id="P2-W1-UP",
+                )
         # Reject HELD_M3 UUID
         with self.assertRaises(ValueError):
             flow_registry.register_overlay_flow(
@@ -333,7 +346,7 @@ class FlowRegistryAndDagTests(unittest.TestCase):
                 {
                     "dataset_type": "process",
                     "uuid": "22222222-2222-2222-2222-222222222222",
-                    "version": "01.00.000",
+                    "version": "01.01.000",
                     "exchanges": [
                         {
                             "is_qref": True,
@@ -367,7 +380,7 @@ class FlowRegistryAndDagTests(unittest.TestCase):
                 {
                     "dataset_type": "process",
                     "uuid": "22222222-2222-2222-2222-222222222222",
-                    "version": "01.00.000",
+                    "version": "01.01.000",
                     "exchanges": [
                         {
                             "is_qref": True,
@@ -401,7 +414,7 @@ class FlowRegistryAndDagTests(unittest.TestCase):
                 {
                     "dataset_type": "process",
                     "uuid": "22222222-2222-2222-2222-222222222222",
-                    "version": "01.00.000",
+                    "version": "01.01.000",
                     "exchanges": [
                         {
                             "is_qref": True,

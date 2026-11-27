@@ -1,5 +1,12 @@
 # Devin / SWE-2 本地 worker
 
+> [!NOTE]
+> **文档说明与适用范围**
+>
+> - **文档状态**：v1 多角色 Harness 兼容参考（专项宿主）。
+> - **适用范围**：仅在通过 `bin/harness.py work-dispatch` 显式选用 Devin / SWE-2 本地 ACP worker 时查阅。
+> - **关联文档**：多角色宿主的通用队列与恢复机制见 [原生运行与原尝试恢复](production-host.md)。
+
 负责人从原 `harness.py work-dispatch` 为一个原请求选择配置；原任务、完整范围、合同、成果、独审和返回继续由同一harness保管。CLI 路径以所选宿主配置和本机安装为准。适配器只接受标准SWE-2的high/medium/max精确ID，不使用Flash、Lightning、cloud、隐式最近Session或替代模型。账户资格以当次正式CLI为准，不把目录或配置当登录证明。
 
 下面的 `DEVIN_RUNTIME` 指本次选择的 Devin 运行配置在当前工作区中的路径。
