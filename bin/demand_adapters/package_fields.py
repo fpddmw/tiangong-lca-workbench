@@ -27,8 +27,8 @@ COORDINATION_INPUT = {
     "writer_package_id": "写者包号",
     "write_state": "写入状态",
 }
-SELECT = {"工作状态", "对象类型", "状态", "工作包分组", "成员来源", "批复结论"}
-LINKS = {"交付链接", "阶段交付链接", "依据链接"}
+SELECT = {"工作状态", "对象类型", "状态", "工作包分组", "成员来源", "批复结论", "分配状态", "写入状态"}
+LINKS = {"交付链接", "阶段交付链接", "依据链接", "原委派链接", "计划文档链接", "补充说明链接"}
 
 
 def one_value(fields, name):
@@ -95,6 +95,11 @@ def assignment_input(fields):
     return result
 
 
+def supplement_input(fields):
+    return (link_cell(fields, "补充说明链接") or link_cell(fields, "依据链接"),
+            text_cell(fields, "补充说明摘要"))
+
+
 def coordination_input(fields):
     result = {key: text_cell(fields, column) for key, column in COORDINATION_INPUT.items()
               if key not in ("assignment_revision", "decided_by")}
@@ -137,6 +142,8 @@ def worker_columns(table, operation, event):
     if table == "packages":
         if operation == "claim":
             return {"工作状态": "claimed"}
+        if operation == "plan_doc":
+            return {"计划文档链接": event["url"]}
         if operation == "heartbeat":
             return {"最近活动": event["observed_at"]}
         if operation == "handoff":

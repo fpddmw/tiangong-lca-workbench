@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+import re
 import uuid
 from urllib.parse import urlsplit
 
@@ -16,14 +17,15 @@ from demand_adapters.base import DemandConflictError, DemandError
 from demand_adapters.package_board import (
     ID_COLUMNS, FeishuPackageBoard, need, object_cell, open_package_board, publish_worker, workbench_host_id,
 )
-from demand_adapters.package_fields import assignment_input, text_cell
+from demand_adapters.package_fields import assignment_input, supplement_input, text_cell
 from demand_archive import fingerprint, validate_demand_id
 from execution_lease import FileLock
 from production_review import _save_fixed, scientific_path
 from task_ledger.central_binding import BINDING, CENTRAL_DECISION, TASK_PREFIX, binding, fenced
 
 OPERATIONS = ("list-packages", "package-identity", "assign-package", "claim-package", "expand-package", "heartbeat-package",
-              "review-request", "review-decide", "sync", "deliver-package", "prepare-handoff", "handoff-local-package")
+              "review-request", "review-decide", "update-plan-doc", "publish-guidance", "sync",
+              "deliver-package", "prepare-handoff", "handoff-local-package")
 
 
 def task_id(board_id, package_id):
@@ -569,6 +571,13 @@ def submit(root, board, config, package_id, args, *, kind):
         validate_demand_id(args.review_id)
         facts = {"review_id": args.review_id, "question": tasks._text(args.question, "Original question"),
                  "basis": locator(args.basis_ref, "Original review basis")}
+        if bool(args.proposed_plan) != bool(args.proposed_plan_ref):
+            raise ValueError("A proposed plan needs both the exact snapshot file and its shared reference")
+        if args.proposed_plan:
+            facts["proposed_plan"] = {
+                "url": locator(args.proposed_plan_ref, "Proposed plan snapshot"),
+                "sha256": reference(root, args.proposed_plan)["sha256"],
+            }
         table, identity = "reviews", args.review_id
     else:
         evidence = reference(root, args.evidence)
@@ -664,6 +673,125 @@ def request_delivery_review(root, board, ident, assignment, delivery):
     return review_id
 
 
+def package_documents(board, row, assignment):
+    fields = row.get("fields", {})
+    supplement, note = supplement_input(fields)
+    plan = (object_cell(fields, "plan_doc_json") if isinstance(board, FeishuPackageBoard)
+            else board.observed("packages", assignment["package_id"], "plan_doc"))
+    if plan and plan.get("assignment_revision") != assignment["assignment_revision"]:
+        plan = None
+    if plan:
+        facts = {key: value for key, value in plan.items() if key not in ("receipt_id", "recorded_at")}
+        if (plan.get("package_id") != assignment["package_id"] or plan.get("board_id") != board.id
+                or plan.get("operation") != "plan_doc" or plan.get("holder") != assignment.get("lead")
+                or plan.get("receipt_id") != fingerprint(facts)):
+            raise DemandConflictError("Plan document pointer does not match the original holder and receipt")
+        locator(plan.get("url"), "Plan document")
+        locator(plan.get("snapshot_ref"), "Plan snapshot")
+        revision(plan.get("revision"), "Plan document")
+    return {"supplement_ref": locator(supplement, "Central supplement") if supplement else None,
+            "supplement_note": note, "latest_plan_doc": plan,
+            "plan_doc_ref": plan["url"] if plan else None,
+            "plan_doc_sha256": plan["sha256"] if plan else None}
+
+
+def package_guidance(board, config, assignment, rows):
+    notices = []
+    for row in rows:
+        # Historical notes and approvals retain their old interpretation.
+        if row.get("central_error"):
+            continue
+        data = object_cell(row.get("fields", {}), "decision_json") or {}
+        notice = data.get("central_guidance")
+        if not isinstance(notice, dict) or notice.get("package_id") != assignment["package_id"]:
+            continue
+        if (row.get("central") or object_cell(row["fields"], "request_json")
+                or not row.get("record_id") or notice.get("review_id") != row["review_id"]
+                or notice.get("board_id") != board.id
+                or notice.get("assignment_revision") != assignment["assignment_revision"]
+                or notice.get("decided_by") not in config["central_principals"]):
+            continue
+        locator(notice.get("url"), "Central guidance")
+        tasks._text(notice.get("note"), "Central guidance text")
+        notices.append({**notice, "record_id": row["record_id"]})
+    return notices
+
+
+def record_documents(root, board, config, actor, task, assignment, rows=None):
+    row = need(board.rows("packages"), "packages", assignment["package_id"])
+    payload = package_documents(board, row, assignment)
+    payload.update(brief_ref=assignment["brief_ref"], assignment_revision=assignment["assignment_revision"],
+                   central_guidance=package_guidance(board, config, assignment,
+                                                     board.rows("reviews") if rows is None else rows))
+    snapshot = frozen_record(root, task["id"], "document-index", payload)
+    with tasks.transaction(root) as c:
+        live = tasks._row(c, "work_tasks", task["id"])
+        if (tasks.native_key(live["owner_actor"]) != tasks.native_key(actor)
+                or fenced(c, live["id"])):
+            return
+        prior = c.execute("""SELECT payload_json FROM work_task_events WHERE task_id=?
+                            AND kind='central-package-documents' ORDER BY id DESC LIMIT 1""", (live["id"],)).fetchone()
+        if not prior or json.loads(prior[0])["source_ref"]["sha256"] != snapshot["sha256"]:
+            tasks._event(c, live, "central-package-documents", actor, {**payload, "source_ref": snapshot})
+
+
+def update_plan_doc(root, board, config, package_id, args):
+    ident = task_id(board.id, package_id)
+    with FileLock(root, ["package-work", ident]):
+        actor, task, assignment = local_binding(root, board, config, package_id)
+        doc = locator(args.url, "Plan document")
+        snapshot = locator(args.snapshot_ref, "Plan snapshot")
+        if doc == snapshot:
+            raise ValueError("The editable plan and immutable snapshot need distinct references")
+        event = worker_event(root, board, ident, assignment, "plan_doc", {
+            "url": doc, "snapshot_ref": snapshot, "revision": revision(args.revision, "Plan document"),
+            "sha256": reference(root, args.local_mirror)["sha256"], "holder": assignment["lead"],
+            "updated_by": lead_identity(actor),
+            "summary": tasks._text(args.summary, "Plan revision summary"),
+        })
+        publish_worker(board, "packages", package_id, "plan_doc", event)
+        record_documents(root, board, config, actor, task, assignment)
+        return {"status": "published", "task_id": ident, "receipt": event}
+
+
+def publish_guidance(root, board, config, package_id, args):
+    if not isinstance(board, FeishuPackageBoard) or not board.native:
+        raise DemandConflictError("Central guidance publication requires a native Feishu board")
+    principal = require_central_actor(root, config, args.as_principal)
+    row = need(board.rows("packages"), "packages", package_id)
+    assignment = published_package(board, row, config)
+    if assignment["state"] not in ("open", "assigned"):
+        raise DemandConflictError("Central guidance needs an active assignment")
+    validate_demand_id(args.guidance_id)
+    value = {"board_id": board.id, "package_id": package_id, "review_id": args.guidance_id,
+             "assignment_revision": assignment["assignment_revision"], "decided_by": principal,
+             "url": locator(args.ref, "Central guidance"),
+             "note": tasks._text(args.note, "Central guidance text")}
+    token = str(uuid.UUID(hex=fingerprint([board.source, args.guidance_id])[:32], version=4))
+    board.publish_guidance(value, token)
+    return {"status": "published", "guidance": value}
+
+
+def scope_dispositions(items, required_scope):
+    if not isinstance(items, list):
+        raise ValueError("Scope dispositions must be an array")
+    seen = set()
+    result = []
+    for item in items:
+        if not isinstance(item, dict) or set(item) - {"scope_id", "action", "reason", "replacement_ref"}:
+            raise ValueError("Invalid scope disposition fields")
+        sid = tasks._text(item.get("scope_id"), "Disposition scope ID")
+        action = item.get("action")
+        if sid in seen or sid in required_scope or action not in ("cancel", "replace", "reduce", "redirect"):
+            raise ValueError("A disposition must name a distinct item removed from the approved scope")
+        seen.add(sid)
+        entry = {"scope_id": sid, "action": action, "reason": tasks._text(item.get("reason"), "Scientific reason")}
+        if action in ("replace", "redirect") or "replacement_ref" in item:
+            entry["replacement_ref"] = locator(item.get("replacement_ref"), "Verified replacement or accepted handoff")
+        result.append(entry)
+    return result
+
+
 def decide_native_review(root, board, config, package_id, args):
     if not isinstance(board, FeishuPackageBoard) or not board.native:
         raise DemandConflictError("This command records a decision on a native Feishu Reviews row")
@@ -675,13 +803,30 @@ def decide_native_review(root, board, config, package_id, args):
             or request.get("package_id") != package_id):
         raise DemandConflictError("The review must cite the exact original request or delivery")
     approval = None
-    if args.plan:
-        if args.action != "approved" or args.scope is None and not args.empty_scope:
+    if args.plan or args.plan_sha256:
+        if args.action != "approved" or (args.scope is None and not args.empty_scope):
             raise ValueError("An approved plan needs --scope or --empty-scope")
         scope = tasks._list(args.scope or [], "Centrally approved scope")
-        approval = {"plan_sha256": reference(root, args.plan)["sha256"], "required_scope": scope}
-    elif args.scope is not None or args.empty_scope:
-        raise ValueError("A scope change requires its exact --plan")
+        if args.plan_sha256:
+            if not args.plan_ref or not args.verified_plan:
+                raise ValueError("Provide the original shared snapshot reference and the inspected snapshot file")
+            original = request.get("proposed_plan")
+            expected = {"url": locator(args.plan_ref, "Approved plan snapshot"), "sha256": args.plan_sha256}
+            if (not re.fullmatch(r"[a-f0-9]{64}", args.plan_sha256) or original != expected
+                    or reference(root, args.verified_plan)["sha256"] != args.plan_sha256):
+                raise DemandConflictError("The inspected plan does not match the exact original review request")
+            approval = {"plan_sha256": args.plan_sha256, "plan_ref": expected["url"], "required_scope": scope}
+        else:
+            digest = reference(root, args.plan)["sha256"]
+            original = request.get("proposed_plan")
+            if original and original.get("sha256") != digest:
+                raise DemandConflictError("The local plan differs from the exact original review request")
+            approval = {"plan_sha256": digest, "required_scope": scope}
+        if args.dispositions:
+            items = json.loads(Path(reference(root, args.dispositions)["path"]).read_bytes())
+            approval["scope_dispositions"] = scope_dispositions(items, scope)
+    elif args.scope is not None or args.empty_scope or args.plan_ref or args.verified_plan or args.dispositions:
+        raise ValueError("A scope change requires an exact plan")
     comment = tasks._text(args.comment, "Original central decision").strip()
     result = board.decide_review(row, request, principal, args.action, comment, approval)
     return {"status": "decided", "decision": result}
@@ -700,9 +845,12 @@ def indexed_decisions(c, ident):
 def sync(root, board, config, package_id):
     from task_ledger import decisions
 
-    actor, task, assignment = local_binding(root, board, config, package_id, require_active=False)
     statuses = []
-    for row in board.rows("reviews"):
+    with FileLock(root, ["package-work", task_id(board.id, package_id)]):
+        actor, task, assignment = local_binding(root, board, config, package_id, require_active=False)
+        rows = board.rows("reviews")
+        record_documents(root, board, config, actor, task, assignment, rows)
+    for row in rows:
         rid = row[ID_COLUMNS["reviews"]]
         if row.get("central_error"):
             request = board.observed("reviews", rid, "request")
@@ -804,7 +952,14 @@ def approved_revision(c, root, task, decision_id, plan_ref):
             tasks._fail("central_approval_changed", "Read the current central decision before changing the commitment", task["id"])
     except (DemandError, OSError, KeyError) as exc:
         tasks._fail("central_approval_unverified", str(exc), task["id"])
-    return tasks._list(approval.get("required_scope"), "Centrally approved scope")
+    scope = tasks._list(approval.get("required_scope"), "Centrally approved scope")
+    dispositions = scope_dispositions(approval.get("scope_dispositions", []), scope)
+    removed = set(json.loads(task["required_scope_json"])) - set(scope)
+    if approval.get("plan_ref") or "scope_dispositions" in approval:
+        if {entry["scope_id"] for entry in dispositions} != removed:
+            tasks._fail("central_disposition_scope", "Each removed commitment needs one central disposition", task["id"])
+    return scope, [{**entry, "decision_id": decision_id, "decided_by": decision["decided_by"],
+                    "source_ref": selected["source_ref"]} for entry in dispositions]
 
 
 def package_view(c, ident):
@@ -833,7 +988,12 @@ def package_view(c, ident):
     status = "partially_delivered" if stage else "claimed"
     if delivered:
         status = result[-1]["statement"] if result else "delivered"
-    return {**item, "status": status, "delivery": delivered, "stage_delivery": stage,
+    docs = c.execute("""SELECT payload_json FROM work_task_events
+                        WHERE task_id=? AND kind='central-package-documents'
+                        AND json_extract(payload_json,'$.assignment_revision')=? ORDER BY id DESC LIMIT 1""",
+                     (ident, item["assignment_revision"])).fetchone()
+    document_index = json.loads(docs[0]) if docs else {}
+    return {**item, **document_index, "status": status, "delivery": delivered, "stage_delivery": stage,
             "stage_review": stage_result[-1]["statement"] if stage_result else None, "current_decisions": decisions}
 
 
@@ -1000,16 +1160,36 @@ def add_parsers(sub):
     review.add_argument("--review-id", required=True)
     review.add_argument("--question", required=True)
     review.add_argument("--basis-ref", required=True)
+    review.add_argument("--proposed-plan", type=Path)
+    review.add_argument("--proposed-plan-ref")
     decide = sub.add_parser("review-decide", help="Record a native review or bind an approved scope to exact plan bytes")
     decide.add_argument("package_id")
     decide.add_argument("--review-id", required=True)
     decide.add_argument("--as-principal")
     decide.add_argument("--action", choices=("approved", "declined", "accepted", "returned"), required=True)
     decide.add_argument("--comment", required=True)
-    decide.add_argument("--plan", type=Path)
+    plan = decide.add_mutually_exclusive_group()
+    plan.add_argument("--plan", type=Path)
+    plan.add_argument("--plan-sha256")
+    decide.add_argument("--plan-ref")
+    decide.add_argument("--verified-plan", type=Path, help="Exact snapshot opened from the original cross-host reference")
+    decide.add_argument("--dispositions", type=Path)
     scope = decide.add_mutually_exclusive_group()
     scope.add_argument("--scope", action="append")
     scope.add_argument("--empty-scope", action="store_true")
+    doc = sub.add_parser("update-plan-doc", help="Publish the original lead's exact shared plan revision")
+    doc.add_argument("package_id")
+    doc.add_argument("--url", required=True)
+    doc.add_argument("--snapshot-ref", required=True)
+    doc.add_argument("--revision", type=int, required=True)
+    doc.add_argument("--local-mirror", type=Path, required=True)
+    doc.add_argument("--summary", required=True)
+    guidance = sub.add_parser("publish-guidance", help="Record a central supplement without changing the assignment")
+    guidance.add_argument("package_id")
+    guidance.add_argument("--as-principal")
+    guidance.add_argument("--guidance-id", required=True)
+    guidance.add_argument("--ref", required=True)
+    guidance.add_argument("--note", required=True)
     sync_cli = sub.add_parser("sync", help="Read central decisions for the exact package and revision")
     sync_cli.add_argument("--package", dest="package_id", required=True)
     deliver = sub.add_parser("deliver-package", help="Record a whole-package or staged delivery")
@@ -1047,6 +1227,7 @@ def dispatch(root, adapter, args):
                                                  rows=rows, snapshot=snapshot)
                     status = "held" if active["state"] == "open" and active.get("lead") else active["state"]
                     result.append({"package_id": row["package_id"], "status": status,
+                                   **package_documents(board, row, active),
                                    **{k: active.get(k) for k in ("purpose", "required_scope", "acceptance", "brief_ref", "lead", "machine")}})
                 except (DemandError, ValueError) as exc:
                     result.append({"package_id": row["package_id"], "status": "unavailable", "reason": str(exc)})
@@ -1067,6 +1248,10 @@ def dispatch(root, adapter, args):
         return submit(root, board, config, ident, args, kind="stage_delivery" if args.stage else "delivery")
     if args.command == "review-decide":
         return decide_native_review(root, board, config, ident, args)
+    if args.command == "update-plan-doc":
+        return update_plan_doc(root, board, config, ident, args)
+    if args.command == "publish-guidance":
+        return publish_guidance(root, board, config, ident, args)
     if args.command == "sync":
         return sync(root, board, config, ident)
     if args.command == "prepare-handoff":

@@ -22,6 +22,7 @@ WORKER_COLUMNS = {
     ("packages", "delivery"): "delivery_json",
     ("packages", "stage_delivery"): "stage_delivery_json",
     ("packages", "heartbeat"): "heartbeat_json",
+    ("packages", "plan_doc"): "plan_doc_json",
     ("packages", "handoff"): "handoff_json",
     ("demands", "member"): "member_json",
     ("reviews", "request"): "request_json",
@@ -269,6 +270,10 @@ class FeishuPackageBoard:
             return native if native is not None else machine
         elif table == "reviews":
             request = object_cell(fields, "request_json")
+            if machine and "central_guidance" in machine:
+                if request or set(machine) != {"central_guidance"} or fields.get("批复结论"):
+                    raise DemandConfigError("Guidance cannot occupy an original request or decision row")
+                return None
             native = decision_input(fields, request)
             if native:
                 if machine and machine.get("native_decision") == native and machine.get("approved_change"):
@@ -294,6 +299,19 @@ class FeishuPackageBoard:
         observed = need(self.rows("packages"), "packages", row["package_id"])
         if observed["record_id"] != row["record_id"] or observed["central"] != value:
             raise DemandEffectUnknownError("Assignment seal has no matching readback")
+
+    def publish_guidance(self, value, client_token):
+        ident = value["review_id"]
+        row = unique(self.rows("reviews"), "review_id", ident)
+        if row is None:
+            self.adapter.create_fields(self.tables["reviews"], {
+                "review_id": ident, "关联包号": value["package_id"],
+                "decision_json": json_cell({"central_guidance": value}),
+            }, client_token)
+        observed = need(self.rows("reviews"), "reviews", ident)
+        if (object_cell(observed["fields"], "decision_json") != {"central_guidance": value}
+                or object_cell(observed["fields"], "request_json")):
+            raise DemandConflictError("The guidance ID is occupied by another original record")
 
     def decide_review(self, row, request, principal, action, comment, approval):
         fields = row["fields"]
@@ -428,6 +446,9 @@ def check_worker_revision(observed, event, operation):
             or previous > revision or operation == "request"
             or (previous == revision and operation in ("claim", "handoff", "member"))):
         raise DemandConflictError("Worker field already holds a different original or newer assignment")
+    if (operation == "plan_doc" and previous == revision
+            and event["revision"] <= observed["revision"]):
+        raise DemandConflictError("The plan document revision already has different or newer content")
 
 
 def publish_worker(board, table, identity, operation, event):
