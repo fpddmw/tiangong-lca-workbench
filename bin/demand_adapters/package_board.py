@@ -14,7 +14,7 @@ from .base import (FEISHU_COLUMNS, DemandConfigError, DemandConflictError, Deman
 from .feishu_bitable import FeishuBitableAdapter, _unwrap_cell
 from .file_adapter import FileDemandAdapter
 from .package_fields import (assignment_input, coordination_input, decision_input, encode_columns,
-                             json_cell, number_cell, text_cell, worker_columns)
+                             json_cell, link_cell, number_cell, text_cell, worker_columns)
 
 
 WORKER_COLUMNS = {
@@ -304,16 +304,34 @@ class FeishuPackageBoard:
 
     def publish_guidance(self, value, client_token):
         ident = value["review_id"]
+        visibility = {"请求事项": value["note"], "依据链接": value["url"]}
+        readers = {"请求事项": text_cell, "依据链接": link_cell}
+
+        def check_original(row):
+            fields = row["fields"]
+            if (row.get("central_error") or object_cell(fields, "request_json")
+                    or object_cell(fields, "decision_json") != {"central_guidance": value}):
+                raise DemandConflictError("The guidance ID is occupied by another original record")
+            return {name: read(fields, name) for name, read in readers.items()}
+
         row = unique(self.rows("reviews"), "review_id", ident)
         if row is None:
-            self.adapter.create_fields(self.tables["reviews"], {
+            self.adapter.create_fields(self.tables["reviews"], encode_columns({
                 "review_id": ident, "关联包号": value["package_id"],
-                "decision_json": json_cell({"central_guidance": value}),
-            }, client_token)
+                "decision_json": json_cell({"central_guidance": value}), **visibility,
+            }, lark_shortcut=False), client_token)
+        else:
+            existing = check_original(row)
+            if any(actual not in (None, "", visibility[name].strip()) for name, actual in existing.items()):
+                raise DemandConflictError("The readable guidance differs from the original supplement")
+            # Older receipts carried only the protected JSON. Restore just the missing display fields.
+            missing = {name: visibility[name] for name, actual in existing.items() if not actual}
+            if missing:
+                self.adapter.patch_fields(self.tables["reviews"], row["record_id"], encode_columns(
+                    missing, lark_shortcut=self.adapter._resolve_transport() == "lark-cli"))
         observed = need(self.rows("reviews"), "reviews", ident)
-        if (object_cell(observed["fields"], "decision_json") != {"central_guidance": value}
-                or object_cell(observed["fields"], "request_json")):
-            raise DemandConflictError("The guidance ID is occupied by another original record")
+        if check_original(observed) != {name: field.strip() for name, field in visibility.items()}:
+            raise DemandEffectUnknownError("Readable guidance fields have no matching readback")
 
     def decide_review(self, row, request, principal, action, comment, approval):
         fields = row["fields"]

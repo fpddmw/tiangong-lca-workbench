@@ -92,10 +92,20 @@ def verify_members(board, plan, *, staged=False, rows=None):
             raise DemandConflictError(f"The demand has conflicting coordination: {demand_id}")
 
 
-def verify_open_members(board, value):
-    plan = value.get(PUBLICATION)
-    if plan:
-        verify_members(board, plan)
+def verify_open_members(board, value, *, demands_rows=None):
+    verify_members(board, value[PUBLICATION], rows=demands_rows)
+
+
+def verify_claimed_members(board, value, *, demands_rows=None):
+    rows = board.rows("demands") if demands_rows is None else demands_rows
+    for demand_id, original in value[PUBLICATION]["members"].items():
+        row = need(rows, "demands", demand_id)
+        coordination = row.get("central") or {}
+        if (not row.get("record_id") or row["record_id"] != original["record_id"]
+                or row.get("central_error") or row.get("member_error")
+                or coordination.get("package_id") != value["package_id"]
+                or coordination.get("assignment_revision") != value["assignment_revision"]):
+            raise DemandConflictError(f"The original demand no longer belongs to the claimed package: {demand_id}")
 
 
 def plan_package(root, board, package_id, principal, args, existing):
@@ -173,7 +183,8 @@ def abort_publication(board, record, principal):
         clear = {name: None for name in ("中央调度包号", "调度人", "分配版次", "coordination_json")}
         if "target_uuid" in expected:
             clear["共享对象UUID"] = None
-        board.adapter.patch_fields(board.tables["demands"], row["record_id"], clear)
+        board.adapter.patch_fields(board.tables["demands"], row["record_id"], encode_columns(
+            clear, lark_shortcut=board.adapter._resolve_transport() == "lark-cli"))
         observed = need(board.rows("demands"), "demands", demand_id)
         if observed["record_id"] != row["record_id"] or observed.get("central") or object_cell(observed["fields"], "coordination_json"):
             raise DemandEffectUnknownError(f"Reconcile the original staged release of {demand_id}")
@@ -248,7 +259,8 @@ def apply_publication(board, plan, record):
                            "分配版次": 1, "coordination_json": json_cell(value)}
                 if value.get("target_uuid"):
                     columns["共享对象UUID"] = value["target_uuid"]
-                board.adapter.patch_fields(demands_table, row["record_id"], columns)
+                board.adapter.patch_fields(demands_table, row["record_id"], encode_columns(
+                    columns, lark_shortcut=board.adapter._resolve_transport() == "lark-cli"))
         verify_members(board, plan)
         current = need(board.rows("packages"), "packages", package_id)
         if current["record_id"] != record["record_id"] or object_cell(current["fields"], "assignment_json") != staging:

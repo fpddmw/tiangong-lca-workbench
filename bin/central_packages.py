@@ -87,7 +87,8 @@ def with_holder(row, value, owner):
     return value
 
 
-def assigned_package(board, config, package_id, *, check_handoff=True, allow_open=False, rows=None, snapshot=None):
+def assigned_package(board, config, package_id, *, check_handoff=True, allow_open=False,
+                     rows=None, snapshot=None, demands_rows=None):
     row = need(board.rows("packages") if rows is None else rows, "packages", package_id)
     value = published_package(board, row, config)
     if value.get("package_id") != package_id or value.get("board_id") != board.id:
@@ -101,10 +102,13 @@ def assigned_package(board, config, package_id, *, check_handoff=True, allow_ope
         locator(value.get("brief_ref"), "Original published brief")
         if value.get("allow_bundle_expansion") and not value.get("work_bundle"):
             raise DemandConflictError("An expansion grant needs the original work group")
-        if value.get("publication"):
-            from central_publication import verify_open_members
-            verify_open_members(board, value)
         owner = board.reservation(claim_key(value), anchor=row["record_id"], snapshot=snapshot)
+        if value.get("publication"):
+            from central_publication import verify_claimed_members, verify_open_members
+            if owner is None:
+                verify_open_members(board, value, demands_rows=demands_rows)
+            else:
+                verify_claimed_members(board, value, demands_rows=demands_rows)
         if owner is None and not allow_open:
             raise DemandConflictError("Claim the open package first")
         value = with_holder(row, value, owner)
@@ -1235,7 +1239,9 @@ def dispatch(root, adapter, args):
     if args.command == "list-packages":
         result = []
         rows = board.rows("packages")
-        snapshot = board.claim_snapshot() if any((r.get("central") or {}).get("state") == "open" for r in rows) else None
+        offers = [row["central"] for row in rows if (row.get("central") or {}).get("state") == "open"]
+        snapshot = board.claim_snapshot() if offers else None
+        demands_rows = board.rows("demands") if any(offer.get("publication") for offer in offers) else None
         for row in rows:
             value = row.get("central")
             if row.get("central_error"):
@@ -1243,7 +1249,7 @@ def dispatch(root, adapter, args):
             elif value and value.get("state") in ("open", "assigned"):
                 try:
                     _, active = assigned_package(board, config, row["package_id"], allow_open=True,
-                                                 rows=rows, snapshot=snapshot)
+                                                 rows=rows, snapshot=snapshot, demands_rows=demands_rows)
                     status = "held" if active["state"] == "open" and active.get("lead") else active["state"]
                     result.append({"package_id": row["package_id"], "status": status,
                                    **package_documents(board, row, active),

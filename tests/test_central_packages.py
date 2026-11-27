@@ -742,7 +742,19 @@ class CentralPackagesTests(unittest.TestCase):
                 notice_args = ("publish-guidance", "PKG-01", "--guidance-id", "G-criterion",
                                "--ref", snapshot_url, "--note", "A supplement with its own original")
                 notice = self.local_cli(*notice_args)
+                self.assertEqual(creates[-1][1]["请求事项"], notice["guidance"]["note"])
+                self.assertEqual(creates[-1][1]["依据链接"], {"text": snapshot_url, "link": snapshot_url})
                 self.assertEqual(self.local_cli(*notice_args), notice)
+                notice_row = next(row for row in data["reviews"].values() if row["review_id"] == "G-criterion")
+                del notice_row["请求事项"]
+                del notice_row["依据链接"]
+                self.assertEqual(self.local_cli(*notice_args), notice)
+                self.assertEqual(notice_row["请求事项"], notice["guidance"]["note"])
+                self.assertEqual(notice_row["依据链接"], snapshot_url)
+                self.assertNotIn("批复结论", notice_row)
+                notice_row["请求事项"] = "A different visible note"
+                self.local_cli(*notice_args, code=1)
+                notice_row["请求事项"] = notice["guidance"]["note"]
             synced = self.local_cli("sync", "--package", "PKG-01")
             self.assertEqual(synced["decisions"][0]["status"], "current")
             self.assertEqual(synced["package"]["central_guidance"][0]["review_id"], "G-criterion")
@@ -842,6 +854,8 @@ class CentralPackagesTests(unittest.TestCase):
         self.assertEqual(delivered["status"], "delivered")
 
     def test_cross_group_publication_opens_last_and_recovers_the_original_attempt(self):
+        from demand_adapters.package_fields import encode_columns
+
         runtime = self.root / ".control/runtime.local.json"
         native = {**self.config, "central_authority": "protected-fields", "layout": "native",
                   "tables": {key: key for key in ("packages", "demands", "reviews")},
@@ -858,7 +872,9 @@ class CentralPackagesTests(unittest.TestCase):
 
         def create(table, columns, token):
             tokens.append(token)
-            tables[table]["original-offer"] = {**columns, "领取序号": 1}
+            ordinal = len(tables[table]) + 1
+            record = "original-offer" if not tables[table] else f"record-{ordinal}"
+            tables[table][record] = {**columns, "领取序号": ordinal}
 
         def write(table, row, columns):
             tables[table][row].update(columns)
@@ -872,12 +888,14 @@ class CentralPackagesTests(unittest.TestCase):
                 "https://example.feishu.cn/docx/Example", "--brief", str(self.brief), "--acceptance", "Recalculate",
                 "--demands-file", str(demands))
         with (patch("demand.create_adapter", return_value=transport),
+              patch("demand_adapters.create_adapter", return_value=transport),
               patch.object(transport, "_resolve_transport", return_value="lark-cli"),
-              patch.object(transport, "raw_records", side_effect=lambda table: list(tables[table].items())),
+              patch.object(transport, "raw_records", side_effect=lambda table: list(tables[table].items())) as raw_records,
               patch.object(transport, "list_demands", return_value=[{"demand_id": d} for d in ("D-A","D-B","D-FREE")]),
               patch.object(transport, "create_fields", side_effect=create),
               patch.object(transport, "_run_lark_cli", return_value={"ok": True}),
               patch.object(transport, "require_auto_number"),
+              patch("central_publication.encode_columns", wraps=encode_columns) as encoder,
               patch.object(transport, "patch_fields", side_effect=write)):
             preview = self.local_cli(*args, "--dry-run")
             self.assertEqual(preview["dependencies"]["undeclared"], ["graph:D-A", "graph:D-B"])
@@ -897,6 +915,8 @@ class CentralPackagesTests(unittest.TestCase):
             self.assertEqual(opened["status"], "open")
             self.assertEqual(len(tokens), 1)
             self.assertEqual(updates, [("demands", "a"), ("demands", "b"), ("packages", "original-offer")])
+            self.assertEqual([call.kwargs["lark_shortcut"] for call in encoder.call_args_list
+                              if "中央调度包号" in call.args[0]], [True, True])
             result = self.local_cli("list-packages")["packages"][0]
             self.assertEqual(result["required_scope"], ["D-A", "D-B"])
             guard_legacy_demand(self.root, transport, "D-FREE", "claim")
@@ -905,6 +925,35 @@ class CentralPackagesTests(unittest.TestCase):
             tables["demands"]["a"]["认领人"] = "Late single-card claim"
             result = self.local_cli("list-packages")["packages"][0]
             self.assertEqual(result["status"], "unavailable")
+            self.assertIn("The original demand changed during publication", result["reason"])
+            self.local_cli("claim-package", "PKG-X", "--brief", str(self.brief), code=1)
+            del tables["demands"]["a"]["认领人"]
+
+            claimed = self.local_cli("claim-package", "PKG-X", "--brief", str(self.brief))
+            tables["demands"]["a"].update({"状态": ["draft_for_review"],
+                                         "目标UUID@版本": "11111111-1111-1111-1111-111111111111@01.00.001"})
+            self.assertEqual(self.local_cli("sync", "--package", "PKG-X")["status"], "claimed")
+            stage = self.local_cli("deliver-package", "PKG-X", "--stage", "--evidence", str(self.brief),
+                                   "--result-ref", "https://example.invalid/draft-readback")
+            self.assertEqual(stage["status"], "partially_delivered")
+            self.assertEqual(stage["receipt"]["remaining_scope"], ["D-A", "D-B"])
+            tables["demands"]["a"]["状态"] = ["submitted"]
+            with closing(tasks._connect(self.root, True)) as c:
+                self.assertEqual(central_packages.write_block_detail(c, self.root, claimed["task"]["id"]), (None, None))
+
+            demands.write_text('["D-FREE"]')
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "operator"}):
+                self.local_cli(args[0], "PKG-Y", *args[2:], "--apply", "--ack-pending-dep", "graph:D-FREE")
+            raw_records.reset_mock()
+            listed = self.local_cli("list-packages")["packages"]
+            self.assertEqual({row["package_id"]: row["status"] for row in listed}, {"PKG-X": "held", "PKG-Y": "open"})
+            self.assertEqual(sum(call.args == ("demands",) for call in raw_records.call_args_list), 1)
+
+            tables["demands"]["a"]["中央调度包号"] = "PKG-Y"
+            with closing(tasks._connect(self.root, True)) as c:
+                code, detail = central_packages.write_block_detail(c, self.root, claimed["task"]["id"])
+            self.assertEqual(code, "central_assignment_unverified")
+            self.assertIn("no longer belongs", detail)
 
     def test_board_writes_do_not_hold_sqlite_write_lock_and_reject_stale_delivery_replay(self):
         source = json.loads(self.central.read_bytes())

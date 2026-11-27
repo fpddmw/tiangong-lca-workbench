@@ -14,13 +14,13 @@
 
 | 表 | 中央维护的业务字段 | 工作端写入的业务字段 |
 | --- | --- | --- |
-| [Packages](../../examples/packages.template.csv) | 标题、产业链、建设波次、优先级、分配状态、用途、范围项、验收标准或原委派链接、工作包分组、允许组内接入。分配版次随委派由程序记录。 | 工作状态、最近活动、交付链接、阶段交付链接、未决范围、未决依赖 |
+| [Packages](../../examples/packages.template.csv) | 标题、产业链、建设波次、优先级、分配状态、用途、范围项、验收标准或原委派链接、补充说明链接、工作包分组、允许组内接入。分配版次随委派由程序记录。 | 工作状态、最近活动、计划文档链接、交付链接、阶段交付链接、未决范围、未决依赖 |
 | [Demands](../../examples/package-demands.template.csv) | 保留原有 27 列。中央调度使用中央调度包号、调度人、分配版次、共享对象 UUID、写者包号和写入状态。 | 承接包号、成员来源。新增细卡同时写入标题、对象类型、工作包分组和范围说明。 |
 | [Reviews](../../examples/reviews.template.csv) | 批复结论、批复人、批复意见、批复版次 | 关联包号、请求事项、依据链接、计划版次、指派版次。阶段交付的核收行同时展示未决范围和未决依赖。 |
 
 在飞书配置以下类型。名称以 CSV 表头为准。
 
-- 人员列设为单人，`原委派链接`、`交付链接`、`阶段交付链接`、`依据链接`设为超链接。各版次用数字，`允许组内接入`用复选框。范围项每行写一个原范围 ID。
+- 人员列设为单人，`原委派链接`、`补充说明链接`、`计划文档链接`、`交付链接`、`阶段交付链接`、`依据链接`设为超链接。各版次用数字，`允许组内接入`用复选框。范围项每行写一个原范围 ID。
 - `分配状态`选项为 `open`、`assigned`、`withdrawn`。撤下或变更当前分配字段后，工作端会重新核对已封存委派。`工作状态`选项为 `claimed`、`partially_delivered`、`delivered`、`handoff_ready`。`成员来源`选项为 `central_assigned`、`bundle_attachment`、`lead_expanded`。
 - `工作包分组`在 Packages 和 Demands 使用同名选项。`写入状态`选项为 `assigned`、`reconciling`。`对象类型`至少有 `flow`、`process`，`状态`保留单卡既有 7 态选项（含 `draft_for_review`，与 `schemas/demand.schema.json` 一致）。
 - `批复结论`选项为 `approved`、`declined`、`accepted`、`returned`。`产业链`、`建设波次`和`优先级`可设为单选用于视图；其余新增说明字段用文本。
@@ -80,6 +80,8 @@ python3 bin/demand.py publish-package PKG-01 --purpose "按厂门单位重建同
 ## 飞书 Docs 与跨机范围决定
 
 主审在飞书维护[活计划与阶段交付](templates/central-package-live-plan.md)。每次需要交接或核收时，导出并共享该版固定原件，从接收者账号核对可打开，再登记指针。
+
+`--url` 指向主审持续更新的活文档。`--snapshot-ref` 指向本次登记版的固定只读快照，供接收方核对 `--local-mirror` 所计算的原件哈希。两个地址须不同。
 
 ```sh
 python3 bin/demand.py update-plan-doc PKG-01 --url "https://example.invalid/live" \
