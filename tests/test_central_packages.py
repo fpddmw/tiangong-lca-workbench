@@ -841,6 +841,71 @@ class CentralPackagesTests(unittest.TestCase):
         delivered = self.cli("deliver-package", "PKG-01", "--result-ref", uri, "--evidence", str(self.brief))
         self.assertEqual(delivered["status"], "delivered")
 
+    def test_cross_group_publication_opens_last_and_recovers_the_original_attempt(self):
+        runtime = self.root / ".control/runtime.local.json"
+        native = {**self.config, "central_authority": "protected-fields", "layout": "native",
+                  "tables": {key: key for key in ("packages", "demands", "reviews")},
+                  "central_actors": {"central-operator": {"host": "codex", "kind": "thread", "id": "operator"}}}
+        runtime.write_text(json.dumps({"central_board": native}))
+        transport = FeishuBitableAdapter(app_token="base-fixture", table_id="demands", transport="lark-cli")
+        tables = {"packages": {}, "reviews": {}, "demands": {
+            "a": {"需求ID": "D-A", "状态": ["open"], "工作包分组": ["group-a"]},
+            "b": {"需求ID": "D-B", "状态": ["open"], "工作包分组": ["group-b"]},
+            "free": {"需求ID": "D-FREE", "状态": ["open"], "工作包分组": ["group-a"]},
+        }}
+        tokens = []
+        updates = []
+
+        def create(table, columns, token):
+            tokens.append(token)
+            tables[table]["original-offer"] = {**columns, "领取序号": 1}
+
+        def write(table, row, columns):
+            tables[table][row].update(columns)
+            updates.append((table, row))
+            if len(updates) == 1:
+                raise DemandEffectUnknownError("Response lost after binding the first member")
+
+        demands = self.root / "members.json"
+        demands.write_text('["D-A","D-B"]')
+        args = ("publish-package", "PKG-X", "--purpose", "Support a common consumer", "--brief-ref",
+                "https://example.feishu.cn/docx/Example", "--brief", str(self.brief), "--acceptance", "Recalculate",
+                "--demands-file", str(demands))
+        with (patch("demand.create_adapter", return_value=transport),
+              patch.object(transport, "_resolve_transport", return_value="lark-cli"),
+              patch.object(transport, "raw_records", side_effect=lambda table: list(tables[table].items())),
+              patch.object(transport, "list_demands", return_value=[{"demand_id": d} for d in ("D-A","D-B","D-FREE")]),
+              patch.object(transport, "create_fields", side_effect=create),
+              patch.object(transport, "_run_lark_cli", return_value={"ok": True}),
+              patch.object(transport, "require_auto_number"),
+              patch.object(transport, "patch_fields", side_effect=write)):
+            preview = self.local_cli(*args, "--dry-run")
+            self.assertEqual(preview["dependencies"]["undeclared"], ["graph:D-A", "graph:D-B"])
+            self.assertEqual(updates, [])
+            acknowledged = ("--ack-pending-dep", "graph:D-A", "--ack-pending-dep", "graph:D-B")
+            self.local_cli(*args, "--apply", *acknowledged, code=1)
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "operator"}):
+                tables["demands"]["b"]["认领人"] = "Someone else"
+                self.local_cli(*args, "--apply", *acknowledged, code=1)
+                self.assertFalse(tokens)
+                del tables["demands"]["b"]["认领人"]
+                failed = self.local_cli(*args, "--apply", *acknowledged, code=1)
+                self.assertIn("Reconcile original publication", failed["message"])
+                self.assertEqual(self.local_cli("list-packages")["packages"], [])
+                opened = self.local_cli(*args, "--apply", *acknowledged)
+                self.assertEqual(opened, self.local_cli(*args, "--apply", *acknowledged))
+            self.assertEqual(opened["status"], "open")
+            self.assertEqual(len(tokens), 1)
+            self.assertEqual(updates, [("demands", "a"), ("demands", "b"), ("packages", "original-offer")])
+            result = self.local_cli("list-packages")["packages"][0]
+            self.assertEqual(result["required_scope"], ["D-A", "D-B"])
+            guard_legacy_demand(self.root, transport, "D-FREE", "claim")
+            with self.assertRaises(DemandConflictError):
+                guard_legacy_demand(self.root, transport, "D-A", "claim")
+            tables["demands"]["a"]["认领人"] = "Late single-card claim"
+            result = self.local_cli("list-packages")["packages"][0]
+            self.assertEqual(result["status"], "unavailable")
+
     def test_board_writes_do_not_hold_sqlite_write_lock_and_reject_stale_delivery_replay(self):
         source = json.loads(self.central.read_bytes())
         source["packages"][0]["central"].update(work_bundle="group-a", allow_bundle_expansion=True)

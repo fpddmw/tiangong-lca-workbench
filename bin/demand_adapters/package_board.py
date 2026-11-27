@@ -250,6 +250,8 @@ class FeishuPackageBoard:
             return machine
         if table == "packages":
             draft = assignment_input(fields)
+            if machine and machine.get("publication_state") in ("staging", "aborted") and not draft["state"]:
+                return None
             if machine and draft == machine.get("native_input"):
                 return machine
             if not machine and draft["state"] == "open":

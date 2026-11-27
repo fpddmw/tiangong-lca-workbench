@@ -65,6 +65,18 @@ JSON 交付说明可用 `members` 关联逐件回执。成员写 `kind`（`draft
 
 同机换 Codex 会话时，原主审先暂停原任务、核清在途运行和送审，再用 `handoff-local-package PKG-01 --successor-thread <新会话ID> --evidence <原交接说明>` 指定接续者。新会话在同一目录运行 `claim-package` 认领原任务，并依据原授权运行 `work-resume`。跨机器或更换中央指派时，原主审用 `prepare-handoff PKG-01 --evidence <原停工和核清说明>` 交回。中央依据读回的交接回执登记下一版委派。平台操作按[权限与恢复](../data/authority.md)核对。
 
+## 从消费场景发包
+
+总主先查现库与已交成果，再以实际消费场景和明确的需求 ID 定范围。静态分组仍可用来浏览。用[总主委派书](templates/central-package-brief.md)冻结原件，部署时由读取双方用自己的账号验证文档与快照的访问权。下例的成员文件是 JSON 字符串数组，也可用包含 `demand_id` 列的 CSV。
+
+```sh
+python3 bin/demand.py publish-package PKG-01 --purpose "按厂门单位重建同一用途" \
+  --brief-ref "https://example.invalid/brief" --brief workspace/inbox/brief.md \
+  --acceptance "第三方用准确版本复算厂门清单" --demands-file workspace/inbox/members.json --dry-run
+```
+
+预演检查成员、冲突和前置。真实写入用具名总主的原账号，加 `--apply` 后写入原发布尝试。待就绪的跨包依赖用 `--ack-pending-dep` 登记，并在委派书写出原因和责任。包内循环仍需科学验证。程序最后开放认领，逐卡核对真实持有人。效果未知时以相同输入接回同一个发布尝试。确需释放未开放的尝试时，原总主可执行 `publish-package PKG-01 --abort-staged`。程序只释放该尝试留下的协调字段，保存原发布记录。正式发布前，保护 Demands 的中央协调列，保留工作端已有的单卡入口。主审领取带哈希的新包时，把原委派快照放到工作区并用 `claim-package PKG-01 --brief <原件路径>` 校验。
+
 ## 飞书 Docs 与跨机范围决定
 
 主审在飞书维护[活计划与阶段交付](templates/central-package-live-plan.md)。每次需要交接或核收时，导出并共享该版固定原件，从接收者账号核对可打开，再登记指针。

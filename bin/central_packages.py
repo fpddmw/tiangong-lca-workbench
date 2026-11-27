@@ -23,7 +23,7 @@ from execution_lease import FileLock
 from production_review import _save_fixed, scientific_path
 from task_ledger.central_binding import BINDING, CENTRAL_DECISION, TASK_PREFIX, binding, fenced
 
-OPERATIONS = ("list-packages", "package-identity", "assign-package", "claim-package", "expand-package", "heartbeat-package",
+OPERATIONS = ("list-packages", "package-identity", "assign-package", "publish-package", "claim-package", "expand-package", "heartbeat-package",
               "review-request", "review-decide", "update-plan-doc", "publish-guidance", "sync",
               "deliver-package", "prepare-handoff", "handoff-local-package")
 
@@ -101,6 +101,9 @@ def assigned_package(board, config, package_id, *, check_handoff=True, allow_ope
         locator(value.get("brief_ref"), "Original published brief")
         if value.get("allow_bundle_expansion") and not value.get("work_bundle"):
             raise DemandConflictError("An expansion grant needs the original work group")
+        if value.get("publication"):
+            from central_publication import verify_open_members
+            verify_open_members(board, value)
         owner = board.reservation(claim_key(value), anchor=row["record_id"], snapshot=snapshot)
         if owner is None and not allow_open:
             raise DemandConflictError("Claim the open package first")
@@ -1143,6 +1146,22 @@ def add_parsers(sub):
     assign = sub.add_parser("assign-package", help="Seal the native assignment with its exact local brief")
     assign.add_argument("package_id")
     assign.add_argument("--brief", type=Path)
+    publish = sub.add_parser("publish-package", help="Preflight or open an explicit cross-group package")
+    publish.add_argument("package_id")
+    publish.add_argument("--purpose")
+    publish.add_argument("--brief-ref")
+    publish.add_argument("--brief", type=Path, help="Verified snapshot of the original shared brief")
+    publish.add_argument("--acceptance")
+    publish.add_argument("--demands-file", type=Path)
+    publish.add_argument("--work-bundle")
+    publish.add_argument("--allow-bundle-expansion", action="store_true")
+    publish.add_argument("--prerequisite", action="append", default=[])
+    publish.add_argument("--ack-pending-dep", action="append", default=[])
+    publish.add_argument("--as-principal")
+    mode = publish.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", help="Read-only preflight (default)")
+    mode.add_argument("--apply", action="store_true", help="Open the package after readback of each exact member")
+    mode.add_argument("--abort-staged", action="store_true", help="Release only this operator's unopened publication")
     claim_cli = sub.add_parser("claim-package", help="Claim an open whole package or resume its original task")
     claim_cli.add_argument("package_id")
     claim_cli.add_argument("--brief", type=Path, help="Local original for an assignment with a published SHA-256")
@@ -1236,6 +1255,9 @@ def dispatch(root, adapter, args):
     ident = args.package_id
     if args.command == "assign-package":
         return seal_native_assignment(root, board, config, ident, args.brief)
+    if args.command == "publish-package":
+        from central_publication import publish_package
+        return publish_package(root, board, config, ident, args)
     if args.command == "claim-package":
         return claim(root, board, config, ident, args.brief)
     if args.command == "expand-package":
