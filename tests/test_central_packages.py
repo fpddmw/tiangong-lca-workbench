@@ -1,5 +1,7 @@
 """Offline central assignments, board recovery and independent decision authority."""
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, Lock
 from contextlib import closing, redirect_stdout, redirect_stderr
 import hashlib
 import io
@@ -104,6 +106,155 @@ class CentralPackagesTests(unittest.TestCase):
                           "assignment_revision": 1, "decided_by": "central-operator",
                           "original_text": "Original central decision retained.", **values}
         self.central.write_text(json.dumps(raw))
+
+    def open_offer(self):
+        data = json.loads(self.central.read_bytes())
+        offer = data["packages"][0]["central"]
+        for field in ("machine", "lead", "assigned_at", "brief_sha256"):
+            del offer[field]
+        offer.update(state="open", required_scope=["S-01"], work_bundle="water", allow_bundle_expansion=True)
+        self.central.write_text(json.dumps(data))
+        return data
+
+    def test_open_package_race_across_checkouts_continues_into_delivery(self):
+        self.open_offer()
+        self.assertEqual(self.cli("list-packages")["packages"][0]["status"], "open")
+        other = self.root / "second-checkout"
+        other.mkdir()
+        create_fixture(other, "other-lead", path=self.central)
+        roots = {"lead": self.root, "other-lead": other}
+        processes = {
+            name: subprocess.Popen([sys.executable, str(BIN / "demand.py"), "--root", str(root),
+                                    "claim-package", "PKG-01"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   text=True, env={**os.environ, "CODEX_THREAD_ID": name})
+            for name, root in roots.items()
+        }
+        outputs = {name: process.communicate(timeout=25) for name, process in processes.items()}
+        self.assertEqual(sorted(p.returncode for p in processes.values()), [0, 1], outputs)
+        winner = next(name for name, process in processes.items() if process.returncode == 0)
+        loser = next(name for name in roots if name != winner)
+        self.assertIn(winner, json.loads(outputs[loser][1])["message"])
+        self.assertFalse((roots[loser] / ".control/harness.sqlite").exists())
+        def won(*args, **kw):
+            return self.cli(*args, actor=winner, root=roots[winner], **kw)
+        first = json.loads(outputs[winner][0])
+        self.assertEqual(won("claim-package", "PKG-01"), first)
+        self.assertEqual(won("list-packages")["packages"][0]["lead"]["id"], winner)
+        self.assertEqual(won("--package", "PKG-01", command="context")["current"]["work"]["task"]["id"],
+                         first["task"]["id"])
+        child = won("expand-package", "PKG-01", "--new", "intermediate", "--title", "Intermediate",
+                    "--target-type", "flow", "--scope-summary", "Needed for S-01")
+        self.assertEqual(child["status"], "attached")
+        delivered = won("deliver-package", "PKG-01", "--stage", "--result-ref", "https://example.invalid/verified",
+                        "--evidence", str(roots[winner] / "original.md"))
+        self.central_review("stage-accept", revision=1, plan_revision=1, action="accepted",
+                            delivery_receipt_id=delivered["receipt"]["receipt_id"])
+        self.assertEqual(won("sync", "--package", "PKG-01")["status"], "partially_delivered")
+
+        task_id = first["task"]["id"]
+        brief = roots[winner] / "original.md"
+        original = {"path": str(brief), "sha256": hashlib.sha256(brief.read_bytes()).hexdigest()}
+        contract = roots[winner] / "contract.json"
+        contract.write_text(json.dumps({"purpose": "Deliver the reproducible fixture evidence", "endpoint": "evidence",
+            "scope_boundary": {"in_scope": "S-01", "out_of_scope": "Platform writes"},
+            "acceptance": {"text": "Verify the fixture result", "refs": [original]}, "authority_refs": []}))
+        def work(*args):
+            return won(*args, command="harness")
+        work("work-contract", "--task", task_id, "--set", str(contract), "--source", str(brief))
+        request = work("work-request", "--task", task_id, "--brief", str(brief), "--contract", str(contract),
+                       "--scope", "S-01")
+        scope = roots[winner] / "scope.json"
+        scope.write_text(json.dumps({"items": [{"scope_id": "S-01", "kind": "deliverable",
+            "label": "Original use", "target_endpoint": "evidence", "source_refs": [original]}],
+            "source_ref": original, "links": [{"request_id": request["id"], "scope_ids": ["S-01"]}],
+            "verified_scope_ids": ["S-01"]}))
+        work("work-scope", "--task", task_id, "--apply", str(scope))
+        returned = work("work-return", "--request", request["id"], "--result", str(brief), "--scope", "S-01")
+        work("work-dispose", "--return-id", returned["id"], "--use", "adopt", "--decision", str(brief),
+             "--scope", "S-01", "--acceptance", "final")
+        whole = won("deliver-package", "PKG-01", "--result-ref", "https://example.invalid/result",
+                    "--evidence", str(brief))
+        self.central_review("whole-accept", revision=1, plan_revision=1, action="accepted",
+                            delivery_receipt_id=whole["receipt"]["receipt_id"])
+        self.assertEqual(won("sync", "--package", "PKG-01")["status"], "accepted")
+
+    def test_published_scope_change_or_withdrawal_fences_original(self):
+        data = self.open_offer()
+        self.cli("claim-package", "PKG-01")
+        data["packages"][0]["central"]["purpose"] = "A different purpose"
+        self.central.write_text(json.dumps(data))
+        self.assertIn("changed", self.cli("heartbeat-package", "PKG-01", code=1)["message"])
+        self.assertIn("changed", self.cli("claim-package", "PKG-01", actor="another", code=1)["message"])
+        data["packages"][0]["central"]["state"] = "withdrawn"
+        self.central.write_text(json.dumps(data))
+        self.assertFalse(self.cli("list-packages")["packages"])
+        self.cli("heartbeat-package", "PKG-01", code=1)
+
+    def test_native_open_offer_lost_ack_and_out_of_order_visibility(self):
+        config = {**self.config, "central_authority": "protected-fields", "layout": "native", "central_principals": [], "claim_ack_column": "claim_ack_json"}
+        (self.root / ".control/runtime.local.json").write_text(json.dumps({"central_board": config}))
+        adapter = FeishuBitableAdapter(app_token="base", table_id="shared", transport="api", app_id="test", app_secret="test")
+        rows = {"pub": {"package_id": "PKG-01", "分配状态": ["open"], "用途": "Exact original use",
+                        "范围项": "S-01", "验收标准": "Reproduce S-01", "工作包分组": "water", "允许组内接入": True,
+                        "领取序号": "0001"}}
+        creates = []
+        def create(table, fields, token):
+            self.assertEqual(uuid.UUID(token).version, 4)
+            self.assertEqual(set(fields), {"claim_json"})
+            creates.append(token)
+            rows["claim"] = {**fields, "领取序号": "0002"}
+            raise DemandEffectUnknownError("reply lost after append")
+        with (patch("demand.create_adapter", return_value=adapter),
+              patch.object(adapter, "raw_records", side_effect=lambda table: list(rows.items())),
+              patch.object(adapter, "_get_token", return_value="fixture"),
+              patch.object(adapter, "_http_json", return_value={"data": {"items": [
+                  {"field_name": "领取序号", "type": 1005}]}}),
+              patch.object(adapter, "create_fields", side_effect=create),
+              patch.object(adapter, "patch_fields", side_effect=lambda table, key, updates: rows[key].update(updates))):
+            available = self.local_cli("list-packages")["packages"][0]
+            self.assertEqual(available.get("acceptance"), "Reproduce S-01", available)
+            self.assertIn("record=pub", available["brief_ref"])
+            self.assertIn("lost", self.local_cli("claim-package", "PKG-01", code=1)["message"])
+            self.assertFalse((self.root / ".control/harness.sqlite").exists())
+            rows["claim"]["领取序号"] = "0003"
+            self.assertIn("incomplete", self.local_cli("claim-package", "PKG-01", code=1)["message"])
+            rows["earlier"] = {"领取序号": "0002", "需求ID": "D-water", "工作包分组": "water", "状态": "open"}
+            self.assertEqual(self.local_cli("claim-package", "PKG-01")["status"], "claimed")
+            self.assertEqual(len(creates), 1)
+            self.assertIn("claim_ack_json", rows["pub"])
+            self.assertNotIn("claim_json", rows["pub"])
+            rows["occupied"] = {"领取序号": 4, "需求ID": "D-busy", "工作包分组": "water", "认领人": "prior-author"}
+            rows["elsewhere"] = {"领取序号": 5, "需求ID": "D-other", "工作包分组": "other"}
+            attached = self.local_cli("expand-package", "PKG-01")
+            self.assertEqual([m["demand_id"] for m in attached["members"]], ["D-water"])
+            self.assertEqual(self.local_cli("expand-package", "PKG-01"), attached)
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "competitor"}):
+                self.assertIn("held by lead", self.local_cli("claim-package", "PKG-01", code=1)["message"])
+
+    def test_feishu_concurrent_appends_choose_the_first_server_record(self):
+        adapter = FeishuBitableAdapter(app_token="base", table_id="shared")
+        config = {**self.config, "central_authority": "protected-fields", "layout": "native"}
+        clients = [FeishuPackageBoard(config, adapter) for _ in range(2)]
+        ready = Barrier(2)
+        lock = Lock()
+        records = [("pub", {"领取序号": 18, "package_id": "PKG-01"})]
+        def append(table, fields, token):
+            ready.wait(timeout=5)
+            with lock:
+                seq = len(records) + 18
+                records.append((str(seq), {**fields, "领取序号": seq}))
+        def read(table):
+            with lock:
+                return list(reversed(records))
+        def contend(n):
+            intent = {"operation": "self-claim", "lead": n, "client_token": str(uuid.uuid4())}
+            return clients[n].reservation("wb-claim-fixture", intent, anchor="pub")
+        with (patch.object(adapter, "create_fields", side_effect=append),
+              patch.object(adapter, "raw_records", side_effect=read),
+              patch.object(adapter, "require_auto_number"), ThreadPoolExecutor(2) as pool):
+            owners = list(pool.map(contend, range(2)))
+        self.assertEqual(len(records), 3)
+        self.assertEqual(owners, [json.loads(records[1][1]["claim_json"])] * 2)
 
     def test_correct_machine_only_and_duplicate_claim_uses_original_task(self):
         raw = json.loads(self.central.read_bytes())
@@ -326,6 +477,26 @@ class CentralPackagesTests(unittest.TestCase):
         self.assertEqual([set(body["fields"]) for _, _, body in requests],
                          [{"claim_json"}, {"member_json"}, {"review_id", "request_json"}, {"delivery_json"}])
         self.assertEqual(data["packages"][0][1]["assignment_json"], '{"decided_by":"central"}')
+
+    def test_pending_flow_is_a_member_reference_before_it_has_a_platform_uuid(self):
+        self.open_offer()
+        cid = "cf_kaolin_clay_cn"
+        refs = {"PLAIN": "TO_CREATE_IN_DW", "KEYED": f"TO_CREATE_IN_DW:{cid}",
+                "WRONG": "TO_CREATE_IN_DW:another_flow", "INVALID": "not-a-uuid"}
+        with self.board._locked_board(write=True) as data:
+            data["demands"] = [{"demand_id": ident, "work_bundle": "water", "target_ref": ref,
+                                "canonical_flow_id": cid} for ident, ref in refs.items()]
+        self.local_cli("claim-package", "PKG-01")
+        for ident, ref in refs.items():
+            args = ("expand-package", "PKG-01", "--demand", ident)
+            if ident in ("WRONG", "INVALID"):
+                self.assertEqual(self.local_cli(*args, code=1)["members"][0]["status"], "pending")
+                continue
+            member = self.local_cli(*args)["members"][0]
+            self.assertEqual(member["receipt"]["target_ref"], ref)
+            self.assertEqual(member["receipt"]["canonical_flow_id"], cid)
+            self.assertNotIn("target_uuid", member["receipt"])
+            self.assertEqual(self.local_cli(*args)["members"][0], member)
 
     def test_exclusive_group_attaches_open_cards_and_registers_a_child(self):
         source = json.loads(self.central.read_bytes())

@@ -74,6 +74,7 @@ class FeishuBitableAdapter(DemandAdapter):
         transport: str | None = None,
         lark_cli_bin: str | None = None,
         lark_cli_as: str | None = None,
+        lark_cli_profile: str | None = None,
         base_url: str = "https://open.feishu.cn",
         timeout_seconds: float = 20.0,
     ) -> None:
@@ -84,6 +85,7 @@ class FeishuBitableAdapter(DemandAdapter):
         self.transport = (transport or os.environ.get("FEISHU_TRANSPORT") or "auto").strip().lower()
         self.lark_cli_bin = lark_cli_bin or os.environ.get("LARK_CLI_BIN") or "lark-cli"
         self.lark_cli_as = (lark_cli_as or os.environ.get("FEISHU_LARK_CLI_AS") or "user").strip()
+        self.lark_cli_profile = lark_cli_profile or os.environ.get("FEISHU_LARK_CLI_PROFILE")
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
         self._token_cache: str | None = None
@@ -122,6 +124,8 @@ class FeishuBitableAdapter(DemandAdapter):
 
     def _run_lark_cli(self, args: list[str], *, write: bool = False) -> dict[str, Any]:
         cmd = [self.lark_cli_bin, *args]
+        if self.lark_cli_profile:
+            cmd.extend(["--profile", self.lark_cli_profile])
         try:
             proc = subprocess.run(
                 cmd,
@@ -325,6 +329,25 @@ class FeishuBitableAdapter(DemandAdapter):
 
     def record_path(self, table_id: str) -> str:
         return f"/open-apis/bitable/v1/apps/{self.app_token}/tables/{table_id}/records"
+
+    def require_auto_number(self, table_id: str, name: str) -> None:
+        """Check the server field type before treating its values as an ordering."""
+        path = self.record_path(table_id).removesuffix("/records") + "/fields"
+        query = {"page_size": 100}
+        while True:
+            if self._resolve_transport() == "lark-cli":
+                response = self._run_lark_cli(["api", "GET", path, "--as", self.lark_cli_as,
+                                               "--params", json.dumps(query)])
+            else:
+                response = self._http_json("GET", path + "?" + urllib.parse.urlencode(query), token=self._get_token())
+            data = response.get("data") or {}
+            for field in data.get("items", []):
+                if field.get("field_name") == name and field.get("type") == 1005:
+                    return
+            if not data.get("has_more") or not data.get("page_token"):
+                break
+            query["page_token"] = data["page_token"]
+        raise DemandConfigError(f"Configure {name} as a numeric Feishu automatic number")
 
     def create_fields(self, table_id: str, fields: dict[str, Any], token: str) -> None:
         query = urllib.parse.urlencode({"client_token": token})
