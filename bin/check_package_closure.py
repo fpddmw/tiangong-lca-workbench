@@ -16,7 +16,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 BIN_DIR = Path(__file__).resolve().parent
 if str(BIN_DIR) not in sys.path:
@@ -84,6 +84,7 @@ ILCD_FP_UUID_TO_UNIT = {
     "838aaa20-0117-11db-92e3-0800200c9a66": "t*km",    # Goods transport
 }
 MATRIX_IDENTITY_KINDS = frozenset({"process", "flow", "lifecyclemodel", "flowproperty", "unitgroup"})
+MODEL_LINK_FIELDS = frozenset({"model_id", "model_version"})
 
 
 def _extract_uuid(ref: str) -> str:
@@ -325,7 +326,6 @@ def _extract_tidas_process(doc: dict[str, Any], rel: str) -> dict[str, Any]:
                 "unit": str(at(exchange, "unit") or at(exchange, "unitName") or "").strip(),
             }
         )
-    metadata = at(body, "processInformation", "dataSetInformation")
     return {
         "kind": "process",
         "path": rel,
@@ -333,8 +333,6 @@ def _extract_tidas_process(doc: dict[str, Any], rel: str) -> dict[str, Any]:
         "key": _flow_key(ident, version),
         "uuid": ident,
         "tds": str(at(body, "modellingAndValidation", "LCIMethodAndAllocation", "typeOfDataSet") or ""),
-        "model_id": doc.get("model_id") or at(metadata, "model_id"),
-        "model_version": doc.get("model_version") or at(metadata, "model_version"),
         "qref_ids": sorted(ref_ids),
         "exchanges": exchanges,
     }
@@ -369,7 +367,7 @@ def _extract_tidas_model(doc: dict[str, Any], rel: str) -> dict[str, Any]:
         _exact_handle(at(node, "referenceToProcess"), "process")
         for node in array(at(info, "technology", "processes", "processInstance"))
     ]
-    result = at(info, "dataSetInformation", "referenceToResultingProcess")
+    results = array(at(info, "dataSetInformation", "referenceToResultingProcess"))
     return {
         "kind": "model",
         "path": rel,
@@ -378,8 +376,7 @@ def _extract_tidas_model(doc: dict[str, Any], rel: str) -> dict[str, Any]:
         "uuid": ident,
         "version": version,
         "process_refs": refs,
-        "result_ref": _exact_handle(result, "process"),
-        "result_declared": result is not None,
+        "result_refs": [_exact_handle(result, "process") for result in results],
     }
 
 
@@ -414,8 +411,6 @@ def _extract_simplified(doc: dict[str, Any], rel: str) -> dict[str, Any] | None:
             "version": ver,
             "predecessor_version": pred_ver,
             "tds": str(doc.get("type_of_dataset") or "Unit process, single operation"),
-            "model_id": doc.get("model_id"),
-            "model_version": doc.get("model_version"),
             "exchanges": exchanges,
         }
     if dt == "flow":
@@ -444,14 +439,59 @@ def _extract_simplified(doc: dict[str, Any], rel: str) -> dict[str, Any] | None:
     }
 
 
+def _closure_reference_rows(rows: list[Any]) -> Iterator[Any]:
+    for row in rows:
+        envelope = at(row, "data") or row
+        snapshot = at(envelope, "snapshot") or envelope
+        model = at(snapshot, "model")
+        processes = at(snapshot, "processes")
+        if (at(snapshot, "revision") and isinstance(model, dict) and isinstance(processes, list)
+                and isinstance(at(snapshot, "members"), list)):
+            # The row records carry the lineage evidence. Membership and the parent
+            # revision alone do not fill in missing Process owner fields.
+            yield model
+            yield from processes
+        else:
+            yield row
+
+
+def _process_content(payload: dict[str, Any], metadata: dict[str, Any]) -> dict[str, Any]:
+    """Compare Process bodies independently of the separately observed owner fields."""
+    content = {field: value for field, value in payload.items() if field not in MODEL_LINK_FIELDS}
+    if MODEL_LINK_FIELDS.intersection(metadata):
+        body = payload["processDataSet"]
+        content["processDataSet"] = {**body, "processInformation": {
+            **body["processInformation"],
+            "dataSetInformation": {field: value for field, value in metadata.items() if field not in MODEL_LINK_FIELDS},
+        }}
+    return content
+
+
+def _record_model_owners(owners: dict[tuple[str, str], str], path: str, *layers: Any) -> None:
+    observations = [
+        (str(at(layer, "model_id") or "").strip().lower(), str(at(layer, "model_version") or "").strip())
+        for layer in layers
+    ]
+    ids = {model_id for model_id, _ in observations if model_id}
+    if len(ids) == 1:
+        # A row may put the ID and version on different layers of its wrapper.
+        model_id, = ids
+        observations = [(model_id, version) for explicit_id, version in observations if explicit_id or version]
+    for model_id, version in observations:
+        if model_id:
+            owners.setdefault((model_id, version), path)
+
+
 def _collect_datasets(
     package_dir: Path,
     reference_paths: tuple[Path, ...],
     issues: list[dict[str, Any]],
-) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], dict[str, list[str]]]:
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], dict[str, list[str]],
+           dict[str, dict[tuple[str, str], str]]]:
     datasets: list[dict[str, Any]] = []
     bodies: dict[str, dict[str, Any]] = {}
     sources: dict[str, list[str]] = {}
+    process_owners: dict[str, dict[tuple[str, str], str]] = {}
     conflicts: set[str] = set()
     projectors = {
         "process": _extract_tidas_process,
@@ -489,7 +529,8 @@ def _collect_datasets(
         except (OSError, ValueError) as exc:
             issues.append({"code": "unreadable-dataset", "path": display, "detail": type(exc).__name__})
             continue
-        for row in rows:
+        dataset_rows = rows if is_candidate else _closure_reference_rows(rows)
+        for row in dataset_rows:
             identity, raw = reference_body(row)
             if isinstance(identity, str):
                 if identity in MATRIX_IDENTITY_KINDS:
@@ -498,20 +539,23 @@ def _collect_datasets(
             if identity:
                 kind, ident, version = identity
                 handle = "/".join(identity)
-                if handle in bodies and bodies[handle] != raw:
+                content = raw
+                if kind == "process":
+                    metadata = at(raw, "processDataSet", "processInformation", "dataSetInformation")
+                    content = _process_content(raw, metadata)
+                    owners = process_owners.setdefault(_flow_key(ident, version), {})
+                    _record_model_owners(owners, display, metadata, raw, at(row, "data"), row)
+                if handle in bodies and bodies[handle] != content:
                     conflicts.add(handle)
                 else:
                     sources.setdefault(handle, []).append(display)
-                    bodies[handle] = raw
+                    bodies[handle] = content
                 if is_candidate:
                     if handle in seen_candidates:
                         issues.append({"code": "duplicate-candidate-identity", "path": display, "handle": handle})
                     seen_candidates.add(handle)
                     if kind in projectors:
                         projected = projectors[kind](raw, display)
-                        if kind == "process":
-                            projected["model_id"] = projected["model_id"] or row.get("model_id")
-                            projected["model_version"] = projected["model_version"] or row.get("model_version")
                     else:
                         projected = {
                             "kind": kind,
@@ -523,11 +567,13 @@ def _collect_datasets(
                     projected["handle"] = handle
                     datasets.append(projected)
             elif is_candidate and isinstance(row, dict) and (simple := _extract_simplified(row, display)):
+                if simple["kind"] == "process":
+                    _record_model_owners(process_owners.setdefault(simple["key"], {}), display, row)
                 datasets.append(simple)
     for handle in sorted(conflicts):
         del bodies[handle]
         issues.append({"code": "ambiguous-reference", "path": sources[handle][0], "handle": handle})
-    return datasets, bodies, sources
+    return datasets, bodies, sources, process_owners
 
 
 def _matrix_inputs(
@@ -730,7 +776,7 @@ def check_package_closure(
         demand_meta = json.loads((pkg / "demand.json").read_text(encoding="utf-8"))
 
     issues: list[dict[str, Any]] = []
-    datasets, bodies, sources = _collect_datasets(pkg, tuple(reference_paths), issues)
+    datasets, bodies, sources, process_owners = _collect_datasets(pkg, tuple(reference_paths), issues)
     if demand_meta.get("verification_kind") == "evidence" and not datasets:
         _evidence_report(pkg, demand_meta, issues)
         return {
@@ -1025,11 +1071,15 @@ def check_package_closure(
             )
 
     # 5. Model & Resulting Process lineage check
-    model_keys = {m["key"] for m in models}
-    process_keys = {p["key"] for p in processes}
-    process_keys.update(
-        handle.split("/", 1)[1].replace("/", "@") for handle in bodies if handle.startswith("process/")
-    )
+    model_keys = {m["key"] for m in models} | {
+        handle.split("/", 1)[1].replace("/", "@") for handle in bodies if handle.startswith("lifecyclemodel/")
+    }
+    candidate_paths = {p["key"]: p["path"] for p in processes}
+    process_handles = {
+        handle.split("/", 1)[1].replace("/", "@"): handle for handle in bodies if handle.startswith("process/")
+    }
+    process_keys = candidate_paths.keys() | process_handles.keys()
+    # Process lineage metadata is checked below. The result map comes from the Models' declarations.
     resulting: dict[str, list[str]] = {}
     for m in models:
         for index, pref in enumerate(m.get("process_refs") or []):
@@ -1042,24 +1092,32 @@ def check_package_closure(
                         "process_key": pref,
                     }
                 )
-        if m.get("result_declared"):
-            pref = m.get("result_ref")
-            if pref not in process_keys or pref in poisoned_entities:
+        for pref in m.get("result_refs", []):
+            if not pref or pref not in process_keys or pref in poisoned_entities:
                 issues.append({"code": "unresolved-resulting-process", "path": m["path"], "process_key": pref})
             else:
-                resulting.setdefault(pref, []).append(m["key"])
-    for p in processes:
-        associated = resulting.get(p["key"], [])
+                model_claims = resulting.setdefault(pref, [])
+                if m["key"] not in model_claims:
+                    model_claims.append(m["key"])
+    for process_key in dict.fromkeys((*candidate_paths, *resulting)):
+        associated = resulting.get(process_key, [])
+        path = candidate_paths.get(process_key)
+        details = {}
+        if path is None:
+            path = sources[process_handles[process_key]][0]
+            details["process_key"] = process_key
         if len(associated) > 1:
-            issues.append({"code": "ambiguous-model-lineage", "path": p["path"], "model_keys": associated})
-        mid = str(p.get("model_id") or "").strip().lower()
-        version = str(p.get("model_version") or "").strip()
-        model_key = _flow_key(mid, version)
-        if mid and (
-            (model_key not in model_keys and f"lifecyclemodel/{mid}/{version}" not in bodies)
-            or (associated and model_key not in associated)
-        ):
-            issues.append({"code": "model-lineage-mismatch", "path": p["path"], "model_key": model_key})
+            issues.append({"code": "ambiguous-model-lineage", "path": path, "model_keys": associated, **details})
+        expected = associated or model_keys
+        owners = process_owners.get(process_key, {})
+        versioned_owners = {model_id for model_id, version in owners if version}
+        for (model_id, version), owner_path in sorted(owners.items()):
+            if not version and model_id in versioned_owners:
+                continue
+            model_key = _flow_key(model_id, version)
+            if model_key in expected or (not version and any(key.partition("@")[0] == model_id for key in expected)):
+                continue
+            issues.append({"code": "model-lineage-mismatch", "path": owner_path, "model_key": model_key, **details})
     for entry, exchange in zip(resolutions, (e for p in processes if p.get("native") for e in p["exchanges"])):
         if "conversion" in exchange:
             entry["conversion"] = exchange["conversion"]
