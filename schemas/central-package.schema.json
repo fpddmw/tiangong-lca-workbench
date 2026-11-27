@@ -5,13 +5,16 @@
     {"$ref": "#/$defs/assignment"},
     {"$ref": "#/$defs/coordination"},
     {"$ref": "#/$defs/decision"},
-    {"$ref": "#/$defs/stage_delivery"}
+    {"$ref": "#/$defs/stage_delivery"},
+    {"$ref": "#/$defs/plan_doc"},
+    {"$ref": "#/$defs/guidance"}
   ],
   "$defs": {
     "id": {"type": "string", "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9._-]+$"},
     "text": {"type": "string", "minLength": 1},
     "revision": {"type": "integer", "minimum": 1},
     "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "https": {"type": "string", "pattern": "^https://", "format": "uri"},
     "assignment": {
       "type": "object",
       "required": ["board_id", "package_id", "assignment_revision", "decided_by", "state", "purpose", "brief_ref"],
@@ -85,6 +88,8 @@
           "required": ["plan_sha256", "required_scope"],
           "properties": {
             "plan_sha256": {"$ref": "#/$defs/sha256"},
+            "plan_ref": {"$ref": "#/$defs/https"},
+            "scope_dispositions": {"type": "array", "items": {"$ref": "#/$defs/approval_disposition"}},
             "required_scope": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}}
           }
         }
@@ -109,6 +114,25 @@
         "remaining_scope": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
         "pending_dependencies": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}}
       }
+    },
+    "approval_disposition": {
+      "type": "object",
+      "required": ["scope_id", "action", "reason"],
+      "properties": {"scope_id": {"$ref": "#/$defs/text"}, "action": {"enum": ["cancel", "replace", "reduce", "redirect"]}, "reason": {"$ref": "#/$defs/text"}, "replacement_ref": {"$ref": "#/$defs/https"}},
+      "additionalProperties": false,
+      "if": {"properties": {"action": {"enum": ["replace", "redirect"]}}},
+      "then": {"required": ["replacement_ref"]}
+    },
+    "plan_doc": {
+      "type": "object",
+      "required": ["operation", "board_id", "package_id", "assignment_revision", "receipt_id", "url", "snapshot_ref", "revision", "sha256", "holder", "summary", "recorded_at"],
+      "properties": {"operation": {"const": "plan_doc"}, "board_id": {"$ref": "#/$defs/id"}, "package_id": {"$ref": "#/$defs/id"}, "assignment_revision": {"$ref": "#/$defs/revision"}, "receipt_id": {"$ref": "#/$defs/sha256"}, "url": {"$ref": "#/$defs/https"}, "snapshot_ref": {"$ref": "#/$defs/https"}, "revision": {"$ref": "#/$defs/revision"}, "sha256": {"$ref": "#/$defs/sha256"}, "holder": {"$ref": "#/$defs/assignment/properties/lead"}, "summary": {"$ref": "#/$defs/text"}, "recorded_at": {"type": "string", "format": "date-time"}}
+    },
+    "guidance": {
+      "type": "object",
+      "required": ["board_id", "package_id", "review_id", "assignment_revision", "decided_by", "url", "note"],
+      "properties": {"board_id": {"$ref": "#/$defs/id"}, "package_id": {"$ref": "#/$defs/id"}, "review_id": {"$ref": "#/$defs/id"}, "assignment_revision": {"$ref": "#/$defs/revision"}, "decided_by": {"$ref": "#/$defs/text"}, "url": {"$ref": "#/$defs/https"}, "note": {"$ref": "#/$defs/text"}},
+      "not": {"required": ["action"]}
     }
   }
 }

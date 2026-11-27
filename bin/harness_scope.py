@@ -310,7 +310,16 @@ def projection(c,root,task_id,*,compact=False,returns=None,detail_scope_id=None)
     items=[];filters={k:[] for k in ('unassigned','no_explicit_coverage','coverage_pending_adoption','execution_ended_incomplete','coverage_unindexed','mapping_unverified','execution_unknown','stopped_or_paused','never_started')}
     dispositioned={}
     from task_ledger.central_binding import binding
-    if t._exists(c,'work_decisions') and not binding(c,task_id):
+    central = binding(c, task_id)
+    if central:
+        for event in _events(c, task_id, 'revise'):
+            value = event['payload']
+            for sid in value.get('required_scope', []):
+                dispositioned.pop(sid, None)
+            if value.get('assignment_revision') == central['assignment_revision']:
+                for entry in value.get('scope_dispositions', []):
+                    dispositioned[entry['scope_id']] = entry
+    elif t._exists(c, 'work_decisions'):
         from task_ledger import decisions as harness_decisions
         for row in _scope_rows(c,task):
             resolved=harness_decisions.resolve(root,{'task':task_id,'object':row['scope_id']},connection=c,subject='scope-disposition',verify_sources=False)
@@ -320,7 +329,14 @@ def projection(c,root,task_id,*,compact=False,returns=None,detail_scope_id=None)
                     if (t.native_key(d['recorded_by'])==t.native_key(task['sponsor_actor'])
                         and d['scope'].get('action') in ('cancel','replace','reduce')):
                         dispositioned[row['scope_id']]=d
-    for row in _scope_rows(c,task):
+    rows = _scope_rows(c, task)
+    indexed = {row['scope_id'] for row in rows}
+    for sid, entry in dispositioned.items():
+        if sid not in indexed and central:
+            rows.append({'task_id': task_id, 'scope_id': sid, 'kind': None, 'label': sid,
+                         'source_refs': [entry['source_ref']], 'target_endpoint': None,
+                         'mapping_verified': False, 'legacy_unindexed': True, 'revision': 0})
+    for row in rows:
         sid=row['scope_id'];verified=bool(row['mapping_verified'])
         linked=[q for q in requests if sid in q['required_scope'] and not q['independent'] and q['kind']=='plan']
         responsibility=[q for q in linked if ended.get(q['id'],{}).get('action')!='end']
@@ -338,7 +354,7 @@ def projection(c,root,task_id,*,compact=False,returns=None,detail_scope_id=None)
             if expected and expected<=submissions.get(final['id'],set()):
                 reached='submitted'
         accepted=bool(required_endpoint and reached==required_endpoint)
-        state=None if not verified else 'dispositioned' if sid in dispositioned else ('submitted' if reached in ('submitted','published') else 'accepted') if accepted else 'active' if responsibility else 'unassigned'
+        state='dispositioned' if sid in dispositioned and (verified or central) else None if not verified else ('submitted' if reached in ('submitted','published') else 'accepted') if accepted else 'active' if responsibility else 'unassigned'
         run_ids=ids or {q['id'] for q in linked}
         related_ids=run_ids|{q['id'] for q in requests if q['independent'] and q['parent_request_id'] in run_ids}
         execution=[{'run_id':r['id'],'request_id':r['request_id'],'native_identity':r['native_identity'],

@@ -831,11 +831,12 @@ def apply(c, root, action, actor, payload, *, prepared=None):
             old_scope = json.loads(task['required_scope_json'])
             new_scope = _list(payload.get('required_scope', old_scope), 'Declared task scope')
             central_review = payload.get('central_review')
+            central_dispositions = []
             if central_review:
                 if not central or action != 'revise':
                     raise ValueError('Use a central review only with the original central package revision.')
                 from central_packages import approved_revision
-                new_scope = approved_revision(c, root, task, central_review, payload['plan_ref'])
+                new_scope, central_dispositions = approved_revision(c, root, task, central_review, payload['plan_ref'])
             affected = payload.get('affected_scope', [])
             targets = payload.get('affected_request_ids')
             plan = prepared['plan'] if prepared and 'plan' in prepared else _plan_ref(root, payload.get('plan_ref', previous_plan if action == 'reopen' else None))
@@ -852,7 +853,8 @@ def apply(c, root, action, actor, payload, *, prepared=None):
                                           'affected_scope': affected, 'plan_ref': plan,
                                           'previous_required_scope': old_scope, 'required_scope': new_scope,
                                           'previous_state': previous_state,
-                                          **({'central_review':central_review} if central_review else {}),
+                                          **({'central_review': central_review, 'scope_dispositions': central_dispositions,
+                                              'assignment_revision': central['assignment_revision']} if central_review else {}),
                                           'baseline': _freeze_plan(c, root, task, previous_plan, evidence),
                                           'affects_all_unsent': explicit_baseline and not (affected or targets),
                                           **({'human_authorization_ref': human_recovery} if human_recovery else {}),

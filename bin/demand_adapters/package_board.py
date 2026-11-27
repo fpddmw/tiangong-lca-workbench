@@ -14,7 +14,7 @@ from .base import (FEISHU_COLUMNS, DemandConfigError, DemandConflictError, Deman
 from .feishu_bitable import FeishuBitableAdapter, _unwrap_cell
 from .file_adapter import FileDemandAdapter
 from .package_fields import (assignment_input, coordination_input, decision_input, encode_columns,
-                             json_cell, number_cell, text_cell, worker_columns)
+                             json_cell, link_cell, number_cell, text_cell, worker_columns)
 
 
 WORKER_COLUMNS = {
@@ -22,6 +22,7 @@ WORKER_COLUMNS = {
     ("packages", "delivery"): "delivery_json",
     ("packages", "stage_delivery"): "stage_delivery_json",
     ("packages", "heartbeat"): "heartbeat_json",
+    ("packages", "plan_doc"): "plan_doc_json",
     ("packages", "handoff"): "handoff_json",
     ("demands", "member"): "member_json",
     ("reviews", "request"): "request_json",
@@ -249,6 +250,8 @@ class FeishuPackageBoard:
             return machine
         if table == "packages":
             draft = assignment_input(fields)
+            if machine and machine.get("publication_state") in ("staging", "aborted") and not draft["state"]:
+                return None
             if machine and draft == machine.get("native_input"):
                 return machine
             if not machine and draft["state"] == "open":
@@ -269,6 +272,10 @@ class FeishuPackageBoard:
             return native if native is not None else machine
         elif table == "reviews":
             request = object_cell(fields, "request_json")
+            if machine and "central_guidance" in machine:
+                if request or set(machine) != {"central_guidance"} or fields.get("批复结论"):
+                    raise DemandConfigError("Guidance cannot occupy an original request or decision row")
+                return None
             native = decision_input(fields, request)
             if native:
                 if machine and machine.get("native_decision") == native and machine.get("approved_change"):
@@ -294,6 +301,37 @@ class FeishuPackageBoard:
         observed = need(self.rows("packages"), "packages", row["package_id"])
         if observed["record_id"] != row["record_id"] or observed["central"] != value:
             raise DemandEffectUnknownError("Assignment seal has no matching readback")
+
+    def publish_guidance(self, value, client_token):
+        ident = value["review_id"]
+        visibility = {"请求事项": value["note"], "依据链接": value["url"]}
+        readers = {"请求事项": text_cell, "依据链接": link_cell}
+
+        def check_original(row):
+            fields = row["fields"]
+            if (row.get("central_error") or object_cell(fields, "request_json")
+                    or object_cell(fields, "decision_json") != {"central_guidance": value}):
+                raise DemandConflictError("The guidance ID is occupied by another original record")
+            return {name: read(fields, name) for name, read in readers.items()}
+
+        row = unique(self.rows("reviews"), "review_id", ident)
+        if row is None:
+            self.adapter.create_fields(self.tables["reviews"], encode_columns({
+                "review_id": ident, "关联包号": value["package_id"],
+                "decision_json": json_cell({"central_guidance": value}), **visibility,
+            }, lark_shortcut=False), client_token)
+        else:
+            existing = check_original(row)
+            if any(actual not in (None, "", visibility[name].strip()) for name, actual in existing.items()):
+                raise DemandConflictError("The readable guidance differs from the original supplement")
+            # Older receipts carried only the protected JSON. Restore just the missing display fields.
+            missing = {name: visibility[name] for name, actual in existing.items() if not actual}
+            if missing:
+                self.adapter.patch_fields(self.tables["reviews"], row["record_id"], encode_columns(
+                    missing, lark_shortcut=self.adapter._resolve_transport() == "lark-cli"))
+        observed = need(self.rows("reviews"), "reviews", ident)
+        if check_original(observed) != {name: field.strip() for name, field in visibility.items()}:
+            raise DemandEffectUnknownError("Readable guidance fields have no matching readback")
 
     def decide_review(self, row, request, principal, action, comment, approval):
         fields = row["fields"]
@@ -428,6 +466,9 @@ def check_worker_revision(observed, event, operation):
             or previous > revision or operation == "request"
             or (previous == revision and operation in ("claim", "handoff", "member"))):
         raise DemandConflictError("Worker field already holds a different original or newer assignment")
+    if (operation == "plan_doc" and previous == revision
+            and event["revision"] <= observed["revision"]):
+        raise DemandConflictError("The plan document revision already has different or newer content")
 
 
 def publish_worker(board, table, identity, operation, event):
