@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import socket
 from urllib.parse import urlencode, urlsplit
@@ -10,7 +11,7 @@ from pathlib import Path
 
 from env_run import load_runtime_config, read_env, runtime_config_path
 from .base import (FEISHU_COLUMNS, DemandConfigError, DemandConflictError, DemandEffectUnknownError, DemandError,
-                   DemandNotFoundError, normalize_item)
+                   DemandNotFoundError, normalize_item, parse_utc, utc_now)
 from .feishu_bitable import FeishuBitableAdapter, _unwrap_cell
 from .file_adapter import FileDemandAdapter
 from .package_fields import (assignment_input, coordination_input, decision_input, encode_columns,
@@ -53,6 +54,13 @@ def object_cell(fields, column):
     if not isinstance(value, dict):
         raise DemandConfigError(f"{column} must contain one JSON object")
     return value
+
+
+def _claim_object(fields, column):
+    try:
+        return object_cell(fields, column) or {}
+    except (AttributeError, ValueError, RecursionError, DemandConfigError):
+        return {}
 
 
 class FilePackageBoard:
@@ -161,6 +169,11 @@ class FeishuPackageBoard:
         # Sites with field-level grants keep the immutable first-claim journal in
         # claim_json and put the mutable acknowledgement on the published row.
         self.claim_ack_column = config.get("claim_ack_column", "claim_json")
+        seconds = config.get("claim_settle_seconds", 15)
+        if (isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds < 0
+                or (isinstance(seconds, float) and not math.isfinite(seconds))):
+            raise DemandConfigError("claim_settle_seconds must be a finite non-negative number")
+        self.claim_settle_seconds = seconds
         self._verified_sequence = False
 
     def claim_snapshot(self):
@@ -169,10 +182,27 @@ class FeishuPackageBoard:
     @staticmethod
     def claim_entry(fields):
         # Ownership intents are standalone worker receipts. The central ID is protected.
-        return {} if fields.get("package_id") else object_cell(fields, "claim_json") or {}
+        if any(_unwrap_cell(fields.get(column)) for column in ID_COLUMNS.values()):
+            return {}
+        return _claim_object(fields, "claim_json")
 
     def has_reservation(self, key):
         return any(self.claim_entry(fields).get("reservation_key") == key for _, fields in self.claim_snapshot())
+
+    def _claim_settled(self, fields, winner):
+        ack = _claim_object(fields, self.claim_ack_column)
+        if not ack and self.claim_ack_column != "claim_json":
+            ack = _claim_object(fields, "claim_json")
+        if ack.get("operation") == "claim" and all(
+            winner.get(key) and ack.get(key) == winner[key]
+            for key in ("board_id", "package_id", "assignment_revision", "lead", "machine")
+        ):
+            return True
+        try:
+            recorded_at = parse_utc(winner.get("recorded_at"))
+        except (ValueError, OverflowError):
+            return False
+        return recorded_at is not None and (utc_now() - recorded_at).total_seconds() >= self.claim_settle_seconds
 
     def reservation(self, key, intent=None, *, anchor=None, snapshot=None):
         """First append wins, even if simultaneous creates become visible out of order."""
@@ -184,28 +214,35 @@ class FeishuPackageBoard:
             self._verified_sequence = True
 
         def first(records):
-            numbers = set()
+            numbers = {}
             published_at = None
+            anchor_fields = {}
             winner = None
             first_number = None
             for record_id, fields in records:
-                ordinal = number_cell(fields, "领取序号")
-                if not record_id or ordinal is None or ordinal in numbers:
-                    raise DemandConflictError("Claim journal has missing or duplicate server numbers")
-                numbers.add(ordinal)
-                if record_id == anchor:
-                    published_at = ordinal
                 entry = self.claim_entry(fields)
-                if entry.get("reservation_key") == key:
+                matches = entry.get("reservation_key") == key
+                ordinal = number_cell(fields, "领取序号")
+                if record_id == anchor or matches:
+                    if not record_id or ordinal is None:
+                        raise DemandConflictError("Claim journal has missing or duplicate server numbers")
+                if ordinal is None:
+                    continue
+                if ordinal in numbers and (not record_id or numbers[ordinal] != record_id):
+                    raise DemandConflictError("Claim journal has missing or duplicate server numbers")
+                numbers[ordinal] = record_id
+                if record_id == anchor:
+                    published_at, anchor_fields = ordinal, fields
+                if matches:
+                    if entry.get("operation") != "self-claim":
+                        raise DemandConflictError("Original claim journal entry is unreadable")
                     if first_number is None or ordinal < first_number:
-                        winner = entry
-                        if not winner or winner.get("operation") != "self-claim":
-                            raise DemandConflictError("Original claim journal entry is unreadable")
-                        first_number = ordinal
+                        first_number, winner = ordinal, entry
             if published_at is None:
                 raise DemandConflictError("The original publication is missing from the claim journal")
             if first_number is not None and (first_number <= published_at or
-                    sum(published_at < n <= first_number for n in numbers) != first_number - published_at):
+                    (sum(published_at < n <= first_number for n in numbers) != first_number - published_at
+                     and not self._claim_settled(anchor_fields, winner))):
                 raise DemandConflictError("Claim journal prefix is incomplete; retry reading the original offer")
             return winner
 

@@ -2,7 +2,8 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier, Lock
-from contextlib import closing, redirect_stdout, redirect_stderr
+from contextlib import closing, contextmanager, redirect_stdout, redirect_stderr
+from datetime import datetime, timedelta, timezone
 import hashlib
 import io
 import json
@@ -15,11 +16,12 @@ import tempfile
 import unittest
 import urllib.error
 import uuid
+import warnings
 from unittest.mock import patch
 
 import central_packages
 import demand
-from demand_adapters.base import DemandConflictError, DemandEffectUnknownError, DemandError
+from demand_adapters.base import DemandConfigError, DemandConflictError, DemandEffectUnknownError, DemandError, parse_utc
 from demand_adapters.file_adapter import FileDemandAdapter
 from demand_adapters.package_board import (
     FilePackageBoard, FeishuPackageBoard, guard_legacy_demand, open_package_board,
@@ -88,7 +90,8 @@ class CentralPackagesTests(unittest.TestCase):
 
     def local_cli(self, *args, code=0):
         stdout, stderr = io.StringIO(), io.StringIO()
-        with redirect_stdout(stdout), redirect_stderr(stderr):
+        with warnings.catch_warnings(), redirect_stdout(stdout), redirect_stderr(stderr):
+            warnings.simplefilter("ignore", ResourceWarning)
             result = demand.main(["--root", str(self.root), *args])
         self.assertEqual(result, code, stderr.getvalue())
         return json.loads(stdout.getvalue() or stderr.getvalue())
@@ -115,6 +118,32 @@ class CentralPackagesTests(unittest.TestCase):
         offer.update(state="open", required_scope=["S-01"], work_bundle="water", allow_bundle_expansion=True)
         self.central.write_text(json.dumps(data))
         return data
+
+    @contextmanager
+    def native_claim_journal(self, rows, *, last_number, **settings):
+        config = {**self.config, "central_authority": "protected-fields", "layout": "native",
+                  "central_actors": {"central-operator": {"host": "codex", "kind": "thread", "id": "operator"}},
+                  **settings}
+        (self.root / ".control/runtime.local.json").write_text(json.dumps({"central_board": config}))
+        adapter = FeishuBitableAdapter(app_token="base", table_id="shared", transport="api",
+                                       app_id="test", app_secret="test")
+
+        def create(table, fields, token):
+            nonlocal last_number
+            last_number += 1
+            rows[f"record-{last_number}"] = {**fields, "领取序号": last_number}
+
+        with (patch("demand.create_adapter", return_value=adapter),
+              patch("demand_adapters.create_adapter", return_value=adapter),
+              patch.object(adapter, "raw_records", side_effect=lambda table: list(rows.items())),
+              patch.object(adapter, "require_auto_number"),
+              patch.object(adapter, "create_fields", side_effect=create),
+              patch.object(adapter, "patch_fields", side_effect=lambda table, key, updates: rows[key].update(updates))):
+            yield
+
+    def native_offer_fields(self):
+        return {"package_id": "PKG-01", "分配状态": ["open"], "用途": "Exact original use",
+                "范围项": "S-01", "验收标准": "Reproduce S-01", "领取序号": 1}
 
     def test_open_package_race_across_checkouts_continues_into_delivery(self):
         self.open_offer()
@@ -230,6 +259,115 @@ class CentralPackagesTests(unittest.TestCase):
             self.assertEqual(self.local_cli("expand-package", "PKG-01"), attached)
             with patch.dict(os.environ, {"CODEX_THREAD_ID": "competitor"}):
                 self.assertIn("held by lead", self.local_cli("claim-package", "PKG-01", code=1)["message"])
+
+    def test_settled_claim_survives_deletion_for_package_operations(self):
+        rows = {"pub": self.native_offer_fields(), "unrelated": {"领取序号": 2}}
+        with self.native_claim_journal(rows, last_number=2, claim_ack_column="claim_ack_json"):
+            claimed = self.local_cli("claim-package", "PKG-01")
+            ident = claimed["task"]["id"]
+            self.assertEqual(json.loads(rows["pub"]["claim_ack_json"]), claimed["receipt"])
+            recorded_at = parse_utc(json.loads(rows["record-3"]["claim_json"])["recorded_at"])
+            del rows["unrelated"]
+            with patch("demand_adapters.package_board.utc_now", return_value=recorded_at):
+                active, = self.local_cli("list-packages")["packages"]
+                self.assertEqual((active["status"], active["lead"]["id"]), ("held", "lead"))
+                self.assertEqual(self.local_cli("sync", "--package", "PKG-01")["status"], "claimed")
+                self.assertEqual(self.local_cli("heartbeat-package", "PKG-01")["status"], "recorded")
+                with closing(tasks._connect(self.root, True)) as c:
+                    self.assertEqual(central_packages.write_block_detail(c, self.root, ident), (None, None))
+                with patch.dict(os.environ, {"CODEX_THREAD_ID": "operator"}):
+                    assigned = self.local_cli("assign-package", "PKG-01")
+                    self.assertEqual(assigned["assignment"]["assignment_revision"], 1)
+
+                # Older package rows can still have their acknowledgement in claim_json.
+                rows["pub"]["claim_json"] = rows["pub"].pop("claim_ack_json")
+                delivered = self.local_cli("deliver-package", "PKG-01", "--stage", "--result-ref",
+                                           "https://example.invalid/verified", "--evidence", str(self.brief))
+                self.assertEqual(delivered["status"], "partially_delivered")
+                self.cli("work-pause", "--task", ident, "--note", str(self.brief), command="harness")
+                handoff = self.local_cli("prepare-handoff", "PKG-01", "--evidence", str(self.brief))
+                self.assertEqual(handoff["status"], "handoff-ready")
+
+    def test_deleted_ordinal_before_claim_requires_visibility_settle_window(self):
+        rows = {"pub": self.native_offer_fields(), "unrelated": {"领取序号": 2}}
+        with (self.native_claim_journal(rows, last_number=2, claim_settle_seconds=30),
+              patch("demand_adapters.package_board.utc_now", return_value=datetime(2000, 1, 1, tzinfo=timezone.utc)) as now):
+            del rows["unrelated"]
+            self.assertIn("incomplete", self.local_cli("claim-package", "PKG-01", code=1)["message"])
+            self.assertNotIn("claim_json", rows["pub"])
+            self.assertFalse((self.root / ".control/harness.sqlite").exists())
+            original = rows["record-3"]["claim_json"]
+            recorded_at = parse_utc(json.loads(original)["recorded_at"])
+            now.return_value = recorded_at + timedelta(seconds=29)
+            self.assertIn("incomplete", self.local_cli("claim-package", "PKG-01", code=1)["message"])
+            now.return_value = recorded_at + timedelta(seconds=30)
+            self.assertEqual(self.local_cli("claim-package", "PKG-01")["status"], "claimed")
+            self.assertEqual(set(rows), {"pub", "record-3"})
+            self.assertEqual(rows["record-3"]["claim_json"], original)
+
+    def test_unrelated_claim_cells_do_not_block_native_single_table(self):
+        offer = self.native_offer_fields()
+        pretend_claim = {"reservation_key": central_packages.claim_key({"package_id": "PKG-01", "assignment_revision": 1}),
+                         "operation": "not-a-claim"}
+        rows = {"pub": offer,
+                "stray-text": {"领取序号": 2, "claim_json": "not JSON"},
+                "stray-list": {"领取序号": 3, "claim_json": '["not an object"]'},
+                "demand": {"领取序号": 4, "需求ID": [{"text": "D-A"}], "claim_json": pretend_claim},
+                "review": {"领取序号": 5, "review_id": ["R-A"], "claim_json": pretend_claim},
+                "blank": {"领取序号": None, "claim_json": "also not JSON"}}
+        with self.native_claim_journal(rows, last_number=5):
+            self.assertEqual(self.local_cli("list-packages")["packages"][0]["status"], "open")
+            self.assertEqual(self.local_cli("claim-package", "PKG-01")["status"], "claimed")
+            self.assertEqual(self.local_cli("list-packages")["packages"][0]["status"], "held")
+
+    def test_feishu_claim_settle_seconds_config_validation(self):
+        adapter = FeishuBitableAdapter(app_token="base", table_id="shared")
+        config = {**self.config, "central_authority": "protected-fields"}
+        self.assertEqual(FeishuPackageBoard(config, adapter).claim_settle_seconds, 15)
+        for value in (0, 1.5):
+            self.assertEqual(FeishuPackageBoard({**config, "claim_settle_seconds": value}, adapter).claim_settle_seconds,
+                             value)
+        for value in (False, True, -1, -0.5, float("nan"), float("inf"), float("-inf"), "15", None):
+            with self.subTest(value=value), self.assertRaisesRegex(DemandConfigError, "claim_settle_seconds"):
+                FeishuPackageBoard({**config, "claim_settle_seconds": value}, adapter)
+
+    def test_feishu_journal_keeps_ordinal_and_operation_guards(self):
+        adapter = FeishuBitableAdapter(app_token="base", table_id="shared")
+        board = FeishuPackageBoard({**self.config, "central_authority": "protected-fields"}, adapter)
+        intent = {"reservation_key": "key", "operation": "self-claim", "recorded_at": "2000-01-01T00:00:00Z"}
+        offer = {"package_id": "PKG-01", "领取序号": 2}
+        claim = {"领取序号": 3, "claim_json": intent}
+        invalid = [
+            ([("pub", {**offer, "领取序号": None})], "missing or duplicate"),
+            ([("pub", offer), ("claim", {**claim, "领取序号": None})], "missing or duplicate"),
+            ([("pub", offer), (None, claim)], "missing or duplicate"),
+            ([("pub", offer), ("claim", claim), ("other", {"领取序号": 3})], "missing or duplicate"),
+            ([("pub", offer), ("claim", {**claim, "领取序号": 1}), ("later", claim)], "incomplete"),
+            ([("pub", offer), ("claim", claim), ("bad", {"领取序号": 4,
+              "claim_json": {**intent, "operation": "wrong"}})], "Original claim journal entry is unreadable"),
+        ]
+        with patch.object(adapter, "require_auto_number"):
+            for snapshot, message in invalid:
+                with self.subTest(snapshot=snapshot), self.assertRaisesRegex(DemandConflictError, message):
+                    board.reservation("key", anchor="pub", snapshot=snapshot)
+
+    def test_earlier_visible_claim_requires_its_own_matching_acknowledgement(self):
+        adapter = FeishuBitableAdapter(app_token="base", table_id="shared")
+        board = FeishuPackageBoard({**self.config, "central_authority": "protected-fields"}, adapter)
+        later = {"reservation_key": "key", "operation": "self-claim", "board_id": board.id, "package_id": "PKG-01",
+                 "assignment_revision": 1, "lead": {"host": "codex", "kind": "thread", "id": "lead"},
+                 "machine": "host"}
+        ack = {**later, "operation": "claim"}
+        snapshot = [("pub", {"package_id": "PKG-01", "领取序号": 1, "claim_json": ack}),
+                    ("later", {"领取序号": 4, "claim_json": later})]
+        with patch.object(adapter, "require_auto_number"):
+            self.assertEqual(board.reservation("key", anchor="pub", snapshot=snapshot), later)
+            earlier = {**later, "recorded_at": "invalid timestamp", "lead": {**later["lead"], "id": "earlier"}}
+            snapshot.append(("earlier", {"领取序号": 3, "claim_json": earlier}))
+            with self.assertRaisesRegex(DemandConflictError, "incomplete"):
+                board.reservation("key", anchor="pub", snapshot=snapshot)
+            snapshot.append(("other", {"领取序号": 2}))
+            self.assertEqual(board.reservation("key", anchor="pub", snapshot=snapshot), earlier)
 
     def test_feishu_concurrent_appends_choose_the_first_server_record(self):
         adapter = FeishuBitableAdapter(app_token="base", table_id="shared")
@@ -954,6 +1092,69 @@ class CentralPackagesTests(unittest.TestCase):
                 code, detail = central_packages.write_block_detail(c, self.root, claimed["task"]["id"])
             self.assertEqual(code, "central_assignment_unverified")
             self.assertIn("no longer belongs", detail)
+
+    def test_abort_staged_publication_releases_members_and_preserves_the_aborted_id(self):
+        native = {**self.config, "central_authority": "protected-fields", "layout": "native",
+                  "tables": {key: key for key in ("packages", "demands", "reviews")},
+                  "central_actors": {"central-operator": {"host": "codex", "kind": "thread", "id": "operator"}}}
+        (self.root / ".control/runtime.local.json").write_text(json.dumps({"central_board": native}))
+        transport = FeishuBitableAdapter(app_token="base-fixture", table_id="demands", transport="lark-cli")
+        target = "11111111-1111-1111-1111-111111111111@01.00.001"
+        tables = {"packages": {}, "reviews": {}, "demands": {
+            "a": {"需求ID": "D-A", "状态": ["open"], "工作包分组": ["group-a"], "目标UUID@版本": target},
+            "b": {"需求ID": "D-B", "状态": ["open"], "工作包分组": ["group-b"]},
+        }}
+        original_members = json.loads(json.dumps(tables["demands"]))
+
+        def create(table, columns, token):
+            self.assertEqual(table, "packages")
+            self.assertFalse(tables[table])
+            tables[table]["original-offer"] = {**columns, "领取序号": 1}
+
+        def write(table, row, columns):
+            if table == "demands" and row == "b" and columns.get("中央调度包号"):
+                raise DemandConflictError("The second member changed before staging")
+            tables[table][row].update(columns)
+
+        demands = self.root / "members.json"
+        demands.write_text('["D-A","D-B"]')
+        args = ("publish-package", "PKG-X", "--purpose", "Support a common consumer", "--brief-ref",
+                "https://example.feishu.cn/docx/Example", "--brief", str(self.brief), "--acceptance", "Recalculate",
+                "--demands-file", str(demands), "--ack-pending-dep", "graph:D-A", "--ack-pending-dep", "graph:D-B")
+        with (patch.dict(os.environ, {"CODEX_THREAD_ID": "operator"}),
+              patch("demand.create_adapter", return_value=transport),
+              patch("demand_adapters.create_adapter", return_value=transport),
+              patch.object(transport, "_resolve_transport", return_value="lark-cli"),
+              patch.object(transport, "raw_records", side_effect=lambda table: list(tables[table].items())),
+              patch.object(transport, "list_demands", return_value=[{"demand_id": d} for d in ("D-A", "D-B")]),
+              patch.object(transport, "create_fields", side_effect=create) as created,
+              patch.object(transport, "_run_lark_cli", return_value={"ok": True}),
+              patch.object(transport, "patch_fields", side_effect=write) as patched):
+            failed = self.local_cli(*args, "--apply", code=1)
+            self.assertIn("second member changed", failed["message"])
+            staged = json.loads(tables["packages"]["original-offer"]["assignment_json"])
+            self.assertEqual(staged["publication_state"], "staging")
+            publication_id = staged["publication"]["publication_id"]
+            self.assertEqual(tables["demands"]["a"]["中央调度包号"], "PKG-X")
+            self.assertEqual(json.loads(tables["demands"]["a"]["coordination_json"])["publication_id"], publication_id)
+            self.assertEqual(tables["demands"]["b"], original_members["b"])
+            self.assertEqual(self.local_cli("list-packages")["packages"], [])
+
+            aborted = self.local_cli("publish-package", "PKG-X", "--abort-staged")
+            self.assertEqual(aborted, {"status": "aborted", "publication_id": publication_id})
+            for column in ("中央调度包号", "调度人", "分配版次", "coordination_json", "共享对象UUID"):
+                self.assertIsNone(tables["demands"]["a"][column])
+            self.assertEqual({key: tables["demands"]["a"][key] for key in original_members["a"]}, original_members["a"])
+            self.assertEqual(tables["demands"]["b"], original_members["b"])
+            marker = json.loads(tables["packages"]["original-offer"]["assignment_json"])
+            self.assertEqual(marker, {**staged, "publication_state": "aborted"})
+            writes_after_abort = patched.call_count
+            self.assertEqual(self.local_cli("publish-package", "PKG-X", "--abort-staged"), aborted)
+            self.assertEqual(patched.call_count, writes_after_abort)
+            reused = self.local_cli(*args, "--apply", code=1)
+            self.assertIn("Use a new package ID after an aborted publication", reused["message"])
+            self.assertEqual(created.call_count, 1)
+            self.assertEqual(patched.call_count, writes_after_abort)
 
     def test_board_writes_do_not_hold_sqlite_write_lock_and_reject_stale_delivery_replay(self):
         source = json.loads(self.central.read_bytes())

@@ -32,6 +32,7 @@ from .base import (
 KEY_TO_ZH = {k: zh for k, zh in FEISHU_COLUMNS}
 ZH_TO_KEY = {zh: k for k, zh in FEISHU_COLUMNS}
 ZH_TO_KEY["交付形态"] = "deliverable_type"
+PACKAGE_MANAGED_ERROR = "This demand belongs to the central Packages workflow. Use its original package."
 SELECT_FIELDS = frozenset(
     {
         "domain",
@@ -59,6 +60,16 @@ def _unwrap_cell(val: Any) -> Any:
             return first
         return "; ".join(str(v) for v in val)
     return val
+
+
+def _is_package_managed(fields: dict[str, Any]) -> bool:
+    for column in ("中央调度包号", "承接包号", "coordination_json", "member_json"):
+        value = _unwrap_cell(fields.get(column))
+        if isinstance(value, str):
+            value = value.strip()
+        if value:
+            return True
+    return False
 
 
 class FeishuBitableAdapter(DemandAdapter):
@@ -308,10 +319,11 @@ class FeishuBitableAdapter(DemandAdapter):
                 break
         return items
 
-    def _fetch_all_records(self) -> list[dict[str, Any]]:
+    def _demand_records(self, *, demand_id: str | None = None) -> list[tuple[str | None, dict[str, Any]]]:
+        records = (self.raw_records(self.table_id, demand_id=demand_id) if demand_id is not None
+                   else self.raw_records(self.table_id))
         return [
-            self._fields_dict_to_item(record, fields)
-            for record, fields in self.raw_records(self.table_id)
+            (record, fields) for record, fields in records
             if fields.get(KEY_TO_ZH["demand_id"]) or fields.get("demand_id")
         ]
 
@@ -374,10 +386,12 @@ class FeishuBitableAdapter(DemandAdapter):
         fields = self._item_to_fields(updates, transport=mode)
         self.patch_fields(self.table_id, record_id, fields)
         try:
-            observed = self.get_demand(item["demand_id"])
+            observed, observed_fields = self._get_demand_record(item["demand_id"])
         except DemandError as exc:
             raise DemandEffectUnknownError(f"Feishu {mode} write has no independent readback: {exc}") from exc
         if cas_operation == "claim":
+            if _is_package_managed(observed_fields):
+                raise DemandConflictError(PACKAGE_MANAGED_ERROR)
             actual_status = observed.get("status")
             actual_assignee = (observed.get("assignee") or "").strip()
             actual_claimed_at = observed.get("claimed_at")
@@ -415,10 +429,16 @@ class FeishuBitableAdapter(DemandAdapter):
         assignee: str | None = None,
         include_expired: bool = False,
         limit: int | None = None,
+        include_package_managed: bool | None = None,
     ) -> list[dict[str, Any]]:
+        if include_package_managed is None:
+            include_package_managed = status != "open"
         now = utc_now()
         results: list[dict[str, Any]] = []
-        for item in self._fetch_all_records():
+        for record_id, fields in self._demand_records():
+            if not include_package_managed and _is_package_managed(fields):
+                continue
+            item = self._fields_dict_to_item(record_id, fields)
             eff = item["status"] if include_expired else effective_status(item, now)
             if eff != item["status"]:
                 item = {**item, "status": "open", "expired_previous_assignee": item.get("assignee")}
@@ -442,21 +462,27 @@ class FeishuBitableAdapter(DemandAdapter):
         return results
 
     def get_demand(self, demand_id: str) -> dict[str, Any]:
+        return self._get_demand_record(demand_id)[0]
+
+    def _get_demand_record(self, demand_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
         mode = self._resolve_transport()
-        if mode == "lark-cli":
-            records = [
-                self._fields_dict_to_item(rec_id, fields)
-                for rec_id, fields in self.raw_records(self.table_id, demand_id=demand_id)
-                if fields.get(KEY_TO_ZH["demand_id"]) or fields.get("demand_id")
-            ]
-        else:
-            records = self._fetch_all_records()
-        matches = [item for item in records if item["demand_id"] == demand_id]
+        records = self._demand_records(demand_id=demand_id if mode == "lark-cli" else None)
+        matches = []
+        for record_id, fields in records:
+            item = self._fields_dict_to_item(record_id, fields)
+            if item["demand_id"] == demand_id:
+                matches.append((item, fields))
         if len(matches) > 1:
             raise DemandConflictError(f"Multiple Feishu rows use demand ID {demand_id}")
         if not matches:
             raise DemandNotFoundError(f"Demand not found: {demand_id}")
         return matches[0]
+
+    def _get_unmanaged_demand(self, demand_id: str) -> dict[str, Any]:
+        item, fields = self._get_demand_record(demand_id)
+        if _is_package_managed(fields):
+            raise DemandConflictError(PACKAGE_MANAGED_ERROR)
+        return item
 
     def claim_demand(
         self,
@@ -470,7 +496,7 @@ class FeishuBitableAdapter(DemandAdapter):
             raise ValueError("assignee must not be empty")
         expected_assignee = assignee.strip()
         now = utc_now()
-        item = self.get_demand(demand_id)
+        item = self._get_unmanaged_demand(demand_id)
         cur_status = item["status"]
         if not force:
             if cur_status == "claimed" and not is_lease_expired(item, now) and item.get("assignee") != expected_assignee:
@@ -498,7 +524,7 @@ class FeishuBitableAdapter(DemandAdapter):
     ) -> dict[str, Any]:
         expected_assignee = assignee.strip()
         now = utc_now()
-        item = self.get_demand(demand_id)
+        item = self._get_unmanaged_demand(demand_id)
         if item["status"] != "claimed":
             raise DemandConflictError(f"{demand_id} is '{item['status']}', not claimed")
         if (item.get("assignee") or "").strip() != expected_assignee:
@@ -520,7 +546,7 @@ class FeishuBitableAdapter(DemandAdapter):
         force: bool = False,
     ) -> dict[str, Any]:
         now = utc_now()
-        item = self.get_demand(demand_id)
+        item = self._get_unmanaged_demand(demand_id)
         if not force and assignee and item.get("assignee") and item.get("assignee") != assignee:
             raise DemandConflictError(f"{demand_id} is claimed by {item.get('assignee')}, not {assignee}")
         return self._update_record(item, {
@@ -541,7 +567,7 @@ class FeishuBitableAdapter(DemandAdapter):
         expected: dict[str, Any] | None = None,
         closed_at: str | None = None,
     ) -> dict[str, Any]:
-        item = self.get_demand(demand_id)
+        item = self._get_unmanaged_demand(demand_id)
         assert_close_holder(item, assignee, status=status, result_ref=result_ref)
         if expected is not None and close_snapshot(item) != expected:
             raise DemandConflictError(f"{demand_id} changed before close")

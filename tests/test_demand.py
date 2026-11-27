@@ -322,6 +322,120 @@ class DemandBoardTests(unittest.TestCase):
             self.assertNotIn("验收标准", sent[0])
             self.assertEqual(claimed["acceptance_criteria"], "changed by a reviewer")
 
+    def test_feishu_package_cards_are_hidden_and_guarded_without_central_config(self):
+        control = self.root / ".control"
+        control.mkdir()
+        runtime = {"demand_adapter": "feishu"}
+        (control / "runtime.local.json").write_text(json.dumps(runtime))
+        self.assertNotIn("central_board", runtime)
+        with patch.dict("os.environ", {}, clear=True):
+            adapter = create_adapter(
+                root=self.root, app_id="cli_x", app_secret="sec_x",
+                app_token="app_x", table_id="tbl_x", transport="api",
+            )
+        base_fields = {
+            "标题": "Package collision regression", "状态": ["open"],
+            "领域": ["chemicals"], "优先级": ["P1"], "对象类型": ["process"],
+        }
+        markers = [
+            ("中央调度包号", [{"text": "PKG-01"}]),
+            ("coordination_json", '{"package_id":"PKG-01"}'),
+            ("承接包号", ["PKG-01"]),
+            ("member_json", {"package_id": "PKG-01"}),
+        ]
+        records = [("rec_free", {**base_fields, "需求ID": "FREE-01"})] + [
+            (f"rec_managed_{index}", {**base_fields, "需求ID": f"MANAGED-{index}", column: value})
+            for index, (column, value) in enumerate(markers)
+        ]
+        all_ids = [fields["需求ID"] for _, fields in records]
+        message = "This demand belongs to the central Packages workflow. Use its original package."
+        with patch.object(adapter, "raw_records", return_value=records), patch.object(
+            adapter, "patch_fields"
+        ) as write:
+            self.assertEqual([item["demand_id"] for item in adapter.list_demands(status="open")], ["FREE-01"])
+            self.assertEqual([item["demand_id"] for item in adapter.list_demands(include_expired=True)], all_ids)
+            self.assertEqual(
+                [item["demand_id"] for item in adapter.list_demands(status="open", include_package_managed=True)],
+                all_ids,
+            )
+            self.assertEqual(
+                [item["demand_id"] for item in adapter.list_demands(include_package_managed=False)], ["FREE-01"]
+            )
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with patch("demand.create_adapter", return_value=adapter), redirect_stdout(stdout), redirect_stderr(stderr):
+                rc = demand_cli.main(["--root", str(self.root), "pull", "--status", "open"])
+            self.assertEqual(rc, 0, stderr.getvalue())
+            pulled = json.loads(stdout.getvalue())
+            self.assertEqual(pulled["count"], 1)
+            self.assertEqual([item["demand_id"] for item in pulled["demands"]], ["FREE-01"])
+            for index, (column, _) in enumerate(markers):
+                demand_id = f"MANAGED-{index}"
+                actions = [
+                    (adapter.claim_demand, (demand_id, "worker"), {"force": False}),
+                    (adapter.claim_demand, (demand_id, "worker"), {"force": True}),
+                    (adapter.heartbeat_demand, (demand_id, "worker"), {}),
+                    (adapter.release_demand, (demand_id, "worker"), {"force": False}),
+                    (adapter.release_demand, (demand_id, "worker"), {"force": True}),
+                    (adapter.close_demand, (demand_id, "blocked"), {"assignee": "worker"}),
+                ]
+                for action, args, kwargs in actions:
+                    with self.subTest(column=column, action=action.__name__, kwargs=kwargs):
+                        with self.assertRaises(DemandConflictError) as conflict:
+                            action(*args, **kwargs)
+                        self.assertEqual(str(conflict.exception), message)
+            write.assert_not_called()
+
+    def test_feishu_empty_package_markers_preserve_single_card_workflow(self):
+        adapter = FeishuBitableAdapter(
+            app_id="cli_x", app_secret="sec_x", app_token="app_x", table_id="tbl_x", transport="api"
+        )
+        for empty in (None, "", "  ", [], {}, ["  "], [{"text": "  "}]):
+            with self.subTest(empty=empty):
+                fields = {
+                    "需求ID": "FREE-01", "状态": ["open"], "对象类型": ["process"],
+                    **{column: empty for column in ("中央调度包号", "承接包号", "coordination_json", "member_json")},
+                }
+
+                def apply_patch_fields(table_id, record_id, updates):
+                    self.assertEqual((table_id, record_id), ("tbl_x", "rec_free"))
+                    fields.update(updates)
+
+                with patch.object(adapter, "raw_records", side_effect=lambda *args, **kwargs: [("rec_free", dict(fields))]), patch.object(
+                    adapter, "patch_fields", side_effect=apply_patch_fields
+                ):
+                    self.assertEqual([item["demand_id"] for item in adapter.list_demands(status="open")], ["FREE-01"])
+                    self.assertEqual(adapter.claim_demand("FREE-01", "worker")["assignee"], "worker")
+
+    def test_feishu_claim_cas_rejects_package_attachment_during_write(self):
+        for transport in ("api", "lark-cli"):
+            for marker in ("中央调度包号", "coordination_json", "承接包号", "member_json"):
+                with self.subTest(transport=transport, marker=marker):
+                    adapter = FeishuBitableAdapter(
+                        app_id="cli_x", app_secret="sec_x", app_token="app_x", table_id="tbl_x", transport=transport
+                    )
+                    fields = {"需求ID": "ATTACH-01", "状态": ["open"], "对象类型": ["process"]}
+
+                    def attach_during_write(table_id, record_id, updates):
+                        self.assertEqual((table_id, record_id), ("tbl_x", "rec_attach"))
+                        fields.update(updates)
+                        fields[marker] = "PKG-ATTACHED"
+
+                    with patch("shutil.which", return_value="/usr/local/bin/lark-cli"), patch.object(
+                        adapter, "raw_records", side_effect=lambda *args, **kwargs: [("rec_attach", dict(fields))]
+                    ) as reads, patch.object(adapter, "patch_fields", side_effect=attach_during_write) as write:
+                        with self.assertRaises(DemandConflictError) as conflict:
+                            adapter.claim_demand("ATTACH-01", "worker", force=True)
+                        self.assertEqual(
+                            str(conflict.exception),
+                            "This demand belongs to the central Packages workflow. Use its original package.",
+                        )
+                        write.assert_called_once()
+                        self.assertEqual(reads.call_count, 2)
+                        expected_kwargs = {"demand_id": "ATTACH-01"} if transport == "lark-cli" else {}
+                        for call in reads.call_args_list:
+                            self.assertEqual(call.args, ("tbl_x",))
+                            self.assertEqual(call.kwargs, expected_kwargs)
+
     def test_shared_configuration_precedence_for_board_and_hook(self):
         import hashlib
         import harness_hook

@@ -1,5 +1,8 @@
 # 整包自领、本机执行与中央核收
 
+> [!NOTE]
+> 本页是整包协作的活跃主线，供中央维护者和主审配置看板、领取、交付及核收。领取入口为 `demand.py list-packages` 和 `demand.py claim-package`。
+
 中央维护者在看板发布整包，主审从自己的原生会话自选并领取。本机主审领取后按[业务流程](../../workflows/business-flow/README.md)组织调研、派工、独审和采用。主审交回时形成 `partially_delivered`（阶段交付）或 `delivered`（整包交付）。中央在 Reviews 核收或退回准确的一次交付。每个数据对象的保存、送审和发布沿天工原回执查证。
 
 ## 首次接入
@@ -7,7 +10,7 @@
 1. 用 Python 3.12 在独立克隆中重建 `.venv`，运行 `.venv/bin/python bin/setup_local.py --init`。在 `.control/runtime.local.json` 设稳定的 `workbench_host_id`，或在权限为 `0600` 的 `.env` 设 `WORKBENCH_HOST_ID`。同一台机器续用同一个值。旧配置可回退到当前系统主机名。
 2. 飞书 Base 一次配置 `central_board.board_id`、`board_url`、`layout: native`。Packages、Demands 和 Reviews 可以使用三张表，在 `tables` 指定各自 ID；共用一张表时省略 `tables`，每行只填所属类型的业务 ID。原需求卡和工作包分组继续作成员来源。多账号机器可通过 `FEISHU_LARK_CLI_PROFILE` 选择已有的登录身份。
 3. 中央保护发布列与批复列。工作账号能读完整领取记录，能新增回执、回写工作列；领取回执的序号、标识和正文由看板权限保护，已经创建的回执保留原件。核对这些权限后设置 `central_authority: protected-fields`。只读接入用 `central-copy` 查看。中央的核收和具名变更沿用 `central_principals`，主审自领直接引用中央保护的包行。
-4. Packages 的 `领取序号` 设飞书系统“自动编号”，单调递增，只含数字。保留从包发布到领取之间的连续编号。各工作台按看板序号确认最早的一次领取。同一时刻两位主审都点击领取也只有一位获得包。回执暂不可见时重跑同一条命令即可，程序会复用原尝试。使用字段级权限时，将 `claim_json` 设为仅新增，给包行签收配置独立的可编辑文本列，例如 `claim_ack_column: claim_ack_json`。编辑者可新增记录、读取全部记录；由管理员保管删除权限。日常包列表视图可以隐藏领取回执行。
+4. Packages 的 `领取序号` 设飞书系统“自动编号”，单调递增，只含数字。各工作台按看板序号确认发布后最早的一次领取。发布与领取之间出现编号缺口时，已有匹配签收的包可继续办理。尚未签收时，等最早可见的领取回执达到 `central_board.claim_settle_seconds`（默认 15 秒）后重跑同一条命令，程序会复用原尝试。使用字段级权限时，将 `claim_json` 设为仅新增，给包行签收配置独立的可编辑文本列，例如 `claim_ack_column: claim_ack_json`。编辑者可新增记录、读取全部记录，删除权限由管理员保管。日常包列表视图可以隐藏领取回执行。
 5. 文件模式用 `central_file` 指向共享的中央文件，机器间共用同一支持文件锁的目录。领取事实由程序写入与中央文件相邻的 `.claims` 文件。各工作端使用同一份工作看板共享成员、交付与换手回执。
 
 ## 看板中的三类记录
