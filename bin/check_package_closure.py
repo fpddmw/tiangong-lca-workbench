@@ -24,6 +24,7 @@ if str(BIN_DIR) not in sys.path:
 
 from dataset_checks.content_hygiene import (  # noqa: E402
     CANONICAL_INITIAL_VERSION,
+    KNOWN_ILCD_FLOW_PROPERTIES,
     check_candidate_version,
     check_native_dataset_hygiene,
 )
@@ -75,13 +76,10 @@ IGNORED_SUFFIXES = (
     "-validation-offline.json",
     "-validation-online.json",
 )
-ILCD_FP_UUID_TO_UNIT = {
-    "93a60a56-a3c8-11da-a746-0800200b9a66": "kg",      # Mass
-    "93a60a56-a3c8-22da-a746-0800200c9a66": "m3",      # Volume
-    "93a60a56-a3c8-14da-a746-0800200c9a66": "MJ",      # Gross calorific value
-    "93a60a56-a3c8-19da-a746-0800200c9a66": "m2",      # Area
-    "01846770-4cfe-4a25-8ad9-919d8d378345": "Item(s)", # Number of items
-    "838aaa20-0117-11db-92e3-0800200c9a66": "t*km",    # Goods transport
+# Canonical ILCD FlowProperty @refObjectId -> reference unit mapping.
+# Radioactivity (93a60a56-a3c8-17da-a746-0800200c9a66) is kBq, NEVER Length (m).
+ILCD_FP_UUID_TO_UNIT: dict[str, str] = {
+    uuid: meta["unit"] for uuid, meta in KNOWN_ILCD_FLOW_PROPERTIES.items()
 }
 MATRIX_IDENTITY_KINDS = frozenset({"process", "flow", "lifecyclemodel", "flowproperty", "unitgroup"})
 

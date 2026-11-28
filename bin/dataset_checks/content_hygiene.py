@@ -43,6 +43,205 @@ ROOT_TO_ADMIN_KEYS: dict[str, str] = {
 
 EXCHANGE_COMMENT_MAX_CHARS = 500
 
+KNOWN_ILCD_FLOW_PROPERTIES: dict[str, dict[str, str]] = {
+    "93a60a56-a3c8-11da-a746-0800200b9a66": {
+        "dimension": "mass",
+        "label": "Mass",
+        "unit": "kg",
+    },
+    "93a60a56-a3c8-22da-a746-0800200c9a66": {
+        "dimension": "volume",
+        "label": "Volume",
+        "unit": "m3",
+    },
+    "93a60a56-a3c8-11da-a746-0800200c9a66": {
+        "dimension": "net_calorific_value",
+        "label": "Net calorific value",
+        "unit": "MJ",
+    },
+    "93a60a56-a3c8-14da-a746-0800200c9a66": {
+        "dimension": "gross_calorific_value",
+        "label": "Gross calorific value",
+        "unit": "MJ",
+    },
+    "93a60a56-a3c8-19da-a746-0800200c9a66": {
+        "dimension": "area",
+        "label": "Area",
+        "unit": "m2",
+    },
+    "93a60a56-a3c8-21da-a746-0800200c9a66": {
+        "dimension": "area_time",
+        "label": "Area * time",
+        "unit": "m2*a",
+    },
+    "01846770-4cfe-4a25-8ad9-919d8d378345": {
+        "dimension": "number_of_items",
+        "label": "Number of items",
+        "unit": "Item(s)",
+    },
+    "838aaa20-0117-11db-92e3-0800200c9a66": {
+        "dimension": "goods_transport",
+        "label": "Goods transport (mass*distance)",
+        "unit": "t*km",
+    },
+    "838aaa23-0117-11db-92e3-0800200c9a66": {
+        "dimension": "length",
+        "label": "Length",
+        "unit": "m",
+    },
+    "93a60a56-a3c8-17da-a746-0800200c9a66": {
+        "dimension": "radioactivity",
+        "label": "Radioactivity",
+        "unit": "kBq",
+    },
+}
+
+FLOW_PROPERTY_EXPECTATIONS: dict[str, tuple[str, str, frozenset[str]]] = {
+    "mass": ("Mass", "kg", frozenset({"93a60a56-a3c8-11da-a746-0800200b9a66"})),
+    "volume": ("Volume", "m3", frozenset({"93a60a56-a3c8-22da-a746-0800200c9a66"})),
+    "net_calorific_value": (
+        "Net calorific value",
+        "MJ",
+        frozenset({"93a60a56-a3c8-11da-a746-0800200c9a66"}),
+    ),
+    "gross_calorific_value": (
+        "Gross calorific value",
+        "MJ",
+        frozenset({"93a60a56-a3c8-14da-a746-0800200c9a66"}),
+    ),
+    "energy_mj": (
+        "Calorific value",
+        "MJ",
+        frozenset(
+            {
+                "93a60a56-a3c8-11da-a746-0800200c9a66",
+                "93a60a56-a3c8-14da-a746-0800200c9a66",
+            }
+        ),
+    ),
+    "area": ("Area", "m2", frozenset({"93a60a56-a3c8-19da-a746-0800200c9a66"})),
+    "area_time": ("Area * time", "m2*a", frozenset({"93a60a56-a3c8-21da-a746-0800200c9a66"})),
+    "number_of_items": (
+        "Number of items",
+        "Item(s)",
+        frozenset({"01846770-4cfe-4a25-8ad9-919d8d378345"}),
+    ),
+    "goods_transport": (
+        "Goods transport (mass*distance)",
+        "t*km",
+        frozenset({"838aaa20-0117-11db-92e3-0800200c9a66"}),
+    ),
+    "length": ("Length", "m", frozenset({"838aaa23-0117-11db-92e3-0800200c9a66"})),
+    "radioactivity": ("Radioactivity", "kBq", frozenset({"93a60a56-a3c8-17da-a746-0800200c9a66"})),
+}
+
+PAREN_UNIT_RE = re.compile(
+    r"(?:\(|（)((?:[^()（）]|\([^()（）]*\)|（[^()（）]*）)+)(?:\)|）)"
+)
+NCV_HINT_RE = re.compile(r"\bnet\s+calorific\s+value\b|净热值|低位(?:发)?热值", re.IGNORECASE)
+GCV_HINT_RE = re.compile(r"\bgross\s+calorific\s+value\b|总热值|毛热值|高位(?:发)?热值", re.IGNORECASE)
+NON_TARGET_COMPOUND_RE = re.compile(
+    r"\b(?:normal|standard)\s+volume\b|标准体积|标态体积"
+    r"|\bvolume\s*[*×·]\s*(?:time|distance)\b|体积\s*(?:乘以|[*×·])\s*(?:时间|距离)"
+    r"|\bmass\s*[*×·]\s*time\b|质量\s*(?:乘以|[*×·])\s*时间"
+    r"|\bperson\s+transport\b|客运|人员运输",
+    re.IGNORECASE,
+)
+
+SHORT_DESC_DIMENSION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "goods_transport",
+        re.compile(
+            r"\bgoods\s+transport\b(?:\s*\(\s*mass\s*[*×·]\s*distance\s*\))?"
+            r"|货物(?:周转量|运输)(?:\s*[（(]\s*质量\s*[*×·]\s*距离\s*[)）])?"
+        ),
+    ),
+    ("area_time", re.compile(r"\barea\s*[*×·-]\s*time\b|面积\s*(?:乘以|[*×·-])?\s*时间")),
+    ("net_calorific_value", re.compile(r"\bnet\s+calorific\s+value\b|净热值|低位(?:发)?热值")),
+    ("gross_calorific_value", re.compile(r"\bgross\s+calorific\s+value\b|总热值|毛热值|高位(?:发)?热值")),
+    ("radioactivity", re.compile(r"\bradioactivity\b|放射性")),
+    ("number_of_items", re.compile(r"\bnumber\s+of\s+items?\b|\bitem\s+count\b|物品数量|件数")),
+    ("length", re.compile(r"\blength\b|长度")),
+    ("volume", re.compile(r"\bvolume\b|体积")),
+    ("area", re.compile(r"\barea\b|面积")),
+    ("mass", re.compile(r"\bmass\b|质量")),
+)
+
+BASIS_DIMENSION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("goods_transport", re.compile(r"\bgoods\s+transport\s+basis\b|货物(?:周转量|运输)计量")),
+    ("area_time", re.compile(r"\barea[- *×·]+time\s+basis\b|面积(?:乘以|[*×·])?时间计量")),
+    ("net_calorific_value", re.compile(r"\bnet\s+calorific\s+value\s+basis\b|(?:净热值|低位(?:发)?热值)计量")),
+    ("gross_calorific_value", re.compile(r"\bgross\s+calorific\s+value\s+basis\b|(?:总热值|毛热值|高位(?:发)?热值)计量")),
+    ("radioactivity", re.compile(r"\bradioactivity\s+basis\b|放射性计量")),
+    ("number_of_items", re.compile(r"\b(?:number\s+of\s+items?|item\s+count)\s+basis\b|(?:物品数量|件数|数量)计量")),
+    ("length", re.compile(r"\blength\s+basis\b|长度计量")),
+    ("volume", re.compile(r"\bvolume\s+basis\b|体积计量")),
+    ("area", re.compile(r"\barea\s+basis\b|面积计量")),
+    ("mass", re.compile(r"\bmass\s+basis\b|质量计量")),
+    ("energy_mj", re.compile(r"\b(?:calorific\s+value|energy)\s+basis\b|(?:热值|能量)计量")),
+)
+
+UNIT_TOKEN_TO_DIMENSION: dict[str, str] = {
+    "t*km": "goods_transport",
+    "t·km": "goods_transport",
+    "t×km": "goods_transport",
+    "m2*a": "area_time",
+    "m²*a": "area_time",
+    "m2·a": "area_time",
+    "m²·a": "area_time",
+    "m2×a": "area_time",
+    "m²×a": "area_time",
+    "m3": "volume",
+    "m³": "volume",
+    "m2": "area",
+    "m²": "area",
+    "m": "length",
+    "kg": "mass",
+    "mj": "energy_mj",
+    "item(s)": "number_of_items",
+    "items": "number_of_items",
+    "item": "number_of_items",
+    "pcs": "number_of_items",
+    "kbq": "radioactivity",
+    "bq": "radioactivity",
+}
+
+STANDALONE_SEGMENT_TO_DIMENSION: dict[str, str] = {
+    "length": "length",
+    "长度": "length",
+    "mass": "mass",
+    "质量": "mass",
+    "volume": "volume",
+    "体积": "volume",
+    "area": "area",
+    "面积": "area",
+    "area * time": "area_time",
+    "area*time": "area_time",
+    "area-time": "area_time",
+    "面积乘以时间": "area_time",
+    "面积时间": "area_time",
+    "net calorific value": "net_calorific_value",
+    "净热值": "net_calorific_value",
+    "低位热值": "net_calorific_value",
+    "低位发热量": "net_calorific_value",
+    "gross calorific value": "gross_calorific_value",
+    "总热值": "gross_calorific_value",
+    "毛热值": "gross_calorific_value",
+    "高位热值": "gross_calorific_value",
+    "高位发热量": "gross_calorific_value",
+    "number of items": "number_of_items",
+    "物品数量": "number_of_items",
+    "件数": "number_of_items",
+    "goods transport": "goods_transport",
+    "goods transport (mass*distance)": "goods_transport",
+    "货物运输": "goods_transport",
+    "货物运输（质量×距离）": "goods_transport",
+    "货物运输(质量×距离)": "goods_transport",
+    "货物周转量": "goods_transport",
+    "radioactivity": "radioactivity",
+    "放射性": "radioactivity",
+}
+
 
 def parse_version_tuple(version: str) -> tuple[int, int, int] | None:
     """Parse an NN.NN.NNN dataset version into an integer 3-tuple."""
@@ -267,6 +466,221 @@ def _check_exchange_comments(root_key: str, body: dict[str, Any], path: str) -> 
     return issues
 
 
+def _dedupe_dimensions(dims: list[str]) -> list[str]:
+    ordered: list[str] = []
+    for dim in dims:
+        if dim and dim not in ordered:
+            ordered.append(dim)
+    if "energy_mj" in ordered and ("net_calorific_value" in ordered or "gross_calorific_value" in ordered):
+        ordered = [dim for dim in ordered if dim != "energy_mj"]
+    return ordered
+
+
+def _extract_parenthesized_unit_dimensions(text: str) -> list[str]:
+    dims: list[str] = []
+    has_ncv = bool(NCV_HINT_RE.search(text))
+    has_gcv = bool(GCV_HINT_RE.search(text))
+    for match in PAREN_UNIT_RE.finditer(text):
+        token = re.sub(r"\s+", "", match.group(1)).casefold()
+        dim = UNIT_TOKEN_TO_DIMENSION.get(token)
+        if dim == "energy_mj":
+            if has_ncv and not has_gcv:
+                dim = "net_calorific_value"
+            elif has_gcv and not has_ncv:
+                dim = "gross_calorific_value"
+        if dim:
+            dims.append(dim)
+    return _dedupe_dimensions(dims)
+
+
+def _infer_short_description_dimensions(text: str) -> list[str]:
+    text_clean = text.strip()
+    if not text_clean or text_clean == "-":
+        return []
+    dims = _extract_parenthesized_unit_dimensions(text_clean)
+    working = NON_TARGET_COMPOUND_RE.sub(" ", text_clean).casefold()
+    for dim, pattern in SHORT_DESC_DIMENSION_PATTERNS:
+        if pattern.search(working):
+            dims.append(dim)
+            working = pattern.sub(" ", working)
+    compact = re.sub(r"\s+", "", working)
+    if compact in UNIT_TOKEN_TO_DIMENSION:
+        dims.append(UNIT_TOKEN_TO_DIMENSION[compact])
+    return _dedupe_dimensions(dims)
+
+
+def _infer_name_flow_properties_dimensions(text: str) -> list[str]:
+    text_clean = text.strip()
+    if not text_clean or text_clean == "-":
+        return []
+    dims = _extract_parenthesized_unit_dimensions(text_clean)
+    working = re.sub(r"\s+", " ", NON_TARGET_COMPOUND_RE.sub(" ", text_clean)).casefold()
+    for dim, pattern in BASIS_DIMENSION_PATTERNS:
+        if pattern.search(working):
+            dims.append(dim)
+            working = pattern.sub(" ", working)
+    if not dims:
+        for segment in re.split(r"[,;，；]", working):
+            seg_norm = re.sub(r"\s+", " ", segment.strip())
+            if not seg_norm:
+                continue
+            if seg_norm in STANDALONE_SEGMENT_TO_DIMENSION:
+                dims.append(STANDALONE_SEGMENT_TO_DIMENSION[seg_norm])
+                continue
+            seg_compact = seg_norm.replace(" ", "")
+            if seg_compact in UNIT_TOKEN_TO_DIMENSION:
+                dims.append(UNIT_TOKEN_TO_DIMENSION[seg_compact])
+    return _dedupe_dimensions(dims)
+
+
+def _iter_lang_entries(val: Any, base_pointer: str) -> list[tuple[str, str, str]]:
+    if isinstance(val, str):
+        text = val.strip()
+        return [(base_pointer, "", text)] if text and text != "-" else []
+    if isinstance(val, dict):
+        text = val.get("#text")
+        if isinstance(text, str) and text.strip() and text.strip() != "-":
+            lang = str(val.get("@xml:lang") or "").strip()
+            return [(base_pointer, lang, text.strip())]
+        return []
+    if isinstance(val, list):
+        entries: list[tuple[str, str, str]] = []
+        for idx, item in enumerate(val):
+            if isinstance(item, str):
+                text = item.strip()
+                if text and text != "-":
+                    entries.append((f"{base_pointer}/{idx}", "", text))
+            elif isinstance(item, dict):
+                text = item.get("#text")
+                if isinstance(text, str) and text.strip() and text.strip() != "-":
+                    lang = str(item.get("@xml:lang") or "").strip()
+                    entries.append((f"{base_pointer}/{idx}", lang, text.strip()))
+        return entries
+    return []
+
+
+def _build_flow_property_mismatch_issue(
+    *,
+    path: str,
+    json_path: str,
+    source_field: str,
+    language: str,
+    declared_text: str,
+    declared_dimension: str,
+    fp_uuid: str,
+    actual: dict[str, str],
+) -> dict[str, Any]:
+    exp_label, exp_unit, allowed_uuids = FLOW_PROPERTY_EXPECTATIONS[declared_dimension]
+    expected_uuids = sorted(allowed_uuids)
+    return {
+        "code": "flow-property-semantic-mismatch",
+        "path": path,
+        "json_path": json_path,
+        "source_field": source_field,
+        "language": language,
+        "declared_text": declared_text,
+        "declared_dimension": declared_dimension,
+        "declared_unit": exp_unit,
+        "expected_uuids": expected_uuids,
+        "actual_uuid": fp_uuid,
+        "actual_property": actual["label"],
+        "actual_unit": actual["unit"],
+        "detail": (
+            f"Flow property semantic mismatch at {source_field}: declared {declared_text!r} "
+            f"({exp_label}, unit {exp_unit!r}, expected ILCD UUID {', '.join(expected_uuids)}), "
+            f"but @refObjectId={fp_uuid} is ILCD {actual['label']!r} (unit {actual['unit']!r})."
+        ),
+    }
+
+
+def _check_flow_property_semantics(root_key: str, body: dict[str, Any], path: str) -> list[dict[str, Any]]:
+    if root_key != "flowDataSet":
+        return []
+    fp_container = body.get("flowProperties")
+    if not isinstance(fp_container, dict):
+        return []
+    fps_raw = fp_container.get("flowProperty")
+    is_list = isinstance(fps_raw, list)
+    fps = [fp for fp in _as_list(fps_raw) if isinstance(fp, dict)]
+    if not fps:
+        return []
+
+    info = body.get("flowInformation")
+    info = info if isinstance(info, dict) else {}
+    qref = info.get("quantitativeReference")
+    qref = qref if isinstance(qref, dict) else {}
+    raw_ref_id = qref.get("referenceToReferenceFlowProperty")
+    ref_fp_id = "" if raw_ref_id is None else str(raw_ref_id).strip()
+
+    chosen_fp: dict[str, Any] | None = None
+    if ref_fp_id:
+        for fp in fps:
+            raw_id = fp.get("@dataSetInternalID")
+            if raw_id is not None and str(raw_id).strip() == ref_fp_id:
+                chosen_fp = fp
+                break
+    if chosen_fp is None:
+        chosen_fp = fps[0]
+
+    issues: list[dict[str, Any]] = []
+    for idx, fp in enumerate(fps):
+        ref = fp.get("referenceToFlowPropertyDataSet")
+        if not isinstance(ref, dict):
+            continue
+        fp_uuid = str(ref.get("@refObjectId") or "").strip().lower()
+        actual = KNOWN_ILCD_FLOW_PROPERTIES.get(fp_uuid)
+        if actual is None:
+            continue
+        base_ptr = (
+            f"/flowDataSet/flowProperties/flowProperty/{idx}/referenceToFlowPropertyDataSet/common:shortDescription"
+            if is_list
+            else "/flowDataSet/flowProperties/flowProperty/referenceToFlowPropertyDataSet/common:shortDescription"
+        )
+        for json_path, language, text in _iter_lang_entries(ref.get("common:shortDescription"), base_ptr):
+            for dim in _infer_short_description_dimensions(text):
+                _, _, allowed_uuids = FLOW_PROPERTY_EXPECTATIONS[dim]
+                if fp_uuid not in allowed_uuids:
+                    issues.append(
+                        _build_flow_property_mismatch_issue(
+                            path=path,
+                            json_path=json_path,
+                            source_field="referenceToFlowPropertyDataSet.common:shortDescription",
+                            language=language,
+                            declared_text=text,
+                            declared_dimension=dim,
+                            fp_uuid=fp_uuid,
+                            actual=actual,
+                        )
+                    )
+
+    chosen_ref = chosen_fp.get("referenceToFlowPropertyDataSet")
+    if isinstance(chosen_ref, dict):
+        ref_uuid = str(chosen_ref.get("@refObjectId") or "").strip().lower()
+        ref_actual = KNOWN_ILCD_FLOW_PROPERTIES.get(ref_uuid)
+        if ref_actual is not None:
+            dsi = info.get("dataSetInformation")
+            name_obj = dsi.get("name") if isinstance(dsi, dict) else None
+            if isinstance(name_obj, dict) and "flowProperties" in name_obj:
+                base_ptr = "/flowDataSet/flowInformation/dataSetInformation/name/flowProperties"
+                for json_path, language, text in _iter_lang_entries(name_obj.get("flowProperties"), base_ptr):
+                    for dim in _infer_name_flow_properties_dimensions(text):
+                        _, _, allowed_uuids = FLOW_PROPERTY_EXPECTATIONS[dim]
+                        if ref_uuid not in allowed_uuids:
+                            issues.append(
+                                _build_flow_property_mismatch_issue(
+                                    path=path,
+                                    json_path=json_path,
+                                    source_field="name.flowProperties",
+                                    language=language,
+                                    declared_text=text,
+                                    declared_dimension=dim,
+                                    fp_uuid=ref_uuid,
+                                    actual=ref_actual,
+                                )
+                            )
+    return issues
+
+
 def _walk_localized_hygiene(
     node: Any,
     pointer: str,
@@ -413,5 +827,6 @@ def check_native_dataset_hygiene(
         local_flow_keys=local_flow_keys,
         issues=issues,
     )
+    issues.extend(_check_flow_property_semantics(root_key, body, path))
     issues.extend(_check_exchange_comments(root_key, body, path))
     return issues

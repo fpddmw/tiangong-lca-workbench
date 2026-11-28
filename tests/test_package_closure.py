@@ -12,6 +12,7 @@ if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
 import check_package_closure as gate
+from dataset_checks.content_hygiene import check_native_dataset_hygiene
 
 CATALOG_ROWS = [
     {
@@ -1128,6 +1129,500 @@ class PackageClosureTests(unittest.TestCase):
 
         rep_bad_rev = write_proc_with_version("01.01.000", pred_ver="01.01.000")
         self.assertEqual([i["code"] for i in rep_bad_rev["issues"]], ["version-not-greater-than-predecessor"])
+
+    def _semantic_flow_doc(
+        self,
+        uuid_val: str,
+        fp_uuid: str,
+        *,
+        fp_ver: str = "03.00.003",
+        short_desc=None,
+        name_flow_props=None,
+        extra_fps: list[dict] | None = None,
+        base_name_zh: str = "语义校验测试流",
+        base_name_en: str = "Semantic validation flow",
+    ) -> dict:
+        doc = self._tidas_flow_doc(uuid_val, fp_uuid, base_name_en)
+        fds = doc["flowDataSet"]
+        name_obj = fds["flowInformation"]["dataSetInformation"]["name"]
+        name_obj["baseName"] = [
+            {"@xml:lang": "zh", "#text": base_name_zh},
+            {"@xml:lang": "en", "#text": base_name_en},
+        ]
+        if name_flow_props is not None:
+            name_obj["flowProperties"] = name_flow_props
+        primary_fp = fds["flowProperties"]["flowProperty"]
+        primary_fp["referenceToFlowPropertyDataSet"]["@version"] = fp_ver
+        if short_desc is not None:
+            primary_fp["referenceToFlowPropertyDataSet"]["common:shortDescription"] = short_desc
+        if extra_fps:
+            fds["flowProperties"]["flowProperty"] = [primary_fp, *extra_fps]
+        return doc
+
+    def test_ilcd_flow_property_uuid_unit_mapping_and_radioactivity_guard(self):
+        expected = {
+            "93a60a56-a3c8-11da-a746-0800200b9a66": "kg",
+            "93a60a56-a3c8-22da-a746-0800200c9a66": "m3",
+            "93a60a56-a3c8-11da-a746-0800200c9a66": "MJ",
+            "93a60a56-a3c8-14da-a746-0800200c9a66": "MJ",
+            "93a60a56-a3c8-19da-a746-0800200c9a66": "m2",
+            "93a60a56-a3c8-21da-a746-0800200c9a66": "m2*a",
+            "01846770-4cfe-4a25-8ad9-919d8d378345": "Item(s)",
+            "838aaa20-0117-11db-92e3-0800200c9a66": "t*km",
+            "838aaa23-0117-11db-92e3-0800200c9a66": "m",
+            "93a60a56-a3c8-17da-a746-0800200c9a66": "kBq",
+        }
+        for fp_uuid, unit in expected.items():
+            self.assertEqual(gate.ILCD_FP_UUID_TO_UNIT.get(fp_uuid), unit)
+            doc = self._semantic_flow_doc(
+                "3d58da88-b639-49c7-b539-5d57b6ea7301",
+                fp_uuid,
+                short_desc=[{"@xml:lang": "en", "#text": "Length"}],
+            )
+            self.assertEqual(gate._extract_tidas_flow_ref_unit(doc["flowDataSet"]), unit)
+        self.assertNotEqual(gate.ILCD_FP_UUID_TO_UNIT["93a60a56-a3c8-17da-a746-0800200c9a66"], "m")
+
+    def test_flow_property_semantic_consistency_all_eight_standard_units_pass(self):
+        standard_cases = [
+            (
+                "kg",
+                "93a60a56-a3c8-11da-a746-0800200b9a66",
+                "03.00.003",
+                [{"@xml:lang": "zh", "#text": "质量"}, {"@xml:lang": "en", "#text": "Mass"}],
+                [{"@xml:lang": "zh", "#text": "质量计量（kg）"}, {"@xml:lang": "en", "#text": "Mass basis (kg)"}],
+            ),
+            (
+                "m3",
+                "93a60a56-a3c8-22da-a746-0800200c9a66",
+                "03.00.003",
+                [{"@xml:lang": "zh", "#text": "体积"}, {"@xml:lang": "en", "#text": "Volume"}],
+                [{"@xml:lang": "zh", "#text": "体积计量（m3）"}, {"@xml:lang": "en", "#text": "Volume basis (m3)"}],
+            ),
+            (
+                "MJ",
+                "93a60a56-a3c8-11da-a746-0800200c9a66",
+                "03.00.003",
+                [{"@xml:lang": "zh", "#text": "净热值"}, {"@xml:lang": "en", "#text": "Net calorific value"}],
+                [
+                    {"@xml:lang": "zh", "#text": "净热值计量（MJ）"},
+                    {"@xml:lang": "en", "#text": "Net calorific value basis (MJ)"},
+                ],
+            ),
+            (
+                "m2",
+                "93a60a56-a3c8-19da-a746-0800200c9a66",
+                "03.00.003",
+                [{"@xml:lang": "zh", "#text": "面积"}, {"@xml:lang": "en", "#text": "Area"}],
+                [{"@xml:lang": "zh", "#text": "面积计量（m2）"}, {"@xml:lang": "en", "#text": "Area basis (m2)"}],
+            ),
+            (
+                "m2*a",
+                "93a60a56-a3c8-21da-a746-0800200c9a66",
+                "03.00.003",
+                [{"@xml:lang": "zh", "#text": "面积乘以时间"}, {"@xml:lang": "en", "#text": "Area * time"}],
+                [{"@xml:lang": "zh", "#text": "面积时间计量（m2*a）"}, {"@xml:lang": "en", "#text": "Area-time basis (m2*a)"}],
+            ),
+            (
+                "Item(s)",
+                "01846770-4cfe-4a25-8ad9-919d8d378345",
+                "03.00.004",
+                [{"@xml:lang": "zh", "#text": "物品数量"}, {"@xml:lang": "en", "#text": "Number of items"}],
+                [{"@xml:lang": "zh", "#text": "件数计量（Item(s)）"}, {"@xml:lang": "en", "#text": "Item count basis (Item(s))"}],
+            ),
+            (
+                "t*km",
+                "838aaa20-0117-11db-92e3-0800200c9a66",
+                "03.00.000",
+                [
+                    {"@xml:lang": "zh", "#text": "货物运输（质量×距离）"},
+                    {"@xml:lang": "en", "#text": "Goods transport (mass*distance)"},
+                ],
+                [
+                    {"@xml:lang": "zh", "#text": "货物周转量计量（t*km）"},
+                    {"@xml:lang": "en", "#text": "Goods transport basis (t*km)"},
+                ],
+            ),
+            (
+                "m",
+                "838aaa23-0117-11db-92e3-0800200c9a66",
+                "03.00.000",
+                [{"@xml:lang": "zh", "#text": "长度"}, {"@xml:lang": "en", "#text": "Length"}],
+                [{"@xml:lang": "zh", "#text": "长度计量（m）"}, {"@xml:lang": "en", "#text": "Length basis (m)"}],
+            ),
+        ]
+
+        for idx, (unit, fp_uuid, fp_ver, short_desc, name_fps) in enumerate(standard_cases):
+            flow_uuid = f"3d58da88-b639-49c7-b539-5d57b6ea73{idx:02x}"
+            flow_doc = self._semantic_flow_doc(
+                flow_uuid,
+                fp_uuid,
+                fp_ver=fp_ver,
+                short_desc=short_desc,
+                name_flow_props=name_fps,
+            )
+            self.assertEqual(check_native_dataset_hygiene(flow_doc, f"flow_{idx}.json"), [], unit)
+
+            case_dir = self.root / f"pkg_unit_{idx}"
+            case_dir.mkdir(parents=True, exist_ok=True)
+            cat_path = case_dir / "refs_catalog.csv"
+            new_path = case_dir / "refs_new.csv"
+            cid = f"cf_unit_ok_{idx}"
+            self._write_csv(
+                cat_path,
+                [
+                    *CATALOG_ROWS,
+                    {
+                        "canonical_flow_id": cid,
+                        "final_flow_key": f"TO_CREATE_IN_DW:{cid}",
+                        "closure_status": "TO_BUILD",
+                        "locked_ref_unit": unit,
+                        "name_zh_clean": "语义校验测试流",
+                        "name_en_clean": "Semantic validation flow",
+                    },
+                ],
+            )
+            self._write_csv(
+                new_path,
+                [{"canonical_flow_id": cid, "name_zh_clean": "语义校验测试流", "name_en_clean": "Semantic validation flow"}],
+            )
+            pkg_dir = case_dir / "pkg"
+            pkg_dir.mkdir()
+            (pkg_dir / "demand.json").write_text(
+                json.dumps(
+                    {
+                        "demand_id": f"P2-UNIT-{idx}",
+                        "target_type": "flow",
+                        "target_ref": f"TO_CREATE_IN_DW:{cid}",
+                        "canonical_flow_id": cid,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (pkg_dir / "flow.json").write_text(json.dumps(flow_doc), encoding="utf-8")
+            (pkg_dir / "proc.json").write_text(
+                json.dumps(
+                    self._tidas_process_doc(
+                        f"f36807dc-0705-46f8-a050-8115e09f5b{idx:02x}",
+                        [
+                            {
+                                "@dataSetInternalID": "0",
+                                "exchangeDirection": "Output",
+                                "referenceToFlowDataSet": {
+                                    "@type": "flow data set",
+                                    "@refObjectId": flow_uuid,
+                                    "@version": "01.01.000",
+                                },
+                            }
+                        ],
+                    )
+                ),
+                encoding="utf-8",
+            )
+            rep = gate.check_package_closure(
+                pkg_dir,
+                catalog_path=cat_path,
+                new_flows_path=new_path,
+                poisoned_path=self.poisoned_csv,
+                ef31_path=self.ef31_csv,
+            )
+            self.assertTrue(rep["ok"], (unit, rep["issues"]))
+
+        # Gross calorific value (MJ), valid Radioactivity (kBq), multi-property flow, and technical specs
+        gcv_doc = self._semantic_flow_doc(
+            "3d58da88-b639-49c7-b539-5d57b6ea73aa",
+            "93a60a56-a3c8-14da-a746-0800200c9a66",
+            short_desc=[{"@xml:lang": "zh", "#text": "总热值"}, {"@xml:lang": "en", "#text": "Gross calorific value"}],
+            name_flow_props=[
+                {"@xml:lang": "zh", "#text": "总热值计量（MJ）"},
+                {"@xml:lang": "en", "#text": "Gross calorific value basis (MJ)"},
+            ],
+        )
+        self.assertEqual(check_native_dataset_hygiene(gcv_doc, "gcv.json"), [])
+
+        rad_doc = self._semantic_flow_doc(
+            "3d58da88-b639-49c7-b539-5d57b6ea73ab",
+            "93a60a56-a3c8-17da-a746-0800200c9a66",
+            short_desc=[{"@xml:lang": "zh", "#text": "放射性"}, {"@xml:lang": "en", "#text": "Radioactivity"}],
+            name_flow_props=[
+                {"@xml:lang": "zh", "#text": "放射性计量（kBq）"},
+                {"@xml:lang": "en", "#text": "Radioactivity basis (kBq)"},
+            ],
+        )
+        self.assertEqual(check_native_dataset_hygiene(rad_doc, "rad.json"), [])
+
+        multi_and_spec_doc = self._semantic_flow_doc(
+            "3d58da88-b639-49c7-b539-5d57b6ea73ac",
+            "93a60a56-a3c8-11da-a746-0800200b9a66",
+            short_desc=[{"@xml:lang": "zh", "#text": "质量"}, {"@xml:lang": "en", "#text": "Mass"}],
+            name_flow_props=[
+                {"@xml:lang": "zh", "#text": "净热值 42 MJ/kg，质量计量（kg）"},
+                {"@xml:lang": "en", "#text": "Net calorific value 42 MJ/kg, mass basis (kg)"},
+            ],
+            extra_fps=[
+                {
+                    "@dataSetInternalID": "1",
+                    "meanValue": "0.0012",
+                    "referenceToFlowPropertyDataSet": {
+                        "@type": "flow property data set",
+                        "@refObjectId": "93a60a56-a3c8-22da-a746-0800200c9a66",
+                        "@version": "03.00.003",
+                        "common:shortDescription": [
+                            {"@xml:lang": "zh", "#text": "体积"},
+                            {"@xml:lang": "en", "#text": "Volume"},
+                        ],
+                    },
+                }
+            ],
+        )
+        self.assertEqual(check_native_dataset_hygiene(multi_and_spec_doc, "multi.json"), [])
+
+        spec_only_doc = self._semantic_flow_doc(
+            "3d58da88-b639-49c7-b539-5d57b6ea73ad",
+            "93a60a56-a3c8-11da-a746-0800200b9a66",
+            short_desc={"@xml:lang": "en", "#text": "Mass"},
+            name_flow_props=[
+                {"@xml:lang": "zh", "#text": "纯度 98%（质量计），密度 1.2 kg/m3"},
+                {"@xml:lang": "en", "#text": "Purity 98% by mass, density 1.2 kg/m3"},
+            ],
+        )
+        self.assertEqual(check_native_dataset_hygiene(spec_only_doc, "spec.json"), [])
+
+    def test_flow_property_length_misbound_to_radioactivity_uuid_rejected(self):
+        flow_uuid = "3d58da88-b639-49c7-b539-5d57b6ea73e1"
+        bad_rad_uuid = "93a60a56-a3c8-17da-a746-0800200c9a66"
+        bad_flow = self._semantic_flow_doc(
+            flow_uuid,
+            bad_rad_uuid,
+            short_desc=[{"@xml:lang": "zh", "#text": "长度"}, {"@xml:lang": "en", "#text": "Length"}],
+            name_flow_props=[
+                {"@xml:lang": "zh", "#text": "长度计量（m）"},
+                {"@xml:lang": "en", "#text": "Length basis (m)"},
+            ],
+            base_name_zh="海底电缆",
+            base_name_en="Submarine cable",
+        )
+        issues = check_native_dataset_hygiene(bad_flow, "bad_length.json")
+        self.assertEqual(len(issues), 4)
+        self.assertTrue(all(i["code"] == "flow-property-semantic-mismatch" for i in issues))
+        self.assertEqual({i["declared_unit"] for i in issues}, {"m"})
+        self.assertEqual({i["actual_unit"] for i in issues}, {"kBq"})
+        self.assertEqual(
+            {i["source_field"] for i in issues},
+            {"referenceToFlowPropertyDataSet.common:shortDescription", "name.flowProperties"},
+        )
+
+        # Full package closure gate must reject with flow-property-semantic-mismatch AND target-unit-mismatch
+        cat_m = self.refs / "catalog_m.csv"
+        self._write_csv(
+            cat_m,
+            [
+                *CATALOG_ROWS,
+                {
+                    "canonical_flow_id": "cf_authorized_new",
+                    "final_flow_key": "TO_CREATE_IN_DW:cf_authorized_new",
+                    "closure_status": "TO_BUILD",
+                    "locked_ref_unit": "m",
+                    "name_zh_clean": "海底电缆",
+                    "name_en_clean": "Submarine cable",
+                },
+            ],
+        )
+        (self.pkg / "demand.json").write_text(
+            json.dumps(
+                {
+                    "demand_id": "P2-F003",
+                    "target_type": "flow",
+                    "target_ref": "TO_CREATE_IN_DW:cf_authorized_new",
+                    "canonical_flow_id": "cf_authorized_new",
+                }
+            ),
+            encoding="utf-8",
+        )
+        (self.pkg / "flow_bad_len.json").write_text(json.dumps(bad_flow), encoding="utf-8")
+        (self.pkg / "proc.json").write_text(
+            json.dumps(
+                self._tidas_process_doc(
+                    "f36807dc-0705-46f8-a050-8115e09f5bf1",
+                    [
+                        {
+                            "@dataSetInternalID": "0",
+                            "exchangeDirection": "Output",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": flow_uuid,
+                                "@version": "01.01.000",
+                            },
+                        }
+                    ],
+                )
+            ),
+            encoding="utf-8",
+        )
+        rep = gate.check_package_closure(
+            self.pkg,
+            catalog_path=cat_m,
+            new_flows_path=self.new_csv,
+            poisoned_path=self.poisoned_csv,
+            ef31_path=self.ef31_csv,
+        )
+        self.assertFalse(rep["ok"])
+        codes = {i["code"] for i in rep["issues"]}
+        self.assertIn("flow-property-semantic-mismatch", codes)
+        self.assertIn("target-unit-mismatch", codes)
+
+        # Interception when ONLY shortDescription or ONLY name.flowProperties declares Length/(m)
+        only_sd = self._semantic_flow_doc(
+            flow_uuid,
+            bad_rad_uuid,
+            short_desc={"@xml:lang": "en", "#text": "Length"},
+        )
+        self.assertEqual(
+            [i["code"] for i in check_native_dataset_hygiene(only_sd, "only_sd.json")],
+            ["flow-property-semantic-mismatch"],
+        )
+        only_name = self._semantic_flow_doc(
+            flow_uuid,
+            bad_rad_uuid,
+            name_flow_props=[
+                {"@xml:lang": "zh", "#text": "单维计量（m）"},
+                {"@xml:lang": "en", "#text": "Unit basis (m)"},
+            ],
+        )
+        only_name_issues = check_native_dataset_hygiene(only_name, "only_name.json")
+        self.assertEqual(len(only_name_issues), 2)
+        self.assertTrue(all(i["code"] == "flow-property-semantic-mismatch" for i in only_name_issues))
+
+    def test_flow_property_known_unit_uuid_mismatches_rejected(self):
+        mass_uuid = "93a60a56-a3c8-11da-a746-0800200b9a66"
+        ncv_uuid = "93a60a56-a3c8-11da-a746-0800200c9a66"
+        gcv_uuid = "93a60a56-a3c8-14da-a746-0800200c9a66"
+        area_uuid = "93a60a56-a3c8-19da-a746-0800200c9a66"
+        area_time_uuid = "93a60a56-a3c8-21da-a746-0800200c9a66"
+        length_uuid = "838aaa23-0117-11db-92e3-0800200c9a66"
+
+        mismatch_cases = [
+            (
+                "mass_with_ncv_uuid",
+                ncv_uuid,
+                [{"@xml:lang": "zh", "#text": "质量"}, {"@xml:lang": "en", "#text": "Mass"}],
+                [{"@xml:lang": "zh", "#text": "质量计量（kg）"}, {"@xml:lang": "en", "#text": "Mass basis (kg)"}],
+            ),
+            (
+                "volume_with_mass_uuid",
+                mass_uuid,
+                [{"@xml:lang": "zh", "#text": "体积"}, {"@xml:lang": "en", "#text": "Volume"}],
+                [{"@xml:lang": "zh", "#text": "体积计量（m3）"}, {"@xml:lang": "en", "#text": "Volume basis (m3)"}],
+            ),
+            (
+                "area_with_area_time_uuid",
+                area_time_uuid,
+                [{"@xml:lang": "zh", "#text": "面积"}, {"@xml:lang": "en", "#text": "Area"}],
+                [{"@xml:lang": "zh", "#text": "面积计量（m2）"}, {"@xml:lang": "en", "#text": "Area basis (m2)"}],
+            ),
+            (
+                "area_time_with_area_uuid",
+                area_uuid,
+                [{"@xml:lang": "zh", "#text": "面积乘以时间"}, {"@xml:lang": "en", "#text": "Area * time"}],
+                [{"@xml:lang": "zh", "#text": "面积时间计量（m2*a）"}, {"@xml:lang": "en", "#text": "Area-time basis (m2*a)"}],
+            ),
+            (
+                "ncv_with_gcv_uuid",
+                gcv_uuid,
+                [{"@xml:lang": "zh", "#text": "净热值"}, {"@xml:lang": "en", "#text": "Net calorific value"}],
+                None,
+            ),
+            (
+                "gcv_with_ncv_uuid",
+                ncv_uuid,
+                [{"@xml:lang": "zh", "#text": "总热值"}, {"@xml:lang": "en", "#text": "Gross calorific value"}],
+                None,
+            ),
+            (
+                "energy_mj_with_mass_uuid",
+                mass_uuid,
+                None,
+                [{"@xml:lang": "zh", "#text": "能量计量（MJ）"}, {"@xml:lang": "en", "#text": "Energy basis (MJ)"}],
+            ),
+            (
+                "items_with_mass_uuid",
+                mass_uuid,
+                [{"@xml:lang": "zh", "#text": "物品数量"}, {"@xml:lang": "en", "#text": "Number of items"}],
+                [{"@xml:lang": "zh", "#text": "件数计量（Item(s)）"}, {"@xml:lang": "en", "#text": "Item count basis (Item(s))"}],
+            ),
+            (
+                "goods_transport_with_length_uuid",
+                length_uuid,
+                [
+                    {"@xml:lang": "zh", "#text": "货物运输（质量×距离）"},
+                    {"@xml:lang": "en", "#text": "Goods transport (mass*distance)"},
+                ],
+                [
+                    {"@xml:lang": "zh", "#text": "货物周转量计量（t*km）"},
+                    {"@xml:lang": "en", "#text": "Goods transport basis (t*km)"},
+                ],
+            ),
+        ]
+
+        for label, fp_uuid, short_desc, name_fps in mismatch_cases:
+            doc = self._semantic_flow_doc(
+                "3d58da88-b639-49c7-b539-5d57b6ea73f0",
+                fp_uuid,
+                short_desc=short_desc,
+                name_flow_props=name_fps,
+            )
+            issues = check_native_dataset_hygiene(doc, f"{label}.json")
+            self.assertTrue(issues, label)
+            self.assertTrue(all(i["code"] == "flow-property-semantic-mismatch" for i in issues), (label, issues))
+
+        # Secondary flowProperty entry conflicting with its own @refObjectId must be caught
+        secondary_bad = self._semantic_flow_doc(
+            "3d58da88-b639-49c7-b539-5d57b6ea73f1",
+            mass_uuid,
+            short_desc=[{"@xml:lang": "zh", "#text": "质量"}, {"@xml:lang": "en", "#text": "Mass"}],
+            extra_fps=[
+                {
+                    "@dataSetInternalID": "1",
+                    "meanValue": "1.0",
+                    "referenceToFlowPropertyDataSet": {
+                        "@type": "flow property data set",
+                        "@refObjectId": "93a60a56-a3c8-17da-a746-0800200c9a66",
+                        "@version": "03.00.003",
+                        "common:shortDescription": {"@xml:lang": "en", "#text": "Length"},
+                    },
+                }
+            ],
+        )
+        sec_issues = check_native_dataset_hygiene(secondary_bad, "secondary_bad.json")
+        self.assertEqual([i["code"] for i in sec_issues], ["flow-property-semantic-mismatch"])
+        self.assertIn("/flowProperties/flowProperty/1/", sec_issues[0]["json_path"])
+
+        # Synthetic/unknown UUID and non-target compound ILCD labels must NOT trigger false positives
+        custom_uuid_doc = self._semantic_flow_doc(
+            "3d58da88-b639-49c7-b539-5d57b6ea73f2",
+            "55555555-5555-5555-5555-555555555555",
+            short_desc={"@xml:lang": "en", "#text": "Mass"},
+        )
+        self.assertEqual(check_native_dataset_hygiene(custom_uuid_doc, "custom.json"), [])
+
+        non_target_doc = self._semantic_flow_doc(
+            "3d58da88-b639-49c7-b539-5d57b6ea73f3",
+            "93a60a56-a3c8-22da-a746-0800200c9a66",
+            short_desc=[
+                {"@xml:lang": "zh", "#text": "标准体积"},
+                {"@xml:lang": "en", "#text": "Normal volume"},
+            ],
+        )
+        self.assertEqual(check_native_dataset_hygiene(non_target_doc, "non_target.json"), [])
+
+        non_target_mass_time = self._semantic_flow_doc(
+            "3d58da88-b639-49c7-b539-5d57b6ea73f4",
+            length_uuid,
+            short_desc=[
+                {"@xml:lang": "zh", "#text": "质量乘以时间"},
+                {"@xml:lang": "en", "#text": "Mass * time"},
+            ],
+        )
+        self.assertEqual(check_native_dataset_hygiene(non_target_mass_time, "mass_time.json"), [])
 
 
 if __name__ == "__main__":
