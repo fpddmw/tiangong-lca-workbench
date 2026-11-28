@@ -9,10 +9,20 @@ from pathlib import Path
 import posixpath
 import re
 import subprocess
+import sys
 import unicodedata
 from urllib.parse import unquote, urlsplit
 
-from markdown_it import MarkdownIt
+try:
+    from markdown_it import MarkdownIt
+except ModuleNotFoundError:
+    raise SystemExit(
+        "check_links.py requires 'markdown-it-py' (module 'markdown_it'), "
+        f"which is not installed in {sys.executable}.\n"
+        "Hint: run with an interpreter that has it (e.g. "
+        "`python3 roles/maintainer/scripts/check_links.py ...`) "
+        "or install `markdown-it-py`."
+    ) from None
 
 
 class Attributes(HTMLParser):

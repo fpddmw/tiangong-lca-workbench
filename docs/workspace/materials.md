@@ -15,8 +15,10 @@
 | 岗位说明、共用规则及可复用的方法 | `roles/`、`docs/`、`workflows/` |
 | 需求看板缓存与飞书 CSV | `workspace/inbox/`（`.gitignore`） |
 | 单兵认领任务与过程产物 | `workspace/runs/<demand_id>/`（`.gitignore`） |
+| 单次任务专属宪章、偏好与本机协作记录，以及运行摩擦记录 | `workspace/runs/<task_id>/TASK_CHARTER.md`、`FRICTION_LOG.md`（`.gitignore`，见[宪章模板](templates/task-charter.md)、[摩擦模板](templates/friction-log.md)与[凝练及防重踩规则](knowledge.md#friction-pitfalls)） |
+| 开源共性避坑活体索引（升级即删） | [docs/workspace/pitfalls.md](pitfalls.md) |
 | 须由本地保管的原始文献/环评 | `workspace/sources/`（`.gitignore`） |
-| 本地参考包与禁入对照材料 | `workspace/references/`（`.gitignore`） |
+| 本地参考包、禁入对照材料与本机避坑备忘 | `workspace/references/`（含 `local-pitfalls.md`，`.gitignore`） |
 | 本机已完成/废弃任务归档 | `workspace/archive/{completed,abandoned}/`（`.gitignore`） |
 | 共享工具、配置模板与测试 | `bin/`、`.control/`、`tests/`、`schemas/` |
 

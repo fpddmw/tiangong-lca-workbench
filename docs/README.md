@@ -9,5 +9,6 @@
 | 找一份原始证据或保存成果 | [材料位置与历史](workspace/materials.md)、[需求看板指南](workspace/demand-board.md) |
 | 修改工作台代码、评估瘦身或演进架构 | [演进蓝图与修改守则](workspace/evolution-roadmap.md) |
 | 维护工作区或恢复环境 | [架构与职责](workspace/architecture.md)、[本机配置说明](../.control/README.md) |
+| 记录单次任务偏好、运行摩擦、避坑或复盘凝练 | [任务宪章与凝练规则](workspace/knowledge.md#task-charter)、[防重踩漏斗](workspace/knowledge.md#friction-pitfalls)、[开源避坑索引](workspace/pitfalls.md)、[宪章模板](workspace/templates/task-charter.md)、[摩擦模板](workspace/templates/friction-log.md) |
 
 新增或迁移共用文档时读[本目录的编辑说明](AGENTS.md)。
