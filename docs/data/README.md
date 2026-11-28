@@ -4,11 +4,12 @@
 
 研制和评审数据时读[已批准的 v3 正文](principles.md)（现行策略与范围由 [`.control/policy.json`](../../.control/policy.json) 绑定）。
 
-在工作区执行 `python3 bin/context.py --role data --principles`，可取得当前绑定的正文路径、哈希和授权来源；执行 `--policy-key data_admission` 与 `--policy-key data_lifecycle` 可分别加载当前入库硬边界与单活跃版本主线规则。
+在工作区执行 `python3 bin/context.py --role data --principles`，可取得当前绑定的正文路径、哈希和授权来源；执行 `--policy-key data_admission`、`--policy-key data_lifecycle` 与 `--policy-key waste_treatment_methodology` 可分别加载当前入库硬边界、单活跃版本主线与废弃物分类处置方法学规则。
 
 ## 按工作找方法
 
 - [科学数据规则](rules.md)适用于从原委派研制、修订和审阅候选（含[入库硬边界](rules.md#database-admission)）。
+- [废弃物分类与末端处置方法学约束](waste-treatment-methodology.md)规定危废硬隔离、五大物理化学处置族、中国平均 MSW 与限定边界“一般混合工业废物”二级兜底流及六大行业判定原则。
 - [远端动作的权限与恢复](authority.md)说明按对象和账号核哪些授权。
 - [数据生命周期与 Model 派生](dataset-lifecycle.md)：状态、单 UUID 最新活跃版本主线、固定草稿版本、成组生成/保存。
 - [分类选取](classification.md)：分类体系、主活动与写前复核；工具能力仍按实际运行时验证。

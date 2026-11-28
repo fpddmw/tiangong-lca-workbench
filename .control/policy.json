@@ -148,5 +148,25 @@
       "bilingual_name_parity_and_hygiene: four-segment names must maintain en/zh parity across all populated segments, forbid duplicate treatmentStandardsRoutes and mixAndLocationTypes text, and keep zh free of untranslated English LCA boilerplate.",
       "canonical_initial_version: net-new candidate datasets must use 01.01.000 (forbid 00.* such as 00.00.000 or 00.00.001); revisions must declare common:referenceToPrecedingDataSetVersion and strictly increment version."
     ]
+  },
+  "waste_treatment_methodology": {
+    "schema": "tiangong-lca-workbench.waste-treatment-methodology.v1",
+    "status": "active",
+    "effective_date": "2026-11-28",
+    "contract": {
+      "path": "docs/data/waste-treatment-methodology.md",
+      "sha256": "57247bef6581cfb380e5ff3b6383490b90f9c1ee90c07799fcd4f16936517c9b"
+    },
+    "allowed_mixed_fallback_flows": [
+      "municipal_solid_waste_cn_average",
+      "general_mixed_industrial_solid_waste_non_hazardous_residual"
+    ],
+    "rules": [
+      "hazardous_hard_isolation: waste listed in the National Hazardous Waste Directory or carrying heavy-metal/solvent/oil/WEEE hazards MUST NEVER enter general industrial solid waste or MSW flows.",
+      "five_physical_chemical_archetypes: classify non-hazardous waste by DOC, fossil carbon, heating value, and recyclability (1 inorganic inert, 2 biodegradable organic, 3 non-degradable fossil carbon, 4 recyclable metals, 5 bounded mixed waste) rather than proliferating per-sector landfill flows.",
+      "bounded_general_mixed_industrial_waste: allow one canonical non-hazardous residual general mixed industrial solid waste fallback ONLY when (a) hazardous/WEEE streams are excluded, (b) dominant mono-material streams still route to archetypes 1-4, (c) the treatment Process declares a fixed baseline composition satisfying triple mass and DOC conservation, and (d) consumer Processes disclose usage and run sensitivity if waste contribution is significant.",
+      "no_catch_all_placeholder_substitution: never build catch-all treatment for undefined placeholders like 851fd235 or substitute WEEE 50dbbcae; disambiguate exchange edges to archetypes 1-4, hazardous, MSW, or the bounded 5B fallback.",
+      "waste_qref_direction_and_doc_conservation: Waste flow treatment Processes use QRef exchangeDirection = Input and independently verify dry-basis retention, pore-water retention, and physical DOC upper limits."
+    ]
   }
 }

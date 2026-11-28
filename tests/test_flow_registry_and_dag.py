@@ -500,6 +500,13 @@ class FlowRegistryAndDagTests(unittest.TestCase):
         actual_sha = hashlib.sha256(doc_path.read_bytes()).hexdigest()
         self.assertEqual(guardrails["contract"]["sha256"], actual_sha)
 
+        # Verify policy.json waste_treatment_methodology binds docs/data/waste-treatment-methodology.md exact SHA-256
+        waste_policy = policy["waste_treatment_methodology"]
+        waste_doc_path = ROOT / waste_policy["contract"]["path"]
+        self.assertTrue(waste_doc_path.is_file())
+        actual_waste_sha = hashlib.sha256(waste_doc_path.read_bytes()).hexdigest()
+        self.assertEqual(waste_policy["contract"]["sha256"], actual_waste_sha)
+
 
 if __name__ == "__main__":
     unittest.main()

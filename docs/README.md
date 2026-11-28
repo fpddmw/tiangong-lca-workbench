@@ -3,7 +3,7 @@
 | 我现在要做什么 | 入口 |
 | --- | --- |
 | 接手一项委派，确定下一位接手人 | [岗位](../roles/README.md)、[常用词](../GLOSSARY.md) |
-| 选原则、命名或分类，核草稿状态 | [数据方法与现行原则](data/README.md) |
+| 选原则、命名或分类，核草稿状态 | [数据方法与现行原则](data/README.md)、[废弃物处置方法学](data/waste-treatment-methodology.md) |
 | 找 CLI、Skill 或已安装版本 | [工具与用法](tools/README.md)、[安装与验证记录](../installation/README.md) |
 | 做候选、请独审、保存或送审 | [数据交付方法](../workflows/dataset-review/README.md) |
 | 找一份原始证据或保存成果 | [材料位置与历史](workspace/materials.md)、[需求看板指南](workspace/demand-board.md) |
