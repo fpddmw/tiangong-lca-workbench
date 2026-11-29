@@ -181,7 +181,7 @@ def dispatch(root, actor, request_id=None, *, task_id=None, config=None, execute
         raise ValueError('Continuing a Session requires --execute.')
     request = t.read_request(root, request_id)
     import run_worker
-    from harness_hosts import installed_program
+    from harness_hosts import bound_profile, installed_program
     if execute:
         if request['kind']=='plan' and not request['independent']:
             from harness_scope import _owner
@@ -191,7 +191,7 @@ def dispatch(root, actor, request_id=None, *, task_id=None, config=None, execute
             instructions_path=instructions, exact_run_id=run_id, resume_stopped=resume_stopped,
             continue_original=continue_original,goal_max_rounds=goal_max_rounds,basis=basis)
     run = run_worker._selected_run(root, request_id)
-    selected = reference(root, config) if config else run['config_ref'] if run else installed_program(root)
+    selected = reference(root, bound_profile(root, config)) if config else run['config_ref'] if run else installed_program(root)
     result={'request_id':request_id,'transport':'programmatic','configuration':selected,'request':request,'run':run}
     if request['kind']=='plan' and not request['independent']:
         from harness_scope import request_progress
