@@ -250,7 +250,7 @@ class CentralPackagesTests(unittest.TestCase):
         with (patch("demand.create_adapter", return_value=adapter),
               patch.object(adapter, "raw_records", side_effect=lambda table, *, filters=(): filtered_records(rows.items(), filters)),
               patch.object(adapter, "_get_token", return_value="fixture"),
-              patch.object(adapter, "_http_json", return_value={"data": {"items": [
+              patch.object(adapter, "_http_json", return_value={"data": {"has_more": False, "items": [
                   {"field_name": "领取序号", "type": 1005}]}}),
               patch.object(adapter, "create_fields", side_effect=create),
               patch.object(adapter, "patch_fields", side_effect=lambda table, key, updates: rows[key].update(updates))):
