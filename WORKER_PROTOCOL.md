@@ -42,6 +42,7 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
      .venv/bin/python bin/env_run.py research --cwd workspace/runs/<demand_id> <tool_cmd>
      ```
    - 原始 PDF/DOCX 存入 `workspace/sources/<demand_id>/`。
+   - 制作新候选前，按[候选初始化](docs/tools/candidate-initialization.md)固定对象身份。
    - 严格遵守三大科学/门禁底线：
      - [入库硬边界](docs/data/rules.md#database-admission)（缺透明实物投入清单、仅报告单指标 GHG、ELCD/欧陆商业受限来源一律仅放 `workspace/references/local-only/` 并使用 `--status abandoned` 退单）。
      - [EF 3.1 保护合同](docs/data/reference-packages.md)（只读引用，严禁新建版本或修改）。

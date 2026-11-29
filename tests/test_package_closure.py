@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -111,6 +112,18 @@ class PackageClosureTests(unittest.TestCase):
             manifest_path=self.manifest,
             reference_paths=(self.refs / "bodies",) if (self.refs / "bodies").exists() else (),
         )
+
+    def _run_cli(self, *references):
+        completed = subprocess.run(
+            [sys.executable, str(BIN_DIR / "check_package_closure.py"), str(self.pkg),
+             "--catalog", str(self.cat_csv), "--new-flows", str(self.new_csv),
+             "--poisoned", str(self.poisoned_csv), "--ef31", str(self.ef31_csv),
+             "--manifest", str(self.manifest), "--overlay", str(self.refs / "flow_registry_overlay.jsonl"),
+             *(arg for path in references for arg in ("--references", str(path)))],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertIn(completed.returncode, (0, 1), completed.stderr)
+        return completed.returncode, json.loads(completed.stdout)
 
     def test_valid_closed_unit_process_and_model_group_passes(self):
         (self.pkg / "demand.json").write_text(
@@ -279,6 +292,96 @@ class PackageClosureTests(unittest.TestCase):
         self.assertEqual(result["exchange_resolutions"][0]["conversion"]["numerator"], "0.001")
         self.assertEqual(result["exchange_resolutions"][1]["unit"], "kg")
 
+        first_ref = ref("process", process, version)
+        model_key = f"{model}@{version}"
+        first_result = {f"{process}@{version}": [model_key]}
+        second = "55555555-5555-5555-5555-555555555554"
+        second_version = "01.01.001"
+        second_key = f"{second}@{second_version}"
+        second_doc = self._tidas_process_doc(second, exchanges, ver=second_version)
+        publication = second_doc["processDataSet"]["administrativeInformation"]["publicationAndOwnership"]
+        publication["common:referenceToPrecedingDataSetVersion"] = ref("process", second, version)
+        second_path = self.pkg / "process-2.json"
+        model_path = self.pkg / "model.json"
+
+        with self.subTest(result_group="single object"):
+            code, report = self._run_cli(bodies)
+            self.assertEqual(code, 0, report["issues"])
+            self.assertEqual(report["resulting_processes"], first_result)
+
+        second_ref = {**ref("process", second), "@version": second_version}
+        write(model_path, "lifeCycleModelDataSet", "lifeCycleModelInformation", model,
+              {"referenceToReferenceProcess": "0"},
+              identity={"referenceToResultingProcess": [first_ref, second_ref]})
+        second_path.write_text(json.dumps(second_doc))
+        both_results = {**first_result, second_key: [model_key]}
+        with self.subTest(result_group="two exact versions"):
+            code, report = self._run_cli(bodies)
+            self.assertEqual(code, 0, report["issues"])
+            self.assertEqual(report["resulting_processes"], both_results)
+
+        missing_issue = {"code": "unresolved-resulting-process", "path": "model.json", "process_key": second_key}
+        for label, other_version in (("missing second", None), ("only a different version exists", version)):
+            with self.subTest(result_group=label):
+                if other_version is None:
+                    second_path.unlink()
+                else:
+                    second_path.write_text(json.dumps(self._tidas_process_doc(second, exchanges, ver=other_version)))
+                code, report = self._run_cli(bodies)
+                self.assertEqual(code, 1)
+                self.assertEqual(report["issues"], [missing_issue])
+                self.assertEqual(report["resulting_processes"], first_result)
+
+        other_model = "66666666-6666-6666-6666-666666666667"
+        other_model_path = self.pkg / "other-model.json"
+        write(other_model_path, "lifeCycleModelDataSet", "lifeCycleModelInformation", other_model,
+              {"referenceToReferenceProcess": "0"})
+        other_key = f"{other_model}@{version}"
+        second_path.write_text(json.dumps({**second_doc, "model_id": other_model, "model_version": version}))
+        with self.subTest(result_group="wrong model associated with second result"):
+            code, report = self._run_cli(bodies)
+            self.assertEqual(code, 1)
+            self.assertEqual(report["issues"], [{"code": "model-lineage-mismatch", "path": second_path.name,
+                                                  "model_key": other_key}])
+            self.assertEqual(report["resulting_processes"], both_results)
+
+        second_path.write_text(json.dumps(second_doc))
+        write(other_model_path, "lifeCycleModelDataSet", "lifeCycleModelInformation", other_model,
+              {"referenceToReferenceProcess": "0"}, identity={"referenceToResultingProcess": second_ref})
+        with self.subTest(result_group="two models declare the same result"):
+            code, report = self._run_cli(bodies)
+            self.assertEqual(code, 1)
+            self.assertEqual(report["issues"], [{"code": "ambiguous-model-lineage", "path": second_path.name,
+                                                  "model_keys": [model_key, other_key]}])
+
+        other_model_path.unlink()
+        allocated = "55555555-5555-5555-5555-555555555555"
+        allocated_doc = {**self._tidas_process_doc(allocated, exchanges),
+                         "model_id": model, "model_version": version}
+        allocated_path = self.pkg / "allocated.json"
+        allocated_path.write_text(json.dumps(allocated_doc))
+        model_doc = json.loads(model_path.read_text())
+        model_info = model_doc["lifeCycleModelDataSet"]["lifeCycleModelInformation"]
+        model_info["technology"] = {"processes": {"processInstance": {
+            "@dataSetInternalID": "0", "referenceToProcess": ref("process", allocated, version),
+        }}}
+        model_path.write_text(json.dumps(model_doc))
+        with self.subTest(result_group="associated allocated process is not a declared result"):
+            code, report = self._run_cli(bodies)
+            self.assertEqual(code, 0, report["issues"])
+            self.assertEqual(report["resulting_processes"], both_results)
+
+        allocated_path.unlink()
+        with self.subTest(result_group="missing allocated provider"):
+            code, report = self._run_cli(bodies)
+            self.assertEqual(code, 1)
+            self.assertEqual(report["issues"], [{"code": "unresolved-model-member", "path": model_path.name,
+                                                  "member_index": 0, "process_key": f"{allocated}@{version}"}])
+            self.assertEqual(report["resulting_processes"], both_results)
+
+        second_path.unlink()
+        write(model_path, "lifeCycleModelDataSet", "lifeCycleModelInformation", model,
+              {"referenceToReferenceProcess": "0"}, identity={"referenceToResultingProcess": first_ref})
         exchanges[0]["unit"] = "kWh"
         write(candidate, "processDataSet", "processInformation", process, {"referenceToReferenceFlow": "0"},
               exchanges={"exchange": exchanges})
@@ -288,6 +391,110 @@ class PackageClosureTests(unittest.TestCase):
         missing = self._run()["exchange_resolutions"][0]
         self.assertEqual(missing["status"], "unresolved_flow")
         self.assertEqual(missing["chain"]["flow"]["requested"], f"flow/{product}/{ref_version}")
+
+    def test_cli_preserves_read_only_result_lineage(self):
+        result_id = "55555555-5555-5555-5555-555555555554"
+        claimant = "66666666-6666-6666-6666-666666666666"
+        other = "66666666-6666-6666-6666-666666666667"
+        version = "01.01.000"
+        result_version = "02.00.001"
+        process_key = f"{result_id}@{result_version}"
+        claimant_key = f"{claimant}@{version}"
+        other_key = f"{other}@{version}"
+        process = self._tidas_process_doc(result_id, [], ver=result_version)
+        reference = {"@type": "process data set", "@refObjectId": result_id, "@version": result_version}
+        row = {"id": result_id, "version": result_version, "json_ordered": process}
+        (self.pkg / "foreground.json").write_text(json.dumps({
+            "dataset_type": "process", "version": version, "uuid": "55555555-5555-5555-5555-555555555553",
+        }))
+        claimant_path = self.pkg / "claimant.json"
+        other_path = self.pkg / "other.json"
+        ref_file = self.refs / "readback.json"
+
+        def model(model_id, *, claims_result=False, uses_provider=False):
+            metadata = {"common:UUID": model_id}
+            info = {"dataSetInformation": metadata}
+            if claims_result:
+                metadata["referenceToResultingProcess"] = reference
+            if uses_provider:
+                info["technology"] = {"processes": {"processInstance": {
+                    "@dataSetInternalID": "0", "referenceToProcess": reference,
+                }}}
+            return {"lifeCycleModelDataSet": {
+                "lifeCycleModelInformation": info,
+                "administrativeInformation": {"publicationAndOwnership": {"common:dataSetVersion": version}},
+            }}
+
+        def verify(document, expected_issues, expected_results, *, path=ref_file):
+            original = ("\n".join(json.dumps(item) for item in document) if path.suffix == ".jsonl"
+                        else json.dumps(document, indent=2)).encode()
+            path.write_bytes(original)
+            code, report = self._run_cli(path)
+            self.assertEqual(code, int(bool(expected_issues)), report["issues"])
+            self.assertEqual(report["issues"], expected_issues)
+            self.assertEqual(report["resulting_processes"], expected_results)
+            self.assertEqual(report["summary"]["processes"], 1)
+            self.assertEqual(path.read_bytes(), original)
+
+        def mismatch(owner_key, path=ref_file):
+            return {"code": "model-lineage-mismatch", "path": str(path.resolve()),
+                    "process_key": process_key, "model_key": owner_key}
+
+        claimant_path.write_text(json.dumps(model(claimant, claims_result=True)))
+        other_path.write_text(json.dumps(model(other, claims_result=True)))
+        verify(process, [{"code": "ambiguous-model-lineage", "path": str(ref_file.resolve()),
+                          "process_key": process_key, "model_keys": [claimant_key, other_key]}],
+               {process_key: [claimant_key, other_key]})
+
+        other_path.write_text(json.dumps(model(other)))
+        declared = {process_key: [claimant_key]}
+        for label, stored_owner, expected in (
+            ("unknown", {}, []),
+            ("version without ID", {"model_version": "01.00.001"}, []),
+            ("same ID, version absent", {"model_id": claimant}, []),
+            ("same ID, version null", {"model_id": claimant, "model_version": None}, []),
+            ("other ID, version absent", {"model_id": other}, [mismatch(other)]),
+            ("other ID and version", {"model_id": other, "model_version": version}, [mismatch(other_key)]),
+            ("same ID, wrong version", {"model_id": claimant, "model_version": "01.00.001"},
+             [mismatch(f"{claimant}@01.00.001")]),
+        ):
+            with self.subTest(read_only_owner=label):
+                verify({"rows": [{**row, **stored_owner}]}, expected, declared)
+
+        jsonl = self.refs / "readbacks.jsonl"
+        owned = {"data": {**row, "model_id": claimant, "model_version": version}}
+        compatible = [row, {**process, "model_id": claimant}, owned]
+        conflicting = [*compatible, {**row, "model_id": other, "model_version": version}]
+        for snapshots, expected in ((compatible, []), (conflicting, [mismatch(other_key, jsonl)])):
+            verify(snapshots, expected, declared, path=jsonl)
+            verify(list(reversed(snapshots)), expected, declared, path=jsonl)
+
+        changed_body = self._tidas_process_doc(result_id, [], ver=result_version)
+        changed_body["processDataSet"]["processInformation"]["dataSetInformation"]["name"] = {"baseName": "Other body"}
+        verify([row, {**row, "json_ordered": changed_body}], [
+            {"code": "ambiguous-reference", "path": str(ref_file.resolve()),
+             "handle": f"process/{result_id}/{result_version}"},
+            {"code": "unresolved-resulting-process", "path": claimant_path.name, "process_key": process_key},
+        ], {})
+
+        member = {"id": result_id, "version": result_version, "type": "primary"}
+        snapshot = {"revision": "fixture-revision", "members": [member],
+                    "model": {"id": other, "version": version, "json_ordered": model(other, claims_result=True)},
+                    "processes": [{**row, "model_id": other, "model_version": version}]}
+        readback = {"status": "observed", "modelId": other, "version": version, "snapshot": snapshot}
+        other_path.unlink()
+        verify(readback, [mismatch(other_key)], declared)
+        verify({"schemaVersion": 1, "operation": "dataset model result-group", "data": readback},
+               [mismatch(other_key)], declared)
+        verify(snapshot, [mismatch(other_key)], declared)
+
+        # The group still binds the exact body when its row omits owner evidence.
+        snapshot["processes"] = [row]
+        verify(readback, [], declared)
+
+        claimant_path.write_text(json.dumps(model(claimant, uses_provider=True)))
+        other_path.write_text(json.dumps(model(other, uses_provider=True)))
+        verify({**row, "model_id": other, "model_version": version}, [], {})
 
     def test_reference_inputs_report_wrong_hash_and_evidence_uses_demand_criteria(self):
         self.ef31_csv.write_bytes(self.ef31_csv.read_bytes() + b"\n")
