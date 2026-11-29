@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import ANY, Mock, patch
 from scientific_review.author_tools import ReviewService
 from agent_runtime import StopRequested
 
@@ -31,7 +31,9 @@ class ReviewWaitingTests(unittest.TestCase):
         read_run = patch('harness_tasks.read_run')
         self.read_run = read_run.start(); self.addCleanup(read_run.stop)
     def test_default_is_immediate_and_reconciles_original_native(self):
-        run={'id':'run','outcome':'running','updated_at':'original-receipt-time'}
+        config_path = '/fixture/.control/installed-profiles/exact-reviewer.json'
+        run = {'id':'run','outcome':'running','updated_at':'original-receipt-time',
+               'config_ref':{'path':config_path}}
         self.read_run.return_value=run
         activity={'at':'newer-tool-start','source':'original_tool_spawn'}
         with patch('run_worker._selected_run',return_value=run), patch('execution_lease.tool_activity',return_value=activity):
@@ -40,7 +42,8 @@ class ReviewWaitingTests(unittest.TestCase):
         self.assertEqual(value['run_updated_at'],'original-receipt-time')
         self.assertEqual(value['last_tool_activity'],activity)
         self.read_run.assert_called_once_with('/fixture','run')
-        self.assertEqual(self.reader.call_count,1)
+        self.reader.assert_called_once_with('/fixture', self.service.worker,
+                                            ANY, run, config_path=config_path)
         self.service.cancelled.wait.assert_not_called()
     def test_explicit_wait_collects_reconciled_result(self):
         running={'id':'run','outcome':'running'};done={'id':'run','outcome':'succeeded'}

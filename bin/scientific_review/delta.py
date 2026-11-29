@@ -51,33 +51,37 @@ def _original_opinion(root, previous):
             ref = tasks._decode(row)['result_ref']
             if _original_text(root, ref).strip():
                 return {'return_id': row['id'], 'opinion_ref': tasks.evidence_ref(root, ref)}
-    raise ValueError('The exact prior review has no complete original opinion. Select a returned review ID or request an initial review.')
+    raise tasks.WorkConflict('review_opinion_unavailable','The exact prior review has no complete original opinion. Select a returned review ID or request an initial review.',previous['id'])
 
 
 def baseline(root, parent, native, current, prior_id):
     from scientific_review.queue import author_review
     previous, old = author_review(root,parent,native,prior_id,allow_lineage=True)
-    current_bodies, _, _ = packet_bodies(root,current)
-    old_bodies, _, _ = packet_bodies(root,old)
-    if not ({key[:2] for key in current_bodies} & {key[:2] for key in old_bodies}):
-        raise ValueError('No exact scientific object links these review packets. Select the matching original review or request an initial review.')
-    return {'review_id':previous['id'],'submission_ref':previous['input_ref'], **_original_opinion(root,previous)}
+    from scientific_review.rounds import evidence_assignment
+    with contextlib.closing(tasks._connect(root, True)) as c:
+        same_delivery = previous['parent_request_id'] == parent['id'] and evidence_assignment(c,parent)
+    if not same_delivery:
+        current_bodies, _, _ = packet_bodies(root,current)
+        old_bodies, _, _ = packet_bodies(root,old)
+        if not ({key[:2] for key in current_bodies} & {key[:2] for key in old_bodies}):
+            raise ValueError('No exact scientific object links these review packets. Select the matching original review or request an initial review.')
+    return {'review_id':previous['id'],'submission_ref':previous['submission_ref'], **_original_opinion(root,previous)}
 
 
 def prior_candidates(root, parent, current, *, at=None, connection=None):
     """Match exact known objects. Only an unambiguous author pointer wins across purposes."""
-    from production_review import _review_packet
     from harness_package import author_lineage
-    from scientific_review.rounds import completed_return, recorded_assessments, _original_text
-    wanted = {key[:2] for key in packet_bodies(root,current)[0]}
-    if not wanted:
-        return None, []
+    from scientific_review.rounds import completed_return, recorded_assessments, _original_text, read_submission, evidence_assignment
     handles = set(re.findall(r'(?<![0-9a-f])[0-9a-f]{8,32}(?![0-9a-f])', current['review_scope']))
     at = at or tasks._now()
     with (contextlib.nullcontext(connection) if connection else contextlib.closing(tasks._connect(root,True))) as c:
         lineage = author_lineage(c,parent)
+        evidence = evidence_assignment(c,parent)
+        wanted = set() if evidence else {key[:2] for key in packet_bodies(root,current)[0]}
+        if not wanted and not evidence:
+            return None, []
         assessments = recorded_assessments(c, parent['task_id'], at=at)
-        rows = c.execute("""SELECT q.id,q.input_ref_json,ret.id AS return_id,ret.result_ref_json
+        rows = c.execute("""SELECT q.id,q.input_ref_json,q.task_id,q.parent_request_id,ret.id AS return_id,ret.result_ref_json
           ,ret.run_id
           FROM work_requests q JOIN work_returns ret ON ret.request_id=q.id
           WHERE q.parent_request_id IN (SELECT value FROM json_each(?)) AND q.independent=1
@@ -90,13 +94,17 @@ def prior_candidates(root, parent, current, *, at=None, connection=None):
                 continue
             handle = row['id'].split(':')[-1]
             explicit = any(handle.startswith(prefix) for prefix in handles)
-            ref = json.loads(row['input_ref_json'])
             try:
-                old = _review_packet(root,ref)
-                known = {key[:2] for key in packet_bodies(root,old)[0]}
+                ref,old = read_submission(root,c,{'id':row['id'],'task_id':row['task_id'],
+                                                  'input_ref':json.loads(row['input_ref_json'])})
+                if evidence:
+                    if row['parent_request_id'] != parent['id']:
+                        continue
+                else:
+                    known = {key[:2] for key in packet_bodies(root,old)[0]}
+                    if not (wanted<=known and (explicit or wanted == known)):
+                        continue
             except (KeyError,TypeError,ValueError,OSError):
-                continue
-            if not (wanted<=known and (explicit or wanted == known)):
                 continue
             opinion = json.loads(row['result_ref_json'])
             try:
@@ -117,6 +125,8 @@ def prior_candidates(root, parent, current, *, at=None, connection=None):
             matches.append(item)
     if len(preferred)==1:
         return preferred[0], matches
+    if evidence and len(matches)==1 and not matches[0].get('original_unavailable'):
+        return matches[0], matches
     if not preferred and len(same_purpose)==1:
         return same_purpose[0], matches
     return None, matches
@@ -261,9 +271,9 @@ def compare(root, old_packet, new_packet, *, consumer_refs=()):
 
 
 def freeze(root, directory, packet):
-    from production_review import _review_packet
+    from scientific_review.rounds import submission_packet
     source=packet['prior_review']
-    old=_review_packet(root,source['submission_ref'])
+    old=submission_packet(root,source['submission_ref'])
     delta=compare(root,old,packet,consumer_refs=packet.get('consumer_refs', ()))
     ref=_save_fixed(root,directory/'field-delta.json',(json.dumps(delta,ensure_ascii=False,indent=2)+'\n').encode())
     changed=sum(len(x['fields'])+len(x.get('exchange_diff',{}).get('changes',[])) for x in delta['changes'])

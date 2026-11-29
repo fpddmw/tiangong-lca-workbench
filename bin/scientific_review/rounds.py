@@ -130,6 +130,39 @@ def _purpose(c, request):
     return (effective_contract(c,request)['body'].get('purpose') or '').strip()
 
 
+def evidence_assignment(c, parent, *, event_id=None):
+    from task_ledger.request_contract import effective_contract
+    return effective_contract(c,parent,event_id=event_id)['body'].get('endpoint') == 'evidence'
+
+
+def submission_packet(root, ref):
+    from production_review import read_original
+    path, text = read_original(root,ref['path'],ref['sha256'])
+    try:
+        packet = json.loads(text)
+    except json.JSONDecodeError as exc:
+        if path.suffix.lower() == '.json':
+            raise ValueError(f'Invalid frozen review JSON at {path.name}, line {exc.lineno}, column {exc.colno}.') from exc
+        return {'artifact_refs':[ref], 'evidence_refs':[ref], 'review_scope':text, 'original_brief_ref':ref}
+    if not isinstance(packet,dict) or not isinstance(packet.get('artifact_refs'),list):
+        raise ValueError(f'Frozen review input {path.name} has no artifact list.')
+    if packet.get('schema') == 'data-workspace.review-submission-index.v1':
+        # Older indexes kept scripts and tables as exact evidence references.
+        known = {(r['path'],r['sha256']) for r in packet['artifact_refs']}
+        extra = [r for r in packet.get('evidence_refs',[]) if (r['path'],r['sha256']) not in known]
+        packet = {**packet,'artifact_refs':[*packet['artifact_refs'],*extra]}
+    return packet
+
+
+def read_submission(root, c, request):
+    ref = submission_ref(c,request)
+    try:
+        return ref,submission_packet(root,ref)
+    except (OSError,ValueError) as exc:
+        raise tasks.WorkConflict('review_original_unavailable',
+            f'Cannot verify original {Path(ref["path"]).name}: {exc}',request['id']) from exc
+
+
 def _packet(root, ref, contract=None):
     from production_review import _review_packet
     try:
@@ -150,17 +183,42 @@ def prepare(root, payload):
         from harness_scope import freeze_review_submission
         frozen = freeze_review_submission(root, parent, payload['id'], payload['input_ref'], payload['delivery_contract'])
     from scientific_review.queue import subjects
-    objects = sorted('/'.join(key) for key in subjects(root, packet))
+    with closing(tasks._connect(root,True)) as c:
+        evidence = evidence_assignment(c,parent)
+    objects = [] if evidence else sorted('/'.join(key) for key in subjects(root, packet))
     return {'objects': objects, 'replacement': packet.get('supersedes_review_id'),
             'author_request_id': parent['id'],'author_run_id':packet.get('author_run_id'), 'submission_ref': frozen}
 
 
-def unit_state(c, task_id, parent_id):
-    reservations = [p for p, _, _ in _events(c, task_id, RESERVED) if p['lineage_root'] == parent_id]
+def unit_state(c, task_id, parent_id, records=None):
+    if records is None:
+        records = budget_records(c,task_id,lineage=parent_id)
+    reservations = [p for p in records if p['lineage_root'] == parent_id]
     observed = {row['return_id']: row for row, _, _ in _events(c, task_id, OPINION)}
     assessments = recorded_assessments(c, task_id)
     root = tasks.workspace_root(c)
     return [(r, _status(c, root, task_id, r['review_id'], observed=observed, assessments=assessments)) for r in reservations]
+
+
+def budget_records(c, task_id, *, lineage=None):
+    """Use the original assignment at booking time, even after a later change of scope."""
+    for p, _, event_id in _events(c,task_id,RESERVED):
+        ident = p['lineage_root']
+        if lineage is not None and ident != lineage:
+            continue
+        if p['objects'] == ['@assignment']:
+            yield p
+            continue
+        review = tasks._row(c,'work_requests',p['review_id'])
+        parent = tasks._decode(tasks._row(c,'work_requests',review['parent_request_id']))
+        if evidence_assignment(c,parent,event_id=event_id):
+            unit = budget_key(ident,p['purpose'],'@assignment')
+            p = {**p,'original_units':p['units'],'units':{'@assignment':unit},'objects':['@assignment']}
+        yield p
+
+
+def budget_key(lineage, purpose, obj):
+    return 'review-unit:' + hashlib.sha256(tasks._json([lineage,purpose,obj]).encode()).hexdigest()[:32]
 
 
 def reserve(c, root, task, actor, parent, ident, prepared):
@@ -181,19 +239,21 @@ def reserve(c, root, task, actor, parent, ident, prepared):
     matching = unit_state(c, task['id'], lineage[-1])
     purpose = matching[0][0]['purpose'] if matching else _purpose(c, original) or original['input_ref']['sha256']
     objects = prepared['objects'] or ['@assignment']
-    if objects == ['@assignment'] and matching:
+    evidence = evidence_assignment(c,parent)
+    if evidence:
+        objects = ['@assignment']
+    elif objects == ['@assignment'] and matching:
         objects = sorted({key for item, _ in matching for key in item['objects']})
-    keys = {key: 'review-unit:' + hashlib.sha256(tasks._json([lineage[-1], purpose, key]).encode()).hexdigest()[:32]
-            for key in objects}
+    keys = {key:budget_key(lineage[-1],purpose,key) for key in objects}
     replacements = prepared['replacement']
-    if replacements and not any(p['review_id']==replacements and set(p['objects'])==set(objects) for p,_ in matching):
+    if replacements and not any(p['review_id']==replacements and (evidence or set(p['objects'])==set(objects)) for p,_ in matching):
         # Historical unreleased candidates had no autonomous reservation to take.
         replacements = None
     extra = []
     exhausted = {}
     for obj, key in keys.items():
         used_or_reserved = [(p,state) for p,state in matching if state in ('reserved','used') and
-                            (obj in p['objects'] or '@assignment' in p['objects'])]
+                            (evidence or obj in p['objects'] or '@assignment' in p['objects'])]
         # During atomic queue replacement, both cannot launch. New remains
         # blocked by the existing replacement guard until the old is withdrawn.
         counted = [(p,state) for p,state in used_or_reserved if not (state=='reserved' and p['review_id']==replacements)]
@@ -221,7 +281,7 @@ def budget_details(c, task, actor, selected, document):
     count=(document.get('details') or {}).get('rounds',1)
     if selected.get('action')!='review' or document['statement'] not in ('add_one_round','add_rounds') or type(count) is not int or count<1:
         raise ValueError('Authorize a positive exact number of additional rounds for this review')
-    if not any(unit in value['units'].values() for value, _, _ in _events(c, task['id'], RESERVED)):
+    if not any(unit in value['units'].values() for value in budget_records(c,task['id'])):
         raise ValueError('Use the exact review unit reported by the original review registration')
     return {'rounds':count} if document['statement']=='add_rounds' else {}
 
@@ -266,10 +326,11 @@ def authorize(root, handle, rounds, reason, object_id=None):
         if parent['kind']!='plan':
             raise ValueError('Review investment belongs to the original author request')
         lineage=author_lineage(c,tasks._decode(parent))[-1]
-        reservations=[p for p,_,_ in _events(c,task['id'],RESERVED) if p['lineage_root']==lineage]
+        reservations=[p for p in budget_records(c,task['id']) if p['lineage_root']==lineage]
         if request['independent']:
             reservations=[p for p in reservations if p['review_id']==handle]
-        units={obj:key for p in reservations for obj,key in p['units'].items() if not held or key in held}
+        units={obj:key for p in reservations for obj,key in p['units'].items() if not held or key in held
+               or held.intersection(p.get('original_units',{}).values())}
         if len(units)>1:
             units.pop('@assignment',None)
         if object_id is not None:
@@ -398,19 +459,20 @@ def escalation_items(c, task):
                    'return_id': returned['id'], 'source_ref': json.loads(returned['result_ref_json']), 'visible_at': stamp,
                    'responsible': json.loads(task['owner_actor']), 'recurs_after': assessment['recurs_after']}
     root=tasks.workspace_root(c)
-    booked=[p for p,_,_ in _events(c,task['id'],RESERVED)]
+    booked=list(budget_records(c,task['id']))
+    aliases={old:p['units']['@assignment'] for p in booked for old in p.get('original_units',{}).values()}
     queued = {p['review_id'] for p in booked}
     seen = set()
     states = {}
     for pending, stamp, _ in reversed(_events(c,task['id'],HELD)):
-        unit=pending['unit']
+        unit=aliases.get(pending['unit'],pending['unit'])
         if unit in seen or pending['review_id'] in queued:
             continue
         lineage = next((p['lineage_root'] for p in booked if unit in p['units'].values()), None)
         if not lineage:
             continue
         if lineage not in states:
-            states[lineage] = unit_state(c, task['id'], lineage)
+            states[lineage] = unit_state(c, task['id'], lineage, booked)
         obj = next(key for p, _ in states[lineage] for key, u in p['units'].items() if u == unit)
         counted=[(p,state) for p,state in states[lineage] if state in ('used','reserved')
                  and (obj in p['objects'] or '@assignment' in p['objects'])]

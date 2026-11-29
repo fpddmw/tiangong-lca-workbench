@@ -47,6 +47,15 @@ def subjects(root, packet):
     return {key[:2] for key in bodies}
 
 
+def same_replacement_scope(root, parent, current, previous):
+    from scientific_review.rounds import evidence_assignment
+    with contextlib.closing(tasks._connect(root, True)) as c:
+        if evidence_assignment(c, parent):
+            return True  # This review covers one author's evidence delivery.
+    selected = subjects(root, current)
+    return bool(selected and selected == subjects(root, previous))
+
+
 def author_review(root, parent, native, ident, *, allow_lineage=False):
     if not isinstance(ident,str) or not ident:
         raise ValueError('Provide one exact original review ID.')
@@ -59,14 +68,14 @@ def author_review(root, parent, native, ident, *, allow_lineage=False):
             lineage = author_lineage(c,parent)
             authors = tasks.request_authors(c,tasks._row(c,'work_requests',parent['id']))
     if not original['independent'] or original['parent_request_id'] not in lineage or original['task_id']!=parent['task_id']:
-        raise ValueError('The original review belongs to another author assignment.')
-    packet=review._review_packet(root,original['input_ref'])
-    if not isinstance(packet,dict):
-        raise ValueError('The exact original review packet is unavailable.')
-    owners=authors if original['parent_request_id']!=parent['id'] else packet.get('authors',[])
+        raise tasks.WorkConflict('review_assignment_mismatch','The original review belongs to another author assignment.',ident)
+    from scientific_review.rounds import read_submission
+    with contextlib.closing(tasks._connect(root,True)) as c:
+        ref,packet=read_submission(root,c,original)
+    owners=authors if original['parent_request_id']!=parent['id'] else (packet.get('authors') or original['authors'])
     if not native or not any(tasks.native_key(a)==tasks.native_key(native) for a in owners if a):
-        raise ValueError('Only the original author Session can use this review as its own.')
-    return original,packet
+        raise tasks.WorkConflict('review_author_mismatch','Only the original author Session can use this review as its own.',ident)
+    return {**original, 'submission_ref':ref},packet
 
 
 def replace(root, parent, native, new, old, actor):
@@ -78,8 +87,7 @@ def replace(root, parent, native, new, old, actor):
         if packet.get('supersedes_review_id')!=old['id']:
             raise ValueError('Replacement must retain the exact selected old review.')
         _,previous=author_review(root,parent,native,old['id'])
-        selected=subjects(root,packet)  # Verify the whole newly frozen packet first.
-        if not selected or selected!=subjects(root,previous):
+        if not same_replacement_scope(root,parent,packet,previous):
             raise ValueError('The queued replacement must cover the same scientific objects.')
         before=_links(c,parent['task_id'],'superseded_review_id',old['id'])
         if before:

@@ -18,6 +18,8 @@ def task_command(root, args):
     action = args.command.removeprefix('work-')
     if action == 'capacity':
         import dsh_capacity
+        if args.when_idle and (args.host == 'devin' or args.provider_pilot != dsh_capacity.CLUSTER):
+            raise ValueError('--when-idle applies to the TianGong DSH cluster policy change only.')
         if args.host == 'devin':
             if args.provider_pilot is not None or any((args.end_provider_pilot, args.adopt_policy,
                     args.retire_exited_waits, args.source, args.dry_run)):
@@ -26,7 +28,7 @@ def task_command(root, args):
         if args.provider_pilot is not None or args.end_provider_pilot:
             if not args.source:raise ValueError('Capacity maintenance requires the original --source')
             from dsh_capacity_handoff import provider_pilot
-            return provider_pilot(root,args.source,args.provider_pilot,dry_run=args.dry_run)
+            return provider_pilot(root,args.source,args.provider_pilot,dry_run=args.dry_run,when_idle=args.when_idle)
         if args.adopt_policy or args.retire_exited_waits:
             if not args.source:raise ValueError('Capacity maintenance requires the original --source')
             from dsh_capacity_handoff import adopt, retire_exited_waits

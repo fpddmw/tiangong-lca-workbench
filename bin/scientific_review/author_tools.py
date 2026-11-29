@@ -47,6 +47,8 @@ class ReviewService:
         import run_worker as driver
         from pathlib import Path
         self.check()
+        if not isinstance(args,dict) or type(args.get('dry_run',False)) is not bool:
+            raise ValueError('Supply a review request object and a boolean dry_run when previewing.')
         question = args.get('question')
         paths = args.get('artifacts')
         if not isinstance(question, str) or not question.strip() or not isinstance(paths, list) or not paths:
@@ -55,8 +57,14 @@ class ReviewService:
         request = tasks.read_request(self.root, self.request['id'])
         scope = request['required_scope']
         artifacts = []
+        if not all(isinstance(value,str) and value.strip() for value in paths):
+            raise ValueError('Each review artifact needs its original file path.')
         for value in dict.fromkeys(paths):
-            path = review.scientific_path(self.root, value)
+            try:
+                path = review.scientific_path(self.root, value)
+            except (ValueError,OSError) as exc:
+                raise tasks.WorkConflict('review_artifact_unavailable',
+                    f'Cannot open submitted artifact {Path(value).name}: {exc}') from exc
             ref = {'id': str(path.relative_to(self.root)), 'path': str(path),
                    'sha256': runtime.digest(path.read_bytes())}
             artifacts.append(ref)
@@ -70,14 +78,20 @@ class ReviewService:
             packet['prior_review'] = baseline(self.root,request,run['native_identity'],packet,args['prior_review_id'])
         old=None
         if 'supersedes_review_id' in args:
-            from scientific_review.queue import author_review, subjects
+            from scientific_review.queue import author_review, same_replacement_scope, replaced
             old,previous=author_review(self.root,request,run['native_identity'],args['supersedes_review_id'])
-            selected=subjects(self.root,packet)
-            if not selected or selected!=subjects(self.root,previous):
+            if not same_replacement_scope(self.root,request,packet,previous):
                 raise ValueError('The queued replacement must cover the same scientific objects.')
+            existing=driver._selected_run(self.root,old['id'])
+            if not replaced(self.root,old) and (driver._direct_return_id(self.root,old['id']) or existing and (
+                    existing.get('native_identity') or existing['outcome'] != 'intent')):
+                raise tasks.WorkConflict('review_already_started','Use prior_review_id after the original opinion returns. Only an unstarted review can be replaced.',old['id'])
             if driver._review_subject(request['id'],packet)==driver._review_subject(request['id'],previous):
                 return {'review_id':old['id'],'state':'identical_original','replay_allowed':False}
             packet['supersedes_review_id']=old['id']
+        if args.get('dry_run'):
+            return {'state':'inputs_checked','artifact_count':len(artifacts),'prior_review':packet.get('prior_review'),
+                    'scope':'Read-only input check. Registration rechecks capacity, budget and ownership.'}
         parent=request
         try:
             request = driver._program_review_request(self.root, self.worker, parent, packet)
@@ -216,8 +230,10 @@ class ReviewService:
                 return {'review_id': handle, 'state': 'wait_cancelled', 'replay_allowed': False}
             run = driver._selected_run(self.root, handle)
             if run:
-                # A live dictionary/thread is never the durable review authority.
-                observation = driver._program_read(self.root, self.worker, request, run)
+                # Read the reviewer through its own launch profile. The workstation
+                # default can change while the original author is still running.
+                config_path = (run.get('config_ref') or {}).get('path')
+                observation = driver._program_read(self.root, self.worker, request, run, config_path=config_path)
                 run = tasks.read_run(self.root, run['id'])
                 if (isinstance(observation, dict) and observation.get('outcome') == run['outcome']
                         and observation.get('execution_state') in ('queued', 'launch_unresolved', 'abandoned_before_start')):

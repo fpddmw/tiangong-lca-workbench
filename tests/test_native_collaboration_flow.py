@@ -680,7 +680,14 @@ class NativeCollaborationTests(unittest.TestCase):
         self.assertNotEqual(reviewer['native_identity']['id'],before['native_identity']['id'])
         opinion=run_worker._program_opinion(self.root,None,None,reviewer)
         self.assertEqual(opinion['opinion']['text'],self.review_text)
-        self.assertEqual(opinion['submission_ref'],request['input_ref'])
+        submission = tasks.evidence_ref(self.root, opinion['submission_ref'])
+        index = json.loads(Path(submission['path']).read_bytes())
+        self.assertEqual(index['original_brief_ref'], request['input_ref'])
+        self.assertTrue(index['artifact_refs'])
+        for frozen in index['artifact_refs']:
+            self.assertEqual(tasks.evidence_ref(self.root, frozen)['sha256'], frozen['sha256'])
+            self.assertIn(frozen['sha256'], {ref['sha256'] for ref in harness_scope.contract_refs(
+                json.loads(contract.read_bytes()))})
 
     def test_author_failure_does_not_cancel_independent_review(self):
         self.ask_review=True;self.author_status='failed';self.review_hold=True;self.configure_review()

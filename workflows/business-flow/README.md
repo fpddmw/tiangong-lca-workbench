@@ -110,7 +110,7 @@ DSH 和 Devin 的作者在原生 final 写交付结论、限制及工件路径�
 
 主审及时接回并持续推进全部余项。当前计划就地维护有效目标/范围/授权、承接与跨包依赖、下一步投入及取舍；部分交付或依赖变化足以改变安排时替换相应段落并引用原证据。运行时点、重试和回执自动入原账本，退出当前指挥正文的旧决定仍可追溯；不要求固定标题、复盘表或另写恢复文件。
 
-本工作区 DSH 和 Devin 两个宿主分别有 worker 和 reviewer 各 6 席，每个宿主总额 12；原队列按角色分别FIFO，一类满额不阻挡另一类。原入口一次提交，满额自动等待并保持同一请求/Session；受控`review_result`等待让出worker席，回复模型前在worker池重新取席，原执行租约和stop保留。排队不算业务进度。用`harness.py work-capacity --host dsh`或`--host devin`只读核对应宿主的实际占用、队列、过渡旧进程与等待原因，取消/stop沿原run。准确运行边界见[宿主容量说明](../../docs/tools/production-host.md#dsh共享容量)。
+本工作区 DSH 的 `tiangong-cluster` 由作者与独审共享 8 席，每类最多 5 席。某类满额时，另一类仍可使用剩余席位。Devin 单独计数，作者与独审各 6 席，合计最多 12 席。原入口一次提交，满额自动等待并保持同一请求/Session；受控`review_result`等待让出worker席，回复模型前在worker池重新取席，原执行租约和stop保留。排队不算业务进度。用`harness.py work-capacity --host dsh`或`--host devin`只读核对应宿主的实际占用、队列、过渡旧进程与等待原因，取消/stop沿原run。准确运行边界见[宿主容量说明](../../docs/tools/production-host.md#dsh共享容量)。
 
 ## 原Session恢复与停止
 

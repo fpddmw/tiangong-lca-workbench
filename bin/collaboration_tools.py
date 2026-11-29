@@ -38,7 +38,8 @@ CONTROLLED_TOOLS = {
                                        'supersedes_review_id': {'type':'string',
                                        'description':'Optional exact unstarted review to replace for the same author and objects.'},
                                        'prior_review_id': {'type':'string',
-                                       'description':'Optional exact returned independent review for a focused comparison with the prior opinion and frozen candidates.'}},
+                                       'description':'Optional exact returned independent review for a focused comparison with the prior opinion and frozen candidates.'},
+                                       'dry_run': {'type':'boolean','description':'Check inputs and explicit prior links without creating a review, using a round or launching a reviewer.'}},
                         'required': ['artifacts', 'question'], 'additionalProperties': False}},
     'review_result': {
         'description': 'Read the independent opinion and current native observation. Default wait_seconds is 0; explicit waits are bounded to 600 seconds and cancellable. Continue independent work and retain the original review_id. Author completion does not cancel the review. Judge the opinion and revise; this does not decide adoption.',
@@ -246,5 +247,9 @@ class ControlledTools:
                 diagnostic = (handler(args, cancelled=cancelled) if method == 'result' else handler(args))
                 accepted = True
             except (ValueError, TypeError, KeyError, OSError) as exc:
-                diagnostic = str(exc)
+                from safe_diagnostics import safe_text
+                diagnostic = {'code':getattr(exc,'code','review_input_invalid'), 'tool':kind,
+                              'message':safe_text(exc)}
+                if ident := getattr(exc,'record_id',None):
+                    diagnostic['record_id'] = ident
         return {'accepted': bool(accepted), 'diagnostic': diagnostic}
