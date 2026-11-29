@@ -431,11 +431,14 @@ class FlowRegistryAndDagTests(unittest.TestCase):
             ),
             encoding="utf-8",
         )
+        protected = self.refs / "ef31.csv"
+        self._write_csv(protected, [{"dataset_type": "flows", "uuid": "33333333-3333-4333-8333-333333333333"}])
         report = gate.check_package_closure(
             pkg,
             catalog_path=self.refs / "01_final_locked_flow_catalog_v2.csv",
             new_flows_path=self.refs / "06_new_flows_to_create_in_dw.csv",
             overlay_path=overlay_file,
+            ef31_path=protected,
         )
         self.assertTrue(report["ok"], report["issues"])
         self.assertEqual(report["summary"]["overlay_flows_loaded"], 1)
@@ -470,6 +473,7 @@ class FlowRegistryAndDagTests(unittest.TestCase):
             catalog_path=self.refs / "01_final_locked_flow_catalog_v2.csv",
             new_flows_path=self.refs / "06_new_flows_to_create_in_dw.csv",
             overlay_path=overlay_file,
+            ef31_path=protected,
         )
         self.assertFalse(bad_unit["ok"])
         self.assertEqual([i["code"] for i in bad_unit["issues"]], ["exchange-unit-mismatch"])
@@ -504,6 +508,7 @@ class FlowRegistryAndDagTests(unittest.TestCase):
             catalog_path=self.refs / "01_final_locked_flow_catalog_v2.csv",
             new_flows_path=self.refs / "06_new_flows_to_create_in_dw.csv",
             overlay_path=overlay_file,
+            ef31_path=protected,
         )
         self.assertFalse(held["ok"])
         self.assertEqual([i["code"] for i in held["issues"]], ["forbidden-held-m3-flow"])
