@@ -449,10 +449,10 @@ class FeishuBitableAdapter(DemandAdapter):
     def record_path(self, table_id: str) -> str:
         return f"/open-apis/bitable/v1/apps/{self.app_token}/tables/{table_id}/records"
 
-    def require_auto_number(self, table_id: str, name: str) -> None:
-        """Check the server field type before treating its values as an ordering."""
+    def _field_definitions(self, table_id: str):
         path = self.record_path(table_id).removesuffix("/records") + "/fields"
         query = {"page_size": 100}
+        seen = set()
         while True:
             if self._resolve_transport() == "lark-cli":
                 response = self._run_lark_cli(["api", "GET", path, "--as", self.lark_cli_as,
@@ -460,13 +460,35 @@ class FeishuBitableAdapter(DemandAdapter):
             else:
                 response = self._api_json("GET", path + "?" + urllib.parse.urlencode(query))
             data = response.get("data") or {}
-            for field in data.get("items", []):
-                if field.get("field_name") == name and field.get("type") == 1005:
-                    return
-            if not data.get("has_more") or not data.get("page_token"):
-                break
-            query["page_token"] = data["page_token"]
+            items = data.get("items")
+            if not isinstance(items, list) or not isinstance(data.get("has_more"), bool):
+                raise DemandError("Incomplete Feishu field catalogue")
+            for field in items:
+                if not isinstance(field, dict) or not field.get("field_name"):
+                    raise DemandError("Invalid Feishu field definition")
+                yield field
+            if not data["has_more"]:
+                return
+            token = data.get("page_token")
+            if not items or not isinstance(token, str) or not token or token in seen:
+                raise DemandError("Incomplete Feishu field pagination")
+            seen.add(token)
+            query["page_token"] = token
+
+    def require_auto_number(self, table_id: str, name: str) -> None:
+        if any(field["field_name"] == name and field.get("type") == 1005
+               for field in self._field_definitions(table_id)):
+            return
         raise DemandConfigError(f"Configure {name} as a numeric Feishu automatic number")
+
+    def require_readable_fields(self, table_id, names):
+        missing = set(names)
+        for field in self._field_definitions(table_id):
+            missing.discard(field["field_name"])
+            if not missing:
+                return
+        raise DemandConfigError(f"Cannot verify shared writer authority on table {table_id}. "
+                                f"Fields unavailable to this identity: {', '.join(sorted(missing))}.")
 
     def create_fields(self, table_id: str, fields: dict[str, Any], token: str) -> None:
         query = urllib.parse.urlencode({"client_token": token})

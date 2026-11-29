@@ -1049,6 +1049,7 @@ class CentralPackagesTests(unittest.TestCase):
               patch.object(transport, "list_demands", return_value=[{"demand_id": d} for d in ("D-A","D-B","D-FREE")]),
               patch.object(transport, "create_fields", side_effect=create),
               patch.object(transport, "_run_lark_cli", return_value={"ok": True}),
+              patch.object(transport, "require_readable_fields") as writer_fields,
               patch.object(transport, "require_auto_number"),
               patch("central_publication.encode_columns", wraps=encode_columns) as encoder,
               patch.object(transport, "patch_fields", side_effect=write)):
@@ -1106,6 +1107,12 @@ class CentralPackagesTests(unittest.TestCase):
                 self.assertEqual(central_packages.write_block_detail(c, self.root, task_id, objects), (None, None))
                 self.assertTrue(raw_records.call_args_list)
                 self.assertIn(unittest.mock.call("demands"), raw_records.call_args_list)
+                writer_fields.assert_called_with("demands", {"需求ID", "coordination_json", "member_json",
+                    "目标UUID@版本", "共享对象UUID", "写者包号", "写入状态", "调度人"})
+                writer_fields.side_effect = DemandConfigError("Missing shared writer scope")
+                self.assertEqual(central_packages.write_block_detail(c, self.root, task_id, objects)[0],
+                                 "central_assignment_unverified")
+                writer_fields.side_effect = None
                 tables["demands"]["writer"] = {"需求ID": "OUTSIDE", "共享对象UUID": target,
                                                "写者包号": "PKG-OTHER", "调度人": [{"id": "central-operator"}]}
                 self.assertEqual(central_packages.write_block_detail(c, self.root, task_id, objects)[0],

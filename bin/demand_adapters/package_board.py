@@ -439,6 +439,10 @@ class FeishuPackageBoard:
         columns = ["目标UUID@版本", "coordination_json", "member_json"]
         if self.native:
             columns.append("共享对象UUID")
+        required = {"需求ID", "coordination_json", "member_json", "目标UUID@版本"}
+        if self.native:
+            required.update({"共享对象UUID", "写者包号", "写入状态", "调度人"})
+        self.adapter.require_readable_fields(self.tables["demands"], required)
         # Writer ownership uses the original complete board read. Text filters on
         # optional native columns change the meaning of an absent result.
         candidates = self.adapter.raw_records(self.tables["demands"])

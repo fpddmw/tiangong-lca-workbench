@@ -836,6 +836,23 @@ class DemandBoardTests(unittest.TestCase):
                         with self.assertRaisesRegex(DemandError, "invalid record"):
                             adapter.raw_records("table", filters=filters)
 
+    def test_writer_field_visibility_follows_pages_and_preserves_unknowns(self):
+        adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                        table_id="demands", transport="api")
+        visible = {"field_name": "member_json"}
+        first = {"data": {"items": [visible], "has_more": True, "page_token": "next"}}
+        last = {"data": {"items": [{"field_name": "coordination_json"}], "has_more": False}}
+        required = {"member_json", "coordination_json"}
+        with patch.object(adapter, "_api_json", side_effect=[first, last]) as read:
+            adapter.require_readable_fields("demands", required)
+            self.assertIn("page_token=next", read.call_args.args[1])
+        with patch.object(adapter, "_api_json", return_value={"data": {"items": [visible], "has_more": False}}):
+            with self.assertRaisesRegex(DemandConfigError, "coordination_json"):
+                adapter.require_readable_fields("demands", required)
+        with patch.object(adapter, "_api_json", return_value=first):
+            with self.assertRaisesRegex(DemandError, "pagination"):
+                adapter.require_readable_fields("demands", required)
+
     def test_feishu_tenant_token_refreshes_with_server_expiry(self):
         adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
                                        table_id="table", transport="api")
