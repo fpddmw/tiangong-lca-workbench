@@ -82,6 +82,7 @@
         "id": "EF-3.1-2-2026",
         "status": "active_no_mutation",
         "source_package_hint": "Configure machine-local paths in .control/runtime.local.json external_materials.ef31_source_package or workspace/references/ef31-protection/ when needed.",
+        "exclusion_families_sha256": "f61be106fa4c1a166829a2638b131890718b8ee989247309281ccfa9f3773ce6",
         "local_exclusion_families_path": "workspace/references/ef31-protection/effective-protected-uuid-families.csv",
         "match_mode": "dataset_type + UUID family, ALL database versions; also match registered locator families and scientific document UUID",
         "read_only_reuse_allowed": true

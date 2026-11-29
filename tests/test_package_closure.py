@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 BIN_DIR = ROOT / "bin"
@@ -392,6 +393,19 @@ class PackageClosureTests(unittest.TestCase):
         self.assertEqual(missing["status"], "unresolved_flow")
         self.assertEqual(missing["chain"]["flow"]["requested"], f"flow/{product}/{ref_version}")
 
+    def test_default_matrix_requires_versioned_references_even_with_a_catalog(self):
+        with patch.object(gate, "ROOT", self.refs):
+            catalog = self.refs / gate.DEFAULT_CATALOG_REL
+            for installed in (False, True):
+                if installed:
+                    catalog.parent.mkdir(parents=True)
+                    catalog.write_bytes(self.cat_csv.read_bytes())
+                result = gate.check_package_closure(self.pkg)
+                self.assertFalse(result["ok"])
+                self.assertEqual({issue["input"] for issue in result["issues"]
+                                  if issue["code"] == "unverified-matrix-input"},
+                                 {"flow_lock", "new_flows", "poisoned_providers", "ef31"})
+
     def test_cli_preserves_read_only_result_lineage(self):
         result_id = "55555555-5555-5555-5555-555555555554"
         claimant = "66666666-6666-6666-6666-666666666666"
@@ -495,6 +509,17 @@ class PackageClosureTests(unittest.TestCase):
         claimant_path.write_text(json.dumps(model(claimant, uses_provider=True)))
         other_path.write_text(json.dumps(model(other, uses_provider=True)))
         verify({**row, "model_id": other, "model_version": version}, [], {})
+
+    def test_default_protected_index_checks_adopted_digest_even_when_catalog_is_explicit(self):
+        policy = json.loads((gate.BIN_DIR.parent/".control/policy.json").read_bytes())
+        protected = policy["reference_data_protection"]["active_packages"][0]
+        target = self.refs/protected["local_exclusion_families_path"]
+        target.parent.mkdir(parents=True)
+        target.write_bytes(self.ef31_csv.read_bytes())
+        with patch.object(gate, "ROOT", self.refs):
+            result = gate.check_package_closure(self.pkg, catalog_path=self.cat_csv)
+        self.assertIn("protected-index-missing-or-changed", {issue["code"] for issue in result["issues"]})
+        self.assertFalse(result["ok"])
 
     def test_reference_inputs_report_wrong_hash_and_evidence_uses_demand_criteria(self):
         self.ef31_csv.write_bytes(self.ef31_csv.read_bytes() + b"\n")
