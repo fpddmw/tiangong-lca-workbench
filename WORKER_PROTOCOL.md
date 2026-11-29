@@ -9,7 +9,7 @@
 ## 一、8 步自动化接力闭环
 
 ```text
-setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & author
+setup_local --doctor -> pull --ready-only -> claim (DAG + readback) -> research & author
    -> offline closure + CLI validate + composeFlowName -> independent review
    -> ordered save/readback + register-flow -> export-console-issue (if needed) + close -> next
 ```
@@ -28,19 +28,20 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
    - `--ready-only` 会自动过滤掉仍消耗未创建 `TO_CREATE_IN_DW:*` 上游流的卡片，只返回可立即动工的任务。
    - 如需排查单张卡片的阻塞前驱：`.venv/bin/python bin/demand.py check-deps <demand_id>`。
 
-3. **带锁认领并初始化隔离现场（DAG 门禁 + 飞书读回 CAS）**
+3. **认领并初始化隔离现场（DAG 检查和飞书读回）**
    ```sh
    .venv/bin/python bin/demand.py claim <demand_id> --assignee <your_name> --lease-hours 24
    ```
    - 若上游存在尚未注册的净新流，默认拒绝认领以防重复造流（同一强连通环 `SCC` 显式协同可加 `--allow-unresolved-deps`）。
-   - 飞书后端写回后立即按 `需求ID` 精确过滤读回验证 CAS；如遇并发抢单碰撞直接抛冲突错退出。
+   - 飞书后端写前复读原行，写后核对持有人并在稳定间隔后再次确认。检测到其他持有人就报告冲突。服务端更新没有原子版本条件，最后一次读回后的覆盖仍有可能。
    - 认领成功后现场自动生成于 `.gitignore` 下的 `workspace/runs/<demand_id>/`（含 `demand.json`、已合并终版锁库与增量回流的 `skeleton.json` 及 `README.md`）。
 
 4. **隔离取证与依据守则建模**
    - 文献检索、全文下载与 PDF 解析统一在当前工单目录执行（禁止共用 `work/` 导致并发写穿）：
      ```sh
-     .venv/bin/python bin/env_run.py research --cwd workspace/runs/<demand_id> <tool_cmd>
+     .venv/bin/python bin/env_run.py research --without-project-env --cwd workspace/runs/<demand_id> -- <public_tool_cmd>
      ```
+   - 公开来源下载和本地处理使用上面的无凭据入口。已配置凭据的研究服务通过宿主提供的研究工具调用。
    - 原始 PDF/DOCX 存入 `workspace/sources/<demand_id>/`。
    - 制作新候选前，按[候选初始化](docs/tools/candidate-initialization.md)固定对象身份。
    - 严格遵守三大科学/门禁底线：
