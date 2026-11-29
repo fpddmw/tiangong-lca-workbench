@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import sqlite3
 import subprocess
 import sys
 import time
@@ -13,6 +14,24 @@ import uuid
 from agent_base import StopRequested, child_environment
 from execution_lease import atomic_json
 from safe_diagnostics import safe_text
+
+
+def _prepare_board_read(reader, root, request_id):
+    from demand_adapters.base import DemandError
+    from demand_adapters.package_board import FeishuPackageBoard, open_package_board
+    from task_ledger.central_binding import binding
+
+    try:
+        row = reader.execute("SELECT task_id FROM work_requests WHERE id=?", (request_id,)).fetchone()
+        item = binding(reader, row[0]) if row else None
+        if not item:
+            return
+        board, _ = open_package_board(root)
+        if isinstance(board, FeishuPackageBoard) and board.id == item["board_id"]:
+            board.adapter.refresh_user_for_record(board.tables["packages"], item["record_id"])
+    except (DemandError, OSError, ValueError, KeyError, TypeError, sqlite3.Error, subprocess.TimeoutExpired):
+        # The sandboxed write fence still performs the authoritative live read.
+        return
 
 
 def execute(root, args, *, guard, cancelled, lease=None, writable_roots=(), network_access=False, boundary=None, review_submission=False):
@@ -93,6 +112,9 @@ def execute(root, args, *, guard, cancelled, lease=None, writable_roots=(), netw
             # Keep the WAL sidecars open for the restricted launcher. It
             # independently reads current decisions just before native start.
             reader.execute('SELECT name FROM sqlite_schema LIMIT 1').fetchone()
+            if network_access:
+                check()
+                _prepare_board_read(reader, root, lease.value['request_id'])
         os.chmod(outputs['stdout'], 0o600); os.chmod(outputs['stderr'], 0o600)
         check()
         if lease: lease.tool_intent(key)

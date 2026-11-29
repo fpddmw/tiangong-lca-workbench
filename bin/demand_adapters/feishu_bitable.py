@@ -8,9 +8,11 @@ import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
+from time import monotonic, sleep
 from typing import Any
 
 from .base import (
+    assert_claimable,
     assert_close_holder,
     close_fields,
     close_snapshot,
@@ -24,7 +26,6 @@ from .base import (
     compute_lease_until,
     effective_status,
     format_utc,
-    is_lease_expired,
     normalize_item,
     utc_now,
 )
@@ -33,6 +34,10 @@ KEY_TO_ZH = {k: zh for k, zh in FEISHU_COLUMNS}
 ZH_TO_KEY = {zh: k for k, zh in FEISHU_COLUMNS}
 ZH_TO_KEY["交付形态"] = "deliverable_type"
 PACKAGE_MANAGED_ERROR = "This demand belongs to the central Packages workflow. Use its original package."
+CLAIM_CONFIRM_SECONDS = 1.0
+TOKEN_REFRESH_LEAD_SECONDS = 5 * 60
+TOKEN_REJECTED_CODES = frozenset({99991663, 99991665})
+RecordFilter = tuple[str, str, str]
 SELECT_FIELDS = frozenset(
     {
         "domain",
@@ -47,6 +52,10 @@ SELECT_FIELDS = frozenset(
         "scc_id",
     }
 )
+
+
+class _TenantTokenRejected(DemandError):
+    """Feishu explicitly rejected the supplied tenant token."""
 
 
 def _unwrap_cell(val: Any) -> Any:
@@ -70,6 +79,13 @@ def _is_package_managed(fields: dict[str, Any]) -> bool:
         if value:
             return True
     return False
+
+
+def _record_page(response: dict[str, Any], transport: str) -> dict[str, Any]:
+    page = response.get("data")
+    if not isinstance(page, dict) or type(page.get("has_more", False)) is not bool:
+        raise DemandError(f"Feishu {transport} returned an invalid record page")
+    return page
 
 
 class FeishuBitableAdapter(DemandAdapter):
@@ -99,7 +115,7 @@ class FeishuBitableAdapter(DemandAdapter):
         self.lark_cli_profile = lark_cli_profile or os.environ.get("FEISHU_LARK_CLI_PROFILE")
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
-        self._token_cache: str | None = None
+        self._token_cache: tuple[str, float] | None = None
 
     def board_identity(self) -> tuple[str, ...]:
         endpoint = self.base_url if self.base_url != "https://open.feishu.cn" else "feishu"
@@ -154,9 +170,21 @@ class FeishuBitableAdapter(DemandAdapter):
         raw_out = (proc.stdout or "").strip()
         if not raw_out:
             error = DemandEffectUnknownError if write else DemandError
+            stderr = (proc.stderr or "").strip()
+            if "token storage is not writable" in stderr.lower():
+                raise error(f"Feishu lark-cli exited {proc.returncode}: user token refresh could not write its credential store")
+            try:
+                diagnostic = json.loads(stderr)
+            except ValueError:
+                diagnostic = None
+            details = diagnostic.get("error") if isinstance(diagnostic, dict) else None
+            if isinstance(details, dict) and type(details.get("code")) is int:
+                raise error(f"Feishu lark-cli exited {proc.returncode}: API error {details['code']}")
             raise error(f"Feishu lark-cli exited {proc.returncode} without a response")
         try:
             payload = json.loads(raw_out)
+            if not isinstance(payload, dict):
+                raise ValueError("Expected a Feishu response object")
         except ValueError as exc:
             error = DemandEffectUnknownError if write else DemandError
             raise error("Invalid JSON from Feishu lark-cli") from exc
@@ -171,6 +199,21 @@ class FeishuBitableAdapter(DemandAdapter):
             error = DemandEffectUnknownError if write else DemandError
             raise error(f"Feishu lark-cli exited {proc.returncode}")
         return payload
+
+    def refresh_user_for_record(self, table_id: str, record_id: str) -> None:
+        """Let the configured user CLI refresh on a host-owned read of the original row."""
+        if self.lark_cli_as != "user" or self._resolve_transport() != "lark-cli":
+            return
+        command = [self.lark_cli_bin, "auth", "status", "--json"]
+        if self.lark_cli_profile:
+            command.extend(["--profile", self.lark_cli_profile])
+        result = subprocess.run(command, capture_output=True, text=True, timeout=self.timeout_seconds)
+        if result.returncode:
+            return
+        status = json.loads(result.stdout)
+        if status["identities"]["user"]["status"] == "needs_refresh":
+            self._run_lark_cli(["base", "+record-get", "--as", "user", "--base-token", self.app_token,
+                                "--table-id", table_id, "--record-id", record_id, "--format", "json"])
 
     def _http_json(
         self,
@@ -192,30 +235,58 @@ class FeishuBitableAdapter(DemandAdapter):
         try:
             with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise ValueError("Expected a Feishu response object")
         except urllib.error.HTTPError as exc:
+            if token and exc.code in (400, 401, 403) and exc.fp is not None:
+                try:
+                    rejection = json.loads(exc.read(65536))
+                except (ValueError, OSError):
+                    rejection = None
+                if isinstance(rejection, dict) and rejection.get("code") in TOKEN_REJECTED_CODES:
+                    raise _TenantTokenRejected(f"Feishu API error {rejection['code']}: {rejection.get('msg')}") from exc
             error = DemandEffectUnknownError if is_write and exc.code >= 500 else DemandError
             raise error(f"Feishu API returned HTTP {exc.code} for {method}") from exc
         except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
             error = DemandEffectUnknownError if is_write else DemandError
             raise error(f"Feishu API {method} failed: {type(exc).__name__}") from exc
         if payload.get("code", 0) != 0:
-            raise DemandError(f"Feishu API error {payload.get('code')}: {payload.get('msg')}")
+            code = payload["code"]
+            error = _TenantTokenRejected if token and code in TOKEN_REJECTED_CODES else DemandError
+            raise error(f"Feishu API error {code}: {payload.get('msg')}")
         return payload
 
     def _get_token(self) -> str:
         self._resolve_transport()
-        if self._token_cache:
-            return self._token_cache
+        now = monotonic()
+        cached = self._token_cache
+        if cached and now < cached[1]:
+            return cached[0]
         payload = self._http_json(
             "POST",
             "/open-apis/auth/v3/tenant_access_token/internal",
             body={"app_id": self.app_id, "app_secret": self.app_secret},
         )
         token = payload.get("tenant_access_token")
-        if not token:
+        if not isinstance(token, str) or not token:
             raise DemandError("Feishu API returned empty tenant_access_token")
-        self._token_cache = str(token)
-        return self._token_cache
+        expire = payload.get("expire")
+        self._token_cache = None
+        if type(expire) is int and expire > 0:
+            self._token_cache = (token, now + expire - min(TOKEN_REFRESH_LEAD_SECONDS, expire / 2))
+        return token
+
+    def _api_json(self, method, path, *, body=None, write=False, idempotent=False):
+        for attempt in range(2):
+            token = self._get_token()
+            try:
+                return self._http_json(method, path, body=body, token=token, write=write)
+            except _TenantTokenRejected as exc:
+                cached = self._token_cache
+                if cached and cached[0] == token:
+                    self._token_cache = None
+                if attempt or (write and not idempotent):
+                    raise DemandError(str(exc)) from exc
 
     def _fields_dict_to_item(self, record_id: str | None, fields: dict[str, Any]) -> dict[str, Any]:
         mapped: dict[str, Any] = {"external_id": record_id}
@@ -241,17 +312,14 @@ class FeishuBitableAdapter(DemandAdapter):
         return fields
 
     def _fetch_via_lark_cli(
-        self, table_id: str | None = None, *, demand_id: str | None = None
+        self, table_id: str, filters: tuple[RecordFilter, ...]
     ) -> list[tuple[str | None, dict[str, Any]]]:
-        target_table = table_id or self.table_id
         items: list[tuple[str | None, dict[str, Any]]] = []
         offset = 0
+        seen_ids: set[str] = set()
         filter_json = (
-            json.dumps(
-                {"logic": "and", "conditions": [[KEY_TO_ZH["demand_id"], "==", demand_id]]},
-                ensure_ascii=False,
-            )
-            if demand_id
+            json.dumps({"logic": "or" if len(filters) > 1 else "and", "conditions": filters}, ensure_ascii=False)
+            if filters
             else None
         )
         while True:
@@ -263,7 +331,7 @@ class FeishuBitableAdapter(DemandAdapter):
                 "--base-token",
                 self.app_token,
                 "--table-id",
-                target_table,
+                table_id,
                 "--format",
                 "json",
                 "--limit",
@@ -273,50 +341,90 @@ class FeishuBitableAdapter(DemandAdapter):
                 args.extend(["--filter-json", filter_json])
             if offset:
                 args.extend(["--offset", str(offset)])
-            data = self._run_lark_cli(args).get("data") or {}
-            field_names = data.get("fields") or []
-            rows = data.get("data") or []
-            record_ids = data.get("record_id_list") or []
-            for idx, row in enumerate(rows):
-                rec_id = record_ids[idx] if idx < len(record_ids) else None
-                fields_dict = {
-                    field_names[col_idx]: row[col_idx]
-                    for col_idx in range(min(len(field_names), len(row)))
-                }
-                items.append((rec_id, fields_dict))
-            if filter_json or not data.get("has_more") or not rows:
+            try:
+                response = self._run_lark_cli(args)
+            except DemandError as exc:
+                if not filters:
+                    raise
+                columns = ", ".join(dict.fromkeys(field for field, _, _ in filters))
+                raise DemandError(f"{exc} (table {table_id}, filter columns: {columns})") from exc
+            data = _record_page(response, "lark-cli")
+            field_names = data.get("fields")
+            rows, record_ids = data.get("data"), data.get("record_id_list")
+            if rows is None and record_ids == [] and data.get("has_more") is False:
+                rows = []
+            if record_ids is None and rows == []:
+                record_ids = []
+            if (not isinstance(rows, list) or not isinstance(record_ids, list) or len(record_ids) != len(rows)
+                    or any(not isinstance(rec_id, str) or not rec_id for rec_id in record_ids)):
+                raise DemandError("Feishu lark-cli returned an invalid record page")
+            if len(set(record_ids)) != len(record_ids) or seen_ids.intersection(record_ids):
+                raise DemandError("Feishu lark-cli returned a repeated record during pagination")
+            seen_ids.update(record_ids)
+            if rows and (not isinstance(field_names, list) or not field_names
+                         or any(not isinstance(name, str) or not name for name in field_names)
+                         or len(set(field_names)) != len(field_names)):
+                raise DemandError("Feishu lark-cli returned invalid record field names")
+            for rec_id, row in zip(record_ids, rows):
+                if not isinstance(row, list) or len(row) > len(field_names):
+                    raise DemandError("Feishu lark-cli returned an invalid record row")
+                items.append((rec_id, dict(zip(field_names, row))))
+            if not data.get("has_more"):
                 break
+            if not rows:
+                raise DemandError("Feishu lark-cli reported more records without a page of rows")
             offset += len(rows)
         return items
 
     def raw_records(
-        self, table_id: str, *, demand_id: str | None = None
+        self, table_id: str, *, demand_id: str | None = None, filters: tuple[RecordFilter, ...] = ()
     ) -> list[tuple[str | None, dict[str, Any]]]:
+        if demand_id is not None:
+            filters = ((KEY_TO_ZH["demand_id"], "==", demand_id),)
         mode = self._resolve_transport()
         if mode == "lark-cli":
-            return self._fetch_via_lark_cli(table_id, demand_id=demand_id)
+            return self._fetch_via_lark_cli(table_id, filters)
 
-        token = self._get_token()
+        path = self.record_path(table_id)
+        body = None
+        if filters:
+            path += "/search"
+            operators = {"==": "is", "intersects": "contains"}
+            body = {"filter": {
+                "conjunction": "or" if len(filters) > 1 else "and",
+                "conditions": [{"field_name": field, "operator": operators[operator], "value": [value]}
+                               for field, operator, value in filters],
+            }}
         items: list[tuple[str | None, dict[str, Any]]] = []
         page_token: str | None = None
+        seen_tokens: set[str] = set()
+        seen_ids: set[str] = set()
         while True:
             query = {"page_size": "100"}
             if page_token:
                 query["page_token"] = page_token
             qs = urllib.parse.urlencode(query)
-            resp = self._http_json(
-                "GET",
-                f"/open-apis/bitable/v1/apps/{self.app_token}/tables/{table_id}/records?{qs}",
-                token=token,
-            )
-            data = resp.get("data") or {}
-            for rec in data.get("items") or []:
-                items.append((rec.get("record_id"), rec.get("fields") or {}))
+            resp = self._api_json("POST" if body is not None else "GET", f"{path}?{qs}", body=body)
+            data = _record_page(resp, "API")
+            records = data.get("items")
+            if records is None and data.get("total") == 0 and data.get("has_more") is False:
+                records = []
+            if not isinstance(records, list):
+                raise DemandError("Feishu API returned an invalid record page")
+            for rec in records:
+                record_id = rec.get("record_id") if isinstance(rec, dict) else None
+                if not isinstance(record_id, str) or not record_id or not isinstance(rec.get("fields"), dict):
+                    raise DemandError("Feishu API returned an invalid record row")
+                if record_id in seen_ids:
+                    raise DemandError("Feishu API returned a repeated record during pagination")
+                seen_ids.add(record_id)
+                items.append((record_id, rec["fields"]))
             if not data.get("has_more"):
                 break
             page_token = data.get("page_token")
-            if not page_token:
-                break
+            if not isinstance(page_token, str) or not page_token or page_token in seen_tokens:
+                raise DemandError("Feishu API reported more records without a new page token")
+            seen_tokens.add(page_token)
         return items
 
     def _demand_records(self, *, demand_id: str | None = None) -> list[tuple[str | None, dict[str, Any]]]:
@@ -336,8 +444,7 @@ class FeishuBitableAdapter(DemandAdapter):
                 write=True,
             )
         else:
-            self._http_json("PUT", self.record_path(table_id) + f"/{record_id}",
-                            body={"fields": fields}, token=self._get_token())
+            self._api_json("PUT", self.record_path(table_id) + f"/{record_id}", body={"fields": fields}, write=True)
 
     def record_path(self, table_id: str) -> str:
         return f"/open-apis/bitable/v1/apps/{self.app_token}/tables/{table_id}/records"
@@ -351,7 +458,7 @@ class FeishuBitableAdapter(DemandAdapter):
                 response = self._run_lark_cli(["api", "GET", path, "--as", self.lark_cli_as,
                                                "--params", json.dumps(query)])
             else:
-                response = self._http_json("GET", path + "?" + urllib.parse.urlencode(query), token=self._get_token())
+                response = self._api_json("GET", path + "?" + urllib.parse.urlencode(query))
             data = response.get("data") or {}
             for field in data.get("items", []):
                 if field.get("field_name") == name and field.get("type") == 1005:
@@ -369,7 +476,7 @@ class FeishuBitableAdapter(DemandAdapter):
                                 "--params", json.dumps({"client_token": token}),
                                 "--data", json.dumps({"fields": fields}, ensure_ascii=False)], write=True)
         else:
-            self._http_json("POST", path + "?" + query, body={"fields": fields}, token=self._get_token())
+            self._api_json("POST", path + "?" + query, body={"fields": fields}, write=True, idempotent=bool(token))
 
     def _update_record(
         self,
@@ -385,10 +492,18 @@ class FeishuBitableAdapter(DemandAdapter):
             raise DemandConflictError("Feishu row has no physical record ID")
         fields = self._item_to_fields(updates, transport=mode)
         self.patch_fields(self.table_id, record_id, fields)
+        observed = self._verify_update(item, updates, cas_operation, expected_assignee)
+        if cas_operation == "claim":
+            # A writer already in flight can still overwrite the immediate readback.
+            sleep(CLAIM_CONFIRM_SECONDS)
+            observed = self._verify_update(item, updates, cas_operation, expected_assignee)
+        return observed
+
+    def _verify_update(self, item, updates, cas_operation, expected_assignee):
         try:
             observed, observed_fields = self._get_demand_record(item["demand_id"])
         except DemandError as exc:
-            raise DemandEffectUnknownError(f"Feishu {mode} write has no independent readback: {exc}") from exc
+            raise DemandEffectUnknownError(f"Feishu write has no independent readback: {exc}") from exc
         if cas_operation == "claim":
             if _is_package_managed(observed_fields):
                 raise DemandConflictError(PACKAGE_MANAGED_ERROR)
@@ -413,8 +528,8 @@ class FeishuBitableAdapter(DemandAdapter):
                     f"CAS readback conflict on {item['demand_id']} heartbeat: expected claimed by '{expected_assignee}', "
                     f"but live Feishu board shows status='{actual_status}', assignee='{actual_assignee}'."
                 )
-        if observed.get("external_id") != record_id or any(observed.get(k) != v for k, v in updates.items()):
-            raise DemandEffectUnknownError(f"Feishu {mode} write differs from independent readback")
+        if observed.get("external_id") != item.get("external_id") or any(observed.get(k) != v for k, v in updates.items()):
+            raise DemandEffectUnknownError("Feishu write differs from independent readback")
         return observed
 
     def list_demands(
@@ -430,12 +545,14 @@ class FeishuBitableAdapter(DemandAdapter):
         include_expired: bool = False,
         limit: int | None = None,
         include_package_managed: bool | None = None,
+        _records: list[tuple[str | None, dict[str, Any]]] | None = None,
     ) -> list[dict[str, Any]]:
         if include_package_managed is None:
             include_package_managed = status != "open"
         now = utc_now()
         results: list[dict[str, Any]] = []
-        for record_id, fields in self._demand_records():
+        records = self._demand_records() if _records is None else _records
+        for record_id, fields in records:
             if not include_package_managed and _is_package_managed(fields):
                 continue
             item = self._fields_dict_to_item(record_id, fields)
@@ -461,12 +578,15 @@ class FeishuBitableAdapter(DemandAdapter):
                 break
         return results
 
+    def list_demands_with_context(self, **filters: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        records = self._demand_records()
+        return self.list_demands(_records=records, **filters), self.list_demands(_records=records, include_expired=True)
+
     def get_demand(self, demand_id: str) -> dict[str, Any]:
         return self._get_demand_record(demand_id)[0]
 
     def _get_demand_record(self, demand_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
-        mode = self._resolve_transport()
-        records = self._demand_records(demand_id=demand_id if mode == "lark-cli" else None)
+        records = self._demand_records(demand_id=demand_id)
         matches = []
         for record_id, fields in records:
             item = self._fields_dict_to_item(record_id, fields)
@@ -495,17 +615,12 @@ class FeishuBitableAdapter(DemandAdapter):
         if not assignee or not assignee.strip():
             raise ValueError("assignee must not be empty")
         expected_assignee = assignee.strip()
-        now = utc_now()
         item = self._get_unmanaged_demand(demand_id)
-        cur_status = item["status"]
-        if not force:
-            if cur_status == "claimed" and not is_lease_expired(item, now) and item.get("assignee") != expected_assignee:
-                raise DemandConflictError(
-                    f"{demand_id} is actively claimed by {item.get('assignee')} until {item.get('lease_until')}"
-                )
-            if cur_status not in ("open", "claimed", "blocked"):
-                raise DemandConflictError(f"{demand_id} has status '{cur_status}'; use --force to override")
-        now_str = format_utc(now)
+        assert_claimable(item, expected_assignee, utc_now(), force=force)
+        if self._get_unmanaged_demand(demand_id) != item:
+            raise DemandConflictError(f"{demand_id} changed before claim; read the current card before retrying")
+        now = utc_now()
+        now_str = now.isoformat(timespec="microseconds").replace("+00:00", "Z")
         return self._update_record(
             item,
             {

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -59,6 +60,49 @@ if '--fail' in args:raise SystemExit(7)
 
     def call(self,args,**kwargs):
         return self.tool().dispatch('tiangong_cli',json.dumps(args),**kwargs)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Requires the native macOS write sandbox")
+    def test_central_write_refreshes_the_original_record_without_granting_credential_writes(self):
+        from demand_adapters.feishu_bitable import FeishuBitableAdapter
+        from demand_adapters.package_board import FeishuPackageBoard
+        from tiangong_cli_tool import execute
+
+        state = Path(self.temp.name) / "private-state"
+        state.write_text("needs_refresh")
+        lark = self.root / "lark"
+        lark.write_text(f"#!{sys.executable}\n" + """import json, sys
+from pathlib import Path
+state = Path(sys.argv[0]).parent.parent / "private-state"
+if sys.argv[1:3] == ["auth", "status"]:
+    print(json.dumps({"identities": {"user": {"status": state.read_text()}}}))
+else:
+    assert sys.argv[1:3] == ["base", "+record-get"]
+    assert sys.argv[sys.argv.index("--record-id") + 1] == "rec-origin"
+    state.write_text("ready")
+    print('{"ok": true}')
+""")
+        lark.chmod(0o700)
+        adapter = FeishuBitableAdapter(app_token="base", table_id="demands", transport="lark-cli",
+                                      lark_cli_bin=str(lark), lark_cli_profile="original", lark_cli_as="user")
+        board = FeishuPackageBoard({"board_id": "board", "central_authority": "protected-fields"}, adapter)
+        control = self.root / ".control"
+        control.mkdir()
+        with sqlite3.connect(control / "harness.sqlite") as db:
+            db.executescript("CREATE TABLE work_requests (id,task_id); CREATE TABLE work_task_events (id,task_id,kind,payload_json);")
+            db.execute("INSERT INTO work_requests VALUES (?,?)", ("request", "central-package:unit"))
+            db.execute("INSERT INTO work_task_events VALUES (1,?,?,?)", ("central-package:unit", "central-package-bound",
+                       json.dumps({"board_id": "board", "record_id": "rec-origin"})))
+        (self.root / "bin/launch.py").write_text("from pathlib import Path\n" +
+            f"p = Path({str(state)!r})\nassert p.read_text() == 'ready'\n" +
+            "try: p.write_text('unconfined')\nexcept PermissionError: pass\nelse: raise AssertionError('worker could write private state')\n" +
+            f"with Path({str(self.root / 'calls')!r}).open('a') as f: f.write('one launch\\n')\n")
+        args = {"role":"editor", "surface":"cli", "argv":["dataset","source","create","--input","fixture.json"]}
+        with patch("demand_adapters.package_board.open_package_board", return_value=(board, {})):
+            result = execute(self.root, args, guard=lambda: None, cancelled=lambda: False, lease=self.lease,
+                             writable_roots=(self.root,), network_access=True)
+        self.assertEqual(result["exit_code"], 0, result["stderr"])
+        self.assertEqual(state.read_text(), "ready")
+        self.assertEqual((self.root / "calls").read_text(), "one launch\n")
 
     def test_root_and_nested_use_one_launcher_with_literal_argv_and_unicode_output(self):
         marker=self.root/'must-not-exist'

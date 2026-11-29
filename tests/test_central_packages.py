@@ -26,11 +26,25 @@ from demand_adapters.file_adapter import FileDemandAdapter
 from demand_adapters.package_board import (
     FilePackageBoard, FeishuPackageBoard, guard_legacy_demand, open_package_board,
 )
-from demand_adapters.feishu_bitable import FeishuBitableAdapter
+from demand_adapters.feishu_bitable import FeishuBitableAdapter, _unwrap_cell
 import harness_tasks as tasks
 from task_ledger import decisions
 
 BIN = Path(demand.__file__).parent
+
+
+def filtered_records(records, filters=()):
+    result = []
+    for record, fields in records:
+        for column, operator, expected in filters:
+            value = _unwrap_cell(fields.get(column))
+            if (operator == "==" and value == expected) or (operator == "intersects" and expected in str(value)):
+                break
+        else:
+            if filters:
+                continue
+        result.append((record, fields))
+    return result
 
 
 def create_fixture(root, lead, *, package="PKG-01", machine=None, path=None):
@@ -135,7 +149,7 @@ class CentralPackagesTests(unittest.TestCase):
 
         with (patch("demand.create_adapter", return_value=adapter),
               patch("demand_adapters.create_adapter", return_value=adapter),
-              patch.object(adapter, "raw_records", side_effect=lambda table: list(rows.items())),
+              patch.object(adapter, "raw_records", side_effect=lambda table, *, filters=(): filtered_records(rows.items(), filters)),
               patch.object(adapter, "require_auto_number"),
               patch.object(adapter, "create_fields", side_effect=create),
               patch.object(adapter, "patch_fields", side_effect=lambda table, key, updates: rows[key].update(updates))):
@@ -234,7 +248,7 @@ class CentralPackagesTests(unittest.TestCase):
             rows["claim"] = {**fields, "领取序号": "0002"}
             raise DemandEffectUnknownError("reply lost after append")
         with (patch("demand.create_adapter", return_value=adapter),
-              patch.object(adapter, "raw_records", side_effect=lambda table: list(rows.items())),
+              patch.object(adapter, "raw_records", side_effect=lambda table, *, filters=(): filtered_records(rows.items(), filters)),
               patch.object(adapter, "_get_token", return_value="fixture"),
               patch.object(adapter, "_http_json", return_value={"data": {"items": [
                   {"field_name": "领取序号", "type": 1005}]}}),
@@ -593,10 +607,13 @@ class CentralPackagesTests(unittest.TestCase):
                 "reviews": []}
         requests = []
 
-        def api(method, path, *, body=None, token=None):
-            table = path.split("/tables/")[1].split("/")[0]
-            if method == "GET":
-                return {"data": {"items": [{"record_id": key, "fields": dict(fields)} for key, fields in data[table]]}}
+        def api(method, path, *, body=None, token=None, write=False):
+            table = path.split("/tables/")[1].split("/")[0].split("?")[0]
+            if not write:
+                conditions = (body or {}).get("filter", {}).get("conditions", [])
+                filters = tuple((item["field_name"], "==", item["value"][0]) for item in conditions)
+                return {"data": {"items": [{"record_id": key, "fields": dict(fields)}
+                                          for key, fields in filtered_records(data[table], filters)]}}
             requests.append((method, path, body))
             if method == "POST":
                 self.assertEqual(uuid.UUID(path.split("?client_token=")[1]).version, 4)
@@ -1028,7 +1045,7 @@ class CentralPackagesTests(unittest.TestCase):
         with (patch("demand.create_adapter", return_value=transport),
               patch("demand_adapters.create_adapter", return_value=transport),
               patch.object(transport, "_resolve_transport", return_value="lark-cli"),
-              patch.object(transport, "raw_records", side_effect=lambda table: list(tables[table].items())) as raw_records,
+              patch.object(transport, "raw_records", side_effect=lambda table, *, filters=(): filtered_records(tables[table].items(), filters)) as raw_records,
               patch.object(transport, "list_demands", return_value=[{"demand_id": d} for d in ("D-A","D-B","D-FREE")]),
               patch.object(transport, "create_fields", side_effect=create),
               patch.object(transport, "_run_lark_cli", return_value={"ok": True}),
@@ -1048,7 +1065,12 @@ class CentralPackagesTests(unittest.TestCase):
                 failed = self.local_cli(*args, "--apply", *acknowledged, code=1)
                 self.assertIn("Reconcile original publication", failed["message"])
                 self.assertEqual(self.local_cli("list-packages")["packages"], [])
+                raw_records.reset_mock()
                 opened = self.local_cli(*args, "--apply", *acknowledged)
+                demand_queries = [call.kwargs.get("filters", ()) for call in raw_records.call_args_list
+                                  if call.args == ("demands",)]
+                self.assertEqual(demand_queries.count(()), 1)
+                self.assertIn((("需求ID", "==", "D-B"),), demand_queries)
                 self.assertEqual(opened, self.local_cli(*args, "--apply", *acknowledged))
             self.assertEqual(opened["status"], "open")
             self.assertEqual(len(tokens), 1)
@@ -1076,8 +1098,53 @@ class CentralPackagesTests(unittest.TestCase):
             self.assertEqual(stage["status"], "partially_delivered")
             self.assertEqual(stage["receipt"]["remaining_scope"], ["D-A", "D-B"])
             tables["demands"]["a"]["状态"] = ["submitted"]
+            target = "11111111-1111-1111-1111-111111111111"
+            objects = [f"process/{target}/01.01.000"]
+            raw_records.reset_mock()
             with closing(tasks._connect(self.root, True)) as c:
-                self.assertEqual(central_packages.write_block_detail(c, self.root, claimed["task"]["id"]), (None, None))
+                task_id = claimed["task"]["id"]
+                self.assertEqual(central_packages.write_block_detail(c, self.root, task_id, objects), (None, None))
+                self.assertTrue(raw_records.call_args_list)
+                self.assertIn(unittest.mock.call("demands"), raw_records.call_args_list)
+                tables["demands"]["writer"] = {"需求ID": "OUTSIDE", "共享对象UUID": target,
+                                               "写者包号": "PKG-OTHER", "调度人": [{"id": "central-operator"}]}
+                self.assertEqual(central_packages.write_block_detail(c, self.root, task_id, objects)[0],
+                                 "central_object_writer_conflict")
+                writer_row = tables["demands"]["writer"]
+                del writer_row["需求ID"]
+                code, detail = central_packages.write_block_detail(c, self.root, task_id, objects)
+                self.assertEqual(code, "central_assignment_unverified")
+                self.assertIn("需求ID", detail)
+                writer_row["需求ID"] = "OUTSIDE"
+                read_board = raw_records.side_effect
+
+                def read_with_incomplete_demands(table, *, filters=()):
+                    if table == "demands":
+                        return FeishuBitableAdapter.raw_records(transport, table, filters=filters)
+                    return read_board(table, filters=filters)
+
+                with (patch.object(transport, "raw_records", side_effect=read_with_incomplete_demands),
+                      patch.object(transport, "_run_lark_cli", return_value={"ok": True, "data": {}})):
+                    code, detail = central_packages.write_block_detail(c, self.root, task_id, objects)
+                self.assertEqual(code, "central_assignment_unverified")
+                self.assertIn("invalid record page", detail)
+                tables["demands"]["writer"]["写入状态"] = ["reconciling"]
+                self.assertEqual(central_packages.write_block_detail(c, self.root, task_id, objects)[0],
+                                 "central_original_effect_unknown")
+                tables["demands"]["writer"] = {"需求ID": "OUTSIDE", "member_json": json.dumps({
+                    "target_uuid": target, "origin": "bundle_attachment", "board_id": native["board_id"], "package_id": "PKG-X",
+                })}
+                self.assertEqual(central_packages.write_block_detail(c, self.root, task_id, objects)[0],
+                                 "central_object_writer_unassigned")
+                mixed = "abcdef01-aBcD-abcd-abcd-abcdef012345"
+                tables["demands"]["writer"] = {"需求ID": "OUTSIDE", "coordination_json": json.dumps({
+                    "target_uuid": mixed, "decided_by": "central-operator", "writer_package_id": "PKG-OTHER",
+                })}
+                tables["demands"]["unrelated"] = {"需求ID": "UNRELATED", "coordination_json": "malformed -aBcD- metadata"}
+                mixed_result = central_packages.write_block_detail(c, self.root, task_id, [f"flow/{mixed.lower()}/01.01.000"])
+                self.assertEqual(mixed_result[0], "central_object_writer_conflict")
+                del tables["demands"]["writer"]
+                del tables["demands"]["unrelated"]
 
             demands.write_text('["D-FREE"]')
             with patch.dict(os.environ, {"CODEX_THREAD_ID": "operator"}):
@@ -1125,7 +1192,7 @@ class CentralPackagesTests(unittest.TestCase):
               patch("demand.create_adapter", return_value=transport),
               patch("demand_adapters.create_adapter", return_value=transport),
               patch.object(transport, "_resolve_transport", return_value="lark-cli"),
-              patch.object(transport, "raw_records", side_effect=lambda table: list(tables[table].items())),
+              patch.object(transport, "raw_records", side_effect=lambda table, *, filters=(): filtered_records(tables[table].items(), filters)),
               patch.object(transport, "list_demands", return_value=[{"demand_id": d} for d in ("D-A", "D-B")]),
               patch.object(transport, "create_fields", side_effect=create) as created,
               patch.object(transport, "_run_lark_cli", return_value={"ok": True}),
@@ -1216,7 +1283,7 @@ class CentralPackagesTests(unittest.TestCase):
         # Sealing withdrawn on an unclaimed package is allowed cleanly.
         with (patch("demand.create_adapter", return_value=transport),
               patch.object(transport, "_resolve_transport", return_value="lark-cli"),
-              patch.object(transport, "raw_records", side_effect=lambda table_id: raw_tables[table_id]),
+              patch.object(transport, "raw_records", side_effect=lambda table, *, filters=(): filtered_records(raw_tables[table], filters)),
               patch.object(transport, "patch_fields",
                            side_effect=lambda table_id, rec_id, fields: raw_tables["packages"][0][1].update(fields)),
               patch.dict(os.environ, {"CODEX_THREAD_ID": "operator"})):

@@ -88,8 +88,8 @@ def with_holder(row, value, owner):
 
 
 def assigned_package(board, config, package_id, *, check_handoff=True, allow_open=False,
-                     rows=None, snapshot=None, demands_rows=None):
-    row = need(board.rows("packages") if rows is None else rows, "packages", package_id)
+                     rows=None, snapshot=None, demands_rows=None, scoped_journal=False):
+    row = need(board.rows("packages", identities=[package_id]) if rows is None else rows, "packages", package_id)
     value = published_package(board, row, config)
     if value.get("package_id") != package_id or value.get("board_id") != board.id:
         raise DemandConflictError("Central assignment does not bind this board and package")
@@ -102,7 +102,10 @@ def assigned_package(board, config, package_id, *, check_handoff=True, allow_ope
         locator(value.get("brief_ref"), "Original published brief")
         if value.get("allow_bundle_expansion") and not value.get("work_bundle"):
             raise DemandConflictError("An expansion grant needs the original work group")
-        owner = board.reservation(claim_key(value), anchor=row["record_id"], snapshot=snapshot)
+        key = claim_key(value)
+        if snapshot is None and scoped_journal and isinstance(board, FeishuPackageBoard):
+            snapshot = board.claim_snapshot_for(key, row)
+        owner = board.reservation(key, anchor=row["record_id"], snapshot=snapshot)
         if value.get("publication"):
             from central_publication import verify_claimed_members, verify_open_members
             if owner is None:
@@ -1100,25 +1103,22 @@ def write_block_detail(c, root, ident, objects=()):
         return "original_package_handed_off", None
     try:
         board, config = open_package_board(root)
-        row, active = assigned_package(board, config, item["package_id"], check_handoff=False)
+        row, active = assigned_package(board, config, item["package_id"], check_handoff=False, scoped_journal=True)
         if (row["record_id"] != item["record_id"] or frozen_assignment(root, item) != active or board.id != item["board_id"]
                 or item["source_key"] != fingerprint(board.source) or item["machine"] != config["host_id"]
                 or active["assignment_revision"] != item["assignment_revision"] or active["lead"] != item["lead"]):
             return "central_assignment_changed", None
-        if objects:
-            demands = board.rows("demands")
+        targets = tuple(dict.fromkeys(tail.partition("/")[0].lower() for key in objects if (tail := key.partition("/")[2])))
+        if targets:
+            demands = board.writer_demands(targets) if isinstance(board, FeishuPackageBoard) else board.rows("demands")
             coordination = [value for _, value in _coordination_rows(demands, config)]
             invalid_targets = {(text_cell(row["fields"], "目标UUID@版本") or "").split("@")[0].lower()
                                for row in demands if row.get("member_error")}
             # The board may have applied a member write whose response and local ledger event are still pending.
-            board_targets = {event.get("target_uuid") for row in demands if (event := row.get("member"))
+            board_targets = {str(event.get("target_uuid") or "").lower() for row in demands if (event := row.get("member"))
                              and event.get("origin") == "bundle_attachment"
                              and event.get("board_id") == board.id and event.get("package_id") == item["package_id"]}
-            for key in objects:
-                parts = key.split("/")
-                if len(parts) < 2:
-                    continue
-                target = parts[1].lower()
+            for target in targets:
                 if target in invalid_targets:
                     return "central_assignment_unverified", f"Invalid member metadata on board for {target}"
                 records = [r for r in coordination if str(r.get("target_uuid", "")).lower() == target]

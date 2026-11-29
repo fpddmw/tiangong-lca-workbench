@@ -30,6 +30,7 @@ WORKER_COLUMNS = {
 }
 ID_COLUMNS = {"packages": "package_id", "demands": "需求ID", "reviews": "review_id"}
 CENTRAL_COLUMNS = {"packages": "assignment_json", "demands": "coordination_json", "reviews": "decision_json"}
+RECORD_FILTER_BATCH = 10
 
 
 def unique(rows, key, identity):
@@ -92,11 +93,14 @@ class FilePackageBoard:
         with self.claims._locked_board(write=True) as data:
             return data.setdefault("owners", {}).setdefault(key, intent)
 
-    def rows(self, table):
+    def rows(self, table, *, identities=None):
         data = json.loads(self.path.read_bytes())
         if data.get("board_id") != self.id or not isinstance(data.get(table), list):
             raise DemandConfigError(f"Central file board identity or {table} table differs")
         rows = data[table]
+        selected = set(identities) if identities is not None else None
+        if selected is not None:
+            rows = [row for row in rows if row.get(ID_COLUMNS[table]) in selected]
         if table != "demands":
             return rows
         with self.adapter._locked_board() as worker:
@@ -110,7 +114,7 @@ class FilePackageBoard:
         records = [{**row, "fields": {**cards.get(row[ID_COLUMNS[table]], {}), **row.get("fields", {})}}
                    for row in rows] + [
             {ID_COLUMNS[table]: ident, "fields": item, "central": None} for ident, item in cards.items()
-            if ident not in central_ids
+            if ident not in central_ids and (selected is None or ident in selected)
         ]
         for row in records:
             row["member"] = fields.get(row[ID_COLUMNS[table]], {}).get("member")
@@ -178,6 +182,11 @@ class FeishuPackageBoard:
 
     def claim_snapshot(self):
         return self.adapter.raw_records(self.tables["packages"])
+
+    def claim_snapshot_for(self, key, anchor):
+        matches = self.adapter.raw_records(self.tables["packages"], filters=(("claim_json", "intersects", key),))
+        return [(anchor["record_id"], anchor["fields"]),
+                *((record_id, fields) for record_id, fields in matches if record_id != anchor["record_id"])]
 
     @staticmethod
     def claim_entry(fields):
@@ -256,11 +265,27 @@ class FeishuPackageBoard:
             raise DemandEffectUnknownError("Claim was sent; retry the original package to reconcile its receipt")
         return owner
 
-    def _records(self, table):
+    def _matching_records(self, table, filters):
+        records = {}
+        for start in range(0, len(filters), RECORD_FILTER_BATCH):
+            for record_id, fields in self.adapter.raw_records(self.tables[table], filters=filters[start:start + RECORD_FILTER_BATCH]):
+                if not record_id:
+                    raise DemandConflictError(f"Filtered {table} row is missing its physical record ID")
+                if records.setdefault(record_id, fields) != fields:
+                    raise DemandConflictError(f"Filtered {table} row changed while reading: {record_id}")
+        return records.items()
+
+    def _records(self, table, *, filters=None):
+        raw = self.adapter.raw_records(self.tables[table]) if filters is None else self._matching_records(table, filters)
+        return self._decode_records(table, raw)
+
+    def _decode_records(self, table, raw, *, require_identity=False):
         key = ID_COLUMNS[table]
         records = []
-        for row_id, fields in self.adapter.raw_records(self.tables[table]):
+        for row_id, fields in raw:
             identity = _unwrap_cell(fields.get(key))
+            if require_identity and (not identity or not str(identity).strip()):
+                raise DemandConflictError(f"A matching {table} row is missing its {key}")
             if not identity:
                 continue
             row = {key: str(identity), "record_id": row_id, "fields": fields}
@@ -402,11 +427,28 @@ class FeishuPackageBoard:
             raise DemandEffectUnknownError("Native decision has no matching readback")
         return result
 
-    def rows(self, table):
-        return self._records(table)
+    def rows(self, table, *, identities=None):
+        if identities is None:
+            return self._records(table)
+        column = ID_COLUMNS[table]
+        selected = set(identities)
+        rows = self._records(table, filters=tuple((column, "==", ident) for ident in sorted(selected)))
+        return [row for row in rows if row[column] in selected]
+
+    def writer_demands(self, targets):
+        columns = ["目标UUID@版本", "coordination_json", "member_json"]
+        if self.native:
+            columns.append("共享对象UUID")
+        # Writer ownership uses the original complete board read. Text filters on
+        # optional native columns change the meaning of an absent result.
+        candidates = self.adapter.raw_records(self.tables["demands"])
+        matching = ((row_id, fields) for row_id, fields in candidates if any(
+            target in str(_unwrap_cell(fields.get(column))).lower() for target in targets for column in columns
+        ))
+        return self._decode_records("demands", matching, require_identity=True)
 
     def observed(self, table, identity, operation):
-        match = unique(self._records(table), ID_COLUMNS[table], identity)
+        match = unique(self.rows(table, identities=[identity]), ID_COLUMNS[table], identity)
         if match:
             column = self.claim_ack_column if (table, operation) == ("packages", "claim") else WORKER_COLUMNS[table, operation]
             event = object_cell(match["fields"], column)
@@ -420,7 +462,7 @@ class FeishuPackageBoard:
         column = self.claim_ack_column if (table, operation) == ("packages", "claim") else WORKER_COLUMNS[table, operation]
         if self.authority == "central-copy":
             raise DemandConfigError(f"Central recording required for {table}/{identity} field {column}, receipt {event['receipt_id']}")
-        match = unique(self._records(table), ID_COLUMNS[table], identity)
+        match = unique(self.rows(table, identities=[identity]), ID_COLUMNS[table], identity)
         fields = {column: json_cell(event)}
         if self.native:
             fields.update(worker_columns(table, operation, event))

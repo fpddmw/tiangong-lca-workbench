@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 BIN_DIR = ROOT / "bin"
@@ -20,6 +21,8 @@ import check_package_closure as gate  # noqa: E402
 import demand as demand_cli  # noqa: E402
 import flow_registry  # noqa: E402
 from demand_adapters.file_adapter import FileDemandAdapter  # noqa: E402
+from demand_adapters.feishu_bitable import FeishuBitableAdapter  # noqa: E402
+from demand_adapters.base import DemandError  # noqa: E402
 
 
 class FlowRegistryAndDagTests(unittest.TestCase):
@@ -328,6 +331,69 @@ class FlowRegistryAndDagTests(unittest.TestCase):
         self.assertEqual(rc, 0, err)
         self.assertFalse(out["dependencies"]["ready"])
         self.assertEqual(self.adapter.get_demand("P2-W2-DOWN")["status"], "claimed")
+
+    def test_feishu_dag_uses_online_snapshot_and_identifies_overlay_source(self):
+        remote = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                      table_id="table", transport="api")
+        rows = {
+            "remote-source": {"需求ID": "ONLINE-UP", "规范流ID": "cf_upstream_acid", "状态": "published",
+                              "中央调度包号": "ANOTHER-PACKAGE"},
+            "remote-consumer": {"需求ID": "P2-W2-DOWN", "规范流ID": "cf_downstream_salt", "状态": "open",
+                                "目标UUID@版本": "11111111-1111-1111-1111-111111111111@01.01.000"},
+        }
+
+        def read(table, *, demand_id=None):
+            return [(key, dict(fields)) for key, fields in rows.items() if not demand_id or fields["需求ID"] == demand_id]
+
+        with (patch("demand.create_adapter", return_value=remote), patch.object(remote, "raw_records", side_effect=read) as reads,
+              patch.object(remote, "patch_fields", side_effect=lambda table, key, updates: rows[key].update(updates)),
+              patch("demand_adapters.feishu_bitable.sleep")):
+            rc, report, err = self._run_demand("check-deps", "P2-W2-DOWN")
+            self.assertEqual(rc, 0, err)
+            self.assertEqual(report["blocking_flow_deps"][0]["upstream_demand_id"], "ONLINE-UP")
+            self.assertEqual(report["advisory_process_deps"][0]["upstream_status"], "published")
+            self.assertIsNone(report["advisory_process_deps"][0]["flow_resolution"])
+
+            flow_registry.register_overlay_flow(
+                self.root, canonical_flow_id="cf_upstream_acid",
+                flow_key="3d58da88-b639-49c7-b539-5d57b6ea730e@01.01.000", ref_unit="kg",
+                origin_demand_id="ONLINE-UP", status="state0_saved",
+            )
+            reads.reset_mock()
+            with patch("demand.DependencyGraphContext", wraps=flow_registry.DependencyGraphContext) as graph:
+                rc, pulled, err = self._run_demand("pull", "--status", "open", "--ready-only", "--limit", "1")
+            self.assertEqual(rc, 0, err)
+            reads.assert_called_once_with("table")
+            self.assertEqual([d["demand_id"] for d in pulled["demands"]], ["P2-W2-DOWN"])
+            self.assertEqual({d["demand_id"] for d in graph.call_args.kwargs["all_demands"]}, {"ONLINE-UP", "P2-W2-DOWN"})
+
+            rc, claimed, err = self._run_demand("claim", "P2-W2-DOWN", "--assignee", "worker")
+            self.assertEqual(rc, 0, err)
+            deps = claimed["dependencies"]
+            self.assertEqual(deps["resolved_overlay_deps"][0]["source"], "local_overlay")
+            self.assertEqual(deps["advisory_process_deps"][0]["flow_resolution"],
+                             {"source": "local_overlay", "status": "state0_saved"})
+
+            flow_registry.resolve_overlay_path(self.root).unlink()
+            remap_path = self.refs / "locked_skeleton_flow_remapping.json"
+            remap = json.loads(remap_path.read_bytes())
+            remap["v2_canonical_flow_keys"]["cf_upstream_acid"].update(
+                final_flow_key="3d58da88-b639-49c7-b539-5d57b6ea730e@01.01.000", closure_status="LIVE_ST100")
+            remap_path.write_text(json.dumps(remap))
+            rc, report, err = self._run_demand("check-deps", "P2-W2-DOWN")
+            self.assertEqual(rc, 0, err)
+            self.assertEqual(report["advisory_process_deps"][0]["flow_resolution"],
+                             {"source": "locked_catalog", "status": "LIVE_ST100"})
+
+            def fail_snapshot(table, *, demand_id=None):
+                if demand_id is None:
+                    raise DemandError("Feishu fixture is unavailable")
+                return read(table, demand_id=demand_id)
+
+            reads.side_effect = fail_snapshot
+            rc, _, err = self._run_demand("check-deps", "P2-W2-DOWN")
+            self.assertEqual(rc, 1)
+            self.assertIn("Feishu fixture is unavailable", err)
 
     def test_package_closure_with_overlay_accepts_registered_flow_and_checks_unit(self):
         overlay_file = self.refs / "flow_registry_overlay.jsonl"
