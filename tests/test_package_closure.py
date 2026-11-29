@@ -1624,6 +1624,117 @@ class PackageClosureTests(unittest.TestCase):
         )
         self.assertEqual(check_native_dataset_hygiene(non_target_mass_time, "mass_time.json"), [])
 
+    def test_full_native_flow_methodology_and_flow_only_mode(self):
+        flow_uuid = "3d58da88-b639-49c7-b539-5d57b6ea73f9"
+        full_flow = {
+            "flowDataSet": {
+                "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+                "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+                "@xmlns:ecn": "http://eplca.jrc.ec.europa.eu/ILCD/Extensions/2018/ECNumber",
+                "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+                "@version": "1.1",
+                "@locations": "../ILCDLocations.xml",
+                "flowInformation": {
+                    "dataSetInformation": {
+                        "common:UUID": flow_uuid,
+                        "name": {
+                            "baseName": [{"@xml:lang": "zh", "#text": "工业测试化学品"}, {"@xml:lang": "en", "#text": "Industrial test chemical"}],
+                            "treatmentStandardsRoutes": [{"@xml:lang": "zh", "#text": "工业级"}, {"@xml:lang": "en", "#text": "industrial grade"}],
+                            "mixAndLocationTypes": [{"@xml:lang": "zh", "#text": "生产混合"}, {"@xml:lang": "en", "#text": "production mix"}],
+                        },
+                        "classificationInformation": {
+                            "common:classification": {
+                                "@name": "CPC",
+                                "common:class": [{"@level": "0", "@classId": "3", "#text": "Other transportable goods"}],
+                            }
+                        },
+                        "common:generalComment": [
+                            {"@xml:lang": "zh", "#text": "用于测试独立流门禁的清洁产品流。"},
+                            {"@xml:lang": "en", "#text": "Clean product flow for standalone gate testing."},
+                        ],
+                    },
+                    "quantitativeReference": {"referenceToReferenceFlowProperty": "0"},
+                },
+                "modellingAndValidation": {
+                    "LCIMethod": {"typeOfDataSet": "Product flow"},
+                    "complianceDeclarations": {
+                        "compliance": {
+                            "common:referenceToComplianceSystem": {
+                                "@type": "source data set",
+                                "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+                                "@version": "20.20.002",
+                                "common:shortDescription": [{"@xml:lang": "zh", "#text": "ILCD合规"}, {"@xml:lang": "en", "#text": "ILCD compliance"}],
+                            },
+                            "common:approvalOfOverallCompliance": "Fully compliant",
+                        }
+                    },
+                },
+                "administrativeInformation": {
+                    "dataEntryBy": {
+                        "common:timeStamp": "2026-11-29T00:00:00Z",
+                        "common:referenceToPersonOrEntityEnteringTheData": {
+                            "@type": "contact data set",
+                            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+                            "@version": "01.00.001",
+                            "common:shortDescription": [{"@xml:lang": "zh", "#text": "天工团队"}, {"@xml:lang": "en", "#text": "Tiangong Team"}],
+                        },
+                    },
+                    "publicationAndOwnership": {
+                        "common:dataSetVersion": "01.01.000",
+                        "common:permanentDataSetURI": f"https://lcdn.tiangong.earth/datasetdetail/flow.xhtml?uuid={flow_uuid}&version=01.01.000",
+                        "common:referenceToOwnershipOfDataSet": {
+                            "@type": "contact data set",
+                            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+                            "@version": "01.00.001",
+                            "common:shortDescription": [{"@xml:lang": "zh", "#text": "天工团队"}, {"@xml:lang": "en", "#text": "Tiangong Team"}],
+                        },
+                    },
+                },
+                "flowProperties": {
+                    "flowProperty": {
+                        "@dataSetInternalID": "0",
+                        "meanValue": "1.0",
+                        "referenceToFlowPropertyDataSet": {
+                            "@type": "flow property data set",
+                            "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                            "@version": "03.00.003",
+                            "common:shortDescription": [{"@xml:lang": "zh", "#text": "质量"}, {"@xml:lang": "en", "#text": "Mass"}],
+                        },
+                    }
+                },
+            }
+        }
+        (self.pkg / "flow.json").write_text(json.dumps(full_flow, ensure_ascii=False), encoding="utf-8")
+        rep_ok = gate.check_package_closure(
+            self.pkg,
+            catalog_path=self.cat_csv,
+            new_flows_path=self.new_csv,
+            poisoned_path=self.poisoned_csv,
+            ef31_path=self.ef31_csv,
+            manifest_path=self.manifest,
+            flow_only=True,
+        )
+        self.assertTrue(rep_ok["ok"], rep_ok["issues"])
+        self.assertEqual(rep_ok["verification_kind"], "flow")
+        self.assertIn("flow-synonyms-recommended", {w["code"] for w in rep_ok["warnings"]})
+
+        full_flow["flowDataSet"]["flowInformation"]["dataSetInformation"]["name"]["flowProperties"] = [
+            {"@xml:lang": "zh", "#text": "质量计量（kg）"},
+            {"@xml:lang": "en", "#text": "Mass basis (kg)"},
+        ]
+        (self.pkg / "flow.json").write_text(json.dumps(full_flow, ensure_ascii=False), encoding="utf-8")
+        rep_bad = gate.check_package_closure(
+            self.pkg,
+            catalog_path=self.cat_csv,
+            new_flows_path=self.new_csv,
+            poisoned_path=self.poisoned_csv,
+            ef31_path=self.ef31_csv,
+            manifest_path=self.manifest,
+            flow_only=True,
+        )
+        self.assertFalse(rep_bad["ok"])
+        self.assertIn("redundant-name-flow-properties", {i["code"] for i in rep_bad["issues"]})
+
 
 if __name__ == "__main__":
     unittest.main()

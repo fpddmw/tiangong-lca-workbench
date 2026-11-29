@@ -254,7 +254,7 @@ def _write_run_scaffold(
 ## Worker 执行清单
 1. 先核红线与守则：`docs/data/rules.md` (`policy.data_admission`)、`docs/data/reference-packages.md` (EF 3.1 保护) 与 `docs/data/mass-balance-checklist.md`。
 2. 文献检索/下载与 PDF 解析统一在隔离现场执行：`python3 bin/env_run.py research --cwd workspace/runs/{did} ...`，原始文献放 `workspace/sources/{did}/`。
-3. 编写候选后运行离线闭环与 CLI 静态校验：
+3. 如需新建或更新 Flow，先经 `python3 bin/flow_tool.py build|update|validate` 通过 SDK + `tidas_flows.yaml` + 官方 CLI 四重门禁；编写 Process 候选后运行离线闭环与 CLI 静态校验：
    `python3 bin/check_package_closure.py workspace/runs/{did}`
    以及 `dataset validate` + `composeFlowName` 长度检查（见 `WORKER_PROTOCOL.md`）。
 4. 完成科学独审（`workflows/dataset-review/科学独审.md`），按 **`Source -> Flow -> 读回 -> (若净新流则 register-flow) -> Process -> 读回 -> 在线校验`** 顺序落库 `state=0`。

@@ -507,6 +507,110 @@ class FlowRegistryAndDagTests(unittest.TestCase):
         actual_waste_sha = hashlib.sha256(waste_doc_path.read_bytes()).hexdigest()
         self.assertEqual(waste_policy["contract"]["sha256"], actual_waste_sha)
 
+    def test_register_overlay_flow_validates_readback_methodology_and_bilingual(self):
+        rb_uuid = "3d58da88-b639-49c7-b539-5d57b6ea730e"
+        rb_ver = "01.01.000"
+        clean_doc = {
+            "flowDataSet": {
+                "flowInformation": {
+                    "dataSetInformation": {
+                        "common:UUID": rb_uuid,
+                        "name": {
+                            "baseName": [{"@xml:lang": "zh", "#text": "磷酸"}, {"@xml:lang": "en", "#text": "Phosphoric acid"}],
+                            "treatmentStandardsRoutes": [{"@xml:lang": "zh", "#text": "工业级"}, {"@xml:lang": "en", "#text": "industrial grade"}],
+                            "mixAndLocationTypes": [{"@xml:lang": "zh", "#text": "生产混合"}, {"@xml:lang": "en", "#text": "production mix"}],
+                        },
+                        "classificationInformation": {
+                            "common:classification": {
+                                "@name": "CPC",
+                                "common:class": [{"@level": "0", "@classId": "3", "#text": "Other transportable goods"}],
+                            }
+                        },
+                        "common:generalComment": [
+                            {"@xml:lang": "zh", "#text": "清洁磷酸产品流。"},
+                            {"@xml:lang": "en", "#text": "Clean phosphoric acid product flow."},
+                        ],
+                    },
+                    "quantitativeReference": {"referenceToReferenceFlowProperty": "0"},
+                },
+                "modellingAndValidation": {
+                    "LCIMethod": {"typeOfDataSet": "Product flow"},
+                    "complianceDeclarations": {
+                        "compliance": {
+                            "common:referenceToComplianceSystem": {
+                                "@type": "source data set",
+                                "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+                                "@version": "20.20.002",
+                                "common:shortDescription": [{"@xml:lang": "zh", "#text": "ILCD合规"}, {"@xml:lang": "en", "#text": "ILCD compliance"}],
+                            },
+                            "common:approvalOfOverallCompliance": "Fully compliant",
+                        }
+                    },
+                },
+                "administrativeInformation": {
+                    "dataEntryBy": {
+                        "common:timeStamp": "2026-11-29T00:00:00Z",
+                        "common:referenceToPersonOrEntityEnteringTheData": {
+                            "@type": "contact data set",
+                            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+                            "@version": "01.00.001",
+                            "common:shortDescription": [{"@xml:lang": "zh", "#text": "天工团队"}, {"@xml:lang": "en", "#text": "Tiangong Team"}],
+                        },
+                    },
+                    "publicationAndOwnership": {
+                        "common:dataSetVersion": rb_ver,
+                        "common:permanentDataSetURI": f"https://lcdn.tiangong.earth/datasetdetail/flow.xhtml?uuid={rb_uuid}&version={rb_ver}",
+                        "common:referenceToOwnershipOfDataSet": {
+                            "@type": "contact data set",
+                            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+                            "@version": "01.00.001",
+                            "common:shortDescription": [{"@xml:lang": "zh", "#text": "天工团队"}, {"@xml:lang": "en", "#text": "Tiangong Team"}],
+                        },
+                    },
+                },
+                "flowProperties": {
+                    "flowProperty": {
+                        "@dataSetInternalID": "0",
+                        "meanValue": "1.0",
+                        "referenceToFlowPropertyDataSet": {
+                            "@type": "flow property data set",
+                            "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                            "@version": "03.00.003",
+                            "common:shortDescription": [{"@xml:lang": "zh", "#text": "质量"}, {"@xml:lang": "en", "#text": "Mass"}],
+                        },
+                    }
+                },
+            }
+        }
+        bad_doc = json.loads(json.dumps(clean_doc))
+        bad_doc["flowDataSet"]["flowInformation"]["dataSetInformation"]["name"]["flowProperties"] = [
+            {"@xml:lang": "zh", "#text": "质量计量（kg）"},
+            {"@xml:lang": "en", "#text": "Mass basis (kg)"},
+        ]
+        bad_rb = self.root / "bad_readback.json"
+        bad_rb.write_text(json.dumps(bad_doc), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "methodology/bilingual"):
+            flow_registry.register_overlay_flow(
+                self.root,
+                canonical_flow_id="cf_upstream_acid",
+                flow_key=f"{rb_uuid}@{rb_ver}",
+                ref_unit="kg",
+                origin_demand_id="P2-W1-UP",
+                readback_ref=str(bad_rb),
+            )
+
+        clean_rb = self.root / "clean_readback.json"
+        clean_rb.write_text(json.dumps(clean_doc), encoding="utf-8")
+        entry = flow_registry.register_overlay_flow(
+            self.root,
+            canonical_flow_id="cf_upstream_acid",
+            flow_key=f"{rb_uuid}@{rb_ver}",
+            ref_unit="kg",
+            origin_demand_id="P2-W1-UP",
+            readback_ref=str(clean_rb),
+        )
+        self.assertEqual(entry["flow_key"], f"{rb_uuid}@{rb_ver}")
+
 
 if __name__ == "__main__":
     unittest.main()

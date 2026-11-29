@@ -19,6 +19,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
+from dataset_checks.content_hygiene import check_flow_methodology_and_bilingual
+
 OVERLAY_SCHEMA = "tiangong-lca-workbench.flow-registry-overlay-entry.v1"
 DEPENDENCY_SCHEMA = "tiangong-lca-workbench.demand-deps.v1"
 DEFAULT_REF_DIR_REL = "workspace/references/flow-lock-v2"
@@ -171,6 +173,7 @@ def register_overlay_flow(
     registered_by: str = "",
     force: bool = False,
     overlay_path: Path | None = None,
+    validate_readback: bool = True,
 ) -> dict[str, Any]:
     """Validate and atomically register a verified Flow UUID into the overlay JSONL."""
     cid = _normalize_canonical_id(canonical_flow_id)
@@ -225,6 +228,37 @@ def register_overlay_flow(
         raise ValueError(
             f"Locked unit mismatch for '{cid}': catalog requires '{expected_unit}', got '{unit_clean}'"
         )
+
+    readback_clean = (readback_ref or "").strip()
+    if validate_readback and readback_clean:
+        rb_path = Path(readback_clean)
+        if not rb_path.is_absolute():
+            rb_path = root / rb_path
+        if rb_path.is_file():
+            raw_rb = json.loads(rb_path.read_text(encoding="utf-8"))
+            if isinstance(raw_rb, dict) and isinstance(raw_rb.get("flowDataSet"), dict):
+                rb_doc = raw_rb
+            elif isinstance(raw_rb, dict) and isinstance((raw_rb.get("content") or {}).get("flowDataSet"), dict):
+                rb_doc = raw_rb["content"]
+            elif isinstance(raw_rb, dict) and isinstance(((raw_rb.get("data") or {}).get("content") or {}).get("flowDataSet"), dict):
+                rb_doc = raw_rb["data"]["content"]
+            else:
+                raise ValueError(f"Readback file does not contain flowDataSet: {rb_path}")
+            fds = rb_doc["flowDataSet"]
+            rb_uuid = str(((fds.get("flowInformation") or {}).get("dataSetInformation") or {}).get("common:UUID") or "").strip().lower()
+            rb_ver = str(((fds.get("administrativeInformation") or {}).get("publicationAndOwnership") or {}).get("common:dataSetVersion") or "").strip()
+            if rb_uuid != uuid_lower or rb_ver != version_part:
+                raise ValueError(
+                    f"Readback identity {rb_uuid}@{rb_ver} does not match flow_key '{fk_norm}'"
+                )
+            hygiene_res = check_flow_methodology_and_bilingual(rb_doc, str(rb_path), mode="authoring")
+            if hygiene_res["issues"]:
+                summary = "; ".join(
+                    f"{iss.get('code')}: {iss.get('detail')}" for iss in hygiene_res["issues"][:5]
+                )
+                raise ValueError(
+                    f"Readback Flow failed methodology/bilingual gate ({len(hygiene_res['issues'])} issue(s)): {summary}"
+                )
 
     target_path = resolve_overlay_path(root, overlay_path)
     entry: dict[str, Any] = {

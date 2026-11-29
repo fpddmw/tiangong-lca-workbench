@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 
+from dataset_checks.content_hygiene import check_flow_methodology_and_bilingual
 from dataset_checks.projection import SCHEMA as PROJECTION_SCHEMA, SUMMARY_FORMAT, exchange_changes, markdown, project
 from dataset_checks.references import KINDS, reference_rows, select_references
 from workspace_files import sha256_file
@@ -452,6 +453,21 @@ def gate(args):
                 argv += ['--reference-documents', reference_file]
             check = run_check(stem, argv, output, native)
             check.update(source=str(source), canonical_input=canonical.name)
+            if kind == 'flow':
+                hygiene = check_flow_methodology_and_bilingual(body, canonical.name, mode='authoring')
+                check['methodology_hygiene'] = hygiene
+                if hygiene['issues']:
+                    check['status'] = 'failed'
+                if installed.get('status') == 'available':
+                    try:
+                        from flow_tool import FlowToolError, run_sdk_flow_validate
+                        sdk_batch = run_sdk_flow_validate([canonical], root=ROOT)
+                        sdk_item = (sdk_batch.get('results') or [{}])[0]
+                        check['sdk_flow_checks'] = sdk_item
+                        if not sdk_item.get('ok'):
+                            check['status'] = 'failed'
+                    except (FlowToolError, OSError, ValueError, subprocess.SubprocessError) as exc:
+                        check['sdk_flow_checks'] = {'status': 'unavailable', 'diagnostic': str(exc)}
             checks.append(check)
     if args.tidas_dir:
         native = output / 'package-validation.json'

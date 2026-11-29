@@ -188,4 +188,40 @@ class NativeChecksTests(unittest.TestCase):
         self.assertEqual(self.run_gate()[0],0)
         self.assertIn('--reference-documents',self.calls[0])
 
+    def test_flow_row_with_bilingual_and_methodology_defects_fails_gate(self):
+        flow_doc={'flowDataSet':{
+            'flowInformation':{'dataSetInformation':{
+                'common:UUID':FID,
+                'name':{'baseName':[{'@xml:lang':'en','#text':'Steel section'}],
+                        'treatmentStandardsRoutes':[{'@xml:lang':'en','#text':'hot rolled'}],
+                        'mixAndLocationTypes':[{'@xml:lang':'en','#text':'at plant'}],
+                        'flowProperties':[{'@xml:lang':'zh','#text':'质量计量（kg）'},
+                                          {'@xml:lang':'en','#text':'Mass basis (kg)'}]},
+                'classificationInformation':{'common:classification':{'@name':'CPC','common:class':[{'@level':'0','@classId':'4','#text':'Metal products'}]}},
+                'common:generalComment':[{'@xml:lang':'en','#text':'Missing Chinese comment.'}]},
+                'quantitativeReference':{'referenceToReferenceFlowProperty':'0'}},
+            'modellingAndValidation':{'LCIMethod':{'typeOfDataSet':'Product flow'},
+                'complianceDeclarations':{'compliance':{'common:approvalOfOverallCompliance':'Fully compliant'}}},
+            'administrativeInformation':{
+                'dataEntryBy':{'common:timeStamp':'2026-11-29T00:00:00Z',
+                    'common:referenceToPersonOrEntityEnteringTheData':{'@type':'contact data set','@refObjectId':'f4b4c314-8c4c-4c83-968f-5b3c7724f6a8','@version':'01.00.001','common:shortDescription':[{'@xml:lang':'zh','#text':'天工LCA数据团队'},{'@xml:lang':'en','#text':'Tiangong LCA Data Working Group'}]}},
+                'publicationAndOwnership':{'common:dataSetVersion':'01.01.000','common:permanentDataSetURI':f'https://lcdn.tiangong.earth/datasetdetail/flow.xhtml?uuid={FID}&version=01.01.000',
+                    'common:referenceToOwnershipOfDataSet':{'@type':'contact data set','@refObjectId':'f4b4c314-8c4c-4c83-968f-5b3c7724f6a8','@version':'01.00.001','common:shortDescription':[{'@xml:lang':'zh','#text':'天工LCA数据团队'},{'@xml:lang':'en','#text':'Tiangong LCA Data Working Group'}]}}},
+            'flowProperties':{'flowProperty':{'@dataSetInternalID':'0','meanValue':'1.0',
+                'referenceToFlowPropertyDataSet':{'@type':'flow property data set','@refObjectId':'93a60a56-a3c8-11da-a746-0800200b9a66','@version':'03.00.003','common:shortDescription':[{'@xml:lang':'zh','#text':'质量'},{'@xml:lang':'en','#text':'Mass'}]}}}}}
+        self.rows.write_text(json.dumps(flow_doc),encoding='utf-8')
+        def flow_native(args,role='research'):
+            self.calls.append(args)
+            result={'schemaVersion':1,'status':'completed','outcome':'validation_passed','error':None,
+                    'data':{'validation':{'ok':True,'status':'passed','issue_count':0,'issues':[]}}}
+            Path(args[args.index('--output')+1]).write_text(json.dumps(result['data']['validation']))
+            return subprocess.CompletedProcess(args,0,json.dumps(result),'')
+        with patch('flow_tool.run_sdk_flow_validate',return_value={'ok':True,'results':[{'ok':True,'checks':[]}]}):
+            code,report=self.run_gate(flow_native)
+        self.assertEqual(code,1)
+        self.assertEqual(report['checks'][0]['status'],'failed')
+        issue_codes={i['code'] for i in report['checks'][0]['methodology_hygiene']['issues']}
+        self.assertIn('flow-bilingual-missing',issue_codes)
+        self.assertIn('redundant-name-flow-properties',issue_codes)
+
 if __name__=='__main__':unittest.main()

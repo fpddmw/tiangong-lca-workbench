@@ -47,7 +47,16 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
      - [EF 3.1 保护合同](docs/data/reference-packages.md)（只读引用，严禁新建版本或修改）。
      - [五项内测硬原则与质量守恒模板](docs/data/mass-balance-checklist.md)（溶液浓度折算、干湿基三重守恒、禁止将 `m³` 旧骨架用量直接照搬到 `kg` 目标流）。
 
-5. **离线矩阵闭环 + TIDAS 静态与名称门禁（写前必过）**
+5. **离线矩阵闭环 + Flow SDK/CLI 四重门禁 + TIDAS 静态检查（写前必过）**
+   - 若新建或更新了 `Flow`，必须先经统一 SDK + `tidas_flows.yaml` 方法学 + 官方 CLI Gate 工具构造/规范化并过门禁：
+     ```sh
+     .venv/bin/python bin/flow_tool.py build --spec workspace/runs/<demand_id>/flow-spec.json --output workspace/runs/<demand_id>/flow.json
+     # 或更新已有 Flow：
+     .venv/bin/python bin/flow_tool.py update --input <existing.json> --patch <patch.json> --output <out.json>
+     # 对既有 Flow 文件强制复验四重 Gate（SDK + CLI + 双语方法学 + 红线）：
+     .venv/bin/python bin/flow_tool.py validate workspace/runs/<demand_id>/flow.json --json
+     ```
+     （注意：`geography.locationOfSupply` 非必填；`name.flowProperties` 仅在有定量规格属性时填写、否则省略；`common:synonyms` 推荐填写。）
    - 矩阵闭环门禁（`NET_NEW_GAP == 0`、禁止旧 `HELD_M3` / 泛化废物汇 / 污染供方）：
      ```sh
      .venv/bin/python bin/check_package_closure.py workspace/runs/<demand_id> \
@@ -62,7 +71,7 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + CAS) -> research & aut
 
 7. **按严格依赖顺序写草稿（`state=0`）、读回并增量回流新 Flow**
    - 默认授权允许保存作者本人 `state=0` 草稿（见 `.control/policy.json`）；**严禁未经明确授权执行 `review submit`（非 dry-run）或 `publish`（`state=100`）**。
-   - 执行顺序：**`Source`（若新建）→ `Flow`（若新建）→ 完整读回 Flow → `register-flow` 登记增量台账 → `Process` → 完整读回 Process → 在线校验 `validate --checks schema,business,references` → 只读预演 `review submit --dry-run`**。
+   - 执行顺序：**`Source`（若新建）→ `Flow`（若新建/更新：必须经 `bin/flow_tool.py` 过四重门禁）→ 完整读回 Flow 并复跑 `bin/flow_tool.py validate` → `register-flow` 登记增量台账 → `Process` → 完整读回 Process → 在线校验 `validate --checks schema,business,references` → 只读预演 `review submit --dry-run`**。
    - 若本单新建了 `Flow` 替换 `TO_CREATE_IN_DW:<canonical_flow_id>`，读回验证后立即执行：
      ```sh
      .venv/bin/python bin/demand.py register-flow \

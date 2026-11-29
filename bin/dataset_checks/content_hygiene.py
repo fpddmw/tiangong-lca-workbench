@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 CANONICAL_INITIAL_VERSION = "01.01.000"
 VERSION_RE = re.compile(r"^(\d{2})\.(\d{2})\.(\d{3})$")
@@ -42,6 +43,32 @@ ROOT_TO_ADMIN_KEYS: dict[str, str] = {
 }
 
 EXCHANGE_COMMENT_MAX_CHARS = 500
+FLOW_GENERAL_COMMENT_MAX_CHARS = 5000
+ISO_DATETIME_OFFSET_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$"
+)
+INTERNAL_TRACKING_LEAK_RE = re.compile(
+    r"\bDraft\s+MINT-[A-Z0-9-]+\b"
+    r"|\bsplits\s+parent\s+flow\s+[0-9a-f]{8}-[0-9a-f]{4}-"
+    r"|\bunder\s+source\s+module\s+\d{2}_[A-Z]+\b"
+    r"|\b(?:WB-[A-Z]+-\d+|MINT-[A-Z0-9-]+|MAP-\d{3,})\b"
+    r"|\[tg_io_(?:kind|uom)_tag="
+    r"|TIDAS_IMPORT_GAP_V1|tidasimport:conversionGap"
+    r"|^\s*拆分依据：",
+    re.IGNORECASE,
+)
+REDUNDANT_NAME_FLOW_PROPERTIES_EN_RE = re.compile(
+    r"^(?:mass|volume|area|length|net\s+calorific\s+value|gross\s+calorific\s+value"
+    r"|calorific\s+value|energy|item\s+count|number\s+of\s+items?|goods\s+transport"
+    r"|area[- *×·]+time|radioactivity)"
+    r"(?:\s*\([^)]+\))?(?:\s+basis)?(?:\s*\([^)]+\))?$",
+    re.IGNORECASE,
+)
+REDUNDANT_NAME_FLOW_PROPERTIES_ZH_RE = re.compile(
+    r"^(?:质量|体积|面积|长度|净热值|低位(?:发)?热值|总热值|毛热值|高位(?:发)?热值"
+    r"|热值|能量|件数|物品数量|数量|货物周转量|货物运输|面积(?:乘以|[*×·-])?时间|放射性)"
+    r"(?:[（(][^）)]+[）)])?(?:计量)?(?:[（(][^）)]+[）)])?$"
+)
 
 KNOWN_ILCD_FLOW_PROPERTIES: dict[str, dict[str, str]] = {
     "93a60a56-a3c8-11da-a746-0800200b9a66": {
@@ -797,6 +824,672 @@ def _walk_localized_hygiene(
         )
 
 
+def _check_common_hygiene_traps(
+    root_key: str,
+    body: dict[str, Any],
+    path: str,
+) -> list[dict[str, Any]]:
+    issues: list[dict[str, Any]] = []
+    admin = body.get("administrativeInformation")
+    admin_dict = admin if isinstance(admin, dict) else {}
+    deb = admin_dict.get("dataEntryBy")
+    deb_dict = deb if isinstance(deb, dict) else {}
+    pub = admin_dict.get("publicationAndOwnership")
+    pub_dict = pub if isinstance(pub, dict) else {}
+
+    ts = deb_dict.get("common:timeStamp")
+    if isinstance(ts, str) and ts.strip().startswith("1900-"):
+        issues.append(
+            {
+                "code": "sentinel-timestamp",
+                "path": path,
+                "json_path": f"/{root_key}/administrativeInformation/dataEntryBy/common:timeStamp",
+                "detail": f"Sentinel timestamp '{ts.strip()}' is forbidden.",
+            }
+        )
+
+    uri = pub_dict.get("common:permanentDataSetURI")
+    version = str(pub_dict.get("common:dataSetVersion") or "").strip()
+    if isinstance(uri, str) and uri.strip():
+        parsed = urlparse(uri.strip())
+        qs = parse_qs(parsed.query)
+        uri_vers = [v.strip() for v in qs.get("version", []) if v.strip()]
+        if version and uri_vers and uri_vers[0] != version:
+            issues.append(
+                {
+                    "code": "permanent-uri-version-mismatch",
+                    "path": path,
+                    "json_path": f"/{root_key}/administrativeInformation/publicationAndOwnership/common:permanentDataSetURI",
+                    "detail": (
+                        f"permanentDataSetURI version={uri_vers[0]!r} does not match "
+                        f"common:dataSetVersion={version!r}."
+                    ),
+                }
+            )
+
+    if root_key != "flowDataSet":
+        return issues
+
+    info = body.get("flowInformation")
+    info_dict = info if isinstance(info, dict) else {}
+    dsi = info_dict.get("dataSetInformation")
+    dsi_dict = dsi if isinstance(dsi, dict) else {}
+
+    uuid_val = str(dsi_dict.get("common:UUID") or "").strip().lower()
+    if isinstance(uri, str) and uri.strip() and uuid_val:
+        qs = parse_qs(urlparse(uri.strip()).query)
+        uri_uuids = [u.strip().lower() for u in qs.get("uuid", []) if u.strip()]
+        if uri_uuids and uri_uuids[0] != uuid_val:
+            issues.append(
+                {
+                    "code": "permanent-uri-uuid-mismatch",
+                    "path": path,
+                    "json_path": f"/{root_key}/administrativeInformation/publicationAndOwnership/common:permanentDataSetURI",
+                    "detail": (
+                        f"permanentDataSetURI uuid={uri_uuids[0]!r} does not match "
+                        f"common:UUID={uuid_val!r}."
+                    ),
+                }
+            )
+
+    for bad_key in ("common:name", "common:shortName"):
+        if bad_key in dsi_dict:
+            issues.append(
+                {
+                    "code": "flow-extraneous-name-field",
+                    "path": path,
+                    "json_path": f"/flowDataSet/flowInformation/dataSetInformation/{bad_key}",
+                    "field": bad_key,
+                    "detail": (
+                        f"Flow dataSetInformation must not contain non-Flow key '{bad_key}'."
+                    ),
+                }
+            )
+
+    name_obj = dsi_dict.get("name")
+    if isinstance(name_obj, dict):
+        for seg_field in ("baseName", "treatmentStandardsRoutes", "mixAndLocationTypes", "flowProperties"):
+            seg_val = name_obj.get(seg_field)
+            if isinstance(seg_val, list) and len(seg_val) == 0:
+                issues.append(
+                    {
+                        "code": "empty-multilang-array",
+                        "path": path,
+                        "json_path": f"/flowDataSet/flowInformation/dataSetInformation/name/{seg_field}",
+                        "field": seg_field,
+                        "detail": (
+                            f"Flow name.{seg_field} must not be an empty list []; "
+                            "populate bilingual entries or omit optional segments."
+                        ),
+                    }
+                )
+        for jpath, lang, text in _iter_lang_entries(
+            name_obj.get("baseName"),
+            "/flowDataSet/flowInformation/dataSetInformation/name/baseName",
+        ):
+            if ";" in text or "；" in text:
+                issues.append(
+                    {
+                        "code": "flow-basename-contains-semicolon",
+                        "path": path,
+                        "json_path": jpath,
+                        "language": lang,
+                        "detail": (
+                            "Flow baseName must use commas rather than semicolons "
+                            f"(found {text[:120]!r})."
+                        ),
+                    }
+                )
+
+    for jpath, lang, text in _iter_lang_entries(
+        dsi_dict.get("common:generalComment"),
+        "/flowDataSet/flowInformation/dataSetInformation/common:generalComment",
+    ):
+        if INTERNAL_TRACKING_LEAK_RE.search(text):
+            issues.append(
+                {
+                    "code": "internal-tracking-tag-leak",
+                    "path": path,
+                    "json_path": jpath,
+                    "language": lang,
+                    "detail": (
+                        "Flow generalComment contains internal draft/tracking/import provenance text: "
+                        f"{text[:120]!r}"
+                    ),
+                }
+            )
+
+    def _scan_internal_other(node: Any, ptr: str) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k == "tidasimport:conversionGap" or (
+                    isinstance(v, str) and INTERNAL_TRACKING_LEAK_RE.search(v)
+                ):
+                    issues.append(
+                        {
+                            "code": "internal-tracking-tag-leak",
+                            "path": path,
+                            "json_path": f"{ptr}/{k}",
+                            "detail": f"Dataset metadata contains internal import/tracking marker at {ptr}/{k}.",
+                        }
+                    )
+                else:
+                    _scan_internal_other(v, f"{ptr}/{k}")
+        elif isinstance(node, list):
+            for idx, item in enumerate(node):
+                _scan_internal_other(item, f"{ptr}/{idx}")
+
+    _scan_internal_other(dsi_dict.get("common:other"), "/flowDataSet/flowInformation/dataSetInformation/common:other")
+    cc = (dsi_dict.get("classificationInformation") or {}).get("common:classification") if isinstance(dsi_dict.get("classificationInformation"), dict) else None
+    if isinstance(cc, dict) and "common:other" in cc:
+        _scan_internal_other(cc.get("common:other"), "/flowDataSet/flowInformation/dataSetInformation/classificationInformation/common:classification/common:other")
+
+    return issues
+
+
+def _collect_lang_text_map(val: Any) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for _, lang, text in _iter_lang_entries(val, ""):
+        lang_norm = lang.strip().lower()
+        if lang_norm and lang_norm not in out:
+            out[lang_norm] = text
+    return out
+
+
+def _is_redundant_name_flow_property(lang: str, text: str) -> bool:
+    clean = " ".join(text.strip().split())
+    if not clean:
+        return False
+    if lang == "en":
+        return bool(REDUNDANT_NAME_FLOW_PROPERTIES_EN_RE.fullmatch(clean))
+    if lang == "zh":
+        return bool(REDUNDANT_NAME_FLOW_PROPERTIES_ZH_RE.fullmatch(clean))
+    return bool(
+        REDUNDANT_NAME_FLOW_PROPERTIES_EN_RE.fullmatch(clean)
+        or REDUNDANT_NAME_FLOW_PROPERTIES_ZH_RE.fullmatch(clean)
+    )
+
+
+def _check_global_ref_short_descriptions(
+    node: Any,
+    pointer: str,
+    path: str,
+    issues: list[dict[str, Any]],
+) -> None:
+    if isinstance(node, list):
+        for idx, item in enumerate(node):
+            _check_global_ref_short_descriptions(item, f"{pointer}/{idx}", path, issues)
+        return
+    if not isinstance(node, dict):
+        return
+    if "@refObjectId" in node and "@type" in node:
+        sd = node.get("common:shortDescription")
+        langs = _collect_lang_text_map(sd)
+        missing = [lang for lang in ("en", "zh") if lang not in langs]
+        if missing:
+            issues.append(
+                {
+                    "code": "short-description-bilingual-incomplete",
+                    "path": path,
+                    "json_path": f"{pointer}/common:shortDescription",
+                    "missing_languages": missing,
+                    "detail": (
+                        f"GlobalReference shortDescription at {pointer} must include both "
+                        f"'en' and 'zh' (missing: {', '.join(missing)})."
+                    ),
+                }
+            )
+    for key, child in node.items():
+        escaped = str(key).replace("~", "~0").replace("/", "~1")
+        _check_global_ref_short_descriptions(child, f"{pointer}/{escaped}", path, issues)
+
+
+def _check_flow_classification_methodology(
+    flow_type: str,
+    dsi: dict[str, Any],
+    path: str,
+    issues: list[dict[str, Any]],
+) -> None:
+    ci = dsi.get("classificationInformation")
+    if not isinstance(ci, dict):
+        issues.append(
+            {
+                "code": "flow-classification-missing",
+                "path": path,
+                "json_path": "/flowDataSet/flowInformation/dataSetInformation/classificationInformation",
+                "detail": "Flow classificationInformation is required.",
+            }
+        )
+        return
+
+    if flow_type == "Elementary flow":
+        ec_raw = ci.get("common:elementaryFlowCategorization")
+        ec = ec_raw[0] if isinstance(ec_raw, list) and ec_raw else ec_raw
+        cats = _as_list(ec.get("common:category")) if isinstance(ec, dict) else []
+        if not cats:
+            issues.append(
+                {
+                    "code": "flow-classification-missing",
+                    "path": path,
+                    "json_path": "/flowDataSet/flowInformation/dataSetInformation/classificationInformation/common:elementaryFlowCategorization",
+                    "detail": "Elementary flow requires common:elementaryFlowCategorization.common:category.",
+                }
+            )
+            return
+        for idx, item in enumerate(cats):
+            if not isinstance(item, dict) or str(item.get("@level") or "").strip() != str(idx) or not str(item.get("@catId") or "").strip() or not str(item.get("#text") or "").strip():
+                issues.append(
+                    {
+                        "code": "flow-classification-invalid",
+                        "path": path,
+                        "json_path": f"/flowDataSet/flowInformation/dataSetInformation/classificationInformation/common:elementaryFlowCategorization/common:category/{idx}",
+                        "detail": "Elementary flow category entries must have continuous @level starting at 0, non-empty @catId, and #text.",
+                    }
+                )
+        return
+
+    cc_raw = ci.get("common:classification")
+    cc = cc_raw[0] if isinstance(cc_raw, list) and cc_raw else cc_raw
+    if not isinstance(cc, dict):
+        issues.append(
+            {
+                "code": "flow-classification-missing",
+                "path": path,
+                "json_path": "/flowDataSet/flowInformation/dataSetInformation/classificationInformation/common:classification",
+                "detail": f"{flow_type} requires common:classification with @name='CPC'.",
+            }
+        )
+        return
+    if str(cc.get("@name") or "").strip() != "CPC":
+        issues.append(
+            {
+                "code": "flow-classification-missing-name",
+                "path": path,
+                "json_path": "/flowDataSet/flowInformation/dataSetInformation/classificationInformation/common:classification/@name",
+                "detail": "Product/Waste flow common:classification must set @name='CPC'.",
+            }
+        )
+    classes = _as_list(cc.get("common:class"))
+    if not classes:
+        issues.append(
+            {
+                "code": "flow-classification-missing",
+                "path": path,
+                "json_path": "/flowDataSet/flowInformation/dataSetInformation/classificationInformation/common:classification/common:class",
+                "detail": f"{flow_type} requires non-empty CPC common:class hierarchy.",
+            }
+        )
+        return
+    for idx, item in enumerate(classes):
+        if (
+            not isinstance(item, dict)
+            or str(item.get("@level") or "").strip() != str(idx)
+            or not str(item.get("@classId") or "").strip()
+            or not str(item.get("#text") or "").strip()
+        ):
+            issues.append(
+                {
+                    "code": "flow-classification-invalid",
+                    "path": path,
+                    "json_path": f"/flowDataSet/flowInformation/dataSetInformation/classificationInformation/common:classification/common:class/{idx}",
+                    "detail": (
+                        f"CPC class entry {idx} must have sequential @level='{idx}', "
+                        "non-empty @classId, and #text."
+                    ),
+                }
+            )
+
+
+def check_flow_methodology_and_bilingual(
+    raw: dict[str, Any],
+    path: str,
+    *,
+    mode: str = "authoring",
+) -> dict[str, list[dict[str, Any]]]:
+    """Enforce TIDAS Flow methodology (tidas_flows.yaml) and bilingual completeness.
+
+    Args:
+        raw: Flow dataset JSON object (wrapped with ``flowDataSet``).
+        path: Display file path for diagnostics.
+        mode: ``"authoring"`` (new flows or versioned revisions) or
+            ``"in_place_update"`` (existing live PK maintenance where version
+            cannot be mutated in place).
+
+    Returns:
+        ``{"issues": [...], "warnings": [...]}``.
+    """
+    if mode not in ("authoring", "in_place_update"):
+        raise ValueError(f"Unsupported mode: {mode!r}")
+
+    issues: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
+
+    body = raw.get("flowDataSet") if isinstance(raw, dict) else None
+    if not isinstance(body, dict):
+        return {
+            "issues": [
+                {
+                    "code": "missing-flow-root",
+                    "path": path,
+                    "detail": "Expected top-level flowDataSet object.",
+                }
+            ],
+            "warnings": [],
+        }
+
+    for iss in check_native_dataset_hygiene(raw, path):
+        if mode == "in_place_update" and iss.get("code") in (
+            "forbidden-dataset-version",
+            "non-canonical-initial-version",
+        ):
+            warnings.append(iss)
+        else:
+            issues.append(iss)
+
+    mv = body.get("modellingAndValidation")
+    mv_dict = mv if isinstance(mv, dict) else {}
+    lci = mv_dict.get("LCIMethod")
+    flow_type = str(lci.get("typeOfDataSet") or "").strip() if isinstance(lci, dict) else ""
+    if flow_type not in ("Elementary flow", "Product flow", "Waste flow"):
+        issues.append(
+            {
+                "code": "invalid-flow-type",
+                "path": path,
+                "json_path": "/flowDataSet/modellingAndValidation/LCIMethod/typeOfDataSet",
+                "detail": (
+                    f"Flow typeOfDataSet must be 'Elementary flow', 'Product flow', or 'Waste flow' "
+                    f"(got {flow_type!r})."
+                ),
+            }
+        )
+
+    comp = (mv_dict.get("complianceDeclarations") or {}).get("compliance") if isinstance(mv_dict.get("complianceDeclarations"), dict) else None
+    comp_items = [c for c in _as_list(comp) if isinstance(c, dict)]
+    if not comp_items:
+        issues.append(
+            {
+                "code": "flow-compliance-missing",
+                "path": path,
+                "json_path": "/flowDataSet/modellingAndValidation/complianceDeclarations/compliance",
+                "detail": "Flow complianceDeclarations.compliance is required.",
+            }
+        )
+
+    fi = body.get("flowInformation")
+    fi_dict = fi if isinstance(fi, dict) else {}
+    dsi = fi_dict.get("dataSetInformation")
+    dsi_dict = dsi if isinstance(dsi, dict) else {}
+    name_obj = dsi_dict.get("name")
+    name_dict = name_obj if isinstance(name_obj, dict) else {}
+
+    required_name_segments: tuple[str, ...] = (
+        ("baseName",)
+        if flow_type == "Elementary flow"
+        else ("baseName", "treatmentStandardsRoutes", "mixAndLocationTypes")
+    )
+    for seg in required_name_segments:
+        langs = _collect_lang_text_map(name_dict.get(seg))
+        if not langs:
+            issues.append(
+                {
+                    "code": "flow-required-field-missing",
+                    "path": path,
+                    "json_path": f"/flowDataSet/flowInformation/dataSetInformation/name/{seg}",
+                    "field": seg,
+                    "detail": f"Flow name.{seg} is required for {flow_type or 'Flow'}.",
+                }
+            )
+            continue
+        missing = [lang for lang in ("en", "zh") if lang not in langs]
+        if missing:
+            issues.append(
+                {
+                    "code": "flow-bilingual-missing",
+                    "path": path,
+                    "json_path": f"/flowDataSet/flowInformation/dataSetInformation/name/{seg}",
+                    "field": seg,
+                    "missing_languages": missing,
+                    "detail": (
+                        f"Flow name.{seg} must provide both 'en' and 'zh' "
+                        f"(missing: {', '.join(missing)})."
+                    ),
+                }
+            )
+
+    if "flowProperties" in name_dict and name_dict.get("flowProperties") is not None:
+        fp_name_val = name_dict.get("flowProperties")
+        fp_langs = _collect_lang_text_map(fp_name_val)
+        if fp_langs:
+            missing_fp = [lang for lang in ("en", "zh") if lang not in fp_langs]
+            if missing_fp:
+                issues.append(
+                    {
+                        "code": "flow-bilingual-missing",
+                        "path": path,
+                        "json_path": "/flowDataSet/flowInformation/dataSetInformation/name/flowProperties",
+                        "field": "flowProperties",
+                        "missing_languages": missing_fp,
+                        "detail": (
+                            "Flow name.flowProperties must provide both 'en' and 'zh' when present "
+                            f"(missing: {', '.join(missing_fp)})."
+                        ),
+                    }
+                )
+            for lang, txt in fp_langs.items():
+                if _is_redundant_name_flow_property(lang, txt):
+                    issues.append(
+                        {
+                            "code": "redundant-name-flow-properties",
+                            "path": path,
+                            "json_path": "/flowDataSet/flowInformation/dataSetInformation/name/flowProperties",
+                            "language": lang,
+                            "detail": (
+                                "Per tidas_flows.yaml, omit name.flowProperties unless specifying "
+                                f"quantitative composition/energy content; redundant basis text {txt!r} is forbidden."
+                            ),
+                        }
+                    )
+
+    gc_langs = _collect_lang_text_map(dsi_dict.get("common:generalComment"))
+    if not gc_langs:
+        issues.append(
+            {
+                "code": "flow-general-comment-missing",
+                "path": path,
+                "json_path": "/flowDataSet/flowInformation/dataSetInformation/common:generalComment",
+                "detail": "Flow common:generalComment is required with bilingual ('en' and 'zh') content.",
+            }
+        )
+    else:
+        missing_gc = [lang for lang in ("en", "zh") if lang not in gc_langs]
+        if missing_gc:
+            issues.append(
+                {
+                    "code": "flow-bilingual-missing",
+                    "path": path,
+                    "json_path": "/flowDataSet/flowInformation/dataSetInformation/common:generalComment",
+                    "field": "common:generalComment",
+                    "missing_languages": missing_gc,
+                    "detail": (
+                        "Flow common:generalComment must provide both 'en' and 'zh' "
+                        f"(missing: {', '.join(missing_gc)})."
+                    ),
+                }
+            )
+        for lang, txt in gc_langs.items():
+            if len(txt) > FLOW_GENERAL_COMMENT_MAX_CHARS:
+                issues.append(
+                    {
+                        "code": "flow-general-comment-too-long",
+                        "path": path,
+                        "json_path": "/flowDataSet/flowInformation/dataSetInformation/common:generalComment",
+                        "language": lang,
+                        "length": len(txt),
+                        "maximum": FLOW_GENERAL_COMMENT_MAX_CHARS,
+                        "detail": (
+                            f"Flow generalComment for {lang!r} has length {len(txt)} > {FLOW_GENERAL_COMMENT_MAX_CHARS}."
+                        ),
+                    }
+                )
+
+    syn_langs = _collect_lang_text_map(dsi_dict.get("common:synonyms"))
+    if not syn_langs:
+        warnings.append(
+            {
+                "code": "flow-synonyms-recommended",
+                "path": path,
+                "json_path": "/flowDataSet/flowInformation/dataSetInformation/common:synonyms",
+                "detail": "Flow common:synonyms is recommended (en and zh) to improve discoverability.",
+            }
+        )
+    else:
+        missing_syn = [lang for lang in ("en", "zh") if lang not in syn_langs]
+        if missing_syn:
+            issues.append(
+                {
+                    "code": "flow-synonyms-bilingual-incomplete",
+                    "path": path,
+                    "json_path": "/flowDataSet/flowInformation/dataSetInformation/common:synonyms",
+                    "missing_languages": missing_syn,
+                    "detail": (
+                        "When provided, Flow common:synonyms must include both 'en' and 'zh' "
+                        f"(missing: {', '.join(missing_syn)})."
+                    ),
+                }
+            )
+
+    geo = fi_dict.get("geography")
+    if isinstance(geo, dict) and "locationOfSupply" in geo and geo.get("locationOfSupply") is not None:
+        loc = geo.get("locationOfSupply")
+        valid_loc = (
+            (isinstance(loc, str) and bool(loc.strip()))
+            or (
+                isinstance(loc, list)
+                and bool(loc)
+                and all(isinstance(item, str) and bool(item.strip()) for item in loc)
+            )
+        )
+        if not valid_loc:
+            issues.append(
+                {
+                    "code": "invalid-location-of-supply",
+                    "path": path,
+                    "json_path": "/flowDataSet/flowInformation/geography/locationOfSupply",
+                    "detail": "When provided, geography.locationOfSupply must be a non-empty location code or list of codes.",
+                }
+            )
+
+    _check_flow_classification_methodology(flow_type, dsi_dict, path, issues)
+
+    qref = fi_dict.get("quantitativeReference")
+    ref_fp_id = str(qref.get("referenceToReferenceFlowProperty") or "").strip() if isinstance(qref, dict) else ""
+    fps = [
+        fp
+        for fp in _as_list((body.get("flowProperties") or {}).get("flowProperty") if isinstance(body.get("flowProperties"), dict) else None)
+        if isinstance(fp, dict)
+    ]
+    if not fps or not ref_fp_id:
+        issues.append(
+            {
+                "code": "flow-reference-property-missing",
+                "path": path,
+                "json_path": "/flowDataSet/flowProperties/flowProperty",
+                "detail": "Flow must declare quantitativeReference.referenceToReferenceFlowProperty and flowProperty entries.",
+            }
+        )
+    else:
+        matched_ref = None
+        for idx, fp in enumerate(fps):
+            iid = str(fp.get("@dataSetInternalID") or "").strip()
+            mean_raw = fp.get("meanValue")
+            try:
+                mean_num = float(str(mean_raw).strip())
+            except (TypeError, ValueError):
+                mean_num = float("nan")
+            if not (mean_num > 0 and mean_num != float("inf")):
+                issues.append(
+                    {
+                        "code": "flow-property-mean-value-invalid",
+                        "path": path,
+                        "json_path": f"/flowDataSet/flowProperties/flowProperty/{idx}/meanValue",
+                        "detail": f"Flow property meanValue must be a positive finite number (got {mean_raw!r}).",
+                    }
+                )
+            if iid and iid == ref_fp_id:
+                matched_ref = (idx, mean_num)
+        if matched_ref is None:
+            issues.append(
+                {
+                    "code": "flow-reference-property-missing",
+                    "path": path,
+                    "json_path": "/flowDataSet/flowInformation/quantitativeReference/referenceToReferenceFlowProperty",
+                    "detail": f"referenceToReferenceFlowProperty={ref_fp_id!r} not found in flowProperties.",
+                }
+            )
+        elif abs(matched_ref[1] - 1.0) > 1e-12:
+            issues.append(
+                {
+                    "code": "flow-reference-property-not-one",
+                    "path": path,
+                    "json_path": f"/flowDataSet/flowProperties/flowProperty/{matched_ref[0]}/meanValue",
+                    "detail": f"Reference flow property meanValue must be 1.0 (got {matched_ref[1]!r}).",
+                }
+            )
+
+    admin = body.get("administrativeInformation")
+    admin_dict = admin if isinstance(admin, dict) else {}
+    deb = admin_dict.get("dataEntryBy")
+    deb_dict = deb if isinstance(deb, dict) else {}
+    ts = str(deb_dict.get("common:timeStamp") or "").strip()
+    if not ts or not ISO_DATETIME_OFFSET_RE.fullmatch(ts):
+        issues.append(
+            {
+                "code": "flow-timestamp-invalid",
+                "path": path,
+                "json_path": "/flowDataSet/administrativeInformation/dataEntryBy/common:timeStamp",
+                "detail": (
+                    "Flow dataEntryBy.common:timeStamp must be an ISO 8601 datetime with timezone offset "
+                    f"(got {ts!r})."
+                ),
+            }
+        )
+    if not isinstance(deb_dict.get("common:referenceToPersonOrEntityEnteringTheData"), dict):
+        issues.append(
+            {
+                "code": "flow-data-entry-person-missing",
+                "path": path,
+                "json_path": "/flowDataSet/administrativeInformation/dataEntryBy/common:referenceToPersonOrEntityEnteringTheData",
+                "detail": "Flow dataEntryBy.common:referenceToPersonOrEntityEnteringTheData is required.",
+            }
+        )
+
+    pub = admin_dict.get("publicationAndOwnership")
+    pub_dict = pub if isinstance(pub, dict) else {}
+    if not isinstance(pub_dict.get("common:referenceToOwnershipOfDataSet"), dict):
+        issues.append(
+            {
+                "code": "flow-ownership-missing",
+                "path": path,
+                "json_path": "/flowDataSet/administrativeInformation/publicationAndOwnership/common:referenceToOwnershipOfDataSet",
+                "detail": "Flow publicationAndOwnership.common:referenceToOwnershipOfDataSet is required.",
+            }
+        )
+    uri = str(pub_dict.get("common:permanentDataSetURI") or "").strip()
+    if not uri:
+        issues.append(
+            {
+                "code": "flow-permanent-uri-missing",
+                "path": path,
+                "json_path": "/flowDataSet/administrativeInformation/publicationAndOwnership/common:permanentDataSetURI",
+                "detail": "Flow publicationAndOwnership.common:permanentDataSetURI is required.",
+            }
+        )
+
+    _check_global_ref_short_descriptions(body, "/flowDataSet", path, issues)
+
+    return {"issues": issues, "warnings": warnings}
+
+
 def check_native_dataset_hygiene(
     raw: dict[str, Any],
     path: str,
@@ -819,6 +1512,7 @@ def check_native_dataset_hygiene(
             predecessor_versions=extract_predecessor_versions(raw),
         )
     )
+    issues.extend(_check_common_hygiene_traps(root_key, body, path))
     issues.extend(_check_name_segments(root_key, body, path))
     _walk_localized_hygiene(
         body,

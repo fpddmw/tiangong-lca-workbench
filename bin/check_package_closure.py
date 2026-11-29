@@ -26,6 +26,7 @@ from dataset_checks.content_hygiene import (  # noqa: E402
     CANONICAL_INITIAL_VERSION,
     KNOWN_ILCD_FLOW_PROPERTIES,
     check_candidate_version,
+    check_flow_methodology_and_bilingual,
     check_native_dataset_hygiene,
 )
 from dataset_checks.projection import array, at, reference_status, unit_chain  # noqa: E402
@@ -721,6 +722,7 @@ def check_package_closure(
     reference_paths: tuple[Path, ...] = (),
     reference_documents_paths: list[Path] | tuple[Path, ...] | None = None,
     overlay_path: Path | None = None,
+    flow_only: bool = False,
 ) -> dict[str, Any]:
     pkg = package_dir.resolve(strict=True)
     demand_meta: dict[str, Any] = {}
@@ -793,12 +795,16 @@ def check_package_closure(
     processes = [d for d in datasets if d["kind"] == "process"]
     flows = [d for d in datasets if d["kind"] == "flow"]
     models = [d for d in datasets if d["kind"] == "model"]
+    is_flow_only = bool(flow_only or demand_meta.get("verification_kind") == "flow")
 
     # Local flow map + QRef suppliers/handlers in this package
     local_flows_by_key = {f["key"]: f for f in flows if f.get("key")}
     resolutions = _resolve_native_exchanges(processes, bodies, sources, ref_flows_by_key, local_flows_by_key, issues)
 
-    if not processes:
+    if is_flow_only:
+        if not flows:
+            issues.append({"code": "no-flow-dataset", "path": ".", "detail": "Flow-only package contains zero flow datasets."})
+    elif not processes:
         issues.append({"code": "no-process-dataset", "path": ".", "detail": "Package contains zero process datasets."})
 
     local_qref_keys: set[str] = set()
@@ -872,14 +878,32 @@ def check_package_closure(
 
     # 2b. Candidate bilingual hygiene & canonical version checks
     hygiene_issue_count = 0
+    hygiene_warnings: list[dict[str, Any]] = []
     local_flow_keys_set = set(local_flows_by_key.keys())
     for ds in datasets:
         if ds.get("native") and ds.get("handle") in bodies:
-            hygiene_issues = check_native_dataset_hygiene(
-                bodies[ds["handle"]],
-                ds["path"],
-                local_flow_keys=local_flow_keys_set,
-            )
+            body_doc = bodies[ds["handle"]]
+            if ds["kind"] == "flow":
+                fds = body_doc.get("flowDataSet") if isinstance(body_doc, dict) else {}
+                dsi = ((fds.get("flowInformation") or {}).get("dataSetInformation") or {}) if isinstance(fds, dict) else {}
+                deb = ((fds.get("administrativeInformation") or {}).get("dataEntryBy")) if isinstance(fds, dict) else None
+                is_full_flow = isinstance(dsi.get("classificationInformation"), dict) and isinstance(deb, dict)
+                if is_flow_only or is_full_flow:
+                    flow_res = check_flow_methodology_and_bilingual(body_doc, ds["path"], mode="authoring")
+                    hygiene_issues = flow_res["issues"]
+                    hygiene_warnings.extend(flow_res["warnings"])
+                else:
+                    hygiene_issues = check_native_dataset_hygiene(
+                        body_doc,
+                        ds["path"],
+                        local_flow_keys=local_flow_keys_set,
+                    )
+            else:
+                hygiene_issues = check_native_dataset_hygiene(
+                    body_doc,
+                    ds["path"],
+                    local_flow_keys=local_flow_keys_set,
+                )
             issues.extend(hygiene_issues)
             hygiene_issue_count += len(hygiene_issues)
         else:
@@ -993,6 +1017,8 @@ def check_package_closure(
         if fobj.get("flow_type") == "Elementary flow":
             issues.append({"code": "elementary-flow-candidate", "path": fobj["path"], "flow_key": fk})
             continue
+        if is_flow_only:
+            continue
         if fk in catalog_by_key:
             continue
         has_qref_owner = fk in local_qref_keys
@@ -1065,7 +1091,7 @@ def check_package_closure(
     return {
         "schema": SCHEMA,
         "ok": not issues,
-        "verification_kind": "matrix",
+        "verification_kind": "flow" if is_flow_only else "matrix",
         "package": str(pkg),
         "matrix_inputs": inputs,
         "candidate_identities": [{"kind": d["kind"], "key": d["key"], "path": d["path"]} for d in datasets],
@@ -1080,8 +1106,10 @@ def check_package_closure(
             "checked_tech_exchanges": checked_tech,
             "checked_elementary_exchanges": checked_elem,
             "hygiene_issues": hygiene_issue_count,
+            "hygiene_warnings": len(hygiene_warnings),
             "issue_count": len(issues),
         },
+        "warnings": hygiene_warnings,
         "issues": issues,
     }
 
@@ -1109,6 +1137,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Read-only reference Flow JSON file or directory (repeatable; e.g. reference-documents.json or ref-flows/)",
     )
     parser.add_argument("--overlay", type=Path, help=f"Override {DEFAULT_OVERLAY_REL} path")
+    parser.add_argument(
+        "--flow-only",
+        action="store_true",
+        help="Validate standalone Flow package(s) without requiring a Process dataset.",
+    )
     parser.add_argument("--json", action="store_true", help="Accepted for compatibility (output is always JSON)")
     args = parser.parse_args(argv)
     try:
@@ -1122,6 +1155,7 @@ def main(argv: list[str] | None = None) -> int:
             reference_paths=tuple(args.references),
             reference_documents_paths=args.reference_documents,
             overlay_path=args.overlay,
+            flow_only=args.flow_only,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report["ok"] else 1

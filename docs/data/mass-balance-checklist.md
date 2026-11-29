@@ -68,3 +68,10 @@
 4. **Process 工作流状态显式对齐**：新建或定稿保存待送审的 `Process`（`state_code = 0`）应将 `administrativeInformation.publicationAndOwnership["common:workflowAndPublicationStatus"]` 设为 `"Final draft for external review"`，并同步在看板通过 `close --status draft_for_review` 回写（`Flow` 与 `LifecycleModel` 无此字段，仅在平台 `state_code` 与看板 `draft_for_review` 体现）。
 5. **`Flow` 合成全名总长不超限**：即使 `baseName` / `treatmentStandardsRoutes` / `mixAndLocationTypes` 单段合规，拼接后仍可能超过 Process 引用描述长度上限。保存前务必使用 `composeFlowName`（见 [workflows/dataset-review/门禁与引用检查.md](../../workflows/dataset-review/门禁与引用检查.md#flow-完整名称自查)）离线校验长度与格式。
 6. **统一初始版本号与版本递增规则（`01.01.000` 起步）**：所有净新建数据集（`Flow`、`Process`、`Source`、`LifecycleModel`、`Contact`）的 `common:dataSetVersion` 必须统一使用 **`01.01.000`**（对齐 Web 前端 `initVersion` 与历史公开库主力版本）；**严禁使用 `00.00.000`、`00.00.001` 或任何 `00.*` 版本号**，亦禁止新建数据集无故使用 `01.00.000`；若是在既有版本基础上做科学修订，必须声明 `common:referenceToPrecedingDataSetVersion` 且新版本号严格大于前序版本（如 `01.01.001`）。
+7. **Flow 新建与更新必走 SDK + `tidas_flows.yaml` + 官方 CLI Gate（`bin/flow_tool.py`）**：
+   - 任何新建或更新 `Flow` 必须经 `.venv/bin/python bin/flow_tool.py build|update|validate` 调用当前绑定 `@tiangong-lca/tidas-sdk`（`createFlow`）及官方 CLI Gate（`dataset flow validate --checks schema,business`，写后在线检查 `schema,business,references`）+ CPC 层级校验（覆盖 `Product flow` 与 `Waste flow`）+ 本仓双语与方法学门禁，严禁手工拼模板或跳过 CLI Gate 写库。
+   - **字段口径**：
+     - `geography.locationOfSupply`：**非必填**；未声明时应省略 `geography` 节点（不留空 `{}`），仅在显式提供时填写合法区域码；
+     - `name.flowProperties`：对齐 `tidas_flows.yaml`，**仅在确有定量规格属性（如浓度、纯度、热值，例 `85 wt% H3PO4`、`9.6 MJ/kg net calorific value`）时填写**；无额外定量规格时**必须省略该字段**，严禁填成复述参考流属性/单位的冗余文本（如 `Mass basis (kg)` / `质量计量（kg）`）或空数组 `[]`；
+     - `common:synonyms`：设为**推荐项（warning）**，缺失仅报告警不阻断；一旦填写须中英双语齐备并满足双语洁净要求；
+     - **零污染与全引用双语**：`baseName` 禁用分号（`;`/`；`），禁止残留 `common:name`/`common:shortName`、`1900-*` 哨兵时间戳、内部追踪号/导入标记（`Draft MINT-`/`WB-*`/`MAP-*`/`tg_io_*`/`tidasimport:conversionGap`），且所有 `GlobalReferenceType.common:shortDescription`、`common:generalComment`、`classification.@name="CPC"` 及 `dataEntryBy` 录入人须完整双语对齐。
