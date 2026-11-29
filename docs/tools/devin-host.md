@@ -1,4 +1,4 @@
-# Devin / SWE-2 本地 worker
+# Devin 本地 worker
 
 > [!NOTE]
 > **文档说明与适用范围**
@@ -7,22 +7,23 @@
 > - **适用范围**：仅在通过 `bin/harness.py work-dispatch` 显式选用 Devin / SWE-2 本地 ACP worker 时查阅。
 > - **关联文档**：多角色宿主的通用队列与恢复机制见 [原生运行与原尝试恢复](production-host.md)。
 
-负责人从原 `harness.py work-dispatch` 为一个原请求选择配置；原任务、完整范围、合同、成果、独审和返回继续由同一harness保管。CLI 路径以所选宿主配置和本机安装为准。适配器只接受标准SWE-2的high/medium/max精确ID，不使用Flash、Lightning、cloud、隐式最近Session或替代模型。账户资格以当次正式CLI为准，不把目录或配置当登录证明。
+负责人从原 `harness.py work-dispatch` 为一个原请求选择配置；原任务、完整范围、合同、成果、独审和返回继续由同一harness保管。CLI 路径以所选宿主配置和本机安装为准。适配器接受标准 SWE-2 的 high、medium、max，以及标准 SWE-2.1 Max 的精确 ID `swe-2-1-max`。各配置使用本地 ACP，不使用 Flash、Ultrafast 或替代模型。账户资格以当次正式CLI为准，不把目录或配置当登录证明。
 
 下面的 `DEVIN_RUNTIME` 指本次选择的 Devin 运行配置在当前工作区中的路径。
 
 ```sh
+DEVIN_RUNTIME=.control/profiles/devin-swe2.json
 devin auth status
 devin models list --format json
 .venv/bin/python bin/harness.py work-dispatch --request REQUEST_ID \
   --config "$DEVIN_RUNTIME" --execute
 ```
 
-该配置的作者与独审都使用独立的SWE-2 Session。恢复时沿用原运行绑定。新建或载入原 Session 时，适配器在发送 prompt 前核对原生配置，需要切换时调用 `session/set_config_option`。标准 Max 的族选择器可返回 `swe-2-high`，推理档位为 `thought_level=max`。有 Speed 控件时核对 `speed=standard`；无此控件时，从本次模型选项核对标准族与同族 Lightning 分列、当前选中标准族。无法区分时，原运行保留具体诊断。
+使用 `.control/profiles/devin-swe21-dsh.json` 时，作者在新 Devin Session 使用标准 SWE-2.1 Max，独审按原 DSH 只读入口运行。原 SWE-2 配置和已绑定 Session 仍循各自原运行。新建或载入原 Session 时，适配器在发送 prompt 前核对原生配置，需要切换时调用 `session/set_config_option`。SWE-2 可用 `swe-2-high` 表示模型族，SWE-2.1 实测返回 `swe-2-1-medium` 表示模型族。两者的 Max 推理档位均由 `thought_level=max` 核实。有 Speed 控件时核对 `speed=standard`；无此控件时，从本次模型选项核对标准族与同族 Lightning 分列、当前选中标准族。无法区分时，原运行保留具体诊断。
 
 Devin 制作与独审各有 6 席，按角色分别先进先出。原派工、原 Session 继续和独审都在启动 ACP 前取席。作者在受控 `review_result` 等意见时让席，意见交回模型前由同一运行排队重新取作者席。用 `.venv/bin/python bin/harness.py work-capacity --host devin` 看占用、排队和等审中的原运行。切换前已启动的运行按原执行租约计入，原进程自然结束。
 
-若原任务选择DSH独审，改选同目录的 `swe-2-dsh-review.json`；Devin作者不占DSH席，DSH独审进入[独审容量池](production-host.md#dsh共享容量)。DSH另有6席worker池，同角色FIFO，总额12。负责人可为本次任务使用更窄的配置。全局 `.control/runtime.json` 的DSH绑定保持原选定值。
+原 SWE-2 作者需要配 DSH 独审时，可选同目录的 `devin-swe2-dsh.json`。Devin 作者使用 Devin 席，DSH 独审进入[独审容量池](production-host.md#dsh共享容量)。在 DSH 的 `tiangong-cluster` 上，独审与作者各最多 5 席，两者合计最多 8 席。负责人可为本次任务使用更窄的配置。全局 `.control/runtime.json` 的DSH绑定保持原选定值。
 
 新宿主不能冒充原DSH Session。为已有业务选择Devin时，主审先读原完整成果、当前范围和有效决定，再通过原 `work-request` 为明确未完成工作登记同任务的新委派并选择本配置；把仍在途、已停止或未知尝试先沿原run查清。原DSH请求和返回保留；不要把带DSH前驱Session的continuation链交给Devin。Devin内的恢复只用精确原run：
 

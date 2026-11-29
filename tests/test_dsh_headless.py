@@ -131,6 +131,30 @@ raise SystemExit(value['exit'])
                                  config=str(self.config_path) if explicit else None, instructions=str(instructions) if instructions else None, run_id=run_id)
 
 
+    def test_author_artifacts_use_the_assigned_writable_runs_area_on_resume(self):
+        runs = self.root / 'workspace/runs'
+        control = self.root / 'workspace/central-packages/pkg'
+        work = control / 'program-a/work'
+        policy = {'sandbox': 'workspace-write', 'writable_roots': [str(runs)]}
+        config = {'role':'executor', 'native_policy':policy, 'program_work_home':str(work)}
+        def select(path):
+            return dsh_headless.DeepSeekAdapter.scope_writes(
+                self.root, config, original=control, work=path, receipt=control/'receipts')
+        selected = select(work)
+        directory = Path(selected['program_work_home'])
+        self.assertEqual(directory.parent, runs)
+        self.assertEqual(select(work)['program_work_home'], str(directory))
+        self.assertNotEqual(select(control/'program-b/work')['program_work_home'], str(directory))
+        self.assertFalse(any(work.is_relative_to(p) for p in selected['native_policy']['writable_roots']))
+        directory.mkdir(parents=True)
+        file = directory/'data.txt'
+        file.write_bytes(b'local evidence')
+        sha = runtime.digest(file.read_bytes())
+        progress = dsh_headless.DeepSeekAdapter._verified_progress(Mock(config=selected), True, 1,
+            {'call':1}, {'call'}, {'call':{'path':str(file),'before_sha256':None,'sha256':sha}}, [])
+        self.assertEqual(progress,[{'kind':'artifact','path':str(file),'sha256':sha}])
+        self.assertEqual(select(runs/'already-assigned')['native_policy']['writable_roots'].count(str(runs)), 1)
+
     def test_identity_refresh_uses_original_parent_without_an_extra_author(self):
         self._stream(final='Original retained delivery.')
         value = json.loads(self.state.read_bytes())
@@ -385,6 +409,8 @@ raise SystemExit(value['exit'])
         self.assertEqual(self._dispatch(explicit=False)['run_id'], original['id'])
         self.assertEqual(len(self.argv_log.read_text().splitlines()), 2)
         self._stream(turn=5, final='Continued original work after inspecting the retained attempt.')
+        # A change in the installation's default must not orphan this exact attempt.
+        (self.root/'.control/runtime.json').write_text('{"programmatic_worker":null}')
         result = self._dispatch(explicit=False, instructions=note)
         self.assertEqual(result['outcome'], 'succeeded')
         self.assertEqual(tasks.read_run(self.root, result['run_id'])['native_identity']['id'], NATIVE_ID)

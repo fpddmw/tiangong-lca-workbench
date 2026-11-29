@@ -1,5 +1,7 @@
 """Unit tests for machine-local onboarding templates, setup_local.py and accounts localization."""
+from contextlib import redirect_stdout
 import hashlib
+import io
 import json
 import os
 import stat
@@ -7,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 BIN_DIR = Path(__file__).resolve().parents[1] / 'bin'
 if str(BIN_DIR) not in sys.path:
@@ -17,6 +20,14 @@ import setup_local
 
 
 class SetupLocalTests(unittest.TestCase):
+    def test_dsh_doctor_does_not_adopt_another_workspaces_service(self):
+        from unittest.mock import patch
+        import dsh_recovery_host as recovery
+        binding = self.root/'.control/dsh-recovery.json'
+        binding.write_text(json.dumps({'provider':'tiangong-cluster','service':'other-workspace'}))
+        with patch.object(recovery.subprocess,'run',side_effect=AssertionError('unexpected service action')):
+            self.assertEqual(recovery.service_status(self.root,'tiangong-cluster'),'not_bound_to_workspace')
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -53,6 +64,39 @@ class SetupLocalTests(unittest.TestCase):
         self.assertEqual([item['path'] for item in result['created']], ['.env'])
         self.assertFalse((self.root / '.control/runtime.local.json').exists())
         self.assertFalse((self.root / '.control/accounts.local.json').exists())
+
+    def test_doctor_rejects_an_invalid_machine_cluster_cap(self):
+        key = 'tiangong_cluster_max_concurrency'
+        (self.root / '.control/runtime.local.json').write_text(json.dumps({key: True}), encoding='utf-8')
+        report = setup_local.doctor(self.root)
+        self.assertEqual(report['runtime']['status'], 'invalid')
+        self.assertIn(key, report['runtime']['error'])
+
+    def test_doctor_preserves_configured_limits_when_the_capacity_ledger_cannot_be_read(self):
+        runtime = self.root / '.control/runtime.local.json'
+        profile = self.root / '.control/fixture-dsh.json'
+        runtime.write_text(json.dumps({'node': sys.executable, 'cli': sys.executable,
+            'programmatic_worker': {'path': str(profile)}, 'tiangong_cluster_max_concurrency': 4}))
+        profile.write_text(json.dumps({
+            'schema': 'data-workspace.agent-runtime-config.v1', 'version': 'fixture', 'programmatic': True,
+            'hosts': {'dsh': {'adapter': 'dsh-headless', 'entry': 'headless', 'enabled': True,
+                              'binary': sys.executable, 'node': sys.executable, 'dsh_home': str(self.root)}},
+            'providers': {'cluster': {'selection': 'existing-host-configuration', 'dsh_provider': 'tiangong-cluster'}},
+            'roles': {'executor': {'host': 'dsh', 'provider': 'cluster', 'model': 'fixture'}},
+        }))
+        ledger = self.root / '.control/harness.sqlite'
+        ledger.touch()  # SQLite opens the file, then fails to read the required tables.
+        output = io.StringIO()
+        with (patch('dsh_recovery_host.service_status', return_value='running'),
+              patch('dsh_capacity._processes', return_value={}), redirect_stdout(output)):
+            self.assertEqual(setup_local.main(['--doctor', '--root', str(self.root)]), 1)
+        workers = json.loads(output.getvalue())['doctor']['workers']
+        self.assertEqual(workers['status'], 'incomplete')
+        self.assertEqual(workers['profiles']['default']['route_limits']['total'], 4)
+        self.assertIsNone(workers['profiles']['default']['occupied'])
+        self.assertEqual(workers['profiles']['default']['observation_status'], 'unknown')
+        self.assertTrue(any('ledger' in issue for issue in workers['issues']))
+        self.assertEqual(ledger.read_bytes(), b'')
 
     def test_accounts_local_overrides_legacy_and_external_material_resolves(self):
         (self.root / '.control/accounts.json').write_text(json.dumps({

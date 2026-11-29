@@ -160,8 +160,7 @@ class CapacityTests(unittest.TestCase):
         self.assertNotIn('provider_pilot',self.view())
 
     def test_eight_seat_provider_limit_and_eligible_fifo(self):
-        policy=capacity.EIGHT_SEAT_POLICY
-        provider='tiangong-cluster'
+        provider=capacity.CLUSTER
         def ticket(kind,sequence):
             return {'kind':kind,'sequence':sequence,'phase':'queued','provider':provider,
                     'admission_policy':policy,'run_id':str(sequence)}
@@ -169,14 +168,137 @@ class CapacityTests(unittest.TestCase):
             active=[{'kind':role,'provider':provider}
                     for role,count in [('author',authors),('review',reviews)] for _ in range(count)]
             entry=ticket(kind,9)
-            queue={'policy':policy,'pilot_provider':provider,'entries':[*earlier,entry]}
-            return capacity._waiting_reason(entry,capacity._pilot_counts(active,provider),queue,{},active)
-        for authors,reviews in ((5,3),(4,4),(3,5)):
-            self.assertEqual(reason(authors,reviews,'review'),'provider_total_capacity')
-        self.assertEqual(reason(5,0,'author'),'author_capacity')
-        self.assertEqual(reason(0,5,'review'),'review_capacity')
-        self.assertIsNone(reason(5,2,'review',[ticket('author',1)]))
-        self.assertEqual(reason(4,2,'review',[ticket('author',1)]),'earlier_eligible_provider_request')
+            queue={'schema':capacity.SCHEMA, 'policy':policy,'entries':[*earlier,entry]}
+            if policy==capacity.EIGHT_SEAT_POLICY:
+                queue['pilot_provider']=provider
+            routes = capacity.route_limits(self.root, queue)
+            return capacity._waiting_reason(entry,capacity._pilot_counts(active,provider),queue,{},active,routes=routes)
+        for policy in (capacity.POLICY, capacity.EIGHT_SEAT_POLICY):
+            with self.subTest(policy=policy):
+                for authors,reviews in ((5,3),(4,4),(3,5)):
+                    self.assertEqual(reason(authors,reviews,'review'),'provider_total_capacity')
+                self.assertEqual(reason(5,0,'author'),'author_capacity')
+                self.assertEqual(reason(0,5,'review'),'review_capacity')
+                self.assertIsNone(reason(5,2,'review',[ticket('author',1)]))
+                self.assertEqual(reason(4,2,'review',[ticket('author',1)]),'earlier_eligible_provider_request')
+
+    def test_persisted_cluster_handoff_finishes_only_after_natural_drain(self):
+        from dsh_capacity_handoff import ObservationIncomplete, finish_pending_policy, provider_pilot
+        tasks.mutate(self.root,'grant-role',self.actor,{'id':'maintainer','actor':self.actor,
+            'org_role':'maintainer','evidence_ref':self.evidence})
+        execution_lease.atomic_json(self.root / '.control/runtime.local.json',
+                                    {'tiangong_cluster_max_concurrency': 4})
+        original = self.start()
+        with patch('dsh_recovery_host.service_status',return_value='running'):
+            with patch('dsh_capacity_handoff._complete_observation', side_effect=ObservationIncomplete):
+                preview = provider_pilot(self.root, self.evidence['path'], capacity.CLUSTER,
+                                         dry_run=True, when_idle=True)
+            change = provider_pilot(self.root,self.evidence['path'],capacity.CLUSTER,when_idle=True)
+        self.assertEqual(preview['reason'], 'process_ownership_unverified')
+        self.assertEqual(preview['limits'], change['limits'])
+        self.assertEqual(change['state'],'awaiting_verified_empty_queue')
+        self.assertEqual(change['limits'], {'author': 4, 'review': 4, 'total': 4})
+        self.assertTrue(finish_pending_policy(self.root))
+        self.assertEqual(self.view()['protocol_policy'],capacity.POLICY)
+        self.assertEqual(self.view()['pending_provider_policy'],capacity.CLUSTER)
+        self.release(*original[:2])
+        self.until(lambda: not finish_pending_policy(self.root),'verified empty queue applies the original request')
+        view = self.view()
+        self.assertEqual(view['protocol_policy'],capacity.EIGHT_SEAT_POLICY)
+        self.assertNotIn('pending_provider_policy',view)
+        self.assertEqual(view['provider_pilot']['limits'], change['limits'])
+        self.assertEqual(view['provider_capacity'][capacity.CLUSTER]['limits'], change['limits'])
+
+    def test_cluster_default_is_enforced_without_pilot_activation(self):
+        from harness_wave import _author_capacity
+        with patch.dict(os.environ, {'TEST_DSH_ROUTE': capacity.CLUSTER}):
+            authors = [self.start() for _ in range(5)]
+            sixth = self.start(ready=False)
+            self.until(lambda: self.queued(sixth[0]), 'sixth author queued')
+            reviewers = [self.start('review') for _ in range(3)]
+            ninth = self.start('review', ready=False)
+            self.until(lambda: self.queued(ninth[0]), 'ninth cluster seat queued')
+            result = subprocess.run([sys.executable, str(REPO/'bin/harness.py'), '--root',
+                str(self.root), 'work-capacity', '--host', 'dsh'], check=True,
+                capture_output=True, text=True, timeout=15)
+            view = json.loads(result.stdout)
+            self.assertNotIn('provider_pilot', view)
+            self.assertEqual(view['provider_capacity'][capacity.CLUSTER], {
+                'limits': {'author': 5, 'review': 5, 'total': 8},
+                'occupied': {'author': 5, 'review': 3, 'total': 8}})
+            self.assertFalse(capacity.recovery_enabled(self.root, capacity.CLUSTER))
+            self.assertEqual(capacity.snapshot(self.root, capacity.DEVIN)['provider_capacity'], {})
+            self.assertEqual([e['waiting_reason'] for e in view['waiting']], ['provider_total_capacity'] * 2)
+            self.release(*authors[0][:2])
+            self.until(lambda: (self.root / (sixth[0]+'.native-ready')).exists(), 'original sixth acquires')
+            self.assertTrue(self.queued(ninth[0]))
+            self.release(*reviewers[0][:2])
+            self.until(lambda: (self.root / (ninth[0]+'.native-ready')).exists(), 'original ninth acquires')
+            self.assertEqual(_author_capacity(self.view(), capacity.CLUSTER), 0)
+
+    def test_machine_cluster_cap_gates_both_roles_and_drains_after_lowering(self):
+        runtime = self.root / '.control/runtime.local.json'
+        execution_lease.atomic_json(runtime, {'tiangong_cluster_max_concurrency': 4})
+        profile = json.loads(self.config_path.read_bytes())
+        profile['providers']['native']['dsh_provider'] = capacity.CLUSTER
+        execution_lease.atomic_json(self.config_path, profile)
+        public = [sys.executable, str(REPO / 'bin/harness.py'), '--root', str(self.root),
+                  'work-capacity', '--host', 'dsh']
+        view = json.loads(subprocess.check_output(public, text=True, timeout=15))
+        self.assertEqual(view['provider_capacity'][capacity.CLUSTER]['limits'],
+                         {'author': 4, 'review': 4, 'total': 4})
+
+        with patch.dict(os.environ, {'TEST_DSH_ROUTE': capacity.CLUSTER}):
+            held = [self.start(kind) for kind in ('author', 'review', 'author', 'review')]
+            first = self.start('review', ready=False)
+            self.until(lambda: self.queued(first[0]), 'fifth cluster request queued')
+            later = self.start('author', ready=False)
+            self.until(lambda: self.queued(later[0]), 'later cluster author queued behind the review')
+        other_config = self.root / 'other-profile.json'
+        profile['providers']['native']['dsh_provider'] = 'configured-dsh'
+        execution_lease.atomic_json(other_config, profile)
+        with patch.object(self, 'config_path', other_config):
+            other = self.start('review')
+        view = self.view()
+        self.assertEqual(view['counts']['occupied']['total'], 5)
+        self.assertEqual(view['provider_capacity'][capacity.CLUSTER]['occupied']['total'], 4)
+        self.assertEqual([entry['waiting_reason'] for entry in view['waiting']],
+                         ['provider_total_capacity'] * 2)
+
+        execution_lease.atomic_json(runtime, {'tiangong_cluster_max_concurrency': 2})
+        view = self.view()
+        self.assertEqual(view['provider_capacity'][capacity.CLUSTER]['limits']['total'], 2)
+        self.assertEqual(view['provider_capacity'][capacity.CLUSTER]['occupied']['total'], 4)
+        self.assertTrue(all(process.poll() is None for _, process, _ in [*held, other]))
+        for original in held[:2]:
+            self.release(*original[:2])
+        self.until(lambda: self.view()['provider_capacity'][capacity.CLUSTER]['occupied']['total'] == 2,
+                   'original cluster executions drain to the new ceiling')
+        self.assertTrue(self.queued(first[0]))
+        self.assertTrue(self.queued(later[0]))
+        self.release(*held[2][:2])
+        self.until(lambda: (self.root / (first[0] + '.native-ready')).exists(), 'oldest eligible review starts')
+        self.assertTrue(self.queued(later[0]))
+        self.release(*first[:2])
+        self.until(lambda: (self.root / (later[0] + '.native-ready')).exists(), 'next eligible author starts')
+
+    def test_machine_cluster_cap_respects_runtime_file_precedence_and_validates(self):
+        legacy = self.root / '.control/runtime.json'
+        local = self.root / '.control/runtime.local.json'
+        key = 'tiangong_cluster_max_concurrency'
+        execution_lease.atomic_json(legacy, {key: 6})
+        self.assertEqual(self.view()['provider_capacity'][capacity.CLUSTER]['limits'],
+                         {'author': 5, 'review': 5, 'total': 6})
+        pilot = {**capacity._queue(self.root), 'policy': capacity.PILOT_POLICY, 'pilot_provider': capacity.CLUSTER}
+        self.assertEqual(capacity.route_limits(self.root, pilot)[capacity.CLUSTER], capacity.PILOT_LIMITS)
+        execution_lease.atomic_json(local, {key: None})
+        self.assertEqual(self.view()['provider_capacity'][capacity.CLUSTER]['limits'], capacity.CLUSTER_LIMITS)
+        for value in (0, -1, 9, 4.0, '4', False, {}):
+            with self.subTest(value=value):
+                execution_lease.atomic_json(local, {key: value})
+                with self.assertRaisesRegex(ValueError, key):
+                    self.view()
+                self.assertEqual(capacity.snapshot(self.root, capacity.DEVIN)['limits'], capacity.LIMITS)
 
     def test_six_worker_and_six_review_seats_across_packages_and_public_query(self):
         held=[self.start(kind,task_id='other-package' if i==3 else 'task')
@@ -655,6 +777,11 @@ class EntrypointTests(unittest.TestCase):
         self.assertIn('--session-id',launches[1]['argv'])
 
     def test_owner_continues_proven_abandoned_resume_at_original_fifo_position(self):
+        profile = json.loads(self.config_path.read_bytes())
+        profile['providers']['dsh']['dsh_provider'] = capacity.CLUSTER
+        execution_lease.atomic_json(self.config_path, profile)
+        execution_lease.atomic_json(self.root / '.control/runtime.local.json', {
+            'programmatic_worker': {'path': str(self.config_path)}, 'tiangong_cluster_max_concurrency': 1})
         self._stream(final='Original Session terminal report.')
         command = [sys.executable, str(REPO/'bin/harness.py'), '--root', str(self.root),
                    'work-dispatch', '--request', 'request', '--config', str(self.config_path), '--execute']
@@ -662,7 +789,8 @@ class EntrypointTests(unittest.TestCase):
         self.assertEqual(first.returncode, 0, first.stderr)
         initial = json.loads(first.stdout)
         self.assertEqual(initial['outcome'], 'succeeded', initial)
-        holders = [self.start() for _ in range(6)]
+        with patch.dict(os.environ, {'TEST_DSH_ROUTE': capacity.CLUSTER}):
+            holder = self.start()
         self._stream(turn=5, final='Same Session continued after a never-started queue transport exited.')
         instructions = self.home/'original-wire-continuation.md'
         instructions.write_text('Continue this exact original task in the original Session.')
@@ -673,7 +801,8 @@ class EntrypointTests(unittest.TestCase):
         ticket = next(e for e in self.view()['waiting'] if e['request_id']=='request')
         run_id = ticket['run_id']
         lost.kill(); lost.communicate(timeout=5); self.managers.remove(lost)
-        later = self.start(ready=False)
+        with patch.dict(os.environ, {'TEST_DSH_ROUTE': capacity.CLUSTER}):
+            later = self.start(ready=False)
         self.until(lambda:any(e['payload'].get('phase')=='abandoned' for e in tasks.read_run(self.root,run_id)['events']),
                    'normal cleanup recorded the original unadmitted queue exit')
         before = tasks.read_run(self.root,run_id)
@@ -690,10 +819,11 @@ class EntrypointTests(unittest.TestCase):
         command += ['--run-id', run_id, '--continue']
         recovered = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.managers.append(recovered)
-        self.until(lambda:any(e['run_id']==run_id and e['phase']=='queued' for e in capacity._queue(self.root)['entries']),
-                   'original owner recovered the earlier queue slot')
+        self.until(lambda:any(e['run_id']==run_id and e.get('provider')==capacity.CLUSTER
+            and e['waiting_reason']=='provider_total_capacity' for e in self.view()['waiting']),
+            'original owner recovered the earlier queue slot under the cluster ceiling')
         self.assertEqual(len(self.argv_log.read_text().splitlines()), 1)
-        self.release(*holders[0][:2])
+        self.release(*holder[:2])
         output, error = recovered.communicate(timeout=20)
         self.assertEqual(recovered.returncode, 0, error)
         result = json.loads(output)
@@ -706,6 +836,7 @@ class EntrypointTests(unittest.TestCase):
                           if e['kind']=='capacity' and e['payload']['phase']=='admitted'], [ticket['sequence']])
         self.assertEqual(len([e for e in retained['events'] if e['kind']=='intent']), 1)
         self.assertEqual(len(self.argv_log.read_text().splitlines()), 2)
+        self.until(lambda: (self.root / (later[0] + '.native-ready')).exists(), 'later cluster author advances')
 
     def test_public_queued_dispatch_stop_never_starts_a_native_session(self):
         holders=[self.start() for _ in range(6)]

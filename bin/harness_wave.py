@@ -206,13 +206,13 @@ def _author_capacity(view, provider):
     if not occupied or not view.get('policy_ready') or waiting.get('author'):
         return None
     free = min(limits['author'] - occupied['author'], limits['total'] - occupied['total'])
-    pilot = view.get('provider_pilot')
-    if pilot:
-        if provider is None:
-            return None  # Unresolved provider routing while provider quotas differ.
-        if provider == pilot['provider']:
-            pool = pilot['occupied']
-            free = min(free, pilot['limits']['author'] - pool['author'], pilot['limits']['total'] - pool['total'])
+    routes = view.get('provider_capacity', {})
+    if routes and provider is None:
+        return None
+    if provider in routes:
+        route = routes[provider]
+        free = min(free, route['limits']['author'] - route['occupied']['author'],
+                   route['limits']['total'] - route['occupied']['total'])
     return max(0, free)
 
 

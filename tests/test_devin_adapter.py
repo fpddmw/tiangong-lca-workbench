@@ -36,12 +36,15 @@ class DevinTests(unittest.TestCase):
         (self.root / 'candidate').mkdir()
         self.config = configuration(self.root)
 
-    def test_exact_standard_swe2_models_only(self):
-        for model in ('swe-2-high', 'swe-2-medium', 'swe-2-max'):
+    def test_exact_standard_model_ids_only(self):
+        for model in ('swe-2-high', 'swe-2-medium', 'swe-2-max', 'swe-2-1-max'):
             value = copy.deepcopy(self.config)
             value['model'] = model
             DevinAdapter.configure(self.root, value)
-        for model in ('swe', 'swe-2', 'adaptive', 'swe-2-high-lightning', 'swe-2-flash-high'):
+        for model in (
+            'swe', 'swe-2', 'adaptive', 'swe-2-high-lightning', 'swe-2-flash-high',
+            'swe-2.1', 'swe-2-1-medium', 'swe-2-1-max-lightning',
+        ):
             value = copy.deepcopy(self.config)
             value['model'] = model
             with self.assertRaises(CapabilityUnavailable):
@@ -105,6 +108,39 @@ class DevinTests(unittest.TestCase):
                 else:
                     with self.assertRaises(CapabilityUnavailable):
                         adapter._verify_model(response)
+
+    def test_swe21_max_selects_exact_family_and_rejects_feature_drift(self):
+        from unittest.mock import Mock, call
+        self.config['model'] = 'swe-2-1-max'
+        adapter = DevinAdapter(self.root, self.config)
+        options = [
+            {'id': 'model', 'currentValue': 'swe-2-high',
+             'options': [{'value': item} for item in ('swe-2-high', 'swe-2-1-medium')]},
+            {'id': 'thought_level', 'currentValue': 'medium',
+             'options': [{'value': item} for item in ('low', 'medium', 'high', 'xhigh', 'max')]},
+            {'id': 'speed', 'currentValue': 'ultrafast',
+             'options': [{'value': item} for item in ('standard', 'ultrafast')]},
+        ]
+        after_family = copy.deepcopy(options)
+        after_family[0]['currentValue'] = 'swe-2-1-medium'
+        after_thought = copy.deepcopy(after_family)
+        after_thought[1]['currentValue'] = 'max'
+        after_speed = copy.deepcopy(after_thought)
+        after_speed[2]['currentValue'] = 'standard'
+        adapter.host = Mock()
+        adapter.host.call.side_effect = [
+            {'configOptions': value} for value in (after_family, after_thought, after_speed)
+        ]
+        adapter._select_model({'configOptions': options}, 'probe', lambda: None, None)
+        adapter.host.call.assert_has_calls([
+            call('session/set_config_option', {'sessionId': 'probe', 'configId': key, 'value': value})
+            for key, value in (('model', 'swe-2-1-medium'), ('thought_level', 'max'), ('speed', 'standard'))
+        ])
+        self.assertEqual(adapter.verified_model, 'swe-2-1-max')
+        self.assertFalse(adapter.prompt_submitted)
+        for drifted in (options, after_family, after_thought, after_speed[:2]):
+            with self.assertRaises(CapabilityUnavailable):
+                adapter._verify_model({'configOptions': drifted})
 
     def test_only_explicit_native_response_before_prompt_is_start_rejection(self):
         native_error={'code':-12345,'message':'Unrelated startup refusal','data':{'retryable':False}}

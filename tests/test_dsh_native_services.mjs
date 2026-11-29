@@ -23,7 +23,7 @@ await installTiangongCli({tools:{register:t=>tool=t}},process.argv[2],{
 assert.equal(tool.name,'tiangong_cli')
 assert.equal(JSON.parse(await tool.execute(cliArgs,{signal:cliSignal})).diagnostic.exit_code,7)
 
-const author={id:'original-author'}, reviewArgs={artifacts:['work/candidate.json','work/calculation.md'],question:'Check the source and unit balance.'}
+const author={id:'original-author'}, reviewArgs={artifacts:['work/candidate.json','work/calculation.md'],question:'Check the source and unit balance.',dry_run:true}
 let reviewDisarms=0, reviewAccepted=false
 await installReviewRequest({tools:{register:t=>tool=t},agents:{get:id=>id===author.id?author:undefined},
  goals:{disarm:a=>{assert.equal(a,author);reviewDisarms++}}},process.argv[2],{

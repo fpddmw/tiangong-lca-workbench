@@ -11,7 +11,7 @@
 
 ## 启动和观察
 
-明确的 `--config` 可指定本次配置。新包默认使用本机 runtime 配置的 `programmatic_worker.path`，其次选择 `.control/programmatic-worker.local.json` 或 `.control/host.local.json`。两个默认入口均使用原生运行配置格式。已有运行保留当时配置作为历史；下一次明确接续选择当前配置，保留原 Session 和宿主账号。本次配置决定实际模型、工具与明确写域，brief 的目录不授予文件权限。所有 agent 使用工作区根目录，启动和接续输入列出 AGENTS、职责、当前任务计划、原 brief 及所选原件路径，由 agent 直接读取；历史brief与本次有效目标的关系由agent据原文判断。
+明确的 `--config` 可选择随 Git 交付的 `.control/profiles/*.json`。宿主在当前工作区解析可执行文件位置，为原运行保留准确配置快照。新包默认使用本机 runtime 配置的 `programmatic_worker.path`。接续使用本次明确选用的宿主安装。本机未选择默认配置时，按原运行保存的路径与摘要接回。本次配置决定实际模型、工具与明确写域，brief 的目录不授予文件权限。所有 agent 使用工作区根目录，启动和接续输入列出 AGENTS、职责、当前任务计划、原 brief 及所选原件路径，由 agent 直接读取；历史brief与本次有效目标的关系由agent据原文判断。
 
 ```sh
 .venv/bin/python bin/harness.py work-dispatch --request ID --execute
@@ -24,24 +24,26 @@
 
 作者明确调用 `request_review` 才启动独审。审阅使用独立只读 Session，同家族允许；作者在原 Goal 中收意见并返修。`review_result`默认立即观察；显式`wait_seconds`为0–600秒，可取消本次等待并保留同一review_id。每次取件核原生和已落盘事实，安静不等于死亡。普通final、JSON字段和主审采用不启动业务外循环。
 
-返修可用 `prior_review_id` 绑定同一委派、对象和已返回意见。只需撤下一个未开始旧审时，用 `supersedes_review_id` 点名。原队列先保管新版再核旧审能否撤换。等待、请求返回和采用均沿原证据入口。 [作者与独审](../../workflows/business-flow/README.md#作者与独审)
+返修可用 `prior_review_id` 绑定原委派的冻结提交与已返回意见，首审用普通 Markdown 也可接续。只需撤下一个未开始旧审时，用 `supersedes_review_id` 点名。需要辨别附件或审号时，原工具 `request_review` 加 `dry_run: true` 仅读回输入，耗用零轮、零模型席。正式登记时再核预算与当时的执行状态。证据委派按一次交付计复审投入，附件中的供方仍可查证和比较。[作者与独审](../../workflows/business-flow/README.md#作者与独审)
 
 观察时分别读取作者与各独审的原 run。作者原生调用结束即保存其终态和原文，不join尚未结束的独审；独审由独立OS作业持有原执行责任，作者调用结束不取消审阅。晚到意见保存在独审原run，新作者调用凭原review_id取件。部分意见保持可读，失败或中断不计完整科学审阅；主审据实际差额接续作者。
 
 ## DSH共享容量
 
-本工作区harness管理的DSH模型推进分为worker（内部`author`）6席、reviewer（内部`review`）6席，总上限12。沿原队列按角色分别FIFO放行，一类满额不阻挡另一类；空闲席不跨角色借用。`work-dispatch`、同Session恢复及独立review_job均一次提交，满额在公共运行层等待，有空位自动继续原请求。排队、查询和空闲历史Session不占推进席；Devin 使用独立的作者 6 席和独审 6 席。按实际执行宿主取席。
+DSH 的 `tiangong-cluster` 路由默认由作者和独审共享 8 席，各最多 5 席。队列按原顺序放行当前有席位的请求。`work-dispatch`、同 Session 恢复及独立 `review_job` 均一次提交，满额时等待，有空位自动继续原请求。排队、查询和空闲历史 Session 不占推进席。Devin 使用独立的作者 6 席和独审 6 席。
+
+多台机器共用网关时，在各机正式工作区的 `.control/runtime.local.json` 顶层设置 `"tiangong_cluster_max_concurrency": 4` 等配额。仍使用 `.control/runtime.json` 的机器可在原文件加同一字段。该值接受 1–8 的整数，省略或设为 `null` 时使用默认值。实际准入取本机配额与当前路由政策的较小值。各机配置之和应在共享网关的总容量内，例如 8 席可分给两台各 4 席。
 
 ```sh
 .venv/bin/python bin/harness.py work-capacity --host dsh
 .venv/bin/python bin/harness.py work-capacity --host devin
 ```
 
-该只读查询列出所选宿主在全工作区的实际占用、排队、等待原因与准确原run。旧账本running/unknown不自动占位；启动意图、实际DSH进程及工具子孙按原执行归属计数。管理进程退出不单独释放仍活跃的执行。某角色达到6则该类新增等待，总占用达到12则全部新增等待；既有执行超额时保留原占位、等自然回落。
+该只读查询列出所选宿主在全工作区的实际占用、排队、等待原因与准确原 run。旧账本 `running` / `unknown` 不自动占位；启动意图、实际 DSH 进程及工具子孙按原执行归属计数。管理进程退出不单独释放仍活跃的执行。`provider_capacity.tiangong-cluster` 给出该路由的实际占用和本机有效上限。顶层 `limits` 是同一工作区内整个宿主所有路由合用的外层上限。调低配额后，已有执行继续占席至自然释放，等占用低于新上限再放行。
 
-`occupancy_counts`分列已确认执行、启动预留与归属未知预留；三者均计入各角色6及总额12，未知预留不宣称真实active。同一原Session的排队、预留与多轮历史run只计一次。只读原生观察使用共享锁，容量用同一共享非阻塞探测识别原生排他writer；并发读者不会互相制造writer，不删锁或放宽真实执行互斥。
+`occupancy_counts`分列已确认执行、启动预留与归属未知预留；三者均计入对应的路由与宿主上限，未知预留不宣称真实active。同一原Session的排队、预留与多轮历史run只计一次。只读原生观察使用共享锁，容量用同一共享非阻塞探测识别原生排他writer；并发读者不会互相制造writer，不删锁或放宽真实执行互斥。
 
-受控`review_result`等待释放worker推进席，原Session、请求/执行租约、writer保护及stop保持。工具回复交还模型前，原run以新的队列序号在worker池重新取席；`waiting_review`列出可核的让席事实。管理者或标记无法核实则仍保守占位。6位worker可各自等独审并重新取席，reviewer使用独立的6席上限。
+受控`review_result`等待释放worker推进席，原Session、请求/执行租约、writer保护及stop保持。工具回复交还模型前，原run以新的队列序号在worker池重新取席；`waiting_review`列出可核的让席事实。管理者或标记无法核实则仍保守占位。作者重新取席时同样遵守当前路由的角色和总量上限。
 
 DSH 按原运行的模型请求许可推进。原生重试退避时显示 `waiting_retry`，模型席和上游请求均为零。复试入原角色的 FIFO 后才发下一次请求，仍沿原请求步骤及次数预算。宿主只对发出许可且没有新增模型内容的请求做兜底监视，默认连续 180 秒。正常工具执行和等待独审沿各自的原控制。模型流关闭并收回许可后先让席，原工具、写者和不明数据效果仍受原执行租约保护。
 
@@ -74,6 +76,10 @@ DSH 按原运行的模型请求许可推进。原生重试退避时显示 `waiti
 ```sh
 .venv/bin/python bin/dsh_recovery_host.py --root "$PWD" --activate
 ```
+
+迁仓时在第一笔派工前运行 `make doctor`，核默认执行器、天工路由的实际限额、绑定本目录的恢复服务，以及已安装的备选作者配置。命令优先使用项目 `.venv`。本地账本读取失败时仍显示已配置的上限，实际占用标记为未知。已有别处的服务按各自根目录隔离。对要固定八席协议的新安装，在空队列窗口用 `work-capacity --provider-pilot tiangong-cluster --source FILE` 采用原批准记录。在线升级先从运行的准入时间和原票据核实旧管理器是否仍能重新取席。新代码只对后来启动的管理器生效。恢复服务按原派发登记接管后续可安全恢复的故障。
+
+已有原任务在跑时，同一维护命令加 `--when-idle` 把此次容量变更保存在原队列。现有恢复服务等全部票据、执行和预留自然释放，重新核维护者、授权原件和进程归属后切换。用 `work-capacity` 区分待采用的路由和已生效的协议。
 
 ### 负责人明确接续
 
