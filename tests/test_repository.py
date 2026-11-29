@@ -52,6 +52,31 @@ class RepositoryTests(unittest.TestCase):
         if indexed:
             self.git("add", repository.REVIEWED_FILES_PATH)
 
+    def test_shared_inputs_and_future_profiles_are_visible_to_git_and_inventory(self):
+        self.git("init", "--quiet")
+        self.write(".gitignore", (Path(repository.__file__).parents[1] / ".gitignore").read_bytes())
+        shared = (".control/profiles/new-host.json", ".control/new-rule.json", "workspace/shared/schema.json",
+                  ".codex/hooks.json", ".codex/config.toml", ".control/routes.lock", ".control/worker-capacity.json",
+                  ".agents/skills/new/requirements.lock", "installation/custom.lock", "runtime-manifests/tool.json", "bin/new_helper.py",
+                  "roles/new-role.md", "workflows/new/README.md", "tests/test_future.py", "tests/fixtures/reference.sqlite")
+        local = (".control/runtime.local.json", ".control/installed-profiles/digest.json", ".control/harness.sqlite-wal",
+                 ".control/dsh-recovery-wakeup", ".control/dsh-capacity.pending/run.json",
+                 "workspace/validation/log", "workspace/runs/run.json", "examples/.demands.sample.json.lock")
+        for name in shared + local:
+            self.write(name, "{}")
+        self.assertEqual(set(self.git("ls-files", "--others", "--exclude-standard").decode().splitlines()),
+                         {".gitignore", *shared})
+        self.assertEqual(self.invoke("check")[0], 0)
+
+    def test_personal_home_fails_only_on_a_shared_runtime_entry(self):
+        self.write("bin/launcher.py", "node = '/Users/" + "operator/bin/node'")
+        self.write(".control/profiles/test.json", '{"binary":"C:/Users/example/tools/native.exe"}')
+        self.write("tests/fixture.txt", "/home/synthetic/node")
+        code, value, _ = self.invoke("check")
+        self.assertEqual(code, 1)
+        self.assertEqual([(v["path"], v["code"]) for v in value["issues"]],
+                         [(".control/profiles/test.json", "machine-bound-path"), ("bin/launcher.py", "machine-bound-path")])
+
     def test_source_and_empty_template_pass_without_initializing_root(self):
         self.write(".gitignore", ".env\nwork/\n")
         self.write("bin/example.py", "print('hello')\n")
@@ -221,7 +246,7 @@ class RepositoryTests(unittest.TestCase):
         self.write("workspace/runs/card/candidate.json", "run evidence")
         self.write(".harness-local/session.json", "local host")
         self.write("ops/.aws/config", "local account")
-        self.write(".codex/hooks.json", "local hooks")
+        self.write(".codex/history.jsonl", "local history")
         code, value, output = self.invoke("check")
         self.assertEqual(code, 1)
         self.assertEqual({item["code"] for item in value["issues"]}, {"local-state"})
@@ -259,7 +284,7 @@ class RepositoryTests(unittest.TestCase):
                  "work/state.db-shm", "work/task.lock", "work/session.json", "work/private-session.json",
                  ".control/production/run.json", "nested/.control/policy.json",
                  "projects/.state/attempt.json", "work/.foundry/task.json",
-                 "workspaces/codex/run.json", "runtime-manifests/tool.json",
+                 "workspaces/codex/run.json", ".toolchain/manifests/tool.json",
                  "browser/cookies-profile.json", "browser/storage-state-test.json",
                  "tools/tokens.json", "tools/client.p12", "tools/client.pfx",
                  "tools/.netrc", "tools/.npmrc", "tools/.pypirc")
@@ -400,14 +425,6 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(value["issues"], [{"path": "response.json", "code": "signed-jwt", "line": 2}])
         self.assertNotIn(token, output)
-
-    def test_exact_bound_control_original_is_portable_but_other_backups_are_not(self):
-        self.write(".control/backups/policy-20260919-pre-codex-supervision.json", "{}")
-        self.assertEqual(self.invoke("check")[0], 0)
-        self.write(".control/backups/unselected.json", "{}")
-        code, value, _ = self.invoke("check")
-        self.assertEqual(code, 1)
-        self.assertIn({"path": ".control/backups/unselected.json", "code": "local-state"}, value["issues"])
 
     def test_reviewed_template_and_fixture_allow_only_matching_findings(self):
         token = ("gl" + "pat-" + "z" * 22).encode()

@@ -79,8 +79,6 @@ class ContextHookTests(unittest.TestCase):
         self.assertEqual(output,{});self.assertFalse((missing/'.control/harness.sqlite').exists())
     def test_real_project_handlers_use_whole_output_and_only_failure_hook_observes_errors(self):
         path = BIN.parent/'.codex/hooks.json'
-        if not path.is_file():
-            path = path.with_name('hooks.example.json')
         config = json.loads(path.read_bytes())
         for name in ('SessionStart','UserPromptSubmit'):
             handler=config['hooks'][name][0]['hooks'][0]
@@ -90,8 +88,6 @@ class ContextHookTests(unittest.TestCase):
         self.assertIn('harness_hook.py',config['hooks']['PostToolUse'][0]['hooks'][0]['command'])
     def test_configured_hook_from_relocated_checkout_and_nested_directory(self):
         path = BIN.parent/'.codex/hooks.json'
-        if not path.is_file():
-            path = path.with_name('hooks.example.json')
         config = json.loads(path.read_bytes())
         command = config['hooks']['SessionStart'][0]['hooks'][0]['command']
         checkout = self.root/'relocated checkout'
