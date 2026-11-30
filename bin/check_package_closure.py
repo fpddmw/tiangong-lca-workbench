@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import hashlib
 import json
 import os
@@ -44,7 +45,6 @@ ROOT = BIN_DIR.parent
 DEFAULT_CATALOG_REL = "workspace/references/flow-lock-v2/01_final_locked_flow_catalog_v2.csv"
 DEFAULT_NEW_FLOWS_REL = "workspace/references/flow-lock-v2/06_new_flows_to_create_in_dw.csv"
 DEFAULT_POISONED_REL = "workspace/references/flow-lock-v2/05_console_t3_unit_convert_and_poisoned_cleanup.csv"
-DEFAULT_EF31_REL = "workspace/references/ef31-protection/effective-protected-uuid-families.csv"
 DEFAULT_MANIFEST_REL = "workspace/references/package-closure-manifest.json"
 MANIFEST_SCHEMA = "tiangong-lca-workbench.closure-references.v1"
 
@@ -279,7 +279,8 @@ def _parse_ef31(path: Path | None) -> set[tuple[str, str]]:
     protected: set[tuple[str, str]] = set()
     if not path or not path.is_file():
         return protected
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
             dt = (row.get("dataset_type") or "").strip().lower()
             uid = (row.get("uuid") or "").strip().lower()
@@ -594,7 +595,12 @@ def _matrix_inputs(
             entries = {}
 
     for label, (path, family) in paths.items():
-        actual = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+        opener = gzip.open if label == "ef31" and path.suffix == ".gz" else open
+        try:
+            with opener(path, "rb") as stream:
+                actual = hashlib.file_digest(stream, "sha256").hexdigest()
+        except (OSError, EOFError):
+            actual = None
         if not enforce:
             status[label] = {
                 "path": str(path),
@@ -791,9 +797,16 @@ def check_package_closure(
     cat_path = catalog_path or (ROOT / DEFAULT_CATALOG_REL)
     resolved_new_flows = new_flows_path or (ROOT / DEFAULT_NEW_FLOWS_REL)
     resolved_poisoned = poisoned_path or (ROOT / DEFAULT_POISONED_REL)
-    resolved_ef31 = ef31_path or (ROOT / DEFAULT_EF31_REL)
+    is_flow_only = bool(flow_only or demand_meta.get("verification_kind") == "flow")
+    if ef31_path is None:
+        policy = json.loads((BIN_DIR.parent / ".control/policy.json").read_bytes())
+        protection = next(p for p in policy["reference_data_protection"]["active_packages"]
+                          if p["id"] == "EF-3.1-2-2026")
+        resolved_ef31 = ROOT / protection["local_exclusion_families_path"]
+    else:
+        resolved_ef31 = ef31_path
     resolved_manifest = manifest_path or (ROOT / DEFAULT_MANIFEST_REL)
-    enforce_manifest = manifest_path is not None or resolved_manifest.is_file()
+    enforce_manifest = (catalog_path is None and not is_flow_only) or manifest_path is not None or resolved_manifest.is_file()
     if not enforce_manifest and not cat_path.is_file():
         raise FileNotFoundError(f"Locked Flow catalog not found: {cat_path}")
 
@@ -804,6 +817,12 @@ def check_package_closure(
         "ef31": (resolved_ef31, "EF 3.1"),
     }
     inputs = _matrix_inputs(resolved_manifest, paths, issues, enforce=enforce_manifest)
+
+    if ef31_path is None and (not is_flow_only or resolved_ef31.is_file()) and (
+        inputs["ef31"]["sha256"] != protection["exclusion_families_sha256"]
+    ):
+        issues.append({"code": "protected-index-missing-or-changed", "path": str(resolved_ef31),
+                       "expected_sha256": protection["exclusion_families_sha256"]})
 
     catalog_by_key, catalog_by_cid = _parse_reference_catalog(cat_path) if cat_path.is_file() else ({}, {})
     if overlay_path is not None:
@@ -832,7 +851,7 @@ def check_package_closure(
 
     allowed_new_cids, allowed_new_names = _parse_new_flows(resolved_new_flows)
     poisoned_flows, poisoned_entities = _parse_poisoned(resolved_poisoned)
-    ef31_protected = _parse_ef31(resolved_ef31)
+    ef31_protected = _parse_ef31(resolved_ef31) if inputs["ef31"]["sha256"] else set()
     ref_flows_by_key = _load_reference_flows(pkg, list(reference_documents_paths or ()) + list(reference_paths or ()))
     forbidden_held_m3_keys, forbidden_held_m3_uuids = (
         parse_forbidden_held_m3(cat_path, resolved_new_flows) if cat_path.is_file() else (set(), set())
@@ -841,7 +860,6 @@ def check_package_closure(
     processes = [d for d in datasets if d["kind"] == "process"]
     flows = [d for d in datasets if d["kind"] == "flow"]
     models = [d for d in datasets if d["kind"] == "model"]
-    is_flow_only = bool(flow_only or demand_meta.get("verification_kind") == "flow")
 
     # Local flow map + QRef suppliers/handlers in this package
     local_flows_by_key = {f["key"]: f for f in flows if f.get("key")}

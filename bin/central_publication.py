@@ -74,22 +74,26 @@ def coordination_for(publication, plan, item):
     return {**value, "publication_id": publication}
 
 
+def verify_member(plan, demand_id, row, *, staged=False):
+    original = plan["members"][demand_id]
+    expected = coordination_for(plan["publication_id"], plan, original)
+    if ordinary_preimage(row) != original or row.get("central_error") or row.get("member_error"):
+        raise DemandConflictError(f"The original demand changed during publication: {demand_id}")
+    if row.get("member") and staged:
+        raise DemandConflictError(f"The demand already has a package member receipt: {demand_id}")
+    actual = object_cell(row["fields"], "coordination_json")
+    if actual == expected:
+        if row.get("central") != {k: v for k, v in expected.items() if k != "publication_id"}:
+            raise DemandConflictError(f"The central demand fields disagree with the publication: {demand_id}")
+    elif not staged or actual or row.get("central"):
+        raise DemandConflictError(f"The demand has conflicting coordination: {demand_id}")
+
+
 def verify_members(board, plan, *, staged=False, rows=None):
-    rows = board.rows("demands") if rows is None else rows
-    for demand_id, original in plan["members"].items():
-        row = need(rows, "demands", demand_id)
-        expected = coordination_for(plan["publication_id"], plan, original)
-        fields = row["fields"]
-        if ordinary_preimage(row) != original or row.get("central_error") or row.get("member_error"):
-            raise DemandConflictError(f"The original demand changed during publication: {demand_id}")
-        if row.get("member") and staged:
-            raise DemandConflictError(f"The demand already has a package member receipt: {demand_id}")
-        actual = object_cell(fields, "coordination_json")
-        if actual == expected and actual is not None:
-            if row.get("central") != {k: v for k, v in expected.items() if k != "publication_id"}:
-                raise DemandConflictError(f"The central demand fields disagree with the publication: {demand_id}")
-        elif not staged or actual or row.get("central"):
-            raise DemandConflictError(f"The demand has conflicting coordination: {demand_id}")
+    if rows is None:
+        rows = board.rows("demands", identities=plan["members"])
+    for demand_id in plan["members"]:
+        verify_member(plan, demand_id, need(rows, "demands", demand_id), staged=staged)
 
 
 def verify_open_members(board, value, *, demands_rows=None):
@@ -97,8 +101,9 @@ def verify_open_members(board, value, *, demands_rows=None):
 
 
 def verify_claimed_members(board, value, *, demands_rows=None):
-    rows = board.rows("demands") if demands_rows is None else demands_rows
-    for demand_id, original in value[PUBLICATION]["members"].items():
+    members = value[PUBLICATION]["members"]
+    rows = board.rows("demands", identities=members) if demands_rows is None else demands_rows
+    for demand_id, original in members.items():
         row = need(rows, "demands", demand_id)
         coordination = row.get("central") or {}
         if (not row.get("record_id") or row["record_id"] != original["record_id"]
@@ -144,7 +149,8 @@ def plan_package(root, board, package_id, principal, args, existing):
     if prior_plan and prior_plan != plan:
         raise DemandConflictError("Resume only the same original package publication and exact scope")
     verify_members(board, plan, staged=not (existing and existing.get("central")), rows=rows)
-    report = dependency_report(root, board.adapter.list_demands(include_expired=True), scope, set(args.ack_pending_dep))
+    demands = [board.adapter._fields_dict_to_item(row["record_id"], row["fields"]) for row in rows]
+    report = dependency_report(root, demands, scope, set(args.ack_pending_dep))
     return plan, report
 
 
@@ -172,7 +178,7 @@ def abort_publication(board, record, principal):
     if machine["publication_state"] == "aborted":
         return {"status": "aborted", "publication_id": plan["publication_id"]}
     for demand_id, original in plan["members"].items():
-        row = need(board.rows("demands"), "demands", demand_id)
+        row = need(board.rows("demands", identities=[demand_id]), "demands", demand_id)
         expected = coordination_for(plan["publication_id"], plan, original)
         actual = object_cell(row["fields"], "coordination_json")
         if actual != expected:
@@ -185,15 +191,15 @@ def abort_publication(board, record, principal):
             clear["共享对象UUID"] = None
         board.adapter.patch_fields(board.tables["demands"], row["record_id"], encode_columns(
             clear, lark_shortcut=board.adapter._resolve_transport() == "lark-cli"))
-        observed = need(board.rows("demands"), "demands", demand_id)
+        observed = need(board.rows("demands", identities=[demand_id]), "demands", demand_id)
         if observed["record_id"] != row["record_id"] or observed.get("central") or object_cell(observed["fields"], "coordination_json"):
             raise DemandEffectUnknownError(f"Reconcile the original staged release of {demand_id}")
-    current = need(board.rows("packages"), "packages", plan["package_id"])
+    current = need(board.rows("packages", identities=[plan["package_id"]]), "packages", plan["package_id"])
     if current["record_id"] != record["record_id"] or object_cell(current["fields"], "assignment_json") != machine:
         raise DemandConflictError("The staged package changed before the abort marker")
     marker = {**machine, "publication_state": "aborted"}
     board.adapter.patch_fields(board.tables["packages"], record["record_id"], {"assignment_json": json_cell(marker)})
-    observed = need(board.rows("packages"), "packages", plan["package_id"])
+    observed = need(board.rows("packages", identities=[plan["package_id"]]), "packages", plan["package_id"])
     if observed["record_id"] != record["record_id"] or object_cell(observed["fields"], "assignment_json") != marker:
         raise DemandEffectUnknownError("The abort marker has no matching readback")
     return {"status": "aborted", "publication_id": plan["publication_id"]}
@@ -211,7 +217,7 @@ def publish_package(root, board, config, package_id, args):
         if not principal and len(config["central_principals"]) == 1:
             principal = config["central_principals"][0]
     with FileLock(root, ["central-package-publication", board.source, package_id]):
-        record = unique(board.rows("packages"), "package_id", package_id)
+        record = unique(board.rows("packages", identities=[package_id]), "package_id", package_id)
         if args.abort_staged:
             return abort_publication(board, record, principal)
         if not all((args.purpose, args.acceptance, args.brief_ref, args.demands_file)):
@@ -241,7 +247,7 @@ def apply_publication(board, plan, record):
             board.adapter.create_fields(package_table, {
                 "package_id": package_id, "assignment_json": json_cell(staging),
             }, token)
-        record = need(board.rows("packages"), "packages", package_id)
+        record = need(board.rows("packages", identities=[package_id]), "packages", package_id)
         if record.get("central"):
             if record["central"].get(PUBLICATION) != plan:
                 raise DemandConflictError("The package opened with a different original publication")
@@ -249,10 +255,10 @@ def apply_publication(board, plan, record):
             return {"status": "open", "publication_id": plan["publication_id"], "record_id": record["record_id"]}
         if record.get("central_error") or object_cell(record["fields"], "assignment_json") != staging:
             raise DemandConflictError("A different operation occupies the package publication")
+        verify_members(board, plan, staged=True)
         for demand_id, original in plan["members"].items():
-            rows = board.rows("demands")
-            verify_members(board, plan, staged=True, rows=rows)
-            row = need(rows, "demands", demand_id)
+            row = need(board.rows("demands", identities=[demand_id]), "demands", demand_id)
+            verify_member(plan, demand_id, row, staged=True)
             value = coordination_for(plan["publication_id"], plan, original)
             if object_cell(row["fields"], "coordination_json") != value:
                 columns = {"中央调度包号": package_id, "调度人": [{"id": plan["decided_by"]}],
@@ -261,8 +267,10 @@ def apply_publication(board, plan, record):
                     columns["共享对象UUID"] = value["target_uuid"]
                 board.adapter.patch_fields(demands_table, row["record_id"], encode_columns(
                     columns, lark_shortcut=board.adapter._resolve_transport() == "lark-cli"))
+                observed = need(board.rows("demands", identities=[demand_id]), "demands", demand_id)
+                verify_member(plan, demand_id, observed)
         verify_members(board, plan)
-        current = need(board.rows("packages"), "packages", package_id)
+        current = need(board.rows("packages", identities=[package_id]), "packages", package_id)
         if current["record_id"] != record["record_id"] or object_cell(current["fields"], "assignment_json") != staging:
             raise DemandConflictError("Original staged package changed before opening")
         columns = {
@@ -278,7 +286,7 @@ def apply_publication(board, plan, record):
         columns["assignment_json"] = json_cell({**protected, "native_input": assignment_input(columns)})
         board.adapter.patch_fields(package_table, record["record_id"], encode_columns(
             columns, lark_shortcut=board.adapter._resolve_transport() == "lark-cli"))
-        seen = need(board.rows("packages"), "packages", package_id)
+        seen = need(board.rows("packages", identities=[package_id]), "packages", package_id)
         if seen["record_id"] != record["record_id"] or (seen.get("central") or {}).get(PUBLICATION) != plan:
             raise DemandEffectUnknownError("Package opening has no matching readback")
         verify_members(board, plan)

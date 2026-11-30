@@ -462,6 +462,7 @@ class DependencyGraphContext:
                             "flow_key": ov.get("flow_key"),
                             "ref_unit": ov.get("ref_unit"),
                             "status": ov.get("status"),
+                            "source": "local_overlay",
                             "origin_demand_id": ov.get("origin_demand_id") or up_demand.get("demand_id"),
                             "same_scc": same_scc,
                         }
@@ -490,18 +491,21 @@ class DependencyGraphContext:
             p_demand = self.cid_to_demand.get(pcid) or {}
             p_meta = self.v2_keys.get(pcid) or {}
             p_fk = str(p_meta.get("final_flow_key") or "").strip()
-            flow_resolved = (
-                bool(pcid in self.overlay_by_cid)
-                or (bool(p_fk) and not p_fk.startswith("TO_CREATE_IN_DW:"))
-                or raw_pcid.startswith("live:")
-            )
+            flow_resolution = None
+            if pcid in self.overlay_by_cid:
+                flow_resolution = {"source": "local_overlay", "status": self.overlay_by_cid[pcid].get("status")}
+            elif p_fk and not p_fk.startswith("TO_CREATE_IN_DW:"):
+                flow_resolution = {"source": "locked_catalog", "status": p_meta.get("closure_status")}
+            elif raw_pcid.startswith("live:"):
+                flow_resolution = {"source": "skeleton", "status": None}
             advisory_process_deps.append(
                 {
                     "skeleton_id": prereq_sid,
                     "target_flow_id": pcid or raw_pcid or None,
                     "upstream_demand_id": p_demand.get("demand_id"),
                     "upstream_status": p_demand.get("status"),
-                    "flow_uuid_resolved": flow_resolved,
+                    "flow_uuid_resolved": flow_resolution is not None,
+                    "flow_resolution": flow_resolution,
                 }
             )
 

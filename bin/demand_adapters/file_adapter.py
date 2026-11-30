@@ -12,6 +12,7 @@ from typing import Any, Iterator
 
 from .base import (
     BOARD_SCHEMA,
+    assert_claimable,
     assert_close_holder,
     close_fields,
     close_snapshot,
@@ -23,7 +24,6 @@ from .base import (
     compute_lease_until,
     effective_status,
     format_utc,
-    is_lease_expired,
     normalize_item,
     utc_now,
 )
@@ -136,24 +136,15 @@ class FileDemandAdapter(DemandAdapter):
     ) -> dict[str, Any]:
         if not assignee or not assignee.strip():
             raise ValueError("assignee must not be empty")
-        now = utc_now()
+        assignee = assignee.strip()
         with self._locked_board(write=True) as board:
             idx = self._find_index(board, demand_id)
             item = normalize_item(board["demands"][idx])
-            cur_status = item["status"]
-            expired = is_lease_expired(item, now)
-            if not force:
-                if cur_status == "claimed" and not expired and item.get("assignee") != assignee:
-                    raise DemandConflictError(
-                        f"{demand_id} is actively claimed by {item.get('assignee')} until {item.get('lease_until')}"
-                    )
-                if cur_status not in ("open", "claimed", "blocked"):
-                    raise DemandConflictError(
-                        f"{demand_id} has terminal status '{cur_status}'; use --force to override"
-                    )
+            now = utc_now()
+            assert_claimable(item, assignee, now, force=force)
             now_str = format_utc(now)
             item["status"] = "claimed"
-            item["assignee"] = assignee.strip()
+            item["assignee"] = assignee
             item["claimed_at"] = now_str
             item["lease_until"] = compute_lease_until(lease_hours, now)
             item["updated_at"] = now_str

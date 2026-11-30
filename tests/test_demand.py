@@ -1,10 +1,14 @@
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 import csv
 import io
 import json
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.parse
 from pathlib import Path
 from unittest.mock import patch
 
@@ -21,7 +25,7 @@ from demand_adapters import (
     GitHubIssuesAdapter,
     create_adapter,
 )
-from demand_adapters.base import DemandConfigError, DemandConflictError, DemandEffectUnknownError
+from demand_adapters.base import DemandConfigError, DemandConflictError, DemandEffectUnknownError, DemandError
 
 
 class DemandBoardTests(unittest.TestCase):
@@ -297,8 +301,8 @@ class DemandBoardTests(unittest.TestCase):
         def fake_urlopen(req, timeout=15):
             url = req.full_url
             if "tenant_access_token" in url:
-                body = {"code": 0, "tenant_access_token": "tok-123"}
-            elif req.get_method() == "GET":
+                body = {"code": 0, "tenant_access_token": "tok-123", "expire": 7200}
+            elif req.get_method() == "GET" or "/records/search?" in url:
                 body = {"code": 0, "data": {"has_more": False,
                                           "items": [{"record_id": "rec_01", "fields": dict(row)}]}}
             elif req.get_method() == "PUT":
@@ -430,8 +434,8 @@ class DemandBoardTests(unittest.TestCase):
                             "This demand belongs to the central Packages workflow. Use its original package.",
                         )
                         write.assert_called_once()
-                        self.assertEqual(reads.call_count, 2)
-                        expected_kwargs = {"demand_id": "ATTACH-01"} if transport == "lark-cli" else {}
+                        self.assertEqual(reads.call_count, 3)
+                        expected_kwargs = {"demand_id": "ATTACH-01"}
                         for call in reads.call_args_list:
                             self.assertEqual(call.args, ("tbl_x",))
                             self.assertEqual(call.kwargs, expected_kwargs)
@@ -453,6 +457,34 @@ class DemandBoardTests(unittest.TestCase):
             self.assertEqual(observed["config_sha256"], hashlib.sha256(local.read_bytes()).hexdigest())
             local.unlink()
             self.assertEqual(create_adapter(root=self.root).board_path.name, "legacy.json")
+
+    def test_lark_refresh_uses_only_the_original_user_profile_and_package_record(self):
+        from subprocess import CompletedProcess
+        adapter = FeishuBitableAdapter(app_token="base", table_id="demands", transport="lark-cli",
+                                      lark_cli_bin=sys.executable, lark_cli_as="user", lark_cli_profile="original")
+        for status, reads in (("ready", 0), ("missing", 0), ("needs_refresh", 1)):
+            identity = json.dumps({"identities": {"user": {"status": status}}})
+            with patch("subprocess.run", side_effect=[CompletedProcess([], 0, identity, ""),
+                                                      CompletedProcess([], 0, '{"ok": true}', "")]) as run:
+                adapter.refresh_user_for_record("packages", "rec-origin")
+            self.assertEqual(run.call_count, 1 + reads)
+            self.assertEqual(run.call_args_list[0].args[0][1:], ["auth", "status", "--json", "--profile", "original"])
+            if reads:
+                self.assertEqual(run.call_args.args[0][1:], ["base", "+record-get", "--as", "user",
+                                 "--base-token", "base", "--table-id", "packages", "--record-id", "rec-origin",
+                                 "--format", "json", "--profile", "original"])
+        failed = CompletedProcess([], 5, "", "token storage is not writable while refreshing: unrelated private text")
+        with patch("subprocess.run", return_value=failed):
+            for write, expected in ((False, DemandError), (True, DemandEffectUnknownError)):
+                with self.assertRaisesRegex(expected, "credential store") as result:
+                    adapter._run_lark_cli([], write=write)
+                self.assertNotIn("private text", str(result.exception))
+        api_failure = CompletedProcess([], 1, "", '{"error":{"code":800030201,"hint":"private data"}}')
+        with patch("subprocess.run", return_value=api_failure):
+            for write, expected in ((False, DemandError), (True, DemandEffectUnknownError)):
+                with self.assertRaisesRegex(expected, "API error 800030201") as result:
+                    adapter._run_lark_cli([], write=write)
+                self.assertNotIn("private data", str(result.exception))
 
     def test_dotenv_loader_and_lark_cli_transport(self):
         env_file = self.root / ".env"
@@ -652,6 +684,230 @@ class DemandBoardTests(unittest.TestCase):
                 adapter.heartbeat_demand("RACE-02", "worker-a", lease_hours=8)
             self.assertIn("CAS readback conflict", str(hb_ctx.exception))
             self.assertIn("worker-b", str(hb_ctx.exception))
+
+    def test_only_holder_or_force_can_claim_blocked_card(self):
+        remote = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                      table_id="table", transport="api")
+        fields = {"需求ID": "BLOCKED-01"}
+        for adapter in (self.adapter, remote):
+            for holder, assignee, force, allowed in (
+                ("alice", "bob", False, False), (None, "bob", False, False),
+                ("alice", "alice", False, True), ("alice", "bob", True, True),
+            ):
+                with self.subTest(adapter=type(adapter).__name__, holder=holder, assignee=assignee, force=force):
+                    self.adapter.upsert_demands([{"demand_id": "BLOCKED-01", "status": "blocked", "assignee": holder}])
+                    fields.update({"状态": "blocked", "认领人": holder})
+                    with (patch.object(remote, "raw_records", side_effect=lambda *args, **kwargs: [("row", dict(fields))]),
+                          patch.object(remote, "patch_fields", side_effect=lambda table, record, updates: fields.update(updates)) as write,
+                          patch("demand_adapters.feishu_bitable.sleep", create=True)):
+                        if allowed:
+                            self.assertEqual(adapter.claim_demand("BLOCKED-01", assignee, force=force)["assignee"], assignee)
+                        else:
+                            with self.assertRaisesRegex(DemandConflictError, "blocked.*--force"):
+                                adapter.claim_demand("BLOCKED-01", assignee)
+                            write.assert_not_called()
+                            self.assertEqual(adapter.get_demand("BLOCKED-01")["assignee"], holder)
+
+    def test_feishu_claim_refuses_changed_preimage_even_with_force(self):
+        adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                       table_id="table", transport="api")
+        initial = {"需求ID": "STALE-01", "状态": "open"}
+        changed = {**initial, "状态": "claimed", "认领人": "other"}
+        with (patch.object(adapter, "raw_records", side_effect=[[('row', initial)], [('row', changed)]]),
+              patch.object(adapter, "patch_fields") as write):
+            with self.assertRaisesRegex(DemandConflictError, "changed before claim"):
+                adapter.claim_demand("STALE-01", "worker", force=True)
+            write.assert_not_called()
+
+    def test_feishu_claim_accepts_expired_lease_and_protects_live_lease(self):
+        adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                       table_id="table", transport="api")
+        fields = {"需求ID": "LEASE-01", "状态": "claimed", "认领人": "other", "租约截止": "2099-01-02T00:00:00Z"}
+        with (patch.object(adapter, "raw_records", side_effect=lambda *args, **kwargs: [("row", dict(fields))]),
+              patch.object(adapter, "patch_fields", side_effect=lambda table, record, updates: fields.update(updates)) as write,
+              patch("demand_adapters.feishu_bitable.sleep")):
+            with self.assertRaisesRegex(DemandConflictError, "actively claimed"):
+                adapter.claim_demand("LEASE-01", "worker")
+            write.assert_not_called()
+            fields["租约截止"] = "2000-01-01T00:00:00Z"
+            self.assertEqual(adapter.claim_demand("LEASE-01", "worker")["assignee"], "worker")
+
+    def test_feishu_claim_late_overwrite_allows_only_winner_to_scaffold(self):
+        board_fields = {"需求ID": "LATE-01", "状态": "open"}
+        row_lock = threading.Lock()
+        both_ready = threading.Barrier(2, timeout=5)
+        first_readback = threading.Event()
+        second_write = threading.Event()
+
+        def run(assignee):
+            adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                           table_id="table", transport="api")
+            run_root = (self.root / assignee).resolve()
+            run_root.mkdir()
+            args = demand_cli.build_parser().parse_args(["claim", "LATE-01", "--assignee", assignee])
+
+            def records(*args, **kwargs):
+                with row_lock:
+                    snapshot = dict(board_fields)
+                if assignee == "first" and snapshot.get("认领人") == "first":
+                    first_readback.set()
+                return [("row", snapshot)]
+
+            def write(table, record, updates):
+                both_ready.wait()
+                if assignee == "second":
+                    self.assertTrue(first_readback.wait(5))
+                with row_lock:
+                    board_fields.update(updates)
+                if assignee == "second":
+                    second_write.set()
+
+            with patch.object(adapter, "raw_records", side_effect=records), patch.object(adapter, "patch_fields", side_effect=write):
+                try:
+                    return demand_cli.cmd_claim(adapter, run_root, args)["demand"]["assignee"]
+                except DemandConflictError as exc:
+                    return str(exc)
+
+        def settle(seconds):
+            self.assertGreater(seconds, 0)
+            self.assertTrue(second_write.wait(5))
+
+        with (patch("demand_adapters.feishu_bitable.sleep", side_effect=settle, create=True),
+              ThreadPoolExecutor(max_workers=2) as pool):
+            first = pool.submit(run, "first")
+            second = pool.submit(run, "second")
+            self.assertEqual(second.result(timeout=10), "second")
+            self.assertIn("readback conflict", first.result(timeout=10))
+        self.assertFalse((self.root / "first/workspace/runs/LATE-01").exists())
+        self.assertTrue((self.root / "second/workspace/runs/LATE-01/demand.json").is_file())
+
+    def test_feishu_filtered_reads_follow_all_pages_on_both_transports(self):
+        filters = (("需求ID", "==", "D-01"), ("coordination_json", "intersects", "fixture-uuid"))
+        adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                       table_id="table", transport="lark-cli")
+        with (patch.object(adapter, "_resolve_transport", return_value="lark-cli"),
+              patch.object(adapter, "_run_lark_cli", side_effect=[
+                  {"data": {"fields": ["需求ID"], "data": [["D-01"]], "record_id_list": ["one"], "has_more": True}},
+                  {"data": {"fields": ["需求ID"], "data": [["D-02"]], "record_id_list": ["two"], "has_more": False}},
+              ]) as invoke):
+            self.assertEqual([key for key, _ in adapter.raw_records("table", filters=filters)], ["one", "two"])
+            for call in invoke.call_args_list:
+                argv = call.args[0]
+                self.assertEqual(json.loads(argv[argv.index("--filter-json") + 1]), {
+                    "logic": "or", "conditions": [list(item) for item in filters],
+                })
+            self.assertEqual(invoke.call_args.args[0][-2:], ["--offset", "1"])
+
+        adapter.transport = "api"
+        pages = [
+            {"data": {"items": [{"record_id": "one", "fields": {"需求ID": "D-01"}}],
+                      "has_more": True, "page_token": "next"}},
+            {"data": {"items": [{"record_id": "two", "fields": {"需求ID": "D-02"}}], "has_more": False}},
+        ]
+        with (patch.object(adapter, "_get_token", return_value="fixture-token"),
+              patch("urllib.request.urlopen", side_effect=[io.BytesIO(json.dumps(page).encode()) for page in pages]) as open_url):
+            self.assertEqual([key for key, _ in adapter.raw_records("table", filters=filters)], ["one", "two"])
+            for index, call in enumerate(open_url.call_args_list):
+                request = call.args[0]
+                self.assertEqual(request.method, "POST")
+                route = urllib.parse.urlsplit(request.full_url)
+                self.assertTrue(route.path.endswith("/records/search"))
+                self.assertEqual(urllib.parse.parse_qs(route.query).get("page_token"), ["next"] if index else None)
+                self.assertEqual(json.loads(request.data), {"filter": {"conjunction": "or", "conditions": [
+                    {"field_name": "需求ID", "operator": "is", "value": ["D-01"]},
+                    {"field_name": "coordination_json", "operator": "contains", "value": ["fixture-uuid"]},
+                ]}})
+
+    def test_feishu_filtered_reads_distinguish_incomplete_pages_from_empty_results(self):
+        filters = (("coordination_json", "intersects", "fixture-uuid"),)
+        for mode, call, empty, incomplete in (
+            ("api", "_api_json", {"items": [], "has_more": False},
+             {"items": [{"record_id": "writer"}], "has_more": False}),
+            ("lark-cli", "_run_lark_cli", {"data": [], "record_id_list": [], "has_more": False},
+             {"data": [], "record_id_list": ["writer"], "has_more": False}),
+        ):
+            adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                           table_id="table", transport=mode)
+            with patch.object(adapter, "_resolve_transport", return_value=mode):
+                with patch.object(adapter, call, return_value={"data": empty}):
+                    self.assertEqual(adapter.raw_records("table", filters=filters), [])
+                for response in ({}, {"data": {}}, {"data": incomplete}):
+                    with self.subTest(transport=mode, response=response), patch.object(adapter, call, return_value=response):
+                        with self.assertRaisesRegex(DemandError, "invalid record"):
+                            adapter.raw_records("table", filters=filters)
+
+    def test_writer_field_visibility_follows_pages_and_preserves_unknowns(self):
+        adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                        table_id="demands", transport="api")
+        visible = {"field_name": "member_json"}
+        first = {"data": {"items": [visible], "has_more": True, "page_token": "next"}}
+        last = {"data": {"items": [{"field_name": "coordination_json"}], "has_more": False}}
+        required = {"member_json", "coordination_json"}
+        with patch.object(adapter, "_api_json", side_effect=[first, last]) as read:
+            adapter.require_readable_fields("demands", required)
+            self.assertIn("page_token=next", read.call_args.args[1])
+        with patch.object(adapter, "_api_json", return_value={"data": {"items": [visible], "has_more": False}}):
+            with self.assertRaisesRegex(DemandConfigError, "coordination_json"):
+                adapter.require_readable_fields("demands", required)
+        with patch.object(adapter, "_api_json", return_value=first):
+            with self.assertRaisesRegex(DemandError, "pagination"):
+                adapter.require_readable_fields("demands", required)
+
+    def test_feishu_tenant_token_refreshes_with_server_expiry(self):
+        adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                       table_id="table", transport="api")
+        with (patch("demand_adapters.feishu_bitable.monotonic", side_effect=[100, 6999, 7000]),
+              patch.object(adapter, "_http_json", side_effect=[
+                  {"tenant_access_token": "first", "expire": 7200}, {"tenant_access_token": "refreshed", "expire": 7200},
+              ]) as auth):
+            self.assertEqual([adapter._get_token() for _ in range(3)], ["first", "first", "refreshed"])
+            self.assertEqual(auth.call_count, 2)
+
+    def test_feishu_tenant_rejection_retries_read_once_and_keeps_create_token(self):
+        adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                       table_id="table", transport="api")
+        first = {"tenant_access_token": "first", "expire": 7200}
+        next_token = {"tenant_access_token": "next", "expire": 7200}
+        rejected = {"code": 99991663, "msg": "Invalid token"}
+        reply = {"data": {"items": [], "has_more": False}}
+
+        def response(payload):
+            return io.BytesIO(json.dumps(payload).encode())
+
+        denied_http = urllib.error.HTTPError("https://example.invalid", 401, "Unauthorized", {}, response(rejected))
+        with patch("urllib.request.urlopen", side_effect=[response(first), denied_http, response(next_token), response(reply)]) as http:
+            self.assertEqual(adapter.raw_records("table", demand_id="D-01"), [])
+            writes = [http.call_args_list[i].args[0] for i in (1, 3)]
+            self.assertEqual([req.get_header("Authorization") for req in writes], ["Bearer first", "Bearer next"])
+            self.assertEqual(writes[0].data, writes[1].data)
+
+        with patch("urllib.request.urlopen", side_effect=[response(rejected), response(first), response(reply)]) as http:
+            adapter.create_fields("table", {"需求ID": "D-01"}, "stable-attempt")
+            first_create, refreshed_create = [http.call_args_list[i].args[0] for i in (0, 2)]
+            self.assertEqual(first_create.full_url, refreshed_create.full_url)
+            self.assertIn("client_token=stable-attempt", first_create.full_url)
+            self.assertEqual(first_create.data, refreshed_create.data)
+
+        with patch("urllib.request.urlopen", side_effect=[response(rejected), response(next_token), response(rejected)]) as http:
+            with self.assertRaisesRegex(DemandError, "99991663"):
+                adapter.raw_records("table")
+            self.assertEqual(http.call_count, 3)
+
+    def test_feishu_does_not_replay_guarded_update_or_unknown_write(self):
+        adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base",
+                                      table_id="table", transport="api")
+        def response(payload):
+            return io.BytesIO(json.dumps(payload).encode())
+
+        auth = {"tenant_access_token": "fixture-token", "expire": 7200}
+        with patch("urllib.request.urlopen", side_effect=[response(auth), response({"code": 99991665})]) as http:
+            with self.assertRaisesRegex(DemandError, "99991665"):
+                adapter.patch_fields("table", "row", {"状态": "claimed"})
+            self.assertEqual(http.call_count, 2)
+        with patch("urllib.request.urlopen", side_effect=[response(auth), TimeoutError()]) as http:
+            with self.assertRaises(DemandEffectUnknownError):
+                adapter.create_fields("table", {"需求ID": "D-01"}, "stable-attempt")
+            self.assertEqual(http.call_count, 2)
 
     def test_wave_filtering_and_remapped_skeleton_scaffolding(self):
         refs = self.root / "workspace" / "references" / "flow-lock-v2"

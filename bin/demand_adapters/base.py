@@ -169,6 +169,18 @@ def close_snapshot(item):
     )}
 
 
+def assert_claimable(item: dict[str, Any], assignee: str, now: datetime, *, force: bool) -> None:
+    if force:
+        return
+    demand_id, status, holder = item["demand_id"], item["status"], item.get("assignee")
+    if status == "claimed" and holder != assignee and not is_lease_expired(item, now):
+        raise DemandConflictError(f"{demand_id} is actively claimed by {holder} until {item.get('lease_until')}")
+    if status == "blocked" and holder != assignee:
+        raise DemandConflictError(f"{demand_id} is blocked; only its holder may resume it without --force")
+    if status not in ("open", "claimed", "blocked"):
+        raise DemandConflictError(f"{demand_id} has terminal status '{status}'; use --force to override")
+
+
 def assert_close_holder(item, assignee, *, status=None, result_ref=None):
     if not assignee or item.get("assignee") != assignee:
         raise DemandConflictError(f"Only the recorded holder can close {item['demand_id']}")

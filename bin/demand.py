@@ -15,7 +15,7 @@ BIN_DIR = Path(__file__).resolve().parent
 if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
-from demand_adapters import create_adapter  # noqa: E402
+from demand_adapters import FeishuBitableAdapter, create_adapter  # noqa: E402
 from demand_adapters.base import (  # noqa: E402
     CLOSE_STATUSES,
     DemandConfigError,
@@ -268,15 +268,8 @@ def _write_run_scaffold(
     return rdir
 
 
-def _all_demands_for_context(adapter: Any) -> list[dict[str, Any]] | None:
-    if isinstance(adapter, FileDemandAdapter):
-        return adapter.list_demands(include_expired=True)
-    return None
-
-
 def cmd_pull(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
-    fetch_limit = None if args.ready_only else args.limit
-    items = adapter.list_demands(
+    filters = dict(
         status=args.status,
         domain=args.domain,
         wave=args.wave,
@@ -285,12 +278,17 @@ def cmd_pull(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, An
         priority=args.priority,
         assignee=args.assignee,
         include_expired=args.include_expired,
-        limit=fetch_limit,
+        limit=None if args.ready_only else args.limit,
     )
+    if args.ready_only and isinstance(adapter, FeishuBitableAdapter):
+        items, all_demands = adapter.list_demands_with_context(**filters)
+    else:
+        items = adapter.list_demands(**filters)
+        all_demands = adapter.list_demands(include_expired=True) if args.ready_only else []
     if args.ready_only:
         ctx = DependencyGraphContext(
             root,
-            all_demands=_all_demands_for_context(adapter),
+            all_demands=all_demands,
             overlay_path=args.overlay,
         )
         filtered: list[dict[str, Any]] = []
@@ -312,7 +310,7 @@ def cmd_check_deps(adapter: Any, root: Path, args: argparse.Namespace) -> dict[s
     item = adapter.get_demand(args.demand_id)
     ctx = DependencyGraphContext(
         root,
-        all_demands=_all_demands_for_context(adapter),
+        all_demands=adapter.list_demands(include_expired=True),
         overlay_path=args.overlay,
     )
     return ctx.evaluate(item)
@@ -324,7 +322,7 @@ def cmd_claim(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, A
     pre_item = adapter.get_demand(args.demand_id)
     ctx = DependencyGraphContext(
         root,
-        all_demands=_all_demands_for_context(adapter),
+        all_demands=adapter.list_demands(include_expired=True),
         overlay_path=args.overlay,
     )
     dep_report = ctx.evaluate(pre_item)
