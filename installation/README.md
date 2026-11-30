@@ -66,3 +66,5 @@ python3 bin/launch.py --role research foundry doctor --workspace "$PWD/work" --j
 - 项目内 [`.agents/skills`](../.agents/skills) 已随仓版本控制，运行 `.venv/bin/python bin/check_skill_lock.py` 可核对 [`skills-lock.json`](../skills-lock.json) 的全部哈希。
 - 运行 `make check PYTHON=.venv/bin/python` 验证仓库忽略/凭据规则、Skills 哈希与可移植单元测试。
 - 外部文献 PDF/DOCX、需求列表与任务归档统一放置在 [`workspace/`](../workspace/README.md)的运行与资料子目录，用法见 [`docs/workspace/demand-board.md`](../docs/workspace/demand-board.md)。
+
+矩阵核验所用 EF 3.1 保护索引由获准的本机参考包提供。把原 CSV 放在 `workspace/references/ef31-protection/effective-protected-uuid-families.csv`；离线检查按 [共享策略](../.control/policy.json) 中的 SHA-256 核对文件内容。安装与接续 DSH、Devin 宿主的入口见[生产宿主](../docs/tools/production-host.md)。

@@ -1,5 +1,8 @@
 # Demand Board 与飞书多维表格 / 表单对接指南
 
+> [!NOTE]
+> 活跃主线。供单卡作者和看板维护者配置与使用需求板。整包操作见[中央派包与核收](central-packages.md)。
+
 主审自领中央在看板开放的整包。[中央派包与核收](central-packages.md)
 
 
@@ -104,14 +107,16 @@ FEISHU_BITABLE_APP_TOKEN=...
 FEISHU_BITABLE_TABLE_ID=...
 ```
 
-配置完成后即可直接使用同一套命令读写飞书多维表格（单单查询自动走 `--filter-json` 精确过滤，认领/续租自动执行写后读回 CAS 校验防止并发覆盖）：
+配置完成后可用同一套命令读写飞书多维表格。单卡认领先比对写前快照，再在写后即时和短间隔各复读一次。多机严格互斥依赖看板提供原子认领。
+
+单卡、指定整包成员和写围栏使用带筛选条件的读取。`lark-cli` 传 `--filter-json`，Open API 使用记录查询接口。查询页不完整或目标写者记录缺少需求 ID 时，写围栏会暂缓写入。Open API 按服务返回的有效期提前更新租户令牌。明确的令牌拒绝可触发一次只读请求或带原 `client_token` 的创建重试。
 
 ```sh
 # 仅拉取上游净新流依赖已就绪的可动工卡片
 .venv/bin/python bin/demand.py pull --status open --ready-only --wave Wave_1_Foundation --limit 5
 .venv/bin/python bin/demand.py check-deps P2-W2-108
 
-# 认领（自动执行 DAG 前置依赖门禁与写后读回 CAS 验证）
+# 认领（自动执行 DAG 前置依赖门禁与写后复读）
 .venv/bin/python bin/demand.py claim P2-W1-001 --assignee <your_name>
 .venv/bin/python bin/check_package_closure.py workspace/runs/P2-W1-001
 
@@ -138,9 +143,9 @@ FEISHU_BITABLE_TABLE_ID=...
 
 ## 2.5 并发协同、增量回流与 Leader Issue 升级机制
 
-1. **DAG 前置认领门禁（`bin/flow_registry.py`）**：`claim` 会读取 `bottom_up_build_dag.json`、`panoramic_process_skeletons.jsonl` 与增量台账 `workspace/references/flow-lock-v2/flow_registry_overlay.jsonl`。若上游 `TO_CREATE_IN_DW:*` 净新流尚未登记真实 UUID，默认拒绝提前认领（同一物理互供环 `SCC` 确认并线攻坚时可用 `--allow-unresolved-deps`）。
+1. **DAG 前置认领门禁（`bin/flow_registry.py`）**。飞书模式下，依赖卡及其状态来自线上需求表。`pull --ready-only` 用同一份快照筛选待领卡和定位上游。`claim` 读取 `bottom_up_build_dag.json`、`panoramic_process_skeletons.jsonl` 与本地增量台账。上游 `TO_CREATE_IN_DW:*` 净新流未登记时，默认拒绝提前认领。同一物理互供环 `SCC` 确认并行攻坚时可用 `--allow-unresolved-deps`。依赖报告标出 Flow 依据，例如本机 `local_overlay` 的 `state0_saved` 或锁定目录 `locked_catalog` 的 `LIVE_ST100`。
 2. **增量流回流（`register-flow`）**：一旦某个 Wave 1/2 卡片在平台保存并完整读回干净的 `Flow` UUID，运行 `register-flow` 写入 `flow_registry_overlay.jsonl`（带 `fcntl.flock` 文件锁与 `HELD_M3`/单位校验）。`demand.py` 与 `check_package_closure.py` 会自动叠加载入该台账，下游卡片无需等待全库重算即可解锁。
-3. **飞书精确过滤与 CAS 防撞锁**：`get_demand` / `claim` / `heartbeat` / `release` / `close` 在 `lark-cli` 模式下按 `--filter-json` 仅检索单条记录，且 `claim` / `heartbeat` 在 `+record-upsert` 后立即重查读回验证 `status`、`assignee`、`claimed_at` 与本地写入完全一致，冲突时抛出 `DemandConflictError`。
+3. **飞书单卡认领核验**。`claim` 在写前复读原行，写后立即读回，间隔一秒再确认记录与本次认领一致，随后才创建本机现场。飞书行更新 API 缺少以读到的版本为条件的原子更新，最后一次读回之后仍可能发生覆盖。`blocked` 卡由记录的持有人恢复，其他操作者需要显式 `--force`。
 4. **GitHub Issue 升级通道（`.github/ISSUE_TEMPLATE/`）**：
    - `needs-console.yml`：配合 `export-console-issue <demand_id>`（遵循 [`schemas/console-action.schema.json`](../../schemas/console-action.schema.json)）把待维护者批量迁改的旧流边与 audit warning 提交给维护者。
    - `needs-principle.yml` / `pitfall-or-gate-fix.yml`：上报新方法学边界歧义或工具踩坑以沉淀进 `.control/policy.json` 与 `bin/` 门禁。

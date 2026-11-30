@@ -31,7 +31,7 @@
   --id UUID --version EXACT_VERSION --output /ABS/CONTACT.json --json
 ```
 
-普通 Skill 无需另交安装资格文件。安装信息在 `.control/runtime.json`，Skill 文件来源在 `skills-lock.json`。`--without-project-env` 只用于本地研究检查；正常账号继续使用原 session。旧任务账本保留在 `.harness-local/cli-state`；当前原生写入账本位于 `~/.local/state/tiangong-lca/dataset-operations` 和 `review-operations`，宿主仅为 executor 开放这些准确目录，不扩大到凭据目录。受控 `tiangong_cli` 以 editor 调用 `dataset model result-group` 时，另开放同级 `model-result-groups` 给正式 CLI 写入及读回成组保存的恢复文件。原 Foundry Task 继续使用自己的 manifest、runtime、attempt 和公共动作，`launch.py foundry` 保有原绑定。DSH Session／Goal 不因本次 CLI 升级重建。
+普通 Skill 无需另交安装资格文件。安装信息在 `.control/runtime.json`，Skill 文件来源在 `skills-lock.json`。`--without-project-env` 适用于公开网页取证和本地检查，在独立 HOME 和工单目录中运行；需账号的服务继续使用原 session。旧任务账本保留在 `.harness-local/cli-state`；当前原生写入账本位于 `~/.local/state/tiangong-lca/dataset-operations` 和 `review-operations`，宿主仅为 executor 开放这些准确目录，不扩大到凭据目录。受控 `tiangong_cli` 以 editor 调用 `dataset model result-group` 时，另开放同级 `model-result-groups` 给正式 CLI 写入及读回成组保存的恢复文件。原 Foundry Task 继续使用自己的 manifest、runtime、attempt 和公共动作，`launch.py foundry` 保有原绑定。DSH Session／Goal 不因本次 CLI 升级重建。
 
 ## 从原件自主制作与修订
 

@@ -1,8 +1,8 @@
-# 角色入口（历史多角色维护兼容说明）
+# 角色入口与职责分工
 
-> **注意（Open Workbench 单轨化提示）**：开放贡献者与单兵自动化 Agent 请直接从根目录 **[`WORKER_PROTOCOL.md`](../WORKER_PROTOCOL.md)** 与 `bin/demand.py` 起步，**无需阅读本目录多岗位协作流程或使用 `bin/harness.py`**。本目录及各角色手册仅保留用于本仓共享基础设施（`maintainer.md`）及历史多角色包维护兼容性。
-
-# 按原委派找职责
+> **双轨协作提示**：
+> - **整包自领模式（推荐主方式）**：承担完整工作包的多机协同与本机多 Agent 编排，请直接从下表找到对应岗位入口，并配合 [整包自领与核收](../docs/workspace/central-packages.md) 开展工作。
+> - **单卡单兵模式（轻量补充）**：仅认领 1–3 张独立卡片、不启用多角色编排的个人贡献者或单会话 Agent，可直接从根目录 [`WORKER_PROTOCOL.md`](../WORKER_PROTOCOL.md) 与 `bin/demand.py` 起步，无需阅读全部多岗位协作流程。
 
 ## 数据交付与平台反馈
 
