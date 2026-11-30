@@ -4,7 +4,7 @@
 
 ## 执行红线与方法要点
 
-- **核心约束**：严格遵守 [入库硬边界](../data/rules.md#database-admission) 与 [单 UUID 最新活跃版本主线](../data/dataset-lifecycle.md)，并核对 [参考数据包保护](../data/reference-packages.md)（保护列表可本地放于 `workspace/references/ef31-protection/`）。
+- **核心约束**：严格遵守 [入库硬边界](../data/rules.md#database-admission) 与 [单 UUID 最新活跃版本主线](../data/dataset-lifecycle.md)，并核对 [参考数据包保护](../data/reference-packages.md)（保护 UUID 索引已随仓托管于 [`.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz`](../../.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz)，本地源包副本可放于 `workspace/references/ef31-protection/`）。
 - **单兵执行流程**：
   1. 拉取待办卡片：`python3 bin/demand.py pull --domain electricity-2023 --status open`；
   2. 认领后在 `workspace/runs/<demand_id>/` 核对目标过程/模型、平衡电量输配损耗与省级统计年鉴出处；

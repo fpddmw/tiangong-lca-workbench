@@ -65,7 +65,7 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + readback) -> research 
      .venv/bin/python bin/check_package_closure.py workspace/runs/<demand_id> \
        --reference-documents workspace/sources/<demand_id>/reference-documents.json
      ```
-     （`--reference-documents` / `--references` 可复用同一份传给 `dataset process validate --reference-documents` 的只读参考合集或 `ref-flows/` 目录，用于权威核验基本流 `LCIMethod.typeOfDataSet`、三跳 `FlowProperty/UnitGroup` 单位及换算；省略时对官方 EF 3.1 族回退查 `effective-protected-uuid-families.csv`。如需对本地 4 份参考清单固定 SHA-256 校验，可提供 `--manifest` 或 `workspace/references/package-closure-manifest.json`；纯证据交付委派可在 `demand.json` 声明 `verification_kind: "evidence"`。）
+     （开箱即用：默认直接加载随仓受控的 [`.control/flow-guardrails.json`](.control/flow-guardrails.json) 黑名单与 [`.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz`](.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz) 保护索引，不再强制依赖 `.gitignore` 本机表。`--reference-documents` / `--references` 可复用同一份传给 `dataset process validate --reference-documents` 的只读参考合集或 `ref-flows/` 目录，用于权威核验外引技术流、基本流 `LCIMethod.typeOfDataSet`、三跳 `FlowProperty/UnitGroup` 单位及换算；省略时对官方 EF 3.1 族回退查随仓保护索引。仅在需要严格对照本机矩阵清单时，才需显式传入 `--manifest` 或 `--catalog`；纯证据交付委派可在 `demand.json` 声明 `verification_kind: "evidence"`。）
    - 原生 CLI schema / business 校验 + `composeFlowName` 完整名称长度校验（详见 [workflows/dataset-review/门禁与引用检查.md](workflows/dataset-review/门禁与引用检查.md)）。
    - `check_package_closure.py` 同时离线校验双语名称与版本号硬门禁：四段名称 `en`/`zh` 对称、`treatmentStandardsRoutes` 与 `mixAndLocationTypes` 不重复、`en` 不含中文或全角标点、`zh` 不含未翻译英文模板短语、每条 `exchange.generalComment` ≤ 500 字符、`common:permanentDataSetURI` 非空，且净新建数据集统一使用 `01.01.000`（严禁 `00.*` 版本；修订须声明 `common:referenceToPrecedingDataSetVersion` 并递增）。
 

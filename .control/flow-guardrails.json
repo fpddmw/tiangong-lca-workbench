@@ -1,0 +1,134 @@
+{
+  "schema": "tiangong-lca-workbench.flow-guardrails.v1",
+  "banned_generic_waste_prefixes": [
+    "31fba8ef-",
+    "4e05fec1-"
+  ],
+  "banned_generic_waste_uuids": [
+    "31fba8ef-0000-0000-0000-000000000000",
+    "4e05fec1-0000-0000-0000-000000000000"
+  ],
+  "forbidden_held_m3_flows": [
+    {
+      "flow_key": "30691a38-a947-4b41-991e-194f6c9aa88f@01.01.001",
+      "uuid": "30691a38-a947-4b41-991e-194f6c9aa88f",
+      "canonical_flow_id": "cf_hydraulic_fluid_30691a",
+      "replacement_flow_key": "eafff56c-3487-4345-9f24-00429f61c556@01.01.001",
+      "reason": "Legacy HELD_M3 volume-unit (m3) chemical flow replaced by clean mass (kg) flow eafff56c-3487-4345-9f24-00429f61c556@01.01.001."
+    },
+    {
+      "flow_key": "553fcf59-9fda-4f07-a2a7-2716d13eb4de@01.01.001",
+      "uuid": "553fcf59-9fda-4f07-a2a7-2716d13eb4de",
+      "canonical_flow_id": "cf_heavy_fuel_oil_cn",
+      "replacement_flow_key": "657a5c5d-f9ef-5bf7-a2df-5e327f8fcc06@01.00.000",
+      "reason": "Legacy HELD_M3 volume-unit (m3) heavy fuel oil flow replaced by clean mass (kg) flow 657a5c5d-f9ef-5bf7-a2df-5e327f8fcc06@01.00.000."
+    },
+    {
+      "flow_key": "74839d3b-e031-4551-81f5-a9c0aa852515@01.01.000",
+      "uuid": "74839d3b-e031-4551-81f5-a9c0aa852515",
+      "canonical_flow_id": "cf_phosphoric_acid_74839d",
+      "replacement_flow_key": "3d58da88-b639-49c7-b539-5d57b6ea730e@01.00.000",
+      "reason": "Legacy HELD_M3 volume-unit (m3) phosphoric acid flow replaced by clean mass (kg) flow 3d58da88-b639-49c7-b539-5d57b6ea730e@01.00.000."
+    },
+    {
+      "flow_key": "c0f36a80-f6a0-4926-9a92-9c80f5fcb662@01.01.000",
+      "uuid": "c0f36a80-f6a0-4926-9a92-9c80f5fcb662",
+      "canonical_flow_id": "cf_potassium_chloride_c0f36a",
+      "replacement_flow_key": "d07935f5-a661-5a8b-8cbc-387bcdcc6937@01.00.000",
+      "reason": "Legacy HELD_M3 volume-unit (m3) potassium chloride flow replaced by clean mass (kg) flow d07935f5-a661-5a8b-8cbc-387bcdcc6937@01.00.000."
+    },
+    {
+      "flow_key": "cabca075-5814-4d7e-8301-140c0b760c46@01.01.000",
+      "uuid": "cabca075-5814-4d7e-8301-140c0b760c46",
+      "canonical_flow_id": "cf_flux_cabca0",
+      "replacement_flow_key": "a1cfa74f-0c50-5557-a021-31d05b5ce4b2@01.00.000",
+      "reason": "Legacy HELD_M3 volume-unit (m3) flux flow replaced by clean mass (kg) flow a1cfa74f-0c50-5557-a021-31d05b5ce4b2@01.00.000."
+    },
+    {
+      "flow_key": "d1dda16c-6766-4f42-bf41-3a52a5371ae0@01.01.001",
+      "uuid": "d1dda16c-6766-4f42-bf41-3a52a5371ae0",
+      "canonical_flow_id": "cf_rivet_d1dda1",
+      "replacement_flow_key": "7efb2b5b-7df1-51fb-92ec-1f53009e82fd@01.00.000",
+      "reason": "Legacy HELD_M3 volume-unit (m3) rivet flow replaced by clean mass (kg) flow 7efb2b5b-7df1-51fb-92ec-1f53009e82fd@01.00.000."
+    },
+    {
+      "flow_key": "f5b99c8f-758f-4e4d-8cc3-82de36f0c3e2@01.01.002",
+      "uuid": "f5b99c8f-758f-4e4d-8cc3-82de36f0c3e2",
+      "canonical_flow_id": "cf_graphitic_lubricant_f5b99c",
+      "replacement_flow_key": "75c2dcde-a8c7-5998-8698-2c0276681260@01.00.000",
+      "reason": "Legacy HELD_M3 volume-unit (m3) graphitic lubricant flow replaced by clean mass (kg) flow 75c2dcde-a8c7-5998-8698-2c0276681260@01.00.000."
+    }
+  ],
+  "poisoned_providers": [
+    {
+      "entity_key": "0898c8e8-634e-4d53-a956-ae97b7aa91c5@01.01.000",
+      "from_key": "50a11cf0-fb85-5715-8b42-9c59fb43f1c7@01.01.000",
+      "tag": "C2A-PP-02",
+      "status": "DEMOTED_ST0",
+      "reason": "Wind-farm case-study process attached as sole provider for generic resin and glass fiber; must detach to case-specific flow."
+    },
+    {
+      "entity_key": "41dafdb0-3a4e-4cd4-bb78-11004b3c1058@01.01.000",
+      "from_key": "14d56ab9-50eb-4f42-9382-32bf3b32b8d6@01.01.000",
+      "tag": "C2A-PP-09",
+      "status": "QUARANTINE_HOLD",
+      "reason": "Clinical waste incineration process attached to generic exhaust gas product flow; boundary and classification must be detached."
+    },
+    {
+      "entity_key": "44fa277c-7a2e-4732-b7a7-5f9f31cf6d29@01.01.001",
+      "from_key": "da2d966d-fe62-44d4-a127-68488fb800c6@01.01.000",
+      "tag": "C2A-PP-03",
+      "status": "QUARANTINE_HOLD",
+      "reason": "Transformer metal blanking case process attached as provider for generic copper wire; must detach and use standard copper wire provider."
+    },
+    {
+      "entity_key": "44fa277c-7a2e-4732-b7a7-5f9f31cf6d29@01.01.001",
+      "from_key": "da2d966d-fe62-44dc-ba0f-b1cd7c7cf33e@01.01.002",
+      "tag": "V2-PP-10",
+      "status": "QUARANTINE_HOLD",
+      "reason": "Transformer metal blanking case process attached to generic copper wire flow, polluting winding/enameled copper wire supply."
+    },
+    {
+      "entity_key": "4803d451-5fce-4349-82bb-34ce691e2e4e@01.01.000",
+      "from_key": "d2335464-e0fd-5743-b990-49f16c08f0cd@01.01.000",
+      "tag": "C2A-PP-06",
+      "status": "DEMOTED_ST0",
+      "reason": "Wind-farm case-study aluminum alloy process attached as generic aluminum alloy provider; unsuitable for wire or 3003 plate consumers."
+    },
+    {
+      "entity_key": "8c44a5ff-5701-4cf6-966b-44aad19d4b90@01.01.000",
+      "from_key": "bda23169-7e25-5757-9111-185f2dc226f0@01.01.001",
+      "tag": "C2A-PP-08",
+      "status": "DEMOTED_ST0",
+      "reason": "Wind-farm case-study aluminum process attached to generic aluminum flow; must detach to case-specific flow."
+    },
+    {
+      "entity_key": "9388e829-6ab4-4c2b-9570-06ee15dfd169@01.01.000",
+      "from_key": "4f19a2fe-7b3b-11dd-ad8b-0800200c9a66@03.00.004",
+      "tag": "C2A-PP-07",
+      "status": "QUARANTINE_HOLD",
+      "reason": "Natural mineral anhydrite emergy process misattached to dihydrate gypsum flow; must use standard mined gypsum stone provider."
+    },
+    {
+      "entity_key": "ad49dd4e-5f68-4881-87d5-24d898848e0f@01.01.000",
+      "from_key": "c3c1abc4-aca6-488d-bbbb-8a9a8bfdf4d3@01.01.002",
+      "tag": "C2A-PP-04",
+      "status": "DEMOTED_ST0",
+      "reason": "Food-grade 5-20% diluted vinegar process misattached to generic hydrometallurgical acetic acid solution flow."
+    },
+    {
+      "entity_key": "bfb9905d-2846-496d-ba48-9275c1aebf36@01.01.000",
+      "from_key": "1ad2122c-44af-567d-b536-21055cf36a1a@01.01.001",
+      "tag": "C2A-PP-01",
+      "status": "DEMOTED_ST0",
+      "reason": "Wind-farm case-study process attached as sole provider for generic glass fiber; must detach to case-specific flow."
+    },
+    {
+      "entity_key": "d6a4bed2-8c06-45c6-b3d9-78da13ed43a7@01.01.000",
+      "from_key": "4f19ca0f-7b3b-11dd-ad8b-0800200c9a66@03.00.004",
+      "tag": "C2A-PP-05",
+      "status": "QUARANTINE_HOLD",
+      "reason": "Rare-earth beneficiation process misattached generic industrial nitrogen gas as output; must use standard air-separation nitrogen provider."
+    }
+  ]
+}

@@ -33,7 +33,10 @@ from dataset_checks.content_hygiene import (  # noqa: E402
 from dataset_checks.projection import array, at, reference_status, unit_chain  # noqa: E402
 from dataset_checks.references import SHA256, UUID, VERSION, reference_body, reference_rows  # noqa: E402
 from flow_registry import (  # noqa: E402
+    BANNED_GENERIC_WASTE_PREFIXES,
+    BANNED_GENERIC_WASTE_UUIDS,
     DEFAULT_OVERLAY_REL,
+    load_flow_guardrails,
     load_overlay,
     parse_forbidden_held_m3,
     resolve_overlay_path,
@@ -48,14 +51,6 @@ DEFAULT_POISONED_REL = "workspace/references/flow-lock-v2/05_console_t3_unit_con
 DEFAULT_MANIFEST_REL = "workspace/references/package-closure-manifest.json"
 MANIFEST_SCHEMA = "tiangong-lca-workbench.closure-references.v1"
 
-# Generically pooled waste sinks prohibited by R1/R7.
-BANNED_GENERIC_WASTE_UUIDS = frozenset(
-    {
-        "31fba8ef-0000-0000-0000-000000000000",
-        "4e05fec1-0000-0000-0000-000000000000",
-    }
-)
-BANNED_GENERIC_WASTE_PREFIXES = ("31fba8ef-", "4e05fec1-")
 IGNORED_JSON_NAMES = frozenset(
     {
         "demand.json",
@@ -202,8 +197,8 @@ def _parse_poisoned(path: Path | None) -> tuple[set[str], set[str]]:
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
             if row.get("part") == "B_T3_POISONED_PROVIDER_DETACH" or row.get("action") == "T3_POISONED_PROVIDER_DETACH":
-                fk = (row.get("from_key") or "").strip()
-                ek = (row.get("entity_key") or "").strip()
+                fk = (row.get("from_key") or "").strip().lower()
+                ek = (row.get("entity_key") or "").strip().lower()
                 if fk:
                     poisoned_flows.add(fk)
                 if ek:
@@ -219,14 +214,15 @@ def _unwrap_flow_dataset(entry: Any) -> dict[str, Any] | None:
         return None
     if "flowDataSet" in entry:
         return entry
-    content = entry.get("content")
-    if isinstance(content, dict) and "flowDataSet" in content:
-        return content
-    record = (entry.get("data") or {}).get("record") if isinstance(entry.get("data"), dict) else None
-    if isinstance(record, dict):
-        rec_content = record.get("content")
-        if isinstance(rec_content, dict) and "flowDataSet" in rec_content:
-            return rec_content
+    data = entry.get("data") if isinstance(entry.get("data"), dict) else None
+    record = data.get("record") if isinstance(data, dict) and isinstance(data.get("record"), dict) else None
+    for layer in (entry, data, record):
+        if not isinstance(layer, dict):
+            continue
+        for key in ("content", "json_ordered", "jsonOrdered", "json", "payload", "flow"):
+            wrapped = layer.get(key)
+            if isinstance(wrapped, dict) and "flowDataSet" in wrapped:
+                return wrapped
     return None
 
 
@@ -234,6 +230,8 @@ def _extract_flows_from_json_payload(payload: Any, label: str, ref_flows_by_key:
     entries: list[Any]
     if isinstance(payload, dict) and isinstance(payload.get("documents"), list):
         entries = payload["documents"]
+    elif isinstance(payload, dict) and isinstance(payload.get("rows"), list):
+        entries = payload["rows"]
     elif isinstance(payload, list):
         entries = payload
     else:
@@ -265,13 +263,22 @@ def _load_reference_flows(
             if required:
                 raise FileNotFoundError(f"Reference documents path not found: {src}")
             continue
-        json_files = sorted(src.rglob("*.json")) if src.is_dir() else [src]
+        json_files = (
+            sorted({*src.rglob("*.json"), *src.rglob("*.jsonl")})
+            if src.is_dir()
+            else [src]
+        )
         for jf in json_files:
             try:
-                payload = json.loads(jf.read_text(encoding="utf-8"))
+                text = jf.read_text(encoding="utf-8")
+                if jf.suffix.lower() == ".jsonl":
+                    for line in text.splitlines():
+                        if line.strip():
+                            _extract_flows_from_json_payload(json.loads(line), str(jf), ref_flows_by_key)
+                else:
+                    _extract_flows_from_json_payload(json.loads(text), str(jf), ref_flows_by_key)
             except (OSError, ValueError):
                 continue
-            _extract_flows_from_json_payload(payload, str(jf), ref_flows_by_key)
     return ref_flows_by_key
 
 
@@ -771,6 +778,7 @@ def check_package_closure(
     poisoned_path: Path | None = None,
     ef31_path: Path | None = None,
     manifest_path: Path | None = None,
+    guardrails_path: Path | None = None,
     reference_paths: tuple[Path, ...] = (),
     reference_documents_paths: list[Path] | tuple[Path, ...] | None = None,
     overlay_path: Path | None = None,
@@ -806,8 +814,9 @@ def check_package_closure(
     else:
         resolved_ef31 = ef31_path
     resolved_manifest = manifest_path or (ROOT / DEFAULT_MANIFEST_REL)
-    enforce_manifest = (catalog_path is None and not is_flow_only) or manifest_path is not None or resolved_manifest.is_file()
-    if not enforce_manifest and not cat_path.is_file():
+    enforce_manifest = manifest_path is not None or resolved_manifest.is_file()
+    strict_catalog_mode = bool(catalog_path is not None or enforce_manifest)
+    if catalog_path is not None and not cat_path.is_file():
         raise FileNotFoundError(f"Locked Flow catalog not found: {cat_path}")
 
     paths = {
@@ -849,13 +858,19 @@ def check_package_closure(
         if existing_cid_row is None or str(existing_cid_row.get("final_flow_key") or "").startswith("TO_CREATE_IN_DW"):
             catalog_by_cid[cid] = synth_row
 
+    guardrails = load_flow_guardrails(ROOT, guardrails_path=guardrails_path)
+    banned_prefixes = guardrails["banned_generic_waste_prefixes"]
     allowed_new_cids, allowed_new_names = _parse_new_flows(resolved_new_flows)
     poisoned_flows, poisoned_entities = _parse_poisoned(resolved_poisoned)
+    poisoned_flows |= guardrails["poisoned_flows"]
+    poisoned_entities |= guardrails["poisoned_entities"]
     ef31_protected = _parse_ef31(resolved_ef31) if inputs["ef31"]["sha256"] else set()
     ref_flows_by_key = _load_reference_flows(pkg, list(reference_documents_paths or ()) + list(reference_paths or ()))
     forbidden_held_m3_keys, forbidden_held_m3_uuids = (
         parse_forbidden_held_m3(cat_path, resolved_new_flows) if cat_path.is_file() else (set(), set())
     )
+    forbidden_held_m3_keys |= guardrails["held_m3_keys"]
+    forbidden_held_m3_uuids |= guardrails["held_m3_uuids"]
 
     processes = [d for d in datasets if d["kind"] == "process"]
     flows = [d for d in datasets if d["kind"] == "flow"]
@@ -863,6 +878,17 @@ def check_package_closure(
 
     # Local flow map + QRef suppliers/handlers in this package
     local_flows_by_key = {f["key"]: f for f in flows if f.get("key")}
+    for handle, body in bodies.items():
+        if not handle.startswith("flow/"):
+            continue
+        fk = handle.split("/", 1)[1].replace("/", "@")
+        if fk in local_flows_by_key or fk in ref_flows_by_key:
+            continue
+        if isinstance(body, dict) and "flowDataSet" in body:
+            label = (sources.get(handle) or ["reference"])[0]
+            flow_meta = _extract_tidas_flow(body, label)
+            if flow_meta.get("key"):
+                ref_flows_by_key[flow_meta["key"]] = flow_meta
     resolutions = _resolve_native_exchanges(processes, bodies, sources, ref_flows_by_key, local_flows_by_key, issues)
 
     if is_flow_only:
@@ -916,7 +942,7 @@ def check_package_closure(
 
     # 2. Validate every dataset against EF 3.1 protection
     for ds in datasets:
-        if ds["kind"] == "process" and ds.get("key") in poisoned_entities:
+        if ds["kind"] == "process" and (ds.get("key") or "").strip().lower() in poisoned_entities:
             issues.append(
                 {
                     "code": "poisoned-entity-key",
@@ -995,6 +1021,7 @@ def check_package_closure(
 
         for ex in p["exchanges"]:
             fk = ex.get("flow_key") or ""
+            fk_lower = fk.lower()
             uid = _extract_uuid(fk)
             ftype = (ex.get("flow_type") or "").lower()
             local_ftype = (local_flows_by_key.get(fk, {}).get("flow_type") or "").lower()
@@ -1003,7 +1030,7 @@ def check_package_closure(
             if "elementary" in ftype or "elementary" in local_ftype or "elementary" in ref_ftype:
                 checked_elem += 1
                 continue
-            if uid.startswith(BANNED_GENERIC_WASTE_PREFIXES):
+            if uid.startswith(banned_prefixes):
                 checked_tech += 1
                 issues.append(
                     {
@@ -1014,7 +1041,7 @@ def check_package_closure(
                     }
                 )
                 continue
-            if fk in forbidden_held_m3_keys or (uid and uid in forbidden_held_m3_uuids):
+            if fk_lower in forbidden_held_m3_keys or (uid and uid in forbidden_held_m3_uuids):
                 checked_tech += 1
                 issues.append(
                     {
@@ -1025,7 +1052,7 @@ def check_package_closure(
                     }
                 )
                 continue
-            if fk in poisoned_flows:
+            if fk_lower in poisoned_flows:
                 checked_tech += 1
                 issues.append(
                     {
@@ -1055,18 +1082,31 @@ def check_package_closure(
             elif ex.get("is_qref") and canonical_id and canonical_id in allowed_new_cids and fk in local_flows_by_key:
                 # Net-new target flow explicitly authorized in 06_new_flows_to_create_in_dw.csv
                 checked_tech += 1
+            elif (
+                not strict_catalog_mode
+                and ref_flow is not None
+                and ref_ftype in ("product flow", "waste flow")
+            ):
+                checked_tech += 1
+                expected_unit = (ex.get("reference_unit") or ref_flow.get("unit") or "").strip()
+                _check_unit(p, ex, expected_unit, ex.get("unit") or "", issues)
             elif ref_flow is None and uid and ("flows", uid) in ef31_protected:
                 checked_elem += 1
                 continue
             else:
                 checked_tech += 1
+                detail = (
+                    f"Exchange flow '{fk}' is neither in the locked catalog nor self-closed inside this package."
+                    if strict_catalog_mode
+                    else f"Exchange flow '{fk}' is neither resolved via --reference-documents/--references (or local overlay) nor self-closed inside this package."
+                )
                 issues.append(
                     {
                         "code": "unresolved-tech-exchange",
                         "path": p["path"],
                         "exchange_path": ex.get("path"),
                         "flow_key": fk,
-                        "detail": f"Exchange flow '{fk}' is neither in the locked catalog nor self-closed inside this package.",
+                        "detail": detail,
                     }
                 )
 
@@ -1102,7 +1142,7 @@ def check_package_closure(
                     "detail": f"New flow {fk} lacks a QRef supplier/treatment process in the same package (NET_NEW_GAP != 0).",
                 }
             )
-        elif not is_authorized_new and not is_self_closed_internal:
+        elif (strict_catalog_mode or new_flows_path is not None) and not is_authorized_new and not is_self_closed_internal:
             issues.append(
                 {
                     "code": "unauthorized-new-flow",
@@ -1125,17 +1165,19 @@ def check_package_closure(
     resulting: dict[str, list[str]] = {}
     for m in models:
         for index, pref in enumerate(m.get("process_refs") or []):
-            if pref in poisoned_entities or pref not in process_keys:
+            is_poisoned_pref = (pref or "").strip().lower() in poisoned_entities
+            if is_poisoned_pref or pref not in process_keys:
                 issues.append(
                     {
-                        "code": "poisoned-model-member" if pref in poisoned_entities else "unresolved-model-member",
+                        "code": "poisoned-model-member" if is_poisoned_pref else "unresolved-model-member",
                         "path": m["path"],
                         "member_index": index,
                         "process_key": pref,
                     }
                 )
         for pref in m.get("result_refs", []):
-            if not pref or pref not in process_keys or pref in poisoned_entities:
+            is_poisoned_pref = (pref or "").strip().lower() in poisoned_entities
+            if not pref or pref not in process_keys or is_poisoned_pref:
                 issues.append({"code": "unresolved-resulting-process", "path": m["path"], "process_key": pref})
             else:
                 model_claims = resulting.setdefault(pref, [])
@@ -1196,8 +1238,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--catalog", type=Path, help="Override 01_final_locked_flow_catalog_v2.csv path")
     parser.add_argument("--new-flows", type=Path, help="Override 06_new_flows_to_create_in_dw.csv path")
     parser.add_argument("--poisoned", type=Path, help="Override 05_console_t3_unit_convert_and_poisoned_cleanup.csv path")
-    parser.add_argument("--ef31", type=Path, help="Override effective-protected-uuid-families.csv path")
+    parser.add_argument("--ef31", type=Path, help="Override effective-protected-uuid-families.csv(.gz) path")
     parser.add_argument("--manifest", type=Path, help="Local matrix input versions and expected SHA-256 values")
+    parser.add_argument("--guardrails", type=Path, help="Override .control/flow-guardrails.json path")
     parser.add_argument(
         "--references",
         type=Path,
@@ -1228,6 +1271,7 @@ def main(argv: list[str] | None = None) -> int:
             poisoned_path=args.poisoned,
             ef31_path=args.ef31,
             manifest_path=args.manifest,
+            guardrails_path=args.guardrails,
             reference_paths=tuple(args.references),
             reference_documents_paths=args.reference_documents,
             overlay_path=args.overlay,

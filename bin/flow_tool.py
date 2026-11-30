@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import json
 import os
 from pathlib import Path
@@ -25,12 +26,12 @@ if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
 from dataset_checks.content_hygiene import check_flow_methodology_and_bilingual  # noqa: E402
-from flow_registry import BANNED_GENERIC_WASTE_PREFIXES  # noqa: E402
+from flow_registry import load_flow_guardrails  # noqa: E402
 
 SCHEMA = "tiangong-lca-workbench.flow-tool.v1"
 ROOT = BIN_DIR.parent
 SDK_HELPER = BIN_DIR / "dataset_checks" / "tidas_flow_sdk.mjs"
-DEFAULT_EF31_REL = "workspace/references/ef31-protection/effective-protected-uuid-families.csv"
+DEFAULT_EF31_REL = ".control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz"
 
 
 class FlowToolError(RuntimeError):
@@ -194,11 +195,35 @@ def run_cli_flow_validate(
     }
 
 
+def _resolve_default_ef31_path(root: Path) -> Path:
+    policy_path = root / ".control" / "policy.json"
+    if policy_path.is_file():
+        try:
+            policy = json.loads(policy_path.read_text(encoding="utf-8"))
+            active = (policy.get("reference_data_protection") or {}).get("active_packages") or []
+            for pkg in active:
+                if isinstance(pkg, dict) and pkg.get("id") == "EF-3.1-2-2026" and pkg.get("local_exclusion_families_path"):
+                    candidate = root / str(pkg["local_exclusion_families_path"])
+                    if candidate.is_file():
+                        return candidate
+        except (OSError, ValueError, TypeError):
+            pass
+    for rel in (
+        DEFAULT_EF31_REL,
+        "workspace/references/ef31-protection/effective-protected-uuid-families.csv",
+    ):
+        candidate = root / rel
+        if candidate.is_file():
+            return candidate
+    return root / DEFAULT_EF31_REL
+
+
 def _load_ef31_flow_uuids(ef31_path: Path | None) -> set[str]:
     if ef31_path is None or not ef31_path.is_file():
         return set()
     uuids: set[str] = set()
-    with ef31_path.open("r", encoding="utf-8-sig", newline="") as handle:
+    opener = gzip.open if ef31_path.suffix == ".gz" else open
+    with opener(ef31_path, "rt", encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
             dtype = (row.get("dataset_type") or "").strip().lower()
             uid = (row.get("uuid") or "").strip().lower()
@@ -221,7 +246,8 @@ def check_flow_redlines(
         return issues
     dsi = ((fds.get("flowInformation") or {}).get("dataSetInformation") or {})
     uid = str(dsi.get("common:UUID") or "").strip().lower()
-    if uid and uid.startswith(BANNED_GENERIC_WASTE_PREFIXES):
+    banned_prefixes = load_flow_guardrails(root)["banned_generic_waste_prefixes"]
+    if uid and uid.startswith(banned_prefixes):
         issues.append(
             {
                 "code": "banned-generic-waste-sink",
@@ -230,7 +256,7 @@ def check_flow_redlines(
                 "detail": f"Prohibited generic waste sink UUID '{uid}'.",
             }
         )
-    resolved_ef31 = ef31_path if ef31_path is not None else (root / DEFAULT_EF31_REL)
+    resolved_ef31 = ef31_path if ef31_path is not None else _resolve_default_ef31_path(root)
     ef31_flows = _load_ef31_flow_uuids(resolved_ef31)
     if uid and uid in ef31_flows:
         issues.append(

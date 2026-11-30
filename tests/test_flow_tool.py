@@ -409,6 +409,24 @@ class FlowToolTests(unittest.TestCase):
         self.assertFalse(rep_bad["ok"])
         self.assertIn("redundant-name-flow-properties", {i["code"] for i in rep_bad["issues"]})
 
+    def test_check_flow_redlines_uses_bundled_ef31_gzip_and_guardrails(self):
+        base_doc = flow_tool.build_flow_document(_valid_flow_spec())["document"]
+        self.assertEqual(flow_tool.check_flow_redlines(base_doc, "clean.json", root=ROOT), [])
+
+        ef31_doc = copy.deepcopy(base_doc)
+        ef31_doc["flowDataSet"]["flowInformation"]["dataSetInformation"]["common:UUID"] = (
+            "fe0acd60-3ddc-11dd-ac4b-0050c2490048"
+        )
+        ef_issues = flow_tool.check_flow_redlines(ef31_doc, "ef31.json", root=ROOT)
+        self.assertEqual([i["code"] for i in ef_issues], ["ef31-protected-mutation"])
+
+        waste_doc = copy.deepcopy(base_doc)
+        waste_doc["flowDataSet"]["flowInformation"]["dataSetInformation"]["common:UUID"] = (
+            "31fba8ef-0000-0000-0000-000000000000"
+        )
+        waste_issues = flow_tool.check_flow_redlines(waste_doc, "waste.json", root=ROOT)
+        self.assertEqual([i["code"] for i in waste_issues], ["banned-generic-waste-sink"])
+
 
 if __name__ == "__main__":
     unittest.main()

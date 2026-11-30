@@ -1,6 +1,8 @@
 import csv
+import gzip
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -393,18 +395,177 @@ class PackageClosureTests(unittest.TestCase):
         self.assertEqual(missing["status"], "unresolved_flow")
         self.assertEqual(missing["chain"]["flow"]["requested"], f"flow/{product}/{ref_version}")
 
-    def test_default_matrix_requires_versioned_references_even_with_a_catalog(self):
+    def test_default_open_workbench_mode_without_local_catalog_or_manifest(self):
+        clean_root = self.root / "clean_checkout"
+        for rel in (
+            ".control/policy.json",
+            ".control/flow-guardrails.json",
+            ".control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz",
+        ):
+            src = ROOT / rel
+            dst = clean_root / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+
+        pkg = self.root / "open_pkg"
+        pkg.mkdir(parents=True)
+        local_flow_uuid = "aaaaaaaa-1111-4111-8111-111111111111"
+        ext_flow_uuid = "11111111-1111-4111-8111-111111111111"
+        ef31_elem_uuid = "fe0acd60-3ddc-11dd-ac4b-0050c2490048"
+
+        def write_pkg(
+            *,
+            ext_key: str = f"{ext_flow_uuid}@01.00.000",
+            proc_uuid: str = "bbbbbbbb-2222-4222-8222-222222222222",
+            proc_ver: str = "01.01.000",
+            extra_stray_flow: bool = False,
+            candidate_uuid: str = local_flow_uuid,
+        ) -> None:
+            for item in pkg.iterdir():
+                item.unlink()
+            (pkg / "flow_local.json").write_text(
+                json.dumps(
+                    self._tidas_flow_doc(
+                        candidate_uuid,
+                        "93a60a56-a3c8-11da-a746-0800200b9a66",
+                        "Local clean product",
+                    )
+                ),
+                encoding="utf-8",
+            )
+            if extra_stray_flow:
+                (pkg / "flow_stray.json").write_text(
+                    json.dumps(
+                        self._tidas_flow_doc(
+                            "cccccccc-3333-4333-8333-333333333333",
+                            "93a60a56-a3c8-11da-a746-0800200b9a66",
+                            "Stray unowned product",
+                        )
+                    ),
+                    encoding="utf-8",
+                )
+            (pkg / "proc.json").write_text(
+                json.dumps(
+                    self._tidas_process_doc(
+                        proc_uuid,
+                        [
+                            {
+                                "@dataSetInternalID": "0",
+                                "exchangeDirection": "Output",
+                                "referenceToFlowDataSet": {
+                                    "@type": "flow data set",
+                                    "@refObjectId": candidate_uuid,
+                                    "@version": "01.01.000",
+                                },
+                            },
+                            {
+                                "@dataSetInternalID": "1",
+                                "exchangeDirection": "Input",
+                                "unit": "kg",
+                                "referenceToFlowDataSet": {
+                                    "@type": "flow data set",
+                                    "@refObjectId": ext_key.split("@")[0],
+                                    "@version": ext_key.split("@")[1],
+                                },
+                            },
+                            {
+                                "@dataSetInternalID": "2",
+                                "exchangeDirection": "Output",
+                                "referenceToFlowDataSet": {
+                                    "@type": "flow data set",
+                                    "@refObjectId": ef31_elem_uuid,
+                                    "@version": "03.00.004",
+                                },
+                            },
+                        ],
+                        ver=proc_ver,
+                    )
+                ),
+                encoding="utf-8",
+            )
+
+        ref_docs = self.refs / "open_ref_docs.json"
+
+        def write_ref_docs(fp_uuid: str = "93a60a56-a3c8-11da-a746-0800200b9a66") -> None:
+            ref_docs.write_text(
+                json.dumps(
+                    {
+                        "documents": [
+                            self._tidas_flow_doc(
+                                ext_flow_uuid,
+                                fp_uuid,
+                                "External upstream chemical",
+                                ver="01.00.000",
+                                flow_type="Product flow",
+                            )
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+        with patch.object(gate, "ROOT", clean_root):
+            write_pkg()
+            # Without --reference-documents: external tech exchange fails cleanly; no unverified-matrix-input
+            no_refs = gate.check_package_closure(pkg)
+            self.assertFalse(no_refs["ok"])
+            self.assertEqual([i["code"] for i in no_refs["issues"]], ["unresolved-tech-exchange"])
+            self.assertEqual(no_refs["matrix_inputs"]["flow_lock"]["status"], "missing")
+
+            # With --reference-documents: passes cleanly without flow-lock-v2 CSVs or manifest
+            write_ref_docs()
+            ok_rep = gate.check_package_closure(pkg, reference_documents_paths=[ref_docs])
+            self.assertTrue(ok_rep["ok"], ok_rep["issues"])
+            self.assertEqual(ok_rep["summary"]["checked_tech_exchanges"], 2)
+            self.assertEqual(ok_rep["summary"]["checked_elementary_exchanges"], 1)
+
+            # Unit mismatch against reference-documents fails
+            write_ref_docs("93a60a56-a3c8-22da-a746-0800200c9a66")
+            bad_unit = gate.check_package_closure(pkg, reference_documents_paths=[ref_docs])
+            self.assertIn("exchange-unit-mismatch", {i["code"] for i in bad_unit["issues"]})
+
+            # Stray unclosed new flow fails
+            write_ref_docs()
+            write_pkg(extra_stray_flow=True)
+            stray_rep = gate.check_package_closure(pkg, reference_documents_paths=[ref_docs])
+            self.assertIn("unclosed-new-flow", {i["code"] for i in stray_rep["issues"]})
+
+            # Bundled guardrails block HELD_M3, poisoned flow, poisoned entity, and EF 3.1 mutation
+            write_pkg(ext_key="74839d3b-e031-4551-81f5-a9c0aa852515@01.01.000")
+            held_rep = gate.check_package_closure(pkg, reference_documents_paths=[ref_docs])
+            self.assertIn("forbidden-held-m3-flow", {i["code"] for i in held_rep["issues"]})
+
+            write_pkg(ext_key="da2d966d-fe62-44dc-ba0f-b1cd7c7cf33e@01.01.002")
+            pf_rep = gate.check_package_closure(pkg, reference_documents_paths=[ref_docs])
+            self.assertIn("poisoned-flow-reference", {i["code"] for i in pf_rep["issues"]})
+
+            write_pkg(proc_uuid="44fa277c-7a2e-4732-b7a7-5f9f31cf6d29", proc_ver="01.01.001")
+            pe_rep = gate.check_package_closure(pkg, reference_documents_paths=[ref_docs])
+            self.assertIn("poisoned-entity-key", {i["code"] for i in pe_rep["issues"]})
+
+            write_pkg(candidate_uuid=ef31_elem_uuid)
+            ef_rep = gate.check_package_closure(pkg, reference_documents_paths=[ref_docs])
+            self.assertIn("ef31-protected-mutation", {i["code"] for i in ef_rep["issues"]})
+
+    def test_explicit_or_present_manifest_enforces_matrix_inputs(self):
         with patch.object(gate, "ROOT", self.refs):
-            catalog = self.refs / gate.DEFAULT_CATALOG_REL
-            for installed in (False, True):
-                if installed:
-                    catalog.parent.mkdir(parents=True)
-                    catalog.write_bytes(self.cat_csv.read_bytes())
-                result = gate.check_package_closure(self.pkg)
-                self.assertFalse(result["ok"])
-                self.assertEqual({issue["input"] for issue in result["issues"]
-                                  if issue["code"] == "unverified-matrix-input"},
-                                 {"flow_lock", "new_flows", "poisoned_providers", "ef31"})
+            manifest_target = self.refs / gate.DEFAULT_MANIFEST_REL
+            manifest_target.parent.mkdir(parents=True, exist_ok=True)
+            manifest_target.write_text(json.dumps({"schema": gate.MANIFEST_SCHEMA, "inputs": {}}), encoding="utf-8")
+            result = gate.check_package_closure(self.pkg)
+            self.assertFalse(result["ok"])
+            self.assertEqual(
+                {issue["input"] for issue in result["issues"] if issue["code"] == "unverified-matrix-input"},
+                {"flow_lock", "new_flows", "poisoned_providers", "ef31"},
+            )
+
+        manifest_target.unlink()
+        explicit = gate.check_package_closure(self.pkg, manifest_path=self.refs / "missing-manifest.json")
+        self.assertFalse(explicit["ok"])
+        self.assertEqual(
+            {issue["input"] for issue in explicit["issues"] if issue["code"] == "unverified-matrix-input"},
+            {"flow_lock", "new_flows", "poisoned_providers", "ef31"},
+        )
 
     def test_cli_preserves_read_only_result_lineage(self):
         result_id = "55555555-5555-5555-5555-555555555554"
@@ -1966,6 +2127,79 @@ class PackageClosureTests(unittest.TestCase):
         )
         self.assertFalse(rep_bad["ok"])
         self.assertIn("redundant-name-flow-properties", {i["code"] for i in rep_bad["issues"]})
+
+    def test_real_root_bundled_ef31_index_and_guardrails_pass_without_manifest(self):
+        policy = json.loads((ROOT / ".control" / "policy.json").read_text(encoding="utf-8"))
+        protection = next(
+            p for p in policy["reference_data_protection"]["active_packages"] if p["id"] == "EF-3.1-2-2026"
+        )
+        ef31_gz = ROOT / protection["local_exclusion_families_path"]
+        self.assertTrue(ef31_gz.is_file())
+        with gzip.open(ef31_gz, "rb") as stream:
+            self.assertEqual(hashlib.file_digest(stream, "sha256").hexdigest(), protection["exclusion_families_sha256"])
+
+        pkg = self.root / "real_root_pkg"
+        pkg.mkdir(parents=True)
+        local_uuid = "dddddddd-4444-4444-8444-444444444444"
+        ext_uuid = "eeeeeeee-5555-4555-8555-555555555555"
+        (pkg / "flow_local.json").write_text(
+            json.dumps(self._tidas_flow_doc(local_uuid, "93a60a56-a3c8-11da-a746-0800200b9a66", "Local output")),
+            encoding="utf-8",
+        )
+        (pkg / "proc.json").write_text(
+            json.dumps(
+                self._tidas_process_doc(
+                    "ffffffff-6666-4666-8666-666666666666",
+                    [
+                        {
+                            "@dataSetInternalID": "0",
+                            "exchangeDirection": "Output",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": local_uuid,
+                                "@version": "01.01.000",
+                            },
+                        },
+                        {
+                            "@dataSetInternalID": "1",
+                            "exchangeDirection": "Input",
+                            "unit": "kg",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": ext_uuid,
+                                "@version": "01.00.000",
+                            },
+                        },
+                    ],
+                )
+            ),
+            encoding="utf-8",
+        )
+        ref_docs = self.refs / "real_root_refs.json"
+        ref_docs.write_text(
+            json.dumps(
+                {
+                    "documents": [
+                        self._tidas_flow_doc(
+                            ext_uuid,
+                            "93a60a56-a3c8-11da-a746-0800200b9a66",
+                            "External feed",
+                            ver="01.00.000",
+                            flow_type="Product flow",
+                        )
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        with patch.object(gate, "DEFAULT_MANIFEST_REL", "workspace/references/nonexistent-manifest.json"):
+            rep = gate.check_package_closure(
+                pkg,
+                reference_documents_paths=[ref_docs],
+                overlay_path=self.refs / "empty_overlay.jsonl",
+            )
+        self.assertTrue(rep["ok"], rep["issues"])
+        self.assertEqual(rep["matrix_inputs"]["ef31"]["sha256"], protection["exclusion_families_sha256"])
 
 
 if __name__ == "__main__":

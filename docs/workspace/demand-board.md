@@ -133,9 +133,9 @@ FEISHU_BITABLE_TABLE_ID=...
 
 ### 离线交付检查
 
-`check_package_closure.py` 读取候选目录。用可重复的 `--references <路径>` 交给它准确版本的只读依赖，可传原始 JSON、JSONL 或目录。原生过程交换由 Flow、流属性和单位组确定类型及参考单位。报告指出未找到的对象及其文件和交换路径，并记录有单位组依据的换算。
+`check_package_closure.py` 读取候选目录，默认开箱即用：自动加载随仓受控的 [`.control/flow-guardrails.json`](../../.control/flow-guardrails.json)（拦截泛化废物汇、`HELD_M3` 旧流与已知污染供方）及 [`.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz`](../../.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz)（按 [`.control/policy.json`](../../.control/policy.json) SHA-256 校验 EF 3.1 保护族），不强制要求 `.gitignore` 的 `flow-lock-v2/*.csv` 或 `package-closure-manifest.json`。用可重复的 `--reference-documents <路径>` 或 `--references <路径>` 交给它准确版本的只读依赖（支持 JSON、JSONL 或目录），即可在默认模式下权威核验外引技术流、基本流与单位换算；报告指出未找到的对象及其文件和交换路径，并记录有单位组依据的换算。
 
-矩阵检查使用本机 `workspace/references/package-closure-manifest.json`，也可用 `--manifest` 指定原清单。`schema` 为 `tiangong-lca-workbench.closure-references.v1`，`inputs` 中 `flow_lock`、`new_flows`、`poisoned_providers` 的 `version` 为 `Flow-Lock v2`，`ef31` 的为 `EF 3.1`。每项还须包含该次采用的 `sha256`。缺文件、版次或字节不符时报告该检查未完成。
+仅当显式传入 `--manifest`（或本机放置 `workspace/references/package-closure-manifest.json`）与 `--catalog` 时，才切换为严格矩阵审计模式：按清单校验 `flow_lock`、`new_flows`、`poisoned_providers`（`Flow-Lock v2`）与 `ef31`（`EF 3.1`）的 `sha256`，缺文件、版次或字节不符时报告 `unverified-matrix-input`。
 
 对于仅交证据的明确委派，可在本机 `demand.json` 记录 `verification_kind: evidence`、原 `acceptance_criteria` 和 `evidence` 的相对 `path` 与 `sha256`。检查验证原件绑定，采用由委派指定的负责人判断。
 

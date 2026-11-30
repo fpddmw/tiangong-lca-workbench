@@ -682,6 +682,30 @@ class FlowRegistryAndDagTests(unittest.TestCase):
         )
         self.assertEqual(entry["flow_key"], f"{rb_uuid}@{rb_ver}")
 
+    def test_tracked_flow_guardrails_and_register_overlay_without_flow_lock_dir(self):
+        guardrails_path = ROOT / ".control" / "flow-guardrails.json"
+        raw = json.loads(guardrails_path.read_text(encoding="utf-8"))
+        self.assertEqual(raw["schema"], flow_registry.FLOW_GUARDRAILS_SCHEMA)
+        self.assertEqual(len(raw["forbidden_held_m3_flows"]), 7)
+        self.assertEqual(len(raw["poisoned_providers"]), 10)
+
+        loaded = flow_registry.load_flow_guardrails(ROOT)
+        self.assertEqual(len(loaded["held_m3_keys"]), 7)
+        self.assertEqual(len(loaded["poisoned_entities"]), 9)
+        self.assertEqual(len(loaded["poisoned_flows"]), 10)
+
+        empty_root = self.root / "clean_root"
+        empty_root.mkdir()
+        self.assertFalse((empty_root / "workspace" / "references" / "flow-lock-v2").exists())
+        with self.assertRaisesRegex(ValueError, "HELD_M3"):
+            flow_registry.register_overlay_flow(
+                empty_root,
+                canonical_flow_id="cf_phosphoric_acid_74839d",
+                flow_key="74839d3b-e031-4551-81f5-a9c0aa852515@01.01.000",
+                ref_unit="m3",
+                origin_demand_id="P2-W1-039",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
