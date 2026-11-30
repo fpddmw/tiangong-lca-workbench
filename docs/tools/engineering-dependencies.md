@@ -40,7 +40,7 @@
 | :--- | :--- | :--- | :--- |
 | `@tiangong-lca/cli`（`tiangong-lca/cli`） | 天工数据读写、校验、模型重算、送审与审核查询公共 CLI | `bin/launch.py`、`bin/env_run.py`（见 [`data-cli.md`](data-cli.md)） | 本机版本登记在 `.control/runtime.local.json`，升级只采用官方发行版 |
 | `@tiangong-lca/tidas-sdk`（`tiangong-lca/tidas-sdks`） | TIDAS Schema、类型与通用校验/构造库（随 CLI 捆绑或按需引用） | 随 `@tiangong-lca/cli` 间接调用 | 不向上游强推单仓业务级校验规则 |
-| `tiangong-lca/agent-skills`（`.agents/skills/` + `skills-lock.json`） | 通用 LCA / TIDAS 原子工作流技能包 | `bin/check_skill_lock.py` 校验哈希，Agent 只读引用 | **严禁原地私改锁定文件**；本仓专属流程写在 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md) 与 `docs/` |
+| `tiangong-lca/agent-skills`（`.agents/skills/` + `skills-lock.json`） | 通用 LCA / TIDAS 原子工作流技能包 | `bin/check_skill_lock.py` 校验哈希，Agent 只读引用 | **严禁原地私改锁定文件**；本仓自研编排 Skills 放在 `.agents/skills/workbench-*`（升级上游时务必保留，不纳入 `skills-lock.json`），单卡/整包详细说明见 [`docs/onboarding/README.md`](../onboarding/README.md) 与 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md) |
 | `tiangong-lca/platform` 与 `tiangong-lca/database` | 门户 Web UI、审核审批状态机、持久化与 RPC 契约 | 通过官方 CLI 或平台界面交互 | 仅报告可复现的平台/契约缺陷；全库批量治理不在本工作台范围内 |
 | `tiangong-ai`（`tiangong-ai-cli`） | 文献/报告检索与非结构化文档解析 | `bin/launch.py --role research ai` / 取证 Skill | 缺凭据时显式降级，不阻塞公开取证与离线建模 |
 | 外部 Agent 宿主（Codex / Claude / DSH / Devin） | 本机执行宿主（非天工上游） | `bin/native_hosts/` 与本机配置 | 宿主接入问题先修本仓本地接口，不在天工上游 Issue 授权范围内 |

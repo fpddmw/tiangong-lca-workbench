@@ -2,7 +2,7 @@
 
 本协议面向所有开源贡献者与自动化执行 Agent：只需按本页 8 步闭环从看板接单、研发数据、过门禁、写回并循环领下一单。
 
-> 历史多岗位维护架构（`roles/`、`bin/harness.py`、`bin/dsh*.py`）仅保留作本仓维护兼容性入口；开放生产一律以 **`WORKER_PROTOCOL.md` + `bin/demand.py` + `bin/check_package_closure.py` + `workspace/runs/<demand_id>/`** 为唯一主线。
+> **双轨定位说明**：本协议与 `bin/demand.py` + `bin/check_package_closure.py` + `workspace/runs/<demand_id>/` 是**单卡单兵轨道**的唯一标准作业线（配套自动 Skill：[`.agents/skills/workbench-card-runner/SKILL.md`](.agents/skills/workbench-card-runner/SKILL.md) 与新手指南 [`docs/onboarding/student-quickstart.md`](docs/onboarding/student-quickstart.md)）。需协同多作者与独立科学独审的复杂多工序**场景整包**，走 [`docs/workspace/central-packages.md`](docs/workspace/central-packages.md) + [`roles/`](roles/README.md) + `bin/harness.py` 主审轨道。
 
 ---
 

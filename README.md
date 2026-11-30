@@ -6,7 +6,9 @@
 - **推荐主方式｜整包自领协同（Package Mode）**：中央维护者在飞书看板发布按消费场景组织的完整工作包，各工作机由**任务主审**自领整包，并在本机统筹调研、多 Agent 并行制作、独立科学复核、阶段/整包交付与跨机核收（入口：[`docs/workspace/central-packages.md`](docs/workspace/central-packages.md)）。
 - **轻量补充｜单卡单兵闭环（Single-Card Mode）**：面向只想认领 1–3 张具体过程/流卡片、不启用本机多 Agent 编排的个人研究员或单会话 Agent，按 8 步标准闭环独立完成并回写看板（入口：[`WORKER_PROTOCOL.md`](WORKER_PROTOCOL.md)）。
 
-> **新手零门槛提示**：即使你不熟悉 Agent 框架或命令行，也可以直接跳到下方 [第四节：不同角色的一键启动入口与提示词](#四不同角色的一键启动入口与提示词)，把对应角色的提示词原样发给你的 Coding Agent（如 Codex、Claude Code、Devin、Antigravity 等），让它一步步带你完成初始化与开工。
+> **新手与试跑快速通道**：
+> - **10 分钟开跑单卡模式（推荐零基础新同学）**：直接阅读 [`docs/onboarding/student-quickstart.md`](docs/onboarding/student-quickstart.md) 并复制 [`docs/onboarding/prompts.md`](docs/onboarding/prompts.md) 的对应提示词发给你的 Coding Agent（会自动激活 [`.agents/skills/workbench-card-runner/SKILL.md`](.agents/skills/workbench-card-runner/SKILL.md)）。
+> - **整包主审与协调试跑**：分别见 [`docs/onboarding/lead-playbook.md`](docs/onboarding/lead-playbook.md)（[`workbench-package-lead`](.agents/skills/workbench-package-lead/SKILL.md)）、[`docs/onboarding/coordinator-guide.md`](docs/onboarding/coordinator-guide.md)（[`workbench-coordinator`](.agents/skills/workbench-coordinator/SKILL.md)）及 [第四节启动提示词](#四不同角色的一键启动入口与提示词)。
 
 ---
 
@@ -25,7 +27,7 @@
 
 | 层级 | 核心内容 | 存储与同步方式 |
 | --- | --- | --- |
-| **共享生产能力层** | 入库红线与原则（`.control/policy.json`、`docs/data/`）、作业协议（`docs/workspace/central-packages.md`、`WORKER_PROTOCOL.md`）、避坑与知识沉淀（`docs/workspace/pitfalls.md`、`docs/workspace/knowledge.md`）、锁定版本 Skills（`.agents/skills/`、`skills-lock.json`）、门禁/看板/宿主工具（`bin/`、`schemas/`、`tests/`）、多宿主路线模板（`.control/profiles/`） | 开源 Git 仓库；不含任何人员账号、私有文献、草稿备份或本机路径 |
+| **共享生产能力层** | 入库红线与原则（`.control/policy.json`、`docs/data/`）、上手包与启动提示词（`docs/onboarding/`）、作业协议（`docs/workspace/central-packages.md`、`WORKER_PROTOCOL.md`）、避坑与知识沉淀（`docs/workspace/pitfalls.md`、`docs/workspace/knowledge.md`）、锁定上游 Skills + 本仓自研 `workbench-*` Skills（`.agents/skills/`、`skills-lock.json`）、门禁/看板/宿主工具（`bin/`、`schemas/`、`tests/`）、多宿主路线模板（`.control/profiles/`） | 开源 Git 仓库；不含任何人员账号、私有文献、草稿备份或本机路径 |
 | **外部协调看板层** | 飞书多维表格（`Packages` / `Demands` / `Reviews` 三表，支持 `lark-cli` 钥匙串或 Open API）+ 飞书 Docs（委派书、活计划与不可变快照）+ GitHub Issues（`needs-console` / `needs-principle` / `pitfall-or-gate-fix`）；本地离线测试支持 `file` 适配器，预留 `github` 与平台 API 适配器 | 多机在线共享；承担需求分发、并发防撞领包/领卡、共享 UUID 写责仲裁、跨机审批与核收 |
 | **本机隔离执行层** | `workspace/`（`runs/`、`sources/`、`references/`、`archive/`、`central-packages/`）、`.env`、`.control/*.local.json`、`.control/harness.sqlite`、`.control/*-capacity.json` | 严格 `.gitignore`，仅留本机；凭据、原生会话、队列与执行回执永不入库 |
 
@@ -325,6 +327,7 @@ make test-harness PYTHON=.venv/bin/python
 
 ## 六、核心文档导航
 
+- **新手上手、试跑分工与启动提示词**：[`docs/onboarding/README.md`](docs/onboarding/README.md)（[`零基础单卡指南`](docs/onboarding/student-quickstart.md) · [`场景主审手册`](docs/onboarding/lead-playbook.md) · [`协调与测算指南`](docs/onboarding/coordinator-guide.md) · [`6 条提示词`](docs/onboarding/prompts.md) · [`Implementation Plan 模板`](docs/onboarding/templates/implementation-plan-template.md)）
 - **最高红线与数据规则**：[`AGENTS.md`](AGENTS.md) · [`docs/data/principles.md`](docs/data/principles.md) · [`docs/data/rules.md`](docs/data/rules.md#database-admission) · [`docs/data/mass-balance-checklist.md`](docs/data/mass-balance-checklist.md) · [`docs/data/reference-packages.md`](docs/data/reference-packages.md) · [`docs/data/dataset-lifecycle.md`](docs/data/dataset-lifecycle.md) · [`docs/data/authority.md`](docs/data/authority.md)
 - **整包多机协作（推荐）**：[`docs/workspace/central-packages.md`](docs/workspace/central-packages.md) · [`docs/workspace/templates/central-package-brief.md`](docs/workspace/templates/central-package-brief.md) · [`docs/workspace/templates/central-package-live-plan.md`](docs/workspace/templates/central-package-live-plan.md) · [`workflows/business-flow/README.md`](workflows/business-flow/README.md) · [`schemas/central-package.schema.json`](schemas/central-package.schema.json)
 - **单卡单兵协作（轻量）**：[`WORKER_PROTOCOL.md`](WORKER_PROTOCOL.md) · [`docs/workspace/demand-board.md`](docs/workspace/demand-board.md) · [`schemas/demand.schema.json`](schemas/demand.schema.json) · [`schemas/outcome.schema.json`](schemas/outcome.schema.json) · [`schemas/console-action.schema.json`](schemas/console-action.schema.json)

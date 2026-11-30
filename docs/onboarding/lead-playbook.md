@@ -1,0 +1,46 @@
+# 场景主审（Task Lead）实操手册
+
+本手册面向负责整包（Package）或成组飞书需求的场景主审（对应 [`roles/task-lead.md`](../../roles/task-lead.md) 与 [`workbench-package-lead`](../../.agents/skills/workbench-package-lead/SKILL.md) Skill）。  
+相比学生单卡模式，主审负责把**关联上下游工序组织成边界闭合的交付包**，并在需要时通过 `bin/harness.py` 委派作者与只读科学审稿人协同收敛。
+
+---
+
+## 1. 核心原则：面向飞书需求表切片，而不是死守历史数据库分包
+
+- **以飞书需求行定义交付边界**：把同一工艺链或明确耦合的上下游工序编入同一个场景包；混杂了多个不相关场景的大包，应在启动时拆成清晰 Stage 或独立小包（`bin/demand.py expand-package` / `update-plan-doc`），不要硬扛全库大杂烩。
+- **保持原目录与原分配**：接续既有包时留在原包目录与 `harness.sqlite` 任务上下文下，不另起炉灶。
+- **主审定边界、作者抓事实、独审做把关**：作者（[`roles/data.md`](../../roles/data.md)）专心完成场景内 Process/Flow 建模与自查；科学审稿人（[`roles/reviewer.md`](../../roles/reviewer.md)）严格保持只读批判与科学复核，不跨界替主审改代码或重构需求。
+
+---
+
+## 2. 标准作业闭环
+
+1. **接包与盘点**：
+   ```sh
+   .venv/bin/python bin/setup_local.py --doctor
+   .venv/bin/python bin/demand.py list-packages
+   .venv/bin/python bin/demand.py claim-package <package_id>   # 或用 harness.py work-show --mine 接续已有包
+   ```
+2. **派工与只读审稿**：
+   - 使用 `bin/harness.py work-capacity` 查看可用宿主配额。
+   - 通过 `bin/harness.py work-dispatch` 向作者和科学审稿人派发明确边界的任务简报。
+   - **长等待只用单次阻断等待**：所有工作都已外派、仅剩具名子任务在跑时，执行一次：
+     ```sh
+     .venv/bin/python bin/harness.py work-show --mine --wait-seconds 1800
+     ```
+     避免循环轮询消耗 CPU 与额度。
+3. **采用回件与处理 Flow-Lock 缺失**：
+   - 用 `bin/harness.py work-show --mine` 与 `work-dispose` 检查并采用作者回件和独审意见。
+   - 若离线 Flow-Lock CSV（如 `01_final_locked_flow_catalog_v2.csv`）缺少新增或长尾 Flow 条目，**不要因为离线 CSV 缺行就卡死已完成的 Process**：改用在线 TianGong CLI（`tiangong-lca dataset flow get` + `dataset process validate`）核验 Flow UUID 存在性与写后读回结果，并在交付说明中注明。
+4. **交付与结案**：
+   ```sh
+   .venv/bin/python bin/check_package_closure.py <package_dir>
+   .venv/bin/python bin/demand.py deliver-package <package_id> --stage "<stage_summary>"
+   ```
+   确认最终交付后标记任务完成（`bin/harness.py work-complete`），若关联需求卡关单则补充可选耗时/质量参数以便统计团队吞吐。
+
+---
+
+## 3. 快速启动
+
+复制 [`prompts.md`](prompts.md) 中的 **提示词 2A（按飞书需求组织场景包）** 或 **提示词 2B（现有包快速收敛收口）** 发给主审 Agent 即可开始。
