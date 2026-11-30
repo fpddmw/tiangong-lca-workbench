@@ -9,6 +9,7 @@ import sqlite3
 import stat
 import time
 
+from execution_lease import FileLock
 import harness_tasks as tasks
 import harness_wave
 
@@ -81,45 +82,75 @@ def _send(path, event):
             return json.loads(stream.readline(4096)) == {'ack':event['id']}
 
 
+def _active_route(c, task):
+    if task['state'] == 'active':
+        route = _route(c, task['id'])
+        if route and route['target'] == list(tasks.native_key(task['owner_actor'])):
+            return route
+    return None
+
+
+def _acknowledged(c, task_id, ident):
+    return c.execute("""SELECT 1 FROM work_task_events WHERE task_id=? AND kind=?
+                       AND json_extract(payload_json, '$.id')=? LIMIT 1""",
+                     (task_id, ACK, ident)).fetchone() is not None
+
+
+def _project(root, task_id):
+    from harness_scope import projection
+
+    with closing(tasks._connect(root, True)) as c:
+        c.execute('BEGIN')
+        task = tasks._row(c, 'work_tasks', task_id)
+        route = _active_route(c, task)
+        if route is None:
+            return None, []
+        scope = projection(c, root, task_id, compact=True)
+        cards = harness_wave.project(c, root, task, scope, actor=json.loads(task['owner_actor']))['actionable']
+        acknowledged = {json.loads(row[0])['id'] for row in c.execute(
+            'SELECT payload_json FROM work_task_events WHERE task_id=? AND kind=?', (task_id, ACK))}
+        pending = []
+        for item in cards:
+            ident = harness_wave._digest([task_id, harness_wave._display_key(item),
+                                        harness_wave._signature(item), route['target']])
+            if ident in acknowledged or _stopped(c, task, item):
+                continue
+            event = {'schema':'workbench.lead-wakeup.v1','id':ident,'task_id':task_id,'target':route['target'],
+                     'card': {key:item[key] for key in
+                              ('item_id','action','object','request_id','return_id','source_ref','reason') if key in item}}
+            pending.append((item, event))
+        return route, pending
+
+
 def flush(root):
     """Reproject durable actionable state after restart and record exact acknowledgements."""
-    from harness_scope import projection
     sent = []
     actor = tasks.verified_actor(root)
     for task_id in registered(root):
-        received = []
         try:
-            with tasks.transaction(root, timeout=1) as c:
-                task = tasks._row(c, 'work_tasks', task_id)
-                owner = json.loads(task['owner_actor'])
-                route = _route(c, task_id)
-                if task['state'] != 'active' or route['target'] != list(tasks.native_key(owner)):
-                    continue
-                scope = projection(c, root, task_id, compact=True)
-                cards = harness_wave.project(c, root, task, scope, actor=owner)['actionable']
-                acknowledged = {json.loads(row[0])['id'] for row in c.execute(
-                    'SELECT payload_json FROM work_task_events WHERE task_id=? AND kind=?', (task_id, ACK))}
-                for item in cards:
-                    ident = harness_wave._digest([task_id, harness_wave._display_key(item),
-                        harness_wave._signature(item), route['target']])
-                    if ident in acknowledged or _stopped(c, task, item):
-                        continue
-                    event = {'schema':'workbench.lead-wakeup.v1','id':ident,'task_id':task_id,'target':route['target'],
-                             'card': {key:item[key] for key in
-                                      ('item_id','action','object','request_id','return_id','source_ref','reason') if key in item}}
-                    # The short transaction orders delivery with an earlier stop.
-                    # The bridge persists the id before acknowledging, including on retries.
-                    try:
-                        accepted = _send(route['socket'], event)
-                    except (OSError, ValueError):
+            # Serialize local producers without reserving the ledger writer.
+            with FileLock(root, ['lead-wakeup', task_id]):
+                route, pending = _project(root, task_id)
+                for item, event in pending:
+                    ident = event['id']
+                    with closing(tasks._connect(root, True)) as c:
+                        c.execute('BEGIN')
+                        task = tasks._row(c, 'work_tasks', task_id)
+                        if _active_route(c, task) != route:
+                            break
+                        if _acknowledged(c, task_id, ident) or _stopped(c, task, item):
+                            continue
+                    # The bridge persists the ID before acknowledging, including on retries.
+                    if not _send(route['socket'], event):
                         break
-                    if not accepted:
-                        break
-                    tasks._event(c, task, ACK, actor, {'id':ident,'target':route['target']})
-                    received.append(ident)
+                    with tasks.transaction(root, timeout=1) as c:
+                        if _acknowledged(c, task_id, ident):
+                            continue
+                        task = tasks._row(c, 'work_tasks', task_id)
+                        tasks._event(c, task, ACK, actor, {'id':ident,'target':route['target']})
+                    sent.append(ident)
         except (OSError, ValueError, sqlite3.Error):
             continue  # Unacknowledged decisions stay visible and are retried.
-        sent.extend(received)
     return sent
 
 

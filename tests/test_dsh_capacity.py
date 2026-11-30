@@ -828,6 +828,98 @@ class EntrypointTests(unittest.TestCase):
         self.assertEqual(len(self.argv_log.read_text().splitlines()),1)
         self.assertEqual(json.loads(Path(receipt['stdout_path']).read_bytes())['outcome'],'succeeded')
 
+    def test_detached_dispatch_recovers_manager_exit_before_spawn(self):
+        import run_worker
+
+        self._stream(final='Recovered the original detached assignment.')
+        command = [str(REPO/'bin/harness.py'), '--root', str(self.root), 'work-dispatch', '--request', 'request',
+                   '--config', str(self.config_path), '--execute', '--detach']
+        crash = """
+import os, runpy, sys
+import dispatch_job
+
+write = dispatch_job.atomic_json
+def exit_after_receipt(path, value):
+    write(path, value)
+    if 'manager' in value and 'child' not in value:
+        os._exit(77)
+
+dispatch_job.atomic_json = exit_after_receipt
+script = sys.argv.pop(1)
+sys.argv[0] = script
+runpy.run_path(script, run_name='__main__')
+"""
+        crashed = subprocess.run([sys.executable, '-c', crash, *command], capture_output=True, text=True, timeout=10,
+            env={**os.environ, 'PYTHONPATH':str(REPO/'bin')})
+        self.assertEqual(crashed.returncode, 77, crashed.stderr)
+        self.assertIsNone(run_worker._selected_run(self.root, 'request'))
+
+        retry = subprocess.run([sys.executable, *command], capture_output=True, text=True, timeout=6)
+        self.assertEqual(retry.returncode, 0, retry.stderr)
+        dispatched = json.loads(retry.stdout)
+        self.assertEqual(dispatched['state'], 'dispatch_pending')
+        receipt = json.loads(Path(dispatched['receipt_path']).read_bytes())
+        self.until(lambda: execution_lease.matches(receipt['child']) is False, 'recovered dispatch exit')
+        original = run_worker._selected_run(self.root, 'request')
+        self.assertIsNotNone(original)
+        self.assertEqual(original['outcome'], 'succeeded')
+        duplicate = subprocess.run([sys.executable, *command], capture_output=True, text=True, timeout=6)
+        self.assertEqual(json.loads(duplicate.stdout)['run_id'], original['id'])
+        self.assertEqual(len(self.argv_log.read_text().splitlines()), 1)
+
+    def test_detached_dispatch_reports_unverifiable_manager_or_child(self):
+        import dispatch_job
+
+        request = tasks.read_request(self.root, 'request')
+        ref = self.ref(self.config_path)
+        receipt = dispatch_job._directory(self.root, request['id']) / 'dispatch.json'
+        for owner in ('manager', 'child'):
+            with self.subTest(owner=owner):
+                saved = {'binding':{'config_ref':ref},owner:{'pid':os.getpid()}}
+                execution_lease.atomic_json(receipt, saved)
+                with patch.object(dispatch_job, 'matches', return_value=None), patch.object(subprocess, 'Popen') as spawn:
+                    result = dispatch_job.launch(self.root, self.actor, request, ref)
+                self.assertEqual(result['state'], 'dispatch_unknown')
+                self.assertEqual(result['reason'], owner + '_identity_unverified')
+                self.assertEqual(result['receipt_path'], str(receipt))
+                self.assertEqual(json.loads(receipt.read_bytes()), saved)
+                spawn.assert_not_called()
+
+    def test_detached_dispatch_fences_delayed_child_and_preserves_claimed_execution(self):
+        import dispatch_job
+
+        request = tasks.read_request(self.root, 'request')
+        ref = self.ref(self.config_path)
+        directory = dispatch_job._directory(self.root, request['id'])
+        receipt = directory / 'dispatch.json'
+        execution_lease.atomic_json(receipt,
+            {'binding':{'config_ref':ref}, 'manager':{'pid':99}, 'child':{'pid':100}, 'attempt_id':'old'})
+        with (execution_lease.FileLock(self.root, ['detached-work-execution', request['id']]),
+              patch.object(dispatch_job, 'matches', return_value=False),
+              patch.object(subprocess, 'Popen') as spawn):
+            held = dispatch_job.launch(self.root, self.actor, request, ref)
+        self.assertEqual(held['state'], 'dispatch_unknown')
+        self.assertEqual(held['reason'], 'execution_lock_held')
+        spawn.assert_not_called()
+        with (patch.object(dispatch_job, 'matches', return_value=False),
+              patch.object(dispatch_job, 'process_identity', return_value={'pid':101}),
+              patch.object(subprocess, 'Popen') as spawn):
+            result = dispatch_job.launch(self.root, self.actor, request, ref)
+        self.assertEqual(result['state'], 'dispatch_pending')
+        spawn.assert_called_once()
+        with patch.object(dispatch_job.run_worker, 'programmatic') as execute:
+            self.assertEqual(dispatch_job.run(self.root, request['id'], 'old')['state'], 'dispatch_superseded')
+            execute.assert_not_called()
+        saved = json.loads(receipt.read_bytes())
+        execution_lease.atomic_json(directory / 'execution.json',
+            {'attempt_id':saved['attempt_id'], 'child':saved['child']})
+        with patch.object(dispatch_job, 'matches', return_value=False), patch.object(subprocess, 'Popen') as spawn:
+            result = dispatch_job.launch(self.root, self.actor, request, ref)
+        self.assertEqual(result['state'], 'dispatch_unknown')
+        self.assertEqual(result['reason'], 'execution_claimed_without_run')
+        self.assertEqual(json.loads(receipt.read_bytes()), saved)
+        spawn.assert_not_called()
+
     def test_public_dispatch_start_and_resume_each_queue_once_on_the_same_session(self):
         holders = [self.start() for _ in range(6)]
         self._stream(final='First original Session report.')

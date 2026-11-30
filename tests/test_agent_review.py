@@ -473,6 +473,41 @@ class DeliveryLoopReplay(unittest.TestCase):
         self.assertEqual(self.finish_review(self.reviews[0])['state'], 'original_run_exists')
         self.assertEqual(len(self.resumed), 1)
 
+    def test_legacy_review_bookings_return_opinions_without_automatic_continuation(self):
+        import harness_tasks as tasks
+        import harness_wave
+        from scientific_review import continuation, rounds
+
+        self.start_author(rounds=2)
+        with tasks.transaction(self.root) as c:
+            updated = c.execute("""UPDATE work_task_events
+                SET payload_json=json_remove(payload_json, '$.bound_author_run_id')
+                WHERE task_id=? AND kind=?""", ('task',rounds.RESERVED))
+            self.assertEqual(updated.rowcount, 2)
+
+        self.assertEqual(continuation.pending(self.root, request_id='request'), [])
+        returns = []
+        with patch.object(continuation, 'resume', wraps=continuation.resume) as automatic:
+            for review_id in self.reviews:
+                result = self.finish_review(review_id)
+                self.assertEqual(result['outcome'], 'succeeded')
+                returns.append(result['management_return']['return_id'])
+            automatic.assert_not_called()
+        self.assertEqual(continuation.pending(self.root, request_id='request'), [])
+        with patch('run_worker._program_turn') as launch:
+            result = continuation.resume(self.root, self.worker, {
+                'author_run_id':self.original['id'], 'review_id':self.reviews[0], 'return_id':returns[0]})
+            self.assertIsNone(result)
+            launch.assert_not_called()
+        with contextlib.closing(tasks._connect(self.root, True)) as c:
+            cards = harness_wave.receipt_items(c, tasks._row(c, 'work_tasks', 'task'), return_ids=returns)
+        self.assertEqual({card['return_id'] for card in cards}, set(returns))
+        for card in cards:
+            self.assertEqual(card['action'], 'review')
+            self.assertEqual(tasks.native_key(card['responsible']), tasks.native_key(self.original['native_identity']))
+            self.assertEqual(card['source_ref'], tasks.read_return(self.root, card['return_id'])['result_ref'])
+        self.assertEqual(self.resumed, [])
+
     def test_pkg08_dispatcher_and_request_cannot_lend_authority(self):
         from agent_base import child_environment
         import harness_tasks as tasks

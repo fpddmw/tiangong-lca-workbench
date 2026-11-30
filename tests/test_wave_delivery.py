@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import sqlite3
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -181,6 +182,44 @@ class DeliveryTests(unittest.TestCase):
                 self.register(5)
             stopped = subprocess.run(command,capture_output=True,text=True,timeout=8)
             self.assertEqual(json.loads(stopped.stdout)['acknowledged'],[])
+
+    def test_lead_wakeup_leaves_sqlite_writer_free_until_socket_ack(self):
+        import lead_wakeup
+
+        self.request()
+        self.call(self.worker, 'return', {'id':'waiting-for-adoption', 'request_id':'request',
+            'result_ref':self.evidence, 'summary':'Completed a handoff for the lead.',
+            'artifact_refs':[], 'coverage':['a'], 'remaining_scope':['b']})
+        endpoint = self.root/'wake.sock'
+        command = [sys.executable, str(Path(lead_wakeup.__file__)), '--root', str(self.root), '--once']
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener, ThreadPoolExecutor(1) as pool:
+            listener.bind(str(endpoint))
+            endpoint.chmod(0o600)
+            listener.listen()
+            listener.settimeout(6)
+            bound = self.cli('work-wakeup', '--task', 'task', '--socket', str(endpoint))
+            self.assertEqual(bound.returncode, 0, bound.stderr)
+
+            def receive():
+                connection, _ = listener.accept()
+                with connection, connection.makefile('rb') as stream:
+                    event = json.loads(stream.readline())
+                    with closing(sqlite3.connect(self.root/'.control/harness.sqlite', timeout=.23)) as writer:
+                        writer.execute('BEGIN IMMEDIATE')
+                        writer.rollback()
+                    connection.sendall((json.dumps({'ack':event['id']})+'\n').encode())
+                    return event['id']
+
+            delivery = pool.submit(receive)
+            producer = subprocess.run(command, capture_output=True, text=True, timeout=8)
+            ident = delivery.result(timeout=7)
+            self.assertEqual(producer.returncode, 0, producer.stderr)
+            self.assertEqual(json.loads(producer.stdout)['acknowledged'], [ident])
+            self.assertEqual(lead_wakeup.flush(self.root), [])
+            with closing(tasks._connect(self.root, True)) as c:
+                rows = c.execute('SELECT payload_json FROM work_task_events WHERE task_id=? AND kind=?',
+                                 ('task',lead_wakeup.ACK)).fetchall()
+            self.assertEqual([json.loads(row[0])['id'] for row in rows], [ident])
 
     def test_public_review_shares_atomic_budget_and_incomplete_original_frees_round(self):
         self.request()
