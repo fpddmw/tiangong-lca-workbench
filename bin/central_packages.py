@@ -1162,6 +1162,8 @@ def add_parsers(sub):
     publish.add_argument("--prerequisite", action="append", default=[])
     publish.add_argument("--ack-pending-dep", action="append", default=[])
     publish.add_argument("--as-principal")
+    publish.add_argument("--allow-stale-tools", action="store_true", help="Proceed even if cached upstream CLI/Skill checks report updates")
+    publish.add_argument("--refresh-updates", action="store_true", help="Force-refresh the 24h upstream CLI/Skill freshness cache")
     mode = publish.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="Read-only preflight (default)")
     mode.add_argument("--apply", action="store_true", help="Open the package after readback of each exact member")
@@ -1169,6 +1171,8 @@ def add_parsers(sub):
     claim_cli = sub.add_parser("claim-package", help="Claim an open whole package or resume its original task")
     claim_cli.add_argument("package_id")
     claim_cli.add_argument("--brief", type=Path, help="Local original for an assignment with a published SHA-256")
+    claim_cli.add_argument("--allow-stale-tools", action="store_true", help="Proceed even if cached upstream CLI/Skill checks report updates")
+    claim_cli.add_argument("--refresh-updates", action="store_true", help="Force-refresh the 24h upstream CLI/Skill freshness cache")
     extend = sub.add_parser("expand-package", help="Attach demands or register a child under the original assignment")
     extend.add_argument("package_id")
     extend.add_argument("--demand", action="append", default=[])
@@ -1263,9 +1267,31 @@ def dispatch(root, adapter, args):
         return seal_native_assignment(root, board, config, ident, args.brief)
     if args.command == "publish-package":
         from central_publication import publish_package
-        return publish_package(root, board, config, ident, args)
+        freshness = None
+        if not args.abort_staged:
+            from check_upstream_updates import enforce_freshness_gate, freshness_summary
+            freshness = enforce_freshness_gate(
+                root,
+                operation="publish-package",
+                allow_stale=getattr(args, "allow_stale_tools", False),
+                force_refresh=getattr(args, "refresh_updates", False),
+            )
+        result = publish_package(root, board, config, ident, args)
+        if freshness and freshness.get("status") != "not_configured":
+            result = {**result, "upstream_freshness": freshness_summary(freshness)}
+        return result
     if args.command == "claim-package":
-        return claim(root, board, config, ident, args.brief)
+        from check_upstream_updates import enforce_freshness_gate, freshness_summary
+        freshness = enforce_freshness_gate(
+            root,
+            operation="claim-package",
+            allow_stale=getattr(args, "allow_stale_tools", False),
+            force_refresh=getattr(args, "refresh_updates", False),
+        )
+        result = claim(root, board, config, ident, args.brief)
+        if freshness.get("status") != "not_configured":
+            result = {**result, "upstream_freshness": freshness_summary(freshness)}
+        return result
     if args.command == "expand-package":
         return expand(root, board, config, ident, args)
     if args.command == "heartbeat-package":

@@ -1203,6 +1203,76 @@ class DemandBoardTests(unittest.TestCase):
         self.assertTrue(json.loads(pending[0].read_text(encoding="utf-8"))["outcome"]["board_confirmed"])
         self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "draft_for_review")
 
+    def test_claim_enforces_freshness_gate_unless_allow_stale_tools(self):
+        import check_upstream_updates
+
+        (self.root / "skills-lock.json").write_text(
+            json.dumps(
+                {
+                    "schema": "data-workspace.skills-lock.v1",
+                    "source": {"repository": "tiangong-lca/agent-skills", "commit": "1" * 40},
+                }
+            ),
+            encoding="utf-8",
+        )
+        cache_path = self.root / ".harness-local" / "upstream-updates" / "latest.json"
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(
+            json.dumps(
+                {
+                    "schema": check_upstream_updates.SCHEMA,
+                    "checked_at": check_upstream_updates._utc_iso(),
+                    "local_binding_fingerprint": check_upstream_updates._local_binding_fingerprint(self.root),
+                    "updates_available": True,
+                    "all_checks_succeeded": True,
+                    "blocking_updates": [
+                        {
+                            "name": "@tiangong-lca/cli",
+                            "kind": "npm",
+                            "local": "0.4.5",
+                            "remote": "0.4.6",
+                            "status": "update_available",
+                        }
+                    ],
+                    "advisory_updates": [],
+                    "items": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        err = io.StringIO()
+        with redirect_stderr(err):
+            rc_blocked = demand_cli.main(
+                ["--root", str(self.root), "--adapter", "file", "claim", "T-ELEC-01", "--assignee", "alice"]
+            )
+        self.assertEqual(rc_blocked, 1)
+        err_payload = json.loads(err.getvalue())
+        self.assertEqual(err_payload["error"], "StaleToolchainError")
+        self.assertIn("@tiangong-lca/cli", err_payload["message"])
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "open")
+        self.assertFalse((self.root / "workspace" / "runs" / "T-ELEC-01" / "demand.json").exists())
+
+        out = io.StringIO()
+        with redirect_stdout(out):
+            rc_allowed = demand_cli.main(
+                [
+                    "--root",
+                    str(self.root),
+                    "--adapter",
+                    "file",
+                    "claim",
+                    "T-ELEC-01",
+                    "--assignee",
+                    "alice",
+                    "--allow-stale-tools",
+                ]
+            )
+        self.assertEqual(rc_allowed, 0)
+        ok_payload = json.loads(out.getvalue())
+        self.assertEqual(ok_payload["upstream_freshness"]["gate_status"], "bypassed_explicitly")
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "claimed")
+
 
 if __name__ == "__main__":
     unittest.main()

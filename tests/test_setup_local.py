@@ -221,6 +221,126 @@ class SetupLocalTests(unittest.TestCase):
         self.assertEqual(partial['research_tools']['mineru_unstructured'], 'missing:UNSTRUCTURED_AUTH_TOKEN')
         self.assertTrue(partial['research_warnings'])
 
+    def test_doctor_surfaces_upstream_updates_and_blocks_only_on_actionable_stale(self):
+        import check_upstream_updates
+
+        env_path = self.root / '.env'
+        env_path.write_text(
+            '\n'.join(
+                [
+                    'TIANGONG_LCA_API_BASE_URL=https://api.example.invalid',
+                    'DATA_EDITOR_SESSION_FILE=/tmp/editor-session.json',
+                    'TIANGONG_LCA_UNSTRUCTURED_API_BASE_URL=https://mineru.example.invalid',
+                    'TIANGONG_LCA_UNSTRUCTURED_API_KEY=mineru-secret',
+                    'DIFY_API_BASE_URL=https://dify.example.invalid',
+                    'DIFY_KNOWLEDGE_API_KEY=dify-secret',
+                ]
+            )
+            + '\n',
+            encoding='utf-8',
+        )
+        os.chmod(env_path, 0o600)
+
+        cli_dir = self.root / 'tools/cli/node_modules/@tiangong-lca/cli'
+        (cli_dir / 'bin').mkdir(parents=True)
+        cli_entry = cli_dir / 'bin/tiangong-lca.js'
+        cli_entry.write_text("console.log('ok');\n", encoding='utf-8')
+        (cli_dir / 'package.json').write_text(
+            json.dumps({'name': '@tiangong-lca/cli', 'version': '0.4.5'}), encoding='utf-8'
+        )
+        sdk_dir = cli_dir / 'node_modules/@tiangong-lca/tidas-sdk'
+        sdk_dir.mkdir(parents=True)
+        (sdk_dir / 'package.json').write_text(
+            json.dumps({'name': '@tiangong-lca/tidas-sdk', 'version': '0.8.0'}), encoding='utf-8'
+        )
+        (self.root / '.control/runtime.local.json').write_text(
+            json.dumps({'node': sys.executable, 'cli': str(cli_entry)}), encoding='utf-8'
+        )
+        (self.root / '.control/accounts.local.json').write_text(
+            json.dumps({'project_ref': 'proj-123', 'editor': {'user_id': '11111111-1111-1111-1111-111111111111'}}),
+            encoding='utf-8',
+        )
+
+        skill_file = self.root / '.agents/skills/alpha/SKILL.md'
+        skill_file.parent.mkdir(parents=True, exist_ok=True)
+        skill_bytes = b'# alpha\n'
+        skill_file.write_bytes(skill_bytes)
+        skill_file.chmod(0o644)
+        (self.root / 'skills-lock.json').write_text(
+            json.dumps(
+                {
+                    'schema': 'data-workspace.skills-lock.v1',
+                    'source': {'repository': 'tiangong-lca/agent-skills', 'commit': '1' * 40},
+                    'skills': [
+                        {
+                            'name': 'alpha',
+                            'path': '.agents/skills/alpha',
+                            'files': [
+                                {
+                                    'path': 'SKILL.md',
+                                    'bytes': len(skill_bytes),
+                                    'sha256': hashlib.sha256(skill_bytes).hexdigest(),
+                                    'mode': '0o644',
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ),
+            encoding='utf-8',
+        )
+
+        with (
+            patch.object(
+                check_upstream_updates,
+                'default_fetch_npm_latest',
+                side_effect=lambda pkg, timeout=5.0: {'@tiangong-lca/cli': '0.4.5', '@tiangong-lca/tidas-sdk': '0.9.0'}[pkg],
+            ),
+            patch.object(check_upstream_updates, 'default_fetch_git_head', return_value='a' * 40),
+            patch.object(
+                check_upstream_updates,
+                'default_fetch_git_compare_details',
+                return_value=(1, ['README.md']),
+            ),
+        ):
+            advisory = setup_local.doctor(self.root)
+        self.assertEqual(advisory['env']['status'], 'ready')
+        self.assertEqual(advisory['runtime']['status'], 'ready')
+        self.assertEqual(advisory['accounts']['status'], 'ready')
+        self.assertEqual(advisory['skills']['status'], 'lock_verified')
+        self.assertTrue(advisory['ok'])
+        self.assertEqual(advisory['upstream_updates']['status'], 'up_to_date')
+        self.assertEqual(advisory['upstream_updates']['blocking_updates'], [])
+        self.assertEqual(
+            [x['name'] for x in advisory['upstream_updates']['advisory_updates']],
+            ['@tiangong-lca/tidas-sdk'],
+        )
+
+        with (
+            patch.object(
+                check_upstream_updates,
+                'default_fetch_npm_latest',
+                side_effect=lambda pkg, timeout=5.0: {'@tiangong-lca/cli': '0.4.6', '@tiangong-lca/tidas-sdk': '0.8.0'}[pkg],
+            ),
+            patch.object(check_upstream_updates, 'default_fetch_git_head', return_value='1' * 40),
+        ):
+            stale = setup_local.doctor(self.root, refresh_upstream=True)
+        self.assertFalse(stale['ok'])
+        self.assertEqual([x['name'] for x in stale['upstream_updates']['blocking_updates']], ['@tiangong-lca/cli'])
+
+        skipped = setup_local.doctor(self.root, check_upstream=False)
+        self.assertTrue(skipped['ok'])
+        self.assertEqual(skipped['upstream_updates']['status'], 'skipped_by_flag')
+
+        with (
+            patch.object(check_upstream_updates, 'default_fetch_npm_latest', side_effect=RuntimeError('offline')),
+            patch.object(check_upstream_updates, 'default_fetch_git_head', side_effect=RuntimeError('offline')),
+        ):
+            offline = setup_local.doctor(self.root, refresh_upstream=True)
+        self.assertTrue(offline['ok'])
+        self.assertEqual(offline['upstream_updates']['status'], 'check_failed')
+        self.assertEqual(offline['upstream_updates']['blocking_updates'], [])
+
 
 if __name__ == '__main__':
     unittest.main()

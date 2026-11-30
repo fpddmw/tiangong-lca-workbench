@@ -1321,3 +1321,65 @@ class CentralPackagesTests(unittest.TestCase):
             with patch.object(api_adapter, "_get_token", return_value="tok"):
                 with self.assertRaises(DemandEffectUnknownError):
                     api_adapter.create_fields("tbl", {"review_id": "R-1"}, str(uuid.uuid4()))
+
+    def test_freshness_gate_blocks_claim_and_publish_unless_bypassed_or_aborted(self):
+        import check_upstream_updates
+
+        (self.root / "skills-lock.json").write_text(
+            json.dumps(
+                {
+                    "schema": "data-workspace.skills-lock.v1",
+                    "source": {"repository": "tiangong-lca/agent-skills", "commit": "1" * 40},
+                }
+            ),
+            encoding="utf-8",
+        )
+        cache_path = self.root / ".harness-local" / "upstream-updates" / "latest.json"
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(
+            json.dumps(
+                {
+                    "schema": check_upstream_updates.SCHEMA,
+                    "checked_at": check_upstream_updates._utc_iso(),
+                    "local_binding_fingerprint": check_upstream_updates._local_binding_fingerprint(self.root),
+                    "updates_available": True,
+                    "all_checks_succeeded": True,
+                    "blocking_updates": [
+                        {
+                            "name": "@tiangong-lca/cli",
+                            "kind": "npm",
+                            "local": "0.4.5",
+                            "remote": "0.4.6",
+                            "status": "update_available",
+                        }
+                    ],
+                    "advisory_updates": [],
+                    "items": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        blocked_claim = self.local_cli("claim-package", "PKG-01", "--brief", str(self.brief), code=1)
+        self.assertEqual(blocked_claim["error"], "StaleToolchainError")
+
+        resumed_claim = self.local_cli(
+            "claim-package", "PKG-01", "--brief", str(self.brief), "--allow-stale-tools"
+        )
+        self.assertEqual(resumed_claim["upstream_freshness"]["gate_status"], "bypassed_explicitly")
+
+        with patch("central_publication.publish_package", return_value={"status": "open"}) as mock_pub:
+            blocked_pub = self.local_cli("publish-package", "PKG-X", "--dry-run", code=1)
+            self.assertEqual(blocked_pub["error"], "StaleToolchainError")
+            self.assertEqual(mock_pub.call_count, 0)
+
+            bypassed_pub = self.local_cli(
+                "publish-package", "PKG-X", "--dry-run", "--allow-stale-tools"
+            )
+            self.assertEqual(bypassed_pub["upstream_freshness"]["gate_status"], "bypassed_explicitly")
+            self.assertEqual(mock_pub.call_count, 1)
+
+            aborted_pub = self.local_cli("publish-package", "PKG-X", "--abort-staged")
+            self.assertEqual(aborted_pub, {"status": "open"})
+            self.assertNotIn("upstream_freshness", aborted_pub)
+            self.assertEqual(mock_pub.call_count, 2)
