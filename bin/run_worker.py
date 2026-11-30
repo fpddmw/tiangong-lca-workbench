@@ -123,6 +123,8 @@ def _review_subject(request_id,packet):
         for a in packet['artifact_refs']],key=tasks._json)
     evidence=sorted([ref['sha256'] for ref in packet['evidence_refs']])
     identity=[request_id,packet['review_scope'],artifacts,evidence]
+    if packet.get('review_kind'):
+        identity.append(['review_kind',packet['review_kind']])
     if packet.get('supersedes_review_id'):
         identity.append(['supersedes_review_id',packet['supersedes_review_id']])
     if prior := packet.get('prior_review'):

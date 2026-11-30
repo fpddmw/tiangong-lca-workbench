@@ -46,9 +46,11 @@ Hook 按启动、恢复、压缩及重要事实变化提供短职责卡、完整
 
 主审把具备开工条件的一批工作集中派出。活跃时处理能推进的待办，及时接回提前返回的成果，按需要采用、安排返修或续派。
 
-用 `work-show --mine` 查看原委派的全部范围、剩余终点和原作者状态，再用 `work-show --id TASK --scope SCOPE_ID` 查某项的原尝试、已确认覆盖的回件和等待依据。跨项旧单中覆盖待核的回件按原请求归组，用 `work-show --id REQUEST` 逐件读。从 `original_brief_ref` 核委派用途，从 `current_plan_path` 进入建模者使用说明。波末或首次转入纯等待时，对照已采用分支的用途限制，再决定还有哪项可独立推进。新委派按请求显示；同一范围有待核原尝试时，打开提示的 run 和只读派工预览，核对实际对象、原写者及写入效果。作者实际席位从对应宿主的 `work-capacity` 读取；有独立可办的材料时由主审续派。
+用 `work-show --mine` 查看整包摘要与待办，用 `work-scope --task TASK` 打开全部范围。用 `work-show --id TASK --scope SCOPE_ID` 查某项的原尝试、已确认覆盖的回件和等待依据。跨项旧单中覆盖待核的回件按原请求归组，用 `work-show --id REQUEST` 逐件读。从 `original_brief_ref` 核委派用途，从 `current_plan_path` 进入建模者使用说明。空席与候位看对应宿主 `work-capacity` 的实际路由。对已核实的新委派可用 `work-dispatch --request REQUEST --execute --detach` 取得派工传输回执，再按准确请求查看原生启动和结果。
 
 **只剩等待时，一次交给宿主连续等待 30 分钟。** 用 `work-show --id TASK --wait-seconds 1800 --after CURSOR` 等本人事项。多包可重复给 `--id`，或用 `--mine`。有事可做就处理，提前返回就接回、采用或续派。宿主的单次等待会在有待办时返回，安静期间由宿主等满 30 分钟。游标记录展示，处置或有效暂缓才结束待办。普通超时沿已核过的依赖接续，发生实质变化时再判断受影响的工作。
+
+已接入外部唤醒桥的主审可从本人原生会话运行 `work-wakeup --task TASK --socket PATH`。桥使用仅账号本人可访问的 Unix 流套接字，接收一行 `workbench.lead-wakeup.v1` JSON 并核对 `target` 的宿主、身份类型和会话 ID。桥持久去重 `id` 后以一行 `{"ack":"同一 id"}` 回执。已运行的恢复服务会接续投递，也可由本机独立运行 `python3 bin/lead_wakeup.py --root WORKSPACE`。唤醒只报当前需办原件，主审仍沿原待办入口处置。
 
 需要暂缓一件时，用 `work-wait --task TASK --item ITEM` 引用 `work-show` 返回的待办，附 `--for-request REQUEST`、`--for-file 原件` 或 `--until 带时区的时刻`。已核实的外部依赖可加 `--external` 并引用其原件。条件变化时只恢复受影响的待办。原委派的合同、输入和宿主就绪时，`work-show` 直接指向派工。波末用 `work-wave --task TASK --decision 原继续或收束决定ID` 记录当时事实。每两波提醒原总主复核，异常提前。总主处置可在 `work-dispose` 引用 `--wave 书签ID`。
 
@@ -56,7 +58,7 @@ Hook 按启动、恢复、压缩及重要事实变化提供短职责卡、完整
 
 独审意见交作者；主审采用后交给使用者；改变原授权的取舍交委托方。需要参考写法时，见[不同证据条件下的交接](../dataset-review/reply-templates/交接示例.md)。
 
-作者按合同核库取证、制作、自查，并用`request_review`给出准确候选路径与科学问题。有原生Goal的宿主自行维护Goal；Devin按原brief和合同在持久Session的一次调用内连续推进，当前没有已验证的Goal API。宿主冻结候选、保留实际独审身份，启动独立只读OS作业；作者调用结束不取消独审。同模型家族允许，不能复用作者Session自审。
+作者按合同核库取证、制作、自查，并用 `request_review` 给出准确候选路径与科学问题。生产交付默认先跑确定性机械检查，作者处理检查回执后可再次提交。需裁决边界或部分返修时，选择 `review_kind=boundary_dispute` 或 `partial_revision`。证据委派沿原用途直接请独审。宿主冻结候选、保留实际独审身份，启动独立只读作业。原作者让出席位并正常退出后，宿主能确认原执行与写入效果安全时沿原 Session 交回意见。有原生 Goal 的宿主自行维护 Goal。
 
 新作者请求交一项能够独立验收的责任。同一单元确需交接时，沿 `work-request --continues REQUEST` 关联原范围、回件和已有轮次，实际接续仍核原尝试、停止和数据效果。多材料旧单的各项若可分别验收，用 `work-show --id REQUEST` 查整包余项及重叠请求；主审核清旧写者和迟到意见后沿相应单元继续。不同用途从原任务另行委派。已有储备的任务在父合同 `reserve` 写明 `scope_ids`、`core_scope_ids` 和 `max_requests`。核心达到终点或仅依赖已核实的外部条件时，按原授权投放已就绪的储备。
 

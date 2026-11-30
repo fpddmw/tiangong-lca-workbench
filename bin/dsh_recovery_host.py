@@ -177,6 +177,7 @@ def serve(root):
     from dsh_capacity_handoff import finish_pending_policy
     from agent_runtime import Runtime
     from scientific_review import continuation
+    import lead_wakeup
     if not hasattr(select, 'kqueue'):
         raise ValueError('This host requires a kernel process-exit notification service.')
     wake(root)
@@ -200,6 +201,10 @@ def serve(root):
                         pending_policy = True  # Unverified changes leave every original ticket intact.
                     if pending_policy:
                         deadlines.append(time.time()+15)
+                    if lead_wakeup.registered(root):
+                        deadlines.append(time.time()+lead_wakeup.POLL_SECONDS)
+                        if 'lead-wakeup' not in running:
+                            running['lead-wakeup'] = jobs.submit(lead_wakeup.flush, root)
                     tickets = continuation.pending(root)
                     for ticket in tickets:
                         key = ('review-continuation', ticket['author_run_id'])

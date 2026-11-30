@@ -39,6 +39,13 @@ def effective_contract(c,request,*,event_id=None):
         sources.extend(original['source_refs'])
     change=(own or {}).get('body',{})
     body={**inherited,**change}
+    if request['independent']:
+        body['endpoint'] = 'evidence'
+    elif request['kind'] == 'plan' and body.get('endpoint') in ('saved_draft','submitted','published'):
+        from delivery_evidence import _json
+        brief = _json(t.workspace_root(c), request['input_ref'])
+        if isinstance(brief, dict) and brief.get('data_support') is False:
+            body['endpoint'] = 'evidence'
     for name in ('scope_boundary','acceptance','interfaces'):
         first,second=inherited.get(name,{}),change.get(name,{})
         if first or second:
@@ -51,7 +58,14 @@ def effective_contract(c,request,*,event_id=None):
     if exclusions:
         boundary['out_of_scope']='\n'.join(exclusions)
     authority=inherited.get('authority_refs',[])+change.get('authority_refs',[])
-    if authority:
+    if body.get('endpoint') in ('evidence','candidate'):
+        body.pop('review_order', None)
+        if inherited.get('endpoint') in ('saved_draft','submitted','published'):
+            # An explicit narrower endpoint still retains its own cited
+            # evidence, including a named scope/authority source for reading.
+            authority = change.get('authority_refs',[])
+        body['authority_refs'] = list({t._json(ref):ref for ref in authority}.values())
+    elif authority:
         body['authority_refs']=list({t._json(ref):ref for ref in authority}.values())
     return {'body':body,'plan_revision':request['plan_revision'],'scope_ids':request['required_scope'],
             'brief_ref':request['input_ref'],'source_refs':list({t._json(ref):ref for ref in

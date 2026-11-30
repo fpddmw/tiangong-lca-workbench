@@ -2,7 +2,11 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import json
+import os
 from pathlib import Path
+import socket
+import subprocess
+import sys
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -102,6 +106,81 @@ class DeliveryTests(unittest.TestCase):
         another=self.save('same-unit-review',{'purpose':'Review the same open scientific issue.'})
         blocked=self.cli('work-request','--task','task','--review-of',successor,'--brief',another['path'])
         self.assertEqual(json.loads(blocked.stderr)['code'],'review_round_budget')
+
+    def test_consumed_grant_and_exact_active_resubmission_retires_old_budget_card(self):
+        self.request()
+        for number in range(1,4):
+            original = self.register(number)
+            self.reviewer_return(original, f'original-{number}', 'Use the original dry mass for this decision.')
+        with self.assertRaises(tasks.WorkConflict) as held:
+            self.register(4)
+        old_id = held.exception.review_request
+        self.assertIn(old_id, {i.get('review_id') for i in self.current()['actionable']})
+        grant = self.cli('work-decision-record','--review',old_id,'--add','1','--reason','Review exact revised draft.')
+        self.assertEqual(grant.returncode, 0, grant.stderr)
+        parent = tasks.read_request(self.root, 'request')
+        with closing(tasks._connect(self.root, True)) as c:
+            original, _, _ = rounds._events(c,'task',rounds.HELD)[-1]
+        packet = rounds.submission_packet(self.root, original['submission_ref'])
+        packet.pop('request_identity', None)
+        packet['review_scope'] = 'Please assess the same exact revised dry-mass candidate.'
+        with patch.dict(os.environ, CODEX_THREAD_ID='lead'):
+            new = run_worker._program_review_request(self.root, SimpleNamespace(actor=self.lead), parent, packet)
+        self.assertNotEqual(new['id'], old_id)
+        projected = self.current()
+        self.assertFalse(any(i.get('review_id') == old_id for i in projected['actionable']))
+        resolved, = [i for i in projected['resolved'] if i['review_id'] == old_id]
+        self.assertEqual(resolved['successor_review_id'], new['id'])
+
+    def test_seen_unhandled_budget_card_wakes_exact_lead_after_producer_restart(self):
+        self.request()
+        for number in range(1,4):
+            original = self.register(number)
+            self.reviewer_return(original, f'for-wakeup-{number}', 'The original use still needs another decision.')
+        with self.assertRaises(tasks.WorkConflict) as held:
+            self.register(4)
+        first = json.loads(self.cli('work-show','--mine').stdout)
+        seen = json.loads(self.cli('work-show','--mine','--after',first['cursor']).stdout)
+        self.assertEqual(seen['new'], [])
+        self.assertEqual(seen['status'], 'actionable')
+        endpoint = self.root / 'wake.sock'
+        script = str(Path(run_worker.__file__).with_name('lead_wakeup.py'))
+        command = [sys.executable,script,'--root',str(self.root),'--once']
+        with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as listener, ThreadPoolExecutor(1) as pool:
+            listener.bind(str(endpoint))
+            endpoint.chmod(0o600)
+            listener.listen()
+            listener.settimeout(6)
+            denied = self.cli('work-wakeup','--task','task','--socket',str(endpoint),actor=self.other)
+            self.assertNotEqual(denied.returncode,0)
+            bound = self.cli('work-wakeup','--task','task','--socket',str(endpoint))
+            self.assertEqual(bound.returncode,0,bound.stderr)
+
+            def receive():
+                connection, _ = listener.accept()
+                with connection, connection.makefile('rb') as stream:
+                    event = json.loads(stream.readline())
+                    connection.sendall((json.dumps({'ack':event['id']}) + '\n').encode())
+                    return event
+
+            delivery = pool.submit(receive)
+            producer = subprocess.run(command,capture_output=True,text=True,timeout=8)
+            self.assertEqual(producer.returncode,0,producer.stderr)
+            event = delivery.result(timeout=7)
+            self.assertEqual(event['target'], list(tasks.native_key(self.lead)))
+            self.assertEqual(event['card']['reason'], 'round_budget')
+            self.assertEqual(json.loads(producer.stdout)['acknowledged'],[event['id']])
+            restarted = subprocess.run(command,capture_output=True,text=True,timeout=8)
+            self.assertEqual(json.loads(restarted.stdout)['acknowledged'],[])
+            # A newer actionable card on this exact assignment still respects stop priority.
+            with patch.dict(os.environ, CODEX_THREAD_ID='lead'):
+                tasks.mutate(self.root,'run-intent',self.lead,{'id':'stopped-author','request_id':'request',
+                    'operation':'start','target_host':'codex','config_ref':self.evidence,'input_refs':[self.evidence]})
+                tasks.mutate(self.root,'run-stop',self.lead,{'id':'stopped-author','summary':'Original user stop'})
+            with self.assertRaises(tasks.WorkConflict):
+                self.register(5)
+            stopped = subprocess.run(command,capture_output=True,text=True,timeout=8)
+            self.assertEqual(json.loads(stopped.stdout)['acknowledged'],[])
 
     def test_public_review_shares_atomic_budget_and_incomplete_original_frees_round(self):
         self.request()

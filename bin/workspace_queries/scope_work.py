@@ -159,7 +159,9 @@ def material_view(c, task, projected, pending, returns, *, selected=None, limit=
         items.append(summary)
     items.sort(key=lambda row: (not bool(row.get('pending_actions')), row['scope_id'] not in active_scopes,
                                 not row['remaining']))
-    return {'scope_items': items, 'remaining_count': projected['remaining_count'], 'total': projected['total'],
+    displayed = items[offset:offset+limit] if overview else items
+    return {'scope_items': displayed, 'remaining_count': projected['remaining_count'], 'total': projected['total'],
+            **({'scope_items_next_offset':offset+limit if offset+limit<len(items) else None} if overview else {}),
             'unassigned_pending': {k: len(v) for k,v in inbox[None].items()},
             'unassigned_by_request': [
                 {'request_id': qid, 'counts': dict(counts), 'assigned_scope': requests[qid]['scope_ids'],

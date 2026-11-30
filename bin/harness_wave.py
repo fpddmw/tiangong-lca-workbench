@@ -571,7 +571,7 @@ def _placements(c, root, task, projected, capacity):
 
 
 def project(c, root, task, projected, *, actor=None, capacity=None):
-    pending, waiting = [], []
+    pending, waiting, resolved = [], [], []
     if task['state'] != 'active':
         return {'actionable': pending, 'waiting': waiting, 'stopped': task['state']}
     current = tasks._now()
@@ -581,11 +581,15 @@ def project(c, root, task, projected, *, actor=None, capacity=None):
     from task_ledger.role_intake import pending as pending_intake
     from scientific_review.rounds import escalation_items
     entries = (receipt_items(c, task) + list(_placements(c, root, task, projected, capacity))
-               + list(pending_intake(c, root, task)) + list(escalation_items(c,task)) + list(_wave_checks(c,root,task)))
+               + list(pending_intake(c, root, task)) + list(escalation_items(c,task,include_resolved=True))
+               + list(_wave_checks(c,root,task)))
     for item in entries:
         if actor and tasks.native_key(actor) != tasks.native_key(item['responsible']):
             continue
         item['item_id'] = item_id(task['id'], item)
+        if item.get('resolution'):
+            resolved.append(item)
+            continue
         deferred = deferrals.get(item['item_id'])
         if deferred:
             if _waiting(c,root,deferred,current):
@@ -618,7 +622,7 @@ def project(c, root, task, projected, *, actor=None, capacity=None):
                 item['previous_wait_decision'] = previous['id']
                 item['wait_recheck_due'] = previous['details']['recheck_at']
             pending.append(item)
-    return {'actionable': pending, 'waiting': waiting}
+    return {'actionable': pending, 'waiting': waiting, 'resolved': resolved}
 
 
 def item_id(task_id, item):
@@ -655,7 +659,9 @@ def cursor(task_ids, actor, pending):
 
 def pending_page(view, limit, offset):
     result = dict(view)
-    for key in ('actionable', 'waiting'):
+    for key in ('actionable', 'waiting', 'resolved'):
+        if key not in view:
+            continue
         # An original dispatch or correction stays visible alongside older adoption receipts.
         rows = sorted(view[key], key=lambda item: item['action'] == 'adopt')
         result[key] = rows[offset:offset + limit]

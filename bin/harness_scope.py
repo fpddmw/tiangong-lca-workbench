@@ -88,11 +88,13 @@ def endpoint(agreement, scope=None):
 
 
 def validate_contract(root,body):
-    if not isinstance(body,dict) or set(body)-{'purpose','endpoint','scope_boundary','acceptance','authority_refs','interfaces','reserve'}:
-        raise ValueError('Contract uses purpose, endpoint, scope_boundary, acceptance, authority_refs, interfaces and optional task reserve.')
+    if not isinstance(body,dict) or set(body)-{'purpose','endpoint','scope_boundary','acceptance','authority_refs','interfaces','reserve','review_order'}:
+        raise ValueError('Contract uses purpose, endpoint, scope_boundary, acceptance, authority_refs, interfaces, review_order and optional task reserve.')
     body=json.loads(json.dumps(body))
     if body.get('endpoint') is not None and body['endpoint'] not in ENDPOINTS:
         raise ValueError('Use endpoint evidence|candidate|saved_draft|submitted|published.')
+    if 'review_order' in body and body['review_order'] not in ('draft_before_review','review_before_draft'):
+        raise ValueError('Use draft_before_review or review_before_draft for review_order.')
     for field in ('purpose',):
         if field in body and not isinstance(body[field],str):raise ValueError(field+' must be text.')
     for field,fields in [('scope_boundary',{'in_scope','out_of_scope'}),('acceptance',{'text','refs'}),('interfaces',{'text','refs'})]:

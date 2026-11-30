@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parent.parent
 HOOK_INLINE_BUDGET_BYTES=8192
 DUTIES={
  'global_main':'总主从原建设计划接续，按现实需要和现库覆盖决定下一笔投入。见 roles/global-main.md。',
- 'task_lead':'主审在波末或转入纯等待前，用 work-show --mine 对照原委派和已采用成果的用途限制，续派可独立交付的余项。只剩具名依赖时用 work-show --mine --wait-seconds 1800。见 roles/task-lead.md。',
+ 'task_lead':'用 work-show --mine 核整包摘要、待决定和待采用回件。遇科学冲突、接口变化或投入裁决时打开准确原件。只剩具名依赖时用 work-show --mine --wait-seconds 1800。见 roles/task-lead.md。',
  'executor':'作者在本包边界自主制作、自查、独审返修，达到子终点后交清相邻接口；主审承接父差额。',
  'scientific_reviewer':'独审核准确候选与声明用途，将科学意见原文交作者。',
  'maintainer':'维护者沿原计划和 board 修共享能力，保护实际动作边界，让负责人在授权内自选方法。见 roles/maintainer.md。',
@@ -111,7 +111,9 @@ def task_view(c,root,task_id,*,request_id=None,limit=10,offset=0,history=False,w
     if wave:
         return harness_wave.wave_view(c,root,raw,projected,wave)
     pending=harness_wave.project(c,root,raw,projected,actor=actor)
-    materials=material_view(c,raw,projected,pending,original_returns,selected=scope_id,limit=limit,offset=offset)
+    lead_overview = not request_id and scope_id is None and actor and t.native_key(raw['owner_actor']) == t.native_key(actor)
+    materials=material_view(c,raw,projected,pending,original_returns,selected=scope_id,limit=limit,offset=offset,
+                            overview=bool(lead_overview))
     if scope_id is not None:
         return materials
     all_requests=[t._decode(r) for r in c.execute('SELECT * FROM work_requests WHERE task_id=? ORDER BY created_at,id',(task_id,))]
@@ -132,6 +134,10 @@ def task_view(c,root,task_id,*,request_id=None,limit=10,offset=0,history=False,w
         pending = {**pending, **{k:[i for i in pending[k] if i.get('request_id') in related]
                                  for k in ('actionable','waiting')}}
     pending=harness_wave.pending_page(pending,limit,offset)
+    for kind in ('actionable','waiting','resolved'):
+        for card in pending.get(kind, ()):
+            if ident := card.get('request_id'):
+                card['original_command'] = command(root, ident)
     wait_cursor=harness_wave.cursor([task_id],actor,pending['actionable']) if actor else None
     projected['scope_priority']=harness_wave.priority(c,root,raw,projected['scope_items'])
     projected.update(materials)

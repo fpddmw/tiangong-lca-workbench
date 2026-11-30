@@ -90,7 +90,7 @@ def task_command(root, args):
         return harness_sessions.dispatch(root, actor, args.request, task_id=args.task, config=args.config,
                                          execute=args.execute, instructions=args.instructions, run_id=args.run_id,
                                          resume_stopped=args.resume_stopped, continue_original=args.continue_original,
-                                         goal_max_rounds=args.goal_max_rounds,basis=args.basis)
+                                         goal_max_rounds=args.goal_max_rounds,basis=args.basis,detach=args.detach)
     if action in ('maintenance', 'maintenance-delegate', 'claim-finding', 'finding'):
         from task_ledger import maintenance as harness_maintenance
         if action == 'maintenance':
@@ -144,6 +144,9 @@ def task_command(root, args):
         return {key:run[key] for key in ('id','request_id','input_refs','config_ref','plan_revision','commitment',
                                        'input_bindings','execution_basis') if key in run}
     actor = tasks.verified_actor(root)
+    if action == 'wakeup':
+        from lead_wakeup import bind
+        return bind(root, actor, args.task, args.socket)
     if action=='wait':
         import harness_wave
         return harness_wave.defer(root,args.task,args.item,until=args.until,request=args.for_request,

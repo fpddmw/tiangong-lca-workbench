@@ -22,7 +22,7 @@ class ReviewService:
         self.worker, self.root = worker, worker.root
         self.request, self.config, self.run_id = request, config, run_id
         self.home, self.guard = home, guard
-        self.jobs, self.collected, self.submissions = {}, {}, {}
+        self.jobs, self.collected, self.submissions, self.mechanical_cache = {}, {}, {}, {}
         self.cancelled = threading.Event()
 
     def check(self):
@@ -55,6 +55,12 @@ class ReviewService:
             raise ValueError('Provide the saved candidates and the question for the reviewer.')
         run = tasks.read_run(self.root, self.run_id)
         request = tasks.read_request(self.root, self.request['id'])
+        binding = (request['id'], self.run_id, run['native_identity'])
+        from scientific_review.rounds import registration_actor
+        from task_ledger.request_contract import effective_contract
+        with contextlib.closing(tasks._connect(self.root, True)) as c:
+            registration_actor(c, tasks._row(c, 'work_tasks', request['task_id']), request, self.worker.actor, binding)
+            endpoint = effective_contract(c, request)['body'].get('endpoint')
         scope = request['required_scope']
         artifacts = []
         if not all(isinstance(value,str) and value.strip() for value in paths):
@@ -73,6 +79,29 @@ class ReviewService:
         packet = {'author_run_id': self.run_id,
                   'authors': [run['native_identity']], 'review_scope': question, 'scope_keys': sorted(scope),
                   'artifact_refs': sorted(artifacts, key=lambda a: a['id']), 'evidence_refs': evidence}
+        kind = args.get('review_kind')
+        if kind is not None and kind not in ('delivery_ready','boundary_dispute','partial_revision'):
+            raise ValueError('Select delivery_ready, boundary_dispute or partial_revision.')
+        if kind:
+            packet['review_kind'] = kind
+        if endpoint != 'evidence' and (kind == 'delivery_ready' or kind is None and endpoint in (
+                'candidate','saved_draft','submitted','published')):
+            from scientific_review.mechanical import check
+            references = args.get('reference_documents', [])
+            if not isinstance(references, list) or any(not isinstance(path, str) or not path.strip() for path in references):
+                raise ValueError('Select exact read-only reference file paths.')
+            refs = []
+            for value in dict.fromkeys(references):
+                path = review.scientific_path(self.root, value)
+                refs.append({'path':str(path),'sha256':runtime.digest(path.read_bytes())})
+            try:
+                checked = check(self.root, packet['artifact_refs'], refs, self.mechanical_cache)
+            except (OSError, KeyError, TypeError, ValueError) as exc:
+                return {'state':'mechanical_checks_unavailable','message':safe_diagnostic(exc)}
+            if not checked['ok']:
+                return {'state':'mechanical_checks_failed','checks':checked}
+            packet['mechanical_checks'] = checked
+            packet['evidence_refs'] += refs
         if 'prior_review_id' in args:
             from scientific_review.delta import baseline
             packet['prior_review'] = baseline(self.root,request,run['native_identity'],packet,args['prior_review_id'])
@@ -93,7 +122,7 @@ class ReviewService:
         parent=request
         try:
             request = driver._program_review_request(self.root, self.worker, parent, packet,
-                review_author=(self.request['id'], self.run_id, run['native_identity']),
+                review_author=binding,
                 dry_run=args.get('dry_run', False), identical_original=old if identical else None)
         except tasks.WorkConflict as exc:
             if exc.code != 'review_round_budget':
@@ -102,6 +131,7 @@ class ReviewService:
                     'message':str(exc),'original_author_request':parent['id']}
         if args.get('dry_run'):
             return {'state':'inputs_checked','artifact_count':len(artifacts),'prior_review':packet.get('prior_review'),
+                    **({'checks':packet['mechanical_checks']} if 'mechanical_checks' in packet else {}),
                     'scope':'Read-only input, authority and round-budget precheck. Registration rechecks current state.'}
         if identical:
             return {'review_id':old['id'],'state':'identical_original','replay_allowed':False}

@@ -499,9 +499,22 @@ class Runtime:
         host = intent['target_host']
         if host in POOL_NAMES:
             capacity_key = '_dsh_capacity' if host == DSH else '_devin_capacity'
+            downstream = None
+            if operation == 'start' and role == 'executor' and request['kind'] == 'plan' and config['programmatic']:
+                from task_ledger.request_contract import effective_contract
+                with contextlib.closing(self.core._connect(self.root, True)) as c:
+                    endpoint = effective_contract(c, request)['body'].get('endpoint')
+                if request['requires_review'] or endpoint in ('candidate','saved_draft','submitted','published'):
+                    try:
+                        reviewer = load_config(self.root, config['config_ref']['path'], 'scientific_reviewer')
+                        review_host = ADAPTER_HOSTS[reviewer['host']['adapter']]
+                        if review_host in POOL_NAMES:
+                            downstream = [review_host, reviewer['provider'].get('dsh_provider')]
+                    except CapabilityUnavailable:
+                        pass  # An unconfigured reviewer supplies no verified backlog.
             config[capacity_key] = Capacity(self.root, execution_lease,
                 'review' if role == 'scientific_reviewer' else 'author', self.actor, handoff=queued_handoff,
-                provider=config['provider'].get('dsh_provider'), host=host)
+                provider=config['provider'].get('dsh_provider'), host=host, downstream_review=downstream)
         dependency_issues = {}
         def remember_input_issues(issues):
             dependency_issues.update((self.core._json(issue), issue) for issue in issues)

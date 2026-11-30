@@ -168,9 +168,13 @@ def accept(root, actor, request_id=None, *, task_id=None):
 
 
 def dispatch(root, actor, request_id=None, *, task_id=None, config=None, execute=False,
-             instructions=None, run_id=None, resume_stopped=False, continue_original=False, goal_max_rounds=None,basis=None):
+             instructions=None, run_id=None, resume_stopped=False, continue_original=False, goal_max_rounds=None,
+             basis=None, detach=False):
     """Observe or explicitly run the selected original assignment."""
     actor = t.verified_actor(root, actor)
+    if detach and (not execute or task_id or instructions or run_id or resume_stopped or continue_original
+                   or goal_max_rounds is not None or basis):
+        raise ValueError('--detach requires --execute and a fresh exact request. Use the original continuation entry for recovery.')
     if task_id:
         if execute or instructions or run_id or resume_stopped or continue_original or goal_max_rounds is not None or basis:
             raise ValueError('Select the exact assignment to execute.')
@@ -187,6 +191,10 @@ def dispatch(root, actor, request_id=None, *, task_id=None, config=None, execute
             from harness_scope import _owner
             with contextlib.closing(t._connect(root,True)) as c:
                 _owner(c,t._row(c,'work_tasks',request['task_id']),actor)
+        if detach:
+            from dispatch_job import launch
+            selected = reference(root, bound_profile(root, config)) if config else installed_program(root)
+            return launch(root, actor, request, selected)
         return run_worker.programmatic(root, request_id, config_path=config,
             instructions_path=instructions, exact_run_id=run_id, resume_stopped=resume_stopped,
             continue_original=continue_original,goal_max_rounds=goal_max_rounds,basis=basis)

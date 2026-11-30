@@ -268,9 +268,7 @@ else:
         self.config_path.write_text(json.dumps(config))
         native_script = Path(config['hosts']['dsh']['binary'])
         native_script.write_text(native_script.read_text().replace('review_id = None',
-            "review_id = os.environ.get('HTAM_FIXTURE_REVIEW_ID')").replace(
-            "if policy['allow'] == ['read'] and 'reviewer' in value:",
-            "if policy['allow'] == ['read'] and 'reviewer' in value:\n    import time; time.sleep(1)"))
+            "review_id = value.get('review_id')"))
         first = self._stream(final='Author stage report; independent review remains in progress.')
         first['write_artifact'] = True
         first['checks'] = [{'kind': 'request_review', 'accepted': True, 'text': json.dumps({
@@ -280,7 +278,13 @@ else:
         for event in reviewer['events']:
             if 'sessionId' in event:
                 event['sessionId'] = 'isolated-independent-reviewer'
-        self.state.write_text(json.dumps({**first, 'reviewer': reviewer}))
+        release, waiting = self.home / 'release-opinion', self.home / 'reviewer-waiting'
+        reviewer.update(release_events=str(release), before_events_path=str(waiting))
+        resumed = self._stream(turn=5, final='Author received the original opinion and continued the original candidate.')
+        resumed['checks'] = [{'kind': 'review_result', 'accepted': True}]
+        state = {**first, 'reviewer': reviewer, 'resumed': resumed}
+        execution_lease.atomic_json(self.state, state)
+        self.addCleanup(release.touch)
         command = [sys.executable, str(REPO / 'bin/harness.py'), '--root', str(self.root),
                    'work-dispatch', '--request', 'request', '--execute']
         started = subprocess.run(command, cwd=self.root, env=os.environ.copy(), capture_output=True, text=True, timeout=20)
@@ -292,32 +296,37 @@ else:
         review_id = reviews[0]['id']
         early = _selected_run(self.root, review_id)
         self.assertTrue(early is None or early['outcome'] in ('intent', 'running'), 'Review must outlive the author CLI')
+        resumed['review_id'] = review_id
+        execution_lease.atomic_json(self.state, state)
+        release.touch()
         deadline = time.monotonic() + 15
+        continued = None
         while time.monotonic() < deadline:
             reviewed = _selected_run(self.root, review_id)
-            if reviewed and (reviewed['outcome'] in ('failed', 'unknown') or
-                             reviewed['outcome'] == 'succeeded' and reviewed['return_ids']):
+            current = _selected_run(self.root, 'request')
+            if (current['id'] != author['id'] and current['outcome'] == 'succeeded'
+                    and current['return_ids']):
+                continued = tasks.read_run(self.root, current['id'])
                 break
             time.sleep(0.05)
         diagnostic = (Path(reviewed['latest_receipt']['path']).read_text() if reviewed.get('latest_receipt') else str(reviewed))
         self.assertEqual(reviewed['outcome'], 'succeeded', diagnostic)
         self.assertNotEqual(reviewed['native_identity']['id'], author['native_identity']['id'])
         self.assertTrue(reviewed['return_ids'])
-        from harness_package import launch_spec
-        execution_lease.metadata_path(launch_spec(self.root, author)['evidence_home'], author['id']).unlink()
-        resumed = self._stream(turn=5, final='Author received the original opinion and continued the original candidate.')
-        resumed['checks'] = [{'kind': 'review_result', 'accepted': True}]
-        self.state.write_text(json.dumps(resumed))
-        with patch.dict(os.environ, {'HTAM_FIXTURE_REVIEW_ID': review_id}):
-            result = self.cli(author)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        continued = tasks.read_run(self.root, json.loads(result.stdout)['run_id'])
+        self.assertIsNotNone(continued, tasks.read_task(self.root,'task')['runs'])
         self.assertEqual(continued['native_identity']['id'], author['native_identity']['id'])
+        self.assertEqual(continued['native_identity']['turn_id'], '5')
+        intent = next(event['payload'] for event in continued['events'] if event['kind']=='intent')
+        self.assertEqual(intent['review_continuation']['review_id'],review_id)
         from agent_runtime import read_receipt
         body = read_receipt(self.root, continued['latest_receipt'])['result']
         self.assertEqual(body['collected_review_return_ids'], reviewed['return_ids'])
         self.assertEqual(body['requested_review_ids'], [review_id])
         self.assertEqual(len(self.argv_log.read_text().splitlines()), 3)
+        owner = json.loads(Path(reviews[0]['input_ref']['path']).with_name('launch.json').read_bytes())['child']
+        while execution_lease.matches(owner) is True and time.monotonic() < deadline:
+            time.sleep(.05)
+        self.assertIs(execution_lease.matches(owner),False)
 
 
 if __name__ == '__main__':

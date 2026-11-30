@@ -133,6 +133,31 @@ def target_lock(root, request):
                     directory=cli_state_home(root)/'tiangong-lca-cli'/'target-locks')
 
 
+def _review_precedes_draft(c, root, request, mutation):
+    from harness_package import author_lineage
+    from scientific_review.delta import packet_bodies
+    from scientific_review.rounds import completed_return, read_submission, recorded_assessments, _original_text
+
+    targets = {tuple(key.split('/')) for key in (mutation['object'], *mutation.get('members', ()))}
+    targets = {('lifecyclemodel' if kind == 'model' else kind, ident.lower(), version)
+               for kind, ident, version in targets}
+    indexes = recorded_assessments(c, request['task_id'])
+    lineage = author_lineage(c, request)
+    for row in c.execute("""SELECT ret.* FROM work_returns ret JOIN work_requests q ON q.id=ret.request_id
+            WHERE q.independent=1 AND q.parent_request_id IN (SELECT value FROM json_each(?))""", (tasks._json(lineage),)):
+        if (not completed_return(c, row) or indexes.get(row['id'], {}).get('conclusion') == 'not_assessed'
+                or not _original_text(root, json.loads(row['result_ref_json'])).strip()):
+            continue
+        review = tasks._decode(tasks._row(c, 'work_requests', row['request_id']))
+        _, packet = read_submission(root, c, review)
+        bodies, missing, ambiguous = packet_bodies(root, packet)
+        if not missing and not ambiguous:
+            targets.difference_update(bodies)
+        if not targets:
+            return True
+    return False
+
+
 def admit(root, run, mutation, env, *, pending=None):
     """Resolve live controls and authorizations for the exact typed request."""
     account, project = mutation['account'], mutation['project']
@@ -150,7 +175,8 @@ def admit(root, run, mutation, env, *, pending=None):
                  'action':mutation['action'], 'project':project, 'account':account}
         result = {'scope':scope, 'decisions':[], 'flow_categories':mutation['categories']}
         from harness_scope import effective_contract, endpoint
-        if request['independent'] or endpoint(effective_contract(c,request)) in ('evidence','candidate'):
+        agreement = effective_contract(c, request)
+        if request['independent'] or endpoint(agreement) in ('evidence','candidate'):
             return {**result,'status':'read_only_assignment'}
         from delivery_evidence import _json
         brief = _json(root,request['input_ref'])
@@ -193,4 +219,9 @@ def admit(root, run, mutation, env, *, pending=None):
         pending = pending_writes(env,mutation)
     if pending:
         return {**result,'status':'original_effect_unknown','attempts':pending}
+    if (agreement['body'].get('review_order') == 'review_before_draft'
+            and mutation['action'] in ('create','save','result-group')):
+        with closing(tasks._connect(root, True, timeout=1)) as c:
+            if not _review_precedes_draft(c, root, request, mutation):
+                return {**result,'status':'independent_review_required'}
     return {**result, 'status': 'admitted'}

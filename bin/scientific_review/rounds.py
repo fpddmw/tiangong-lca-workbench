@@ -464,7 +464,29 @@ def record_held(root, actor, payload, units):
                               'submission_ref':payload['input_ref']})
 
 
-def escalation_items(c, task):
+def _same_held_candidate(root, held, booked, obj):
+    from delivery_evidence import same_review_body
+    from scientific_review.delta import packet_bodies
+    try:
+        old, new = (submission_packet(root, ref) for ref in (held, booked))
+        old_bodies, old_missing, old_conflicts = packet_bodies(root, old)
+        new_bodies, new_missing, new_conflicts = packet_bodies(root, new)
+        if old_missing or new_missing or old_conflicts or new_conflicts:
+            return False
+        if obj != '@assignment':
+            old_bodies, new_bodies = (
+                {key: value for key, value in bodies.items() if '/'.join(key[:2]) == obj}
+                for bodies in (old_bodies, new_bodies))
+        if old_bodies:
+            return old_bodies.keys() == new_bodies.keys() and all(
+                same_review_body(value['body'], new_bodies[key]['body']) for key, value in old_bodies.items())
+        return sorted(ref['sha256'] for ref in old['artifact_refs']) == sorted(
+            ref['sha256'] for ref in new['artifact_refs'])
+    except (OSError, ValueError, TypeError, KeyError):
+        return False
+
+
+def escalation_items(c, task, *, include_resolved=False):
     indexes = _events(c, task['id'], 'review-conclusion-indexed')
     dispositions = list(tasks._effective_dispositions(c, task['id'])) if any(p.get('recurs_after') for p, _, _ in indexes) else []
     handled = {row['return_id'] for row in dispositions}
@@ -473,21 +495,21 @@ def escalation_items(c, task):
         handled.update(a['review_return_id'] for p, _, _ in _events(c, task['id'], 'delivery-acceptance-recorded')
                        if p['disposition_id'] in effective for a in p.get('review_applications', []))
     for assessment, stamp, _ in indexes:
-        if assessment.get('recurs_after') and assessment['return_id'] not in handled:
+        if assessment.get('recurs_after') and (include_resolved or assessment['return_id'] not in handled):
             returned = tasks._row(c, 'work_returns', assessment['return_id'])
             yield {'action': 'review_correction', 'object': returned['id'], 'request_id': returned['request_id'],
                    'return_id': returned['id'], 'source_ref': json.loads(returned['result_ref_json']), 'visible_at': stamp,
-                   'responsible': json.loads(task['owner_actor']), 'recurs_after': assessment['recurs_after']}
+                   'responsible': json.loads(task['owner_actor']), 'recurs_after': assessment['recurs_after'],
+                   **({'resolution': 'lead_disposition'} if assessment['return_id'] in handled else {})}
     root=tasks.workspace_root(c)
     booked=list(budget_records(c,task['id']))
     aliases={old:p['units']['@assignment'] for p in booked for old in p.get('original_units',{}).values()}
-    queued = {p['review_id'] for p in booked}
+    booking_events = {p['review_id']: ident for p, _, ident in _events(c,task['id'],RESERVED)}
     seen = set()
     states = {}
-    for pending, stamp, _ in reversed(_events(c,task['id'],HELD)):
+    delivery = {}
+    for pending, stamp, held_event in reversed(_events(c,task['id'],HELD)):
         unit=aliases.get(pending['unit'],pending['unit'])
-        if unit in seen or pending['review_id'] in queued:
-            continue
         lineage = next((p['lineage_root'] for p in booked if unit in p['units'].values()), None)
         if not lineage:
             continue
@@ -496,10 +518,38 @@ def escalation_items(c, task):
         obj = next(key for p, _ in states[lineage] for key, u in p['units'].items() if u == unit)
         counted=[(p,state) for p,state in states[lineage] if state in ('used','reserved')
                  and (obj in p['objects'] or '@assignment' in p['objects'])]
+        item = {'action':'review_correction','object':unit,'visible_at':stamp,
+                'source_ref':pending['submission_ref'],'request_id':pending['author_request'],'review_id':pending['review_id'],
+                'responsible':json.loads(task['owner_actor']),'reason':'round_budget'}
+        if item['request_id'] not in delivery:
+            from harness_scope import request_progress
+            author = tasks._decode(tasks._row(c, 'work_requests', item['request_id']))
+            delivery[item['request_id']] = request_progress(c, author)['delivered']
+        if delivery[item['request_id']]:
+            if include_resolved:
+                yield {**item, 'resolution':'original_delivery_adopted'}
+            continue
+        successor = None
+        for booking, _ in counted:
+            review_id = booking['review_id']
+            if review_id == pending['review_id']:
+                successor = review_id
+                break
+            if (booking_events[review_id] <= held_event or not booking['extra_decisions']
+                    or unit not in booking['units'].values()):
+                continue
+            request = tasks._decode(tasks._row(c,'work_requests',review_id))
+            if _same_held_candidate(root, pending['submission_ref'], submission_ref(c, request), obj):
+                successor = review_id
+                break
+        if successor:
+            if include_resolved:
+                yield {**item, 'resolution':'review_registered', 'successor_review_id':successor}
+            continue
+        if unit in seen:
+            continue
         if len(counted)<DEFAULT_ROUNDS:
             continue
         if not available_grant(c,root,task['id'],unit,counted):
             seen.add(unit)
-            yield {'action':'review_correction','object':unit,'visible_at':stamp,
-                   'source_ref':pending['submission_ref'],'request_id':pending['author_request'],'review_id':pending['review_id'],
-                   'responsible':json.loads(task['owner_actor']),'reason':'round_budget'}
+            yield item

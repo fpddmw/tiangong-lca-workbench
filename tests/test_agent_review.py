@@ -251,6 +251,79 @@ class LiveReviewScopeTests(unittest.TestCase):
         self.assertEqual(again['id'],review['id'])
         self.assertEqual(json.dumps(run_worker._review_packet(self.root,again['input_ref']),sort_keys=True),original_bytes)
 
+    def test_delivery_checks_fail_before_booking_and_boundary_review_keeps_access(self):
+        import harness_scope
+        import harness_tasks as tasks
+        from scientific_review import mechanical
+
+        with tasks.transaction(self.root) as c:
+            body = harness_scope.read_contract(self.root,'request','request')['contract']['body']
+            harness_scope.set_contract(c,self.root,'request','request',
+                {**body,'endpoint':'saved_draft','authority_refs':[self.evidence]},self.evidence,self.actor)
+        self.execute()
+        service = self.adapters[0].review_service
+        source = self.home/'source.json'
+        value = {'sourceDataSet':{
+            'sourceInformation':{'dataSetInformation':{'common:UUID':'88888888-1111-4111-8111-111111111111',
+                'common:generalComment':[{'@xml:lang':'en','#text':'错误语言'}]}},
+            'administrativeInformation':{'publicationAndOwnership':{'common:dataSetVersion':'01.01.000'}}}}
+        source.write_text(json.dumps(value))
+        args = {'artifacts':[str(source)],'question':'Verify the original source scope.'}
+        with patch('run_worker._register_review_packet',side_effect=AssertionError('Mechanical failure cannot book a round')):
+            blocked = service.request_review(args)
+        self.assertEqual(blocked['state'],'mechanical_checks_failed')
+        value['sourceDataSet']['sourceInformation']['dataSetInformation']['common:generalComment'][0]['#text'] = 'Source scope'
+        source.write_text(json.dumps(value))
+        preview = service.request_review({**args,'dry_run':True})
+        self.assertEqual(preview['state'],'inputs_checked',preview)
+        with patch.object(mechanical,'check_native_dataset_hygiene',side_effect=AssertionError('Reuse exact checked inputs')):
+            self.assertTrue(service.request_review({**args,'dry_run':True})['checks']['ok'])
+        for kind in ('boundary_dispute','partial_revision'):
+            with self.subTest(kind=kind), patch.object(mechanical,'check',side_effect=AssertionError('Scoped scientific review')):
+                self.assertEqual(service.request_review({**args,'review_kind':kind,'dry_run':True})['state'],'inputs_checked')
+
+    def test_delivery_review_runs_closure_on_exact_candidate_selection(self):
+        from scientific_review import mechanical
+        from test_delivery_evidence import candidate
+        selected = self.home/'selected.json'
+        selected.write_text(json.dumps(candidate(ident='88888888-1111-4111-8111-111111111111')))
+        ignored = self.home/'unselected.json'
+        ignored.write_text('{}')
+        calls = []
+        def closure(directory, **options):
+            calls.append(options)
+            original, = directory.glob('*.json')
+            self.assertEqual(json.loads(original.read_bytes()),json.loads(selected.read_bytes()))
+            return {'ok':False,'issues':[{'code':'missing-flow','path':original.name,'detail':'Exact reference'}]}
+        cache = {}
+        with patch('check_package_closure.check_package_closure',side_effect=closure):
+            ref = {'id':'selected.json',**self.ref(selected)}
+            result = mechanical.check(self.root,[ref],[],cache)
+            self.assertEqual(mechanical.check(self.root,[ref],[],cache),result)
+        self.assertEqual(len(calls),1)
+        self.assertEqual(result['issues'][0]['path'],'selected.json')
+
+    def test_draft_parent_inherits_exact_authority_and_respects_narrow_delegations(self):
+        import harness_scope
+        import harness_tasks as tasks
+        parent = {'purpose':'Local isolated draft delivery','endpoint':'saved_draft','authority_refs':[self.evidence],
+                  'review_order':'review_before_draft'}
+        with tasks.transaction(self.root) as c:
+            harness_scope.set_contract(c,self.root,'task','task',parent,self.evidence,self.actor)
+        readonly = self.home/'readonly.json'
+        readonly.write_text('{"data_support":false}')
+        for ident, endpoint, changes in (
+                ('inherited-draft','saved_draft',{}),
+                ('explicit-candidate','candidate',{'delivery_contract':{'endpoint':'candidate'}}),
+                ('explicit-evidence','evidence',{'delivery_contract':{'endpoint':'evidence'}}),
+                ('readonly-brief','evidence',{'input_ref':self.ref(readonly)})):
+            with self.subTest(ident=ident):
+                self.create_request(id=ident, **({'delivery_contract':None} | changes))
+                terms = harness_scope.read_contract(self.root,'request',ident)['effective']['body']
+                self.assertEqual(terms['endpoint'],endpoint)
+                self.assertEqual(terms['authority_refs'],[self.evidence] if endpoint=='saved_draft' else [])
+                self.assertEqual(terms.get('review_order'),'review_before_draft' if endpoint=='saved_draft' else None)
+
 
 class DeliveryLoopReplay(unittest.TestCase):
     """Real host service, ledger and launch boundaries with isolated transports."""
@@ -328,6 +401,8 @@ class DeliveryLoopReplay(unittest.TestCase):
 
     def register(self, tool, i):
         args = {'artifacts': [str(self.candidate_path)], 'question': f'Check original dry mass, pass {i + 1}.'}
+        if self.save_draft:
+            args['review_kind'] = 'partial_revision'
         preview = tool.dispatch('request_review', json.dumps({**args, 'dry_run': True}))
         self.assertTrue(preview['accepted'], preview)
         self.assertEqual(preview['diagnostic']['state'], 'inputs_checked')

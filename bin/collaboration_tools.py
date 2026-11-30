@@ -39,7 +39,11 @@ CONTROLLED_TOOLS = {
                                        'description':'Optional exact unstarted review to replace for the same author and objects.'},
                                        'prior_review_id': {'type':'string',
                                        'description':'Optional exact returned independent review for a focused comparison with the prior opinion and frozen candidates.'},
-                                       'dry_run': {'type':'boolean','description':'Check inputs and explicit prior links without creating a review, using a round or launching a reviewer.'}},
+                                       'review_kind': {'type':'string','enum':['delivery_ready','boundary_dispute','partial_revision'],
+                                       'description':'Production defaults to delivery_ready and checks the frozen candidate. Select boundary_dispute or partial_revision to ask for a scoped scientific judgment on unfinished work.'},
+                                       'reference_documents': {'type':'array','items':{'type':'string'},
+                                       'description':'Optional exact read-only reference files for offline package closure.'},
+                                       'dry_run': {'type':'boolean','description':'Check inputs, authority, delivery checks and round budget without registering or launching a review.'}},
                         'required': ['artifacts', 'question'], 'additionalProperties': False}},
     'review_result': {
         'description': 'Read the independent opinion and current native observation. Default wait_seconds is 0; explicit waits are bounded to 600 seconds and cancellable. Continue independent work and retain the original review_id. Author completion does not cancel the review. Judge the opinion and revise; this does not decide adoption.',

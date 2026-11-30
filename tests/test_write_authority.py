@@ -136,6 +136,38 @@ print(json.dumps({'action':action,'outcome':'local_receiver','dryRun':'--dry-run
         self.assertEqual(json.loads(self.public(one).stderr)['status'],'stopped')
         self.assertEqual(len(self.sent()),1)
 
+    def test_explicit_source_ordering_uses_original_review_and_keeps_native_authority(self):
+        import harness_scope
+        import run_worker
+        body = {'sourceDataSet':{'sourceInformation':{'dataSetInformation':{'common:UUID':FLOW_ID}},
+                'administrativeInformation':{'publicationAndOwnership':{'common:dataSetVersion':VERSION}}}}
+        authority = {'purpose':'Verify the exact Source for this fixture','endpoint':'saved_draft',
+                     'authority_refs':[self.evidence]}
+        with tasks.transaction(self.root) as c:
+            harness_scope.set_contract(c,self.root,'request','request',
+                {**authority,'review_order':'draft_before_review'},self.evidence,self.actor)
+        saved = self.public(self.request(body,'draft-first'),kind='source')
+        self.assertEqual(saved.returncode,0,saved.stderr)
+        with tasks.transaction(self.root) as c:
+            harness_scope.set_contract(c,self.root,'request','request',
+                {**authority,'review_order':'review_before_draft'},self.evidence,self.actor)
+        precheck = self.public(self.request(body,'review-first'),kind='source')
+        self.assertEqual(json.loads(precheck.stderr)['status'],'independent_review_required')
+        source = self.home/'source-candidate.json'
+        source.write_text(json.dumps(body))
+        ref = self.ref(source)
+        parent = tasks.read_request(self.root,'request')
+        review = run_worker._program_review_request(self.root,SimpleNamespace(actor=self.actor),parent,{
+            'artifact_refs':[{'id':'source',**ref}],'evidence_refs':[ref],
+            'authors':[],'review_scope':'Check the exact fixture source for this declared use.'})
+        opinion = self.home/'source-review.md'
+        opinion.write_text('Checked the original source and precise intended use.')
+        with patch.dict(os.environ,CODEX_THREAD_ID='isolated-reviewer'):
+            tasks.mutate(self.root,'return',tasks.verified_actor(self.root),{'id':'source-opinion','request_id':review['id'],
+                'result_ref':self.ref(opinion),'summary':opinion.read_text(),'artifact_refs':[]})
+        sent = self.public(self.request(body,'review-first'),kind='source')
+        self.assertEqual(sent.returncode,0,sent.stderr)
+
     def test_save_and_delete_check_both_exact_bodies(self):
         basic=flow_type('Elementary flow'); product=flow_type('Product flow')
         for before, after in ((product,basic),(basic,product),(basic,basic)):

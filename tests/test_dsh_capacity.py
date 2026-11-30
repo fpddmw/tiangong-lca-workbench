@@ -107,6 +107,51 @@ class CapacityTests(unittest.TestCase):
             with patch.object(execution_lease.os, 'kill', side_effect=[None, None]):
                 self.assertIsNone(execution_lease.matches({'pid': 123}))
 
+    def test_review_wait_uses_provider_scope_and_reports_unallocatable_host_seat(self):
+        queue = capacity._queue(self.root)
+        review = {'kind':'review','provider':capacity.CLUSTER,'sequence':9,'phase':'queued','run_id':'waiting',
+                  'manager':{},'queued_at':2,'policy':capacity.POLICY,'admission_policy':capacity.POLICY}
+        earlier = {**review,'run_id':'ahead','sequence':8}
+        queue['entries'] = [earlier,review]
+        active = [{'kind':'review','provider':capacity.CLUSTER,'run_id':str(i),'native_session':None,
+                   'reason':'original_native_process'} for i in range(5)]
+        active += [{'kind':'author','provider':'other','run_id':str(i),'native_session':None,
+                    'reason':'original_native_process'} for i in (5,6)]
+        observed = {'occupied':active,'processes':[],'boot':'fixture','at':1,'finished_runs':[],
+                    'attribution_issues':[],'catalog':{},'marked_runs':[]}
+        with patch.object(capacity,'_queue',return_value=queue), patch.object(capacity,'_observe',return_value=observed):
+            report = capacity.waiting_run(self.root,{'id':'waiting','target_host':capacity.DSH})
+        self.assertEqual(report['host'],capacity.DSH)
+        self.assertEqual(report['provider'],capacity.CLUSTER)
+        self.assertEqual(report['host_counts']['occupied'],{'author':2,'review':5,'total':7})
+        self.assertEqual(report['counts']['occupied'],{'author':0,'review':5,'total':5})
+        self.assertEqual(report['limits'],{'author':5,'review':5,'total':8})
+        self.assertEqual(report['nominal_host_spare_seats'],1)
+        self.assertEqual(report['allocatable_seats'],0)
+        self.assertEqual([row['run_id'] for row in report['eligible_queue_ahead']],['ahead'])
+
+    def test_alternating_packages_and_targeted_new_author_backpressure(self):
+        def ticket(sequence, package, kind='review', **extra):
+            return {'kind':kind,'provider':capacity.CLUSTER,'sequence':sequence,'phase':'queued',
+                    'run_id':str(sequence),'package_id':package,'policy':capacity.POLICY,
+                    'admission_policy':capacity.POLICY,**extra}
+        queue = capacity._queue(self.root)
+        queue['package_admission'] = {capacity.CLUSTER:{'water':10}}
+        queue['entries'] = [ticket(1,'water'),ticket(2,'water'),ticket(3,'pkg'),ticket(4,'water'),ticket(5,'pkg')]
+        routes = capacity.route_limits(self.root,queue)
+        self.assertEqual([e['sequence'] for e in capacity._ordered_tickets(queue,routes)], [3,1,5,2,4])
+        reviews = queue['entries'][:2]
+        new = ticket(6,'water','author',downstream_review=[capacity.DSH,capacity.CLUSTER])
+        revision = ticket(7,'water','author')
+        queue['entries'] = [*reviews,new,revision]
+        active = [{'kind':'review','provider':capacity.CLUSTER} for _ in range(5)]
+        counts = {'author':0,'review':5,'total':5}
+        ordered, pressure = capacity._capacity_context(self.root,capacity.DSH,queue,active,counts,routes,{})
+        def reason(entry):
+            return capacity._waiting_reason(entry,counts,queue,{},active,routes=routes,ordered=ordered,pressure=pressure)
+        self.assertEqual(reason(new),'downstream_review_backlog')
+        self.assertIsNone(reason(revision))
+
     def start(self, kind='author', *, ready=True, mode='manager', task_id='task', host=capacity.DSH):
         run_id, request_id, home = self.seed(kind, task_id=task_id, host=host)
         error = (self.root / (run_id + '.stderr')).open('w')
@@ -759,6 +804,29 @@ class EntrypointTests(unittest.TestCase):
         dsh_fixture.DeepSeekProgramTests.test_same_family_dsh_reviewer_has_a_fresh_readonly_session(self)
         self.until(lambda: self.view()['counts']['occupied'] == {'author': 5, 'review': 0, 'total': 5},
                    'only the five held authors remain')
+
+    def test_detached_dispatch_returns_before_native_completion_and_is_idempotent(self):
+        release, ready = self.home / 'release', self.home / 'native-ready'
+        stream = self._stream(final='Completed the original detached assignment.')
+        stream.update(release_events=str(release), before_events_path=str(ready))
+        self.state.write_text(json.dumps(stream))
+        command = [sys.executable,str(REPO/'bin/harness.py'),'--root',str(self.root),
+                   'work-dispatch','--request','request','--config',str(self.config_path),'--execute','--detach']
+        first = subprocess.run(command,capture_output=True,text=True,timeout=6)
+        self.assertEqual(first.returncode,0,first.stderr)
+        receipt = json.loads(first.stdout)
+        self.assertEqual(receipt['state'],'dispatch_pending')
+        process = json.loads(Path(receipt['receipt_path']).read_bytes())['child']
+        try:
+            self.until(ready.exists,'detached adapter waiting for release')
+            retry = subprocess.run(command,capture_output=True,text=True,timeout=6)
+            self.assertEqual(retry.returncode,0,retry.stderr)
+            self.assertEqual(json.loads(retry.stdout)['state'],'original_run_exists')
+        finally:
+            release.touch()
+            self.until(lambda:execution_lease.matches(process) is False,'detached job exit',timeout=20)
+        self.assertEqual(len(self.argv_log.read_text().splitlines()),1)
+        self.assertEqual(json.loads(Path(receipt['stdout_path']).read_bytes())['outcome'],'succeeded')
 
     def test_public_dispatch_start_and_resume_each_queue_once_on_the_same_session(self):
         holders = [self.start() for _ in range(6)]
