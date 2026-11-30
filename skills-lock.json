@@ -2,7 +2,7 @@
   "schema": "data-workspace.skills-lock.v1",
   "source": {
     "repository": "tiangong-lca/agent-skills",
-    "commit": "a2fd7eb27d19cc87e0aefcc2d79ce6bba655ad67"
+    "commit": "985278ef274c44283d2751d1c45a89cd7259c2e2"
   },
   "additional_sources": [
     {
@@ -304,8 +304,8 @@
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 4053,
-          "sha256": "fea267fb2177288d85aa854c3a7e96d2c0ce55d782a8d0294926b4c64e1cd44d",
+          "bytes": 3810,
+          "sha256": "fb1f39c3fe80313f4548eb0064c96a797d5911d032dbf3d2d5e58c10c17f9a44",
           "mode": "0o644"
         },
         {
@@ -327,7 +327,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "b85f9efcab640653257b29102cb9bb17cee8f814dc3c45f7060c011e284a5cda"
+      "inventory_sha256": "e1a7dcd39c97f91db6f593a10e631eb2a74bed5fdf01887392e70ef64cdb321a"
     },
     {
       "name": "dataset-rls-maintenance",
@@ -473,7 +473,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "5c4176b788de940a684dff8707ce27c40ddd62b887a8bfcba4b8da0d463fe4e0"
+      "inventory_sha256": "1633a78583c64f6e2e166e8667e4067705e4ac26ecbda54e1f8fb762ea9aa609"
     },
     {
       "name": "flow-governance-review",
@@ -651,7 +651,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "35c21c8fe1cf34030d892855840d664f895cb89c933c628af8faa0c142a82ed1"
+      "inventory_sha256": "ed3a3d36fd9a1f4c858d3d72d2a8eab238d508a5ccc4c6f26044a7c673aaa4ff"
     },
     {
       "name": "foundry-tidas-authoring",
@@ -677,7 +677,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "11392c6093720549a8e74b83da6e8c440252e593fe1b4b71392ad4fbc4d150fd"
+      "inventory_sha256": "869aaf10851d1a7490a251646015c1fd715e8130c247b9f8a3c2b2c2b4c3f379"
     },
     {
       "name": "foundry-tidas-import",
@@ -686,8 +686,8 @@
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 16830,
-          "sha256": "da1798b59c5438538b5e219d244ae37abe1eb10515fd26edceec5f55f215c83d",
+          "bytes": 16514,
+          "sha256": "19984200c2a1aa34ac8bb7bee11884bd3e5f881bb182b703f69c9fddd9df5b77",
           "mode": "0o644"
         },
         {
@@ -745,7 +745,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "1cd99bc02accc128535c7b3e3a43db22a3c1a8d8e6dd1105bccf6ae4f3ec1792"
+      "inventory_sha256": "a0ab1be9919304c14fd9146cd6266397adbe95a017519b50773120a6563bc20f"
     },
     {
       "name": "lca-publish-executor",
@@ -911,7 +911,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "b13b46409bec30253664b1d0e55d6a39c89a9638183d21b2503332cb415ce370"
+      "inventory_sha256": "d01e9fc9917163728afe00f12f9623a6ac3dd62bdd5c8ee9fd6b704d18b3b6bb"
     },
     {
       "name": "lifecycleinventory-review",
@@ -950,8 +950,8 @@
         },
         {
           "path": "profiles/process/references/process-review-rules.md",
-          "bytes": 2544,
-          "sha256": "b22914f64ff12122ef3c515210db18d315d003269378c0c70a36733ad2db918c",
+          "bytes": 16596,
+          "sha256": "b3a8e1bd231936990c4f76e1ed6639e8a5f1f206b107e593508034617b66efc3",
           "mode": "0o644"
         },
         {
@@ -979,7 +979,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "74b1a14511220fd7f511c920c650601646b0e9a605e13fa980a79ce6627e29d5"
+      "inventory_sha256": "ee792e9ec2ece3d756a89fef4ea8f18aae2fce298ecf7e0bfc48b2e3e50f45dc"
     },
     {
       "name": "lifecyclemodel-automated-builder",
@@ -1109,7 +1109,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "58fae2fc36fae388d105dd92ca5db6e5f5947f5dddbc6de3d1adb02ae0b640cb"
+      "inventory_sha256": "c69156bb993daf6d652c938a28f524a977d20ee82b77b6c8acb5e215600f2e82"
     },
     {
       "name": "lifecyclemodel-recursive-orchestrator",
@@ -1239,8 +1239,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "a6d9892b4c01ad6d4899d0af10e01d68bc06995c5908e2ae388efd00a96a0118",
-      "commit": "3fc8d7f6f39eda34bd344db194c76503e56c83ea"
+      "inventory_sha256": "adf3b1db65beb05c495c7e60a61e8ebd40ffb3aaba3f4c589221233a84bb2d63"
     },
     {
       "name": "process-automated-builder",
@@ -1249,8 +1248,8 @@
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 5803,
-          "sha256": "c404607fa5cef4b0eb322af5a92616b355b3dfaa1b7878cbf2a6c2ea345c47ab",
+          "bytes": 7633,
+          "sha256": "c878411216397d87dd967d8a29b0ac54700bd3ff73e12332713434edb925bf0c",
           "mode": "0o644"
         },
         {
@@ -1296,7 +1295,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "9117eb9034a11e64d8127235d1c383a3b0aaa271c896f41fc0c9190df754dbe0"
+      "inventory_sha256": "05dc694f1d1304b98b9e0a56fdada581fdfb726855b72b79f1b71824d188e057"
     },
     {
       "name": "process-dedup-review",
@@ -1414,7 +1413,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "139dec74eec67f521836e6fb1f73df0692ee3545fd30193deedbc076cabce89e"
+      "inventory_sha256": "d21473080b21a88d8821b9942eee6e4360623da076484d876927e717411b9e53"
     },
     {
       "name": "process-scope-statistics",
@@ -1461,8 +1460,8 @@
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 5009,
-          "sha256": "0af0b2c4a5b2f86856c5767d9d4e66be74112a7f20702049e83413d8eec48570",
+          "bytes": 7955,
+          "sha256": "dee64cbb72c4c2f0ded21f892b8337896560b3f584ee2c70d1ad95554354091d",
           "mode": "0o644"
         },
         {
@@ -1472,7 +1471,7 @@
           "mode": "0o644"
         }
       ],
-      "inventory_sha256": "52306b48952a89ade40c214ff37f611c7539dc9820a84df88540be2c387cb799"
+      "inventory_sha256": "cd083368b532872b13cd0613dcdcbe3350fa0a39d5c1ef067d241d51774fdd13"
     },
     {
       "name": "tiangong-kb-report-search",
@@ -1724,18 +1723,28 @@
     },
     {
       "path": ".agents/skills/scripts/validate-skills.mjs",
-      "bytes": 22337,
-      "sha256": "b2d1167a185da6273adcf0d8d1f3aeefb14f6326b237006c4d552780c9479fdd",
+      "bytes": 23896,
+      "sha256": "cc3d3d6f1a3440e468937010310df9212120382e6edcb99c153ce81180eb3dde",
       "mode": "0o644"
     }
   ],
   "local_update": {
-    "purpose": "Preserve autonomous authorship, complete revision and actual typed CLI coverage; installed research capabilities replace per-task skill registration.",
-    "patch": "installation/typed-infrastructure-migration-20261115/skills-local.patch",
     "large_output": {
       "upstream": "https://github.com/tiangong-lca/agent-skills/issues/165",
       "qualification": "tests/test_skill_output.mjs",
-      "scope": "Forward stdout and stderr for ordinary execution; explicit capture remains available. Requalify the official release on update."
+      "scope": "Forward stdout and stderr for ordinary execution; explicit capture remains available. Requalify the official release on update.",
+      "files": [
+        ".agents/skills/flow-hybrid-search/scripts/lib/cli-development.mjs",
+        ".agents/skills/flow-hybrid-search/scripts/lib/cli-launcher.mjs",
+        ".agents/skills/lca-study/scripts/lib/cli-development.mjs",
+        ".agents/skills/lca-study/scripts/lib/cli-launcher.mjs",
+        ".agents/skills/lifecyclemodel-hybrid-search/scripts/lib/cli-development.mjs",
+        ".agents/skills/lifecyclemodel-hybrid-search/scripts/lib/cli-launcher.mjs",
+        ".agents/skills/process-hybrid-search/scripts/lib/cli-development.mjs",
+        ".agents/skills/process-hybrid-search/scripts/lib/cli-launcher.mjs",
+        ".agents/skills/scripts/lib/cli-development.mjs",
+        ".agents/skills/scripts/lib/cli-launcher.mjs"
+      ]
     }
   }
 }

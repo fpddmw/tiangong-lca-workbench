@@ -46,6 +46,8 @@
 .venv/bin/python bin/demand.py sync --package PKG-01
 ```
 
+`claim-package` 在认领前会执行本机 `skills-lock.json` 与 24h 本地缓存的 CLI/Skills 一致性门禁（规则见[版本监测与 24h 缓存门禁](../tools/engineering-dependencies.md#三版本监测官方更新接入与回验)）；工具更新后可加 `--refresh-updates` 刷新缓存，应急需跳过可显式传入 `--allow-stale-tools`。
+
 同一看板和包号返回原本机任务。开放包获准组内接入时，直接运行 `expand-package <包号>` 会接入同组空闲卡，已被人领取的卡保留原负责人；也可用 `--demand` 指定成员。预派细卡可以批量接入。中央给包勾选组内拓展后，同一工作组只授权一个包自主接入。该包主审可接入同组未领取且未被调度的现有卡，或在同组登记原授权内的新 Flow / Process 子项。组内已有持有人的单卡沿原卡结单或释放。程序按原卡和承接回执独立读回，批量有余项时保留已确认成员。子项接入沿原范围和验收要求执行。核写责时看将被改写的对象。以已有锁定 Flow 为参考产出的新 Process，其写入目标是新 Process；只读引用原 Flow 保留原写者。原任务允许制作时，符合 P4 的本人活动草稿（含必要的新草稿）由本包保存并同版读回。实际修改组内接入卡上的共享目标 UUID 时，核中央登记的写者和未决写入。任务的特定限制、所有权和发布等授权见[数据操作权限](../data/authority.md)。
 
 飞书写前核验会读取需求表的字段目录、分页记录及原包回执。当前身份读不到共享写者或未决效果列时，诊断会列出缺失列；由看板维护者核对表结构和读取权限后，可对同一原件重新运行只读检查。
@@ -79,6 +81,8 @@ python3 bin/demand.py publish-package PKG-01 --purpose "按厂门单位重建同
   --brief-ref "https://example.invalid/brief" --brief workspace/inbox/brief.md \
   --acceptance "第三方用准确版本复算厂门清单" --demands-file workspace/inbox/members.json --dry-run
 ```
+
+`publish-package`（`--abort-staged` 除外）同样默认执行 24h 缓存的 CLI/Skills 一致性门禁，支持 `--refresh-updates` 与 `--allow-stale-tools`。
 
 预演检查成员、冲突和前置。真实写入用具名总主的原账号，加 `--apply` 后写入原发布尝试。待就绪的跨包依赖用 `--ack-pending-dep` 登记，并在委派书写出原因和责任。包内循环仍需科学验证。程序最后开放认领，逐卡核对真实持有人。效果未知时以相同输入接回同一个发布尝试。确需释放未开放的尝试时，原总主可执行 `publish-package PKG-01 --abort-staged`。程序只释放该尝试留下的协调字段，保存原发布记录。正式发布前，保护 Demands 的中央协调列，保留工作端已有的单卡入口。主审领取带哈希的新包时，把原委派快照放到工作区并用 `claim-package PKG-01 --brief <原件路径>` 校验。
 

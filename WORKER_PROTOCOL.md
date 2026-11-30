@@ -17,9 +17,9 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + readback) -> research 
 1. **环境自检（每台新机器 / 新会话一次）**
    ```sh
    .venv/bin/python bin/setup_local.py --doctor
-   .venv/bin/python bin/check_upstream_updates.py   # 可选：只读核对远端 CLI/SDK/Skills 是否有新版（或 make check-updates）
+   .venv/bin/python bin/check_upstream_updates.py   # 可选：跳过 24h 缓存，直接只读核对远端 CLI/SDK/Skills（或 make check-updates）
    ```
-   确认 `"ok": true` 且 `research_tools` 四项就绪（含隔离运行目录 `--cwd` 能力）。
+   确认 `"ok": true`、`upstream_updates.blocking_updates` 为空且 `research_tools` 四项就绪（`setup_local.py --doctor` 默认复用 `.harness-local/upstream-updates/latest.json` 24h 缓存，升级后可加 `--refresh-updates`，离线跳过可加 `--no-upstream-check`）。
 
 2. **拉取上游依赖已就绪的待办任务（`--ready-only`）**
    ```sh
@@ -28,10 +28,11 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + readback) -> research 
    - `--ready-only` 会自动过滤掉仍消耗未创建 `TO_CREATE_IN_DW:*` 上游流的卡片，只返回可立即动工的任务。
    - 如需排查单张卡片的阻塞前驱：`.venv/bin/python bin/demand.py check-deps <demand_id>`。
 
-3. **认领并初始化隔离现场（DAG 检查和飞书读回）**
+3. **认领并初始化隔离现场（CLI/Skills 一致性、DAG 检查和飞书读回）**
    ```sh
    .venv/bin/python bin/demand.py claim <demand_id> --assignee <your_name> --lease-hours 24
    ```
+   - 认领前会自动核对本机 `skills-lock.json` 与基于 24h 本地缓存的远端 CLI/Skills 一致性（仅锁定 Skill 路径变动或 CLI 版本落后阻断；仅非 Skill 提交或传递依赖 `@tiangong-lca/tidas-sdk` 不阻断）。遇阻断时先升级并加 `--refresh-updates`，应急显式跳过可加 `--allow-stale-tools`。
    - 若上游存在尚未注册的净新流，默认拒绝认领以防重复造流（同一强连通环 `SCC` 显式协同可加 `--allow-unresolved-deps`）。
    - 飞书后端写前复读原行，写后核对持有人并在稳定间隔后再次确认。检测到其他持有人就报告冲突。服务端更新没有原子版本条件，最后一次读回后的覆盖仍有可能。
    - 认领成功后现场自动生成于 `.gitignore` 下的 `workspace/runs/<demand_id>/`（含 `demand.json`、已合并终版锁库与增量回流的 `skeleton.json` 及 `README.md`）。

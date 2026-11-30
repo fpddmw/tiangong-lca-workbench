@@ -51,21 +51,32 @@
 
 ### 何时检查
 
-- 日常环境巡检时；
+- 日常环境巡检（`.venv/bin/python bin/setup_local.py --doctor` / `make doctor`）时自动触发（复用 24 小时缓存）；
+- 开工领卡、领包或发包（`demand.py claim` / `claim-package` / `publish-package`，不含 `--abort-staged`）前自动门禁（复用 24 小时缓存）；
 - 排查疑似上游工具缺陷、打算提报 Issue 前；
 - 计划将本机 `@tiangong-lca/cli` 或 `.agents/skills/` 同步至远端最新发行版前。
 
-### 只读版本检查命令（零静默覆盖）
+### 只读版本检查与 24h 缓存门禁（零静默覆盖）
 
 本仓库通过只读检查脚本对比本机与远端最新版本，**绝不静默覆盖**已绑定的 CLI 或已锁定的 `.agents/skills/` 文件：
 
 ```sh
 make check-updates
+# 使用 24 小时本机缓存（仅当阻断性更新存在时返回退出码 10）：
+.venv/bin/python bin/check_upstream_updates.py --cached --blocking-only --fail-on-update
 # 或写入本机报告（.harness-local/upstream-updates/latest.{json,md}）：
 .venv/bin/python bin/check_upstream_updates.py --write-report .harness-local/upstream-updates/latest.json
 # 可选：在 macOS 上安装每日 09:00 只读提醒（LaunchAgent）：
 .venv/bin/python bin/check_upstream_updates.py --install-launchd
 ```
+
+- **24 小时本地缓存与退避**：自动检查复用 `.harness-local/upstream-updates/latest.json`（默认 TTL 24 小时，可通过环境变量 `WORKBENCH_UPSTREAM_CHECK_TTL_SECONDS` 或 `--ttl-seconds` 调整）；网络检查失败时采用 15 分钟重试退避；本机 `skills-lock.json`、CLI 绑定或 `installation/*/package.json` 发生变更时自动使缓存失效。
+- **门禁阻断与降噪口径**：
+  - `demand.py claim`、`claim-package`、`publish-package`（`--abort-staged` 除外）以及 `setup_local.py --doctor` 仅在存在**可行动更新**（`@tiangong-lca/cli` / `@tiangong-ai/cli` 有新版、本机版本低于 `installation/*/package.json` 锁定下限、`agent-skills` 在锁定路径内有实质改动、或本机 `.agents/skills/` 与 `skills-lock.json` 校验不一致）时阻断；
+  - 仅修改仓库 CI/文档等非锁定 Skill 路径的 `agent-skills` 上游提交自动标为 `non_skill_commits_only`，不阻断开工；
+  - 随 CLI 打包分发的传递依赖 `@tiangong-lca/tidas-sdk` 仅记入 `advisory_updates` 提示，不单独阻断；
+  - 断网或远端检查超时在门禁侧 fail-open 降级为 `check_failed_warning` 放行，但**本机 `skills-lock.json` 文件篡改/缺失**或**本机 CLI 落后于 `installation/*/package.json`**在离线状态下仍会立即阻断。
+- **常用参数**：升级 CLI/Skills 后可通过 `--refresh-updates` 强制刷新 24h 缓存；仅在明确知晓风险需带旧工具应急作业时，在 `claim` / `claim-package` / `publish-package` 传入 `--allow-stale-tools` 显式放行；纯离线快速自检可在 `setup_local.py --doctor` 传入 `--no-upstream-check`。
 
 ### 升级与回验闭环
 

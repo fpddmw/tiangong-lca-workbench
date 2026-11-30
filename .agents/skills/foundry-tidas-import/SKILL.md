@@ -22,8 +22,6 @@ Before a new data task, turn the user's request and supplied material into a sho
 - **Packaged import:** select the original supported archive or dataset directory. Let Foundry invoke its qualified native converter and retain conversion reports and dependency evidence.
 - **Source evidence:** obtain the relevant source text/tables and traceable citations, then supply candidate TIDAS seed rows alongside that evidence. Use available document or research skills where needed; record the resolved source and artifact provenance. The seed must be one of the selected sources. Retrieved text or candidate rows alone do not prove readiness to write.
 
-In this Workbench, the installation owner has bound the managed runtime through `bin/launch.py`. From the project directory, use `.venv/bin/python bin/launch.py --role research foundry -- doctor --workspace <absolute-workspace> --json` to inspect it. Continue existing tasks through their recorded public commands.
-
 ## Check the task's data admission scope
 
 Before conversion or semantic assessment leads toward persistence, record the applicable source/license permissions, declared research boundary, geography/time requirements and intended destination. Classify the selected material and its derivatives as local-only or eligible for the requested remote scope. Eligibility needs the applicable permission and evidence, then the normal native checks and explicit write authorization.

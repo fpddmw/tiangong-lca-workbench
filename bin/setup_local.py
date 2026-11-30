@@ -278,13 +278,19 @@ def _check_workers(root):
     return {'profiles':hosts,'issues':issues,'status':'incomplete' if issues else 'configured' if 'default' in hosts else 'not_selected'}
 
 
-def doctor(root):
+def doctor(root, *, check_upstream=True, refresh_upstream=False):
     root = Path(root).resolve()
     env_info = _check_env(root)
     runtime_info = _check_runtime(root)
     accounts_info = _check_accounts(root)
     skills_info = _check_skills(root)
     workers = _check_workers(root)
+    if check_upstream:
+        from check_upstream_updates import check_cached_freshness
+
+        upstream_info = check_cached_freshness(root, force_refresh=refresh_upstream)
+    else:
+        upstream_info = {'status': 'skipped_by_flag', 'blocking_updates': [], 'advisory_updates': []}
     research_tools = env_info.get('research_tools') or {}
     research_ok = True
     if research_tools:
@@ -296,6 +302,7 @@ def doctor(root):
         and skills_info.get('status') == 'lock_verified'
         and research_ok
         and not workers['issues']
+        and not upstream_info.get('blocking_updates')
     )
     return {
         'schema': 'data-workspace.local-doctor.v1',
@@ -305,6 +312,7 @@ def doctor(root):
         'accounts': accounts_info,
         'skills': skills_info,
         'workers': workers,
+        'upstream_updates': upstream_info,
     }
 
 
@@ -313,13 +321,19 @@ def main(argv=None):
     parser.add_argument('--root', default=str(ROOT), help='Workspace root directory')
     parser.add_argument('--init', action='store_true', help='Create missing local config files from templates')
     parser.add_argument('--doctor', action='store_true', help='Inspect local config readiness (default)')
+    parser.add_argument('--refresh-updates', action='store_true', help='Force-refresh the 24h upstream CLI/Skill freshness cache')
+    parser.add_argument('--no-upstream-check', action='store_true', help='Skip cached upstream CLI/Skill freshness verification')
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
     payload = {}
     if args.init:
         payload['init'] = init_local(root)
     if args.doctor or not args.init:
-        payload['doctor'] = doctor(root)
+        payload['doctor'] = doctor(
+            root,
+            check_upstream=not args.no_upstream_check,
+            refresh_upstream=args.refresh_updates,
+        )
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     if 'doctor' in payload and not payload['doctor']['ok']:
         return 1

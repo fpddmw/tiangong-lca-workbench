@@ -318,6 +318,14 @@ def cmd_check_deps(adapter: Any, root: Path, args: argparse.Namespace) -> dict[s
 
 def cmd_claim(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
     _run_dir(root, args.demand_id)
+    from check_upstream_updates import enforce_freshness_gate, freshness_summary
+
+    freshness = enforce_freshness_gate(
+        root,
+        operation="claim",
+        allow_stale=getattr(args, "allow_stale_tools", False),
+        force_refresh=getattr(args, "refresh_updates", False),
+    )
     assignee = _default_assignee(args.assignee)
     pre_item = adapter.get_demand(args.demand_id)
     ctx = DependencyGraphContext(
@@ -348,12 +356,15 @@ def cmd_claim(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, A
     if not args.no_scaffold:
         rdir = _write_run_scaffold(root, item, dep_report=dep_report, overlay_path=args.overlay)
         run_path = str(rdir.relative_to(root))
-    return {
+    payload = {
         "schema": "tiangong-lca-workbench.demand-claim.v1",
         "demand": item,
         "run_dir": run_path,
         "dependencies": dep_report,
     }
+    if freshness.get("status") != "not_configured":
+        payload["upstream_freshness"] = freshness_summary(freshness)
+    return payload
 
 
 def cmd_heartbeat(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
@@ -655,6 +666,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_claim.add_argument("--allow-unresolved-deps", action="store_true", help="Allow claiming despite unresolved upstream TO_CREATE_IN_DW flows (e.g. same-SCC co-work)")
     p_claim.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
     p_claim.add_argument("--no-scaffold", action="store_true")
+    p_claim.add_argument("--allow-stale-tools", action="store_true", help="Proceed even if cached upstream CLI/Skill checks report updates")
+    p_claim.add_argument("--refresh-updates", action="store_true", help="Force-refresh the 24h upstream CLI/Skill freshness cache before claiming")
 
     p_hb = sub.add_parser("heartbeat", help="Extend claim lease")
     p_hb.add_argument("demand_id")
