@@ -9,7 +9,7 @@
 
 从工作区根目录调用以下命令。安装版本、账号绑定及升级回验见[安装记录](../../installation/README.md)。
 
-普通 Skill 将标准输出和错误直接交调用方；需要捕获结果的代码可显式使用捕获接口。本地安装锁记录了这项修订。升级时用 `node --test tests/test_skill_output.mjs` 对官方版本重验，再决定是否移除本地修订。[天工 Skills #165](https://github.com/tiangong-lca/agent-skills/issues/165)
+普通 Skill 正文与参考文档已直接对齐上游 `tiangong-lca/agent-skills@985278ef`；仅保留将标准输出与错误直接交调用方（避免大输出 `ENOBUFS`）的 10 个公共启动脚本修订，并登记在 `skills-lock.json` 中。需要捕获结果的代码可显式使用捕获接口。升级时用 `node --test tests/test_skill_output.mjs` 对官方版本重验，再决定是否移除本地修订。[天工 Skills #165](https://github.com/tiangong-lca/agent-skills/issues/165)
 
 ## 同一公共入口
 
