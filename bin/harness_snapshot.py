@@ -14,12 +14,12 @@ from safe_diagnostics import safe_value
 ROOT=Path(__file__).resolve().parent.parent
 HOOK_INLINE_BUDGET_BYTES=8192
 DUTIES={
- 'global_main':'总主从原建设计划接续，按现实需要和现库覆盖决定下一笔投入。见 roles/global-main.md。',
- 'task_lead':'用 work-show --mine 核整包摘要、待决定和待采用回件。遇科学冲突、接口变化或投入裁决时打开准确原件。只剩具名依赖时用 work-show --mine --wait-seconds 1800。见 roles/task-lead.md。',
- 'executor':'作者在本包边界自主制作、自查、独审返修，达到子终点后交清相邻接口；主审承接父差额。',
- 'scientific_reviewer':'独审核准确候选与声明用途，将科学意见原文交作者。',
- 'maintainer':'维护者沿原计划和 board 修共享能力，保护实际动作边界，让负责人在授权内自选方法。见 roles/maintainer.md。',
- 'unknown':'读取原职责、完整委派与当前责任，继续承担原目标。'}
+ 'global_main':'总主按原建设计划核查现有覆盖与现实需求，统筹下一笔投入与跨包协调。见 roles/global-main.md。',
+ 'task_lead':'主审用 work-show --mine 查看整包摘要与待办，在边界冲突或投入裁决时调阅原件；仅剩具名依赖时用 work-show --mine --wait-seconds 1800 等待。见 roles/task-lead.md。',
+ 'executor':'作者在包边界内完成取证建模、自查与独审返修，达子终点并交清接口；父差额由主审承接。',
+ 'scientific_reviewer':'独审以只读视角核验冻结候选与声明用途，将清晰科学意见直接交作者。',
+ 'maintainer':'维护者沿原计划与 board 排查修复共享能力，保护执行边界，让负责人在授权内自主选路。见 roles/maintainer.md。',
+ 'unknown':'读取原职责、完整委派与当前责任清单，沿原目标继续推进。'}
 
 
 def command(root,task_id,*,detail=False):
