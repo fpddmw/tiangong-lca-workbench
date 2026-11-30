@@ -74,16 +74,20 @@ def recorded_assessments(c, task_id, *, at=None):
     return {row['return_id']: row for row, _, _ in _events(c, task_id, 'review-conclusion-indexed', at=at)}
 
 
-def _status(c, root, task_id, request_id, *, at=None, observed=None, assessments=None):
+def _status(c, root, task_id, request_id, *, at=None, observed=None, assessments=None,
+            replacements=None, withheld_ids=None, decisions=None):
     from scientific_review.queue import EVENT, WITHHELD
     cutoff = at or tasks._now()
     if observed is None:
         observed = {row['return_id']: row for row, _, _ in _events(c, task_id, OPINION, at=at)}
     if assessments is None:
         assessments = recorded_assessments(c, task_id, at=at)
-    replacements = [p for p, _, _ in _events(c, task_id, EVENT, at=at)]
+    if replacements is None:
+        replacements = [p for p, _, _ in _events(c, task_id, EVENT, at=at)]
+    if withheld_ids is None:
+        withheld_ids = {p['review_id'] for p, _, _ in _events(c, task_id, WITHHELD, at=at)}
     if any(p['superseded_review_id'] == request_id for p in replacements) or (
-            any(p['review_id'] == request_id for p, _, _ in _events(c, task_id, WITHHELD, at=at))
+            request_id in withheld_ids
             and not any(p['review_id'] == request_id for p in replacements)):
         return 'released'
     unchecked = complete = False
@@ -111,7 +115,9 @@ def _status(c, root, task_id, request_id, *, at=None, observed=None, assessments
                     (request_id,)).fetchone()
     if run and tasks.pending_runs(c, request_id):
         return 'reserved'
-    decision = tasks._delegation_decisions(c, task_id).get(request_id, {})
+    if decisions is None:
+        decisions = tasks._delegation_decisions(c, task_id)
+    decision = decisions.get(request_id, {})
     if decision.get('action') == 'end':
         return 'released'
     if run and run['outcome'] == 'failed' and run['target_host'] == 'deepseek_harness':
@@ -194,30 +200,54 @@ def prepare_packet(c, root, parent, packet, frozen=None):
             'author_request_id': parent['id'], 'submission_ref': frozen}
 
 
-def unit_state(c, task_id, parent_id, records=None):
+def unit_state(c, task_id, parent_id, records=None, *, observed=None, assessments=None,
+               replacements=None, withheld_ids=None, decisions=None):
     if records is None:
-        records = budget_records(c,task_id,lineage=parent_id)
+        records = budget_records(c, task_id, lineage=parent_id)
     reservations = [p for p in records if p['lineage_root'] == parent_id]
-    observed = {row['return_id']: row for row, _, _ in _events(c, task_id, OPINION)}
-    assessments = recorded_assessments(c, task_id)
+    if observed is None:
+        observed = {row['return_id']: row for row, _, _ in _events(c, task_id, OPINION)}
+    if assessments is None:
+        assessments = recorded_assessments(c, task_id)
+    if replacements is None:
+        from scientific_review.queue import EVENT
+        replacements = [p for p, _, _ in _events(c, task_id, EVENT)]
+    if withheld_ids is None:
+        from scientific_review.queue import WITHHELD
+        withheld_ids = {p['review_id'] for p, _, _ in _events(c, task_id, WITHHELD)}
+    if decisions is None:
+        decisions = tasks._delegation_decisions(c, task_id)
     root = tasks.workspace_root(c)
-    return [(r, _status(c, root, task_id, r['review_id'], observed=observed, assessments=assessments)) for r in reservations]
+    return [(r, _status(c, root, task_id, r['review_id'], observed=observed, assessments=assessments,
+                        replacements=replacements, withheld_ids=withheld_ids, decisions=decisions))
+            for r in reservations]
 
 
 def budget_records(c, task_id, *, lineage=None):
     """Use the original assignment at booking time, even after a later change of scope."""
-    for p, _, event_id in _events(c,task_id,RESERVED):
+    parents = {}
+    evidence_cache = {}
+    for p, _, event_id in _events(c, task_id, RESERVED):
         ident = p['lineage_root']
         if lineage is not None and ident != lineage:
             continue
         if p['objects'] == ['@assignment']:
             yield p
             continue
-        review = tasks._row(c,'work_requests',p['review_id'])
-        parent = tasks._decode(tasks._row(c,'work_requests',review['parent_request_id']))
-        if evidence_assignment(c,parent,event_id=event_id):
-            unit = budget_key(ident,p['purpose'],'@assignment')
-            p = {**p,'original_units':p['units'],'units':{'@assignment':unit},'objects':['@assignment']}
+        review_id = p['review_id']
+        parent = parents.get(review_id)
+        if parent is None:
+            review = tasks._row(c, 'work_requests', review_id)
+            parent = tasks._decode(tasks._row(c, 'work_requests', review['parent_request_id']))
+            parents[review_id] = parent
+        key = (parent['id'], event_id)
+        is_evidence = evidence_cache.get(key)
+        if is_evidence is None:
+            is_evidence = evidence_assignment(c, parent, event_id=event_id)
+            evidence_cache[key] = is_evidence
+        if is_evidence:
+            unit = budget_key(ident, p['purpose'], '@assignment')
+            p = {**p, 'original_units': p['units'], 'units': {'@assignment': unit}, 'objects': ['@assignment']}
         yield p
 
 
@@ -501,20 +531,32 @@ def escalation_items(c, task, *, include_resolved=False):
                    'return_id': returned['id'], 'source_ref': json.loads(returned['result_ref_json']), 'visible_at': stamp,
                    'responsible': json.loads(task['owner_actor']), 'recurs_after': assessment['recurs_after'],
                    **({'resolution': 'lead_disposition'} if assessment['return_id'] in handled else {})}
-    root=tasks.workspace_root(c)
-    booked=list(budget_records(c,task['id']))
-    aliases={old:p['units']['@assignment'] for p in booked for old in p.get('original_units',{}).values()}
-    booking_events = {p['review_id']: ident for p, _, ident in _events(c,task['id'],RESERVED)}
+    held = _events(c, task['id'], HELD)
+    if not held:
+        return
+    from scientific_review.queue import EVENT, WITHHELD
+    root = tasks.workspace_root(c)
+    booked = list(budget_records(c, task['id']))
+    aliases = {old: p['units']['@assignment'] for p in booked for old in p.get('original_units', {}).values()}
+    booking_events = {p['review_id']: ident for p, _, ident in _events(c, task['id'], RESERVED)}
+    observed = {row['return_id']: row for row, _, _ in _events(c, task['id'], OPINION)}
+    assessments = recorded_assessments(c, task['id'])
+    replacements = [p for p, _, _ in _events(c, task['id'], EVENT)]
+    withheld_ids = {p['review_id'] for p, _, _ in _events(c, task['id'], WITHHELD)}
+    decisions = tasks._delegation_decisions(c, task['id'])
     seen = set()
     states = {}
     delivery = {}
-    for pending, stamp, held_event in reversed(_events(c,task['id'],HELD)):
-        unit=aliases.get(pending['unit'],pending['unit'])
+    for pending, stamp, held_event in reversed(held):
+        unit = aliases.get(pending['unit'], pending['unit'])
         lineage = next((p['lineage_root'] for p in booked if unit in p['units'].values()), None)
         if not lineage:
             continue
         if lineage not in states:
-            states[lineage] = unit_state(c, task['id'], lineage, booked)
+            states[lineage] = unit_state(
+                c, task['id'], lineage, booked, observed=observed, assessments=assessments,
+                replacements=replacements, withheld_ids=withheld_ids, decisions=decisions,
+            )
         obj = next(key for p, _ in states[lineage] for key, u in p['units'].items() if u == unit)
         counted=[(p,state) for p,state in states[lineage] if state in ('used','reserved')
                  and (obj in p['objects'] or '@assignment' in p['objects'])]

@@ -168,20 +168,26 @@ def _receipt_items(c, task, *, at=None, return_ids=None):
                     JOIN work_runs r ON r.id=e.run_id JOIN work_requests q ON q.id=r.request_id
                     WHERE q.task_id=? AND e.kind='review-delivered' AND e.created_at<=?""", (task['id'], at))
                  if (event := json.loads(row[0])).get('receiver') and event.get('return_id')}
+    parent_receivers = {}
     for row in c.execute(query + ' ORDER BY ret.created_at,ret.id', args):
         if row['independent']:
             if row['run_id'] and not c.execute("""SELECT 1 FROM work_run_events WHERE run_id=?
                 AND kind='run-outcome' AND json_extract(payload_json,'$.outcome')='succeeded' AND created_at<=?""",
                                                (row['run_id'], at)).fetchone():
                 continue
-            parent = tasks._row(c, 'work_requests', row['parent_request_id'])
-            bound = c.execute("""SELECT r.native_identity_json FROM work_runs r
-                JOIN work_run_events e ON e.run_id=r.id WHERE r.request_id=? AND e.created_at<=?
-                AND r.native_identity_json IS NOT NULL
-                AND e.kind IN ('run-bind','run-outcome') AND e.receipt_json IS NOT NULL ORDER BY e.id DESC LIMIT 1""",
-                              (parent['id'], at)).fetchone()
-            receiver = (json.loads(bound[0]) if bound else json.loads(parent['recipient_actor'])
-                        if parent['recipient_actor'] and parent['created_at'] <= at else None)
+            parent_id = row['parent_request_id']
+            if parent_id not in parent_receivers:
+                parent = tasks._row(c, 'work_requests', parent_id)
+                bound = c.execute("""SELECT r.native_identity_json FROM work_runs r
+                    JOIN work_run_events e ON e.run_id=r.id WHERE r.request_id=? AND e.created_at<=?
+                    AND r.native_identity_json IS NOT NULL
+                    AND e.kind IN ('run-bind','run-outcome') AND e.receipt_json IS NOT NULL ORDER BY e.id DESC LIMIT 1""",
+                                  (parent['id'], at)).fetchone()
+                parent_receivers[parent_id] = (
+                    json.loads(bound[0]) if bound else json.loads(parent['recipient_actor'])
+                    if parent['recipient_actor'] and parent['created_at'] <= at else None
+                )
+            receiver = parent_receivers[parent_id]
             if receiver is None or (row['request_id'], row['id'], tasks.native_key(receiver)) in delivered:
                 continue
             action, unit = 'review', row['request_id']
@@ -700,6 +706,41 @@ def wait_view(task_ids, actor, previous, views, limit=10, offset=0):
             'new_count': len(changes), 'cursor': _encode_cursor(task_ids, actor, seen)}
 
 
+def _watch_targets(root, views, *, has_capacity_stub=False):
+    rechecks = [
+        item['recheck_at']
+        for view in views.values()
+        for item in view.get('waiting', ())
+        if item.get('recheck_at')
+    ]
+    paths = set()
+    capacity_wait = False
+    for view in views.values():
+        for item in view.get('waiting', ()):
+            dep = item.get('dependency')
+            if isinstance(dep, dict) and isinstance(dep.get('path'), str):
+                paths.add(Path(dep['path']))
+            if item.get('action') == 'dispatch' or item.get('blocked_by'):
+                capacity_wait = True
+    if capacity_wait and not has_capacity_stub:
+        from dsh_capacity import DEVIN, DSH, _paths as capacity_paths
+        for host in (DSH, DEVIN):
+            for path in capacity_paths(root, host):
+                paths.add(path)
+    return (min(rechecks) if rechecks else None), tuple(sorted(paths, key=str))
+
+
+def _watch_fingerprint(paths):
+    fingerprint = []
+    for path in paths:
+        try:
+            st = path.stat()
+            fingerprint.append((str(path), st.st_mtime_ns, st.st_size))
+        except OSError:
+            fingerprint.append((str(path), None, None))
+    return tuple(fingerprint)
+
+
 def wait(root, task_ids, after, seconds, *, mine=False, cancelled=lambda: False, capacity=None, limit=10, offset=0):
     """Sleep inside the local host, with no transaction or model check in the interval."""
     if not 0 <= seconds <= 1800 or (mine and task_ids) or (not mine and not task_ids):
@@ -712,11 +753,18 @@ def wait(root, task_ids, after, seconds, *, mine=False, cancelled=lambda: False,
     previous = _previous(after, task_ids, actor)
     from harness_scope import projection
     version = None
+    earliest_recheck = None
+    watched_paths = ()
+    last_fingerprint = ()
+    fallback_refresh_at = 0.0
     with closing(tasks._connect(root, True)) as c:
         while True:
             epoch = c.execute('PRAGMA data_version').fetchone()[0]
             now = time.monotonic()
-            if epoch != version or now >= refresh_at:
+            recheck_due = earliest_recheck is not None and tasks._now() >= earliest_recheck
+            fingerprint = _watch_fingerprint(watched_paths)
+            if (version is None or epoch != version or recheck_due
+                    or fingerprint != last_fingerprint or now >= fallback_refresh_at):
                 c.execute('BEGIN')
                 try:
                     tasks.ensure_schema(c)
@@ -743,9 +791,12 @@ def wait(root, task_ids, after, seconds, *, mine=False, cancelled=lambda: False,
                 result = wait_view(task_ids, actor, previous, views, limit, offset)
                 if result['status'] == 'actionable' or seconds == 0:
                     return result
-                # Capacity or timer changes can occur without a ledger write.
-                refresh_at = now + (5 if any(v['waiting'] for v in views.values()) else 60)
+                earliest_recheck, watched_paths = _watch_targets(root, views, has_capacity_stub=(capacity is not None))
+                last_fingerprint = _watch_fingerprint(watched_paths)
                 version = epoch
+                interval = (1 if capacity is not None and any(v['waiting'] for v in views.values())
+                            else (5 if capacity is not None else 60))
+                fallback_refresh_at = time.monotonic() + interval
             if cancelled():
                 return {**result, 'status': 'cancelled'}
             remaining = deadline - time.monotonic()

@@ -542,6 +542,68 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(outputs[0]['state'],'stopped_before_send')
         self.assertEqual(driver.sent,[])
 
+    def test_wait_does_not_reproject_when_idle_and_wakes_on_dependency_file_change(self):
+        from datetime import datetime, timedelta, timezone
+        import threading
+        import time
+
+        from task_ledger.sessions import reference
+
+        self.request('idle-wait', scope=['a'])
+        missing = self.root / 'external-dep.md'
+        report = self.root / 'idle-report.md'
+        report.write_text('Waiting on external file.', encoding='utf-8')
+        self.call(self.worker, 'return', {'id': 'idle-ret', 'request_id': 'idle-wait',
+                  'result_ref': reference(self.root, report), 'summary': 'Pending dep',
+                  'artifact_refs': [], 'coverage': []})
+        item = next(i for i in self.current()['actionable'] if i['return_id'] == 'idle-ret')
+        future = (datetime.now(timezone.utc) + timedelta(seconds=300)).isoformat()
+        deferred = self.cli('work-wait', '--task', 'task', '--item', item['item_id'],
+                            '--for-file', str(missing), '--until', future, '--external')
+        self.assertEqual(deferred.returncode, 0, deferred.stderr)
+        with patch.dict(os.environ, CODEX_THREAD_ID='lead'), patch('harness_wave.project', wraps=wave.project) as spy:
+            res = wave.wait(self.root, ('task',), None, 2)
+            self.assertEqual(res['status'], 'timeout')
+            self.assertEqual(spy.call_count, 1)
+
+        def write_dep():
+            time.sleep(0.35)
+            missing.write_text('External dependency arrived.', encoding='utf-8')
+
+        t = threading.Thread(target=write_dep, daemon=True)
+        t.start()
+        started = time.monotonic()
+        with patch.dict(os.environ, CODEX_THREAD_ID='lead'):
+            woken = wave.wait(self.root, ('task',), None, 5)
+        elapsed = time.monotonic() - started
+        self.assertEqual(woken['status'], 'actionable')
+        self.assertLess(elapsed, 2.5)
+        self.assertEqual(woken['new'][0]['return_id'], 'idle-ret')
+
+    def test_wait_wakes_promptly_when_recheck_timer_expires(self):
+        from datetime import datetime, timedelta, timezone
+        import time
+
+        from task_ledger.sessions import reference
+
+        self.request('timer-wait', scope=['a'])
+        report = self.root / 'timer-report.md'
+        report.write_text('Recheck shortly.', encoding='utf-8')
+        self.call(self.worker, 'return', {'id': 'timer-ret', 'request_id': 'timer-wait',
+                  'result_ref': reference(self.root, report), 'summary': 'Timer wait',
+                  'artifact_refs': [], 'coverage': []})
+        item = next(i for i in self.current()['actionable'] if i['return_id'] == 'timer-ret')
+        soon = (datetime.now(timezone.utc) + timedelta(milliseconds=450)).isoformat()
+        deferred = self.cli('work-wait', '--task', 'task', '--item', item['item_id'], '--until', soon)
+        self.assertEqual(deferred.returncode, 0, deferred.stderr)
+        started = time.monotonic()
+        with patch.dict(os.environ, CODEX_THREAD_ID='lead'):
+            woken = wave.wait(self.root, ('task',), None, 5)
+        elapsed = time.monotonic() - started
+        self.assertEqual(woken['status'], 'actionable')
+        self.assertLess(elapsed, 2.5)
+        self.assertEqual(woken['new'][0]['return_id'], 'timer-ret')
+
 
 class LocalReviewReceiver:
     binds_related_scope_at_commit = True
