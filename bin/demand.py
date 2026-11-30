@@ -731,6 +731,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_close.add_argument("--receipt-id", help="Original receipt ID for this close fact")
     p_close.add_argument("--no-archive", action="store_true")
     p_close.add_argument("--archive-blocked", action="store_true")
+    p_close.add_argument("--human-minutes", type=float, help="Active human operator minutes spent on this demand")
+    p_close.add_argument("--human-interventions", type=int, help="Count of human manual interventions")
+    p_close.add_argument("--review-rounds", type=int, help="Number of review/validation rounds before close")
+    p_close.add_argument(
+        "--first-pass",
+        nargs="?",
+        const="true",
+        choices=("true", "false"),
+        help="Whether the deliverable passed review/validation on the first pass (true/false)",
+    )
+    p_close.add_argument("--host-profile", help="Execution host profile used (e.g. codex, dsh, devin, antigravity)")
+    p_close.add_argument("--blocker-category", help="Normalized blocker category when blocked or slowed")
 
     sub.add_parser("summary", help="Summarize counts by status, domain, priority")
 

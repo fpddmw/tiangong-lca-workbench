@@ -57,5 +57,5 @@ pull 查看待办卡 -> check-deps 查依赖 -> claim 领卡建目录
 | :--- | :--- |
 | **1. `check_package_closure.py` 报 Flow-Lock 缺行或本地没有 CSV** | **不要卡死等全量 CSV 更新。** 让 Agent 直接用在线 CLI（`tiangong-lca dataset flow get` 与 `dataset process validate`）核实目标 Flow UUID 与属性单位，确认在线校验与写后读回通过后，在关单摘要写明即可。 |
 | **2. 卡片中途被中断、换了终端或重开窗口** | 不要新建目录也不要重复发 `create`。直接发 [`prompts.md`](prompts.md) 里的 **提示词 1B（断点续跑）**，带上原 `<demand_id>` 让 Agent 读回 `workspace/runs/<demand_id>/` 后继续。 |
-| **3. 上游依赖的 Flow/Process 还没建好** | 先用 `bin/demand.py check-deps <demand_id>` 确认缺口；若缺口太大且不在本卡范围内，用 `bin/demand.py close <demand_id> --status blocked --reason-code missing_upstream --blocker-category upstream_dependency --summary "..."` 标阻断后领下一张卡。 |
+| **3. 上游依赖的 Flow/Process 还没建好** | 先用 `bin/demand.py check-deps <demand_id>` 确认缺口；若缺口太大且不在本卡范围内，用 `bin/demand.py close <demand_id> --assignee <你的代号> --status blocked --reason-code missing_upstream --blocker-category upstream_dependency --summary "..."` 标阻断后领下一张卡。 |
 | **4. CLI 登录过期或权限报错（401/403）** | 在终端执行 `tiangong-lca auth login` 重新登录，然后运行 `tiangong-lca auth doctor-auth --json` 验证，再让 Agent 继续。 |

@@ -67,7 +67,7 @@ If local Flow-Lock CSV snapshots (`01_final_locked_flow_catalog_v2.csv`) lack re
 Record staged or final package delivery, update central package status, and mark the harness task complete:
 
 ```sh
-.venv/bin/python bin/demand.py deliver-package <package_id> --stage "<stage_summary>"
+.venv/bin/python bin/demand.py deliver-package <package_id> --result-ref <ref> --evidence <path> --stage --summary "<stage_summary>"
 .venv/bin/python bin/harness.py work-complete --help
 ```
 

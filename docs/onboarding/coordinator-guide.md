@@ -32,8 +32,8 @@
 需要把飞书多维表格 CSV 同步进看板或导出回传时使用：
 
 ```sh
-.venv/bin/python bin/demand.py import-feishu-csv <feishu_export.csv>
-.venv/bin/python bin/demand.py export-feishu-csv <workbench_export.csv>
+.venv/bin/python bin/demand.py import-feishu-csv --csv <feishu_export.csv>
+.venv/bin/python bin/demand.py export-feishu-csv --output <workbench_export.csv>
 ```
 
 ---

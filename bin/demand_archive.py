@@ -16,8 +16,43 @@ from demand_adapters.base import (
     assert_close_holder,
     close_fields,
     close_snapshot,
+    parse_utc,
     utc_now,
 )
+
+
+def _build_telemetry(item: dict[str, Any], closed_at: str, args: argparse.Namespace) -> dict[str, Any]:
+    """Collect optional timing and pilot efficiency telemetry for close outcomes."""
+    telemetry: dict[str, Any] = {}
+    claimed_raw = item.get("claimed_at")
+    try:
+        claimed_dt = parse_utc(claimed_raw if isinstance(claimed_raw, str) else None)
+        closed_dt = parse_utc(closed_at)
+    except (TypeError, ValueError):
+        claimed_dt = None
+        closed_dt = None
+    if claimed_dt is not None and closed_dt is not None and closed_dt >= claimed_dt:
+        telemetry["wall_minutes"] = round((closed_dt - claimed_dt).total_seconds() / 60.0, 2)
+        telemetry["claimed_at"] = claimed_raw
+
+    if getattr(args, "human_minutes", None) is not None:
+        telemetry["human_minutes"] = float(args.human_minutes)
+    if getattr(args, "human_interventions", None) is not None:
+        telemetry["human_interventions"] = int(args.human_interventions)
+    if getattr(args, "review_rounds", None) is not None:
+        telemetry["review_rounds"] = int(args.review_rounds)
+    first_pass = getattr(args, "first_pass", None)
+    if first_pass is not None:
+        telemetry["first_pass"] = (
+            first_pass if isinstance(first_pass, bool) else str(first_pass).strip().lower() == "true"
+        )
+    host_profile = getattr(args, "host_profile", None)
+    if isinstance(host_profile, str) and host_profile.strip():
+        telemetry["host_profile"] = host_profile.strip()
+    blocker_category = getattr(args, "blocker_category", None)
+    if isinstance(blocker_category, str) and blocker_category.strip():
+        telemetry["blocker_category"] = blocker_category.strip()
+    return telemetry
 from execution_lease import FileLock, atomic_json
 
 
@@ -142,6 +177,9 @@ def close_and_archive(adapter, root, args, *, assignee):
                 "archived_to": archived_to,
                 "delivery_dir": str(dest.relative_to(root)),
             }
+            telemetry = _build_telemetry(item, closed_at, args)
+            if telemetry:
+                outcome["telemetry"] = telemetry
             attempt = {"request": request, "bucket": bucket, "before": close_snapshot(item),
                        "patch": values, "outcome": outcome}
             atomic_json(attempt_path, attempt)

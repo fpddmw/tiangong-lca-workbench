@@ -35,7 +35,7 @@
 4. **交付与结案**：
    ```sh
    .venv/bin/python bin/check_package_closure.py <package_dir>
-   .venv/bin/python bin/demand.py deliver-package <package_id> --stage "<stage_summary>"
+   .venv/bin/python bin/demand.py deliver-package <package_id> --result-ref <ref> --evidence <path> --stage --summary "<stage_summary>"
    ```
    确认最终交付后标记任务完成（`bin/harness.py work-complete`），若关联需求卡关单则补充可选耗时/质量参数以便统计团队吞吐。
 

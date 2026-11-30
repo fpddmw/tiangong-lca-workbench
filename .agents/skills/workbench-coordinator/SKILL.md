@@ -20,8 +20,8 @@ Check workbench readiness, summarize current backlog status, and sync Feishu Bit
 To import or export Feishu Bitable CSV snapshots:
 
 ```sh
-.venv/bin/python bin/demand.py import-feishu-csv <csv_path>
-.venv/bin/python bin/demand.py export-feishu-csv <csv_path>
+.venv/bin/python bin/demand.py import-feishu-csv --csv <csv_path>
+.venv/bin/python bin/demand.py export-feishu-csv --output <csv_path>
 ```
 
 Keep high-frequency core gaps, long-tail demands, and ecoinvent comparison gaps explicitly tagged in the board so contributors can pick cleanly.

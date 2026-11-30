@@ -15,7 +15,7 @@
 3. 使用 `bin/demand.py claim <demand_id> --assignee <你的英文代号或学号>` 初始化运行目录 `workspace/runs/<demand_id>/`。
 4. 检索证据与现有 Flow/Process，按 TIDAS 规范编写数据集；净新增 Flow/Process 版本严格锁定 `01.01.000`，缺实证的年产量等字段保持 `[]` 不编造。
 5. 远程写入前先检查 `tiangong-lca auth doctor-auth --json`，写入后必须做精确读回核对，并跑在线 `dataset process validate`（若本地 Flow-Lock CSV 缺条目，改用在线 CLI 核验 Flow UUID，不要因此卡死）。
-6. 完成后用 `bin/demand.py close <demand_id> --status draft_for_review ...`（或已正式送审则 `--status submitted`）关单；如果这是试跑计效任务，请在 close 时帮我统计并传入 `--human-minutes`、`--human-interventions`、`--review-rounds`、`--first-pass` 参数，然后汇报结果并询问是否继续领下一张卡。
+6. 完成后用 `bin/demand.py close <demand_id> --assignee <你的英文代号或学号> --status draft_for_review ...`（或已正式送审则 `--status submitted`）关单；如果这是试跑计效任务，请在 close 时帮我统计并传入 `--human-minutes`、`--human-interventions`、`--review-rounds`、`--first-pass` 参数，然后汇报结果并询问是否继续领下一张卡。
 ```
 
 ### 提示词 1B：断点续跑未完成的需求卡
@@ -59,7 +59,7 @@
 
 ```text
 请加载 skill `workbench-coordinator` 并参考 `roles/global-main.md`，完成今日需求池整理与进度巡检：
-1. 若我有新导出的飞书表格 `<csv_path>`，先检查字段并用 `bin/demand.py import-feishu-csv` 合入；否则直接跑 `bin/demand.py summary` 与 `pull`。
+1. 若我有新导出的飞书表格 `<csv_path>`，先检查字段并用 `bin/demand.py import-feishu-csv --csv <csv_path>` 合入；否则直接跑 `bin/demand.py summary` 与 `pull`。
 2. 帮我把待办卡片按“单卡可直接做（长尾 / ecoinvent 缺失项）”与“需耦合上下游成包（高频场景簇）”归类列出，标出依赖未清的阻塞卡。
 3. 汇总 `bin/demand.py list-packages` 与 `bin/harness.py work-list` 的在途包阻塞点，给出今天需要主审或人手介入的最多 3 条具体动作，不干预在途包内部细节执行。
 ```

@@ -55,7 +55,11 @@ Follow domain Skills for discovery and authoring (`flow-hybrid-search`, `process
 5. If a verified net-new Flow UUID is created locally for package reuse, register it via:
 
 ```sh
-.venv/bin/python bin/demand.py register-flow --uuid <flow_uuid> --name "<flow_name>"
+.venv/bin/python bin/demand.py register-flow \
+  --canonical-id <canonical_id> \
+  --flow-key <flow_uuid>@01.01.000 \
+  --unit <unit> \
+  --demand-id <demand_id>
 ```
 
 ## 5. Validate & Close Gate
@@ -81,6 +85,7 @@ Once finished and verified, close the card cleanly (`draft_for_review` / `submit
 
 ```sh
 .venv/bin/python bin/demand.py close <demand_id> \
+  --assignee <your_id> \
   --status draft_for_review \
   --summary "<concise deliverable summary and validation result>" \
   --result-ref "<process_uuid>@01.01.000"
