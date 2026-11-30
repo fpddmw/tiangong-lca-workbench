@@ -224,7 +224,7 @@ def verified_progress(root, run_home, binding, started, proposed_reviews):
     return facts
 
 
-def _unresolved_operations(c, root, request):
+def _unresolved_operations(c, root, request, *, require_readback=False):
     """Trust the actual original operation archives, including unfinished runs of tools."""
     from delivery_evidence import CLI_SCHEMA, _json, mutation_attempt, operation, operation_effect, terminal_mutation
     unknown, resolved = {}, set()
@@ -274,6 +274,19 @@ def _unresolved_operations(c, root, request):
                 key=mutation_attempt(action,reply,request_value)
                 captured=record.get('capture_complete') is True and record.get('input_unchanged') is True
                 terminal=captured and reply.get('operation')==action and terminal_mutation(reply)
+                if terminal and require_readback:
+                    from delivery_evidence import _subject, group_snapshot
+                    data = reply.get('data') or {}
+                    if reply['outcome'] == 'committed_readback_unverified':
+                        terminal = False
+                    elif reply['outcome'] in ('dataset_written', 'dataset_created', 'dataset_saved'):
+                        readback = data.get('readback') or {}
+                        terminal = (readback.get('contentMatchesIntent') is True and bool(_subject(data.get('subject')))
+                                    and _subject(readback.get('subject')) == _subject(data.get('subject')))
+                    elif reply['outcome'] == 'original_result_returned' and action.startswith('dataset '):
+                        terminal = False  # The retained response must independently prove the written content.
+                    elif reply['outcome'] == 'verified' and action == 'dataset model result-group':
+                        terminal = bool(group_snapshot(data))
                 if operation_effect(argv,request_value)=='read_only' and not record.get('write_authority'):
                     if (action=='dataset model result-group' and request_value.get('action')=='recover'
                             and terminal and key):

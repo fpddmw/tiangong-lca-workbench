@@ -662,7 +662,7 @@ def delegation(c, task, request, **_unused):
             'control': control}
 
 
-def apply(c, root, action, actor, payload, *, prepared=None):
+def apply(c, root, action, actor, payload, *, prepared=None, review_author=None):
     """Apply one authorized coordination fact inside an existing transaction.
 
     Extensions may use this within transaction() so observations and their
@@ -925,9 +925,15 @@ def apply(c, root, action, actor, payload, *, prepared=None):
         existing = c.execute('SELECT * FROM work_requests WHERE id=?', (ident,)).fetchone()
         is_author = finite.programmatic_request(c, fields)
         if independent and not existing:
-            from scientific_review.rounds import reserve
+            from scientific_review import rounds
+            author = _decode(parent_request)
             _admit_scope(c, task)
-            reserve(c,root,task,actor,parent_request,ident,prepared)
+            actor = rounds.registration_actor(c, task, author, actor, review_author)
+            fields['sender_actor'] = actor_key(actor)
+            booking = rounds.reservation(c, root, task, author, ident, prepared)
+            if review_author:
+                booking['bound_author_run_id'] = review_author[1]
+            _event(c, task, rounds.RESERVED, actor, booking)
         if existing and fields['recipient_actor'] is None and existing['recipient_actor'] is not None:
             claimed = any(json.loads(e[0]).get('request_id') == ident for e in c.execute(
                 "SELECT payload_json FROM work_task_events WHERE task_id=? AND kind IN ('maintenance-claim','native-bind')", (task['id'],)))
@@ -1133,6 +1139,12 @@ def apply(c, root, action, actor, payload, *, prepared=None):
                 _fail('idempotency_conflict', 'An existing native intent is immutable; recover it rather than launch again', ident)
             return _run_view(c, row) | {'may_launch': False}
         previous_run_id = payload.get('previous_run_id')
+        review_resume = payload.get('review_continuation')
+        if review_resume:
+            from scientific_review.continuation import guard
+            if fields['operation'] != 'resume' or not previous_run_id:
+                raise ValueError('Review continuation needs the original author run.')
+            guard(c, root, req, previous_run_id, fields['config_ref_json'], review_resume)
         ordinary=payload.get('ordinary_continuation')
         if ordinary:
             from harness_scope import continuation
@@ -1174,6 +1186,7 @@ def apply(c, root, action, actor, payload, *, prepared=None):
         row = _row(c, 'work_runs', ident)
         _run_event(c, row, 'intent', actor, None, {'request_id': req['id'],
             **({'dsh_auto_continue_from':auto_from} if auto_from else {}),
+            **({'review_continuation':review_resume} if review_resume else {}),
             **({'ordinary_continuation':ordinary} if ordinary else {}),
             **({'writer_replacement':replacement} if replacement else {}),
             **({'previous_run_id': previous_run_id} if previous_run_id else {}),})
@@ -1296,7 +1309,7 @@ def apply(c, root, action, actor, payload, *, prepared=None):
     raise ValueError('Unsupported complete-task action: ' + action)
 
 
-def mutate(root, action, actor, payload):
+def mutate(root, action, actor, payload, *, review_author=None):
     prepared = None
     if action in ('create', 'revise') and payload.get('plan_ref'):
         prepared = {'plan': _plan_ref(root, payload['plan_ref'])}
@@ -1313,7 +1326,7 @@ def mutate(root, action, actor, payload):
         prepared = prepare_decision(root,action,verified_actor(root,actor),payload)
     try:
         with transaction(root) as c:
-            result = apply(c, root, action, actor, payload, prepared=prepared)
+            result = apply(c, root, action, actor, payload, prepared=prepared, review_author=review_author)
             if action in ('create', 'revise', 'reopen', 'request', 'return', 'run-outcome') and not (
                     action == 'revise' and 'request_id' in payload):
                 # Original semantic metadata is indexed when it is actually used;
@@ -1411,6 +1424,10 @@ def dispatch_admission(root, task_id, actor, *, request_id, run_id, expected_pla
         if previous := control.get('dsh_auto_continue_from'):
             from dsh_auto_resume import guard
             guard(c,root,previous,run_id)
+        if review_resume := control.get('review_continuation'):
+            from scientific_review.continuation import guard
+            guard(c, root, req, control['previous_run_id'], run['config_ref_json'], review_resume,
+                  next_run_id=run_id)
         yield {'admission_scope': admission_scope, 'task_id': task_id, 'request_id': request_id, 'run_id': run_id,
                'task_revision': task['revision'], 'plan_revision': run['plan_revision'],
                'native_authority': False, 'ordered_with_task_updates': True, 'input_issues': input_issues}

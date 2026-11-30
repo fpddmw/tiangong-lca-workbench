@@ -2,6 +2,7 @@
 from types import SimpleNamespace
 import contextlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import threading
@@ -249,3 +250,255 @@ class LiveReviewScopeTests(unittest.TestCase):
         again=run_worker._program_review_request(self.root,service.worker,service.request,packet)
         self.assertEqual(again['id'],review['id'])
         self.assertEqual(json.dumps(run_worker._review_packet(self.root,again['input_ref']),sort_keys=True),original_bytes)
+
+
+class DeliveryLoopReplay(unittest.TestCase):
+    """Real host service, ledger and launch boundaries with isolated transports."""
+    from test_native_collaboration_flow import NativeCollaborationTests as Fixture
+    setUp = Fixture.setUp
+    ref = Fixture.ref
+    create_request = Fixture.create_request
+    configure_review = Fixture.configure_review
+    release_reviews = Fixture.release_reviews
+    object_id = '88888888-1111-4111-8111-111111111111'
+
+    def adapter(self, root, config):
+        import agent_runtime as runtime
+        from collaboration_tools import ControlledTools
+        from test_delivery_evidence import DeliveryEvidenceTests, candidate
+
+        case = self
+
+        class Adapter:
+            def execute(self, text, observe, guard, *, previous, boundary, **kwargs):
+                with boundary():
+                    guard()
+                review = config['role'] == 'scientific_reviewer'
+                native = runtime.identity('deepseek_harness', 'session',
+                    previous['id'] if previous else 'isolated-reviewer' if review else 'isolated-author',
+                    root, str(int(previous['turn_id']) + 1) if previous else '1')
+                observe(native, 'running', {})
+                if review:
+                    return {'native_identity': native, 'native_status': 'completed',
+                            'result': 'Use the verified dry mass of 5 kg in the final delivery.'}
+                tool = ControlledTools(root, root)
+                tool.review_service = self.review_service
+                if previous:
+                    case.resumed.append((previous, native, text))
+                    handle = next(handle for handle in case.reviews if handle in text)
+                    self_review = tool.dispatch('review_result', json.dumps({'review_id': handle}))
+                    case.assertTrue(self_review['accepted'], self_review)
+                    case.assertEqual(self_review['diagnostic']['state'], 'received')
+                    case.assertIn(self_review['diagnostic']['opinion']['text'], text)
+                    if case.save_draft:
+                        case.write_fixture_draft(config['_execution_lease'], case.candidate_path,
+                                                candidate(ident=case.object_id, amount='5'), DeliveryEvidenceTests)
+                else:
+                    for i in range(case.rounds):
+                        case.reviews.append(case.register(tool, i))
+                return {'native_identity': native, 'native_status': 'completed',
+                        'result': 'Revised the original draft and verified the dry mass.' if previous
+                                  else 'Original executor yields while waiting for the independent opinion.'}
+
+            def close(self):
+                pass
+
+        return Adapter()
+
+    def write_fixture_draft(self, lease, path, revised, evidence):
+        from delivery_evidence import CLI_SCHEMA, content_digest
+        path.write_text(json.dumps(revised))
+        self.revised_ref = self.ref(path)
+        operation = lease.path.parent / 'delivery/operation-fixture-save'
+        operation.mkdir(parents=True)
+        receipt = evidence.receipt(self, 'dataset process save', revised)
+        subject = receipt['data']['subject']
+        receipt['data'].update(contentDigest=content_digest(revised),
+            readback={'contentMatchesIntent': True, 'subject': {**subject, 'stateCode': 0}})
+        reply = operation / 'stdout.json'
+        reply.write_text(json.dumps(receipt))
+        (operation / 'record.json').write_text(json.dumps({
+            'schema': CLI_SCHEMA, 'source': 'trusted_public_cli', 'run_id': lease.value['run_id'],
+            'request_id': 'request', 'operation': 'dataset process save', 'argv': ['dataset', 'process', 'save'],
+            'candidate_ref': {'id': 'revised', 'version': '01.00.000', **self.revised_ref},
+            'stdout_ref': self.ref(reply), 'capture_complete': True, 'input_unchanged': True, 'exit_code': 0}))
+        validation = self.home / 'revised-validation.json'
+        validation.write_text(json.dumps(evidence.validation(self, revised)))
+        self.validation_path = validation
+
+    def register(self, tool, i):
+        args = {'artifacts': [str(self.candidate_path)], 'question': f'Check original dry mass, pass {i + 1}.'}
+        preview = tool.dispatch('request_review', json.dumps({**args, 'dry_run': True}))
+        self.assertTrue(preview['accepted'], preview)
+        self.assertEqual(preview['diagnostic']['state'], 'inputs_checked')
+        live = tool.dispatch('request_review', json.dumps(args))
+        self.assertTrue(live['accepted'], live)
+        return live['diagnostic']['review_id']
+
+    def start_author(self, *, rounds=1, save_draft=False):
+        import agent_runtime as runtime
+        from agent_base import child_environment
+        import harness_tasks as tasks
+        import harness_scope
+        import run_worker
+        from test_delivery_evidence import candidate
+
+        self.reviews, self.resumed, self.rounds, self.save_draft = [], [], rounds, save_draft
+        self.candidate_path = self.home / 'original-candidate.json'
+        self.candidate_path.write_text(json.dumps(candidate(ident=self.object_id, amount='8')))
+        parent = tasks.read_request(self.root, 'request')
+        if save_draft:
+            body = harness_scope.read_contract(self.root, 'request', 'request')['contract']['body']
+            body.update(endpoint='saved_draft', authority_refs=[self.evidence])
+            with tasks.transaction(self.root) as c:
+                harness_scope.set_contract(c, self.root, 'task', 'task', body, self.evidence, self.actor)
+                harness_scope.set_contract(c, self.root, 'request', 'request', body, self.evidence, self.actor)
+        # Exercise the controlled host with no inherited chat identity, while
+        # leaving launch.json as the real detached transport's durable input.
+        with patch.dict(os.environ, child_environment(), clear=True):
+            self.worker = runtime.Runtime(self.root, adapter_factory=self.adapter)
+            self.assertEqual(tasks.native_key(self.worker.actor)[:2], ('local', 'process'))
+            config = runtime.load_config(self.root, self.config_path, 'executor')
+            child = Mock(pid=os.getpid())
+            with patch('scientific_review.author_tools.subprocess', SimpleNamespace(Popen=Mock(return_value=child))):
+                result = run_worker._program_turn(self.root, self.worker, parent, parent, config)
+        self.assertEqual(result['outcome'], 'succeeded')
+        self.original = tasks.read_run(self.root, result['run_id'])
+        for handle in self.reviews:
+            review = tasks.read_request(self.root, handle)
+            self.assertEqual(tasks.native_key(review['sender_actor']), tasks.native_key(self.original['native_identity']))
+        return parent
+
+    def finish_review(self, handle):
+        from agent_base import child_environment
+        import review_job
+        with (patch.dict(os.environ, child_environment(), clear=True),
+              patch('review_job.agent_runtime.Runtime', return_value=self.worker)):
+            return review_job.run(self.root, 'request', handle, self.config_path)
+
+    def test_urban_water_author_returns_to_same_session_saves_and_lead_adopts(self):
+        import harness_tasks as tasks
+        import run_worker
+        self.start_author(save_draft=True)
+        review = self.finish_review(self.reviews[0])
+        self.assertEqual(review['outcome'], 'succeeded')
+        previous, native, _ = self.resumed[0]
+        self.assertEqual(previous, self.original['native_identity'])
+        self.assertEqual((native['id'], native['turn_id']), (previous['id'], '2'))
+        resumed = tasks.read_run(self.root, review['review_continuation']['run_id'])
+        returned = run_worker.return_result(self.root, self.actor, run_id=resumed['id'], scope_ids=['science'],
+            artifact_paths=[str(self.validation_path)], candidate_paths=[str(self.candidate_path)])
+        self.assertEqual(returned['delivery_effects']['object_counts'], {'saved_draft': 1})
+        note = self.home / 'lead-adoption.md'
+        note.write_text('Adopt the revised isolated draft for the original bounded use.')
+        adoption = tasks.dispose_result(self.root, self.actor, returned['id'], str(note),
+            disposition='adopt', acceptance='final', scope_ids=['science'],
+            apply_review_ids=[review['management_return']['return_id']], handling_paths=[str(note)])
+        self.assertEqual(adoption['disposition'], 'adopt')
+        self.assertEqual(self.finish_review(self.reviews[0])['state'], 'original_run_exists')
+        self.assertEqual(len(self.resumed), 1)
+
+    def test_pkg08_dispatcher_and_request_cannot_lend_authority(self):
+        from agent_base import child_environment
+        import harness_tasks as tasks
+        import run_worker
+        parent = self.start_author()
+        self.assertIsNone(parent['recipient_actor'])
+        self.assertEqual(parent['authors'], [])
+        other = self.create_request(id='unrelated-assignment')
+        review = tasks.read_request(self.root, self.reviews[0])
+        packet = run_worker._review_packet(self.root, review['input_ref'])
+        with patch.dict(os.environ, child_environment(), clear=True):
+            for dry_run in (True, False):
+                with self.subTest(dry_run=dry_run):
+                    with self.assertRaises(tasks.WorkConflict) as bare:
+                        run_worker._program_review_request(self.root, self.worker, parent, packet, dry_run=dry_run)
+                    self.assertEqual(bare.exception.code, 'review_authority_required')
+                    service = ReviewService(self.worker, other, {}, self.original['id'], self.home, lambda: None)
+                    with self.assertRaisesRegex(tasks.WorkConflict, 'ledger request=') as crossed:
+                        service.request_review({'artifacts': [str(self.candidate_path)], 'question': 'Check scope.',
+                                                'dry_run': dry_run})
+                    self.assertEqual(crossed.exception.code, 'review_authority_required')
+
+    def test_stop_and_unknown_write_never_continue_author(self):
+        import harness_tasks as tasks
+        from harness_package import launch_spec
+        self.start_author(rounds=2)
+        home = Path(launch_spec(self.root, self.original)['evidence_home']) / 'runs' / self.original['id']
+        (home / 'delivery/operation-unknown').mkdir(parents=True)
+        self.finish_review(self.reviews[0])
+        self.assertEqual(self.resumed, [])
+        (home / 'delivery/operation-unknown').rmdir()
+        tasks.mutate(self.root, 'run-stop', self.actor, {'id': self.original['id'], 'summary': 'User stop'})
+        self.finish_review(self.reviews[1])
+        self.assertEqual(self.resumed, [])
+        self.assertTrue(tasks.read_run(self.root, self.original['id'])['stop_requested'])
+
+    def test_active_writer_on_assignment_withholds_continuation(self):
+        import harness_tasks as tasks
+        self.start_author()
+        sibling = self.create_request(id='concurrent-assignment')
+        tasks.mutate(self.root, 'run-intent', self.actor, {'id': 'active-writer',
+            'request_id': sibling['id'], 'operation': 'start', 'target_host': 'deepseek_harness',
+            'config_ref': self.ref(self.config_path), 'input_refs': [self.input_ref]})
+        self.finish_review(self.reviews[0])
+        self.assertEqual(self.resumed, [])
+        self.assertFalse(tasks.read_run(self.root, self.original['id'])['stop_requested'])
+
+    def test_active_native_writer_lock_withholds_continuation(self):
+        import fcntl
+        self.start_author()
+        lock = self.dsh_home / 'sessions/project/isolated-author/session.lock'
+        lock.parent.mkdir(parents=True)
+        with lock.open('w') as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            self.finish_review(self.reviews[0])
+        self.assertEqual(self.resumed, [])
+
+    def test_cross_package_native_write_to_same_object_withholds_continuation(self):
+        import harness_tasks as tasks
+        self.start_author()
+        tasks.mutate(self.root, 'create', self.actor, {'id': 'other-task', 'owner_actor': self.actor,
+            'original_ref': self.evidence, 'plan_ref': self.evidence, 'summary': 'Other package', 'required_scope': []})
+        self.create_request(id='other-writer', task_id='other-task', required_scope=[])
+        launch = self.home / 'other-launch.json'
+        launch.write_text(json.dumps({'run_id': 'other-run', 'request_id': 'other-writer',
+            'native_cwd': str(self.root), 'work_home': str(self.home)}))
+        tasks.mutate(self.root, 'run-intent', self.actor, {'id': 'other-run', 'request_id': 'other-writer',
+            'operation': 'start', 'target_host': 'deepseek_harness', 'config_ref': self.ref(self.config_path),
+            'input_refs': [self.input_ref, self.ref(launch)]})
+        operation = self.home / 'runs/other-run/delivery/operation-active'
+        operation.mkdir(parents=True)
+        body = operation / 'input.json'
+        body.write_text(json.dumps({'id': self.object_id, 'version': '01.00.000'}))
+        (operation / 'dispatch.json').write_text(json.dumps({'schema': 'htam.cli-dispatch.v1',
+            'run_id': 'other-run', 'request_id': 'other-writer', 'operation': 'dataset process save',
+            'argv': ['dataset', 'process', 'save'], 'input_ref': self.ref(body)}))
+        self.finish_review(self.reviews[0])
+        self.assertEqual(self.resumed, [])
+
+    def test_third_opinion_is_delivered_fourth_registration_is_withheld(self):
+        from agent_base import child_environment
+        import harness_tasks as tasks
+        from scientific_review import continuation, rounds
+        parent = self.start_author(rounds=3)
+        # Keep delivery pending until all reviewers have finished. A later
+        # host pass discovers the third return from durable facts.
+        resume = continuation.resume
+        with patch.object(continuation, 'resume', return_value=None):
+            for handle in self.reviews:
+                self.finish_review(handle)
+        third, = [ticket for ticket in continuation.pending(self.root) if ticket['review_id'] == self.reviews[2]]
+        with patch.dict(os.environ, child_environment(), clear=True):
+            resumed = resume(self.root, self.worker, third)
+            self.assertEqual(resumed['outcome'], 'succeeded')
+            self.assertIsNone(resume(self.root, self.worker, third))
+            service = ReviewService(self.worker, parent, {}, resumed['run_id'], self.home, lambda: None)
+            args = {'artifacts': [str(self.candidate_path)], 'question': 'Fourth new review question.'}
+            before = tasks.read_task(self.root, 'task')
+            self.assertEqual(service.request_review({**args, 'dry_run': True})['state'], 'review_round_budget')
+            self.assertEqual(tasks.read_task(self.root, 'task'), before)
+            self.assertEqual(service.request_review(args)['state'], 'review_round_budget')
+        with contextlib.closing(tasks._connect(self.root, True)) as c:
+            self.assertEqual([state for _, state in rounds.unit_state(c, 'task', 'request')], ['used'] * 3)
+        self.assertEqual(len(self.resumed), 1)

@@ -175,6 +175,8 @@ def _deadline(root, run, provider):
 def serve(root):
     """Idle in the kernel until a run event, original process exit or deadline."""
     from dsh_capacity_handoff import finish_pending_policy
+    from agent_runtime import Runtime
+    from scientific_review import continuation
     if not hasattr(select, 'kqueue'):
         raise ValueError('This host requires a kernel process-exit notification service.')
     wake(root)
@@ -197,6 +199,13 @@ def serve(root):
                     except (ValueError,OSError,subprocess.SubprocessError):
                         pending_policy = True  # Unverified changes leave every original ticket intact.
                     if pending_policy:
+                        deadlines.append(time.time()+15)
+                    tickets = continuation.pending(root)
+                    for ticket in tickets:
+                        key = ('review-continuation', ticket['author_run_id'])
+                        if key not in running:
+                            running[key] = jobs.submit(continuation.resume, root, Runtime(root), ticket)
+                    if tickets:
                         deadlines.append(time.time()+15)
                     for run_id, watch in _watched(root):
                         if run_id in running:

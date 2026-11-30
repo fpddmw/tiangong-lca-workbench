@@ -99,6 +99,14 @@ class CapacityTests(unittest.TestCase):
         self.assertEqual(logged['created_at'],fact['at'])
         self.assertEqual(logged['payload']['phase'],'admitted')
 
+    def test_process_reaped_between_kernel_probe_and_ps(self):
+        result = subprocess.CompletedProcess(['ps'], 1, stdout='', stderr='')
+        with patch.object(execution_lease.subprocess, 'run', return_value=result):
+            with patch.object(execution_lease.os, 'kill', side_effect=[None, ProcessLookupError]):
+                self.assertIs(execution_lease.matches({'pid': 123}), False)
+            with patch.object(execution_lease.os, 'kill', side_effect=[None, None]):
+                self.assertIsNone(execution_lease.matches({'pid': 123}))
+
     def start(self, kind='author', *, ready=True, mode='manager', task_id='task', host=capacity.DSH):
         run_id, request_id, home = self.seed(kind, task_id=task_id, host=host)
         error = (self.root / (run_id + '.stderr')).open('w')
@@ -118,9 +126,18 @@ class CapacityTests(unittest.TestCase):
             exited = [(p.pid, p.returncode) for p in self.managers if p.poll() not in (None, 0)]
             if exited:
                 errors = '\n'.join(p.read_text() for p in self.root.glob('*.stderr'))
+                for process in self.managers:
+                    if process.returncode in (None, 0) or process.stdout is None:
+                        continue
+                    try:
+                        stdout, stderr = process.communicate(timeout=2)
+                    except subprocess.TimeoutExpired:
+                        continue
+                    errors += '\n' + (stdout or '') + (stderr or '')
                 self.fail(str(exited) + '\n' + errors)
             time.sleep(.06)
-        errors='\n'.join(p.read_text() for p in self.root.rglob('transport-handoff.stderr'))
+        errors='\n'.join(p.read_text() for pattern in ('transport-handoff.stderr', 'diagnostic-*.json')
+                         for p in self.root.rglob(pattern))
         self.fail('Timed out waiting for ' + label + ('\n'+errors if errors else ''))
 
     def view(self):

@@ -83,12 +83,20 @@ def process_identity(pid):
         # ps reads the OS start identity, not a file mtime or a bare PID.
         r = subprocess.run(['ps', '-p', str(pid), '-o', 'lstart=,pgid=,stat='], capture_output=True, text=True, timeout=1)
         parts = r.stdout.split()
-        if r.returncode or len(parts) < 7:
-            return {'pid': pid, 'exists': None, 'reason': 'process start identity unavailable'}
-        return {'pid': pid, 'exists': not parts[6].startswith('Z'), 'boot': boot_identity(),
-                'start': ' '.join(parts[:5]), 'pgid': int(parts[5])}
+        if not r.returncode and len(parts) >= 7:
+            return {'pid': pid, 'exists': not parts[6].startswith('Z'), 'boot': boot_identity(),
+                    'start': ' '.join(parts[:5]), 'pgid': int(parts[5])}
     except (OSError, ValueError, subprocess.TimeoutExpired):
-        return {'pid': pid, 'exists': None, 'reason': 'process observation unavailable'}
+        pass
+    # The parent can reap the original process between kill(0) and ps.
+    # A fresh ESRCH resolves that race while other unreadable identities stay unknown.
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return {'pid': pid, 'exists': False}
+    except PermissionError:
+        pass
+    return {'pid': pid, 'exists': None, 'reason': 'process start identity unavailable'}
 
 
 def matches(record):

@@ -182,12 +182,16 @@ def prepare(root, payload):
     if packet.get('legacy_plain_brief') and payload.get('delivery_contract'):
         from harness_scope import freeze_review_submission
         frozen = freeze_review_submission(root, parent, payload['id'], payload['input_ref'], payload['delivery_contract'])
-    from scientific_review.queue import subjects
     with closing(tasks._connect(root,True)) as c:
-        evidence = evidence_assignment(c,parent)
+        return prepare_packet(c, root, parent, packet, frozen)
+
+
+def prepare_packet(c, root, parent, packet, frozen=None):
+    from scientific_review.queue import subjects
+    evidence = evidence_assignment(c, parent)
     objects = [] if evidence else sorted('/'.join(key) for key in subjects(root, packet))
     return {'objects': objects, 'replacement': packet.get('supersedes_review_id'),
-            'author_request_id': parent['id'],'author_run_id':packet.get('author_run_id'), 'submission_ref': frozen}
+            'author_request_id': parent['id'], 'submission_ref': frozen}
 
 
 def unit_state(c, task_id, parent_id, records=None):
@@ -221,19 +225,34 @@ def budget_key(lineage, purpose, obj):
     return 'review-unit:' + hashlib.sha256(tasks._json([lineage,purpose,obj]).encode()).hexdigest()[:32]
 
 
-def reserve(c, root, task, actor, parent, ident, prepared):
-    from harness_package import author_lineage
-    parent = tasks._decode(parent)
-    if prepared is None or prepared['author_request_id']!=parent['id']:
-        raise ValueError('Register a new independent review through the original request entry.')
+def registration_actor(c, task, parent, actor, binding=None):
     authors = [task['owner_actor'],task['sponsor_actor'],parent['recipient_actor'],*tasks.request_authors(c,parent)]
-    if run_id := prepared['author_run_id']:
-        origin=c.execute('SELECT dispatcher_actor FROM work_runs WHERE id=? AND request_id=? AND native_identity_json IS NOT NULL',
-                         (run_id,parent['id'])).fetchone()
-        if origin:
-            authors.append(origin[0])
-    if not any(tasks.native_key(value)==tasks.native_key(actor) for value in authors if value):
-        tasks._fail('review_authority_required','The original author, responsible lead or sponsor must request independent review for this unit.',parent['id'])
+    allowed = sorted({tasks.native_key(value) for value in authors if value})
+    if binding is None:
+        if tasks.native_key(actor) in allowed:
+            return actor
+        detail = f'caller={tasks.native_key(actor)!r}; authorized identities={allowed!r}'
+    else:
+        request_id, run_id, native = binding
+        origin = c.execute('SELECT * FROM work_runs WHERE id=?', (run_id,)).fetchone()
+        observed = json.loads(origin['native_identity_json']) if origin and origin['native_identity_json'] else None
+        if (request_id == parent['id'] and origin and origin['request_id'] == request_id
+                and native and observed == native and not origin['stop_requested']
+                and not parent['independent'] and parent['recipient_role'] == 'executor'):
+            return native
+        detail = (f'caller={tasks.native_key(actor)!r}; bound request/run={request_id!r}/{run_id!r}; '
+                  f'ledger request={origin["request_id"] if origin else None!r}; '
+                  f'bound author={tasks.native_key(native) if native else None!r}; '
+                  f'ledger author={tasks.native_key(observed) if observed else None!r}; '
+                  f'stopped={bool(origin and origin["stop_requested"])}')
+    tasks._fail('review_authority_required',
+                'The original author, responsible lead or sponsor must request independent review. ' + detail, parent['id'])
+
+
+def reservation(c, root, task, parent, ident, prepared):
+    from harness_package import author_lineage
+    if prepared is None or prepared['author_request_id'] != parent['id']:
+        raise ValueError('Register a new independent review through the original request entry.')
     lineage = author_lineage(c, parent)
     original = tasks._decode(tasks._row(c, 'work_requests', lineage[-1]))
     matching = unit_state(c, task['id'], lineage[-1])
@@ -269,11 +288,12 @@ def reserve(c, root, task, actor, parent, ident, prepared):
             'Three autonomous rounds are used or reserved. The task lead can decide further investment for this review.',
             next(iter(exhausted.values())))
         error.review_units=exhausted
+        error.review_request=ident
         raise error
-    tasks._event(c, task, RESERVED, actor, {'review_id': ident, 'lineage_root': lineage[-1], 'purpose': purpose,
+    return {'review_id': ident, 'lineage_root': lineage[-1], 'purpose': purpose,
                 'objects': objects, 'units': keys, 'extra_decisions': sorted(set(extra)),
                 'replaces_review_id': replacements, 'scope': parent['required_scope'],
-                **({'submission_ref': prepared['submission_ref']} if prepared['submission_ref'] else {})})
+                **({'submission_ref': prepared['submission_ref']} if prepared['submission_ref'] else {})}
 
 
 def budget_details(c, task, actor, selected, document):

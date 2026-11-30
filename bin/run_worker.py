@@ -131,22 +131,34 @@ def _review_subject(request_id,packet):
     return identity
 
 
-def _program_review_request(root, worker, request, packet):
+def _program_review_request(root, worker, request, packet, *, review_author=None, dry_run=False,
+                            identical_original=None):
     # Only an explicit author tool invocation calls this function.
     # A long-lived author may predate the owner's explicit scope correction.
     # Inherit its current recorded association, never infer scope from prose.
     request = tasks.read_request(root, request['id'])
     packet = {**packet, 'scope_keys': sorted(request['required_scope'])}
     subject = _review_subject(request['id'],packet)
-    with contextlib.closing(tasks._connect(root,True)) as c:
-        originals=[tasks._decode(row) for row in c.execute(
-            "SELECT * FROM work_requests WHERE parent_request_id=? AND independent=1 ORDER BY created_at,id",(request['id'],))]
-    for original in originals:
-        try:matches=_review_subject(request['id'],_review_packet(root,original['input_ref']))==subject
-        except (ValueError,OSError,KeyError,TypeError,AttributeError):continue
-        if matches:return original
     fingerprint = runtime.digest(tasks._json(subject).encode())[:32]
     ident = 'program-review:' + fingerprint
+    from scientific_review import rounds
+    with contextlib.closing(tasks._connect(root,True)) as c:
+        c.execute('BEGIN')
+        task = tasks._row(c, 'work_tasks', request['task_id'])
+        rounds.registration_actor(c, task, request, tasks.verified_actor(root, worker.actor), review_author)
+        if identical_original:
+            return identical_original
+        originals=[tasks._decode(row) for row in c.execute(
+            "SELECT * FROM work_requests WHERE parent_request_id=? AND independent=1 ORDER BY created_at,id",(request['id'],))]
+        for original in originals:
+            try:matches=_review_subject(request['id'],_review_packet(root,original['input_ref']))==subject
+            except (ValueError,OSError,KeyError,TypeError,AttributeError):continue
+            if matches:return original
+        tasks._admit_scope(c, task)
+        if dry_run:
+            prepared = rounds.prepare_packet(c, root, request, packet)
+            rounds.reservation(c, root, task, request, ident, prepared)
+            return None
     from execution_lease import FileLock
     with FileLock(root, ['review-packet', ident]):
         try:
@@ -154,10 +166,10 @@ def _program_review_request(root, worker, request, packet):
         except tasks.WorkConflict as exc:
             if exc.code != 'not_found':
                 raise
-        return _register_review_packet(root, worker, request, packet, ident)
+        return _register_review_packet(root, worker, request, packet, ident, review_author=review_author)
 
 
-def _register_review_packet(root, worker, request, packet, ident):
+def _register_review_packet(root, worker, request, packet, ident, *, review_author=None):
     directory=program_home(request,root=root)/'reviews'/ident
     path = production_review.scientific_path(root, directory/'packet.json', must_exist=False)
     if path.is_file():
@@ -218,7 +230,8 @@ def _register_review_packet(root, worker, request, packet, ident):
             'scope_boundary':{'in_scope':'Read the frozen exact candidates and original author purpose/question.',
                               'out_of_scope':'No data writes, adoption, submission or author Session reuse.'},
             'acceptance':{'text':'Independent scientific conclusion, basis, actionable issues and limits for the original purpose.','refs':packet['evidence_refs']},
-            'authority_refs':[],'interfaces':{'text':'Return the original opinion directly to the author.','refs':[]}}})
+            'authority_refs':[],'interfaces':{'text':'Return the original opinion directly to the author.','refs':[]}}},
+        review_author=review_author)
 
 
 def _program_turn(root, worker, parent, request, config, *, previous=None, technical_recovery=None, writer_replacement=None):
@@ -261,6 +274,19 @@ def _after_program_turn(root, worker, parent, request, config, run_id, result):
         if recovery_managed(root, provider):
             from dsh_recovery_host import record_result
             record_result(root, worker.actor, tasks.read_run(root, run_id), recovery)
+    if result.get('outcome') == 'succeeded':
+        from scientific_review import continuation
+        from dsh_recovery_host import wake
+        try:
+            tickets = continuation.pending(root, request_id=request['id'])
+        except sqlite3.Error:
+            wake(root)  # The indexed opinion is already durable.
+            tickets = []
+        if tickets:
+            wake(root)
+        for ticket in tickets:
+            if resumed := continuation.resume(root, worker, ticket):
+                result['review_continuation'] = {'run_id': resumed['run_id'], 'outcome': resumed['outcome']}
     return result
 
 

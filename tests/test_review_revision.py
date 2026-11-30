@@ -92,9 +92,9 @@ class ReviewRevisionTests(unittest.TestCase):
         brief.write_text('Check the factory supply at the plant gate.')
         original = submission_packet(self.root,self.ref(brief))
         self.assertEqual(original['original_brief_ref'],self.ref(brief))
-        service = ReviewService(SimpleNamespace(root=self.root),parent,{},'author-run',self.home,lambda:None)
+        service = ReviewService(SimpleNamespace(root=self.root,actor=self.actor),parent,{},'author-run',self.home,lambda:None)
         args = {'artifacts':[str(brief)],'question':'Check supplier basis.','dry_run':True}
-        with patch.object(run_worker,'_program_review_request',side_effect=AssertionError('preview dispatched')):
+        with patch.object(run_worker,'_register_review_packet',side_effect=AssertionError('preview dispatched')):
             self.assertEqual(service.request_review(args)['state'],'inputs_checked')
             with self.assertRaises(tasks.WorkConflict) as invalid:
                 service.request_review({**args,'artifacts':[str(self.home/'missing')]})

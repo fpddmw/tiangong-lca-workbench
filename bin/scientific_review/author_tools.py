@@ -77,6 +77,7 @@ class ReviewService:
             from scientific_review.delta import baseline
             packet['prior_review'] = baseline(self.root,request,run['native_identity'],packet,args['prior_review_id'])
         old=None
+        identical = False
         if 'supersedes_review_id' in args:
             from scientific_review.queue import author_review, same_replacement_scope, replaced
             old,previous=author_review(self.root,request,run['native_identity'],args['supersedes_review_id'])
@@ -87,19 +88,23 @@ class ReviewService:
                     existing.get('native_identity') or existing['outcome'] != 'intent')):
                 raise tasks.WorkConflict('review_already_started','Use prior_review_id after the original opinion returns. Only an unstarted review can be replaced.',old['id'])
             if driver._review_subject(request['id'],packet)==driver._review_subject(request['id'],previous):
-                return {'review_id':old['id'],'state':'identical_original','replay_allowed':False}
+                identical = True
             packet['supersedes_review_id']=old['id']
-        if args.get('dry_run'):
-            return {'state':'inputs_checked','artifact_count':len(artifacts),'prior_review':packet.get('prior_review'),
-                    'scope':'Read-only input check. Registration rechecks capacity, budget and ownership.'}
         parent=request
         try:
-            request = driver._program_review_request(self.root, self.worker, parent, packet)
+            request = driver._program_review_request(self.root, self.worker, parent, packet,
+                review_author=(self.request['id'], self.run_id, run['native_identity']),
+                dry_run=args.get('dry_run', False), identical_original=old if identical else None)
         except tasks.WorkConflict as exc:
             if exc.code != 'review_round_budget':
                 raise
             return {'state':exc.code,'review_request':exc.review_request,'objects':sorted(exc.review_units),
                     'message':str(exc),'original_author_request':parent['id']}
+        if args.get('dry_run'):
+            return {'state':'inputs_checked','artifact_count':len(artifacts),'prior_review':packet.get('prior_review'),
+                    'scope':'Read-only input, authority and round-budget precheck. Registration rechecks current state.'}
+        if identical:
+            return {'review_id':old['id'],'state':'identical_original','replay_allowed':False}
         handle = request['id']
         packet = driver._review_packet(self.root, request['input_ref'])
         self.submissions[handle] = packet

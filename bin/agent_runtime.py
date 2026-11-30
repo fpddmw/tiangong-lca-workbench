@@ -396,8 +396,10 @@ class Runtime:
         recovery = (program_context or {}).get('technical_recovery') or {}
         continuation_ref = recovery.get('ref')
         automatic = recovery.get('automatic') is True
+        review_continuation = recovery.get('review_continuation')
         if continuation_ref:
-            originals.append(('本次故障接续说明' if automatic else '本次接续说明（负责人原文）',
+            originals.append(('原独审意见与接续说明' if review_continuation else
+                              '本次故障接续说明' if automatic else '本次接续说明（负责人原文）',
                               self.root / continuation_ref['path']))
         duties={'global_main':'持续组织原父目标的完整投入、余项和跨包依赖。',
                 'task_lead':'用原生子智能体协助明确制作计划，把制作包交给 worker，持续组织整包交付、成果采用及获准的平台提交。',
@@ -409,7 +411,7 @@ class Runtime:
         text += '\n'.join(label + '：' + str(item) for label, item in originals)
         text += '\n合同、全范围与交接入口：' + str(self.root/'workflows/business-flow/README.md')
         text += '\n卡片是预览，科学判断、采用与授权前读取完整原结论和条件；阶段报告随时可交回，继续可执行余项。'
-        if automatic:
+        if automatic or review_continuation:
             text += '\n' + contents.strip()
         if review and (facts := review.get('facts_ref')):
             text += ('\n审阅材料索引 '+facts['path']+'\n先用索引定位本次冻结稿、确切版本、交换和来源，'
@@ -442,6 +444,8 @@ class Runtime:
         if automatic:
             payload['dsh_auto_continue_from'] = previous_run_id
             config['automatic_recovery_probe'] = program_context['technical_recovery'].get('probe') is True
+        if review_continuation:
+            payload['review_continuation'] = review_continuation
         if program_context:
             if recovery := program_context.get('technical_recovery'):
                 payload['input_refs'].append(self.core.evidence_ref(self.root, recovery['ref']))
@@ -523,7 +527,7 @@ class Runtime:
         def run_guard():
             if self.core.read_run(self.root, run_id).get('stop_requested'):
                 raise StopRequested('Original run stop was requested; no new native turn admitted.', run_id)
-            if automatic and self.core.read_run(self.root, previous_run_id).get('stop_requested'):
+            if (automatic or review_continuation) and self.core.read_run(self.root, previous_run_id).get('stop_requested'):
                 self.core.mutate(self.root,'run-stop',self.actor,{'id':run_id,'summary':'Original attempt stop applies to its automatic continuation.'})
                 raise StopRequested('Original attempt stop still applies to its automatic continuation.', run_id)
         adapter = None
