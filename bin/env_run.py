@@ -105,6 +105,14 @@ def load_runtime_config(root):
   raise ValueError('Missing local runtime config: copy .control/runtime.template.json to .control/runtime.local.json (or .control/runtime.json)')
  data=json.loads(path.read_text(encoding='utf-8'))
  if not isinstance(data,dict):raise ValueError('Local runtime config must be an object')
+ pins=Path(root)/'installation/toolchain.json'
+ if pins.is_file():
+  tools=json.loads(pins.read_text(encoding='utf-8'))
+  for key in ('node','cli','ai_cli','foundry_runtime_cli'):
+   data.setdefault(key,tools[key]['path'])
+  sha=tools['foundry_manifest']['sha256']
+  data.setdefault('manifest_sha256',sha)
+  data.setdefault('manifest',f'.toolchain/manifests/{sha}.json')
  return data,path
 
 def accounts_config_path(root):
@@ -168,29 +176,38 @@ def main():
  p.add_argument('role',choices=['editor','manager','research','storage-read','database-read'])
  p.add_argument('--check',action='store_true')
  p.add_argument('--without-project-env',action='store_true',
-                help='Run a bound ordinary research skill with no project env or home session')
+                help='Run public research in an isolated directory without project credentials')
  p.add_argument('--cwd',default=None,help='Optional isolated execution directory inside workspace root')
  a,command=p.parse_known_args()
  argv=command[1:] if command and command[0]=='--' else command
  if a.without_project_env:
   if a.role!='research' or a.check or not argv:
-   raise ValueError('--without-project-env requires an ordinary research skill command')
+   raise ValueError('--without-project-env requires a research command')
+  direct=Path(argv[0]).name=='tiangong-lca'
   argv,env,cwd=skill_cli_environment(ROOT,argv,role_env('research',{}),explicit_cwd=a.cwd)
-  if 'TIANGONG_LCA_CLI_COMMAND' not in env:
-   raise ValueError('--without-project-env requires a bound ordinary research skill')
+  if cwd==ROOT:
+   cwd=tool_cwd(ROOT,a.cwd)
   with tempfile.TemporaryDirectory(prefix='tiangong-local-skill-') as home:
    env['HOME']=home
-   if len(argv)>=2 and Path(argv[1]).resolve()==(ROOT/load_runtime_config(ROOT)[0]['cli']).resolve():
+   env['XDG_STATE_HOME']=str(Path(home)/'state')
+   if direct:
     from delivery_evidence import execute_native
     raise SystemExit(execute_native(ROOT,argv[:2],argv[2:],env=env,cwd=cwd))
    raise SystemExit(subprocess.call(argv,env=env,cwd=cwd))
  envfile=ROOT/'.env'
- if envfile.stat().st_mode & 0o077:raise ValueError('.env permissions must be 0600')
- env=role_env(a.role,read_env(envfile))
+ try:
+  values=read_env(envfile)
+ except (FileNotFoundError,PermissionError) as exc:
+  if a.role=='research' and not a.check:
+   raise ValueError(f'{exc}. For public research use research --without-project-env --cwd <package-directory> -- <command>.') from exc
+  raise
+ env=role_env(a.role,values)
  if a.check:print(json.dumps({'role':a.role,'injected_fields':sorted(set(env)-set(os.environ)),'secret_values':'never printed'}));return
  if not argv:raise ValueError('An explicit argv command is required')
  direct=bool(argv and Path(argv[0]).name=='tiangong-lca')
  argv,env,cwd=skill_cli_environment(ROOT,argv,env,explicit_cwd=a.cwd)
+ if a.cwd and cwd==ROOT:
+  cwd=tool_cwd(ROOT,a.cwd)
  if direct:
   from delivery_evidence import execute_native
   raise SystemExit(execute_native(ROOT,argv[:2],argv[2:],env=env,cwd=cwd))

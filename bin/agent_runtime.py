@@ -21,7 +21,7 @@ import uuid
 
 import workspace_files as entry
 from codex_host import HostError, safe_diagnostic
-from harness_hosts import ADAPTERS, ADAPTER_HOSTS, HOSTS, NativeStartRejected, confirmed_not_started, supports
+from harness_hosts import bound_profile, ADAPTERS, ADAPTER_HOSTS, HOSTS, NativeStartRejected, confirmed_not_started, supports
 from production_review import read_original, scientific_path
 
 # Runtime assembly uses shared primitives; host implementations are loaded by the registry.
@@ -47,7 +47,7 @@ def load_config(root, path, role):
         if installed is None:
             raise CapabilityUnavailable('No programmatic worker is selected in the local runtime.')
         path = installed['path']
-    path = entry.safe_path(root, path)
+    path = bound_profile(root, path)
     raw = path.read_bytes()
     value = json.loads(raw)
     if not isinstance(value, dict) or value.get('schema') != CONFIG_SCHEMA or not isinstance(value.get('version'), str):
@@ -1042,8 +1042,8 @@ def original_arguments(root, args):
     """
     import harness_tasks as tasks
     if args.action == 'config':
-        if not args.config or not args.org_role:
-            raise RuntimeError('Configuration inspection requires --config and --org-role')
+        if not args.org_role:
+            raise RuntimeError('Configuration inspection requires --org-role')
         return args
     run = None
     if args.action in ('readresult', 'stop'):

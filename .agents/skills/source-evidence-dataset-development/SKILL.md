@@ -23,3 +23,9 @@ Use the installed `tiangong-kb-sci-search` for scientific literature, `tiangong-
 6. Authorized persistence uses distinct typed create/save and exact readback. The lead reviewer owns package adoption and authorized review submission; the author supplies the precise candidate and handles scientific revisions. Unknown writes continue through their original intent.
 
 For an existing managed Foundry task, keep its supplied workspace, task, account and runtime, and return requested scientific input through its public actions. Its machine contract applies to that task; ordinary local authoring does not create a Foundry task or production queue. The work is complete when the requested scientific deliverable and any authorized handoff are actually met, with evidence, boundaries and remaining external dependencies clearly stated.
+
+## Data admission before assessment and persistence
+
+Record source/license permissions, the declared research boundary, geography/time requirements and intended destination with the seed brief. Classify source material, candidate rows and supporting Process, Flow, Source and Model objects as local-only or eligible for the requested remote scope. Carry that disposition through assessment and the final handoff.
+
+When the applicable task policy limits restricted commercial derivatives or ELCD/RER background to local comparison, retain them in local evidence, conversion, validation and calculation comparison. Keep mass-only placeholders local while mandatory scientific evidence remains unresolved. Do not create remote drafts or prepare write authorization for a local-only scope, including support objects derived from it. A China-specific project rule requires evidence for the actual geography of the unit process. Apply the task's geographic admission criteria to the actual unit-process evidence. Resolve unclear permissions or task boundaries before the remote handoff and continue permitted local work.

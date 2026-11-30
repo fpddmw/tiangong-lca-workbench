@@ -50,6 +50,22 @@ class CheckUpstreamUpdatesTests(unittest.TestCase):
             encoding="utf-8",
         )
 
+    def test_launcher_pins_and_local_override(self):
+        runtime = self.root / ".control/runtime.local.json"
+        original = json.loads(runtime.read_text())
+        install = self.root / "installation"
+        install.mkdir()
+        pins = {name: {"path": "unused"} for name in ("node", "ai_cli", "foundry_runtime_cli")}
+        pins.update(cli={"path": original["cli"]}, foundry_manifest={"sha256": "a" * 64})
+        (install / "toolchain.json").write_text(json.dumps(pins))
+        runtime.write_text("{}")
+        self.assertEqual(updater._resolve_local_cli_and_sdk(self.root), ("0.4.5", "0.8.0"))
+        runtime.write_text(json.dumps({"cli": "missing-local-entry"}))
+        self.assertEqual(updater._resolve_local_cli_and_sdk(self.root), (None, None))
+        report = updater.check_upstream_updates(self.root, fetch_git_head=lambda _: "1" * 40,
+                                                fetch_git_compare=lambda *_: 0)
+        self.assertFalse(report["all_checks_succeeded"])
+
     def test_all_up_to_date(self):
         report = updater.check_upstream_updates(
             self.root,

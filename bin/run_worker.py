@@ -557,11 +557,15 @@ def programmatic(root, request_id, *, config_path=None, status=False, read_resul
             if recovered is not None:
                 return {'request_id': request_id, **recovered}
     if not config_path:
-        installed = installed_program(root)
-        if not installed:
+        selected = installed_program(root)
+        if selected is None and (continue_original or instructions_path):
+            original = exact or latest
+            if original and original.get('config_ref'):
+                selected = tasks.evidence_ref(root, original['config_ref'])
+        if selected is None:
             raise runtime.CapabilityUnavailable(
                 'No local programmatic worker configuration is installed. Supply --config or configure an installed worker.')
-        config_path = installed['path']
+        config_path = selected['path']
     config = runtime.load_config(root, config_path, 'scientific_reviewer' if request['independent'] else request['recipient_role'])
     if not config['programmatic']:
         raise ValueError('Select an explicitly configured programmatic runtime.')

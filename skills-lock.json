@@ -2,7 +2,7 @@
   "schema": "data-workspace.skills-lock.v1",
   "source": {
     "repository": "tiangong-lca/agent-skills",
-    "commit": "e7e4c7d94b6befe879a7c8b7e64f694282a31614"
+    "commit": "a2fd7eb27d19cc87e0aefcc2d79ce6bba655ad67"
   },
   "additional_sources": [
     {
@@ -304,14 +304,14 @@
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 3575,
-          "sha256": "cdcc3f50fc3e555a88c4c41de562a49c3a3c181f4d635aa0068746fe328f8033",
+          "bytes": 4053,
+          "sha256": "fea267fb2177288d85aa854c3a7e96d2c0ce55d782a8d0294926b4c64e1cd44d",
           "mode": "0o644"
         },
         {
           "path": "agents/openai.yaml",
-          "bytes": 637,
-          "sha256": "9c1006461c4d2f3500691bdc71d5c5d9314f3fe7538fcf943bbfbaf9d8febbe2",
+          "bytes": 881,
+          "sha256": "de7476d5ef9746f2c60c24f146ee40f69ff9dc401260f33ba13b6ddcf7618cdd",
           "mode": "0o644"
         },
         {
@@ -462,14 +462,14 @@
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 4437,
-          "sha256": "936005740164f13c9f4f15957fcbfc7faffb8529b31f0fc761e53c88741d3f73",
+          "bytes": 5643,
+          "sha256": "63d87624c67365045358b65262bdc06c31288c53cf2bdc7b2e8ae3d32c427f98",
           "mode": "0o644"
         },
         {
           "path": "agents/openai.yaml",
-          "bytes": 851,
-          "sha256": "eabe76328b7639845b40b8df48ed99ed3e0960f02f1b0bba023a58915636cf96",
+          "bytes": 1370,
+          "sha256": "bdec18081575d96e8286991a4a7436b4fb6be3dbfb68f4c3acd2389b5fccfe9b",
           "mode": "0o644"
         }
       ],
@@ -660,14 +660,14 @@
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 4041,
-          "sha256": "7e7c499f79ab42073326047104a05a741ef7beace0fe9d54766d06be30fe02e3",
+          "bytes": 4212,
+          "sha256": "316cdec3c22537ac87995133bf33468fe05449c8c88d106403ea7dedf47645b1",
           "mode": "0o644"
         },
         {
           "path": "agents/openai.yaml",
-          "bytes": 974,
-          "sha256": "18e6ef4d1c6faa3e8793c19f8e872a137f3acba77641e753de167528c285d356",
+          "bytes": 1014,
+          "sha256": "f5f383f92bf549ffeee2d0beafcb7e76fec86042835f0342db65a512cacf0fe1",
           "mode": "0o644"
         },
         {
@@ -686,14 +686,14 @@
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 14920,
-          "sha256": "29266e5a34e20957c42fb178d368eaad8403ee193923aab72674df4d7495c65f",
+          "bytes": 16830,
+          "sha256": "da1798b59c5438538b5e219d244ae37abe1eb10515fd26edceec5f55f215c83d",
           "mode": "0o644"
         },
         {
           "path": "agents/openai.yaml",
-          "bytes": 1633,
-          "sha256": "a6560f2008bdf3ea977a4e41e2d39c37de278176507bb06305cd1b9df3de7bf5",
+          "bytes": 2842,
+          "sha256": "6f4e0d0b9ca05bab716e9a7f7a5c716f70b66462eec243a8d28458918e569ec1",
           "mode": "0o644"
         },
         {
@@ -703,9 +703,15 @@
           "mode": "0o644"
         },
         {
+          "path": "references/runtime-setup.md",
+          "bytes": 6389,
+          "sha256": "05b31521e49643ad579141cd6c065340c4db4c79c0b3f95c9859d48ffbea51f1",
+          "mode": "0o644"
+        },
+        {
           "path": "references/task-workflow.md",
-          "bytes": 18339,
-          "sha256": "73a29346c982bbd1e712d327b268f47713d2f08d52467cca572a0205c920a61a",
+          "bytes": 23983,
+          "sha256": "7a572cb7ec5ab7c747ed5c25569b42f2b6fbf2cc8a7eca41a77dabab0b63e63f",
           "mode": "0o644"
         },
         {
@@ -713,6 +719,18 @@
           "bytes": 3344,
           "sha256": "afdec0b1597f3c5e130ac70f4952af0e9793d2861448d014bf8962ebcc8731d8",
           "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-foundry.mjs",
+          "bytes": 3431,
+          "sha256": "44ce11507c70a4f66faa124390d0d25ee8eae8157d92fc6e0701f3ad0d9e2a20",
+          "mode": "0o755"
         },
         {
           "path": "scripts/tiangong-runtime-bootstrap.ps1",
@@ -1443,14 +1461,14 @@
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 3893,
-          "sha256": "5650e9ae7e7aa1aeab0edfecd0a28bf60a9832ea6e1c1ad642f5bc47598baeb7",
+          "bytes": 5009,
+          "sha256": "0af0b2c4a5b2f86856c5767d9d4e66be74112a7f20702049e83413d8eec48570",
           "mode": "0o644"
         },
         {
           "path": "agents/openai.yaml",
-          "bytes": 746,
-          "sha256": "b1fc5ce47752e13e39d9fe30b5e9dc0b63682ff27bb562073a8292e48dd78b19",
+          "bytes": 1265,
+          "sha256": "aadcc48c5e6c23db170f093b2f6a5162ab124a00a3f4a2e7d2de696923c638d8",
           "mode": "0o644"
         }
       ],

@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "dependencies": {
+    "@tiangong-lca/cli": "0.1.29",
+    "@supabase/supabase-js": "2.118.0",
+    "@tiangong-lca/tidas-sdk": "0.6.0"
+  }
+}

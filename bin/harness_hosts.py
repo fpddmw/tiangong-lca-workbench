@@ -86,6 +86,64 @@ class NativeStartRejected(Exception):
             self.observation['phase'] = phase
 
 
+def bound_profile(root, path, *, source=None):
+    """Freeze a shared profile with this installation's paths for native reads and resumes."""
+    import hashlib
+    import json
+    import os
+    from pathlib import Path
+    import shutil
+    import tempfile
+    from env_run import load_runtime_config, runtime_config_path
+    from workspace_files import safe_path
+
+    root = Path(root).resolve()
+    path = safe_path(root, path)
+    if path.parent != root / '.control/profiles':
+        return path
+    profile = json.loads(source if source is not None else path.read_bytes())
+    runtime = load_runtime_config(root)[0] if runtime_config_path(root).is_file() else {}
+    locations = runtime.get('host_paths', {})
+    home = Path.home()
+    tools = [str(root / '.venv/bin')]
+    if runtime.get('node'):
+        tools.append(str((root / runtime['node']).parent))
+    tools.append(str(home / '.local/bin'))
+    for host in profile['hosts'].values():
+        adapter = host['adapter']
+        if adapter == 'dsh-headless':
+            app = locations.get('dsh_app')
+            if not app:
+                user_app = home / 'Applications/DeepSeek Harness.app'
+                app = user_app if user_app.is_dir() else '/Applications/DeepSeek Harness.app'
+            contents = (root / Path(app).expanduser()).resolve() / 'Contents'
+            host.update(binary=str(contents / 'Resources/runtime/cli/bin/dsh'),
+                        node=str(contents / 'MacOS/DeepSeek Harness'),
+                        module_entry=str(contents / 'Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js'),
+                        dsh_home=str((root / Path(locations.get('dsh_home', home / '.dsh')).expanduser()).resolve()))
+        elif adapter == 'devin-acp':
+            executable = locations.get('devin') or shutil.which('devin') or home / '.local/bin/devin'
+            host['binary'] = str((root / Path(executable).expanduser()).absolute())
+        host['tool_path'] = tools
+
+    raw = (json.dumps(profile, sort_keys=True, ensure_ascii=False, indent=2) + '\n').encode()
+    digest = hashlib.sha256(raw).hexdigest()
+    target = safe_path(root, root / '.control/installed-profiles' / (digest + '.json'), must_exist=False)
+    target.parent.mkdir(exist_ok=True)
+    if not target.exists():
+        with tempfile.NamedTemporaryFile(dir=target.parent) as tmp:
+            tmp.write(raw)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            try:
+                os.link(tmp.name, target)
+            except FileExistsError:
+                pass
+    if target.read_bytes() != raw:
+        raise ValueError('Installed profile differs from its bound digest.')
+    return target
+
+
 def installed_program(root):
     """Select one local runtime. Explicit selections must resolve and match."""
     import hashlib
@@ -96,17 +154,14 @@ def installed_program(root):
     root = Path(root).resolve()
     runtime = load_runtime_config(root)[0] if runtime_config_path(root).is_file() else {}
     binding = runtime.get('programmatic_worker')
-    if binding is not None:
-        if not isinstance(binding, dict) or not isinstance(binding.get('path'), str) or not binding['path'].strip():
-            raise ValueError('runtime.programmatic_worker needs an explicit configuration path.')
-        path = safe_path(root, binding['path'])
-    else:
-        paths = (root / '.control/programmatic-worker.local.json', root / '.control/host.local.json')
-        preferred = next((path for path in paths if path.is_file() or path.is_symlink()), None)
-        if preferred is None:
-            return None
-        path = safe_path(root, preferred)
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    if binding is not None and binding.get('sha256', digest) != digest:
+    if binding is None:
+        return None
+    if not isinstance(binding, dict) or not isinstance(binding.get('path'), str) or not binding['path'].strip():
+        raise ValueError('runtime.programmatic_worker needs an explicit configuration path.')
+    path = safe_path(root, binding['path'])
+    source = path.read_bytes()
+    digest = hashlib.sha256(source).hexdigest()
+    if binding.get('sha256', digest) != digest:
         raise ValueError('The installed programmatic worker configuration differs from its selected digest.')
-    return {'path': str(path), 'sha256': digest}
+    bound = bound_profile(root, path, source=source)
+    return {'path': str(bound), 'sha256': digest if bound == path else bound.stem}

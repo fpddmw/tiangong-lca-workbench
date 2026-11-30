@@ -62,7 +62,7 @@
 ```sh
 make check-updates
 # 或写入本机报告（.harness-local/upstream-updates/latest.{json,md}）：
-.venv/bin/python bin/check_upstream_updates.py --write-report
+.venv/bin/python bin/check_upstream_updates.py --write-report .harness-local/upstream-updates/latest.json
 # 可选：在 macOS 上安装每日 09:00 只读提醒（LaunchAgent）：
 .venv/bin/python bin/check_upstream_updates.py --install-launchd
 ```

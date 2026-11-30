@@ -102,6 +102,21 @@ class SkillCliEnvironmentTests(unittest.TestCase):
         self.assertNotEqual(execute.call_args.kwargs['env']['HOME'],os.environ.get('HOME'))
         self.assertNotIn('TIANGONG_LCA_SESSION_FILE',execute.call_args.kwargs['env'])
 
+    def test_public_research_runs_in_requested_package_without_touching_project_env(self):
+        package = self.root / 'workspace' / 'runs' / 'original'
+        # Use argv for the expected path so the command also exercises environment filtering.
+        probe = ("import os, pathlib, sys; p=pathlib.Path; assert p.cwd() == p(sys.argv[1]); "
+                 "assert p(os.environ['HOME']) in p(os.environ['XDG_STATE_HOME']).parents; "
+                 "assert 'TIANGONG_AI_APIKEY' not in os.environ")
+        args = ['env_run.py', 'research', '--without-project-env', '--cwd', str(package),
+                '--', sys.executable, '-c', probe, str(package)]
+        with patch.object(env_run, 'ROOT', self.root), patch.object(sys, 'argv', args), \
+                patch.object(env_run, 'read_env', side_effect=AssertionError('private env accessed')), \
+                patch.dict(os.environ, {'TIANGONG_AI_APIKEY': 'synthetic-private'}):
+            with self.assertRaises(SystemExit) as result:
+                env_run.main()
+        self.assertEqual(result.exception.code, 0)
+
     def test_research_aliases_and_isolated_tool_cwd(self):
         values={
             'TIANGONG_LCA_UNSTRUCTURED_API_BASE_URL':'https://mineru.example.invalid',
@@ -126,6 +141,33 @@ class SkillCliEnvironmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'remain in the workspace'):
             env_run.tool_cwd(self.root,'../outside')
 
+    def test_shared_profile_resolves_per_checkout_and_retains_each_exact_installation(self):
+        from harness_hosts import bound_profile, installed_program
+
+        profiles = self.root / '.control/profiles'
+        profiles.mkdir()
+        profile = profiles/'dsh.json'
+        original = (BIN.parent/'.control/profiles/dsh.json').read_bytes()
+        profile.write_bytes(original)
+        runtime = self.root/'.control/runtime.local.json'
+        def select(app):
+            runtime.write_text(json.dumps({**self.spec, 'programmatic_worker': {'path': '.control/profiles/dsh.json'},
+                                           'host_paths': {'dsh_app': app, 'dsh_home': 'test home'}}))
+        select('Applications A/DSH.app')
+        first = installed_program(self.root)
+        self.assertEqual(str(bound_profile(self.root, profile)), first['path'])
+        previous = Path(first['path']).read_bytes()
+        actual = json.loads(previous)
+        self.assertEqual(actual['roles'], json.loads(original)['roles'])
+        self.assertEqual(actual['hosts']['dsh']['dsh_home'], str(self.root/'test home'))
+        self.assertIn(str(self.root/self.spec['node'].rsplit('/', 1)[0]), actual['hosts']['dsh']['tool_path'])
+        select('Applications B/DSH.app')
+        latest = installed_program(self.root)
+        self.assertNotEqual(latest['sha256'], first['sha256'])
+        self.assertEqual(Path(first['path']).read_bytes(), previous)
+        self.assertEqual(profile.read_bytes(), original)
+        self.assertEqual(bound_profile(self.root, first['path']), Path(first['path']))
+
     def test_programmatic_worker_local_configuration_selection(self):
         from harness_hosts import installed_program
 
@@ -134,9 +176,9 @@ class SkillCliEnvironmentTests(unittest.TestCase):
         default = control / 'programmatic-worker.local.json'
         chosen = control / 'explicit-worker.local.json'
         fallback.write_text('{}')
-        self.assertEqual(installed_program(self.root)['path'], str(fallback))
+        self.assertIsNone(installed_program(self.root))
         default.write_text('{"default": true}')
-        self.assertEqual(installed_program(self.root)['path'], str(default))
+        self.assertIsNone(installed_program(self.root))
         chosen.write_text('{"selected": true}')
         expected = hashlib.sha256(chosen.read_bytes()).hexdigest()
         (control / 'runtime.local.json').write_text(json.dumps({

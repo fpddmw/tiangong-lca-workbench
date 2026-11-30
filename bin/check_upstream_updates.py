@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 from xml.sax.saxutils import escape as xml_escape
+from env_run import load_runtime_config
 
 SCHEMA = "tiangong-lca-workbench.upstream-updates.v1"
 LAUNCHD_LABEL = "com.tiangong.workbench-upstream-check"
@@ -48,15 +49,10 @@ def _atomic_write_text(path: Path, text: str) -> None:
 
 
 def _load_runtime_spec(root: Path) -> dict[str, Any]:
-    for rel in (".control/runtime.local.json", ".control/runtime.json"):
-        candidate = root / rel
-        if candidate.is_file():
-            try:
-                data = json.loads(candidate.read_text(encoding="utf-8"))
-                return data if isinstance(data, dict) else {}
-            except (OSError, ValueError):
-                return {}
-    return {}
+    try:
+        return load_runtime_config(root)[0]
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
 
 
 def _find_package_json(entry_path: Path, expected_name: str) -> tuple[Path, dict[str, Any]] | tuple[None, None]:
@@ -123,8 +119,6 @@ def _resolve_local_cli_and_sdk(root: Path) -> tuple[str | None, str | None]:
         candidates = [
             cli_dir / "node_modules" / "@tiangong-lca" / "tidas-sdk" / "package.json",
             cli_dir.parent.parent / "@tiangong-lca" / "tidas-sdk" / "package.json",
-            *sorted((cli_dir / "node_modules" / ".pnpm").glob("@tiangong-lca+tidas-sdk@*/node_modules/@tiangong-lca/tidas-sdk/package.json")),
-            *sorted((cli_dir.parent.parent.parent).glob("@tiangong-lca+tidas-sdk@*/node_modules/@tiangong-lca/tidas-sdk/package.json")),
         ]
         for cand in candidates:
             if cand.is_file():
@@ -245,7 +239,8 @@ def check_upstream_updates(
         item: dict[str, Any] = {"name": pkg_name, "kind": "npm", "local": local_ver, "remote": None}
         if not local_ver:
             item["status"] = "unconfigured"
-            item["note"] = "Not configured or missing in .control/runtime.local.json"
+            item["note"] = "Package unavailable through the configured launcher binding"
+            all_checks_succeeded = False
             items.append(item)
             continue
         try:
@@ -271,6 +266,7 @@ def check_upstream_updates(
         items.append(item)
 
     if not skill_sources:
+        all_checks_succeeded = False
         items.append(
             {
                 "name": "skills-lock.json",
@@ -287,6 +283,7 @@ def check_upstream_updates(
             local_sha = src["commit"] or None
             item = {"name": repo, "kind": "git", "local": local_sha, "remote": None}
             if not local_sha:
+                all_checks_succeeded = False
                 item["status"] = "unconfigured"
                 item["note"] = "Missing commit hash in skills-lock.json"
                 items.append(item)

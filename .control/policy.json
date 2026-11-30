@@ -128,8 +128,8 @@
         "host": "original_host"
       }
     },
-    "local_override": ".control/host.local.json",
-    "scope": "Portable workbench scientific worker/reviewer defaults only. Machine-specific host/provider routes live in gitignored .control/host.local.json or .control/programmatic-worker.local.json."
+    "installation_selection": "runtime.programmatic_worker.path",
+    "scope": "Portable workbench scientific worker/reviewer defaults only. Shared host, model and permission profiles live in .control/profiles. The installation selects a profile and resolves native executable and account locations."
   },
   "authoring_guardrails": {
     "schema": "tiangong-lca-workbench.authoring-guardrails.v1",

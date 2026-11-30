@@ -27,32 +27,27 @@ SCAN_CHUNK_BYTES = 1024 * 1024
 SCAN_OVERLAP_BYTES = 64 * 1024
 REVIEWED_FILES_PATH = "docs/workspace/reviewed-files.json"
 REVIEWED_FILES_SCHEMA = "tiangong-lca-workbench.reviewed-files.v1"
-CONTROL_FILES = {
-    "agent.json", "policy.json", "accounts.template.json", "roles.json",
-    "runtime.template.json", "programmatic-worker.template.json",
-    "storage.json", "sources.json", "engineering.json",
-    "README.md", "HISTORY.md", "MIGRATION.md",
+CONTROL_STATE = {
+    "accounts.json", "runtime.json", "host.json", "config.json", "swe-2-dsh-review.json",
+    "dsh-recovery.json", "dsh-recovery.stderr", "dsh-recovery-wakeup", "backups",
+    "board-open", "execution-locks", "hook-cache", "devin-observer", "production", "installed-profiles",
 }
-CONTROL_ORIGINALS = {".control/backups/policy-20260919-pre-codex-supervision.json"}
+CONTROL_STATE.update(host + "-capacity" + suffix for host in ("dsh", "devin")
+                     for suffix in (".json", "-observed.json", ".pending", ".lock"))
+CONTROL_STATE.add("harness-init.lock")
+WORKSPACE_STATE = {"inbox", "runs", "sources", "references", "archive", "validation", "central-packages"}
 LOCAL_PARTS = {
-    ".secrets", ".state", ".runtime", ".toolchain", ".agents", ".harness-local", ".aws",
-    ".claude", ".foundry", ".cache", "node_modules", ".venv", "venv",
+    ".secrets", ".state", ".runtime", ".toolchain", ".harness-local", ".aws",
+    ".foundry", ".cache", "node_modules", ".venv", "venv",
     "__pycache__", ".playwright-mcp", ".npm", ".pnpm-store", "local-environment", "worker-target",
-    "developer-toolchain", "workspaces", "runtime-manifests",
+    "developer-toolchain", "workspaces",
 }
 SKILL_ENV_TEMPLATE = ".agents/skills/document-granular-decompose/assets/config.example.env"
-SKILL_REQUIREMENTS_LOCK = ".agents/skills/academic-paper-download/requirements.lock"
 LOCAL_ROOTS = {"tmp", "work"}
-WORKSPACE_PUBLIC_FILES = {
-    "workspace/README.md", "workspace/inbox/README.md", "workspace/runs/README.md",
-    "workspace/sources/README.md", "workspace/references/README.md", "workspace/archive/README.md",
-    "workspace/archive/completed/README.md", "workspace/archive/abandoned/README.md",
-}
 LOCAL_FILES = {".runtime.initialize.json", "runtime-installation.json", "runtime-installation.local.json"}
-PRIVATE_FILE_NAMES = {"session.json", "sessions.json", "private-session.json", "credentials.json", "oauth.json", "auth.json",
+PRIVATE_FILE_NAMES = {"harness.sqlite", "state.db", "state.sqlite", "state.sqlite3", "session.json", "sessions.json", "private-session.json", "credentials.json", "oauth.json", "auth.json",
                       "connections.local.json", "worker-local-connection.json"}
-DEPENDENCY_LOCK_FILES = {"Cargo.lock", "yarn.lock", "uv.lock", "poetry.lock", "Pipfile.lock", "bun.lock"}
-NATIVE_SUFFIX = re.compile(r"(?:\.(?:sqlite3?|db)(?:-.*)?|\.(?:lock|pid)|\.session\.json)$", re.IGNORECASE)
+NATIVE_SUFFIX = re.compile(r"(?:\.(?:sqlite3?|db)-(?:shm|wal|journal)|\.(?:pid|log|stdout|stderr)|\.session\.json)$", re.IGNORECASE)
 TOKEN_PATTERNS = (
     ("private-key", re.compile(rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")),
     ("github-token", re.compile(rb"\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{60,}\b")),
@@ -178,14 +173,22 @@ def forbidden_path(relative, reviewed_template=False):
         if relative != ".env.example" and not (reviewed_template and reviewed_environment_template(relative)):
             return "environment-file"
     if ".control" in parts:
-        if relative not in CONTROL_ORIGINALS and (len(parts) != 2 or parts[0] != ".control" or parts[1] not in CONTROL_FILES):
+        if parts[0] != ".control" or len(parts) < 2:
             return "local-state"
-    local_parts = parts[1:] if len(parts) > 2 and parts[:2] == (".agents", "skills") else parts
-    if any(part in LOCAL_PARTS for part in local_parts) or parts[0] in LOCAL_ROOTS or relative in LOCAL_FILES:
+        name = parts[1]
+        if (name in CONTROL_STATE or name.endswith(".local.json")
+                or (name.startswith("feishu-") and name.endswith(".png"))):
+            return "local-state"
+    if any(part in LOCAL_PARTS for part in parts) or parts[0] in LOCAL_ROOTS or relative in LOCAL_FILES:
         return "local-state"
-    if parts[0] == "workspace" and relative not in WORKSPACE_PUBLIC_FILES:
-        return "local-state"
-    if ".codex" in parts and relative != ".codex/hooks.example.json":
+    if len(parts) > 1 and parts[0] == "workspace" and parts[1] in WORKSPACE_STATE:
+        if not (parts[-1] == "README.md" and
+                (len(parts) == 3 and parts[1] not in {"validation", "central-packages"}
+                 or parts[1:-1] in {("archive", "completed"), ("archive", "abandoned")})):
+            return "local-state"
+    if parts[:2] in {(".codex", "history.jsonl"), (".codex", "archived_sessions"), (".codex", "log"),
+                      (".codex", "sessions"),
+                      (".claude", "settings.local.json"), (".claude", "projects")}:
         return "local-state"
     directories = parts[:-1]
     if ("pydeps" in directories or parts[-1].startswith("~$")
@@ -205,8 +208,7 @@ def forbidden_path(relative, reviewed_template=False):
                    for parent, child, leaf in zip(directories, directories[1:], directories[2:]))):
         return "local-state"
     if any(part.lower() in PRIVATE_FILE_NAMES
-           or (NATIVE_SUFFIX.search(part) and part not in DEPENDENCY_LOCK_FILES
-               and relative != SKILL_REQUIREMENTS_LOCK)
+           or (part.startswith(".") and part.endswith(".json.lock")) or NATIVE_SUFFIX.search(part)
            or is_credential_filename(part) for part in parts):
         return "local-state"
     return None
@@ -299,7 +301,10 @@ def empty_environment_template(data):
     return True
 
 
-def scan_secrets(candidate, digest=None):
+PERSONAL_INSTALLATION = re.compile(rb"(?:/(?:Users|home)/|[A-Za-z]:[\\/]+Users[\\/]+)[a-zA-Z0-9_.-]+[\\/]")
+
+
+def scan_secrets(candidate, digest=None, *, runtime_source=False):
     """Stream complete bytes with enough overlap for bounded JWT matches.
 
     Diagnostics contain only pattern names and line numbers, never matched bytes.
@@ -316,6 +321,10 @@ def scan_secrets(candidate, digest=None):
             digest.update(chunk)
         data = carry + chunk
         start_line = lines_read - carry.count(b"\n")
+        if runtime_source and "machine-bound-path" not in found:
+            match = PERSONAL_INSTALLATION.search(data)
+            if match:
+                found["machine-bound-path"] = start_line + data.count(b"\n", 0, match.start()) + 1
         for code, expression in TOKEN_PATTERNS:
             if code not in found and any(prefix in data for prefix in TOKEN_PREFIXES[code]):
                 match = expression.search(data)
@@ -436,7 +445,9 @@ def inspect_candidate(relative, root, candidates, selected, lfs, reviewed, ignor
                     issue(relative, "nonempty-environment-template")
                 candidate.seek(0)
             digest = hashlib.sha256() if review else None
-            findings, bytes_read = scan_secrets(candidate, digest)
+            runtime_source = (relative.startswith(("bin/", ".control/", ".codex/", "workflows/", "roles/", "installation/"))
+                              and Path(relative).suffix in {".json", ".toml", ".yaml", ".yml", ".py", ".js", ".mjs", ".ps1", ".sh", ".md"})
+            findings, bytes_read = scan_secrets(candidate, digest, runtime_source=runtime_source)
             finished = os.fstat(candidate.fileno())
             if (finished.st_size != bytes_read or finished.st_size != opened.st_size
                     or finished.st_mtime_ns != opened.st_mtime_ns):
