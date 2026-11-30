@@ -367,7 +367,7 @@ class FlowRegistryAndDagTests(unittest.TestCase):
             self.assertEqual([d["demand_id"] for d in pulled["demands"]], ["P2-W2-DOWN"])
             self.assertEqual({d["demand_id"] for d in graph.call_args.kwargs["all_demands"]}, {"ONLINE-UP", "P2-W2-DOWN"})
 
-            rc, claimed, err = self._run_demand("claim", "P2-W2-DOWN", "--assignee", "worker")
+            rc, claimed, err = self._run_demand("claim", "P2-W2-DOWN", "--assignee", "worker", "--allow-foreign-assignee")
             self.assertEqual(rc, 0, err)
             deps = claimed["dependencies"]
             self.assertEqual(deps["resolved_overlay_deps"][0]["source"], "local_overlay")

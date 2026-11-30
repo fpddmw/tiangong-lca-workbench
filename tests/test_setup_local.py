@@ -341,6 +341,77 @@ class SetupLocalTests(unittest.TestCase):
         self.assertEqual(offline['upstream_updates']['status'], 'check_failed')
         self.assertEqual(offline['upstream_updates']['blocking_updates'], [])
 
+    def test_init_with_assignee_and_doctor_remote_board_validation(self):
+        from demand_adapters.base import DemandConfigError
+
+        # Reject invalid operator handles on init without writing .env.
+        for bad in ('a17919', 'auto-worker-1', 'nat-w1-batch1', 'local-operator', '<your-name>', 'Alice'):
+            with self.assertRaises(DemandConfigError):
+                setup_local.init_local(self.root, assignee=bad)
+        self.assertFalse((self.root / '.env').exists())
+
+        # Valid assignee initializes .env with 0600 and preserves existing values on subsequent runs.
+        res = setup_local.init_local(self.root, assignee='alice')
+        self.assertEqual(stat.S_IMODE((self.root / '.env').stat().st_mode), 0o600)
+        self.assertIn('DEMAND_ASSIGNEE=alice\n', (self.root / '.env').read_text(encoding='utf-8'))
+        self.assertEqual(res['updated'][0]['value'], 'alice')
+
+        # Build ready runtime, accounts, and skills lock for doctor checks.
+        (self.root / '.env').write_text(
+            'TIANGONG_LCA_API_BASE_URL=https://api.example.invalid\n'
+            'DATA_EDITOR_SESSION_FILE=/tmp/editor-session.json\n'
+            'DEMAND_ADAPTER=feishu\n'
+            'FEISHU_BITABLE_APP_TOKEN=app_tok\n'
+            'FEISHU_BITABLE_TABLE_ID=tbl_tok\n',
+            encoding='utf-8',
+        )
+        os.chmod(self.root / '.env', 0o600)
+        node_bin = self.root / '.toolchain/node/bin/node'
+        cli_bin = self.root / '.toolchain/cli/bin/tiangong-lca.js'
+        for p, body in ((node_bin, b'node'), (cli_bin, b'cli')):
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(body)
+        (self.root / '.control/runtime.local.json').write_text(json.dumps({
+            'node': '.toolchain/node/bin/node',
+            'cli': '.toolchain/cli/bin/tiangong-lca.js',
+        }), encoding='utf-8')
+        (self.root / '.control/accounts.local.json').write_text(json.dumps({
+            'project_ref': 'proj-123',
+            'editor': {'user_id': '11111111-1111-1111-1111-111111111111'},
+        }), encoding='utf-8')
+        skill_file = self.root / '.agents/skills/scripts/run-cli.mjs'
+        skill_file.parent.mkdir(parents=True, exist_ok=True)
+        skill_file.write_bytes(b'export default 1;\n')
+        os.chmod(skill_file, 0o755)
+        (self.root / 'skills-lock.json').write_text(json.dumps({
+            'schema': 'data-workspace.skills-lock.v1',
+            'source': {'repository': 'tiangong-lca/agent-skills', 'commit': 'abc'},
+            'skills': [],
+            'support_files': [{
+                'path': '.agents/skills/scripts/run-cli.mjs',
+                'sha256': hashlib.sha256(b'export default 1;\n').hexdigest(),
+                'mode': '0o755',
+            }],
+        }), encoding='utf-8')
+
+        missing = setup_local.doctor(self.root, check_upstream=False)
+        self.assertFalse(missing['ok'])
+        self.assertEqual(missing['env']['demand_assignee']['status'], 'missing_for_remote_board')
+
+        # Invalid handle fails doctor even when populated.
+        setup_local._set_env_key(self.root / '.env', 'DEMAND_ASSIGNEE', 'a17919')
+        invalid = setup_local.doctor(self.root, check_upstream=False)
+        self.assertFalse(invalid['ok'])
+        self.assertEqual(invalid['env']['demand_assignee']['status'], 'invalid')
+
+        # Updating via --init --assignee fixes DEMAND_ASSIGNEE while preserving Feishu/LCA keys.
+        rc = setup_local.main(['--root', str(self.root), '--init', '--assignee', 'alice', '--doctor', '--no-upstream-check'])
+        self.assertEqual(rc, 0)
+        env_text = (self.root / '.env').read_text(encoding='utf-8')
+        self.assertIn('DEMAND_ASSIGNEE=alice\n', env_text)
+        self.assertIn('FEISHU_BITABLE_APP_TOKEN=app_tok\n', env_text)
+        self.assertEqual(stat.S_IMODE((self.root / '.env').stat().st_mode), 0o600)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -3,6 +3,7 @@ from contextlib import redirect_stderr, redirect_stdout
 import csv
 import io
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -744,7 +745,7 @@ class DemandBoardTests(unittest.TestCase):
                                            table_id="table", transport="api")
             run_root = (self.root / assignee).resolve()
             run_root.mkdir()
-            args = demand_cli.build_parser().parse_args(["claim", "LATE-01", "--assignee", assignee])
+            args = demand_cli.build_parser().parse_args(["claim", "LATE-01", "--assignee", assignee, "--allow-foreign-assignee"])
 
             def records(*args, **kwargs):
                 with row_lock:
@@ -1272,6 +1273,137 @@ class DemandBoardTests(unittest.TestCase):
         ok_payload = json.loads(out.getvalue())
         self.assertEqual(ok_payload["upstream_freshness"]["gate_status"], "bypassed_explicitly")
         self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "claimed")
+
+    def test_remote_board_requires_valid_demand_assignee_and_blocks_worker_aliases(self):
+        remote = FeishuBitableAdapter(
+            app_id="fixture", app_secret="fixture", app_token="base", table_id="table", transport="api"
+        )
+        board_rows = [
+            (
+                "rec_01",
+                {
+                    "需求ID": "FEISHU-01",
+                    "标题": "Canonical owner check",
+                    "领域": ["chemicals"],
+                    "优先级": ["P1"],
+                    "状态": ["open"],
+                    "对象类型": ["process"],
+                },
+            )
+        ]
+
+        def fake_patch(_table_id, _record_id, updates):
+            board_rows[0][1].update(updates)
+
+        # Unset DEMAND_ASSIGNEE on remote board fails closed (no USER fallback, no invented worker names).
+        with (
+            patch.dict(os.environ, {"USER": "a17919"}, clear=True),
+            patch("demand.create_adapter", return_value=remote),
+            patch.object(remote, "raw_records", side_effect=lambda *args, **kwargs: [(k, dict(v)) for k, v in board_rows]),
+            patch.object(remote, "patch_fields", side_effect=fake_patch) as write,
+        ):
+            for extra in ([], ["--assignee", "nat-w1-batch1"]):
+                err = io.StringIO()
+                with redirect_stderr(err):
+                    rc = demand_cli.main(
+                        ["--root", str(self.root), "--adapter", "feishu", "claim", "FEISHU-01", "--no-scaffold", *extra]
+                    )
+                self.assertEqual(rc, 1)
+                self.assertEqual(json.loads(err.getvalue())["error"], "DemandConfigError")
+            write.assert_not_called()
+
+            # Read-only pull --assignee still works without DEMAND_ASSIGNEE.
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc_pull = demand_cli.main(["--root", str(self.root), "--adapter", "feishu", "pull", "--assignee", "other"])
+            self.assertEqual(rc_pull, 0)
+
+        # Invalid handles (asset username, worker alias, uppercase, placeholder) are rejected.
+        for bad_handle in ("a17919", "auto-worker-1", "nat-w1-batch1", "local-operator", "<your-name>", "Alice"):
+            with (
+                patch.dict(os.environ, {"DEMAND_ASSIGNEE": bad_handle}, clear=True),
+                patch("demand.create_adapter", return_value=remote),
+                patch.object(remote, "raw_records", return_value=board_rows),
+                patch.object(remote, "patch_fields") as write,
+                redirect_stderr(io.StringIO()),
+            ):
+                rc = demand_cli.main(["--root", str(self.root), "--adapter", "feishu", "claim", "FEISHU-01", "--no-scaffold"])
+                self.assertEqual(rc, 1, bad_handle)
+                write.assert_not_called()
+
+        # Valid DEMAND_ASSIGNEE allows omitting --assignee, same handle, or <handle>/<tag>, and rejects foreign aliases unless --allow-foreign-assignee.
+        with (
+            patch.dict(os.environ, {"DEMAND_ASSIGNEE": "alice"}, clear=True),
+            patch("demand.create_adapter", return_value=remote),
+            patch.object(remote, "raw_records", side_effect=lambda *args, **kwargs: [(k, dict(v)) for k, v in board_rows]),
+            patch.object(remote, "patch_fields", side_effect=fake_patch),
+        ):
+            for bad_explicit in ("bob", "nat-w1-batch1", "alice/", "alice/a/b"):
+                err = io.StringIO()
+                with redirect_stderr(err):
+                    rc = demand_cli.main(
+                        ["--root", str(self.root), "--adapter", "feishu", "claim", "FEISHU-01", "--assignee", bad_explicit, "--no-scaffold"]
+                    )
+                self.assertEqual(rc, 1, bad_explicit)
+                self.assertEqual(json.loads(err.getvalue())["error"], "DemandConflictError")
+
+            # Omit --assignee -> resolves to alice.
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = demand_cli.main(["--root", str(self.root), "--adapter", "feishu", "claim", "FEISHU-01", "--no-scaffold"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(out.getvalue())["demand"]["assignee"], "alice")
+
+            # <handle>/<tag> sub-batch tag -> allowed for claim, heartbeat, and close.
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = demand_cli.main(["--root", str(self.root), "--adapter", "feishu", "claim", "FEISHU-01", "--assignee", "alice/w1-batch1", "--force", "--no-scaffold"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(out.getvalue())["demand"]["assignee"], "alice/w1-batch1")
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = demand_cli.main(["--root", str(self.root), "--adapter", "feishu", "heartbeat", "FEISHU-01", "--assignee", "alice/w1-batch1"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(out.getvalue())["demand"]["assignee"], "alice/w1-batch1")
+
+            # Close with matching <handle>/<tag> works; mismatched foreign alias fails ownership check.
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = demand_cli.main([
+                    "--root", str(self.root), "--adapter", "feishu", "close", "FEISHU-01",
+                    "--status", "blocked", "--assignee", "alice/w1-batch1", "--summary", "blocked self",
+                ])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(out.getvalue())["demand"]["assignee"], "alice/w1-batch1")
+
+            err = io.StringIO()
+            with redirect_stderr(err):
+                rc = demand_cli.main([
+                    "--root", str(self.root), "--adapter", "feishu", "close", "FEISHU-01",
+                    "--status", "blocked", "--assignee", "nat-w1-batch1", "--summary", "blocked",
+                ])
+            self.assertEqual(rc, 1)
+            self.assertEqual(json.loads(err.getvalue())["error"], "DemandConflictError")
+
+            # --allow-foreign-assignee lets an explicit override claim & close for another assignee.
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = demand_cli.main([
+                    "--root", str(self.root), "--adapter", "feishu", "claim", "FEISHU-01",
+                    "--assignee", "bob", "--allow-foreign-assignee", "--force", "--no-scaffold",
+                ])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(out.getvalue())["demand"]["assignee"], "bob")
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = demand_cli.main([
+                    "--root", str(self.root), "--adapter", "feishu", "close", "FEISHU-01",
+                    "--status", "blocked", "--assignee", "bob", "--allow-foreign-assignee", "--summary", "override",
+                ])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(out.getvalue())["demand"]["assignee"], "bob")
 
 
 if __name__ == "__main__":

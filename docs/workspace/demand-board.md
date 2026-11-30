@@ -24,7 +24,7 @@
 | `blocked` | 仅限真实外部阻塞暂停（如 `blocked:paywall`、`blocked:missing-evidence`、`blocked:upstream-bug`） | — | 保留在 `workspace/runs/<demand_id>/` 等待解除后继续 |
 | `abandoned` | 触发入库红线、重复对象或方案废弃（必须写 `reason_code` 与摘要） | — | 自动生成 `WHY.md` 并移入 `workspace/archive/abandoned/<demand_id>/` |
 
-结单前核对卡号和当前持有人，再登记本机尝试。结单时使用领取时的 `--assignee`，也可用本机 `DEMAND_ASSIGNEE` 保持一致。每条结单事实追加到归档目录的 `.outcomes/`，之后的送审或发布回执沿用原交付目录。`OUTCOME.json` 保留第一份已确认回执，`close` 输出本次回执和当前卡片。可用 `--receipt-id` 绑定已有原回执号。遇到超时或部分失败，用相同参数再执行一次。程序核对原看板及原写前状态，补齐缺少的一侧。如果已出现其他状态变更，先查输出中的原尝试。
+结单前核对卡号和当前持有人，再登记本机尝试。接入远端看板前须在 `.env` 通过 `setup_local.py --init --assignee <your_handle>` 设定本机真人民名标识 `DEMAND_ASSIGNEE`；日常 `claim`/`close` 省略 `--assignee`（或使用 `<handle>/<tag>`）即可自动绑定归属，禁止覆盖为无关机器人或临时批次名（确需跨人代维可显式传 `--allow-foreign-assignee`）。每条结单事实追加到归档目录的 `.outcomes/`，之后的送审或发布回执沿用原交付目录。`OUTCOME.json` 保留第一份已确认回执，`close` 输出本次回执和当前卡片。可用 `--receipt-id` 绑定已有原回执号。遇到超时或部分失败，用相同参数再执行一次。程序核对原看板及原写前状态，补齐缺少的一侧。如果已出现其他状态变更，先查输出中的原尝试。
 
 ### 常用阻塞 / 废弃原因码（`reason_code`）
 
@@ -66,7 +66,7 @@
 | `scope_summary` | `范围说明` | 文本 | 边界与当前问题摘要 |
 | `acceptance_criteria` | `验收标准` | 文本 | 完成条件 |
 | `source_hints` | `来源线索` | 文本 | DOI、标准号或环评文件名（分号分隔） |
-| `assignee` | `认领人` | 文本 / 人员 | 当前单兵或自动化 Worker 标识 |
+| `assignee` | `认领人` | 文本 / 人员 | 当前责任人标识（`<handle>` 或 `<handle>/<tag>`，绑定 `.env` `DEMAND_ASSIGNEE`） |
 | `claimed_at` | `认领时间` | 文本 | UTC ISO-8601 时间戳 |
 | `lease_until` | `租约截止` | 文本 | 超时后允许他人重新认领 |
 | `reason_code` | `阻塞/废弃原因码` | 文本 | 阻塞或废弃标准编码 |
@@ -116,8 +116,8 @@ FEISHU_BITABLE_TABLE_ID=...
 .venv/bin/python bin/demand.py pull --status open --ready-only --wave Wave_1_Foundation --limit 5
 .venv/bin/python bin/demand.py check-deps P2-W2-108
 
-# 认领（自动执行 DAG 前置依赖门禁与写后复读）
-.venv/bin/python bin/demand.py claim P2-W1-001 --assignee <your_name>
+# 认领（自动执行 DAG 前置依赖门禁与写后复读；省略 --assignee 自动使用 .env 的 DEMAND_ASSIGNEE）
+.venv/bin/python bin/demand.py claim P2-W1-001
 .venv/bin/python bin/check_package_closure.py workspace/runs/P2-W1-001
 
 # 净新 Flow 写回读回后立即登记增量回流台账，解锁下游卡片
@@ -127,8 +127,8 @@ FEISHU_BITABLE_TABLE_ID=...
 # 如有需维护者批量迁改的现库旧流边，渲染标准 GitHub 协同 Issue
 .venv/bin/python bin/demand.py export-console-issue P2-W1-039
 
-.venv/bin/python bin/demand.py close P2-W1-001 --assignee <your_name> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."
-.venv/bin/python bin/demand.py close P2-W1-001 --assignee <your_name> --status submitted --result-ref <uuid@ver> --summary "..."
+.venv/bin/python bin/demand.py close P2-W1-001 --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."
+.venv/bin/python bin/demand.py close P2-W1-001 --status submitted --result-ref <uuid@ver> --summary "..."
 ```
 
 ### 离线交付检查

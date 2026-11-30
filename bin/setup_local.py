@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -15,6 +16,7 @@ BIN_DIR = Path(__file__).resolve().parent
 if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
+from demand_adapters.base import DemandConfigError, validate_operator_handle  # noqa: E402
 from env_run import accounts_config_path, load_runtime_config, read_env, role_env, runtime_config_path  # noqa: E402
 import lca_gate  # noqa: E402
 
@@ -28,11 +30,43 @@ def _is_placeholder(value):
     return any(marker in value for marker in PLACEHOLDER_MARKERS)
 
 
-def init_local(root):
+def _set_env_key(env_path, key, value):
+    """Set or replace a single KEY=VALUE line in .env atomically while preserving 0600 mode."""
+    pattern = re.compile(rf"^\s*(?:export\s+)?{re.escape(key)}\s*=")
+    lines = env_path.read_text(encoding='utf-8').splitlines(keepends=True) if env_path.exists() else []
+    out_lines = []
+    replaced = False
+    for line in lines:
+        if pattern.match(line):
+            if not replaced:
+                out_lines.append(f"{key}={value}\n")
+                replaced = True
+        else:
+            out_lines.append(line)
+    if not replaced:
+        if out_lines and not out_lines[-1].endswith('\n'):
+            out_lines[-1] += '\n'
+        out_lines.append(f"{key}={value}\n")
+
+    tmp_path = env_path.with_name(f".{env_path.name}.{os.getpid()}.tmp")
+    fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+            handle.writelines(out_lines)
+        os.chmod(tmp_path, 0o600)
+        os.replace(tmp_path, env_path)
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+
+def init_local(root, *, assignee=None):
     """Create missing machine-local config files from tracked templates; never overwrite existing files."""
     root = Path(root).resolve()
+    clean_assignee = validate_operator_handle(assignee) if assignee is not None else None
     created = []
     skipped = []
+    updated = []
 
     env_target = root / '.env'
     env_template = root / '.env.example'
@@ -44,6 +78,10 @@ def init_local(root):
         created.append({'path': '.env', 'from': '.env.example', 'mode': '0600'})
     else:
         skipped.append({'path': '.env', 'reason': 'template_missing'})
+
+    if clean_assignee is not None and env_target.is_file():
+        _set_env_key(env_target, 'DEMAND_ASSIGNEE', clean_assignee)
+        updated.append({'path': '.env', 'key': 'DEMAND_ASSIGNEE', 'value': clean_assignee, 'mode': '0600'})
 
     pairs = (
         ('.control/runtime.template.json', '.control/runtime.local.json', '.control/runtime.json'),
@@ -64,7 +102,10 @@ def init_local(root):
         else:
             skipped.append({'path': local_rel, 'reason': 'template_missing'})
 
-    return {'schema': 'data-workspace.local-init.v1', 'created': created, 'skipped': skipped}
+    payload = {'schema': 'data-workspace.local-init.v1', 'created': created, 'skipped': skipped}
+    if updated:
+        payload['updated'] = updated
+    return payload
 
 
 def _check_env(root):
@@ -105,8 +146,44 @@ def _check_env(root):
         for tool_name, tool_state in research_tools.items():
             if tool_state != 'ready':
                 research_warnings.append(f"{tool_name}:{tool_state}")
+    remote_board = (
+        values.get('DEMAND_ADAPTER', '').strip().lower() in ('feishu', 'github', 'console')
+        or bool((values.get('FEISHU_BITABLE_APP_TOKEN') or '').strip())
+        or bool((values.get('FEISHU_BITABLE_TABLE_ID') or '').strip())
+    )
+    if not remote_board:
+        try:
+            rt_spec, _ = load_runtime_config(root)
+            if isinstance(rt_spec, dict) and str(rt_spec.get('demand_adapter') or '').strip().lower() in ('feishu', 'github', 'console'):
+                remote_board = True
+        except (OSError, ValueError):
+            pass
+
+    raw_assignee = (values.get('DEMAND_ASSIGNEE') or '').strip()
+    if raw_assignee:
+        try:
+            clean_assignee = validate_operator_handle(raw_assignee)
+            demand_assignee = {'status': 'ready', 'value': clean_assignee}
+        except DemandConfigError as exc:
+            demand_assignee = {
+                'status': 'invalid',
+                'error': str(exc),
+                'hint': 'Set DEMAND_ASSIGNEE=<your-handle> in .env using a lowercase personal handle.',
+            }
+    elif remote_board:
+        demand_assignee = {
+            'status': 'missing_for_remote_board',
+            'hint': 'Run python3 bin/setup_local.py --init --assignee <your-handle> or set DEMAND_ASSIGNEE=<your-handle> in .env.',
+        }
+    else:
+        demand_assignee = {
+            'status': 'optional_unset',
+            'hint': 'Set DEMAND_ASSIGNEE=<your-handle> in .env before claiming cards on a shared board.',
+        }
+
     env_payload = {'status': 'ready' if nonempty else 'empty', 'path': '.env', 'mode': oct(mode),
-                   'configured_key_count': len(nonempty), 'configured_roles': sorted(roles)}
+                   'configured_key_count': len(nonempty), 'configured_roles': sorted(roles),
+                   'demand_assignee': demand_assignee}
     if research_tools:
         env_payload['research_tools'] = research_tools
         env_payload['research_warnings'] = research_warnings
@@ -295,8 +372,10 @@ def doctor(root, *, check_upstream=True, refresh_upstream=False):
     research_ok = True
     if research_tools:
         research_ok = any(v == 'ready' for v in research_tools.values())
+    assignee_ok = env_info.get('demand_assignee', {}).get('status') in (None, 'ready', 'optional_unset')
     ok = (
         env_info['status'] == 'ready'
+        and assignee_ok
         and runtime_info['status'] == 'ready'
         and accounts_info['status'] == 'ready'
         and skills_info.get('status') == 'lock_verified'
@@ -320,14 +399,22 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', default=str(ROOT), help='Workspace root directory')
     parser.add_argument('--init', action='store_true', help='Create missing local config files from templates')
+    parser.add_argument('--assignee', help='Set canonical lowercase operator handle (DEMAND_ASSIGNEE) in .env during --init')
     parser.add_argument('--doctor', action='store_true', help='Inspect local config readiness (default)')
     parser.add_argument('--refresh-updates', action='store_true', help='Force-refresh the 24h upstream CLI/Skill freshness cache')
     parser.add_argument('--no-upstream-check', action='store_true', help='Skip cached upstream CLI/Skill freshness verification')
     args = parser.parse_args(argv)
+    if args.assignee and not args.init:
+        print(json.dumps({'error': 'DemandConfigError', 'message': '--assignee must be used together with --init'}, ensure_ascii=False), file=sys.stderr)
+        return 1
     root = Path(args.root).resolve()
     payload = {}
     if args.init:
-        payload['init'] = init_local(root)
+        try:
+            payload['init'] = init_local(root, assignee=args.assignee)
+        except DemandConfigError as exc:
+            print(json.dumps({'error': type(exc).__name__, 'message': str(exc)}, ensure_ascii=False), file=sys.stderr)
+            return 1
     if args.doctor or not args.init:
         payload['doctor'] = doctor(
             root,

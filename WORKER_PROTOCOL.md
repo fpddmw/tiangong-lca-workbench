@@ -16,10 +16,11 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + readback) -> research 
 
 1. **环境自检（每台新机器 / 新会话一次）**
    ```sh
+   .venv/bin/python bin/setup_local.py --init --assignee <your_handle>   # 首次初始化写入 .env (0600) 唯一人名标识 DEMAND_ASSIGNEE
    .venv/bin/python bin/setup_local.py --doctor
    .venv/bin/python bin/check_upstream_updates.py   # 可选：跳过 24h 缓存，直接只读核对远端 CLI/SDK/Skills（或 make check-updates）
    ```
-   确认 `"ok": true`、`upstream_updates.blocking_updates` 为空且 `research_tools` 四项就绪（`setup_local.py --doctor` 默认复用 `.harness-local/upstream-updates/latest.json` 24h 缓存，升级后可加 `--refresh-updates`，离线跳过可加 `--no-upstream-check`）。
+   确认 `"ok": true`、`env.demand_assignee.status == "ready"`、`upstream_updates.blocking_updates` 为空且 `research_tools` 四项就绪（`setup_local.py --doctor` 默认复用 `.harness-local/upstream-updates/latest.json` 24h 缓存，升级后可加 `--refresh-updates`，离线跳过可加 `--no-upstream-check`）。
 
 2. **拉取上游依赖已就绪的待办任务（`--ready-only`）**
    ```sh
@@ -30,7 +31,7 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + readback) -> research 
 
 3. **认领并初始化隔离现场（CLI/Skills 一致性、DAG 检查和飞书读回）**
    ```sh
-   .venv/bin/python bin/demand.py claim <demand_id> --assignee <your_name> --lease-hours 24
+   .venv/bin/python bin/demand.py claim <demand_id> --lease-hours 24   # 自动绑定 .env 的 DEMAND_ASSIGNEE；如需区分批次可用 --assignee <handle>/<tag>
    ```
    - 认领前会自动核对本机 `skills-lock.json` 与基于 24h 本地缓存的远端 CLI/Skills 一致性（仅锁定 Skill 路径变动或 CLI 版本落后阻断；仅非 Skill 提交或传递依赖 `@tiangong-lca/tidas-sdk` 不阻断）。遇阻断时先升级并加 `--refresh-updates`，应急显式跳过可加 `--allow-stale-tools`。
    - 若上游存在尚未注册的净新流，默认拒绝认领以防重复造流（同一强连通环 `SCC` 显式协同可加 `--allow-unresolved-deps`）。
@@ -95,11 +96,11 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + readback) -> research 
      .venv/bin/python bin/demand.py export-console-issue <demand_id>
      ```
      并在 GitHub 提交 `needs-console` Issue（模板：`.github/ISSUE_TEMPLATE/needs-console.yml`）。
-   - 回写飞书 / 本地看板状态并归档（请传 `--assignee <your_name>` 或在 `.env` 配置一致的 `DEMAND_ASSIGNEE`；如遇到看板超时重试，保持相同参数重跑或传 `--receipt-id` 补齐缺失侧）：
-     - 已保存完整 `state=0` 草稿并过独审，待维护者批量送审授权 / 旧流边迁改：`close <demand_id> --assignee <your_name> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."`（自动归档至 `workspace/archive/draft-saved/`）
-     - 已获准并完成正式送审：`close <demand_id> --assignee <your_name> --status submitted --result-ref <uuid@ver> --review-id <id> --summary "..."`（自动归档至 `workspace/archive/completed/`）
-     - 外部真阻塞（付费墙、缺证据、原则待裁决）：`close <demand_id> --assignee <your_name> --status blocked --reason-code blocked:<reason> --summary "..."`（留在 `workspace/runs/<id>/`）
-     - 触发入库红线或无合法证据：`close <demand_id> --assignee <your_name> --status abandoned --reason-code rejected:admission-boundary --summary "..."`
+   - 回写飞书 / 本地看板状态并归档（自动绑定 `.env` 的 `DEMAND_ASSIGNEE`，或使用 `<DEMAND_ASSIGNEE>/<tag>`；请勿另起机器/批次名覆盖本人标识；如遇到看板超时重试，保持相同参数重跑或传 `--receipt-id` 补齐缺失侧）：
+     - 已保存完整 `state=0` 草稿并过独审，待维护者批量送审授权 / 旧流边迁改：`close <demand_id> --status draft_for_review --reason-code draft_saved:ready-for-submit --result-ref <uuid@ver> --summary "..."`（自动归档至 `workspace/archive/draft-saved/`）
+     - 已获准并完成正式送审：`close <demand_id> --status submitted --result-ref <uuid@ver> --review-id <id> --summary "..."`（自动归档至 `workspace/archive/completed/`）
+     - 外部真阻塞（付费墙、缺证据、原则待裁决）：`close <demand_id> --status blocked --reason-code blocked:<reason> --summary "..."`（留在 `workspace/runs/<id>/`）
+     - 触发入库红线或无合法证据：`close <demand_id> --status abandoned --reason-code rejected:admission-boundary --summary "..."`
 
 ---
 

@@ -22,6 +22,7 @@ from demand_adapters.base import (  # noqa: E402
     DemandConflictError,
     DemandError,
     DemandNotFoundError,
+    resolve_operator_assignee,
 )
 from demand_adapters.file_adapter import FileDemandAdapter  # noqa: E402
 from demand_archive import close_and_archive, demand_path, validate_demand_id  # noqa: E402
@@ -48,14 +49,28 @@ def _run_dir(root: Path, demand_id: str) -> Path:
     return demand_path(root, root / "workspace/runs" / demand_id)
 
 
+def _resolve_assignee(
+    explicit: str | None,
+    *,
+    adapter: Any = None,
+    allow_foreign: bool = False,
+    optional_when_local_unconfigured: bool = False,
+) -> str | None:
+    is_remote = adapter is not None and not isinstance(adapter, FileDemandAdapter)
+    configured = os.environ.get("DEMAND_ASSIGNEE", "").strip() or None
+    return resolve_operator_assignee(
+        explicit,
+        configured=configured,
+        is_remote=is_remote,
+        allow_foreign=allow_foreign,
+        optional_when_local_unconfigured=optional_when_local_unconfigured,
+    )
+
+
 def _default_assignee(explicit: str | None) -> str:
-    if explicit and explicit.strip():
-        return explicit.strip()
-    env_val = os.environ.get("DEMAND_ASSIGNEE", "").strip()
-    if env_val:
-        return env_val
-    user = os.environ.get("USER") or os.environ.get("USERNAME") or "local-operator"
-    return user
+    resolved = _resolve_assignee(explicit, adapter=None)
+    assert resolved is not None
+    return resolved
 
 
 _CLOSURE_LABELS = {
@@ -326,7 +341,11 @@ def cmd_claim(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, A
         allow_stale=getattr(args, "allow_stale_tools", False),
         force_refresh=getattr(args, "refresh_updates", False),
     )
-    assignee = _default_assignee(args.assignee)
+    assignee = _resolve_assignee(
+        args.assignee,
+        adapter=adapter,
+        allow_foreign=getattr(args, "allow_foreign_assignee", False),
+    )
     pre_item = adapter.get_demand(args.demand_id)
     ctx = DependencyGraphContext(
         root,
@@ -368,22 +387,36 @@ def cmd_claim(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, A
 
 
 def cmd_heartbeat(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
-    assignee = _default_assignee(args.assignee)
+    assignee = _resolve_assignee(
+        args.assignee,
+        adapter=adapter,
+        allow_foreign=getattr(args, "allow_foreign_assignee", False),
+    )
     item = adapter.heartbeat_demand(args.demand_id, assignee, lease_hours=args.lease_hours)
     return {"schema": "tiangong-lca-workbench.demand-heartbeat.v1", "demand": item}
 
 
 def cmd_release(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
-    assignee = args.assignee.strip() if args.assignee else None
+    if args.force and not (args.assignee and args.assignee.strip()):
+        assignee = None
+    else:
+        assignee = _resolve_assignee(
+            args.assignee,
+            adapter=adapter,
+            allow_foreign=getattr(args, "allow_foreign_assignee", False),
+            optional_when_local_unconfigured=True,
+        )
     item = adapter.release_demand(args.demand_id, assignee, force=args.force)
     return {"schema": "tiangong-lca-workbench.demand-release.v1", "demand": item}
 
 
 def cmd_close(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
-    configured = os.environ.get("DEMAND_ASSIGNEE", "").strip()
-    if configured and args.assignee and args.assignee.strip() != configured:
-        raise DemandConflictError("The supplied assignee differs from this Workbench operator")
-    item, outcome = close_and_archive(adapter, root, args, assignee=_default_assignee(args.assignee))
+    assignee = _resolve_assignee(
+        args.assignee,
+        adapter=adapter,
+        allow_foreign=getattr(args, "allow_foreign_assignee", False),
+    )
+    item, outcome = close_and_archive(adapter, root, args, assignee=assignee)
     return {
         "schema": "tiangong-lca-workbench.demand-close.v1",
         "demand": item,
@@ -445,7 +478,11 @@ def cmd_register_flow(root: Path, args: argparse.Namespace) -> dict[str, Any]:
         base_name_en=args.name_en or "",
         replaces_legacy_flow_key=args.replaces,
         readback_ref=args.readback,
-        registered_by=_default_assignee(args.registered_by),
+        registered_by=_resolve_assignee(
+            args.registered_by,
+            adapter=None,
+            allow_foreign=getattr(args, "allow_foreign_assignee", False),
+        ),
         force=args.force,
         overlay_path=args.overlay,
     )
@@ -661,6 +698,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_claim = sub.add_parser("claim", help="Claim a demand and initialize workspace/runs/<id>")
     p_claim.add_argument("demand_id")
     p_claim.add_argument("--assignee")
+    p_claim.add_argument("--allow-foreign-assignee", action="store_true", help="Explicitly override DEMAND_ASSIGNEE ownership check (admin/recovery only)")
     p_claim.add_argument("--lease-hours", type=float, default=24.0)
     p_claim.add_argument("--force", action="store_true")
     p_claim.add_argument("--allow-unresolved-deps", action="store_true", help="Allow claiming despite unresolved upstream TO_CREATE_IN_DW flows (e.g. same-SCC co-work)")
@@ -672,11 +710,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_hb = sub.add_parser("heartbeat", help="Extend claim lease")
     p_hb.add_argument("demand_id")
     p_hb.add_argument("--assignee")
+    p_hb.add_argument("--allow-foreign-assignee", action="store_true", help="Explicitly override DEMAND_ASSIGNEE ownership check (admin/recovery only)")
     p_hb.add_argument("--lease-hours", type=float, default=24.0)
 
     p_rel = sub.add_parser("release", help="Release claim back to open")
     p_rel.add_argument("demand_id")
     p_rel.add_argument("--assignee")
+    p_rel.add_argument("--allow-foreign-assignee", action="store_true", help="Explicitly override DEMAND_ASSIGNEE ownership check (admin/recovery only)")
     p_rel.add_argument("--force", action="store_true")
 
     p_close = sub.add_parser("close", help="Report outcome and archive run directory")
@@ -684,6 +724,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_close.add_argument("--status", required=True, choices=CLOSE_STATUSES)
     p_close.add_argument("--summary", required=True)
     p_close.add_argument("--assignee")
+    p_close.add_argument("--allow-foreign-assignee", action="store_true", help="Explicitly override DEMAND_ASSIGNEE ownership check (admin/recovery only)")
     p_close.add_argument("--reason-code")
     p_close.add_argument("--result-ref")
     p_close.add_argument("--review-id")
@@ -705,6 +746,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_reg.add_argument("--replaces")
     p_reg.add_argument("--readback")
     p_reg.add_argument("--registered-by")
+    p_reg.add_argument("--allow-foreign-assignee", action="store_true", help="Explicitly override DEMAND_ASSIGNEE ownership check (admin/recovery only)")
     p_reg.add_argument("--force", action="store_true")
     p_reg.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
 

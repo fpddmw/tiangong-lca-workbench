@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta, timezone
+import os
+import re
 from typing import Any
 
 BOARD_SCHEMA = "tiangong-lca-workbench.demand-board.v1"
@@ -58,6 +60,139 @@ class DemandConflictError(DemandError):
 
 class DemandConfigError(DemandError):
     """Raised when an adapter lacks required environment or path configuration."""
+
+
+OPERATOR_HANDLE_RE = re.compile(r"^[a-z][a-z0-9._-]{1,23}$")
+ASSIGNEE_TAG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,31}$")
+ASSET_USERNAME_RE = re.compile(r"^[a-z]\d{4,}$")
+RESERVED_OPERATOR_HANDLES = frozenset({
+    "local-operator",
+    "operator",
+    "admin",
+    "administrator",
+    "root",
+    "user",
+    "guest",
+    "owner",
+    "worker",
+    "agent",
+    "bot",
+    "system",
+    "ci",
+    "test",
+    "tester",
+    "demo",
+    "pilot",
+    "default",
+    "anonymous",
+    "unknown",
+    "temp",
+    "tmp",
+    "your-name",
+    "your_name",
+    "changeme",
+    "todo",
+})
+DISALLOWED_OPERATOR_PREFIXES = (
+    "auto-",
+    "worker-",
+    "batch-",
+    "bot-",
+    "agent-",
+    "nat-w",
+    "beta-",
+    "test-",
+    "ci-",
+    "tmp-",
+    "local-",
+    "replace_with_",
+)
+
+
+def validate_operator_handle(value: str) -> str:
+    """Validate and return a canonical lowercase personal operator handle."""
+    if not isinstance(value, str):
+        raise DemandConfigError("DEMAND_ASSIGNEE must be a lowercase personal handle string (e.g. 'alice', 'zhangsan').")
+    handle = value.strip()
+    if not handle or "<" in handle or ">" in handle or not OPERATOR_HANDLE_RE.fullmatch(handle):
+        raise DemandConfigError(
+            f"Invalid operator handle {value!r}. Set DEMAND_ASSIGNEE to a lowercase personal handle "
+            "matching ^[a-z][a-z0-9._-]{{1,23}}$ (e.g. 'alice', 'zhangsan')."
+        )
+    if (
+        handle in RESERVED_OPERATOR_HANDLES
+        or handle.startswith(DISALLOWED_OPERATOR_PREFIXES)
+        or ASSET_USERNAME_RE.fullmatch(handle)
+    ):
+        raise DemandConfigError(
+            f"Invalid operator handle {handle!r}: looks like a placeholder, OS/asset username, or invented worker/batch name. "
+            "Use your lowercase personal handle (e.g. 'alice', 'zhangsan') in DEMAND_ASSIGNEE."
+        )
+    return handle
+
+
+def validate_assignee_value(value: str) -> str:
+    """Validate an assignee string ('<handle>' or '<handle>/<tag>')."""
+    if not isinstance(value, str):
+        raise DemandConfigError("Assignee must be a non-empty string.")
+    raw = value.strip()
+    if "/" not in raw:
+        return validate_operator_handle(raw)
+    parts = raw.split("/")
+    if len(parts) != 2:
+        raise DemandConfigError(f"Invalid assignee {value!r}: expected '<handle>' or '<handle>/<tag>'.")
+    base = validate_operator_handle(parts[0])
+    tag = parts[1].strip()
+    if not tag or not ASSIGNEE_TAG_RE.fullmatch(tag):
+        raise DemandConfigError(
+            f"Invalid assignee tag in {value!r}: suffix after '/' must match ^[a-z0-9][a-z0-9._-]{{0,31}}$."
+        )
+    return f"{base}/{tag}"
+
+
+def resolve_operator_assignee(
+    explicit: str | None,
+    *,
+    configured: str | None,
+    is_remote: bool,
+    allow_foreign: bool = False,
+    optional_when_local_unconfigured: bool = False,
+) -> str | None:
+    """Resolve and enforce the board assignee against DEMAND_ASSIGNEE."""
+    exp = explicit.strip() if isinstance(explicit, str) and explicit.strip() else None
+    cfg_raw = configured.strip() if isinstance(configured, str) and configured.strip() else None
+
+    if cfg_raw is not None:
+        cfg = validate_operator_handle(cfg_raw)
+        if exp is None:
+            return cfg
+        if allow_foreign:
+            return exp
+        if exp == cfg:
+            return cfg
+        if "/" in exp:
+            parts = exp.split("/")
+            if len(parts) == 2 and parts[0] == cfg and parts[1] and ASSIGNEE_TAG_RE.fullmatch(parts[1]):
+                return exp
+        raise DemandConflictError(
+            f"The supplied assignee ({exp!r}) differs from this Workbench operator ({cfg!r}). "
+            f"Omit --assignee, use '{cfg}/<tag>', or pass --allow-foreign-assignee."
+        )
+
+    if is_remote:
+        if allow_foreign and exp is not None:
+            return exp
+        raise DemandConfigError(
+            "DEMAND_ASSIGNEE is not configured in .env (required for remote demand boards; "
+            "refusing to fall back to OS username or ad-hoc worker names). "
+            "Run 'python3 bin/setup_local.py --init --assignee <your-handle>' or set DEMAND_ASSIGNEE=<your-handle> in .env."
+        )
+
+    if exp is not None:
+        return exp
+    if optional_when_local_unconfigured:
+        return None
+    return os.environ.get("USER") or os.environ.get("USERNAME") or "local-operator"
 
 
 def utc_now() -> datetime:
