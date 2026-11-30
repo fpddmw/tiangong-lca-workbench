@@ -9,13 +9,13 @@
 ### 提示词 1A：首次领卡并自动跑通单卡闭环
 
 ```text
-请加载 skill `workbench-card-runner` 并阅读 `WORKER_PROTOCOL.md`，作为单卡贡献者（assignee: `<你的英文代号或学号>`）按以下步骤执行：
-1. 先运行 `.venv/bin/python bin/setup_local.py --doctor` 与 `tiangong-lca auth status --json` 检查环境；若未登录 CLI 请立刻停下告诉我该在终端执行什么命令，不要猜凭据。
+请加载 skill `workbench-card-runner` 并阅读 `WORKER_PROTOCOL.md`，作为单卡贡献者（规范人名代号：`<你的英文小写代号>`）按以下步骤执行：
+1. 先运行 `.venv/bin/python bin/setup_local.py --doctor` 与 `tiangong-lca auth status --json` 检查环境：确认 `env.demand_assignee.status == "ready"`（若缺失可先引导我跑一次 `bin/setup_local.py --init --assignee <你的英文小写代号>`）；若未登录 CLI 请立刻停下告诉我该在终端执行什么命令，不要猜凭据。
 2. 用 `bin/demand.py pull --status open` 查看当前待办卡片（优先选依赖已满足、边界清晰的卡片），向我简要确认 1 张准备领的 `<demand_id>` 或直接领取优先级最高且无上游阻断的那张卡。
-3. 使用 `bin/demand.py claim <demand_id> --assignee <你的英文代号或学号>` 初始化运行目录 `workspace/runs/<demand_id>/`。
+3. 使用 `bin/demand.py claim <demand_id>` 初始化运行目录 `workspace/runs/<demand_id>/`（自动绑定 `.env` 里的 `DEMAND_ASSIGNEE`，不要自造机器名/工号）。
 4. 检索证据与现有 Flow/Process，按 TIDAS 规范编写数据集；净新增 Flow/Process 版本严格锁定 `01.01.000`，缺实证的年产量等字段保持 `[]` 不编造。
-5. 远程写入前先检查 `tiangong-lca auth doctor-auth --json`，写入后必须做精确读回核对，并跑在线 `dataset process validate`（若本地 Flow-Lock CSV 缺条目，改用在线 CLI 核验 Flow UUID，不要因此卡死）。
-6. 完成后用 `bin/demand.py close <demand_id> --assignee <你的英文代号或学号> --status draft_for_review ...`（或已正式送审则 `--status submitted`）关单；如果这是试跑计效任务，请在 close 时帮我统计并传入 `--human-minutes`、`--human-interventions`、`--review-rounds`、`--first-pass` 参数，然后汇报结果并询问是否继续领下一张卡。
+5. 远程写入前先检查 `tiangong-lca auth doctor-auth --json`，写入后必须做精确读回核对，并跑便携离线门禁 `bin/check_package_closure.py workspace/runs/<demand_id>/` 与在线 `dataset process validate`（若本地可选 Flow-Lock CSV 缺新流/长尾条目，改用在线 CLI 核验 Flow UUID，不要因此卡死）。
+6. 完成后用 `bin/demand.py close <demand_id> --status draft_for_review ...`（或已正式送审则 `--status submitted`，自动沿用 `DEMAND_ASSIGNEE`）关单；如果这是试跑计效任务，请在 close 时帮我统计并传入 `--human-minutes`、`--human-interventions`、`--review-rounds`、`--first-pass` 参数，然后汇报结果并询问是否继续领下一张卡。
 ```
 
 ### 提示词 1B：断点续跑未完成的需求卡
