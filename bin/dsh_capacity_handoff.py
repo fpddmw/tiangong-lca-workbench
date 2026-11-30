@@ -99,6 +99,10 @@ def _spawn(root,entry):
     return identity
 
 
+class ObservationIncomplete(ValueError):
+    """OS process ownership could not be established during a handoff."""
+
+
 def _complete_observation(root):
     for attempt in range(3):
         observed = capacity._observe(root, cached=False)
@@ -106,7 +110,7 @@ def _complete_observation(root):
             return observed
         if attempt < 2:
             time.sleep(.05)
-    raise ValueError('OS attribution is incomplete; preserve the original queue and retry observation')
+    raise ObservationIncomplete('OS attribution is incomplete; preserve the original queue and retry observation')
 
 
 def adopt(root,source,*,dry_run=False):
@@ -198,7 +202,7 @@ def adopt(root,source,*,dry_run=False):
     return {**result,'reattached':resumed,'snapshot':capacity.snapshot(root)}
 
 
-def provider_pilot(root,source,provider=None,*,dry_run=False):
+def provider_pilot(root,source,provider=None,*,dry_run=False,when_idle=False):
     """Change the existing queue protocol only in a fully observed empty window."""
     from task_ledger.sessions import reference
     root=Path(root).resolve()
@@ -208,33 +212,78 @@ def provider_pilot(root,source,provider=None,*,dry_run=False):
         raise ValueError('Provide the exact configured DSH provider identifier.')
     with capacity._lock(root):
         queue=capacity._queue(root)
+        request={'provider':provider,'actor':actor,'authority':authority}
+        if when_idle:
+            from dsh_recovery_host import service_status, wake
+            if provider != capacity.CLUSTER or service_status(root,provider) != 'running':
+                raise ValueError('Deferred adoption requires the installed cluster recovery service in this workspace.')
+            limits = capacity.route_limits(root, queue)[provider]
+            if queue.get('policy') == capacity.EIGHT_SEAT_POLICY and queue.get('pilot_provider') == provider:
+                return {'state':'already_adopted','policy':queue['policy'],'provider':provider,'limits':limits,'dry_run':dry_run}
+            if not dry_run:
+                queue['pending_cluster_policy']=request
+                execution.atomic_json(capacity._paths(root)[0],queue)
+                wake(root)
+        return _apply_provider_policy(root,queue,request,dry_run=dry_run,deferred=when_idle)
+
+
+def finish_pending_policy(root):
+    """Only the already authorized maintenance change can run at natural drain."""
+    if not capacity._queue(root).get('pending_cluster_policy'):
+        return False
+    with capacity._lock(root):
+        queue=capacity._queue(root)
+        request=queue.get('pending_cluster_policy')
+        if not request:
+            return False
+        if queue['entries']:
+            return True
+        with contextlib.closing(tasks._connect(root,True)) as c:
+            if 'maintainer' not in tasks._roles(c,request['actor']):
+                return True
+        tasks.evidence_ref(root,request['authority'])
+        return not _apply_provider_policy(root,queue,request,deferred=True)['eligible']
+
+
+def _apply_provider_policy(root,queue,request,*,dry_run=False,deferred=False):
+    provider=request['provider']
+    selected_policy = (capacity.EIGHT_SEAT_POLICY if provider == capacity.CLUSTER else
+                       capacity.PILOT_POLICY if provider else capacity.POLICY)
+    selected_queue = {**queue, 'policy': selected_policy, 'pilot_provider': provider}
+    limits = capacity.route_limits(root, selected_queue).get(provider, capacity.LIMITS)
+    try:
         observed=_complete_observation(root)
-        active,counts,_=capacity._effective(queue,observed)
-        before=queue.get('pilot_provider')
-        live_managers=[]
-        if not queue['entries'] and not active and not observed['marked_runs']:
-            for binding in observed['catalog'].values():
-                path=binding.get('execution_path')
-                original=capacity._read(Path(path),{}) if path else {}
-                manager=original.get('manager')
-                if original.get('phase') not in (None,'settled','manager_released') and manager and execution.matches(manager) is not False:
-                    live_managers.append(binding['run_id'])
-        ready=(capacity.policy_ready(queue) and not queue['entries'] and not active
-               and not observed['marked_runs'] and not live_managers)
-        selected_policy = (capacity.EIGHT_SEAT_POLICY if provider == 'tiangong-cluster' else
-                           capacity.PILOT_POLICY if provider else capacity.POLICY)
-        change={'provider':provider,'previous_provider':before,'eligible':ready,'dry_run':dry_run,
-                'policy':selected_policy,
-                'limits':capacity.PROVIDER_LIMITS.get(selected_policy,capacity.LIMITS),
-                'existing_tickets':len(queue['entries']),'occupied':counts,'live_pre_admission_managers':live_managers}
-        if dry_run:return change
-        if not ready:
-            raise ValueError('Wait for all original DSH tickets, executions and reservations to exit before switching the queue protocol.')
-        queue.update(policy=change['policy'],pilot_provider=provider,
-                     pilot_change={'authority':authority,'actor':actor,'observed_at':observed['at']})
-        queue.pop('admission_policy',None)
-        execution.atomic_json(capacity._paths(root)[0],queue)
-        return change
+    except ObservationIncomplete:
+        if not deferred:
+            raise
+        return {'state':'awaiting_verified_empty_queue','eligible':False,'provider':provider,
+                'limits':limits,'dry_run':dry_run,'reason':'process_ownership_unverified'}
+    active,counts,_=capacity._effective(queue,observed)
+    before=queue.get('pilot_provider')
+    live_managers=[]
+    if not queue['entries'] and not active and not observed['marked_runs']:
+        for binding in observed['catalog'].values():
+            path=binding.get('execution_path')
+            original=capacity._read(Path(path),{}) if path else {}
+            manager=original.get('manager')
+            if original.get('phase') not in (None,'settled','manager_released') and manager and execution.matches(manager) is not False:
+                live_managers.append(binding['run_id'])
+    ready=(capacity.policy_ready(queue) and not queue['entries'] and not active
+           and not observed['marked_runs'] and not live_managers)
+    change={'provider':provider,'previous_provider':before,'eligible':ready,'dry_run':dry_run,
+            'policy':selected_policy,'limits':limits,
+            'existing_tickets':len(queue['entries']),'occupied':counts,'live_pre_admission_managers':live_managers}
+    if dry_run:return change
+    if not ready:
+        if deferred:
+            return {**change,'state':'awaiting_verified_empty_queue'}
+        raise ValueError('Wait for all original DSH tickets, executions and reservations to exit before switching the queue protocol.')
+    queue.update(policy=change['policy'],pilot_provider=provider,
+                 pilot_change={'authority':request['authority'],'actor':request['actor'],'observed_at':observed['at']})
+    queue.pop('admission_policy',None)
+    queue.pop('pending_cluster_policy',None)
+    execution.atomic_json(capacity._paths(root)[0],queue)
+    return change
 
 
 def retire_exited_waits(root, source, *, dry_run=False):
@@ -381,7 +430,8 @@ def recover_abandoned(root, worker, original, *, config_path=None, route=None, a
         if not automatic and tasks.native_key(worker.actor) not in {tasks.native_key(a) for a in owners if a}:
             raise ValueError('Only the original responsible actor can continue this abandoned transport.')
         tasks.admission(root, task['id'], worker.actor, request_id=request['id'], side_effect=True)
-        if (config_path and reference(root, config_path) != current['config_ref']
+        from harness_hosts import bound_profile
+        if (config_path and reference(root, bound_profile(root, config_path)) != current['config_ref']
                 or route and ROUTE_ADAPTERS.get(route) != 'dsh-headless'):
             raise ValueError('The abandoned transport retains its original DSH configuration and input.')
         if not staged:

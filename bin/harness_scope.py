@@ -11,6 +11,7 @@ import shlex
 import sqlite3
 import uuid
 import harness_tasks as t
+from task_ledger.request_contract import bound_contracts as _contract_for_request, effective_contract
 
 ENDPOINTS=('evidence','candidate','saved_draft','submitted','published')
 STATES=('unassigned','active','accepted','submitted','dispositioned')
@@ -302,6 +303,9 @@ def projection(c,root,task_id,*,compact=False,returns=None,detail_scope_id=None)
         observed=receipts.get(run['id'])
         run['latest_receipt']=json.loads(observed['receipt_json']) if observed else None
         run['execution_observation']=json.loads(observed['payload_json']).get('execution_observation') if observed else None
+    from scientific_review.queue import EVENT as review_replaced
+    replacements = {event['payload']['old_run']: event['payload'] for event in _events(c,task_id,review_replaced)
+                    if event['payload'].get('old_run') and event['payload'].get('state') == 'replaced_before_start'}
     ended=t._delegation_decisions(c,task_id)
     decisions=[t._decode(r) for r in t._effective_dispositions(c,task_id)]
     acceptance={e['payload']['disposition_id']:e['payload'] for e in _events(c,task_id,'delivery-acceptance-recorded')}
@@ -363,6 +367,11 @@ def projection(c,root,task_id,*,compact=False,returns=None,detail_scope_id=None)
             'data_effect_state':'Read exact native operation evidence; not inferred from transport or OS exit.',
             'source_ref':r['latest_receipt'],'meaning':'承接调用的最新已观察事实；不证明每条需求正在制作'}
             for ident,r in latest.items() if ident in related_ids]
+        for run in execution:
+            replacement = replacements.get(run['run_id'])
+            if replacement and replacement['superseded_review_id'] == run['request_id'] and not run['native_identity']:
+                run['replaced_by_review'] = replacement['review_id']
+        current_execution = [run for run in execution if 'replaced_by_review' not in run]
         remaining=state not in ('accepted','submitted','dispositioned')
         reasons=[]
         if not verified:reasons.append('待核关联')
@@ -396,11 +405,11 @@ def projection(c,root,task_id,*,compact=False,returns=None,detail_scope_id=None)
         if not coverage:filters['no_explicit_coverage'].append(sid)
         if coverage:filters['coverage_pending_adoption'].append(sid)
         if item['coverage_unindexed']:filters['coverage_unindexed'].append(sid)
-        if any(r['stop_requested'] or r['state']=='stopped' for r in execution) or task['state'] in ('paused','cancelled'):
+        if any(r['stop_requested'] or r['state']=='stopped' for r in current_execution) or task['state'] in ('paused','cancelled'):
             filters['stopped_or_paused'].append(sid)
-        elif not execution:filters['never_started'].append(sid)
-        elif any(r['state'] in ('unknown','intent') and (r['execution_observation'] or {}).get('state')!='exited' for r in execution):filters['execution_unknown'].append(sid)
-        elif all(r['state'] in ('succeeded','failed') or (r['execution_observation'] or {}).get('state')=='exited' for r in execution):filters['execution_ended_incomplete'].append(sid)
+        elif not current_execution:filters['never_started'].append(sid)
+        elif any(r['state'] in ('unknown','intent') and (r['execution_observation'] or {}).get('state')!='exited' for r in current_execution):filters['execution_unknown'].append(sid)
+        elif all(r['state'] in ('succeeded','failed') or (r['execution_observation'] or {}).get('state')=='exited' for r in current_execution):filters['execution_ended_incomplete'].append(sid)
     counts={kind:{'total':sum(r['kind']==kind for r in items),**{state:sum(r['kind']==kind and r['state']==state for r in items) for state in STATES},
                   'unverified':sum(r['kind']==kind and r['state'] is None for r in items),
                   'remaining':sum(r['kind']==kind and r['remaining'] for r in items)} for kind in ('requirement','deliverable',None) if any(r['kind']==kind for r in items)}
@@ -558,52 +567,6 @@ def _body_identity(body):
     return body_identity(body)
 
 
-def _contract_for_request(c,request):
-    # Later contract edits at the same plan version also cannot widen this
-    # delegation. Use the last parent contract actually available at binding.
-    row=c.execute('''SELECT json_extract(payload_json,'$.after') FROM work_task_events
-        WHERE task_id=? AND kind='contract-updated' AND plan_revision<=? AND created_at<=?
-          AND json_extract(payload_json,'$.after.subject_kind')='task' ORDER BY id DESC LIMIT 1''',
-        (request['task_id'],request['plan_revision'],request['created_at'])).fetchone()
-    parent=json.loads(row[0]) if row else None
-    if parent is None:
-        original=c.execute('''SELECT json_extract(payload_json,'$.baseline.contract') FROM work_task_events
-            WHERE task_id=? AND plan_revision=? AND created_at<=? AND kind IN ('create','revise','reopen')
-            ORDER BY id DESC LIMIT 1''',(request['task_id'],request['plan_revision'],request['created_at'])).fetchone()
-        parent=json.loads(original[0]) if original and original[0] else None
-    return contract(c,'request',request['id']),parent
-
-
-def effective_contract(c,request):
-    own,parent=_contract_for_request(c,request)
-    sources=[parent['source_ref']] if parent else []
-    inherited=(parent or {}).get('body',{})
-    parent_exclusions=inherited.get('scope_boundary',{}).get('out_of_scope')
-    if request['kind']=='plan' and (previous:=t.finite.request_configs(c,request['task_id']).get(request['id'],{}).get('continues_request_id')):
-        original=effective_contract(c,t._decode(t._row(c,'work_requests',previous)))
-        inherited=original['body']
-        sources.extend(original['source_refs'])
-    change=(own or {}).get('body',{})
-    body={**inherited,**change}
-    for name in ('scope_boundary','acceptance','interfaces'):
-        first,second=inherited.get(name,{}),change.get(name,{})
-        if first or second:
-            body[name]={**first,**second}
-            if name!='scope_boundary' and (first.get('refs') or second.get('refs')):
-                body[name]['refs']=list({t._json(ref):ref for ref in first.get('refs',[])+second.get('refs',[])}.values())
-    boundary=body.get('scope_boundary',{})
-    exclusions=list(dict.fromkeys(value for value in (parent_exclusions,inherited.get('scope_boundary',{}).get('out_of_scope'),
-                                                      change.get('scope_boundary',{}).get('out_of_scope')) if value))
-    if exclusions:
-        boundary['out_of_scope']='\n'.join(exclusions)
-    authority=inherited.get('authority_refs',[])+change.get('authority_refs',[])
-    if authority:
-        body['authority_refs']=list({t._json(ref):ref for ref in authority}.values())
-    return {'body':body,'plan_revision':request['plan_revision'],'scope_ids':request['required_scope'],
-            'brief_ref':request['input_ref'],'source_refs':list({t._json(ref):ref for ref in
-                 [*sources,*([own['source_ref']] if own else [])]}.values())}
-
-
 def request_progress(c,request):
     from harness_package import author_lineage
     expected=endpoint(effective_contract(c,request))
@@ -710,9 +673,19 @@ def _contract_checks(evidence,body,source,prefix):
 def freeze_review_submission(root, parent, review_id, brief, agreement):
     """Keep a plain brief and its explicitly named canonical candidates together."""
     from production_review import program_home, _fix_artifact, _save_fixed
+    from scientific_review.rounds import evidence_assignment
+    with contextlib.closing(t._connect(root,True)) as c:
+        evidence = evidence_assignment(c,parent)
+    directory = program_home(parent, root=root)/'reviews'/review_id
     candidates, other = [], []
     for ref in contract_refs(agreement):
         exact = t.evidence_ref(root, ref)
+        if evidence:
+            if ref in agreement.get('authority_refs',[]) or exact == brief:
+                other.append(exact)
+            elif not any(item['path']==exact['path'] for item in candidates):
+                candidates.append({'id':exact['path'],**exact})
+            continue
         try:
             body = json.loads(Path(exact['path']).read_bytes())
         except ValueError:
@@ -724,7 +697,6 @@ def freeze_review_submission(root, parent, review_id, brief, agreement):
             other.append(exact)
     if not candidates:
         return None
-    directory = program_home(parent, root=root)/'reviews'/review_id
     fixed = [_fix_artifact(root, directory, ref) for ref in candidates]
     packet = {'schema': 'data-workspace.review-submission-index.v1', 'original_brief_ref': brief,
               'review_scope': agreement.get('purpose', ''), 'artifact_refs': fixed,

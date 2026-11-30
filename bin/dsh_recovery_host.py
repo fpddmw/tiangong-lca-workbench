@@ -174,6 +174,7 @@ def _deadline(root, run, provider):
 
 def serve(root):
     """Idle in the kernel until a run event, original process exit or deadline."""
+    from dsh_capacity_handoff import finish_pending_policy
     if not hasattr(select, 'kqueue'):
         raise ValueError('This host requires a kernel process-exit notification service.')
     wake(root)
@@ -191,6 +192,12 @@ def serve(root):
                             del running[run_id]
                     accounted = [capacity.flush_accounting(root, host) for host in capacity.POOL_NAMES]
                     deadlines = [] if all(accounted) else [time.time()+1]
+                    try:
+                        pending_policy = finish_pending_policy(root)
+                    except (ValueError,OSError,subprocess.SubprocessError):
+                        pending_policy = True  # Unverified changes leave every original ticket intact.
+                    if pending_policy:
+                        deadlines.append(time.time()+15)
                     for run_id, watch in _watched(root):
                         if run_id in running:
                             continue
@@ -218,6 +225,26 @@ def serve(root):
             os.close(fd)
 
 
+def _service_label(root):
+    return 'earth.tiangong.dsh-recovery.' + hashlib.sha256(os.fsencode(root)).hexdigest()[:16]
+
+
+def service_status(root, provider):
+    """Inspect the installed service and its actual launchd binding without waking it."""
+    label = _service_label(root)
+    config = capacity._read(root / '.control/dsh-recovery.json', {})
+    if config != {'provider':provider,'service':label}:
+        return 'not_bound_to_workspace'
+    if not hasattr(select,'kqueue'):
+        return 'unsupported_host'
+    result = subprocess.run(['launchctl','print',f'gui/{os.getuid()}/{label}'],
+                            capture_output=True,text=True,timeout=5)
+    lines = {line.strip() for line in result.stdout.splitlines()}
+    expected = {'state = running', str(root/'bin/dsh_recovery_host.py'), '--serve',
+                '--root',str(root),f'working directory = {root}'}
+    return 'running' if result.returncode == 0 and expected <= lines else 'service_not_running_here'
+
+
 def activate(root):
     """Adopt the installed DSH provider without changing either capacity pool."""
     from agent_runtime import load_config
@@ -229,7 +256,8 @@ def activate(root):
             or not hasattr(select, 'kqueue')):
         raise ValueError('Select the qualified installed DSH runtime on the original Mac host.')
     provider = config['provider']['dsh_provider']
-    label = 'earth.tiangong.dsh-recovery.' + hashlib.sha256(os.fsencode(root)).hexdigest()[:16]
+    limits = capacity.route_limits(root, capacity._queue(root)).get(provider, capacity.LIMITS)
+    label = _service_label(root)
     plist = Path.home() / 'Library/LaunchAgents' / (label + '.plist')
     plist.parent.mkdir(parents=True, exist_ok=True)
     value = {'Label':label, 'ProgramArguments':[sys.executable, str(Path(__file__).resolve()),
@@ -255,7 +283,8 @@ def activate(root):
         time.sleep(.2)
     execution.atomic_json(root / '.control/dsh-recovery.json', {'provider':provider, 'service':label})
     wake(root)
-    return {'provider':provider, 'service':label, 'limits':capacity.LIMITS}
+    return {'provider':provider,'service':label,'state':service_status(root,provider),
+            'route_limits':limits,'host_limits':capacity.LIMITS}
 
 
 if __name__ == '__main__':

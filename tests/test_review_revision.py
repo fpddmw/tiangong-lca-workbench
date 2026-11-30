@@ -84,6 +84,35 @@ class ReviewRevisionTests(unittest.TestCase):
         service=ReviewService(SimpleNamespace(root=self.root,actor=self.actor),parent,{},'author-run',self.home,lambda:None)
         self.assertEqual(service.result({'review_id':old['id']})['state'],'superseded_before_start')
 
+    def test_plain_frozen_submission_and_preview_do_not_start_a_reviewer(self):
+        from scientific_review.rounds import submission_packet
+        native = self.author()
+        parent = tasks.read_request(self.root,'request')
+        brief = self.home/'independent.md'
+        brief.write_text('Check the factory supply at the plant gate.')
+        original = submission_packet(self.root,self.ref(brief))
+        self.assertEqual(original['original_brief_ref'],self.ref(brief))
+        service = ReviewService(SimpleNamespace(root=self.root),parent,{},'author-run',self.home,lambda:None)
+        args = {'artifacts':[str(brief)],'question':'Check supplier basis.','dry_run':True}
+        with patch.object(run_worker,'_program_review_request',side_effect=AssertionError('preview dispatched')):
+            self.assertEqual(service.request_review(args)['state'],'inputs_checked')
+            with self.assertRaises(tasks.WorkConflict) as invalid:
+                service.request_review({**args,'artifacts':[str(self.home/'missing')]})
+            self.assertEqual(invalid.exception.code,'review_artifact_unavailable')
+
+    def test_downstream_evidence_table_uses_exact_frozen_quantities(self):
+        from evidence_table import render
+        source = self.home/'calculation.json'
+        source.write_text('{"inputs":[{"kg":1.000000000000000001}],"basis":"wet|dry"}')
+        selection = ['/inputs/0/kg','/basis']
+        before = render(source,selection)
+        self.assertIn('1.000000000000000001',before)
+        self.assertIn('wet\\|dry',before)
+        source.write_text('{"inputs":[{"kg":2}],"basis":"dry"}')
+        self.assertNotEqual(before,render(source,selection))
+        with self.assertRaises(KeyError):
+            render(source,['/missing'])
+
     def test_replacement_losing_capacity_claim_never_stops_or_starts(self):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Event

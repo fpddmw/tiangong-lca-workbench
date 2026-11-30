@@ -42,9 +42,9 @@ export async function packageCoordinates(root,{maxBuffer=16*1024*1024,includeCap
     try {
       const {stdout: capacityOutput}=await execute(interpreter,
         [join(root,'bin/harness.py'),'--root',root,'work-capacity'],{maxBuffer,timeout:30000})
-      const {observed_at_unix,counts,occupancy_counts}=JSON.parse(capacityOutput)
+      const {observed_at_unix,counts,occupancy_counts,limits,provider_capacity}=JSON.parse(capacityOutput)
       if(Number.isFinite(observed_at_unix) && counts && occupancy_counts) {
-        result.capacity={observed_at_unix,counts,occupancy_counts}
+        result.capacity={observed_at_unix,counts,occupancy_counts,limits,provider_capacity}
       }
     } catch {
       // Keep the original package projection available if capacity cannot be read.

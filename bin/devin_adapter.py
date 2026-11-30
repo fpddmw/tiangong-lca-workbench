@@ -19,6 +19,16 @@ from safe_diagnostics import safe_value
 
 
 STANDARD_SWE2 = ('swe-2-high', 'swe-2-medium', 'swe-2-max')
+SWE21_MAX = 'swe-2-1-max'
+STANDARD_SWE21_VARIANTS = (
+    'swe-2-1-low', 'swe-2-1-medium', 'swe-2-1-high', 'swe-2-1-xhigh', SWE21_MAX,
+)
+
+
+def standard_model_family(model):
+    if model == SWE21_MAX:
+        return 'swe-2-1-', STANDARD_SWE21_VARIANTS, 'swe-2-1-medium'
+    return 'swe-2-', STANDARD_SWE2, 'swe-2-high'
 
 
 def option_values(items):
@@ -42,8 +52,8 @@ class DevinAdapter:
             raise CapabilityUnavailable('Devin uses the existing programmatic work-dispatch entry')
         if config['provider'].get('selection') != 'existing-host-configuration':
             raise CapabilityUnavailable('Authenticate through the official Devin CLI; no provider/key provisioning')
-        if config['model'] not in STANDARD_SWE2:
-            raise CapabilityUnavailable('Select an exact, verified SWE-2 standard model ID; no fuzzy, Flash or paid fallback')
+        if config['model'] not in (*STANDARD_SWE2, SWE21_MAX):
+            raise CapabilityUnavailable('Select a supported exact standard SWE-2 or SWE-2.1 Max model ID')
         if config.get('profile') == 'native-workspace':
             configure_workspace_sandbox(root, config)
         else:
@@ -182,18 +192,20 @@ class DevinAdapter:
         options = {item['id']: item for item in response.get('configOptions', [])}
         selected = {key: item.get('currentValue') for key, item in options.items()}
         model = selected.get('model')
-        if model in STANDARD_SWE2:
+        requested = self.config['model']
+        family_prefix, family_variants, _ = standard_model_family(requested)
+        if model in family_variants:
             if 'speed' in options and selected['speed'] != 'standard':
                 raise CapabilityUnavailable('Native Devin Speed is not standard: ' + str(selected['speed']))
             if 'thought_level' in options:
                 if 'speed' not in options:
                     # Some ACP catalogs separate standard and Lightning in Model itself.
                     offered = set(option_values(options['model'].get('options', [])))
-                    if model not in offered or not any(name + '-lightning' in offered for name in STANDARD_SWE2):
-                        raise CapabilityUnavailable('Native Devin model catalog does not distinguish standard SWE-2 from Lightning')
-                model = 'swe-2-' + str(selected['thought_level'])
-        if model != self.config['model'] and (required or model is not None):
-            raise CapabilityUnavailable('Native Devin model differs from exact requested SWE-2 ID: ' + str(model))
+                    if model not in offered or not any(name + '-lightning' in offered for name in family_variants):
+                        raise CapabilityUnavailable('Native Devin model catalog does not distinguish standard speed from Lightning')
+                model = family_prefix + str(selected['thought_level'])
+        if model != requested and (required or model is not None):
+            raise CapabilityUnavailable('Native Devin model differs from exact requested ID: ' + str(model))
         if model is not None:self.verified_model_configuration=selected
         return model
 
@@ -201,20 +213,29 @@ class DevinAdapter:
         def select(config_id,value):
             nonlocal response
             option=next((o for o in response.get('configOptions',[]) if o.get('id')==config_id),None)
-            if not option or value not in option_values(option.get('options',[])):
-                raise CapabilityUnavailable('Requested standard SWE-2 configuration is not offered: '+config_id)
-            if option.get('currentValue')==value:return
-            with native_start_boundary(guard,boundary):
-                response=self.host.call('session/set_config_option',{'sessionId':sid,'configId':config_id,'value':value})
-        options={o['id']:o for o in response.get('configOptions',[])}
-        current=options.get('model',{}).get('currentValue')
+            if not option or value not in option_values(option.get('options', [])):
+                raise CapabilityUnavailable('Requested standard Devin configuration is not offered: ' + config_id)
+            if option.get('currentValue') == value:
+                return
+            with native_start_boundary(guard, boundary):
+                response = self.host.call('session/set_config_option', {
+                    'sessionId': sid, 'configId': config_id, 'value': value,
+                })
+
+        requested = self.config['model']
+        family_prefix, family_variants, representative = standard_model_family(requested)
+        options = {option['id']: option for option in response.get('configOptions', [])}
+        model_option = options.get('model', {})
+        current = model_option.get('currentValue')
+        if current not in family_variants or ('thought_level' not in options and current != requested):
+            offered = set(option_values(model_option.get('options', [])))
+            select('model', requested if requested in offered else representative)
+        options = {option['id']: option for option in response.get('configOptions', [])}
         if 'thought_level' in options:
-            if current not in STANDARD_SWE2:select('model','swe-2-high')
-            select('thought_level',self.config['model'].removeprefix('swe-2-'))
-            if any(o.get('id')=='speed' for o in response.get('configOptions',[])):select('speed','standard')
-        elif current!=self.config['model']:
-            select('model',self.config['model'])
-        self.verified_model=self._verify_model(response)
+            select('thought_level', requested.removeprefix(family_prefix))
+            if 'speed' in options:
+                select('speed', 'standard')
+        self.verified_model = self._verify_model(response)
         return response
 
     def execute(self, text, observe, guard, *, previous=None, boundary=None, requested_session_id=None):

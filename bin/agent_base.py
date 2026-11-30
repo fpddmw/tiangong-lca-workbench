@@ -157,6 +157,20 @@ def scope_workspace_writes(root, config, *, original, work, receipt):
         return config
     selected = list(policy['writable_roots'])
     if config.get('role') == 'executor':
+        if work and not any(work.is_relative_to(path) for path in selected):
+            # Control receipts can live beside the central brief. Author output
+            # belongs inside the already granted runs area, including on resume.
+            runs = Path(root) / 'workspace' / 'runs'
+            anchors = [runs] if any(runs.is_relative_to(path) for path in selected) else [
+                Path(path) for path in selected if Path(path).is_relative_to(runs)]
+            if len(anchors) == 1:
+                key = digest(str(work.relative_to(root)).encode())
+                directory = anchors[0] / ('program-' + key[:24])
+                if directory.resolve() != directory or not directory.is_relative_to(runs):
+                    raise CapabilityUnavailable('The assigned artifact directory resolves outside its original location.')
+                config = {**config, 'program_work_home': str(directory)}
+                # Native adapters prepare their declared directories before launch.
+                selected.append(str(directory))
         from env_run import cli_write_directories
         selected.extend(map(str, cli_write_directories(root)))
     return {**config, 'native_policy': {**policy, 'writable_roots': sorted(set(selected))}}

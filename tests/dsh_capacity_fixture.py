@@ -45,7 +45,7 @@ def main():
             while True:time.sleep(.03)
         lease.intent()
         host = tasks.read_run(root, run_id)['target_host']
-        cap = dsh_capacity.Capacity(root, lease, kind, tasks.verified_actor(root), provider='configured-dsh', host=host)
+        cap = dsh_capacity.Capacity(root, lease, kind, tasks.verified_actor(root), provider=os.environ.get('TEST_DSH_ROUTE', 'configured-dsh'), host=host)
         def guard():
             if tasks.read_run(root, run_id)['stop_requested']:
                 raise StopRequested('Original queued run was stopped', run_id)

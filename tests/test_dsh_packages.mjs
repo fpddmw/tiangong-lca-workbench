@@ -19,7 +19,9 @@ if sys.argv[3]=='work-capacity':
  if mode=='capacity-failed':raise SystemExit(1)
  if mode=='capacity-unobserved':print('{"counts":{"occupied":null}}');raise SystemExit(0)
  print(json.dumps({'observed_at_unix':1794940395.25,'counts':{'occupied':{'author':2,'review':6}},
- 'occupancy_counts':{'confirmed_execution':{'author':1,'review':6}},'waiting':[{'run_id':'private'}]}))
+ 'occupancy_counts':{'confirmed_execution':{'author':1,'review':6}},'limits':{'author':6,'review':6,'total':12},
+ 'provider_capacity':{'tiangong-cluster':{'limits':{'author':5,'review':5,'total':8},'occupied':{'author':2,'review':3,'total':5}}},
+ 'waiting':[{'run_id':'private'}]}))
  raise SystemExit(0)
 assert sys.argv[3]=='work-packages'
 if mode=='partial':print('{"source":"original_work_task_store","packages":[');raise SystemExit(0)
@@ -62,6 +64,8 @@ else:print(json.dumps(body,ensure_ascii=False))
     observed_at_unix:1794940395.25,
     counts:{occupied:{author:2,review:6}},
     occupancy_counts:{confirmed_execution:{author:1,review:6}},
+    limits:{author:6,review:6,total:12},
+    provider_capacity:{'tiangong-cluster':{limits:{author:5,review:5,total:8},occupied:{author:2,review:3,total:5}}},
   })
   for(const mode of ['capacity-failed','capacity-unobserved']) {
     writeFileSync(join(root,'mode'),mode)

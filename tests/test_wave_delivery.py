@@ -159,6 +159,35 @@ class DeliveryTests(unittest.TestCase):
             result=list(pool.map(compete,(4,5)))
         self.assertEqual(result.count('review_round_budget'),1,result)
 
+    def test_later_evidence_contract_preserves_original_production_review_units(self):
+        self.request()
+        self.register(1,second_object=True)
+        with tasks.transaction(self.root) as c:
+            scope.set_contract(c,self.root,'request','request',{'purpose':'Check new supporting evidence',
+                'endpoint':'evidence'},self.evidence,self.lead)
+            # An in-flight author may still have the two-argument scope API in memory.
+            current_contract = scope.effective_contract
+            with patch.object(scope,'effective_contract',lambda conn,req: current_contract(conn,req)):
+                booked=list(rounds.budget_records(c,'task'))
+                self.assertTrue(rounds.evidence_assignment(c,tasks._decode(tasks._row(c,'work_requests','request'))))
+        self.assertEqual(set(booked[0]['objects']),{'process/'+review_fixtures.PROCESS_ID,'flow/'+review_fixtures.FLOW_ID})
+
+    def test_evidence_delivery_with_suppliers_has_one_budget_and_one_held_item(self):
+        self.request(delivery_contract={'purpose':'Verify supplier measurements','endpoint':'evidence'})
+        for number in range(1,4):
+            submitted = self.register(number,second_object=True)
+            self.reviewer_return(submitted,'opinion-'+str(number),'The supplier basis needs verification.')
+        for _ in range(2):
+            with self.assertRaises(tasks.WorkConflict) as held:
+                self.register(4,second_object=True)
+            self.assertEqual(list(held.exception.review_units),['@assignment'])
+        with closing(tasks._connect(self.root,True)) as c:
+            self.assertEqual(len(rounds._events(c,'task',rounds.HELD)),1)
+        grant = self.cli('work-decision-record','--review',held.exception.review_request,
+                         '--add','1','--reason','Verify the revised calculation.')
+        self.assertEqual(json.loads(grant.stdout)['object'],'@assignment')
+        self.assertTrue(self.register(4,second_object=True)['independent'])
+
     def test_reserve_requires_core_endpoint_or_named_external_blocker(self):
         setup={'items':[{'scope_id':sid,'kind':'deliverable','label':sid,'source_refs':[self.brief],
                          'target_endpoint':'evidence'} for sid in ('a','b')],
