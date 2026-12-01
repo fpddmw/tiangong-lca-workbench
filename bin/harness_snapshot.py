@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parent.parent
 HOOK_INLINE_BUDGET_BYTES=8192
 DUTIES={
  'global_main':'总主按原建设计划核查现有覆盖与现实需求，统筹下一笔投入与跨包协调。见 roles/global-main.md。',
- 'task_lead':'主审用 work-show --mine 查看整包摘要与待办，在边界冲突或投入裁决时调阅原件；仅剩具名依赖时用 work-show --mine --wait-seconds 1800 等待。见 roles/task-lead.md。',
+ 'task_lead':'主审只做定边界、派工、回件裁决、共享底座签字、>10节点总装与1-2行外科手术式纠偏（>3分钟/>2命令的一线生产一律外派）；每次唤醒走“收件→裁决→补派→长睡”短循环，派满或等限流时仅用单次 work-show --mine --wait-seconds 1800 等待，禁60秒碎睡与空档自创杂活。见 roles/task-lead.md。',
  'executor':'作者在包边界内完成取证建模、自查与独审返修，达子终点并交清接口；父差额由主审承接。',
  'scientific_reviewer':'独审以只读视角核验冻结候选与声明用途，将清晰科学意见直接交作者。',
  'maintainer':'维护者沿原计划与 board 排查修复共享能力，保护执行边界，让负责人在授权内自主选路。见 roles/maintainer.md。',

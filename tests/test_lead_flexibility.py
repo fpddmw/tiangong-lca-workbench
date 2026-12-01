@@ -15,9 +15,12 @@ import central_packages
 import demand as demand_cli
 from demand_adapters.base import DemandConflictError
 from demand_adapters.package_board import guard_legacy_demand
+import dsh_capacity as capacity
+import execution_lease
 import harness as harness_cli
 import harness_tasks as tasks
 from review_fixtures import FLOW_ID, VERSION
+import setup_local
 import test_agent_runtime as fixture
 from test_write_authority import WriteAuthorityTests, flow_type
 
@@ -300,6 +303,55 @@ class LeadFlexibilityAndProfileTests(unittest.TestCase):
                     ev = json.loads(row[0])
                 self.assertEqual(ev["lead_override_reason"], "Reslice multi-scenario package directly from Feishu rows")
                 self.assertEqual(ev["overridden_checks"], ["central_scope_change_required"])
+
+    def test_devin_max_concurrency_caps_host_limits_and_validates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            ctrl = root / ".control"
+            ctrl.mkdir(parents=True)
+            auth = root / "auth.md"
+            auth.write_text("Authorize host capacity test", encoding="utf-8")
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "lead-thread"}, clear=False):
+                harness_cli.main(["--root", str(root), "work-init", "--authorization", str(auth), "--role", "task_lead"])
+            local = ctrl / "runtime.local.json"
+
+            with patch("dsh_capacity._processes", return_value={}):
+                self.assertEqual(capacity.snapshot(root, capacity.DEVIN)["limits"], capacity.LIMITS)
+
+            execution_lease.atomic_json(local, {capacity.DEVIN_CAP_CONFIG: None})
+            with patch("dsh_capacity._processes", return_value={}):
+                self.assertEqual(capacity.snapshot(root, capacity.DEVIN)["limits"], capacity.LIMITS)
+
+            execution_lease.atomic_json(local, {capacity.DEVIN_CAP_CONFIG: 2})
+            with patch("dsh_capacity._processes", return_value={}):
+                devin_view = capacity.snapshot(root, capacity.DEVIN)
+                dsh_view = capacity.snapshot(root, capacity.DSH)
+            self.assertEqual(devin_view["limits"], {"author": 2, "review": 2, "total": 2})
+            self.assertEqual(dsh_view["limits"], capacity.LIMITS)
+            self.assertEqual(
+                capacity._resource_gate(
+                    {"kind": "author", "provider": None},
+                    {"author": 2, "review": 0, "total": 2},
+                    [],
+                    {},
+                    host_cap=devin_view["limits"],
+                ),
+                "workspace_total_capacity",
+            )
+
+            execution_lease.atomic_json(local, {capacity.DEVIN_CAP_CONFIG: 8})
+            with patch("dsh_capacity._processes", return_value={}):
+                devin_eight = capacity.snapshot(root, capacity.DEVIN)
+            self.assertEqual(devin_eight["limits"], {"author": 6, "review": 6, "total": 8})
+
+            for bad_value in (0, -1, 13, 2.0, "2", False, {}):
+                with self.subTest(bad_value=bad_value):
+                    execution_lease.atomic_json(local, {capacity.DEVIN_CAP_CONFIG: bad_value})
+                    with self.assertRaisesRegex(ValueError, capacity.DEVIN_CAP_CONFIG):
+                        capacity.snapshot(root, capacity.DEVIN)
+                    self.assertEqual(setup_local._check_runtime(root)["status"], "invalid")
+                    with patch("dsh_capacity._processes", return_value={}):
+                        self.assertEqual(capacity.snapshot(root, capacity.DSH)["limits"], capacity.LIMITS)
 
 
 class WriteAuthorityOverrideTests(WriteAuthorityTests):

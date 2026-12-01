@@ -37,10 +37,10 @@
 
 ## 派工后的等待
 
-主审把条件齐备的一批工作集中派出，活跃期间先处置可推进待办并及时采用提前回件。
+主审把条件齐备的一批工作集中派出，保持“**`work-show --mine` 收件 → 裁决（`adopt`/`revise`/`hold`）→ 补派空席 → 单次长等待**”短决策循环（>3 分钟或 >2 条命令的一线生产、复算与返修一律外派，主审直接介入仅限共享底座签字、>10 节点总装和 1–2 行外科手术式纠偏）。
 
 - **日常巡检与派工追踪**：用 `work-show --mine` 查看整包摘要与待办，`work-scope --task TASK` 查看全部范围，`work-show --id TASK --scope SCOPE_ID` / `--id REQUEST` 定位特定范围尝试、覆盖回件与原依赖；核对宿主空席用 `work-capacity`；取得新派发传输回执用 `work-dispatch --request REQUEST --execute --detach`。
-- **只剩等待时交给宿主连续等待 30 分钟**：执行 `.venv/bin/python bin/harness.py work-show --id TASK --wait-seconds 1800 --after CURSOR`（多包可重复 `--id` 或直接用 `--mine`）。有新待办或提前回件立即返回，安静期间由宿主持续阻塞等待，避免空转轮询。注意展示游标会更新，但只有完成处置或有效暂缓才结束待办；普通超时后沿原依赖续等，有实质变化时再重评受影响工作。
+- **派满即真睡，禁 60 秒碎睡与等待期杂活**：可执行任务都已派出、或等待宿主限流冷却时，执行 `.venv/bin/python bin/harness.py work-show --id TASK --wait-seconds 1800 --after CURSOR`（多包可重复 `--id` 或直接用 `--mine`）。有新待办或提前回件立即返回，安静期间由宿主持续阻塞等待；**严禁 60 秒短睡循环，也严禁在等回件或冷却期间自创一线生产杂活空耗主审额度**。注意展示游标会更新，但只有完成处置或有效暂缓才结束待办；普通超时后沿原依赖续等，有实质变化时再重评受影响工作。
 - **外部唤醒桥（可选）**：主审原生会话可执行 `work-wakeup --task TASK --socket PATH`。唤醒桥仅使用当前账号可访问的 Unix 流套接字，校验 `workbench.lead-wakeup.v1` 消息的宿主、身份类型与会话 ID，持久化去重 `id` 后返回 `{"ack":"同一 id"}`；唤醒提示当前待办后仍从原待办入口处置（本机可由恢复服务投递或运行 `python3 bin/lead_wakeup.py --root WORKSPACE`）。
 - **暂缓与波次书签**：需暂缓某项时执行 `work-wait --task TASK --item ITEM` 并附 `--for-request REQUEST`、`--for-file 原件` 或 `--until 带时区时刻`（外部已核实依赖加 `--external`），条件变化时只恢复受影响待办。波末用 `work-wave --task TASK --decision 原决定ID` 打书签；每两波提醒总主复核（异常提前），总主可在 `work-dispose` 引用 `--wave 书签ID`。
 
@@ -81,7 +81,7 @@ DSH 与 Devin 作者在原生 final 写明交付结论、限制与工件路径�
 - **带着独审意见采用**：返修或解释后，主审读取原意见、作者处理与当前正文，通过 `work-dispose --apply-review 原REVIEW_RETURN --handling 处理文件` 一并核验采用；工具校验责任链与冻结绑定，保留 `not_assessed` 原态；定位准确凭证可使用 `work-check --request REQUEST --for handoff --summary` 并按 `check_ref` 复核授权与读回。
 - **运行工件与容错语义**：受管 CLI 调用会自动把输入、标准输出/错误与新产物留在 `runs/<run-id>/delivery/operation-*/`（`--artifact` 幂等冻结文件，空覆盖不会抹除历史关系；归档故障只影响索引，沿原 run 重读或补 `record.json` 即可，不重放成功或未知写入）。检查直接消费完整原生报告（显式标注覆盖范围与 `notChecked`），无需套 `lca-gate` 外壳。
 - **完结判定与作者收尾准则**：`work-complete` 会先记录说明再核当前全范围（未达标时记录 `completion-pending` 与具体差额并保持开放，并发重试只转换一次；已暂停/取消/未知数据效果不会被普通完成解除；科学完备性由主审负总责）。作者收尾有三类正当依据：**达成合同终点、在获准取证边界内交付可用部分与缺口、剩余均受已核外部条件阻断且本地部分已毕**——后两类保留未完成范围交主审决定投入，不鼓励无边界穷尽来源，也不以超时或单 turn 结束冒充完成。当前计划就地维护有效目标、依赖与下一步投入即可，运行日志自动留在原账本。
-- **宿主并发与排队规则**：本工作区 DSH 的 `tiangong-cluster` 由作者与独审共享 **8 席（单类上限 5 席）**；Devin 单独按作者 **6 席**、独审 **6 席**（合计 **12 席**）计数。满额时原地等待并保持 Session/租约，`review_result` 阻塞等待会让出 worker 席并在回复前重新取席，排队不计为推进（只读查容量用 `harness.py work-capacity --host dsh` 或 `--host devin`，细节见 [宿主容量说明](../../docs/tools/production-host.md#dsh共享容量)）。
+- **宿主并发与排队规则**：本工作区 DSH 的 `tiangong-cluster` 由作者与独审共享 **8 席（单类上限 5 席）**；Devin 默认按作者 **6 席**、独审 **6 席**（合计 **12 席**）计数，且可在 `.control/runtime.local.json` 用 `"devin_max_concurrency"`（`1..12`）收紧本机上限——使用个人 Devin Pro 账号时建议设为 `2` 并配 `.control/profiles/devin-swe21-dsh.json`（Devin 写 + DSH `high` 审）防止 `-32010` 免费模型限流。满额时原地等待并保持 Session/租约，`review_result` 阻塞等待会让出 worker 席并在回复前重新取席，排队不计为推进（只读查容量用 `harness.py work-capacity --host dsh` 或 `--host devin`，细节见 [宿主容量说明](../../docs/tools/production-host.md#dsh共享容量) 与 [Devin宿主](../../docs/tools/devin-host.md)）。
 
 ## 原Session恢复与停止
 

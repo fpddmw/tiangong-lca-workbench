@@ -37,7 +37,8 @@ Treat Feishu demand rows—not historical or arbitrary database groupings—as t
 
 Keep Authors focused on scoped dataset construction and Scientific Reviewers read-only (`roles/data.md`, `roles/reviewer.md`), while preserving full freedom for the strong Task Lead to verify critical bases and step in directly:
 
-- **Default effort vs heavy reasoning**: Default DSH profiles (`dsh.json`, `devin-swe2*-dsh.json`) use `effort: "high"` to avoid long queue/spin loops; explicitly pass `--config .control/profiles/dsh-max.json` only when deep multi-hop synthesis requires `max`.
+- **Default effort & Devin Pro hybrid pairing**: Default DSH profiles (`dsh.json`, `devin-swe2*-dsh.json`) use `effort: "high"` to avoid long queue/spin loops; explicitly pass `--config .control/profiles/dsh-max.json` only when deep multi-hop synthesis requires `max`. On personal Devin Pro accounts (`SWE-2.1` is Free-tier rate-limited with short burst + ~35–36 min rolling `-32010` cooldowns), cap Devin concurrency in `.control/runtime.local.json` with `"devin_max_concurrency": 2`, pair Devin authoring with DSH `high` reviews via `.control/profiles/devin-swe21-dsh.json`, and never rapid-retry on `-32010`.
+- **Delegation threshold (>3 min / >2 commands stays delegated)**: Delegate all >3 min or >2-command frontline work (PDF/Excel extraction, full Process/Flow authoring, batch plotting/scripts, multi-step CLI sweeps, and routine revisions) to Authors/Reviewers. Keep Lead hands-on edits surgical: 1–2 line rebinding/unblock fixes, shared utility base sign-off, and >10-node full-network assembly verification—never take over whole-card production.
 - **Keep large assemblies on the strong Lead**: Handle >10-node full-network assembly verification in the strong Task Lead session rather than delegating it to weaker worker models.
 - **Sign off shared utility bases (`provisional` -> `lead_verified`)**: Before downstream chains lock onto shared utility/background Flows (electricity, water, gas, transport, common reagents), inspect provisional entries and sign off or rebind cleanly:
   ```sh
@@ -50,9 +51,10 @@ Keep Authors focused on scoped dataset construction and Scientific Reviewers rea
   - Release a grouped card for single-card hotfix: `bin/demand.py claim <id> --allow-package-override --override-reason "..."`
   - Adjust central-bound local scope/owner: `bin/harness.py work-revise --task <id> --base-sha256 <sha> --note <file> --reason "..." --required-scope <scope> --override-reason "..."`
   - Waive `review_before_draft` or allow direct draft on a blocked unit: `bin/harness.py work-decision-record --override waive_review_before_draft|allow_direct_draft --task <id> --reason "..."`
-- Check host capacity and resolve dispatch targets:
+- Check host capacity (`dsh` and `devin`) and resolve dispatch targets:
   ```sh
   .venv/bin/python bin/harness.py work-capacity
+  .venv/bin/python bin/harness.py work-capacity --host devin
   .venv/bin/python bin/harness.py work-dispatch --help
   ```
 - Inspect returns and record adoption decisions cleanly:
@@ -60,7 +62,7 @@ Keep Authors focused on scoped dataset construction and Scientific Reviewers rea
   .venv/bin/python bin/harness.py work-show --mine
   .venv/bin/python bin/harness.py work-dispose --help
   ```
-- **Idle-friendly waiting**: Once workers are dispatched and only named delegated dependencies remain active, block with a single long wait rather than tight polling loops:
+- **Short wakeup loop & genuine long sleep**: Keep every Lead wakeup tight: `collect returns -> adjudicate (adopt/revise/hold) -> refill open seats -> return to long sleep`. Once workers are dispatched (or waiting out a host rate-limit cooldown), run a single blocking wait rather than 60-second `sleep` loops, and **never invent filler frontline tasks while waiting**:
   ```sh
   .venv/bin/python bin/harness.py work-show --mine --wait-seconds 1800
   ```

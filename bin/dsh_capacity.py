@@ -29,11 +29,13 @@ EIGHT_SEAT_POLICY = 'provider-eight-eligible-fifo-v1'
 CLUSTER = 'tiangong-cluster'
 CLUSTER_LIMITS = {'author': 5, 'review': 5, 'total': 8}
 CLUSTER_CAP_CONFIG = 'tiangong_cluster_max_concurrency'
+DEVIN_CAP_CONFIG = 'devin_max_concurrency'
 PROVIDER_LIMITS = {PILOT_POLICY: PILOT_LIMITS, EIGHT_SEAT_POLICY: CLUSTER_LIMITS}
 POLL_SECONDS = .2
 OBSERVATION_SECONDS = 1.
 OBSERVATION_SCHEMA = 'htam.dsh-execution-observation.v4'
 SCHEMA = 'htam.dsh-capacity.v1'
+DEVIN_SCHEMA = 'htam.devin-capacity.v1'
 DEVIN_OBSERVATION_SCHEMA = 'htam.devin-execution-observation.v1'
 
 
@@ -92,7 +94,7 @@ def _read(path, default=None):
 
 
 def _queue(root, host=DSH):
-    schema = SCHEMA if host == DSH else 'htam.devin-capacity.v1'
+    schema = SCHEMA if host == DSH else DEVIN_SCHEMA
     value = _read(_paths(root, host)[0], {'schema': schema, 'policy': POLICY, 'next_sequence': 1, 'entries': []})
     if value.get('schema') != schema or not isinstance(value.get('entries'), list):
         raise ValueError(f'Original {host} capacity queue is unreadable; preserve it for recovery.')
@@ -573,6 +575,25 @@ def cluster_limits(total):
     return {kind: min(limit, total) for kind, limit in CLUSTER_LIMITS.items()}
 
 
+def devin_limits(total):
+    if total is None:
+        return LIMITS
+    maximum = LIMITS['total']
+    if type(total) is not int or not 1 <= total <= maximum:
+        raise ValueError(f'{DEVIN_CAP_CONFIG} must be an integer from 1 to {maximum} or null')
+    return {kind: min(limit, total) for kind, limit in LIMITS.items()}
+
+
+def host_limits(root, queue):
+    """Apply optional machine-local host ceiling without cross-host coupling."""
+    if queue.get('schema') == DEVIN_SCHEMA:
+        runtime = _read(runtime_config_path(root), {})
+        if not isinstance(runtime, dict):
+            raise ValueError('Local runtime config must be an object')
+        return devin_limits(runtime.get(DEVIN_CAP_CONFIG))
+    return LIMITS
+
+
 def route_limits(root, queue):
     """Apply local seats within the provider policy recorded by the queue."""
     limits = {}
@@ -597,9 +618,9 @@ def _queue_gate(entry, queue, suspended):
         return 'legacy_manager_cannot_use_pilot'
 
 
-def _resource_gate(entry, counts, active, routes):
-    if counts['total']>=LIMITS['total']:return 'workspace_total_capacity'
-    if counts[entry['kind']]>=LIMITS[entry['kind']]:return entry['kind']+'_capacity'
+def _resource_gate(entry, counts, active, routes, *, host_cap=LIMITS):
+    if counts['total']>=host_cap['total']:return 'workspace_total_capacity'
+    if counts[entry['kind']]>=host_cap[entry['kind']]:return entry['kind']+'_capacity'
     provider = entry.get('provider')
     if provider in routes:
         limits, usage = routes[provider], _pilot_counts(active, provider)
@@ -642,7 +663,7 @@ def _ordered_tickets(queue, routes):
     return ordered
 
 
-def _ahead(entry, ordered, counts, queue, suspended, active, routes, *, capacity=True, pressure=None):
+def _ahead(entry, ordered, counts, queue, suspended, active, routes, *, capacity=True, pressure=None, host_cap=LIMITS):
     provider = entry.get('provider')
     ahead = []
     for earlier in ordered:
@@ -651,13 +672,13 @@ def _ahead(entry, ordered, counts, queue, suspended, active, routes, *, capacity
         shared_route = earlier.get('provider') == provider and provider in routes
         if earlier['kind'] != entry['kind'] and not shared_route or _queue_gate(earlier, queue, suspended):
             continue
-        if capacity and (_resource_gate(earlier, counts, active, routes) or pressure and pressure(earlier)):
+        if capacity and (_resource_gate(earlier, counts, active, routes, host_cap=host_cap) or pressure and pressure(earlier)):
             continue
         ahead.append(earlier)
     return ahead
 
 
-def _waiting_reason(entry, counts, queue, suspended, active, *, routes, ordered=None, pressure=None):
+def _waiting_reason(entry, counts, queue, suspended, active, *, routes, ordered=None, pressure=None, host_cap=LIMITS):
     if entry['phase']=='handoff':return 'transport_handoff_pending'
     if reason := _queue_gate(entry, queue, suspended):
         return reason
@@ -668,12 +689,12 @@ def _waiting_reason(entry, counts, queue, suspended, active, *, routes, ordered=
         if any(e['phase'] in ('queued','handoff') and e['sequence']<entry['sequence'] for e in queue['entries']):
             return 'legacy_runtime_earlier_request'
         return None
-    if reason := _resource_gate(entry, counts, active, routes):
+    if reason := _resource_gate(entry, counts, active, routes, host_cap=host_cap):
         return reason
     if pressure and pressure(entry):
         return 'downstream_review_backlog'
     ordered = ordered if ordered is not None else _ordered_tickets(queue, routes)
-    ahead = _ahead(entry, ordered, counts, queue, suspended, active, routes, pressure=pressure)
+    ahead = _ahead(entry, ordered, counts, queue, suspended, active, routes, pressure=pressure, host_cap=host_cap)
     if ahead:
         provider = entry.get('provider')
         return ('earlier_eligible_provider_request' if ahead[0].get('provider') == provider and provider in routes
@@ -690,9 +711,10 @@ def _spare(limits, counts, kind):
     return max(0, min(limits[kind]-counts[kind], limits['total']-counts['total']))
 
 
-def _capacity_context(root, host, queue, active, counts, routes, suspended):
+def _capacity_context(root, host, queue, active, counts, routes, suspended, *, host_cap=None):
     """One scheduling calculation supplies admission and receipts."""
     ordered = _ordered_tickets(queue, routes)
+    own_cap = host_cap if host_cap is not None else host_limits(root, queue)
     pressures = {}
 
     def pressure(entry):
@@ -704,7 +726,7 @@ def _capacity_context(root, host, queue, active, counts, routes, suspended):
         if key not in pressures:
             try:
                 if review_host == host:
-                    q, used, total, policies, waits = queue, active, counts, routes, suspended
+                    q, used, total, policies, waits, cap = queue, active, counts, routes, suspended, own_cap
                 else:
                     q = _queue(root, review_host)
                     observed = _observe(root, host=review_host)
@@ -712,7 +734,8 @@ def _capacity_context(root, host, queue, active, counts, routes, suspended):
                     used, total, stale = _effective(q, observed, suspended=waits)
                     q = {**q, 'entries': [e for e in q['entries'] if e not in stale]}
                     policies = route_limits(root, q)
-                free = _spare(LIMITS, total, 'review')
+                    cap = host_limits(root, q)
+                free = _spare(cap, total, 'review')
                 if provider in policies:
                     free = min(free, _spare(policies[provider], _pilot_counts(used, provider), 'review'))
                 backlog = sum(ticket['kind'] == 'review' and ticket['phase'] in ('queued','handoff')
@@ -731,6 +754,7 @@ def snapshot(root, host=DSH):
     root = Path(root).resolve()
     queue = _queue(root, host)
     routes = route_limits(root, queue)
+    cap = host_limits(root, queue)
     try:
         observed = _observe(root, host=host)
         suspended = _controlled_waits(queue, observed)
@@ -740,7 +764,7 @@ def snapshot(root, host=DSH):
                   else 'execution ownership could not be observed')
         waiting = [{**e, 'waiting_reason': 'execution_ownership_unavailable'}
                    for e in queue['entries'] if e['phase'] in ('queued','handoff')]
-        return {'schema': queue['schema'], 'host': host, 'workspace': str(root), 'limits': LIMITS,
+        return {'schema': queue['schema'], 'host': host, 'workspace': str(root), 'limits': cap,
                 'counts': {'occupied': None, 'queued': {k: sum(e['kind'] == k for e in waiting) for k in ('author', 'review')}},
                 'provider_capacity': {p: {'limits': lim, 'occupied': None} for p, lim in routes.items()},
                 'active': None, 'waiting': waiting, 'observation_status': 'unknown',
@@ -749,25 +773,28 @@ def snapshot(root, host=DSH):
     active, counts, stale = _effective(queue, observed, suspended=suspended, exited_waits=exited_waits)
     stale_ids = {e['run_id'] for e in stale}
     pending_queue = {**queue, 'entries': [e for e in queue['entries'] if e['run_id'] not in stale_ids]}
-    ordered, pressure = _capacity_context(root, host, pending_queue, active, counts, routes, suspended)
+    ordered, pressure = _capacity_context(root, host, pending_queue, active, counts, routes, suspended, host_cap=cap)
     waiting = []
     for entry in ordered:
         provider, kind = entry.get('provider'), entry['kind']
-        limits = routes.get(provider, LIMITS)
+        limits = routes.get(provider, cap)
         usage = _pilot_counts(active, provider) if provider in routes else counts
         reason = _waiting_reason(entry, counts, pending_queue, suspended, active, routes=routes,
-                                 ordered=ordered, pressure=pressure)
+                                 ordered=ordered, pressure=pressure, host_cap=cap)
         ahead = _ahead(entry, ordered, counts, pending_queue, suspended, active, routes,
-                       capacity=not _resource_gate(entry, counts, active, routes), pressure=pressure)
+                       capacity=not _resource_gate(entry, counts, active, routes, host_cap=cap),
+                       pressure=pressure, host_cap=cap)
         waiting.append({**entry, 'waiting_reason':reason or 'awaiting_fifo_admission',
             'capacity_scope':{'host':host,'provider':provider,'limits':limits,'occupied':usage},
             'eligible_queue_ahead':[{'run_id':e['run_id'],'sequence':e['sequence'],'kind':e['kind']}
                                     for e in ahead],
-            'nominal_host_spare_seats':_spare(LIMITS, counts, kind),
-            'route_spare_seats':min(_spare(LIMITS, counts, kind), _spare(limits, usage, kind)),
-            'allocatable_seats':0 if reason else min(_spare(LIMITS, counts, kind), _spare(limits, usage, kind))})
+            'nominal_host_spare_seats':_spare(cap, counts, kind),
+            'route_spare_seats':min(_spare(cap, counts, kind), _spare(limits, usage, kind)),
+            'allocatable_seats':0 if reason else min(_spare(cap, counts, kind), _spare(limits, usage, kind))})
     pilot=queue.get('pilot_provider') if queue.get('policy') in PROVIDER_LIMITS else None
-    return {'schema': queue['schema'], 'host': host, 'workspace': str(root), 'limits': LIMITS,
+    default_scope = ('Six author and six reviewer seats, twelve total. ' if cap == LIMITS else
+                     f"Up to {cap['author']} author and {cap['review']} reviewer seats, {cap['total']} total. ")
+    return {'schema': queue['schema'], 'host': host, 'workspace': str(root), 'limits': cap,
             'provider_capacity': {p: {'limits': lim, 'occupied': _pilot_counts(active, p)} for p, lim in routes.items()},
             **({'provider_pilot':{'provider':pilot,'limits':routes[pilot],
                                  'occupied':_pilot_counts(active,pilot)}} if pilot else {}),
@@ -783,7 +810,7 @@ def snapshot(root, host=DSH):
                 for category in ('confirmed_execution','launch_reservation','unknown_reservation')},
             'active': active, 'waiting': waiting, 'stale_wait_or_reservations': stale,
             'scope': ('Each listed provider uses its own ceiling within the host limits and the earliest eligible ticket. '
-                      if routes else 'Six author and six reviewer seats, twelve total. ') +
+                      if routes else default_scope) +
                      'Contending packages alternate within a route and retain their own FIFO. '
                      'Verified review waits yield the model seat. The same invocation takes a new ticket to reenter. '
                      'Seats belong to this host. Execution ownership and original stops remain protected.',
@@ -877,6 +904,7 @@ class Capacity:
                 entry=next((e for e in queue['entries'] if e['run_id']==self.run_id),None)
                 if entry is None:raise ValueError('Original FIFO ticket is missing; preserve the original run')
                 routes = route_limits(self.root, queue)
+                cap = host_limits(self.root, queue)
                 try:observed=_observe(self.root,save=True, host=self.host)
                 except (OSError,ValueError,subprocess.SubprocessError):observed=None
                 if observed is not None:
@@ -889,9 +917,9 @@ class Capacity:
                         if old['run_id'] not in exited_waits:
                             queue['entries'].remove(old);self._event(old,'abandoned' if old['phase']=='queued' else 'released')
                     changed=_finish_protocol_handoff(queue) or changed
-                    ordered, pressure = _capacity_context(self.root, self.host, queue, active, counts, routes, suspended)
+                    ordered, pressure = _capacity_context(self.root, self.host, queue, active, counts, routes, suspended, host_cap=cap)
                     if _waiting_reason(entry,counts,queue,suspended,active,routes=routes,
-                                       ordered=ordered,pressure=pressure) is None:
+                                       ordered=ordered,pressure=pressure,host_cap=cap) is None:
                         guard();entry.update(phase='admitted',admitted_at=time.time())
                         if package := entry.get('package_id'):
                             serial = queue['admission_serial'] = queue.get('admission_serial', 0) + 1

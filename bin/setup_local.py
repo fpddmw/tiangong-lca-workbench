@@ -196,9 +196,10 @@ def _check_runtime(root):
     if not path.is_file():
         return {'status': 'missing', 'path': rel, 'hint': 'Copy .control/runtime.template.json to .control/runtime.local.json'}
     try:
-        from dsh_capacity import CLUSTER_CAP_CONFIG, cluster_limits
+        from dsh_capacity import CLUSTER_CAP_CONFIG, DEVIN_CAP_CONFIG, cluster_limits, devin_limits
         spec, _ = load_runtime_config(root)
         cluster_limits(spec.get(CLUSTER_CAP_CONFIG))
+        devin_limits(spec.get(DEVIN_CAP_CONFIG))
     except (OSError, ValueError) as exc:
         return {'status': 'invalid', 'path': rel, 'error': str(exc)}
     checks = {}

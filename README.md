@@ -156,7 +156,8 @@ make check-updates PYTHON=.venv/bin/python
 1. 运行 .venv/bin/python bin/setup_local.py --doctor 与 .venv/bin/python bin/demand.py package-identity，确认本机宿主配置、容量与机器标识就绪；
 2. 运行 .venv/bin/python bin/demand.py list-packages 列出当前飞书看板开放或由我持有的整包（如果我已指定包号，请直接定位到 <PKG-XX>）；
 3. 领包前先向我汇报候选包的用途、范围项、验收标准与委派书链接，经我确认后再执行 claim-package <PKG-XX>（若需校验原件哈希请提示我准备 --brief 快照）；
-4. 领包并初始化本机任务后，用 bin/demand.py expand-package、bin/harness.py work-show 与 bin/context.py --package <PKG-XX> 盘点全范围，制定一份清晰的本波次派工计划（拆分可并行作者单元、明确终点与接口），等待我确认或按已授权范围推进。
+4. 领包并初始化本机任务后，用 bin/demand.py expand-package、bin/harness.py work-show 与 bin/context.py --package <PKG-XX> 盘点全范围，制定一份清晰的本波次派工计划（拆分可并行作者单元、明确终点与接口），等待我确认或按已授权范围推进；
+5. 严格按主审调度节奏执行：凡 >3 分钟或 >2 条命令的一线生产（文献/表格拆解、完整 Process/Flow 建模、批量脚本/画图、整卡返修）一律外派给作者/独审；主审的直接介入只限共享公用工程底座签字、>10 节点全网总装和 1–2 行外科手术式纠偏（绝不整卡代劳）。每次唤醒走“收件→裁决(adopt/revise/hold)→补派空席→回到长睡”短循环；派满可用席位或遇到限流时只用单次 bin/harness.py work-show --mine --wait-seconds 1800（或单次等到冷却恢复点）长等待，严禁 60 秒碎睡轮询、严禁在等待期自创一线杂活。若本机使用 Devin 个人 Pro 账号，建议在 .control/runtime.local.json 配 "devin_max_concurrency": 2 并优先采用 .control/profiles/devin-swe21-dsh.json（Devin 写 + DSH 审）。
 约束：严格遵守入库硬边界、EF 3.1 只读保护、初始版本 01.01.000 与单写者原则；未经我明确具名授权，不执行正式 review submit 或 state=100 发布；跨包范围变更走 review-request，阶段或整包交回前同步飞书活计划与不可变快照。
 ```
 

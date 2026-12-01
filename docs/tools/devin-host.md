@@ -21,7 +21,7 @@ devin models list --format json
 
 使用 `.control/profiles/devin-swe21-dsh.json` 时，作者在新 Devin Session 使用标准 SWE-2.1 Max，独审按原 DSH 只读入口运行。原 SWE-2 配置和已绑定 Session 仍循各自原运行。新建或载入原 Session 时，适配器在发送 prompt 前核对原生配置，需要切换时调用 `session/set_config_option`。SWE-2 可用 `swe-2-high` 表示模型族，SWE-2.1 实测返回 `swe-2-1-medium` 表示模型族。两者的 Max 推理档位均由 `thought_level=max` 核实。有 Speed 控件时核对 `speed=standard`；无此控件时，从本次模型选项核对标准族与同族 Lightning 分列、当前选中标准族。无法区分时，原运行保留具体诊断。
 
-Devin 制作与独审各有 6 席，按角色分别先进先出。原派工、原 Session 继续和独审都在启动 ACP 前取席。作者在受控 `review_result` 等意见时让席，意见交回模型前由同一运行排队重新取作者席。用 `.venv/bin/python bin/harness.py work-capacity --host devin` 看占用、排队和等审中的原运行。切换前已启动的运行按原执行租约计入，原进程自然结束。
+Devin 默认最多按作者 6 席、独审 6 席（合计 12 席）各自先进先出，并支持在本机 `.control/runtime.local.json` 中通过可选整型字段 `"devin_max_concurrency"`（范围 `1..12` 或 `null`）收紧总并发与单类上限。**个人 Devin Pro 账号实用建议**：`devin models list --format json` 中 `SWE-2.1`（含 `swe-2-1-max`）归属于 `"cost_tier": "Free"`，在个人 Devin Pro 下存在短突发（~20s）与滚动窗口（实测触发 `-32010` `Reached free model rate limit` 后约 35–36 分钟冷却）双重限流；高并发或由 Devin 兼跑独审会迅速击穿配额。建议在 `.control/runtime.local.json` 中配置 `"devin_max_concurrency": 2`，派工优先选用 `.control/profiles/devin-swe21-dsh.json`（Devin 作者写 + DSH `high` 只读独审），把溢出卡分流至 DSH；触发 `-32010` 冷却时单次等待到恢复时间点，严禁高频重试。原派工、原 Session 继续和独审都在启动 ACP 前取席；作者在受控 `review_result` 等意见时让席，意见交回模型前由同一运行排队重新取作者席。用 `.venv/bin/python bin/harness.py work-capacity --host devin` 看本机当前上限、占用、排队和等审中的原运行。切换前已启动的运行按原执行租约计入，原进程自然结束。
 
 原 SWE-2 作者需要配 DSH 独审时，可选同目录的 `devin-swe2-dsh.json`。Devin 作者使用 Devin 席，DSH 独审进入[独审容量池](production-host.md#dsh共享容量)。在 DSH 的 `tiangong-cluster` 上，独审与作者各最多 5 席，两者合计最多 8 席。负责人可为本次任务使用更窄的配置。全局 `.control/runtime.json` 的DSH绑定保持原选定值。
 
