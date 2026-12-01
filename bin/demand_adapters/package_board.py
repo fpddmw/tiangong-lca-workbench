@@ -567,30 +567,53 @@ def publish_worker(board, table, identity, operation, event):
         raise DemandEffectUnknownError(f"{table}/{identity} {operation} receipt {event['receipt_id']}: {exc}") from exc
 
 
-def guard_legacy_demand(root, adapter, demand_id, operation):
+def guard_legacy_demand(
+    root,
+    adapter,
+    demand_id,
+    operation,
+    *,
+    allow_package_override=False,
+    override_reason=None,
+):
     if not runtime_config_path(root).is_file():
-        return
+        return None
     runtime, _ = load_runtime_config(root)
     if not runtime.get("central_board"):
-        return
+        return None
     board, _ = open_package_board(root, adapter)
     row = unique(board.rows("demands"), ID_COLUMNS["demands"], demand_id)
+    guard_reason = None
     if row and (row.get("central") is not None or row.get("central_error")
                 or row.get("member") or row.get("member_error")):
-        raise DemandConflictError("This demand belongs to the central Packages workflow. Use its original package.")
-    if operation != "claim":
-        return
-    bundle = text_cell(row.get("fields", {}), "工作包分组") if row else None
-    if not bundle:
-        return
-    for record in board.rows("packages"):
-        central = record.get("central")
-        if central and central.get("work_bundle") == bundle and central.get("allow_bundle_expansion") and central.get("state") in ("open", "assigned"):
-            raise DemandConflictError("This demand belongs to a centrally reserved group. Use its original package.")
-        if record.get("central_error"):
-            try:
-                draft = assignment_input(record.get("fields") or {})
-            except (ValueError, DemandConfigError):
-                continue
-            if draft.get("work_bundle") == bundle and draft.get("allow_bundle_expansion") and draft.get("state") in ("open", "assigned"):
-                raise DemandConflictError("This demand belongs to a centrally reserved group. Use its original package.")
+        guard_reason = "This demand belongs to the central Packages workflow. Use its original package."
+    elif operation == "claim":
+        bundle = text_cell(row.get("fields", {}), "工作包分组") if row else None
+        if bundle:
+            for record in board.rows("packages"):
+                central = record.get("central")
+                if central and central.get("work_bundle") == bundle and central.get("allow_bundle_expansion") and central.get("state") in ("open", "assigned"):
+                    guard_reason = "This demand belongs to a centrally reserved group. Use its original package."
+                    break
+                if record.get("central_error"):
+                    try:
+                        draft = assignment_input(record.get("fields") or {})
+                    except (ValueError, DemandConfigError):
+                        continue
+                    if draft.get("work_bundle") == bundle and draft.get("allow_bundle_expansion") and draft.get("state") in ("open", "assigned"):
+                        guard_reason = "This demand belongs to a centrally reserved group. Use its original package."
+                        break
+    if not guard_reason:
+        return None
+    if not allow_package_override:
+        raise DemandConflictError(guard_reason)
+    reason_clean = str(override_reason or "").strip()
+    if not reason_clean:
+        raise ValueError("Explicit --override-reason is required when using --allow-package-override")
+    return {
+        "overridden": True,
+        "operation": operation,
+        "demand_id": demand_id,
+        "reason": reason_clean,
+        "guard_reason": guard_reason,
+    }

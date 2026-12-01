@@ -32,6 +32,7 @@ from flow_registry import (  # noqa: E402
     load_overlay,
     register_overlay_flow,
     resolve_overlay_path,
+    verify_overlay_flow,
 )
 
 ROOT = BIN_DIR.parent
@@ -466,6 +467,20 @@ def cmd_import_feishu_csv(adapter: Any, args: argparse.Namespace) -> dict[str, A
 
 def cmd_register_flow(root: Path, args: argparse.Namespace) -> dict[str, Any]:
     overlay_target = resolve_overlay_path(root, args.overlay)
+    registrar = _resolve_assignee(
+        args.registered_by,
+        adapter=None,
+        allow_foreign=getattr(args, "allow_foreign_assignee", False),
+    )
+    verifier = (
+        _resolve_assignee(
+            args.verified_by,
+            adapter=None,
+            allow_foreign=getattr(args, "allow_foreign_assignee", False),
+        )
+        if getattr(args, "verified_by", None)
+        else registrar
+    )
     entry = register_overlay_flow(
         root,
         canonical_flow_id=args.canonical_id,
@@ -478,13 +493,12 @@ def cmd_register_flow(root: Path, args: argparse.Namespace) -> dict[str, Any]:
         base_name_en=args.name_en or "",
         replaces_legacy_flow_key=args.replaces,
         readback_ref=args.readback,
-        registered_by=_resolve_assignee(
-            args.registered_by,
-            adapter=None,
-            allow_foreign=getattr(args, "allow_foreign_assignee", False),
-        ),
+        registered_by=registrar,
         force=args.force,
         overlay_path=args.overlay,
+        review_status=getattr(args, "review_status", "provisional") or "provisional",
+        verified_by=verifier,
+        override_reason=getattr(args, "override_reason", None),
     )
     rel_overlay = str(overlay_target.relative_to(root)) if overlay_target.is_relative_to(root) else str(overlay_target)
     return {
@@ -494,10 +508,39 @@ def cmd_register_flow(root: Path, args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+def cmd_verify_flow(root: Path, args: argparse.Namespace) -> dict[str, Any]:
+    overlay_target = resolve_overlay_path(root, args.overlay)
+    verifier = _resolve_assignee(
+        args.verified_by,
+        adapter=None,
+        allow_foreign=getattr(args, "allow_foreign_assignee", False),
+    )
+    entry = verify_overlay_flow(
+        root,
+        canonical_flow_id=args.canonical_id,
+        verified_by=verifier,
+        flow_key=args.flow_key,
+        note=args.note,
+        overlay_path=args.overlay,
+    )
+    rel_overlay = str(overlay_target.relative_to(root)) if overlay_target.is_relative_to(root) else str(overlay_target)
+    return {
+        "schema": "tiangong-lca-workbench.flow-registry-verify.v1",
+        "overlay_path": rel_overlay,
+        "entry": entry,
+    }
+
+
 def cmd_list_overlay(root: Path, args: argparse.Namespace) -> dict[str, Any]:
     overlay_target = resolve_overlay_path(root, args.overlay)
     by_cid, _ = load_overlay(overlay_target)
     entries = [by_cid[cid] for cid in sorted(by_cid.keys())]
+    review_filter = getattr(args, "review_status", None)
+    if review_filter:
+        entries = [
+            entry for entry in entries
+            if (entry.get("review_status") or "provisional") == review_filter
+        ]
     rel_overlay = str(overlay_target.relative_to(root)) if overlay_target.is_relative_to(root) else str(overlay_target)
     return {
         "schema": "tiangong-lca-workbench.flow-registry-list.v1",
@@ -706,18 +749,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_claim.add_argument("--no-scaffold", action="store_true")
     p_claim.add_argument("--allow-stale-tools", action="store_true", help="Proceed even if cached upstream CLI/Skill checks report updates")
     p_claim.add_argument("--refresh-updates", action="store_true", help="Force-refresh the 24h upstream CLI/Skill freshness cache before claiming")
+    p_claim.add_argument("--allow-package-override", action="store_true", help="Allow lead/operator override of central package single-card guard with explicit reason")
+    p_claim.add_argument("--override-reason", help="Explicit audit reason required when using --allow-package-override")
 
     p_hb = sub.add_parser("heartbeat", help="Extend claim lease")
     p_hb.add_argument("demand_id")
     p_hb.add_argument("--assignee")
     p_hb.add_argument("--allow-foreign-assignee", action="store_true", help="Explicitly override DEMAND_ASSIGNEE ownership check (admin/recovery only)")
     p_hb.add_argument("--lease-hours", type=float, default=24.0)
+    p_hb.add_argument("--allow-package-override", action="store_true", help="Allow lead/operator override of central package single-card guard with explicit reason")
+    p_hb.add_argument("--override-reason", help="Explicit audit reason required when using --allow-package-override")
 
     p_rel = sub.add_parser("release", help="Release claim back to open")
     p_rel.add_argument("demand_id")
     p_rel.add_argument("--assignee")
     p_rel.add_argument("--allow-foreign-assignee", action="store_true", help="Explicitly override DEMAND_ASSIGNEE ownership check (admin/recovery only)")
     p_rel.add_argument("--force", action="store_true")
+    p_rel.add_argument("--allow-package-override", action="store_true", help="Allow lead/operator override of central package single-card guard with explicit reason")
+    p_rel.add_argument("--override-reason", help="Explicit audit reason required when using --allow-package-override")
 
     p_close = sub.add_parser("close", help="Report outcome and archive run directory")
     p_close.add_argument("demand_id")
@@ -725,6 +774,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_close.add_argument("--summary", required=True)
     p_close.add_argument("--assignee")
     p_close.add_argument("--allow-foreign-assignee", action="store_true", help="Explicitly override DEMAND_ASSIGNEE ownership check (admin/recovery only)")
+    p_close.add_argument("--allow-package-override", action="store_true", help="Allow lead/operator override of central package single-card guard with explicit reason")
+    p_close.add_argument("--override-reason", help="Explicit audit reason required when using --allow-package-override")
     p_close.add_argument("--reason-code")
     p_close.add_argument("--result-ref")
     p_close.add_argument("--review-id")
@@ -759,10 +810,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_reg.add_argument("--readback")
     p_reg.add_argument("--registered-by")
     p_reg.add_argument("--allow-foreign-assignee", action="store_true", help="Explicitly override DEMAND_ASSIGNEE ownership check (admin/recovery only)")
+    p_reg.add_argument("--review-status", choices=("provisional", "lead_verified"), default="provisional", help="Overlay trust tier (default: provisional)")
+    p_reg.add_argument("--verified-by", help="Lead handle signing off when --review-status=lead_verified")
+    p_reg.add_argument("--override-reason", help="Explicit audit reason when rebinding an existing flow with --force")
     p_reg.add_argument("--force", action="store_true")
     p_reg.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
 
+    p_vfy = sub.add_parser("verify-flow", help="Promote a provisional overlay flow entry to lead_verified")
+    p_vfy.add_argument("--canonical-id", required=True)
+    p_vfy.add_argument("--flow-key", help="Optional exact uuid@version expected on the overlay entry")
+    p_vfy.add_argument("--verified-by", help="Lead handle signing off (defaults to DEMAND_ASSIGNEE)")
+    p_vfy.add_argument("--allow-foreign-assignee", action="store_true", help="Explicitly override DEMAND_ASSIGNEE ownership check (admin/recovery only)")
+    p_vfy.add_argument("--note", help="Verification note saved in flow_registry_overlay.jsonl")
+    p_vfy.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
+
     p_ov = sub.add_parser("list-overlay", help="List flows registered in flow_registry_overlay.jsonl")
+    p_ov.add_argument("--review-status", choices=("provisional", "lead_verified"), help="Filter entries by review_status")
     p_ov.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
 
     p_issue = sub.add_parser("export-console-issue", help="Render a GitHub migration issue from console_action_needed.json")
@@ -793,6 +856,8 @@ def main(argv: list[str] | None = None) -> int:
         from central_packages import OPERATIONS, dispatch
         if cmd == "register-flow":
             result = cmd_register_flow(root, args)
+        elif cmd == "verify-flow":
+            result = cmd_verify_flow(root, args)
         elif cmd == "list-overlay":
             result = cmd_list_overlay(root, args)
         elif cmd == "export-console-issue":
@@ -801,9 +866,17 @@ def main(argv: list[str] | None = None) -> int:
             result = dispatch(root, None, args)
         else:
             adapter = create_adapter(args.adapter, root=root, board_path=args.board)
+            override_audit = None
             if cmd in ("claim", "heartbeat", "close", "release"):
                 from demand_adapters.package_board import guard_legacy_demand
-                guard_legacy_demand(root, adapter, args.demand_id, cmd)
+                override_audit = guard_legacy_demand(
+                    root,
+                    adapter,
+                    args.demand_id,
+                    cmd,
+                    allow_package_override=getattr(args, "allow_package_override", False),
+                    override_reason=getattr(args, "override_reason", None),
+                )
             if cmd in OPERATIONS:
                 result = dispatch(root, adapter, args)
                 if result.get("status") == "partial":
@@ -832,6 +905,14 @@ def main(argv: list[str] | None = None) -> int:
                 result = cmd_import_feishu_csv(adapter, args)
             else:
                 raise ValueError(f"Unsupported command: {cmd}")
+            if override_audit is not None:
+                result["package_override"] = override_audit
+                if cmd == "claim" and result.get("run_dir"):
+                    demand_file = root / result["run_dir"] / "demand.json"
+                    if demand_file.is_file():
+                        saved = json.loads(demand_file.read_text(encoding="utf-8"))
+                        saved["package_override"] = override_audit
+                        demand_file.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return exit_code
     except (DemandNotFoundError, DemandConflictError, DemandConfigError, DemandError, ValueError, OSError, KeyError, sqlite3.Error, NotImplementedError) as exc:

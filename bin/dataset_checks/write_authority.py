@@ -176,12 +176,33 @@ def admit(root, run, mutation, env, *, pending=None):
         result = {'scope':scope, 'decisions':[], 'flow_categories':mutation['categories']}
         from harness_scope import effective_contract, endpoint
         agreement = effective_contract(c, request)
-        if request['independent'] or endpoint(agreement) in ('evidence','candidate'):
+        if request['independent']:
             return {**result,'status':'read_only_assignment'}
+        workflow_overrides = decisions.resolve(
+            root,
+            {'task': task, 'package': package},
+            subject=decisions.WORKFLOW_OVERRIDE,
+            connection=c,
+        )['subjects']
+        active_overrides: dict[str, list[str]] = {}
+        for rule in workflow_overrides:
+            if rule['status'] == 'applicable':
+                for item in rule['decisions']:
+                    active_overrides.setdefault(item['statement'], []).append(item['id'])
+        if endpoint(agreement) in ('evidence','candidate'):
+            if 'allow_direct_draft' in active_overrides:
+                result['decisions'].extend(active_overrides['allow_direct_draft'])
+            else:
+                return {**result,'status':'read_only_assignment'}
         from delivery_evidence import _json
         brief = _json(root,request['input_ref'])
         if isinstance(brief,dict) and brief.get('data_support') is False:
-            return {**result,'status':'read_only_assignment'}
+            if 'allow_direct_draft' in active_overrides:
+                for did in active_overrides['allow_direct_draft']:
+                    if did not in result['decisions']:
+                        result['decisions'].append(did)
+            else:
+                return {**result,'status':'read_only_assignment'}
         original_task = tasks._row(c, 'work_tasks', task)
         controls = tasks._delegation_decisions(c, task)
         if (original_task['state']!='active' or row['stop_requested'] or row['outcome'] in ('stopped','failed','unknown','succeeded')
@@ -223,5 +244,10 @@ def admit(root, run, mutation, env, *, pending=None):
             and mutation['action'] in ('create','save','result-group')):
         with closing(tasks._connect(root, True, timeout=1)) as c:
             if not _review_precedes_draft(c, root, request, mutation):
-                return {**result,'status':'independent_review_required'}
+                if 'waive_review_before_draft' in active_overrides:
+                    for did in active_overrides['waive_review_before_draft']:
+                        if did not in result['decisions']:
+                            result['decisions'].append(did)
+                else:
+                    return {**result,'status':'independent_review_required'}
     return {**result, 'status': 'admitted'}

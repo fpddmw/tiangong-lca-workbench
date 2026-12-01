@@ -179,6 +179,8 @@ def task_command(root, args):
             if len(args.base_sha256) != 64 or any(ch not in '0123456789abcdef' for ch in args.base_sha256):
                 raise ValueError('Use the SHA-256 of the accepted commitment returned by work-show.')
             key.extend((args.base_sha256, note['sha256'],sorted(args.affected_scope),sorted(args.affected_request)))
+            if getattr(args, 'required_scope', None):
+                key.append(args.required_scope)
             if args.central_review:
                 key.append(args.central_review)
             if args.contract:
@@ -186,6 +188,8 @@ def task_command(root, args):
                 contract_ref = harness_sessions.reference(root,args.contract)
                 contract_body=harness_scope.validate_contract(root,json.loads(Path(contract_ref['path']).read_bytes()))
                 key.append(contract_body)
+        if getattr(args, 'override_reason', None):
+            key.append(args.override_reason.strip())
         ident = 'task-action:'+hashlib.sha256(tasks._json(key).encode()).hexdigest()
         with contextlib.closing(tasks._connect(root,True)) as c:
             prior = c.execute("SELECT actor_json,payload_json FROM work_task_events WHERE task_id=? AND kind=? AND json_extract(payload_json,'$.id')=?", (args.task,action,ident)).fetchone() if action!='complete' else None
@@ -215,10 +219,14 @@ def task_command(root, args):
             payload.pop('plan_revision')
             payload.update(base_sha256=args.base_sha256, affected_scope=args.affected_scope,
                            affected_request_ids=args.affected_request)
+            if getattr(args, 'required_scope', None):
+                payload['required_scope'] = args.required_scope
             if contract_body is not None:
                 payload['delivery_contract']=contract_body
             if args.central_review:
                 payload['central_review']=args.central_review
+        if getattr(args, 'override_reason', None):
+            payload['lead_override_reason'] = args.override_reason.strip()
         if action == 'revise' and args.authorization:
             payload['human_authorization_ref'] = harness_sessions.reference(root,args.authorization)
         if action == 'transfer':

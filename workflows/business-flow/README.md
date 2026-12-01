@@ -12,8 +12,8 @@
 - **Hook 上下文与快照读取**：启动、恢复或压缩后，Hook 会提供短职责卡、计数与 `current_plan` / `commitment.frozen_ref` 两处地址（请结合对象、版本、用途与限制共读原件）。常用只读查询：
   - `work-show --history`（分页取历史事件）、`--detail`（展开原记录）、`--wave`（查波末节点）；
   - `work-show / work-packages / work-scope / context --output /ABS/FILE.json` 可导出查询结果。
-- **基线修订边界**：建包时冻结原目标。仅当原用途、验收终点、范围、决定性接口或授权投入实质改变时，由负责人基于当前实际读过的 `HASH` 运行：
-  `work-revise --task TASK --base-sha256 HASH --note 新基线.md --reason '原决定的理由'`（或 `--reason-file 原决定.md`，可重复加 `--affected-scope` / `--affected-request`）。日常进展直接从原账本读取。
+- **基线修订与可审计覆盖**：建包时冻结原目标。仅当原用途、验收终点、范围、决定性接口或授权投入实质改变时，由负责人基于当前实际读过的 `HASH` 运行：
+  `work-revise --task TASK --base-sha256 HASH --note 新基线.md --reason '原决定的理由'`（或 `--reason-file 原决定.md`，可重复加 `--affected-scope` / `--affected-request`）。日常进展直接从原账本读取。若主审需在包内紧急调整 `required_scope`、接管跨会话修订或放行工人的直接修复，可附加 `--override-reason "..."` 或登记 `work-decision-record --override waive_review_before_draft|allow_direct_draft --task TASK --reason "..."`，系统会保留物理红线并对覆盖决定留档审计。
 
 ## 登记范围与一份合同
 
@@ -29,7 +29,7 @@
 ```
 
 - **合同结构与继承**：合同集中描述 `purpose`、`endpoint`、`scope_boundary.in_scope/out_of_scope`、`acceptance.text/refs`、`authority_refs` 与 `interfaces.text/refs`。子委派沿用绑定时的父合同，只写本子包的具体用途、终点与接口差异；父范围排除边界继续生效，完整 brief 承载基准、证据与背景，作者自主决定方法、工具与迭代，原文件引用经工具锁存哈希，执行时核当时账号、对象与动作权限。
-- **宿主路由**：可用 `work-dispatch --config 配置路径 --execute` 为单次请求指定宿主；[Devin/SWE-2配置与接续](../../docs/tools/devin-host.md) 复用同一任务、合同、范围与返回。Devin 与 DSH 各持独立真实 Session，跨宿主接手需在原任务下发新明确委派（先核原在途、停止与未知尝试，不伪装恢复旧 Session），且不改变全局 DSH 绑定。
+- **宿主路由**：可用 `work-dispatch --config 配置路径 --execute` 为单次请求指定宿主；DSH 默认路线 `.control/profiles/dsh.json` 采用 `effort: "high"` 以降低排队与空转，复杂难题按需选 `dsh-max.json`；[Devin/SWE-2配置与接续](../../docs/tools/devin-host.md) 复用同一任务、合同、范围与返回。Devin 与 DSH 各持独立真实 Session，跨宿主接手需在原任务下发新明确委派（先核原在途、停止与未知尝试，不伪装恢复旧 Session），且不改变全局 DSH 绑定。
 - **五档终点语义**：`evidence | candidate | saved_draft | submitted | published` 依次对应可验收证据、本地候选、合格草稿保存并完整读回、本方正式提交与实际发布。子包达到子终点后由主审接力完成父目标；研究/本地任务不强制入库，正式提交也不等于已通过终审。
 - **四种边界表达与工程示例**：按 [四种边界及原字段](../../roles/COORDINATION.md#用途与四种边界) 明确消费者、用途增益、本版承诺、接口口径与待承接责任；共享供方沿原件建设一次，各消费者通过自身 `scope/source_refs` 与 `interfaces` 引用核准版本，跨 Task 不互相挂接请求，所有子包完成也不自动缩减父 `scope`。
   - *示例*：父包承诺干基粉体供给（拆为“煅烧模块证据”与“成品粉磨/供给”），子合同将 `purpose` 定为窑门煅烧（`endpoint: evidence`），并在 `interfaces` 写明原料含水、燃料口径与外部粉磨接口；主审采用前项后，后项仍算父包待承接余项，子合同改称“有限能耗”不会自动豁免父包已承诺的干燥燃烧排放。

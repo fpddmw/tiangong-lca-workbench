@@ -21,7 +21,7 @@
       "host": "dsh",
       "provider": "tiangong-cluster",
       "model": "deepseek-v41-1M",
-      "effort": "max",
+      "effort": "high",
       "profile": "native-workspace",
       "native_policy": {
         "sandbox": "workspace-write",
@@ -36,7 +36,7 @@
       "host": "dsh",
       "provider": "tiangong-cluster",
       "model": "deepseek-v41-1M",
-      "effort": "max",
+      "effort": "high",
       "profile": "read-only-evidence",
       "native_policy": {
         "sandbox": "read-only",

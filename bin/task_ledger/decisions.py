@@ -1,6 +1,8 @@
 """Index verified original decisions in the existing complete-task database."""
 import contextlib
+from contextlib import closing
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 import shlex
@@ -13,6 +15,8 @@ FIELDS = ('task', 'package', 'object', 'action', 'account', 'project')
 SCOPE_ARGS = tuple('--' + field for field in FIELDS)
 DATASET_WRITE = 'dataset.remote_mutation'
 DATASET_WRITE_GRANT = 'dataset.remote_mutation.authorization'
+WORKFLOW_OVERRIDE = 'workflow.lead_override'
+WORKFLOW_OVERRIDE_STATEMENTS = ('waive_review_before_draft', 'allow_direct_draft')
 SCHEMA = (
     """CREATE TABLE IF NOT EXISTS work_decisions (
        id TEXT PRIMARY KEY, scope_json TEXT NOT NULL, subject TEXT NOT NULL,
@@ -131,8 +135,25 @@ def _add(c, root, document, actor, *, restoring=False, internal=False):
     if subject == CENTRAL_DECISION and not internal:
         raise ValueError('Record the central decision through demand.py sync from its controlled board source.')
     if subject == 'scope-disposition' and selected.get('task') and binding(c, selected['task']):
-        raise ValueError('Request a central decision to change the original package commitment.')
+        details_obj = document.get('details') if isinstance(document.get('details'), dict) else {}
+        if not str(details_obj.get('lead_override_reason') or '').strip():
+            raise ValueError('Request a central decision to change the original package commitment.')
+        from harness_scope import _owner
+        _owner(c, tasks._row(c, 'work_tasks', selected['task']), actor)
     statement = tasks._text(document.get('statement'), 'Decision statement').strip()
+    if subject == WORKFLOW_OVERRIDE:
+        if statement not in WORKFLOW_OVERRIDE_STATEMENTS:
+            raise ValueError(f'Workflow override statement must be one of {WORKFLOW_OVERRIDE_STATEMENTS}')
+        task_id = selected.get('task')
+        if not task_id:
+            raise ValueError('Workflow override requires exact task scope.')
+        task = tasks._row(c, 'work_tasks', task_id)
+        from harness_scope import _owner
+        pkg_id = selected.get('package')
+        pkg_req = tasks._decode(tasks._row(c, 'work_requests', pkg_id)) if pkg_id else None
+        if pkg_req is not None and pkg_req['task_id'] != task_id:
+            raise ValueError('Select a package belonging to this exact task.')
+        _owner(c, task, actor, request=pkg_req)
     if subject in (DATASET_WRITE, DATASET_WRITE_GRANT):
         dataset_write_authority(c, selected, actor)
         if subject == DATASET_WRITE and statement not in ('stop', 'release'):
@@ -159,8 +180,8 @@ def _add(c, root, document, actor, *, restoring=False, internal=False):
         intake = role_intake.admit(c, root, actor, document)
     details = ({key: document['details'][key] for key in ('intake_id','matter')} if intake else
                wave.decision_details(c, root, {**document, 'scope': selected, 'statement': statement}, actor))
-    if subject == CENTRAL_DECISION:
-        details = document['details']
+    if subject in (CENTRAL_DECISION, WORKFLOW_OVERRIDE):
+        details = document.get('details') or {}
     if existing and subject == wave.WAIT:
         details['dependency_versions'] = json.loads(existing['details_json']).get('dependency_versions', {})
     if not existing and subject == wave.WAIT:
@@ -276,7 +297,7 @@ def _selected_claims(root, candidates, selected, *, verify_sources=True):
         except (ValueError, OSError) as exc:
             item['source_issue'] = str(exc)
         items.append(item)
-    state = 'source_unverified' if any('source_issue' in item for item in items) else 'conflict' if len(claims) > 1 else 'applicable'
+    state = 'source_unverified' if any('source_issue' in item for item in items) else 'conflict' if (len(claims) > 1 and not all(row.get('statement') in WORKFLOW_OVERRIDE_STATEMENTS for row in maximal)) else 'applicable'
     return state, items
 
 
@@ -332,6 +353,32 @@ def scope_args(args):
     return {field: value for field in FIELDS if (value := getattr(args, 'decision_' + field, None)) is not None}
 
 
+def record_override(root, task_id, statement, reason, *, package_id=None, actor=None):
+    """Record an auditable workflow override decision for an authorized task/package owner."""
+    if statement not in WORKFLOW_OVERRIDE_STATEMENTS:
+        raise ValueError(f'Workflow override statement must be one of {WORKFLOW_OVERRIDE_STATEMENTS}')
+    reason_text = tasks._text(reason, 'Override reason').strip()
+    actor = tasks.verified_actor(root, actor)
+    with closing(tasks._connect(root, True, timeout=1)) as c:
+        tasks.ensure_schema(c)
+        task = tasks._decode(tasks._row(c, 'work_tasks', task_id))
+    plan_dir = Path(task['plan_ref']['path']).parent
+    note_ref = tasks.save_note(root, plan_dir, 'workflow-override-' + statement, reason_text)
+    selected = {'task': task_id, **({'package': package_id} if package_id else {})}
+    ident = 'decision:' + hashlib.sha256(
+        tasks._json([WORKFLOW_OVERRIDE, selected, statement, note_ref['sha256']]).encode()
+    ).hexdigest()
+    document = {
+        'id': ident,
+        'scope': selected,
+        'subject': WORKFLOW_OVERRIDE,
+        'statement': statement,
+        'source_ref': {**note_ref, 'locator': 'file', 'decided_by': ':'.join(tasks.native_key(actor))},
+        'details': {'lead_override_reason': reason_text},
+    }
+    return add(root, document, actor=actor)
+
+
 def add_parsers(parsers):
     cmd = parsers.add_parser('work-decisions', help='Resolve current original decisions for an exact scope')
     add_scope_args(cmd)
@@ -341,9 +388,12 @@ def add_parsers(parsers):
     target=record.add_mutually_exclusive_group(required=True)
     target.add_argument('--decision', help='One decision or an original records batch in saved JSON; use - for stdin')
     target.add_argument('--review', help='Original author request or review for an additional review investment')
+    target.add_argument('--override', choices=WORKFLOW_OVERRIDE_STATEMENTS, help='Record an auditable lead workflow override for --task')
     record.add_argument('--add',type=int,help='Additional rounds for --review')
-    record.add_argument('--reason',help='Original reason for the additional review')
+    record.add_argument('--reason',help='Original reason for --review or --override')
     record.add_argument('--object',help='Exact type/UUID when the review covers multiple objects')
+    record.add_argument('--task',help='Task ID when recording a workflow --override')
+    record.add_argument('--package',help='Optional package request ID to scope a workflow --override')
     revoke = parsers.add_parser('work-decision-withdraw', help='Index the original withdrawal of a decision')
     revoke.add_argument('--id', required=True)
     revoke.add_argument('--source', required=True, help='Original withdrawal source reference JSON or - for stdin')
@@ -364,8 +414,12 @@ def dispatch(root, args):
         if args.review:
             from scientific_review.rounds import authorize
             return authorize(root,args.review,args.add,args.reason,args.object)
-        if any(value is not None for value in (args.add,args.reason,args.object)):
-            raise ValueError('Use --add, --reason and optional --object only with --review')
+        if args.override:
+            if not args.task:
+                raise ValueError('--override requires --task and --reason')
+            return record_override(root, args.task, args.override, args.reason, package_id=args.package)
+        if any(value is not None for value in (args.add,args.reason,args.object,args.task,args.package)):
+            raise ValueError('Use --add/--object only with --review, and --task/--package only with --override')
         return add(root, _document(root, args.decision))
     if args.command == 'work-decision-withdraw':
         return withdraw(root, args.id, _document(root, args.source))

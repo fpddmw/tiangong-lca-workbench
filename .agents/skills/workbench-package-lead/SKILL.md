@@ -33,10 +33,23 @@ Treat Feishu demand rows—not historical or arbitrary database groupings—as t
 - Split oversized or unrelated multi-scenario pools into clear stages or separate packages using `bin/demand.py expand-package` or `bin/demand.py update-plan-doc`, and request central review (`bin/demand.py review-request`) when changing shared scope boundaries.
 - Pin net-new Flow and Process versions to `01.01.000`.
 
-## 3. Delegate Authors & Read-Only Scientific Review
+## 3. Delegate Authors, Verify Shared Bases & Intervene Directly
 
-Keep Authors focused on scoped dataset construction and Scientific Reviewers focused purely on read-only candidate/evidence critique (`roles/data.md`, `roles/reviewer.md`):
+Keep Authors focused on scoped dataset construction and Scientific Reviewers read-only (`roles/data.md`, `roles/reviewer.md`), while preserving full freedom for the strong Task Lead to verify critical bases and step in directly:
 
+- **Default effort vs heavy reasoning**: Default DSH profiles (`dsh.json`, `devin-swe2*-dsh.json`) use `effort: "high"` to avoid long queue/spin loops; explicitly pass `--config .control/profiles/dsh-max.json` only when deep multi-hop synthesis requires `max`.
+- **Keep large assemblies on the strong Lead**: Handle >10-node full-network assembly verification in the strong Task Lead session rather than delegating it to weaker worker models.
+- **Sign off shared utility bases (`provisional` -> `lead_verified`)**: Before downstream chains lock onto shared utility/background Flows (electricity, water, gas, transport, common reagents), inspect provisional entries and sign off or rebind cleanly:
+  ```sh
+  .venv/bin/python bin/demand.py list-overlay --review-status provisional
+  .venv/bin/python bin/demand.py verify-flow --canonical-id <cid> --note "Verified background provider choice"
+  # Or fix a wrong worker binding immediately with audit trail:
+  .venv/bin/python bin/demand.py register-flow --canonical-id <cid> --flow-key <uuid>@01.01.000 --unit <unit> --demand-id <id> --force --review-status lead_verified --override-reason "Replace coproduct trap with clean utility provider"
+  ```
+- **Auditable overrides (when workflow locks get in the way)**: Hard safety redlines (EF 3.1, `01.01.000`, readback, read-only reviewers, `delete` / `Elementary flow` grants) stay strict, whereas workflow locks can be overridden with an explicit audit reason:
+  - Release a grouped card for single-card hotfix: `bin/demand.py claim <id> --allow-package-override --override-reason "..."`
+  - Adjust central-bound local scope/owner: `bin/harness.py work-revise --task <id> --base-sha256 <sha> --note <file> --reason "..." --required-scope <scope> --override-reason "..."`
+  - Waive `review_before_draft` or allow direct draft on a blocked unit: `bin/harness.py work-decision-record --override waive_review_before_draft|allow_direct_draft --task <id> --reason "..."`
 - Check host capacity and resolve dispatch targets:
   ```sh
   .venv/bin/python bin/harness.py work-capacity

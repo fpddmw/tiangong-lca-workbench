@@ -53,7 +53,7 @@ Follow domain Skills for discovery and authoring (`flow-hybrid-search`, `process
 2. Pin net-new Flow and Process datasets to initial version `01.01.000`. Never fabricate data, annual volumes (`[]` when unknown per CLI contract), or proxy flows without source evidence.
 3. Run `tiangong-lca auth doctor-auth --json` before any remote write (`create` / `save`), and read back exact dataset records after confirmed writes.
 4. Keep `create` and `save` intents distinct; never guess or replay writes whose outcome is unknown (re-read first).
-5. If a verified net-new Flow UUID is created locally for package reuse, register it via:
+5. If a verified net-new Flow UUID is created locally for package reuse, register it cleanly (`provisional` by default so Leads can double-check shared utilities with `demand.py verify-flow`, or pass `--force --override-reason "..."` if fixing a mistaken binding):
 
 ```sh
 .venv/bin/python bin/demand.py register-flow \
@@ -62,6 +62,8 @@ Follow domain Skills for discovery and authoring (`flow-hybrid-search`, `process
   --unit <unit> \
   --demand-id <demand_id>
 ```
+
+If a central bundle guard blocks an explicitly delegated hotfix card, pass `--allow-package-override --override-reason "<reason>"` on `claim`/`close` rather than getting stuck.
 
 ## 5. Validate & Close Gate
 

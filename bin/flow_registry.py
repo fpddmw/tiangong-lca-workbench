@@ -29,6 +29,7 @@ DEFAULT_OVERLAY_REL = "workspace/references/flow-lock-v2/flow_registry_overlay.j
 DEFAULT_GUARDRAILS_REL = ".control/flow-guardrails.json"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ALLOWED_OVERLAY_STATUSES = ("state0_saved", "submitted", "state100_published")
+ALLOWED_REVIEW_STATUSES = ("provisional", "lead_verified")
 CANONICAL_INITIAL_VERSION = "01.01.000"
 
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
@@ -268,6 +269,9 @@ def register_overlay_flow(
     force: bool = False,
     overlay_path: Path | None = None,
     validate_readback: bool = True,
+    review_status: str = "provisional",
+    verified_by: str | None = None,
+    override_reason: str | None = None,
 ) -> dict[str, Any]:
     """Validate and atomically register a verified Flow UUID into the overlay JSONL."""
     cid = _normalize_canonical_id(canonical_flow_id)
@@ -296,6 +300,12 @@ def register_overlay_flow(
     if status_clean not in ALLOWED_OVERLAY_STATUSES:
         raise ValueError(
             f"status must be one of {ALLOWED_OVERLAY_STATUSES}, got '{status}'"
+        )
+
+    review_clean = (review_status or "provisional").strip()
+    if review_clean not in ALLOWED_REVIEW_STATUSES:
+        raise ValueError(
+            f"review_status must be one of {ALLOWED_REVIEW_STATUSES}, got '{review_status}'"
         )
 
     demand_clean = (origin_demand_id or "").strip()
@@ -358,6 +368,8 @@ def register_overlay_flow(
                 )
 
     target_path = resolve_overlay_path(root, overlay_path)
+    now_iso = _utc_iso()
+    reg_clean = (registered_by or "").strip()
     entry: dict[str, Any] = {
         "schema": OVERLAY_SCHEMA,
         "canonical_flow_id": cid,
@@ -367,25 +379,77 @@ def register_overlay_flow(
         "ref_unit": unit_clean,
         "flow_type": (flow_type or "Product flow").strip() or "Product flow",
         "status": status_clean,
+        "review_status": review_clean,
         "origin_demand_id": demand_clean,
         "base_name_zh": (base_name_zh or "").strip(),
         "base_name_en": (base_name_en or "").strip(),
         "replaces_legacy_flow_key": (replaces_legacy_flow_key or "").strip() or None,
         "readback_ref": (readback_ref or "").strip() or None,
-        "registered_by": (registered_by or "").strip(),
-        "updated_at": _utc_iso(),
+        "registered_by": reg_clean,
+        "updated_at": now_iso,
     }
+    if review_clean == "lead_verified":
+        verifier = (verified_by or reg_clean or "").strip()
+        if verifier:
+            entry["verified_by"] = verifier
+        entry["verified_at"] = now_iso
 
     with _locked_overlay_file(target_path, write=True) as by_cid:
         existing = by_cid.get(cid)
-        if existing and existing.get("flow_key") != fk_norm and not force:
-            raise ValueError(
-                f"Overlay conflict for '{cid}': already bound to '{existing.get('flow_key')}' "
-                f"(by {existing.get('origin_demand_id')}); pass --force to replace with '{fk_norm}'."
-            )
+        if existing and existing.get("flow_key") != fk_norm:
+            if not force:
+                raise ValueError(
+                    f"Overlay conflict for '{cid}': already bound to '{existing.get('flow_key')}' "
+                    f"(by {existing.get('origin_demand_id')}); pass --force to replace with '{fk_norm}'."
+                )
+            entry["previous_flow_key"] = existing.get("flow_key")
+        if isinstance(override_reason, str) and override_reason.strip():
+            entry["override_reason"] = override_reason.strip()
         by_cid[cid] = entry
 
     return entry
+
+
+def verify_overlay_flow(
+    root: Path,
+    *,
+    canonical_flow_id: str,
+    verified_by: str,
+    flow_key: str | None = None,
+    note: str | None = None,
+    overlay_path: Path | None = None,
+) -> dict[str, Any]:
+    """Promote an existing overlay flow entry to lead_verified with audit metadata."""
+    cid = _normalize_canonical_id(canonical_flow_id)
+    if not cid:
+        raise ValueError("canonical_flow_id must not be empty")
+    verifier = (verified_by or "").strip()
+    if not verifier:
+        raise ValueError("verified_by must not be empty")
+
+    fk_expected = (flow_key or "").strip().lower() or None
+    target_path = resolve_overlay_path(root, overlay_path)
+    now_iso = _utc_iso()
+
+    with _locked_overlay_file(target_path, write=True) as by_cid:
+        existing = by_cid.get(cid)
+        if not existing:
+            raise ValueError(f"Canonical flow '{cid}' is not registered in {target_path}")
+        if fk_expected and str(existing.get("flow_key") or "").strip().lower() != fk_expected:
+            raise ValueError(
+                f"Overlay '{cid}' is currently bound to '{existing.get('flow_key')}', not '{fk_expected}'; "
+                "use register-flow --force --review-status lead_verified --override-reason ... to rebind and sign off."
+            )
+        updated = dict(existing)
+        updated["review_status"] = "lead_verified"
+        updated["verified_by"] = verifier
+        updated["verified_at"] = now_iso
+        updated["updated_at"] = now_iso
+        if isinstance(note, str) and note.strip():
+            updated["verification_note"] = note.strip()
+        by_cid[cid] = updated
+
+    return updated
 
 
 def _load_demands_fallback(root: Path) -> list[dict[str, Any]]:

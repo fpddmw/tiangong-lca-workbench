@@ -797,14 +797,7 @@ def apply(c, root, action, actor, payload, *, prepared=None, review_author=None)
             return saved['result']
         from task_ledger.central_binding import binding, fenced
         central = binding(c, task['id'])
-        if central and action == 'transfer':
-            _fail('central_transfer_required', 'Central must assign the next exact holder after the original handoff.', task['id'])
-        if central and action in ('resume', 'reopen') and fenced(c, task['id']):
-            _fail('original_package_handed_off', 'A new central assignment must precede any local continuation.', task['id'])
-        if central and action in ('resume', 'reopen', 'revise', 'pause', 'cancel') and native_key(actor) != native_key(task['owner_actor']):
-            _fail('central_package_owner_required', 'Use the current local lead and original authorization.', task['id'])
-        if central and action in ('revise', 'reopen') and 'required_scope' in payload and payload['required_scope'] != json.loads(task['required_scope_json']):
-            _fail('central_scope_change_required', 'Refer changes to the original package commitment to the central board.', task['id'])
+        lead_override = (payload.get('lead_override_reason') or '').strip() if isinstance(payload.get('lead_override_reason'), str) else ''
         human_recovery = None
         if action == 'revise' and payload.get('human_authorization_ref'):
             # A direct user instruction can authorize this maintainer's edit
@@ -812,10 +805,34 @@ def apply(c, root, action, actor, payload, *, prepared=None, review_author=None)
             human_recovery = evidence_ref(root, payload['human_authorization_ref'])
         elif action == 'transfer' and payload.get('human_authorization_ref'):
             human_recovery = evidence_ref(root, payload['human_authorization_ref'])
+        actor_roles = set(_roles(c, actor))
+        override_authorized = bool(
+            lead_override
+            and (
+                native_key(actor) in (native_key(task['owner_actor']), native_key(task['sponsor_actor']))
+                or bool(actor_roles & {'task_lead', 'global_main', 'maintainer'})
+                or human_recovery is not None
+            )
+        )
+        overridden_checks = []
+        if central and action == 'transfer':
+            _fail('central_transfer_required', 'Central must assign the next exact holder after the original handoff.', task['id'])
+        if central and action in ('resume', 'reopen') and fenced(c, task['id']):
+            _fail('original_package_handed_off', 'A new central assignment must precede any local continuation.', task['id'])
+        if central and action in ('resume', 'reopen', 'revise', 'pause', 'cancel') and native_key(actor) != native_key(task['owner_actor']):
+            if override_authorized:
+                overridden_checks.append('central_package_owner_required')
+            else:
+                _fail('central_package_owner_required', 'Use the current local lead and original authorization.', task['id'])
+        if central and action in ('revise', 'reopen') and 'required_scope' in payload and payload['required_scope'] != json.loads(task['required_scope_json']):
+            if override_authorized:
+                overridden_checks.append('central_scope_change_required')
+            else:
+                _fail('central_scope_change_required', 'Refer changes to the original package commitment to the central board.', task['id'])
         explicit_baseline = action == 'revise' and payload.get('base_sha256') is not None
         previous_plan = json.loads(task['plan_ref_json'])
         if explicit_baseline:
-            if native_key(actor) not in (native_key(task['owner_actor']), native_key(task['sponsor_actor'])) and not human_recovery:
+            if native_key(actor) not in (native_key(task['owner_actor']), native_key(task['sponsor_actor'])) and not human_recovery and not override_authorized:
                 _fail('plan_authority_required', 'The current owner, original sponsor or explicitly delegated maintainer must adopt the baseline.', task['id'])
             if previous_plan['sha256'] != payload['base_sha256']:
                 _fail('plan_baseline_conflict', 'Read the current frozen commitment and compare the proposed change before retrying.', task['id'])
@@ -857,6 +874,7 @@ def apply(c, root, action, actor, payload, *, prepared=None, review_author=None)
                                               'assignment_revision': central['assignment_revision']} if central_review else {}),
                                           'baseline': _freeze_plan(c, root, task, previous_plan, evidence),
                                           'affects_all_unsent': explicit_baseline and not (affected or targets),
+                                          **({'lead_override_reason': lead_override, 'overridden_checks': overridden_checks} if lead_override else {}),
                                           **({'human_authorization_ref': human_recovery} if human_recovery else {}),
                                           **({'affected_request_ids': targets} if targets is not None else {})})
         elif action == 'transfer':
@@ -875,7 +893,8 @@ def apply(c, root, action, actor, payload, *, prepared=None, review_author=None)
             if action == 'resume' and task['state'] != 'paused':
                 _fail('not_paused', 'Only explicitly paused work may be resumed', task['id'])
             task = _touch(c, task, state=states[action])
-            _event(c, task, action, actor, {'id': ident, 'evidence_ref': evidence, 'summary': summary})
+            _event(c, task, action, actor, {'id': ident, 'evidence_ref': evidence, 'summary': summary,
+                                          **({'lead_override_reason': lead_override, 'overridden_checks': overridden_checks} if lead_override else {})})
         if action in ('pause', 'cancel'):
             for run in [run for request in c.execute('SELECT id FROM work_requests WHERE task_id=?', (task['id'],)).fetchall()
                         for run in pending_runs(c, request['id'])]:
@@ -1868,6 +1887,8 @@ def add_parsers(subparsers):
     for action in ('revise','reopen','pause','resume','cancel','complete','transfer'):
         q = subparsers.add_parser('work-'+action,help='Record an explicit task decision')
         q.add_argument('--task',required=True); q.add_argument('--note',required=True)
+        if action in ('revise','reopen','pause','resume','cancel'):
+            q.add_argument('--override-reason', help='Audit reason allowing an authorized local lead/owner override of central lock guards')
         if action == 'revise':
             q.add_argument('--base-sha256', required=True, help='Accepted baseline SHA-256 returned by work-show')
             why=q.add_mutually_exclusive_group(required=True)
@@ -1875,6 +1896,7 @@ def add_parsers(subparsers):
             why.add_argument('--reason-file',help='Saved original change decision')
             q.add_argument('--contract', help='Accept these exact changed delivery terms in the same baseline revision')
             q.add_argument('--central-review', help='Current central decision approving the exact new commitment')
+            q.add_argument('--required-scope', action='append', default=[], help='Explicitly update task required_scope (requires central approval or --override-reason)')
             q.add_argument('--affected-scope', action='append', default=[], help='Scope changed by this decision, repeat for each exact item')
             q.add_argument('--affected-request', action='append', default=[], help='Unsent request affected by this decision, repeat as needed')
             q.add_argument('--authorization', help='Original explicit user instruction authorizing this maintainer to edit this plan; preserves the lead and scientific ownership')
