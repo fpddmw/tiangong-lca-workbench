@@ -37,7 +37,7 @@
 请加载 skill `workbench-package-lead` 并参考 `roles/task-lead.md`，作为当前场景包的 Task Lead 开展工作（包/任务目标：`<填 package_id 或场景描述>`）：
 1. 先用 `.venv/bin/python bin/setup_local.py --doctor`、`bin/demand.py list-packages` 与 `bin/harness.py work-show --mine` 检查当前状态，在原有工作目录继续，不另开平行分叉。
 2. 直接以飞书需求表里的需求行作为场景交付边界依据：若同一包内混杂了多个不相关场景，给出清晰的分 Stage 或拆包方案并通过 `update-plan-doc` / `review-request` 记录，不要盲从旧库分组。
-3. 严格执行主审三项调度纪律：凡 >3 分钟或 >2 条命令的一线取证、建模、批量脚本与常规返修一律通过 `bin/harness.py work-dispatch` 外派（需要时配只读科学审稿人 `roles/reviewer.md`），主审只做定边界、收件裁决、共享底座签字、>10 节点总装和 1–2 行外科手术式纠偏；使用 Devin 个人 Pro 账号时控制并发（推荐 `.control/runtime.local.json` 配 `"devin_max_concurrency": 2` 并选用 `devin-swe21-dsh.json`，遇 `-32010` 限流不连环重试）；每次唤醒保持“收件→裁决→补派空席→长睡”短循环，派完或等限流冷却时仅执行单次 `bin/harness.py work-show --mine --wait-seconds 1800`（或单次等到冷却恢复点），严禁 60 秒碎睡轮询、严禁在等待空档自己下场干一线杂活。
+3. 保持主审的高维技术决策视野，重点交付五类工件：**场景边界与阶段计划、上下游依赖与接口顺序、高信息量委派合同、关键回件针对性抽查与跨链对账（含共享底座签字与耦合总装把关）、以及采用/返修/暂缓/送审/收束决定**。把有界单元的取证、建模与常规返修通过 `bin/harness.py work-dispatch` 委派给作者、只读科学核查交给独审（使用个人 Devin Pro 等受限宿主时按 `docs/tools/devin-host.md` 控制并发、搭配 DSH 独审，不因单点限流停掉可独立推进的其他链条）。避免降维替 worker 整卡手搓，也避免不看依赖盲目把席位塞满；只有当可推进事项已处置（或用 `work-wait` 登记暂缓）、确实只剩在途 worker 或具名外部依赖时，才用单次 `bin/harness.py work-show --mine --wait-seconds 1800` 长等待，不要短睡轮询。
 4. 若遇本地 Flow-Lock CSV 缺失个别新/尾 Flow，直接采用在线 TianGong CLI（`dataset flow get` / `dataset process validate`）核验并记录证据，不卡死已完成的 Process 交付。
 5. 过门禁并完成写后读回后，用 `bin/demand.py deliver-package` 提交交付并更新任务状态。
 ```
@@ -46,7 +46,7 @@
 
 ```text
 请加载 skill `workbench-package-lead`，针对当前在途场景包 `<package_id>` 执行收敛收口：
-1. 用 `bin/harness.py work-show --mine` 查看各子卡片和作者/独审当前进度，区分“已做完待校验写回”“需外派多步返修”与“真缺少上游依赖”。凡需 >3 分钟或 >2 条命令的一线补数、重写或批量核查，直接外派/续派给作者与独审（遵守 Devin Pro 并发上限与可用 DSH 席位），主审只做裁决、底座签字和 1–2 行的外科手术式纠偏；若需等待在途 worker，只用单次 `work-show --mine --wait-seconds 1800`，禁 60 秒碎睡与空档自创一线杂活。
+1. 用 `bin/harness.py work-show --mine` 查看各子卡片、依赖关系与作者/独审回件，核实真实差额并对关键回件做必要的跨链抽查；逐项决定是采用收口、带限采用（获具名授权后送审）、退回作者做针对性修改、用 `work-wait` 暂缓外部依赖，还是阶段性交付。有界单元的剩余建模与常规返修委派/续派给作者完成，确需破例由主审亲自修阻断点时写明依据并避免整卡代劳；当所选范围无 `actionable` 待办并需等待在途 worker 时，再用单次 `work-show --mine --wait-seconds 1800`。
 2. 对已完成主体建模但被离线 Flow-Lock CSV 缺行拦住的卡片，改用在线 `tiangong-lca` CLI 完成 Flow 核验、Process 校验及写后读回，把已完成的 Process 先交付闭环。
 3. 对确实无法闭环的卡片明确标出 `blocked` 及缺口清单，形成清晰可回写飞书看板的收敛总结后提交交付。
 ```

@@ -12,6 +12,7 @@ import threading
 import time
 import harness_tasks as t
 import harness_snapshot as snapshot
+import lead_drift_nudge
 from execution_lease import FileLock,atomic_json,ExecutionBusy
 from safe_diagnostics import safe_value
 
@@ -68,20 +69,48 @@ def emit_context(root,event,*,environment=None):
         path=Path(root)/'.control/hook-cache'/(cache_key+'.json')
         with FileLock(root,['context-cache',cache_key]):
             try:cache=json.loads(path.read_bytes())
+            except TimeoutError:raise
             except (OSError,ValueError):cache={'epoch':0}
+            if not isinstance(cache,dict):cache={'epoch':0}
             if name=='SessionStart':cache['epoch']=cache.get('epoch',0)+1
             epoch=cache.get('epoch',0)
             key={'native_session_id':actor['id'],'task_set':task_set,'snapshot_hash':value['snapshot_hash'],'context_epoch':epoch}
-            if name!='SessionStart' and cache.get('last')==key:return {}
+            snapshot_needed=name=='SessionStart' or cache.get('last')!=key
+            drift_before=cache.get('drift')
+            drift_after=drift_before
+            nudge=None
+            try:
+                drift_after,nudge=lead_drift_nudge.evaluate(root,value.get('role'),event,value,drift_before)
+            except TimeoutError:
+                raise
+            except Exception as exc:
+                _diagnostic(root,session,'DriftNudge:'+type(exc).__name__,str(exc))
+                drift_after,nudge=drift_before,None
+            if not snapshot_needed:
+                if drift_after!=drift_before:
+                    updated={**cache,'epoch':epoch}
+                    if drift_after is None:updated.pop('drift',None)
+                    else:updated['drift']=drift_after
+                    atomic_json(path,updated)
+                if nudge and len(nudge.encode())<=snapshot.HOOK_INLINE_BUDGET_BYTES:
+                    return {'hookSpecificOutput':{'hookEventName':name,'additionalContext':nudge}}
+                return {}
             text=snapshot.render(value)
+            if nudge:
+                combined=text+'\n'+nudge
+                if len(combined.encode())<=snapshot.HOOK_INLINE_BUDGET_BYTES:
+                    text=combined
             if len(text.encode())>snapshot.HOOK_INLINE_BUDGET_BYTES:raise ValueError('Final context exceeds the local inline budget')
             output={'hookSpecificOutput':{'hookEventName':name,'additionalContext':text}}
             # Successful construction only. No end-to-end stdout acknowledgment
             # is claimed; every SessionStart restores independently of this cache.
-            atomic_json(path,{'epoch':epoch,'last':key})
+            saved={'epoch':epoch,'last':key}
+            if drift_after is not None:saved['drift']=drift_after
+            atomic_json(path,saved)
             return output
     except (ValueError,OSError,KeyError,TypeError,t.sqlite3.Error,TimeoutError,ExecutionBusy) as exc:
-        _diagnostic(root,session,type(exc).__name__+':'+str(exc),str(exc))
+        if not isinstance(exc,TimeoutError):
+            _diagnostic(root,session,type(exc).__name__+':'+str(exc),str(exc))
         return {}
 
 
@@ -119,7 +148,9 @@ def main(argv=None):
             result=emit_context(root,event)
         print(json.dumps(result,ensure_ascii=False))
     except (ValueError,OSError,KeyError,TypeError,t.sqlite3.Error,TimeoutError) as exc:
-        _diagnostic(root,args.session_id,type(exc).__name__,str(exc));print('{}')
+        if not isinstance(exc,TimeoutError):
+            _diagnostic(root,args.session_id,type(exc).__name__,str(exc))
+        print('{}')
     finally:
         if previous is not None:signal.setitimer(signal.ITIMER_REAL,0);signal.signal(signal.SIGALRM,previous)
     return 0

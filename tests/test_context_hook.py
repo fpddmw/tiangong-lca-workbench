@@ -139,3 +139,219 @@ class ContextHookTests(unittest.TestCase):
         self.assertIn('当前职责：executor',value['hookSpecificOutput']['additionalContext'])
         with t._connect(f.root,True) as c:self.assertEqual(t._roles(c,native),set())
         self.assertEqual((f.root/'.control/harness.sqlite').read_bytes(),before)
+
+    def test_lead_drift_nudge_production_streaks_resets_neutral_and_dedup(self):
+        lead_env = {'CODEX_THREAD_ID': 'lead'}
+        before_db = (self.root / '.control/harness.sqlite').read_bytes()
+        init = self.context(self.event(session_id='lead'), lead_env)
+        self.assertIn('当前职责：task_lead', init['hookSpecificOutput']['additionalContext'])
+
+        def post(tool_name, tool_input, *, session_id='lead', env=None, **extra):
+            ev = self.event('PostToolUse', session_id=session_id, tool_name=tool_name, tool_input=tool_input, **extra)
+            return self.context(ev, lead_env if env is None else env)
+
+        # Non-task_lead (global_main) must never store drift state or emit nudges.
+        main_env = {'CODEX_THREAD_ID': 'main'}
+        self.context(self.event(session_id='main'), main_env)
+        for i in range(6):
+            out = post('Edit', {'file_path': f'workspace/runs/D-0/p{i}.json'}, session_id='main', env=main_env)
+            self.assertEqual(out, {})
+
+        # Neutral work: read-only python check, CLI validate/--dry-run/--help, heredoc example, planning/doc edits, compound shells.
+        plan_path = self.f.plan['path']
+        heredoc_doc = "cat <<'EOF'\n*** Begin Patch\n*** Add File: workspace/runs/D-1/example.json\n*** End Patch\nEOF"
+        nested_dir = self.root / 'workspace' / 'runs' / 'D-1'
+        nested_dir.mkdir(parents=True)
+        outside_link = nested_dir / 'outside_link'
+        outside_link.symlink_to(self.root.parent)
+        other_root = self.root.parent / 'other-workspace'
+        other_root.mkdir(exist_ok=True)
+        neutral_events = [
+            ('Bash', {'command': 'python3 bin/check_package_closure.py workspace/runs/D-1'}),
+            ('Bash', {'command': 'tiangong-lca dataset process validate --id abc --version 01.01.000'}),
+            ('Bash', {'command': 'tiangong-lca dataset process create --help'}),
+            ('Bash', {'command': 'tiangong-lca dataset process save --id abc --dry-run'}),
+            ('Bash', {'command': heredoc_doc}),
+            ('Bash', {'command': '*** Begin Patch examples\n*** Add File: workspace/runs/D-1/bad1.json\n*** End Patch'}),
+            ('Bash', {'command': '*** Begin Patch\n*** End Patch\n*** Add File: workspace/runs/D-1/bad2.json'}),
+            ('Edit', {'file_path': 'docs/notes/reconcile-summary.md'}),
+            ('Edit', {'file_path': '../../../../outside.json'}, nested_dir),
+            ('Edit', {'file_path': 'outside_link/escaped.json'}, nested_dir),
+            ('Write', {'file_path': plan_path}),
+            ('Bash', {'command': 'rg flow workspace/runs/D-1 && cat docs/data/rules.md'}),
+            ('Bash', {'command': '.venv/bin/python bin/harness.py work-dispatch --request R1'}),
+            ('Bash', {'command': f'.venv/bin/python bin/harness.py --root {other_root} work-dispatch --request R1 --execute'}),
+        ]
+        for entry in neutral_events:
+            tool_name, tool_input = entry[0], entry[1]
+            ev_cwd = str(entry[2]) if len(entry) > 2 else str(self.root)
+            self.assertEqual(post(tool_name, tool_input, cwd=ev_cwd), {})
+
+        # Non-shell tools carrying a `command`-like string must never trigger Signal A or B.
+        for _ in range(6):
+            self.assertEqual(post('mcp__search__query', {'command': 'tiangong-lca dataset process save --id x'}), {})
+        for _ in range(2):
+            self.assertEqual(post('mcp__search__query', {'command': 'sleep 60'}), {})
+
+        # Failed calls and duplicate (turn_id, tool_use_id) must not advance streaks.
+        self.assertEqual(post('Edit', {'file_path': 'workspace/runs/D-1/bad.json'}, tool_response={'exit_code': 1}), {})
+
+        patch_add = '*** Begin Patch\n*** Add File: p1.json\n+{}\n*** End Patch'
+        self.assertEqual(post('apply_patch', {'command': patch_add}, cwd=str(nested_dir), turn_id='t1', tool_use_id='u1'), {})
+        # Replay same (turn_id, tool_use_id) as write_stdin completion hook -> ignored.
+        self.assertEqual(post('apply_patch', {'command': patch_add}, cwd=str(nested_dir), turn_id='t1', tool_use_id='u1'), {})
+
+        patch_move = '*** Begin Patch\n*** Update File: workspace/runs/D-1/p2.json\n*** Move to: workspace/runs/D-1/p2b.json\n*** End Patch'
+        self.assertEqual(post('Bash', {'command': patch_move}, turn_id='t1', tool_use_id='u2'), {})
+        self.assertEqual(post('Edit', {'file_path': 'workspace/sources/extract.py'}, turn_id='t1', tool_use_id='u3'), {})
+        self.assertEqual(post('Bash', {'command': '.venv/bin/python bin/launch.py --role editor cli dataset process save --id abc'},
+                              turn_id='t1', tool_use_id='u4'), {})
+        self.assertEqual(post('Bash', {'command': '.venv/bin/python bin/env_run.py editor -- tiangong-lca dataset process save --id def'},
+                              turn_id='t1', tool_use_id='u5'), {})
+
+        # 6th distinct production call on unchanged snapshot triggers Signal A.
+        sixth = post('Edit', {'file_path': 'workspace/runs/D-1/p6.json'}, turn_id='t1', tool_use_id='u6')
+        text6 = sixth['hookSpecificOutput']['additionalContext']
+        self.assertIn('[主审视角自检]', text6)
+        self.assertIn('连续 6 次', text6)
+        self.assertIn('当前空席未核实', text6)
+        self.assertIn('work-capacity --host dsh', text6)
+        self.assertIn('--host devin', text6)
+        self.assertLessEqual(len(text6.encode()), 8192)
+
+        # Neutral edits in between do not reset Signal A; 7..11 silent, 12th triggers again.
+        self.assertEqual(post('Edit', {'file_path': 'docs/onboarding/notes.md'}), {})
+        for idx in range(7, 12):
+            self.assertEqual(post('Edit', {'file_path': f'workspace/runs/D-1/p{idx}.json'},
+                                  turn_id='t1', tool_use_id=f'u{idx}'), {})
+        twelfth = post('Edit', {'file_path': 'workspace/runs/D-1/p12.json'}, turn_id='t1', tool_use_id='u12')
+        self.assertIn('连续 12 次', twelfth['hookSpecificOutput']['additionalContext'])
+
+        # Preview dispatch & cross-root dispatch do NOT reset; true local work-dispatch --execute DOES reset.
+        self.assertEqual(post('Bash', {'command': '.venv/bin/python bin/harness.py work-dispatch --request R1'}), {})
+        self.assertEqual(post('Bash', {'command': f'.venv/bin/python bin/harness.py --root {other_root} work-dispatch --request R1 --execute'}), {})
+        self.assertEqual(post('Edit', {'file_path': 'workspace/runs/D-1/still13.json'}), {})
+        self.assertEqual(post('Bash', {'command': '.venv/bin/python bin/harness.py work-dispatch --request R1 --execute'}), {})
+        for idx in range(13, 18):
+            self.assertEqual(post('Edit', {'file_path': f'workspace/runs/D-1/p{idx}.json'}), {})
+        # Only 5 after reset, so still silent; UserPromptSubmit also resets cleanly.
+        self.assertEqual(self.context(self.event('UserPromptSubmit', session_id='lead'), lead_env), {})
+        for idx in range(18, 23):
+            self.assertEqual(post('Edit', {'file_path': f'workspace/runs/D-1/p{idx}.json'}), {})
+        self.assertEqual((self.root / '.control/harness.sqlite').read_bytes(), before_db)
+
+    def test_lead_drift_nudge_short_sleep_budget_sigalrm_and_corrupt_cache(self):
+        lead_env = {'CODEX_THREAD_ID': 'lead'}
+        before_db = (self.root / '.control/harness.sqlite').read_bytes()
+        self.context(self.event(session_id='lead'), lead_env)
+
+        def post(cmd):
+            return self.context(
+                self.event('PostToolUse', session_id='lead', tool_name='Bash', tool_input={'command': cmd}),
+                lead_env,
+            )
+
+        # Micro-sleep (<5s) and long sleep (>300s) must not trigger Signal B.
+        self.assertEqual(post('sleep 1'), {})
+        self.assertEqual(post('sleep 1'), {})
+        self.assertEqual(post('sleep 600'), {})
+
+        # sleep 60 -> single read-only work-show -> sleep 60 triggers Signal B.
+        self.assertEqual(post('sleep 60'), {})
+        self.assertEqual(post('.venv/bin/python bin/harness.py work-show --mine'), {})
+        second_sleep = post('sleep 60')
+        msg = second_sleep['hookSpecificOutput']['additionalContext']
+        self.assertIn('连续 2 次短时 sleep 等待', msg)
+        self.assertIn('work-show --mine --wait-seconds 1800', msg)
+        self.assertIn('actionable', msg)
+
+        # Two intervening polls, non-poll command, or long work-show --wait-seconds >= 60 reset Signal B,
+        # whereas --wait-seconds 1 does NOT count as a genuine long wait.
+        self.assertEqual(post('sleep 60'), {})
+        self.assertEqual(post('.venv/bin/python bin/harness.py work-show --mine --wait-seconds 1'), {})
+        second_after_short = post('sleep 60')
+        self.assertIn('连续 4 次短时 sleep 等待', second_after_short['hookSpecificOutput']['additionalContext'])
+
+        self.assertEqual(post('sleep 60'), {})
+        self.assertEqual(post('cat README.md'), {})
+        self.assertEqual(post('sleep 60'), {})  # non-poll command reset sleep_streak -> count=1
+
+        self.assertEqual(post('.venv/bin/python bin/harness.py work-show --mine --wait-seconds 1800'), {})
+        self.assertEqual(post('sleep 60'), {})  # count=1 again
+
+        # Simultaneous snapshot + drift nudge: fits together inside 8192B when room allows,
+        # and keeps snapshot intact <= 8192B when adding nudge would overflow.
+        for _ in range(5):
+            self.assertEqual(post('tiangong-lca dataset process save --id x'), {})
+        big_plan = Path(self.f.plan['path'])
+        big_plan.write_text('x\n' * 100, encoding='utf-8')
+        with patch('harness_snapshot.render', return_value='snap-fit'):
+            both = post('tiangong-lca dataset process create --id y')
+        both_text = both['hookSpecificOutput']['additionalContext']
+        self.assertIn('snap-fit', both_text)
+        self.assertIn('[主审视角自检]', both_text)
+        self.assertLessEqual(len(both_text.encode()), 8192)
+
+        for _ in range(5):
+            self.assertEqual(post('tiangong-lca dataset process save --id z'), {})
+        big_plan.write_text('x\n' * 120, encoding='utf-8')
+        big_msg = 'y' * 7950
+        with patch('harness_snapshot.render', return_value=big_msg):
+            near_full = post('tiangong-lca dataset process create --id w')
+        self.assertEqual(near_full['hookSpecificOutput']['additionalContext'], big_msg)
+        self.assertLessEqual(len(near_full['hookSpecificOutput']['additionalContext'].encode()), 8192)
+
+        # Real SIGALRM TimeoutError inside drift evaluator must reach outer fail-open boundary (returning {} without snapshot/cache write).
+        import lead_drift_nudge
+        big_plan.write_text('x\n' * 140, encoding='utf-8')
+        cache_before = {p.name: p.read_bytes() for p in (self.root / '.control/hook-cache').glob('*.json')}
+        with patch.object(lead_drift_nudge, 'evaluate', side_effect=TimeoutError('Local context read exceeded one second')):
+            self.assertEqual(post('sleep 60'), {})
+        self.assertEqual({p.name: p.read_bytes() for p in (self.root / '.control/hook-cache').glob('*.json')}, cache_before)
+        alarm_script = (
+            'import json, sys, time, lead_drift_nudge, harness_context_hook as h; '
+            'lead_drift_nudge.evaluate = lambda *a, **kw: time.sleep(1.5); '
+            'sys.stdin = __import__("io").StringIO(sys.argv[2]); '
+            'h.main(["--root", sys.argv[1]])'
+        )
+        timed_out = subprocess.run(
+            [sys.executable, '-B', '-c', alarm_script, str(self.root),
+             json.dumps(self.event('PostToolUse', session_id='lead', tool_name='Bash', tool_input={'command': 'sleep 60'}))],
+            env={**os.environ, 'PYTHONPATH': f'{BIN}{os.pathsep}{Path(__file__).resolve().parent}', 'CODEX_THREAD_ID': 'lead'},
+            text=True, capture_output=True, timeout=5,
+        )
+        self.assertEqual(timed_out.returncode, 0, timed_out.stderr)
+        self.assertEqual(json.loads(timed_out.stdout), {})
+
+        # Real SIGALRM during cache file read must return {}, skip render, and leave cache/diagnostics untouched.
+        diag_before = set((self.root / '.control/hook-cache/diagnostics').rglob('*.json')) if (self.root / '.control/hook-cache/diagnostics').exists() else set()
+        slow_read_script = (
+            'import json, sys, time, harness_snapshot, harness_context_hook as h; '
+            'orig = h.Path.read_bytes; '
+            'renders = []; harness_snapshot.render = lambda *a, **kw: renders.append(1) or "x"; '
+            'h.Path.read_bytes = lambda self: (time.sleep(1.5) if self.parent.name=="hook-cache" else orig(self)); '
+            'sys.stdin = __import__("io").StringIO(sys.argv[2]); '
+            'rc = h.main(["--root", sys.argv[1]]); '
+            'assert not renders, f"rendered after SIGALRM: {renders}"; '
+            'sys.exit(rc)'
+        )
+        slow_out = subprocess.run(
+            [sys.executable, '-B', '-c', slow_read_script, str(self.root),
+             json.dumps(self.event('PostToolUse', session_id='lead', tool_name='Bash', tool_input={'command': 'sleep 60'}))],
+            env={**os.environ, 'PYTHONPATH': f'{BIN}{os.pathsep}{Path(__file__).resolve().parent}', 'CODEX_THREAD_ID': 'lead'},
+            text=True, capture_output=True, timeout=5,
+        )
+        self.assertEqual(slow_out.returncode, 0, slow_out.stderr)
+        self.assertEqual(json.loads(slow_out.stdout), {})
+        self.assertEqual({p.name: p.read_bytes() for p in (self.root / '.control/hook-cache').glob('*.json')}, cache_before)
+        diag_after = set((self.root / '.control/hook-cache/diagnostics').rglob('*.json')) if (self.root / '.control/hook-cache/diagnostics').exists() else set()
+        self.assertEqual(diag_after, diag_before)
+
+        # Corrupted drift sub-object in hook-cache degrades fail-open without breaking snapshot.
+        for p in (self.root / '.control/hook-cache').glob('*.json'):
+            data = json.loads(p.read_bytes())
+            data['drift'] = {'prod_streak': 'broken', 'seen': [123]}
+            p.write_text(json.dumps(data), encoding='utf-8')
+        resumed = self.context(self.event(source='resume', session_id='lead'), lead_env)
+        self.assertIn('当前职责：task_lead', resumed['hookSpecificOutput']['additionalContext'])
+        self.assertEqual((self.root / '.control/harness.sqlite').read_bytes(), before_db)

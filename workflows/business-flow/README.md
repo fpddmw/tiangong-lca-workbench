@@ -37,10 +37,10 @@
 
 ## 派工后的等待
 
-主审把条件齐备的一批工作集中派出，保持“**`work-show --mine` 收件 → 裁决（`adopt`/`revise`/`hold`）→ 补派空席 → 单次长等待**”短决策循环（>3 分钟或 >2 条命令的一线生产、复算与返修一律外派，主审直接介入仅限共享底座签字、>10 节点总装和 1–2 行外科手术式纠偏）。
+主审依场景上下游依赖规划阶段顺序，把条件齐备的一批工作集中派出，同时保留必要时间完成关键回件抽查、跨链核账以及采用、返修、暂缓、送审或收束决策（把独立单元建模与常规返修交给作者，避免降维代劳，也避免不顾依赖把席位塞满）。
 
-- **日常巡检与派工追踪**：用 `work-show --mine` 查看整包摘要与待办，`work-scope --task TASK` 查看全部范围，`work-show --id TASK --scope SCOPE_ID` / `--id REQUEST` 定位特定范围尝试、覆盖回件与原依赖；核对宿主空席用 `work-capacity`；取得新派发传输回执用 `work-dispatch --request REQUEST --execute --detach`。
-- **派满即真睡，禁 60 秒碎睡与等待期杂活**：可执行任务都已派出、或等待宿主限流冷却时，执行 `.venv/bin/python bin/harness.py work-show --id TASK --wait-seconds 1800 --after CURSOR`（多包可重复 `--id` 或直接用 `--mine`）。有新待办或提前回件立即返回，安静期间由宿主持续阻塞等待；**严禁 60 秒短睡循环，也严禁在等回件或冷却期间自创一线生产杂活空耗主审额度**。注意展示游标会更新，但只有完成处置或有效暂缓才结束待办；普通超时后沿原依赖续等，有实质变化时再重评受影响工作。
+- **日常巡检与派工追踪**：用 `work-show --mine` 查看整包摘要与待办，`work-scope --task TASK` 查看全部范围，`work-show --id TASK --scope SCOPE_ID` / `--id REQUEST` 定位特定范围尝试、覆盖回件与原依赖；核对宿主实时占位与余席用 `work-capacity`（DSH 与 `--host devin`）；取得新派发传输回执用 `work-dispatch --request REQUEST --execute --detach`。
+- **所选范围无 `actionable` 待办后再连续等待 30 分钟**：依赖或容量阻塞的事项会自动归入 `waiting`（无需对每项单独登记 `work-wait`；外部具名依赖或到期复核仍用 `work-wait`）。当所选责任范围已无任何 `actionable` 待办、仅剩在途运行或 `waiting` 依赖时，执行 `.venv/bin/python bin/harness.py work-show --id TASK --wait-seconds 1800 --after CURSOR`（多包可重复 `--id` 或直接用 `--mine`）。**注意 `--after` 只按同一身份与任务选择过滤 `new` 增量视角；只要所选范围仍有 `actionable` 待办，`work-show` 就会立即返回，不会阻塞等待。** 只有在所选范围无 `actionable` 且依赖尚未到期变化时，宿主才会在安静期间连续等待，避免短时 `sleep` 轮询或空档自创一线杂活；单一宿主冷却期间，其余独立链条仍可推进。普通超时后沿原依赖续等，有实质变化时再重评受影响工作。
 - **外部唤醒桥（可选）**：主审原生会话可执行 `work-wakeup --task TASK --socket PATH`。唤醒桥仅使用当前账号可访问的 Unix 流套接字，校验 `workbench.lead-wakeup.v1` 消息的宿主、身份类型与会话 ID，持久化去重 `id` 后返回 `{"ack":"同一 id"}`；唤醒提示当前待办后仍从原待办入口处置（本机可由恢复服务投递或运行 `python3 bin/lead_wakeup.py --root WORKSPACE`）。
 - **暂缓与波次书签**：需暂缓某项时执行 `work-wait --task TASK --item ITEM` 并附 `--for-request REQUEST`、`--for-file 原件` 或 `--until 带时区时刻`（外部已核实依赖加 `--external`），条件变化时只恢复受影响待办。波末用 `work-wave --task TASK --decision 原决定ID` 打书签；每两波提醒总主复核（异常提前），总主可在 `work-dispose` 引用 `--wave 书签ID`。
 
