@@ -16,7 +16,7 @@ import harness_tasks as tasks
 
 def child(root, run_id):
     (root / (run_id + '.native-ready')).write_text(str(os.getpid()))
-    while not (root / (run_id + '.release')).exists():
+    while root.exists() and not (root / (run_id + '.release')).exists():
         time.sleep(.03)
 
 
@@ -30,7 +30,7 @@ def main():
         subprocess.Popen([sys.executable, __file__, 'child', str(root), run_id + '.tool'],
             env=os.environ.copy(), start_new_session=True, stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        while not (root / (run_id + '.tool.native-ready')).exists():
+        while root.exists() and not (root / (run_id + '.tool.native-ready')).exists():
             time.sleep(.02)
         (root / (run_id + '.native-ready')).write_text(str(os.getpid()))
         return
@@ -42,7 +42,8 @@ def main():
             import dsh_capacity_handoff
             dsh_capacity_handoff.claim(root,tasks.read_run(root,run_id),lease,rest[2])
             lease.intent();(root/(run_id+'.claim-ready')).touch()
-            while True:time.sleep(.03)
+            while root.exists():time.sleep(.03)
+            return
         lease.intent()
         host = tasks.read_run(root, run_id)['target_host']
         cap = dsh_capacity.Capacity(root, lease, kind, tasks.verified_actor(root), provider=os.environ.get('TEST_DSH_ROUTE', 'configured-dsh'), host=host)
@@ -64,10 +65,10 @@ def main():
                     lease.bind(native)
                     with tasks.transaction(root) as c:
                         c.execute('UPDATE work_runs SET native_identity_json=? WHERE id=?',(tasks._json(native),run_id))
-                    while not (root/(run_id+'.begin-wait')).exists():guard();time.sleep(.03)
+                    while root.exists() and not (root/(run_id+'.begin-wait')).exists():guard();time.sleep(.03)
                     with cap.review_wait(guard,'own-independent-review'):
                         (root/(run_id+'.waiting')).touch()
-                        while not (root/(run_id+'.review-done')).exists():guard();time.sleep(.03)
+                        while root.exists() and not (root/(run_id+'.review-done')).exists():guard();time.sleep(.03)
                     (root/(run_id+'.reacquired')).touch()
                 process.wait(timeout=90)
             lease.settled()
