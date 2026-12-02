@@ -27,6 +27,29 @@ class ACPError(CapabilityUnavailable):
         super().__init__(json.dumps(self.observation, ensure_ascii=False))
 
 
+def provider_condition(observation):
+    """Preserve the provider's refusal without treating it as replay authority."""
+    if observation.get('category') == 'native_configuration_unavailable_before_prompt':
+        return {'kind': 'model_unavailable', 'phase': 'before_prompt', 'replay_allowed': False}
+    if observation.get('category') == 'native_session_locked_before_prompt':
+        return {'kind': 'session_locked', 'phase': 'before_prompt', 'replay_allowed': False}
+    request = observation.get('acp_request') or observation
+    error = request.get('error')
+    if not request.get('response_received') or not isinstance(error, dict):
+        return None
+    method = request.get('method')
+    code = error.get('code')
+    if type(code) is not int:
+        return None
+    kinds = {-32010: 'rate_limited', -32011: 'quota_exhausted', -32016: 'session_not_found'}
+    kind = 'session_locked' if code == -32015 and method == 'session/load' else kinds.get(code)
+    if kind:
+        return {'kind': kind, 'method': method, 'code': code,
+                'phase': 'prompt_response' if method == 'session/prompt' else 'before_prompt',
+                'error': error, 'replay_allowed': False}
+    return None
+
+
 def pre_prompt_rejection(rows, *, session_id=None):
     """Correlate an original native error; replayed history is not a new tool call.
 

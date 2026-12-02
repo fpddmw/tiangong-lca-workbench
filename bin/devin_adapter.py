@@ -39,6 +39,10 @@ def option_values(items):
             yield item.get('value')
 
 
+class NativeSessionLocked(CapabilityUnavailable):
+    """ACP reports the owner still holds this exact Session."""
+
+
 class DevinAdapter:
     requires_program_work_root = True
     tool_boundary = 'ACP client file permissions and macOS sandboxed terminals; shared collaboration MCP transport'
@@ -254,7 +258,9 @@ class DevinAdapter:
         except CapabilityUnavailable as exc:
             if (self.native and not self.prompt_submitted and not self.pre_prompt_client_requests
                     and not getattr(self.host,'client_requests',[])):
-                rejected=NativeStartRejected('native_configuration_unavailable_before_prompt',
+                category = ('native_session_locked_before_prompt' if isinstance(exc, NativeSessionLocked)
+                            else 'native_configuration_unavailable_before_prompt')
+                rejected=NativeStartRejected(category,
                     ready_thread=self.native,phase='before_prompt')
                 rejected.observation.update(target_session=self.native['id'],prompt_submitted=False,
                     detail=str(exc),transcript_path=str(self.directory/'acp.jsonl'))
@@ -288,7 +294,7 @@ class DevinAdapter:
         observe(self.native, 'session_ready', {'source': 'devin_acp_session_load' if previous else 'devin_acp_session_new',
             'native_config': response, 'native_goal_api': 'not_available'})
         if response.get('_meta', {}).get('cognition.ai/isLocked') is True:
-            raise CapabilityUnavailable('Original Devin Session has a native lock; observe its actual execution')
+            raise NativeSessionLocked('Original Devin Session has a native lock; observe its actual execution')
         self._select_model(response,sid,guard,boundary)
         self.host.call('session/set_mode', {'sessionId': sid, 'modeId': 'accept-edits'})
         text += ('\nDevin宿主能力：在本Session内持续读取原brief、按合同完成制作、自查、主动独审和返修，再交清成果与余项。'

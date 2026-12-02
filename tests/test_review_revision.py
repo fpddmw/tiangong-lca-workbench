@@ -52,6 +52,73 @@ class ReviewRevisionTests(unittest.TestCase):
     def register(self, parent, packet):
         return run_worker._program_review_request(self.root,SimpleNamespace(actor=self.actor),parent,packet)
 
+    def test_explicit_csv_revision_stays_on_the_same_original_author_assignment(self):
+        import harness_scope
+        with tasks.transaction(self.root) as c:
+            harness_scope.set_contract(c,self.root,'request','request',{'endpoint':'candidate'},
+                                       self.evidence,self.actor)
+        native = self.author()
+        parent = tasks.read_request(self.root,'request')
+        old_csv, new_csv, shared = (self.home/name for name in ('before.csv','after.csv','fixed.py'))
+        old_csv.write_text('mass\n1\n')
+        new_csv.write_text('mass\n2\n')
+        shared.write_text('def reproduce(): return 1\n')
+        old = self.packet(native,old_csv,scope_keys=parent['required_scope'])
+        old['artifact_refs'].append({'id':'shared',**self.ref(shared)})
+        review = self.register(parent,old)
+        opinion = self.home/'original-opinion.md'
+        opinion.write_text('Reproduce the second row with the same script.')
+        opinion_ref = self.ref(opinion)
+        with patch.object(review_delta,'_original_opinion',return_value={'return_id':'opinion','opinion_ref':opinion_ref}):
+            service = ReviewService(SimpleNamespace(root=self.root,actor=self.actor),parent,{},'author-run',self.home,lambda:None)
+            args = {'artifacts':[str(new_csv),str(shared)],'question':'Review the revised rows.',
+                    'prior_review_id':review['id'],'review_kind':'partial_revision','dry_run':True}
+            result = service.request_review(args)
+            self.assertEqual(result['state'],'inputs_checked')
+            self.create_request(id='other-assignment')
+            other = tasks.read_request(self.root,'other-assignment')
+            with self.assertRaises(tasks.WorkConflict) as conflict:
+                review_delta.baseline(self.root,other,native,old,review['id'])
+            self.assertEqual(conflict.exception.code,'review_assignment_mismatch')
+            without_shared = self.packet(native,new_csv,scope_keys=parent['required_scope'])
+            with self.assertRaisesRegex(ValueError,'No exact scientific object'):
+                review_delta.baseline(self.root,parent,native,without_shared,review['id'])
+
+    def test_recovery_uses_the_recorded_successor_and_never_promotes_a_local_file(self):
+        native = self.author()
+        parent = tasks.read_request(self.root,'request')
+        review = self.register(parent,self.packet(native,self.candidate('retained')))
+        old, successor = 'faulty-review', 'same-session-successor'
+        self.run_intent(old,review['id'])
+        original = identity('deepseek_harness','session','exact-reviewer',self.root,'1')
+        with tasks.transaction(self.root) as c:
+            c.execute("UPDATE work_runs SET native_identity_json=?,outcome='failed' WHERE id=?",
+                      (tasks._json(original),old))
+        tasks.mutate(self.root,'run-intent',self.actor,{'id':successor,'request_id':review['id'],
+            'config_ref':self.ref(self.config_path),'input_refs':[self.input_ref],
+            'target_host':'deepseek_harness','operation':'resume','previous_run_id':old})
+        with tasks.transaction(self.root) as c:
+            c.execute("UPDATE work_runs SET native_identity_json=?,outcome='failed' WHERE id=?",
+                      (tasks._json({**original,'turn_id':'2'}),successor))
+        (self.home/'partial-opinion.md').write_text('Local analysis is present.')
+
+        def reading(root, worker, request, run, **kwargs):
+            return {'run_id':run['id'], 'outcome':run['outcome'],
+                    **({'management_return':{'return_id':'original-opinion'}} if run['outcome']=='succeeded' else {})}
+
+        options = {'exact_run_id':old,'runtime_factory':lambda root: SimpleNamespace(actor=self.actor)}
+        with patch.object(run_worker,'_program_read',side_effect=reading):
+            first = run_worker.programmatic(self.root,review['id'],read_result=True,**options)
+            self.assertEqual(first['original_successor']['outcome'],'failed')
+            self.assertNotIn('management_return',first['original_successor'])
+            with tasks.transaction(self.root) as c:
+                c.execute("UPDATE work_runs SET outcome='succeeded' WHERE id=?",(successor,))
+            with patch.object(run_worker,'_program_turn',side_effect=AssertionError('Duplicate reviewer')):
+                for _ in range(2):
+                    result = run_worker.programmatic(self.root,review['id'],continue_original=True,**options)
+                    self.assertEqual(result['state'],'original_delivered')
+                    self.assertEqual(result['original_successor']['management_return']['return_id'],'original-opinion')
+
     def test_replacement_retires_only_the_named_queued_review(self):
         native=self.author();parent=tasks.read_request(self.root,'request')
         previous=self.candidate('previous')

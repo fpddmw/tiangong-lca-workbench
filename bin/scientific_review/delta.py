@@ -54,16 +54,44 @@ def _original_opinion(root, previous):
     raise tasks.WorkConflict('review_opinion_unavailable','The exact prior review has no complete original opinion. Select a returned review ID or request an initial review.',previous['id'])
 
 
+def _shared_frozen_artifact(root, current, old):
+    previous = defaultdict(list)
+    for ref in old['artifact_refs']:
+        previous[ref['sha256']].append(ref)
+    for ref in current['artifact_refs']:
+        for prior in previous.get(ref['sha256'], ()):
+            try:
+                for member in (ref, prior):
+                    path = scientific_path(root, member['path'])
+                    if hashlib.sha256(path.read_bytes()).hexdigest() != member['sha256']:
+                        break
+                else:
+                    return True
+            except (OSError, ValueError):
+                continue
+    return False
+
+
 def baseline(root, parent, native, current, prior_id):
     from scientific_review.queue import author_review
     previous, old = author_review(root,parent,native,prior_id,allow_lineage=True)
-    from scientific_review.rounds import evidence_assignment
+    from task_ledger.request_contract import effective_contract
+    same_assignment = previous['parent_request_id'] == parent['id']
     with contextlib.closing(tasks._connect(root, True)) as c:
-        same_delivery = previous['parent_request_id'] == parent['id'] and evidence_assignment(c,parent)
-    if not same_delivery:
-        current_bodies, _, _ = packet_bodies(root,current)
-        old_bodies, _, _ = packet_bodies(root,old)
-        if not ({key[:2] for key in current_bodies} & {key[:2] for key in old_bodies}):
+        endpoint = effective_contract(c,parent)['body'].get('endpoint')
+    if not (same_assignment and endpoint == 'evidence'):
+        current_bodies, current_missing, current_ambiguous = packet_bodies(root,current)
+        old_bodies, old_missing, old_ambiguous = packet_bodies(root,old)
+        matching_objects = {key[:2] for key in current_bodies} & {key[:2] for key in old_bodies}
+        scope = set(parent['required_scope'])
+        # CSVs, scripts and analysis reports have no TIDAS UUID. Accept only
+        # the author's explicit original opinion for the same frozen scope.
+        local_revision = (not matching_objects and same_assignment and endpoint == 'candidate'
+            and scope and set(current.get('scope_keys', ())) == scope == set(old.get('scope_keys', ()))
+            and not (current_bodies or old_bodies or current_missing or old_missing
+                     or current_ambiguous or old_ambiguous)
+            and _shared_frozen_artifact(root,current,old))
+        if not matching_objects and not local_revision:
             raise ValueError('No exact scientific object links these review packets. Select the matching original review or request an initial review.')
     return {'review_id':previous['id'],'submission_ref':previous['submission_ref'], **_original_opinion(root,previous)}
 
@@ -285,6 +313,14 @@ def freeze(root, directory, packet):
                      for row in item['fields'])
         index.extend('- 交换 '+row['exchange_id']+' · '+row['change'] for row in item.get('exchange_diff',{}).get('changes',[]))
         index.extend('- '+problem for problem in item.get('exchange_diff',{}).get('issues',[]))
+        index.append('')
+    if delta['supporting_changes']:
+        index.extend(['## 支撑工件变更', ''])
+        for entry in delta['supporting_changes']:
+            before, after = entry['before'], entry['after']
+            old_path = before['path'] if before else '—'
+            new_path = after['path'] if after else '—'
+            index.append(f'- `{entry["name"]}` · `{old_path}` → `{new_path}`')
         index.append('')
     if delta['alignment_gaps'] or any(delta['ambiguous_identities'].values()) or any(delta['unreadable_json_artifacts'].values()):
         index.append('完整报告列出无法对齐、读取或唯一确认的对象。按原指针核完整材料。')

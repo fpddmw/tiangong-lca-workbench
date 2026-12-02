@@ -15,7 +15,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'bin'))
 from agent_base import CapabilityUnavailable, identity
 from collaboration_mcp import Bridge
 from collaboration_tools import ControlledTools
-from devin_acp import ACPHost, ACPError, ClientTools, pre_prompt_rejection
+from devin_acp import ACPHost, ACPError, ClientTools, pre_prompt_rejection, provider_condition
+
+
+class DevinProviderConditionTests(unittest.TestCase):
+    def test_distinguishes_lock_model_quota_and_rate_without_replay(self):
+        for code, method, expected, phase in (
+                (-32015,'session/load','session_locked','before_prompt'),
+                (-32016,'session/load','session_not_found','before_prompt'),
+                (-32010,'session/prompt','rate_limited','prompt_response'),
+                (-32011,'session/prompt','quota_exhausted','prompt_response')):
+            with self.subTest(code=code):
+                original=ACPError(method,{'code':code},request_id=2,response_received=True).observation
+                condition=provider_condition({'acp_request':original} if code in (-32015,-32016) else original)
+                self.assertEqual((condition['kind'], condition['phase']), (expected, phase))
+                self.assertFalse(condition['replay_allowed'])
+        self.assertEqual(provider_condition({'category':'native_configuration_unavailable_before_prompt'})['kind'],
+                         'model_unavailable')
+        self.assertIsNone(provider_condition({'response_received':False,'error':{'code':-32010}}))
 from harness_hosts import NativeStartRejected
 from devin_adapter import DevinAdapter
 

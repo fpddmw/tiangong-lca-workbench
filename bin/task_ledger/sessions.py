@@ -169,9 +169,16 @@ def accept(root, actor, request_id=None, *, task_id=None):
 
 def dispatch(root, actor, request_id=None, *, task_id=None, config=None, execute=False,
              instructions=None, run_id=None, resume_stopped=False, continue_original=False, goal_max_rounds=None,
-             basis=None, detach=False):
+             basis=None, detach=False, verify_transfer=None, source_workspace=None):
     """Observe or explicitly run the selected original assignment."""
     actor = t.verified_actor(root, actor)
+    if verify_transfer or source_workspace:
+        if not (verify_transfer and source_workspace and request_id) or any(
+                (task_id, config, execute, instructions, run_id, resume_stopped, continue_original,
+                 goal_max_rounds is not None, basis, detach)):
+            raise ValueError('Transfer verification requires --request, --verify-transfer and --source-workspace.')
+        from session_transfer import verify
+        return verify(root, source_workspace, request_id, verify_transfer)
     if detach and (not execute or task_id or instructions or run_id or resume_stopped or continue_original
                    or goal_max_rounds is not None or basis):
         raise ValueError('--detach requires --execute and a fresh exact request. Use the original continuation entry for recovery.')

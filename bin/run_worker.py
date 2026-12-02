@@ -359,6 +359,16 @@ def _program_read(root, worker, request, run, *, stop=None, config_path=None):
             from dsh_auto_resume import recovery_view
             if recovery := recovery_view(tasks.read_run(root, run['id'])):
                 result['automatic_continuation'] = recovery
+        if run.get('target_host') == 'devin_cli' and result.get('outcome') in ('failed', 'unknown'):
+            from devin_acp import provider_condition
+            original = result.get('original_receipt')
+            if original is None and (receipt := run.get('latest_receipt')):
+                try:
+                    original = runtime.read_receipt(root, receipt)
+                except (OSError, ValueError):
+                    original = None
+            if condition := provider_condition((original or {}).get('observation') or {}):
+                result['native_provider_condition'] = condition
         return result
     except runtime.CapabilityUnavailable as exc:
         return {'run_id': run['id'], 'outcome': run['outcome'], 'receipt': run['latest_receipt'],
@@ -391,11 +401,47 @@ def _direct_return_id(root, request_id):
     return row['id'] if row else None
 
 
+def _dsh_successor(root, run):
+    """Find a recorded descendant in the same request and native Session."""
+    native = (run or {}).get('native_identity')
+    if not native or run['target_host'] != 'deepseek_harness':
+        return None
+    with contextlib.closing(tasks._connect(root, True)) as c:
+        row = c.execute("""WITH RECURSIVE descendants(id) AS (
+            SELECT ? UNION
+            SELECT r.id FROM descendants d JOIN work_run_events e
+                ON e.kind='intent' AND json_extract(e.payload_json,'$.previous_run_id')=d.id
+                JOIN work_runs r ON r.id=e.run_id WHERE r.request_id=? AND r.target_host=?
+            ) SELECT r.* FROM descendants d JOIN work_runs r ON r.id=d.id
+            WHERE r.id!=? AND json_extract(r.native_identity_json,'$.id')=?
+            AND json_extract(r.native_identity_json,'$.instance')=?
+            ORDER BY r.created_at DESC,r.id DESC LIMIT 1""",
+            (run['id'], run['request_id'], run['target_host'], run['id'], native['id'], native['instance'])).fetchone()
+        return tasks._run_view(c, row) if row else None
+
+
+def _successor_result(root, worker, request, run):
+    if not run or run['outcome'] not in ('failed', 'unknown'):
+        return None
+    if not (successor := _dsh_successor(root, run)):
+        return None
+    result = {key: successor[key] for key in ('id', 'outcome', 'native_identity', 'latest_receipt', 'stop_requested')}
+    if successor['outcome'] == 'succeeded':
+        # Read the existing final and repair its deterministic return index if
+        # needed. Scientific files alone never constitute a native return.
+        observed = _program_read(root, worker, request, successor)
+        if isinstance(delivery := observed.get('management_return'), dict) and delivery.get('return_id'):
+            result['management_return'] = delivery
+    return result
+
+
 def _program_result_view(root, worker, request, run, direct_id, *, config_path=None):
     result = {'request_id': request['id']}
     direct = worker._registered_delivery(direct_id) if direct_id else None
     if run:
         result.update(_program_read(root, worker, request, run, config_path=config_path))
+        if successor := _successor_result(root, worker, request, run):
+            result['original_successor'] = successor
         if direct:
             result['request_delivery'] = direct
     elif direct:
@@ -579,6 +625,12 @@ def programmatic(root, request_id, *, config_path=None, status=False, read_resul
             return _program_result_view(root, worker, selected, latest, direct_id, config_path=config_path)
     if continue_original:
         original = exact
+        if original and not original['stop_requested']:
+            selected = tasks.read_request(root, original['request_id'])
+            if selected['independent'] and (successor := _successor_result(root, worker, selected, original)):
+                if successor.get('management_return'):
+                    return {'request_id': selected['id'], 'state': 'original_delivered',
+                            'original_run_id': original['id'], 'original_successor': successor}
         if original and original['target_host'] == 'deepseek_harness' and original['outcome'] == 'intent':
             from dsh_capacity_handoff import recover_abandoned
             recovered = recover_abandoned(root, worker, original, config_path=config_path, route=route)
@@ -644,11 +696,24 @@ def main(argv=None):
     actions.add_argument('--stop', metavar='REASON')
     actions.add_argument('--instructions', help='Original owner instruction to continue the same terminal Session.')
     actions.add_argument('--continue', dest='continue_original', action='store_true', help='Technical continuation of --run-id in its original Session, brief and Goal.')
+    actions.add_argument('--verify-transfer', metavar='BINDING',
+                         help='Verify one original DSH author handoff and its cwd in a temporary native store.')
+    parser.add_argument('--source-workspace', type=Path, help='Read-only source of --verify-transfer.')
     parser.add_argument('--resume-stopped', action='store_true', help='Explicitly continue an ended assignment or stopped Session with --instructions')
     parser.add_argument('--basis',help='Original independent review return or revise decision for an already delivered unit')
     parser.add_argument('--goal-max-rounds',type=int,help='Owner-approved total for the exact exhausted DSH Goal')
     args = parser.parse_args(argv)
     try:
+        if args.verify_transfer:
+            if not args.source_workspace or any((args.route,args.config,args.run_id,args.resume_stopped,
+                                                  args.goal_max_rounds,args.basis)):
+                raise ValueError('--verify-transfer takes --source-workspace and the exact --request.')
+            from session_transfer import verify
+            result = verify(args.root, args.source_workspace, args.request, args.verify_transfer)
+            print(json.dumps(result, ensure_ascii=False))
+            return 0
+        if args.source_workspace:
+            raise ValueError('--source-workspace requires --verify-transfer.')
         if args.stop is not None and not args.stop.strip():
             raise ValueError('Provide the reason for stopping the original run.')
         result = programmatic(args.root, args.request, config_path=args.config, status=args.status,
@@ -657,7 +722,7 @@ def main(argv=None):
             goal_max_rounds=args.goal_max_rounds,basis=args.basis)
         print(json.dumps(result, ensure_ascii=False))
         return 0
-    except (ValueError, OSError, entry.ProductionError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, sqlite3.Error, subprocess.TimeoutExpired, entry.ProductionError) as exc:
         print(json.dumps({'error': safe_diagnostic(exc), 'request_id': args.request}, ensure_ascii=False), file=sys.stderr)
         return 2
 

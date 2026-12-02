@@ -1797,6 +1797,8 @@ def add_parsers(subparsers):
     q.add_argument('--run-id', help='Exact original author or review attempt')
     q.add_argument('--resume-stopped', action='store_true', help='Explicitly resume the ended assignment or selected confirmed stopped Session with --instructions')
     q.add_argument('--goal-max-rounds',type=int,help='Owner-approved total for the exact exhausted DSH Goal')
+    q.add_argument('--verify-transfer', metavar='BINDING', help='Verify an exact original DSH author handoff without launching')
+    q.add_argument('--source-workspace', help='Read-only source workspace for --verify-transfer')
     q = subparsers.add_parser('work-wakeup', help='Bind the current exact task lead to a local external wakeup bridge')
     q.add_argument('--task', required=True)
     q.add_argument('--socket', required=True, help='Owner-only Unix socket that acknowledges durable notification IDs')

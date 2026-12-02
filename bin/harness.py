@@ -90,7 +90,8 @@ def task_command(root, args):
         return harness_sessions.dispatch(root, actor, args.request, task_id=args.task, config=args.config,
                                          execute=args.execute, instructions=args.instructions, run_id=args.run_id,
                                          resume_stopped=args.resume_stopped, continue_original=args.continue_original,
-                                         goal_max_rounds=args.goal_max_rounds,basis=args.basis,detach=args.detach)
+                                         goal_max_rounds=args.goal_max_rounds,basis=args.basis,detach=args.detach,
+                                         verify_transfer=args.verify_transfer,source_workspace=args.source_workspace)
     if action in ('maintenance', 'maintenance-delegate', 'claim-finding', 'finding'):
         from task_ledger import maintenance as harness_maintenance
         if action == 'maintenance':

@@ -109,6 +109,10 @@ def inspect_run(root, run_id, watch):
         _retire_model(root, worker.actor, original, watch)
         if original['outcome'] in ('succeeded', 'stopped'):
             return
+        if successor := run_worker._dsh_successor(root, original):
+            result = {'state': 'original_session_advanced', 'run_id': successor['id'],
+                      'outcome': successor['outcome']}
+            return
         request = tasks.read_request(root, original['request_id'])
         if original['outcome'] == 'intent' and not original['native_identity']:
             result = recover_abandoned(root, worker, original, automatic=True)
