@@ -451,9 +451,13 @@ def _admit_request(c, task, req, *, side_effect=False):
     if side_effect:
         _fresh_request(c, task, req)
         if req['kind']=='plan' and not req['independent']:
+            from session_transfer import admit_writer
+            admit_writer(c,req)
             from harness_wave import guard_reserve
             guard_reserve(c,workspace_root(c),task,req)
     if side_effect and req['independent']:
+        from session_transfer import admit_review
+        admit_review(c,req)
         from scientific_review.queue import guard
         guard(c,workspace_root(c),_decode(req))
     if side_effect and req['kind'] == 'plan' and not req['independent']:
@@ -1797,8 +1801,10 @@ def add_parsers(subparsers):
     q.add_argument('--run-id', help='Exact original author or review attempt')
     q.add_argument('--resume-stopped', action='store_true', help='Explicitly resume the ended assignment or selected confirmed stopped Session with --instructions')
     q.add_argument('--goal-max-rounds',type=int,help='Owner-approved total for the exact exhausted DSH Goal')
-    q.add_argument('--verify-transfer', metavar='BINDING', help='Verify an exact original DSH author handoff without launching')
-    q.add_argument('--source-workspace', help='Read-only source workspace for --verify-transfer')
+    transfer = q.add_mutually_exclusive_group()
+    transfer.add_argument('--verify-transfer', metavar='BINDING', help='Verify an exact original DSH author handoff without launching')
+    transfer.add_argument('--stage-transfer', metavar='BINDING', help='Stage the reviewed original author for the destination lead without launching')
+    q.add_argument('--source-workspace', help='Read-only source workspace for a transfer')
     q = subparsers.add_parser('work-wakeup', help='Bind the current exact task lead to a local external wakeup bridge')
     q.add_argument('--task', required=True)
     q.add_argument('--socket', required=True, help='Owner-only Unix socket that acknowledges durable notification IDs')

@@ -244,8 +244,10 @@ class Runtime:
                     raise ExecutionBusy('Original rejected startup lost its exact parent Session binding')
         # A fenced queued resume must lock its original Session without replacing
         # the old transport metadata before the exact handoff claim verifies it.
-        with ExecutionLease(self.root, request, evidence_home, run_id, native,
-                            defer_metadata=bool(queued_handoff)) as lease:
+        from session_transfer import original_session_exclusion
+        with (original_session_exclusion(self.root,request),
+              ExecutionLease(self.root, request, evidence_home, run_id, native,
+                             defer_metadata=bool(queued_handoff)) as lease):
             if previous and supports(previous['target_host'], 'tracked_processes'):
                 observed = observe_run(self.root, previous)
                 if observed['state'] != 'exited':
@@ -279,6 +281,9 @@ class Runtime:
             raise CapabilityUnavailable('The selected existing Claude CLI settings file is unavailable.')
         path, contents = read_original(self.root, input_path, input_sha256)
         request = self.core.read_request(self.root, request_id)
+        from session_transfer import registered
+        if (handoff := registered(self.root,request)) and config['config_ref'] != handoff['worker_config']:
+            raise RuntimeError('Continue the transferred original Session with its exact registered DSH configuration.')
         if request.get('task_id') != task_id:
             raise RuntimeError('Request belongs to a different original task.')
         original_input = (((program_context or {}).get('technical_recovery') or {}).get('ref')

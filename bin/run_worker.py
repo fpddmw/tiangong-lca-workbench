@@ -488,6 +488,9 @@ def _continue_session(root, worker, request, config, path=None, *, exact_run_id=
     unknown_session = bool(original and original['outcome'] == 'unknown'
                            and supports(original['target_host'], 'interrupted_resume'))
     selected = tasks.read_request(root, original['request_id'])
+    from session_transfer import registered
+    if registered(root,selected) and not path:
+        raise ValueError('The transferred original author requires the destination owner’s instructions.')
     if original and path:
         with contextlib.closing(tasks._connect(root, True)) as c:
             children = {row[0] for row in c.execute("SELECT run_id FROM work_run_events WHERE kind='intent' AND json_extract(payload_json,'$.previous_run_id')=?", (original['id'],))}
@@ -517,6 +520,11 @@ def _continue_session(root, worker, request, config, path=None, *, exact_run_id=
     if latest['id'] != original['id']:
         raise ValueError('Continue the latest original Session attempt, not an earlier turn.')
     tasks.recovery_admission(root, original['id'], worker.actor)
+    if not selected['independent'] and original['target_host'] in ('deepseek_harness','devin_cli'):
+        from dsh_auto_resume import _unresolved_operations
+        with contextlib.closing(tasks._connect(root,True)) as c:
+            if unresolved := _unresolved_operations(c,root,selected,require_readback=True):
+                raise ValueError('Read the original unresolved write before continuing: '+tasks._json(unresolved))
     if supports(original['target_host'], 'tracked_processes'):
         from execution_lease import observe_run
         execution = observe_run(root, original)
@@ -637,7 +645,9 @@ def programmatic(root, request_id, *, config_path=None, status=False, read_resul
             if recovered is not None:
                 return {'request_id': request_id, **recovered}
     if not config_path:
-        selected = installed_program(root)
+        from session_transfer import registered
+        binding = registered(root,request)
+        selected = binding['worker_config'] if binding else installed_program(root)
         if selected is None and (continue_original or instructions_path):
             original = exact or latest
             if original and original.get('config_ref'):

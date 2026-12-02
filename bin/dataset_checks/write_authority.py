@@ -174,6 +174,13 @@ def admit(root, run, mutation, env, *, pending=None):
         scope = {'task': task, 'package': package, 'object':mutation['object'],
                  'action':mutation['action'], 'project':project, 'account':account}
         result = {'scope':scope, 'decisions':[], 'flow_categories':mutation['categories']}
+        from session_transfer import handoff
+        if transfer := handoff(c,task,request_id):
+            identity = json.loads(row['native_identity_json'] or 'null')
+            if (not identity or tasks.native_key(identity) != tasks.native_key(transfer['native_identity'])
+                    or account != transfer['account'] or mutation['object'] not in transfer['objects']
+                    or mutation['action'] != 'save' or mutation.get('members')):
+                return {**result,'status':'transferred_writer_scope_mismatch'}
         from harness_scope import effective_contract, endpoint
         agreement = effective_contract(c, request)
         if request['independent']:

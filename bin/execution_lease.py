@@ -197,6 +197,9 @@ def execution_observation(path):
 def observe_run(root, run):
     from harness_package import launch_spec
     spec = launch_spec(root, run)
+    if spec.get('original_transfer'):
+        from session_transfer import observe_checkpoint
+        return observe_checkpoint(root,run)
     if not spec.get('evidence_home'):
         return {'state': 'unknown', 'reason': 'Original launch home unavailable'}
     path = metadata_path(spec['evidence_home'], run['id'])
@@ -295,12 +298,12 @@ def tool_activity(root, run):
 
 
 @contextlib.contextmanager
-def native_read_lock(path):
+def native_read_lock(path, *, exclusive=False):
     """Share observations; exclude the installed native exclusive writer."""
     path=Path(path)
     fd=os.open(path,os.O_RDONLY|os.O_CLOEXEC)
     try:
-        fcntl.flock(fd,fcntl.LOCK_SH|fcntl.LOCK_NB)
+        fcntl.flock(fd,(fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)|fcntl.LOCK_NB)
         held,current=os.fstat(fd),path.stat()
         if (held.st_dev,held.st_ino)!=(current.st_dev,current.st_ino):
             raise ValueError('Native lock identity changed during observation')
