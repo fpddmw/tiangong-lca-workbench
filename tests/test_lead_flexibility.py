@@ -1,5 +1,6 @@
 """Tests for DSH default effort, overlay flow sign-off, and auditable lead overrides."""
 from contextlib import closing, redirect_stdout
+from hashlib import sha256
 import io
 import json
 import os
@@ -13,6 +14,7 @@ from unittest.mock import patch
 
 import central_packages
 import demand as demand_cli
+from demand_adapters import FileDemandAdapter
 from demand_adapters.base import DemandConflictError
 from demand_adapters.package_board import guard_legacy_demand
 import dsh_capacity as capacity
@@ -21,6 +23,7 @@ import harness as harness_cli
 import harness_tasks as tasks
 from review_fixtures import FLOW_ID, VERSION
 import setup_local
+from task_ledger import decisions
 import test_agent_runtime as fixture
 from test_write_authority import WriteAuthorityTests, flow_type
 
@@ -352,6 +355,245 @@ class LeadFlexibilityAndProfileTests(unittest.TestCase):
                     self.assertEqual(setup_local._check_runtime(root)["status"], "invalid")
                     with patch("dsh_capacity._processes", return_value={}):
                         self.assertEqual(capacity.snapshot(root, capacity.DSH)["limits"], capacity.LIMITS)
+
+    def test_guard_legacy_demand_records_operator_and_blocks_managed_worker_sessions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ctrl = root / ".control"
+            ctrl.mkdir(parents=True)
+            notes = root / "workspace" / "notes"
+            notes.mkdir(parents=True)
+            auth = notes / "auth.md"
+            auth.write_text("Authorize roles", encoding="utf-8")
+            cfg_file = ctrl / "runtime.json"
+            cfg_data = {"central_board": {"packages_table": "tblp", "demands_table": "tbld"}}
+            cfg_file.write_text(json.dumps(cfg_data), encoding="utf-8")
+
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "lead-thread"}, clear=False):
+                harness_cli.main(["--root", str(root), "work-init", "--authorization", str(auth), "--role", "task_lead"])
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "exec-thread"}, clear=False):
+                harness_cli.main(["--root", str(root), "work-enroll", "--authorization", str(auth), "--role", "executor"])
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "lead-thread"}, clear=False):
+                lead_actor = {"host": "codex", "kind": "thread", "id": "lead-thread", "instance": "lead-thread", "cwd": str(root)}
+                ref = {"path": str(auth), "sha256": sha256(auth.read_bytes()).hexdigest()}
+                tasks.mutate(root, "create", lead_actor, {
+                    "id": "t-guard", "owner_actor": lead_actor, "sponsor_actor": lead_actor,
+                    "original_ref": ref, "plan_ref": ref, "summary": "Guard test",
+                })
+                with tasks.transaction(root) as c:
+                    worker_actor = {"host": "codex", "kind": "thread", "id": "run-worker-thread", "instance": "run-worker-thread", "cwd": str(root)}
+                    c.execute(
+                        """INSERT INTO work_requests (id,task_id,kind,sender_actor,recipient_actor,recipient_role,
+                           input_ref_json,summary,plan_revision,required_scope_json,independent,requires_review,authors_json,created_at)
+                           VALUES ('req-w','t-guard','plan',?,?,'executor',?,'Run worker',1,'["S1"]',0,0,'[]','2026-12-01T00:00:00Z')""",
+                        (tasks.actor_key(lead_actor), tasks.actor_key(worker_actor), tasks._json(ref)),
+                    )
+                    c.execute(
+                        """INSERT INTO work_runs (id,request_id,dispatcher_actor,plan_revision,task_revision,
+                           config_ref_json,input_refs_json,target_host,operation,outcome,native_identity_json,stop_requested,created_at,updated_at)
+                           VALUES ('run-w','req-w',?,1,1,?,'[]','codex','execute','active',?,0,'2026-12-01T00:00:00Z','2026-12-01T00:00:00Z')""",
+                        (tasks.actor_key(lead_actor), tasks._json(ref), tasks._json(worker_actor)),
+                    )
+
+            mock_board = SimpleNamespace(
+                rows=lambda table: [
+                    {"需求ID": "D-A", "record_id": "rec1", "fields": {"需求ID": "D-A"}, "central": {"package_id": "PKG-1"}}
+                ]
+                if table == "demands"
+                else []
+            )
+            clean_env = {k: v for k, v in os.environ.items() if k not in ("CODEX_THREAD_ID", "CLAUDE_SESSION_ID", "DSH_SESSION_ID", "DSH_SHELL")}
+            with patch("demand_adapters.package_board.runtime_config_path", return_value=cfg_file), \
+                 patch("demand_adapters.package_board.load_runtime_config", return_value=(cfg_data, cfg_file)), \
+                 patch("demand_adapters.package_board.open_package_board", return_value=(mock_board, {})):
+                for blocked_thread in ("exec-thread", "run-worker-thread"):
+                    with patch.dict(os.environ, {**clean_env, "CODEX_THREAD_ID": blocked_thread}, clear=True):
+                        with self.assertRaisesRegex(DemandConflictError, "Managed executor/scientific_reviewer"):
+                            guard_legacy_demand(
+                                root, None, "D-A", "claim",
+                                allow_package_override=True, override_reason="Worker bypass", operator="worker",
+                            )
+                with patch.dict(os.environ, {**clean_env, "CODEX_THREAD_ID": "lead-thread"}, clear=True):
+                    lead_audit = guard_legacy_demand(
+                        root, None, "D-A", "claim",
+                        allow_package_override=True, override_reason="Lead hotfix", operator="huimin",
+                    )
+                self.assertEqual(lead_audit["operator"], "huimin")
+                self.assertIn("recorded_at", lead_audit)
+                with patch.dict(os.environ, clean_env, clear=True):
+                    human_audit = guard_legacy_demand(
+                        root, None, "D-A", "close",
+                        allow_package_override=True, override_reason="Human terminal hotfix", operator="huimin",
+                    )
+                self.assertEqual(human_audit["operator"], "huimin")
+                self.assertEqual(human_audit["operation"], "close")
+
+    def test_demand_cli_package_override_persists_to_demand_json_and_outcome_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".control").mkdir(parents=True)
+            (root / "workspace" / "inbox").mkdir(parents=True)
+            cfg_file = root / ".control" / "runtime.json"
+            cfg_data = {"central_board": {"packages_table": "tblp", "demands_table": "tbld"}}
+            cfg_file.write_text(json.dumps(cfg_data), encoding="utf-8")
+            board_path = root / "workspace" / "inbox" / "demands.json"
+            adapter = FileDemandAdapter(board_path)
+            adapter.upsert_demands([
+                {
+                    "demand_id": "D-HOT-1",
+                    "title": "Hotfix single card",
+                    "domain": "long-tail",
+                    "priority": "P1",
+                    "status": "open",
+                    "target_type": "process",
+                    "target_ref": "TO_CREATE_IN_DW:cf_hot",
+                }
+            ])
+            mock_board = SimpleNamespace(
+                rows=lambda table: [
+                    {"需求ID": "D-HOT-1", "record_id": "rec1", "fields": {"需求ID": "D-HOT-1"}, "central": {"package_id": "PKG-9"}}
+                ]
+                if table == "demands"
+                else []
+            )
+            clean_env = {k: v for k, v in os.environ.items() if k not in ("CODEX_THREAD_ID", "CLAUDE_SESSION_ID", "DSH_SESSION_ID", "DSH_SHELL")}
+
+            def run_demand(*argv: str) -> dict:
+                buf = io.StringIO()
+                with patch.dict(os.environ, {**clean_env, "DEMAND_ASSIGNEE": "huimin"}, clear=True), \
+                     redirect_stdout(buf):
+                    rc = demand_cli.main(["--root", str(root), "--adapter", "file", "--board", str(board_path), *argv])
+                self.assertEqual(rc, 0)
+                return json.loads(buf.getvalue())
+
+            with patch("demand_adapters.package_board.runtime_config_path", return_value=cfg_file), \
+                 patch("demand_adapters.package_board.load_runtime_config", return_value=(cfg_data, cfg_file)), \
+                 patch("demand_adapters.package_board.open_package_board", return_value=(mock_board, {})):
+                claimed = run_demand(
+                    "claim", "D-HOT-1", "--allow-package-override", "--override-reason", "Hotfix claim"
+                )
+                self.assertEqual(claimed["package_override"]["reason"], "Hotfix claim")
+                demand_json = json.loads((root / "workspace" / "runs" / "D-HOT-1" / "demand.json").read_text(encoding="utf-8"))
+                self.assertEqual(demand_json["package_override"]["operation"], "claim")
+                self.assertEqual(len(demand_json["package_overrides"]), 1)
+
+                hb = run_demand(
+                    "heartbeat", "D-HOT-1", "--allow-package-override", "--override-reason", "Extend hotfix"
+                )
+                self.assertEqual(hb["package_override"]["operation"], "heartbeat")
+                demand_json = json.loads((root / "workspace" / "runs" / "D-HOT-1" / "demand.json").read_text(encoding="utf-8"))
+                self.assertEqual(demand_json["package_override"]["reason"], "Extend hotfix")
+                self.assertEqual([item["operation"] for item in demand_json["package_overrides"]], ["claim", "heartbeat"])
+
+                closed = run_demand(
+                    "close", "D-HOT-1",
+                    "--status", "draft_for_review",
+                    "--summary", "Hotfix saved",
+                    "--result-ref", "11111111-1111-1111-1111-111111111111@01.01.000",
+                    "--allow-package-override",
+                    "--override-reason", "Hotfix close",
+                )
+                self.assertEqual(closed["package_override"]["operation"], "close")
+                archived = root / "workspace" / "archive" / "draft-saved" / "D-HOT-1"
+                outcome = json.loads((archived / "OUTCOME.json").read_text(encoding="utf-8"))
+                self.assertEqual(outcome["package_override"]["reason"], "Hotfix close")
+                self.assertEqual(outcome["package_override"]["operator"], "huimin")
+                receipt = json.loads((archived / ".outcomes" / f"{outcome['receipt_id']}.json").read_text(encoding="utf-8"))
+                self.assertEqual(receipt["package_override"], outcome["package_override"])
+
+    def test_central_override_blocks_other_task_lead_allows_global_main_and_flags_sync(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".control").mkdir(parents=True)
+            notes = root / "workspace" / "notes"
+            notes.mkdir(parents=True)
+            auth = notes / "auth.md"
+            auth.write_text("Authorize scenario task", encoding="utf-8")
+            brief = notes / "brief.md"
+            brief.write_text("Initial scope brief", encoding="utf-8")
+            plan2 = notes / "plan2.md"
+            plan2.write_text("Updated scope brief from global main", encoding="utf-8")
+            task_id = "central-package:task-c2"
+
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "lead-owner"}, clear=False):
+                harness_cli.main(["--root", str(root), "work-init", "--authorization", str(auth), "--role", "task_lead"])
+                harness_cli.main(["--root", str(root), "work-create", "--brief", str(brief), "--id", task_id])
+                task = tasks._read_one(root, "work_tasks", task_id)
+                base_sha = task["plan_ref"]["sha256"]
+                with tasks.transaction(root) as c:
+                    trow = tasks._row(c, "work_tasks", task_id)
+                    tasks._event(c, trow, central_packages.BINDING, tasks.verified_actor(root), {
+                        "package_id": "PKG-100",
+                        "record_id": "rec-pkg",
+                        "board_id": "board-1",
+                        "source_key": "src-1",
+                        "machine": "host-1",
+                        "assignment_revision": 1,
+                        "lead": "lead",
+                        "assignment_ref": task["plan_ref"],
+                    })
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "other-lead"}, clear=False):
+                harness_cli.main(["--root", str(root), "work-enroll", "--authorization", str(auth), "--role", "task_lead"])
+                with self.assertRaises(tasks.WorkConflict) as ctx:
+                    harness_cli.main([
+                        "--root", str(root), "work-revise", "--task", task_id,
+                        "--note", str(plan2), "--base-sha256", base_sha,
+                        "--reason", "Other lead takeover", "--override-reason", "Should be rejected",
+                    ])
+                self.assertEqual(ctx.exception.code, "central_package_owner_required")
+
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "global-main-thread"}, clear=False):
+                harness_cli.main(["--root", str(root), "work-enroll", "--authorization", str(auth), "--role", "global_main"])
+                buf = io.StringIO()
+                with redirect_stdout(buf):
+                    harness_cli.main([
+                        "--root", str(root), "work-revise", "--task", task_id,
+                        "--note", str(plan2), "--base-sha256", base_sha,
+                        "--reason", "Global main reslice", "--required-scope", "S2",
+                        "--override-reason", "Global coordinator resliced scope",
+                    ])
+                revised = json.loads(buf.getvalue())
+                self.assertEqual(revised["required_scope"], ["S2"])
+                with closing(tasks._connect(root, True)) as c:
+                    row = c.execute(
+                        "SELECT payload_json FROM work_task_events WHERE task_id=? AND kind='revise' ORDER BY id DESC LIMIT 1",
+                        (task_id,),
+                    ).fetchone()
+                    ev = json.loads(row[0])
+                self.assertEqual(ev["overridden_checks"], ["central_package_owner_required", "central_scope_change_required"])
+                self.assertTrue(ev["central_board_sync_required"])
+
+    def test_decisions_non_conflict_waiver_only_applies_to_workflow_override_subject(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".control").mkdir(parents=True)
+            notes = root / "workspace" / "notes"
+            notes.mkdir(parents=True)
+            auth = notes / "auth.md"
+            auth.write_text("Authorize decision test", encoding="utf-8")
+            brief = notes / "brief.md"
+            brief.write_text("Brief", encoding="utf-8")
+
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "lead-thread"}, clear=False):
+                harness_cli.main(["--root", str(root), "work-init", "--authorization", str(auth), "--role", "task_lead"])
+                harness_cli.main(["--root", str(root), "work-create", "--brief", str(brief), "--id", "task-d"])
+                decisions.record_override(root, "task-d", "allow_direct_draft", "Reason 1")
+                decisions.record_override(root, "task-d", "waive_review_before_draft", "Reason 2")
+                resolved_override = decisions.resolve(root, {"task": "task-d"}, subject=decisions.WORKFLOW_OVERRIDE)
+                self.assertEqual(resolved_override["subjects"][0]["status"], "applicable")
+                self.assertEqual(len(resolved_override["subjects"][0]["decisions"]), 2)
+
+                ref_src = {"path": str(auth), "sha256": sha256(auth.read_bytes()).hexdigest(), "locator": "file", "decided_by": "codex:thread:lead-thread"}
+                for idx, stmt in enumerate(("allow_direct_draft", "waive_review_before_draft")):
+                    decisions.add(root, {
+                        "id": f"decision:custom-{idx}",
+                        "scope": {"task": "task-d"},
+                        "subject": "custom.policy",
+                        "statement": stmt,
+                        "source_ref": ref_src,
+                    })
+                resolved_custom = decisions.resolve(root, {"task": "task-d"}, subject="custom.policy")
+                self.assertEqual(resolved_custom["subjects"][0]["status"], "conflict")
 
 
 class WriteAuthorityOverrideTests(WriteAuthorityTests):

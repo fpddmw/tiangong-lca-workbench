@@ -411,13 +411,25 @@ def cmd_release(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
     return {"schema": "tiangong-lca-workbench.demand-release.v1", "demand": item}
 
 
-def cmd_close(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
+def cmd_close(
+    adapter: Any,
+    root: Path,
+    args: argparse.Namespace,
+    *,
+    package_override: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     assignee = _resolve_assignee(
         args.assignee,
         adapter=adapter,
         allow_foreign=getattr(args, "allow_foreign_assignee", False),
     )
-    item, outcome = close_and_archive(adapter, root, args, assignee=assignee)
+    item, outcome = close_and_archive(
+        adapter,
+        root,
+        args,
+        assignee=assignee,
+        package_override=package_override,
+    )
     return {
         "schema": "tiangong-lca-workbench.demand-close.v1",
         "demand": item,
@@ -869,6 +881,9 @@ def main(argv: list[str] | None = None) -> int:
             override_audit = None
             if cmd in ("claim", "heartbeat", "close", "release"):
                 from demand_adapters.package_board import guard_legacy_demand
+                override_operator = (
+                    getattr(args, "assignee", None) or os.environ.get("DEMAND_ASSIGNEE") or ""
+                ).strip() or None
                 override_audit = guard_legacy_demand(
                     root,
                     adapter,
@@ -876,6 +891,7 @@ def main(argv: list[str] | None = None) -> int:
                     cmd,
                     allow_package_override=getattr(args, "allow_package_override", False),
                     override_reason=getattr(args, "override_reason", None),
+                    operator=override_operator,
                 )
             if cmd in OPERATIONS:
                 result = dispatch(root, adapter, args)
@@ -896,7 +912,7 @@ def main(argv: list[str] | None = None) -> int:
             elif cmd == "release":
                 result = cmd_release(adapter, args)
             elif cmd == "close":
-                result = cmd_close(adapter, root, args)
+                result = cmd_close(adapter, root, args, package_override=override_audit)
             elif cmd == "summary":
                 result = cmd_summary(adapter)
             elif cmd == "export-feishu-csv":
@@ -907,11 +923,18 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError(f"Unsupported command: {cmd}")
             if override_audit is not None:
                 result["package_override"] = override_audit
-                if cmd == "claim" and result.get("run_dir"):
-                    demand_file = root / result["run_dir"] / "demand.json"
-                    if demand_file.is_file():
+                if cmd in ("claim", "heartbeat", "release"):
+                    demand_file = (
+                        root / result["run_dir"] / "demand.json"
+                        if cmd == "claim" and result.get("run_dir")
+                        else (root / "workspace" / "runs" / args.demand_id / "demand.json" if cmd in ("heartbeat", "release") else None)
+                    )
+                    if demand_file is not None and demand_file.is_file():
                         saved = json.loads(demand_file.read_text(encoding="utf-8"))
                         saved["package_override"] = override_audit
+                        history = saved.setdefault("package_overrides", [])
+                        if isinstance(history, list) and (not history or history[-1] != override_audit):
+                            history.append(override_audit)
                         demand_file.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return exit_code

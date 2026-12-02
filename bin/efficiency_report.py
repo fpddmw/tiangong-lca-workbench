@@ -82,10 +82,14 @@ def load_outcomes(archive_dir: Path, runs_dir: Path | None = None) -> list[dict[
     return records
 
 
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
+
+
 def _extract_wall_minutes(record: dict[str, Any]) -> float | None:
     telemetry = record.get("telemetry") if isinstance(record.get("telemetry"), dict) else {}
     raw_wall = telemetry.get("wall_minutes")
-    if isinstance(raw_wall, (int, float)):
+    if _is_number(raw_wall):
         return float(raw_wall)
     claimed_dt = _safe_parse_utc(telemetry.get("claimed_at") or record.get("claimed_at"))
     closed_dt = _safe_parse_utc(record.get("closed_at"))
@@ -119,11 +123,11 @@ def _summarize_group(records: list[dict[str, Any]]) -> dict[str, Any]:
         wall = _extract_wall_minutes(rec)
         if wall is not None:
             wall_minutes.append(wall)
-        if isinstance(telemetry.get("human_minutes"), (int, float)):
+        if _is_number(telemetry.get("human_minutes")):
             human_minutes.append(float(telemetry["human_minutes"]))
-        if isinstance(telemetry.get("human_interventions"), (int, float)):
+        if _is_number(telemetry.get("human_interventions")):
             interventions.append(float(telemetry["human_interventions"]))
-        if isinstance(telemetry.get("review_rounds"), (int, float)):
+        if _is_number(telemetry.get("review_rounds")):
             review_rounds.append(float(telemetry["review_rounds"]))
         if isinstance(telemetry.get("first_pass"), bool):
             first_passes.append(telemetry["first_pass"])
@@ -189,7 +193,7 @@ def _build_projection(
     rates = [
         stats["completed_per_active_day"]
         for stats in by_assignee.values()
-        if isinstance(stats.get("completed_per_active_day"), (int, float))
+        if _is_number(stats.get("completed_per_active_day"))
         and stats["completed"] > 0
         and stats["completed_per_active_day"] > 0
     ]
@@ -216,7 +220,7 @@ def _build_projection(
     avg_human_min = overall.get("avg_human_minutes")
     estimated_total_human_hours = (
         round((target_demands * float(avg_human_min)) / 60.0, 2)
-        if isinstance(avg_human_min, (int, float))
+        if _is_number(avg_human_min)
         else None
     )
 

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 from demand_adapters.base import (
     OUTCOME_SCHEMA,
@@ -19,6 +21,7 @@ from demand_adapters.base import (
     parse_utc,
     utc_now,
 )
+from execution_lease import FileLock, atomic_json
 
 
 def _build_telemetry(item: dict[str, Any], closed_at: str, args: argparse.Namespace) -> dict[str, Any]:
@@ -53,7 +56,6 @@ def _build_telemetry(item: dict[str, Any], closed_at: str, args: argparse.Namesp
     if isinstance(blocker_category, str) and blocker_category.strip():
         telemetry["blocker_category"] = blocker_category.strip()
     return telemetry
-from execution_lease import FileLock, atomic_json
 
 
 def _rollback_fresh_close(
@@ -104,7 +106,7 @@ def verify_local_card(root, path, demand_id):
             raise DemandConflictError(f"Demand ID differs in {marker}")
 
 
-def close_and_archive(adapter, root, args, *, assignee):
+def close_and_archive(adapter, root, args, *, assignee, package_override: dict[str, Any] | None = None):
     demand_id = args.demand_id
     validate_demand_id(demand_id)
     journal = demand_path(root, root / "workspace/.demand-close")
@@ -180,6 +182,8 @@ def close_and_archive(adapter, root, args, *, assignee):
             telemetry = _build_telemetry(item, closed_at, args)
             if telemetry:
                 outcome["telemetry"] = telemetry
+            if package_override is not None:
+                outcome["package_override"] = package_override
             attempt = {"request": request, "bucket": bucket, "before": close_snapshot(item),
                        "patch": values, "outcome": outcome}
             atomic_json(attempt_path, attempt)

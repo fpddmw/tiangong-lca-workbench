@@ -20,11 +20,11 @@ EDIT_TOOL_NAMES = frozenset({'Edit', 'Write', 'edit_file', 'write_file', 'fileCh
 BASH_TOOL_NAMES = frozenset({
     'Bash', 'bash', 'shell', 'exec_command', 'commandExecution', 'functions.exec_command', 'functions.exec',
 })
-SHELL_META_RE = re.compile(r'[;|&`\n<>]|\$\(')
+UNSAFE_SHELL_META_RE = re.compile(r'[|`\n<>]|\$\(|&&&|(?<!&)&(?!&)')
 ENV_ASSIGN_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=.*$')
 
 NEUTRAL_BASENAMES = frozenset({'task_charter.md', 'friction_log.md', 'readme.md', 'agents.md', 'worker_protocol.md'})
-NEUTRAL_TOP_DIRS = frozenset({'docs', 'roles', 'workflows', '.agents', '.control'})
+NEUTRAL_TOP_DIRS = frozenset({'docs', 'roles', 'workflows', '.agents', '.control', 'bin', 'tests', 'schemas'})
 NEUTRAL_MD_STEM_TOKENS = (
     'plan', 'brief', 'decision', 'review', 'note', 'summary', 'handoff',
     'charter', 'friction', 'scope', 'contract', 'report', 'audit', 'checklist',
@@ -362,15 +362,29 @@ def _classify_tiangong_cli(cli_args):
     return 'neutral'
 
 
-def _classify_command(root_resolved, event_cwd, command):
-    if not isinstance(command, str) or not command.strip() or len(command) > 8192:
-        return 'neutral'
-    if SHELL_META_RE.search(command):
-        return 'neutral'
+def _split_safe_chain(command):
+    lex = shlex.shlex(command, posix=True, punctuation_chars=';&')
+    lex.whitespace_split = True
     try:
-        argv = shlex.split(command)
+        tokens = list(lex)
     except ValueError:
-        return 'neutral'
+        return None
+    segments, cur = [], []
+    for tok in tokens:
+        if tok in ('&&', ';'):
+            if cur:
+                segments.append(cur)
+                cur = []
+        elif tok.startswith('&') or tok.startswith(';'):
+            return None
+        else:
+            cur.append(tok)
+    if cur:
+        segments.append(cur)
+    return segments or None
+
+
+def _classify_argv(root_resolved, event_cwd, argv):
     argv = _strip_env_prefix(argv)
     if not argv or '--help' in argv or '-h' in argv:
         return 'neutral'
@@ -434,6 +448,33 @@ def _classify_command(root_resolved, event_cwd, command):
     if direct_cli is not None:
         return _classify_tiangong_cli(direct_cli)
 
+    return 'neutral'
+
+
+def _classify_command(root_resolved, event_cwd, command):
+    if not isinstance(command, str) or not command.strip() or len(command) > 8192:
+        return 'neutral'
+    if UNSAFE_SHELL_META_RE.search(command):
+        return 'neutral'
+    if ';' not in command and '&&' not in command:
+        try:
+            argv = shlex.split(command)
+        except ValueError:
+            return 'neutral'
+        return _classify_argv(root_resolved, event_cwd, argv)
+
+    segments = _split_safe_chain(command)
+    if not segments:
+        return 'neutral'
+    if len(segments) == 1:
+        return _classify_argv(root_resolved, event_cwd, segments[0])
+    signals = [_classify_argv(root_resolved, event_cwd, seg) for seg in segments]
+    if 'orchestration' in signals:
+        return 'orchestration'
+    if 'long_wait' in signals:
+        return 'long_wait'
+    if 'short_sleep' in signals:
+        return 'short_sleep'
     return 'neutral'
 
 

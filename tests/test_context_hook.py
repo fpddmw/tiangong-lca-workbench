@@ -355,3 +355,51 @@ class ContextHookTests(unittest.TestCase):
         resumed = self.context(self.event(source='resume', session_id='lead'), lead_env)
         self.assertIn('当前职责：task_lead', resumed['hookSpecificOutput']['additionalContext'])
         self.assertEqual((self.root / '.control/harness.sqlite').read_bytes(), before_db)
+
+    def test_lead_drift_nudge_compound_sleep_chains_and_repo_code_paths(self):
+        lead_env = {'CODEX_THREAD_ID': 'lead'}
+        before_db = (self.root / '.control/harness.sqlite').read_bytes()
+        self.context(self.event(session_id='lead'), lead_env)
+
+        def post(tool_name, tool_input):
+            return self.context(
+                self.event('PostToolUse', session_id='lead', tool_name=tool_name, tool_input=tool_input),
+                lead_env,
+            )
+
+        # Repository tooling/test/schema edits stay neutral and do not increment prod_streak.
+        for path in (
+            'bin/demand.py',
+            'bin/efficiency_report.py',
+            'tests/test_demand.py',
+            'tests/test_efficiency_report.py',
+            'schemas/outcome.schema.json',
+            'bin/lead_drift_nudge.py',
+        ):
+            self.assertEqual(post('Edit', {'file_path': path}), {})
+        for idx in range(1, 6):
+            self.assertEqual(post('Edit', {'file_path': f'workspace/runs/D-2/p{idx}.json'}), {})
+        sixth_prod = post('Edit', {'file_path': 'workspace/runs/D-2/p6.json'})
+        self.assertIn('连续 6 次', sixth_prod['hookSpecificOutput']['additionalContext'])
+
+        # Compound short-sleep chains (`&&` / `;`) trigger Signal B while quoted/unsafe commands stay neutral.
+        self.assertEqual(post('Bash', {'command': 'sleep 30 && .venv/bin/python bin/harness.py work-show --mine'}), {})
+        chain_second = post('Bash', {'command': 'sleep 60; date'})
+        self.assertIn('连续 2 次短时 sleep 等待', chain_second['hookSpecificOutput']['additionalContext'])
+
+        # Compound long_wait (`work-show --wait-seconds >= 60`) resets sleep_streak.
+        self.assertEqual(
+            post('Bash', {'command': 'sleep 30 && .venv/bin/python bin/harness.py work-show --mine --wait-seconds 1800'}),
+            {},
+        )
+        self.assertEqual(post('Bash', {'command': 'sleep 30 && date'}), {})
+
+        # Quoted strings and unsupported shell operators remain neutral and break short-sleep streaks
+        # (sleep_streak starts at 1 from `sleep 30 && date` above).
+        for neutral_cmd in ('echo "sleep 30 && sleep 30"', 'sleep 30 || date', 'sleep 30 & date'):
+            self.assertEqual(post('Bash', {'command': neutral_cmd}), {})
+            self.assertEqual(post('Bash', {'command': 'sleep 30'}), {})
+        final_sleep = post('Bash', {'command': 'sleep 30'})
+        self.assertIn('连续 2 次短时 sleep 等待', final_sleep['hookSpecificOutput']['additionalContext'])
+
+        self.assertEqual((self.root / '.control/harness.sqlite').read_bytes(), before_db)

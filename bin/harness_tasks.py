@@ -810,7 +810,7 @@ def apply(c, root, action, actor, payload, *, prepared=None, review_author=None)
             lead_override
             and (
                 native_key(actor) in (native_key(task['owner_actor']), native_key(task['sponsor_actor']))
-                or bool(actor_roles & {'task_lead', 'global_main', 'maintainer'})
+                or bool(actor_roles & {'global_main', 'maintainer'})
                 or human_recovery is not None
             )
         )
@@ -875,6 +875,7 @@ def apply(c, root, action, actor, payload, *, prepared=None, review_author=None)
                                           'baseline': _freeze_plan(c, root, task, previous_plan, evidence),
                                           'affects_all_unsent': explicit_baseline and not (affected or targets),
                                           **({'lead_override_reason': lead_override, 'overridden_checks': overridden_checks} if lead_override else {}),
+                                          **({'central_board_sync_required': True} if 'central_scope_change_required' in overridden_checks else {}),
                                           **({'human_authorization_ref': human_recovery} if human_recovery else {}),
                                           **({'affected_request_ids': targets} if targets is not None else {})})
         elif action == 'transfer':

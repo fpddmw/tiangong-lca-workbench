@@ -202,6 +202,38 @@ class EfficiencyTelemetryAndReportTests(unittest.TestCase):
         binding = lca_gate.skill_binding(ROOT)
         self.assertEqual(binding["status"], "lock_verified")
 
+    def test_boolean_and_nonfinite_telemetry_values_are_ignored(self):
+        bool_dir = self.root / "workspace" / "archive" / "completed" / "D-BOOL-01"
+        bool_dir.mkdir(parents=True)
+        (bool_dir / "OUTCOME.json").write_text(
+            json.dumps(
+                {
+                    "schema": "tiangong-lca-workbench.outcome.v1",
+                    "demand_id": "D-BOOL-01",
+                    "status": "submitted",
+                    "assignee": "ouyang",
+                    "closed_at": "2026-12-01T10:00:00Z",
+                    "summary": "Corrupt boolean telemetry fields",
+                    "telemetry": {
+                        "wall_minutes": False,
+                        "human_minutes": True,
+                        "human_interventions": True,
+                        "review_rounds": False,
+                        "first_pass": True,
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        report = efficiency_report.build_efficiency_report(self.root)
+        self.assertEqual(report["overall"]["completed"], 1)
+        self.assertEqual(report["overall"]["first_pass_rate"], 1.0)
+        self.assertIsNone(report["overall"]["avg_wall_minutes"])
+        self.assertIsNone(report["overall"]["avg_human_minutes"])
+        self.assertIsNone(report["overall"]["avg_human_interventions"])
+        self.assertIsNone(report["overall"]["avg_review_rounds"])
+        self.assertIsNone(report["projection"]["estimated_total_human_hours"])
+
 
 if __name__ == "__main__":
     unittest.main()

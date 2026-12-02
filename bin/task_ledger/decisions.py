@@ -297,7 +297,16 @@ def _selected_claims(root, candidates, selected, *, verify_sources=True):
         except (ValueError, OSError) as exc:
             item['source_issue'] = str(exc)
         items.append(item)
-    state = 'source_unverified' if any('source_issue' in item for item in items) else 'conflict' if (len(claims) > 1 and not all(row.get('statement') in WORKFLOW_OVERRIDE_STATEMENTS for row in maximal)) else 'applicable'
+    additive_workflow_overrides = bool(maximal) and all(
+        row.get('subject') == WORKFLOW_OVERRIDE
+        and row.get('statement') in WORKFLOW_OVERRIDE_STATEMENTS
+        for row in maximal
+    )
+    state = (
+        'source_unverified' if any('source_issue' in item for item in items)
+        else 'conflict' if (len(claims) > 1 and not additive_workflow_overrides)
+        else 'applicable'
+    )
     return state, items
 
 
