@@ -202,7 +202,8 @@ def _native_copy(source, target, scratch, run):
     with native_read_lock(artifact.with_name('session.lock')):
         processes = session_process_observation(native, store.parent)
         if processes['state'] != 'clear':
-            raise ValueError('The original DSH native ownership cannot be verified clear.')
+            raise ValueError('The original DSH native ownership cannot be verified clear: '+tasks._json(
+                {key:value for key,value in processes.items() if key in ('state','reason','unverified_pids','issues')}))
         # Preserve the original native log layout in scratch. The host API
         # writes only the recreated destination log, with the same event stream.
         copy = scratch / 'native-original' / artifact.relative_to(store)
@@ -314,6 +315,8 @@ def _publish_native(root, config, proof, *, prior=None):
     artifact = Path(proof['artifact_path'])
     session = artifact.parent
     destination = store/session.parent.name/session.name
+    if destination.resolve() != destination:
+        raise ValueError('The destination session path must stay in the configured store.')
     destination.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
     dest_log = destination/artifact.name
     if prior and prior['path']==str(dest_log) and destination.is_dir():
@@ -506,7 +509,8 @@ def original_session_exclusion(root, request):
             _locked_artifact(original)
             with TemporaryDirectory(prefix='workbench-source-guard-') as temp:
                 source = Path(temp)
-                ledger_snapshot(Path(item['source_workspace']),source)
+                original_root = Path(item['source_workspace'])
+                ledger_snapshot(original_root,source)
                 with closing(tasks._connect(source,True)) as c:
                     task = tasks._row(c,'work_tasks',request['task_id'])
                     latest = c.execute('SELECT id,outcome,stop_requested FROM work_runs WHERE request_id=? '
@@ -515,6 +519,9 @@ def original_session_exclusion(root, request):
                             or latest['outcome']!='succeeded' or task['state'] not in ('active','completed')
                             or tasks._delegation_decisions(c,task['id']).get(request['id'],{}).get('action')=='end'):
                         raise ValueError('The original ledger stopped or advanced this handoff.')
+                    original_request = _selected(c,'work_requests',request['id'])
+                    if _unresolved_operations(c,original_root,original_request,require_readback=True):
+                        raise ValueError('The original ledger still has an unresolved write effect.')
             yield
     except BlockingIOError as exc:
         raise ExecutionBusy('The original native Session is still owned by its source writer.') from exc

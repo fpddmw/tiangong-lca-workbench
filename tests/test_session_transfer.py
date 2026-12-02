@@ -179,6 +179,11 @@ class SessionTransferTests(unittest.TestCase):
         with session_transfer.native_read_lock(source_log.parent/'session.lock',exclusive=True):
             with self.assertRaisesRegex(ValueError,'source writer'):
                 run_worker.programmatic(target.root,self.request['id'],**options)
+        unreturned = self.run_home/'runs/transfer-run/delivery/operation-late-write'
+        unreturned.mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError,'unresolved write effect'):
+            run_worker.programmatic(target.root,self.request['id'],**options)
+        unreturned.rmdir()
         final = run_worker.programmatic(target.root,self.request['id'],**options)
         repeated = run_worker.programmatic(target.root,self.request['id'],**options)
         self.assertEqual(final['outcome'],'succeeded')
