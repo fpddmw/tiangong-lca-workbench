@@ -1,7 +1,9 @@
 """Local orchestration of the existing single-root native review operation."""
 from contextlib import closing, contextmanager
+import hashlib
 import json
 from pathlib import Path
+import re
 
 import delivery_evidence as evidence
 from task_ledger import decisions
@@ -17,16 +19,18 @@ INTENT = 'review-batch-intent'
 RESULT = 'review-batch-result'
 NATIVE_KIND = {'lifecyclemodel': 'model'}
 TABLES = {'processes':'process','flows':'flow','sources':'source','contacts':'contact','lifecyclemodels':'model'}
+SCOPE_TABLES = {**TABLES, 'flowproperties':'flowproperty', 'unitgroups':'unitgroup'}
 NATIVE_SCOPE = 'native_business_related'
 PENDING = ('unknown','accepted_readback_pending','accepted_effect_unverified')
 
 
-def _identity(value):
+def _identity(value, *, related=False):
     if not isinstance(value, dict):
         raise ValueError('Select the precise native type, UUID and version')
     result = tuple(tasks._text(value.get(key), 'Review target '+key) for key in ('type','id','version'))
     from dataset_checks.references import UUID, VERSION
-    if result[0] not in ('process','flow','source','model','contact') or not UUID.fullmatch(result[1]) or not VERSION.fullmatch(result[2]):
+    if (result[0] not in (SCOPE_TABLES if related else TABLES).values()
+            or not UUID.fullmatch(result[1]) or not VERSION.fullmatch(result[2])):
         raise ValueError('Use the precise native type, UUID and version')
     return result
 
@@ -81,7 +85,7 @@ def decision_details(c, root, task, actor, selected, document):
         fields = member.split('/')
         if len(fields)!=3:
             raise ValueError('Use exact type/UUID/version for each related object')
-        _identity(dict(zip(('type','id','version'),fields)))
+        _identity(dict(zip(('type','id','version'),fields)), related=True)
     if document['subject']==SUBMISSION:
         if document['statement']!='allow' or set(selected)!={'task','object','action','account','project'}:
             raise ValueError('Authorize only an exact root, action, account, project and named operator')
@@ -410,6 +414,47 @@ def _confirmed_preflight(preview, native, target, action):
     return sorted({_key(_identity(x)) for x in related} - {_key(target)})
 
 
+def _scope_binding(preview, native, target, action):
+    """Validate the complete commit scope reported by the published CLI/API."""
+    if not _preview_matches(preview,native,target,action):
+        return None
+    scope = preview['data'].get('scope')
+    if not isinstance(scope, dict):
+        return None
+    digest, rows = scope.get('scopeDigest'), scope.get('targets')
+    if (not isinstance(digest, str) or not re.fullmatch('[0-9a-fA-F]{64}', digest)
+            or scope.get('submissionMode') not in ('root', 'reference_repair')
+            or not isinstance(rows, list) or not rows
+            or 'server_related_scope' in preview.get('completeness',{}).get('notChecked',())):
+        return None
+    objects = {}
+    for row in rows:
+        try:
+            identity = _identity({'type':SCOPE_TABLES[row['table']], 'id':row['id'], 'version':row['version']}, related=True)
+        except (ValueError, KeyError, TypeError):
+            return None
+        key = _key(identity)
+        before, after = row.get('previous_state_code'), row.get('proposed_state_code')
+        if (key in objects or type(before) is not int or type(after) is not int
+                or row.get('is_root') is not (identity == target)
+                or type(row.get('owner_match')) is not bool
+                or before != after and not row['owner_match']):
+            return None
+        objects[key] = {'table':row['table'], 'id':identity[1], 'version':identity[2],
+                        'before':before, 'after':after, 'owner_match':row['owner_match']}
+    if _key(target) not in objects:
+        return None
+    if objects[_key(target)]['after'] not in (20, *range(100,200)):
+        return None
+    return {'digest':digest.lower(), 'mode':scope['submissionMode'], 'objects':objects}
+
+
+def _scope_input(scope):
+    return {'expectedScopeDigest':scope['digest'], 'expectedScopeTargets':[
+        {'table':row['table'],'id':row['id'],'version':row['version'],'proposedStateCode':row['after']}
+        for _, row in sorted(scope['objects'].items())]}
+
+
 def _read_body(response, native, target, body, states, owner=None):
     data = response.get('data',{})
     subject = data.get('subject') or {}
@@ -435,6 +480,9 @@ def _preview_ungranted(driver, chosen, native, target, body, request_ref):
     result = {**chosen,'preflight_ref':ref,'native_preview_bound':bound,
               'native_error_code':(preview.get('error') or {}).get('code'),
               'native_not_checked':(preview.get('completeness') or {}).get('notChecked',[])}
+    if native_scope := _scope_binding(preview,native,target,action):
+        result.update(scope_bound_at_commit=True, platform_scope_unchecked=False,
+                      verified_scope=native_scope)
     if bound:
         read, read_ref = driver.get_body(target)
         result.update(_root_preimage(read,read_ref,native,target,body))
@@ -492,20 +540,35 @@ def _one(root, task_id, actor, entry, native_driver, execute):
     if usage['state']!='ready':
         return {**chosen, **usage}
     preview, preflight_ref = native_driver.preview(action,path)
-    related = _confirmed_preflight(preview,native,target,action)
-    if native_scope and native.get('includeRelated') is not False and _preview_matches(preview,native,target,action):
+    verified = _scope_binding(preview,native,target,action)
+    if verified:
+        chosen.update(scope_bound_at_commit=True, platform_scope_unchecked=False, verified_scope=verified)
+        related = sorted(set(verified['objects']) - {scope['object']})
+        changes = {key for key in related if verified['objects'][key]['before'] != verified['objects'][key]['after']}
+        if (not native_scope and changes != set(details['authorized_related'])
+                or native.get('includeRelated') is False and changes):
+            return {**chosen, 'state':'related_scope_unverified', 'preflight_ref':preflight_ref, 'usage':usage,
+                    'reason':'The complete preview must match the exact named authorization.'}
+        if any(key in native and native[key] != value for key,value in _scope_input(verified).items()):
+            return {**chosen, 'state':'related_scope_unverified', 'preflight_ref':preflight_ref, 'usage':usage,
+                    'reason':'The preview differs from the original native scope comparison.'}
+    elif 'scope' in (preview.get('data') or {}):
+        related = None  # A malformed scope is not an older protocol.
+    elif native_scope and native.get('includeRelated') is not False and _preview_matches(preview,native,target,action):
         reported = (preview.get('data') or {}).get('related') or []
         related = sorted(({_key(_identity(member)) for member in reported} | set(chosen['known_references'])) - {scope['object']})
     elif native_scope:
         related = None
-    if related is None or (not native_scope and (
+    else:
+        related = _confirmed_preflight(preview,native,target,action)
+    if related is None or (not verified and not native_scope and (
             not set(related).issubset(details['authorized_related']) or native.get('includeRelated') is False and related)):
         reason = ('The native preview did not confirm the complete related scope for this request.'
                   if related is None else 'The preview includes objects outside the selected authorization.')
         return {**chosen, 'state':'related_scope_unverified', 'usage':usage, 'preflight_ref':preflight_ref,
                 'native_error_code':(preview.get('error') or {}).get('code'),
                 'reason':reason, 'next':'Keep this adopted root pending. Recheck the original request and its grant before submitting.'}
-    if not native_scope and not native_driver.binds_related_scope_at_commit:
+    if not native_scope and not verified and not native_driver.binds_related_scope_at_commit:
         return {**chosen, 'state':'related_scope_unverified', 'usage':usage, 'preflight_ref':preflight_ref,
                 'reason':'The installed review API cannot require the previewed related scope at commit.'}
     with closing(tasks._connect(root,True)) as c:
@@ -529,13 +592,14 @@ def _one(root, task_id, actor, entry, native_driver, execute):
         # The editor can submit owned drafts. Published/other in-review
         # dependencies must retain their observed state and exact body.
         if (not owner or type(status) is not int or status==0 and owner!=native['expectedActor']
-                or not _read_body(related_read,native,identity,content,(status,),owner)):
+                or not _read_body(related_read,native,identity,content,(status,),owner)
+                or verified and verified['objects'][key]['before'] != status):
             return {**chosen,'state':'related_preimage_unverified','object':key,'source_ref':related_ref}
         snapshots[key]={'state':status,'owner':owner,'body_digest':evidence.content_digest(evidence.canonical_body(content)),
                         'source_ref':related_ref,'body_ref':related_read.get('body_ref') or related_ref}
     prior, prior_ref = native_driver.get_body(target)
     preimage = _root_preimage(prior,prior_ref,native,target,body)
-    if not preimage['preimage_matches_adoption']:
+    if not preimage['preimage_matches_adoption'] or verified and verified['objects'][scope['object']]['before'] != 0:
         return {**chosen,'state':'preimage_changed_or_unverified',**preimage}
     if not execute:
         return {**chosen,'state':'ready','usage':usage,'preflight_ref':preflight_ref,'preimage_ref':prior_ref,
@@ -544,6 +608,11 @@ def _one(root, task_id, actor, entry, native_driver, execute):
 
     path = native_driver.frozen_input(request_ref)
     from production_review import _save_fixed
+    bound_request = None
+    if verified:
+        raw = (tasks._json({**native, **_scope_input(verified)})+'\n').encode()
+        bound_request = _save_fixed(root, Path(path).parent / ('review-scope-'+hashlib.sha256(raw).hexdigest()+'.json'), raw)
+        path = bound_request['path']
     body_digest=evidence.content_digest(evidence.canonical_body(body))
     archive=Path(json.loads(task['plan_ref_json'])['path']).parent/'review-batch-receipts'
     frozen_candidate=_save_fixed(root,archive/('candidate-'+body_digest+'.json'),(tasks._json(body)+'\n').encode())
@@ -554,6 +623,8 @@ def _one(root, task_id, actor, entry, native_driver, execute):
               'authorized_operator':actor,'usage':usage,'affected':sorted({scope['object'],*related}),
               'related_policy':NATIVE_SCOPE if native_scope else 'exact',
               'preflight_ref':preflight_ref,'preimage_ref':prior_ref,'related_preimages':snapshots}
+    if bound_request:
+        intent['bound_request_ref'] = bound_request
     def check(c):
         task=tasks._row(c,'work_tasks',task_id)
         current=_selected(c,root,scope,approval['subject'])
@@ -563,6 +634,8 @@ def _one(root, task_id, actor, entry, native_driver, execute):
                 or _known_writers(c,chosen['author_request']) or pending_writes(review_objects,native)):
             tasks._fail('review_root_stopped','Original stop, account, adoption or grant changed before native initiation.',request_id)
         tasks.evidence_ref(root,request_ref)
+        if bound_request:
+            tasks.evidence_ref(root,bound_request)
         tasks.evidence_ref(root,candidate)
         if use:
             if not _valid(root,{'source_ref':use}):
@@ -606,15 +679,18 @@ def _one(root, task_id, actor, entry, native_driver, execute):
 
 def _finish(root,task_id,actor,native_driver,native,target,action,body,intent,response,reply_ref):
     review_id = _receipt(response,native,target,action)
-    rows = (((response.get('data') or {}).get('receipt') or {}).get('data') or {}).get('affectedDatasets')
+    data = response.get('data') or {}
+    native_receipt = data.get('receipt') or {}
+    rows = data.get('affectedDatasets', (native_receipt.get('data') or {}).get('affectedDatasets'))
     affected=[]
     malformed=False
     for member in rows if isinstance(rows,list) else []:
-        if not isinstance(member,dict) or member.get('table') not in TABLES:
+        if not isinstance(member,dict) or member.get('table') not in SCOPE_TABLES:
             malformed=True
             continue
         try:
-            key=_key(_identity({'type':TABLES[member['table']],'id':member.get('id'),'version':member.get('version')}))
+            key=_key(_identity({'type':SCOPE_TABLES[member['table']],'id':member.get('id'),'version':member.get('version')},
+                               related=True))
         except ValueError:
             malformed=True
             continue
@@ -622,12 +698,14 @@ def _finish(root,task_id,actor,native_driver,native,target,action,body,intent,re
             malformed=True
         affected.append({'object':key,'before':member.get('previous_state_code'),'after':member.get('state_code')})
     result = {**intent,'receipt_ref':reply_ref,'native_affected':affected}
-    original_request = (response.get('data') or {}).get('request') or {}
+    original_request = data.get('request') or {}
     if (response.get('outcome')=='service_rejected' and _native_binding(response,native)
             and response.get('context',{}).get('requestId')==native['requestId']
             and evidence._subject(original_request.get('target'))==target
-            and ((response.get('data') or {}).get('receipt') or {}).get('ok') is False):
+            and native_receipt.get('ok') is False):
         result['state']='rejected'
+        if native_receipt.get('code') == 'REVIEW_SCOPE_DRIFT':
+            result['reason'] = 'REVIEW_SCOPE_DRIFT'
     if review_id:
         result.update(state='accepted_readback_pending',review_id=review_id)
         root_key=_key(target)
@@ -635,8 +713,16 @@ def _finish(root,task_id,actor,native_driver,native,target,action,body,intent,re
         changed = {member['object'] for member in affected if member['before']!=member['after']}
         expected={root_key,*intent.get('related_preimages',{})}
         unexpected=changed-expected
+        verified = (intent.get('verified_scope') or {}).get('objects')
+        scope_mismatch = False
+        if verified:
+            planned = {key for key,row in verified.items() if row['before'] != row['after']}
+            scope_mismatch = changed != planned or any(
+                row['object'] not in verified or (row['before'],row['after']) !=
+                (verified[row['object']]['before'],verified[row['object']]['after']) for row in affected)
         if (malformed or not isinstance(rows,list) or len({member['object'] for member in affected})!=len(affected)
-                or root_change.get('before')!=0 or root_change.get('after') not in (20,*range(100,200)) or unexpected):
+                or root_change.get('before')!=0 or root_change.get('after') not in (20,*range(100,200))
+                or unexpected or scope_mismatch):
             result.update(state='accepted_effect_unverified',unexpected_related=sorted(unexpected))
             result['affected'] = sorted(set(intent['affected']) | unexpected)
     with tasks.transaction(root) as c:

@@ -499,6 +499,36 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(repeated['state'],'rejected')
         self.assertEqual(driver.sent,['atomic-cascade'])
 
+    def test_native_submit_carries_the_exact_approved_scope_and_refuses_drift_atomically(self):
+        process = review_fixtures.process()
+        other = review_fixtures.process(identifier='f78c724a-cb91-47a2-9d70-bd673a3edf82')
+        flow = review_fixtures.flow()
+        target, linked = evidence.body_identity(process), evidence.body_identity(flow)
+        granted = self.approved('bound',process,related=['/'.join(linked)])
+        drift = self.approved('scope-drift',other)
+        driver = ScopeBindingReceiver(self,[process,other,flow])
+        driver.related = [linked]
+        ready, = self.batch_call(driver,[granted])
+        self.assertEqual(ready['state'],'ready')
+        self.assertEqual(set(ready['verified_scope']['objects']),{'/'.join(target),'/'.join(linked)})
+        self.assertFalse(driver.sent)
+        accepted, = self.batch_call(driver,[granted],execute=True)
+        self.assertEqual(accepted['state'],'accepted')
+        self.assertEqual(set(driver.reviewed),{target,linked})
+        sent = json.loads(Path(accepted['bound_request_ref']['path']).read_bytes())
+        self.assertEqual(sent['expectedScopeDigest'], ready['verified_scope']['digest'])
+        self.assertEqual({entry['id'] for entry in sent['expectedScopeTargets']},{target[1],linked[1]})
+        driver.related = []
+        driver.before_start = lambda: driver.related.append(linked)
+        original_states = dict(driver.reviewed)
+        rejected, = self.batch_call(driver,[drift],execute=True)
+        self.assertEqual(rejected['state'],'rejected')
+        self.assertEqual(rejected['reason'],'REVIEW_SCOPE_DRIFT')
+        self.assertEqual(driver.reviewed,original_states)
+        repeated, = self.batch_call(driver,[drift],execute=True)
+        self.assertEqual(repeated['state'],'rejected')
+        self.assertEqual(driver.sent,['bound','scope-drift'])
+
     def test_explicit_native_scope_uses_bound_preview_and_preserves_root_only(self):
         first = review_fixtures.process()
         second = review_fixtures.process(identifier='f78c724a-cb91-47a2-9d70-bd673a3edf82')
@@ -693,3 +723,45 @@ class LocalReviewReceiver:
         doc=self.env(status='completed',outcome='review_records_read',operation='review get',
                      data={'review':{'id':review_id,'data_id':target[1],'data_version':target[2]}})
         return doc,self.test.save('read-'+review_id,doc)
+
+
+class ScopeBindingReceiver(LocalReviewReceiver):
+    """Isolated receiver for the public CLI's server-bound scope contract."""
+    binds_related_scope_at_commit = False
+
+    def _scope(self, root):
+        import hashlib
+        rows=[]
+        for member in (root,*self.related):
+            table=next(key for key,kind in batch.TABLES.items() if kind==member[0])
+            rows.append({'table':table,'id':member[1],'version':member[2],'is_root':member==root,
+                         'previous_state_code':0,'proposed_state_code':20,'owner_match':True})
+        return {'submissionMode':'root','targets':rows,
+                'scopeDigest':hashlib.sha256(tasks._json(rows).encode()).hexdigest()}
+
+    def preview(self, action, path):
+        value=json.loads(Path(path).read_bytes())
+        target=evidence._subject(value['targets'][0])
+        doc, _ = super().preview(action,path)
+        doc['data'].pop('related')
+        doc['data']['scope']=self._scope(target)
+        doc['completeness'].pop('relatedScopeComplete')
+        return doc,self.test.save('scope-preview-'+value['requestId'],doc)
+
+    def submit(self, action, path, boundary, guard):
+        value=json.loads(Path(path).read_bytes())
+        name=value['requestId']
+        raw,=value['targets']
+        original=evidence._subject(raw)
+        self.before_start()
+        scope=self._scope(original)
+        actual={(r['table'],r['id'],r['version'],r['proposed_state_code']) for r in scope['targets']}
+        expected={(r['table'],r['id'],r['version'],r['proposedStateCode']) for r in value['expectedScopeTargets']}
+        if scope['scopeDigest']!=value['expectedScopeDigest'] or actual!=expected:
+            with boundary():
+                self.sent.append(name)
+                result=self.env(status='failed',outcome='service_rejected',operation='review '+action,
+                    data={'request':{'target':raw},'receipt':{'ok':False,'code':'REVIEW_SCOPE_DRIFT'}})
+                result['context']['requestId']=name
+                return result,self.test.save('scope-drift-'+name,result)
+        return super().submit(action,path,boundary,guard)
