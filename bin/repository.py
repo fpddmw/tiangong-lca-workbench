@@ -177,7 +177,8 @@ def forbidden_path(relative, reviewed_template=False):
         if parts[0] != ".control" or len(parts) < 2:
             return "local-state"
         name = parts[1]
-        if (name in CONTROL_STATE or name.endswith(".local.json")
+        if (name in CONTROL_STATE or parts[-1].endswith(".local.json")
+                or (len(parts) == 2 and name.startswith("transfer-") and name.endswith(".json"))
                 or (name.startswith("feishu-") and name.endswith(".png"))):
             return "local-state"
     if any(part in LOCAL_PARTS for part in parts) or parts[0] in LOCAL_ROOTS or relative in LOCAL_FILES:
