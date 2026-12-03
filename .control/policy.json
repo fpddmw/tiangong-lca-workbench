@@ -101,18 +101,18 @@
   },
   "data_admission": {
     "status": "active_hard_write_exclusion",
-    "effective_date": "2026-11-22",
+    "effective_date": "2026-12-03",
     "contract": {
       "path": "docs/data/rules.md",
-      "sha256": "dbf7a0100e8c1bed2a32161448586bac53458bbbae34144a50cbe60de557a02c"
+      "sha256": "58db4753ab534cbd65a4533f85fec31195e573d8c7e479fb5813428104756b84"
     },
     "contract_section": "database-admission",
-    "eligible_scope": "Only actual unit-process data inside the declared study boundary with verifiable physical material and energy input-output inventories (genuine China representativeness where geographically CN), with all source exclusions and original ownership/state checks still applicable.",
+    "eligible_scope": "Only actual unit-process data inside the declared study boundary with verifiable physical material and energy input-output inventories (genuine China representativeness where geographically CN; non-CN foreign country or GLO unit-process datasets from open/legitimate academic literature or public technical reports with verifiable physical inventories and no ELCD/restricted European aggregate or paid/copyright-restricted database provenance may be retained and maintained provided true geography is honestly declared and never false-closed or relabelled as CN), with all source exclusions and original ownership/state checks still applicable.",
     "write_exclusions": [
       "Literature or datasets that report only single-indicator (e.g., GHG-only) stage-aggregated or summary results without transparent physical material and energy input-output inventories MUST NOT be authored, split into pseudo-stage processes, or written into TianGong — even when geography is China (CN); keep strictly in workspace/references/local-only/ as local benchmarks (pure bibliographic Sources remain permissible as literature index records).",
-      "European/ELCD aggregate backgrounds and same-source equivalents are local-research-only: no create/save or derivative database write.",
-      "European data and database sources with potential fees/copyright issues do not enter TianGong. China/unit-process/LCI labels, renaming, new UUIDs or derived Model/resulting Process do not release any admission exclusion.",
-      "No online supporting Source create/update for excluded European/ELCD/copyrighted local-only backgrounds."
+      "ELCD and restricted European aggregate backgrounds and same-source equivalents are local-research-only: no create/save or derivative database write.",
+      "Paid or copyright-restricted commercial database sources do not enter TianGong. China/unit-process/LCI labels, renaming, new UUIDs or derived Model/resulting Process do not release any admission exclusion or true-geography rule.",
+      "No online supporting Source create/update for excluded ELCD/restricted European aggregate or paid/copyright-restricted local-only backgrounds."
     ],
     "local_use": "Evidence preservation, verification, conversion, local Model/Run comparison, and clearly labelled local Excel/PCR benchmark research may continue inside workspace/references/local-only/.",
     "precedence": "Overrides broader prior P4/case draft-save authority for affected data.",
