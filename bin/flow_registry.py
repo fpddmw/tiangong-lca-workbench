@@ -113,6 +113,8 @@ def load_flow_guardrails(
             "held_m3_uuids": set(),
             "poisoned_flows": set(),
             "poisoned_entities": set(),
+            "excluded_flow_keys": set(),
+            "excluded_flow_uuids": set(),
         }
 
     doc = json.loads(resolved.read_text(encoding="utf-8"))
@@ -156,6 +158,24 @@ def load_flow_guardrails(
         if ek:
             poisoned_entities.add(ek)
 
+    excluded_flow_keys: set[str] = set()
+    excluded_flow_uuids: set[str] = set()
+    for entry in doc.get("excluded_flows") or ():
+        if isinstance(entry, str):
+            val = entry.strip().lower()
+            if "@" in val:
+                excluded_flow_keys.add(val)
+            uid = extract_uuid(val)
+            if uid:
+                excluded_flow_uuids.add(uid)
+        elif isinstance(entry, dict):
+            fk = str(entry.get("flow_key") or entry.get("final_flow_key") or "").strip().lower()
+            uid = str(entry.get("uuid") or "").strip().lower() or extract_uuid(fk)
+            if fk:
+                excluded_flow_keys.add(fk)
+            if uid:
+                excluded_flow_uuids.add(uid)
+
     return {
         "schema": FLOW_GUARDRAILS_SCHEMA,
         "source": str(resolved),
@@ -165,6 +185,8 @@ def load_flow_guardrails(
         "held_m3_uuids": held_m3_uuids,
         "poisoned_flows": poisoned_flows,
         "poisoned_entities": poisoned_entities,
+        "excluded_flow_keys": excluded_flow_keys,
+        "excluded_flow_uuids": excluded_flow_uuids,
     }
 
 

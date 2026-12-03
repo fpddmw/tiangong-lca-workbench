@@ -30,7 +30,7 @@ Per the 2026-11-24 `data_lifecycle` authorization, authoring, scientific revisio
 | Superseded editor draft (`ed_ver < max_st100`) or older duplicate editor draft (`ed_ver < max_ed_ver`) | None (obsolete) | Exclude from active revision, gap lists and publication; never submit an older draft to `100`. |
 | Net-new UUID (no `st=100`) | Latest editor `0/20` version only | Ignore older self-duplicate drafts; advance through normal review and quality gates before `100`. |
 
-This latest-version focus governs `data-workspace` authoring and release baselines only. Any database-level physical deletion or shared-object retirement (handled outside ordinary authoring under explicit deletion authority) must still verify **zero references across all tables, all historical versions, all states and all accounts**.
+This latest-version focus governs `tiangong-lca-workbench` authoring and release baselines only. Any database-level physical deletion or shared-object retirement (handled outside ordinary authoring under explicit deletion authority) must still verify **zero references across all tables, all historical versions, all states and all accounts**.
 
 ## Historical correction within the same workflow
 

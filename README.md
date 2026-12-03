@@ -185,6 +185,25 @@ make check-updates PYTHON=.venv/bin/python
 
 ---
 
+### 角色 2B：多机泳道自动化生产手 — 固定泳道连续闭环（5 机并行推荐）
+
+- **适用场景**：5 名团队成员各自在 **5 台独立机器** 上并行清库存——每人克隆一份本仓、配置个人 `.env` 与天工/Gemini 账号，分别认领一条互斥工作包泳道（`lane-1` .. `lane-5`，通过共享飞书 `Demands` 表原子 `claim` 零撞单）。工作流自动完成：三色预检分流 → 锁定 Author 模板建包（上下文预算硬限）→ 离线门禁 → 只读 `research` 科学独审 → [`bin/persist_card.py`](bin/persist_card.py) 串行写 `state=0` 与关单。
+- **完整操作手册**：[`workflows/demand-batch-loop/README.md`](workflows/demand-batch-loop/README.md) · [`workflows/demand-batch-loop/lanes.example.json`](workflows/demand-batch-loop/lanes.example.json)
+
+**一键启动自动化生产提示词（协作者完成本机 `--init` 后直接复制给 AI / Agent，替换 `<你的泳道>` 即可）**：
+
+```text
+请作为当前 tiangong-lca-workbench 仓库的【多机泳道自动化生产手】，在本机上针对固定泳道 `<你的泳道>`（如 lane-2 / lane-3 / lane-4 / lane-5，严禁跨泳道抢卡）启动自动化生产闭环。
+
+1. 开工预检：运行 `.venv/bin/python bin/setup_local.py --doctor` 与 `.venv/bin/python bin/launch.py --role editor cli auth whoami --json`，确认本机环境、Skill 锁与天工登录正常；运行 `.venv/bin/python bin/lane_router.py plan-batch --lane <你的泳道> --limit 6 --json` 展示当前就绪批次。
+2. 执行闭环（默认先 `dry_run=true, batch_size=2` 验证 1 波；如我明确授权直接写库，设为 `dry_run=false`）：
+   - 在 Antigravity 中：先通过 `define_subagent` 定义 `lca-card-author`（`EnableWriteTools=true`，严格只在 `workspace/runs/<demand_id>/` 内作业、严禁远端写库、严格遵守 3 轮检索/<=4 文件/<=80 行切片读取上下文预算），再调用 `run_workflow` 运行 `workflows/demand-batch-loop/antigravity_workflow.py`，参数：`{"lane": "<你的泳道>", "parity": "all", "batch_size": 4, "max_waves": 2, "max_concurrency": 4, "author_type": "lca-card-author", "dry_run": false}`。
+   - 在终端 / Codex CLI 中：运行 `.venv/bin/python bin/worker_loop.py run --lane <你的泳道> --backend codex-cli --auto-persist --max-cards 8`。
+3. 严守底线：严禁改动任何 Git 追踪文件或全局规则；黄灯升级卡（超频枢纽 / 净新建流 / 模型 / `POISONED_REPLACE`）和红灯阻塞卡按分流结果留给 Task Lead，绝不编造；仅授权写入 `state=0` 草稿并回写飞书，严禁未经批准提交正式审核或发布 `state=100`。每波结束向我汇报本机落盘的 `state=0` UUID、阻塞项与 `persist-manifest.results.json` 摘要。
+```
+
+---
+
 ### 角色 3：总主 / 中央维护者 — 场景发包、跨机审批与独立核收
 
 - **适用人群**：规划数据库覆盖范围、从飞书发布整包、审批范围变更、并在另一台机器上验用核收成果的统筹负责人。
@@ -331,7 +350,7 @@ make test-harness PYTHON=.venv/bin/python
 - **新手上手、试跑分工与启动提示词**：[`docs/onboarding/README.md`](docs/onboarding/README.md)（[`零基础单卡指南`](docs/onboarding/student-quickstart.md) · [`场景主审手册`](docs/onboarding/lead-playbook.md) · [`协调与测算指南`](docs/onboarding/coordinator-guide.md) · [`6 条提示词`](docs/onboarding/prompts.md) · [`Implementation Plan 模板`](docs/onboarding/templates/implementation-plan-template.md)）
 - **最高红线与数据规则**：[`AGENTS.md`](AGENTS.md) · [`docs/data/principles.md`](docs/data/principles.md) · [`docs/data/rules.md`](docs/data/rules.md#database-admission) · [`docs/data/mass-balance-checklist.md`](docs/data/mass-balance-checklist.md) · [`docs/data/reference-packages.md`](docs/data/reference-packages.md) · [`docs/data/dataset-lifecycle.md`](docs/data/dataset-lifecycle.md) · [`docs/data/authority.md`](docs/data/authority.md)
 - **整包多机协作（推荐）**：[`docs/workspace/central-packages.md`](docs/workspace/central-packages.md) · [`docs/workspace/templates/central-package-brief.md`](docs/workspace/templates/central-package-brief.md) · [`docs/workspace/templates/central-package-live-plan.md`](docs/workspace/templates/central-package-live-plan.md) · [`workflows/business-flow/README.md`](workflows/business-flow/README.md) · [`schemas/central-package.schema.json`](schemas/central-package.schema.json)
-- **单卡单兵协作（轻量）**：[`WORKER_PROTOCOL.md`](WORKER_PROTOCOL.md) · [`docs/workspace/demand-board.md`](docs/workspace/demand-board.md) · [`schemas/demand.schema.json`](schemas/demand.schema.json) · [`schemas/outcome.schema.json`](schemas/outcome.schema.json) · [`schemas/console-action.schema.json`](schemas/console-action.schema.json)
+- **单卡单兵与多机自动化循环**：[`WORKER_PROTOCOL.md`](WORKER_PROTOCOL.md) · [`workflows/demand-batch-loop/README.md`](workflows/demand-batch-loop/README.md) · [`docs/workspace/demand-board.md`](docs/workspace/demand-board.md) · [`schemas/demand.schema.json`](schemas/demand.schema.json) · [`schemas/outcome.schema.json`](schemas/outcome.schema.json) · [`schemas/console-action.schema.json`](schemas/console-action.schema.json)
 - **角色职责手册**：[`roles/README.md`](roles/README.md)（[`总主`](roles/global-main.md) · [`任务主审`](roles/task-lead.md) · [`数据作者`](roles/data.md) · [`科学独审`](roles/reviewer.md) · [`平台反馈`](roles/platform-feedback.md) · [`共享设施维护者`](roles/maintainer.md)）
 - **科学独审与离线门禁**：[`workflows/dataset-review/README.md`](workflows/dataset-review/README.md) · [`workflows/dataset-review/科学独审.md`](workflows/dataset-review/科学独审.md) · [`workflows/dataset-review/门禁与引用检查.md`](workflows/dataset-review/门禁与引用检查.md)
 - **避坑索引、任务宪章与摩擦沉淀**：[`docs/workspace/pitfalls.md`](docs/workspace/pitfalls.md) · [`docs/workspace/knowledge.md`](docs/workspace/knowledge.md) · [`docs/workspace/templates/task-charter.md`](docs/workspace/templates/task-charter.md) · [`docs/workspace/templates/friction-log.md`](docs/workspace/templates/friction-log.md)

@@ -38,7 +38,13 @@ def reference_rows(path, raw=None):
     if path.suffix.lower() == '.jsonl':
         return [json.loads(line) for line in text.splitlines() if line.strip()]
     data = json.loads(text)
-    rows = object_value(data).get('rows', data)
+    obj = object_value(data)
+    if 'rows' in obj:
+        rows = obj['rows']
+    elif 'documents' in obj:
+        rows = obj['documents']
+    else:
+        rows = data
     return rows if isinstance(rows, list) else [rows]
 
 

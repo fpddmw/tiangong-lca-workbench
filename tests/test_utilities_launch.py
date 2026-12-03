@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'bin'))
+import launch
 import utilities_tools
 
 
@@ -27,3 +28,30 @@ class UtilitiesLaunchTests(unittest.TestCase):
         with patch.dict(os.environ, {'TIANGONG_UTILITIES_BIN': '/absent/lcia-auditor'}):
             with self.assertRaisesRegex(ValueError, 'Utilities is not installed'):
                 utilities_tools.prepare(Path('.'), ['--help'])
+
+    def test_launch_normalizes_relative_cli_paths_against_caller_cwd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            caller = Path(tmp)
+            argv = [
+                'dataset', 'process', 'validate',
+                '--input', 'workspace/runs/CARD-1/proc.json',
+                '--output=workspace/runs/CARD-1/out.json',
+                '--reference-documents', 'workspace/sources/CARD-1/ref.json',
+                '--json',
+            ]
+            normalized = launch.normalize_cli_path_args(argv, caller_cwd=caller)
+            self.assertEqual(
+                normalized,
+                [
+                    'dataset', 'process', 'validate',
+                    '--input', str((caller / 'workspace/runs/CARD-1/proc.json').resolve()),
+                    f"--output={(caller / 'workspace/runs/CARD-1/out.json').resolve()}",
+                    '--reference-documents', str((caller / 'workspace/sources/CARD-1/ref.json').resolve()),
+                    '--json',
+                ],
+            )
+            # '-' and absolute paths remain untouched
+            self.assertEqual(
+                launch.normalize_cli_path_args(['--input', '-', '--output', '/abs/out.json'], caller_cwd=caller),
+                ['--input', '-', '--output', '/abs/out.json'],
+            )

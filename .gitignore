@@ -79,9 +79,11 @@ state.db
 /.control/devin-observer/
 /.control/production/
 /.control/installed-profiles/
+/.control/concurrency-locks/
 
 # Operational inputs, originals, receipts and caches for individual packages.
 /work/
+/workspace/.demand-close/
 /workspace/central-packages/
 /workspace/validation/
 /workspace/inbox/*

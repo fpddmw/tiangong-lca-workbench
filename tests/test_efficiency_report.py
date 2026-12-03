@@ -234,6 +234,32 @@ class EfficiencyTelemetryAndReportTests(unittest.TestCase):
         self.assertIsNone(report["overall"]["avg_review_rounds"])
         self.assertIsNone(report["projection"]["estimated_total_human_hours"])
 
+    def test_sibling_demand_json_claimed_at_backfills_wall_minutes_for_legacy_outcomes(self):
+        legacy_dir = self.root / "workspace" / "archive" / "draft-saved" / "D-LEGACY-01"
+        legacy_dir.mkdir(parents=True)
+        (legacy_dir / "demand.json").write_text(
+            json.dumps({"demand_id": "D-LEGACY-01", "claimed_at": "2026-12-01T10:00:00Z"}),
+            encoding="utf-8",
+        )
+        (legacy_dir / "OUTCOME.json").write_text(
+            json.dumps(
+                {
+                    "schema": "tiangong-lca-workbench.outcome.v1",
+                    "demand_id": "D-LEGACY-01",
+                    "status": "draft_for_review",
+                    "assignee": "alice",
+                    "closed_at": "2026-12-01T10:25:00Z",
+                    "summary": "Legacy close without telemetry block",
+                }
+            ),
+            encoding="utf-8",
+        )
+        report = efficiency_report.build_efficiency_report(self.root)
+        self.assertEqual(report["overall"]["total"], 1)
+        self.assertEqual(report["overall"]["avg_wall_minutes"], 25.0)
+        self.assertEqual(report["overall"]["median_wall_minutes"], 25.0)
+        self.assertEqual(report["by_assignee"]["alice"]["avg_wall_minutes"], 25.0)
+
 
 if __name__ == "__main__":
     unittest.main()
