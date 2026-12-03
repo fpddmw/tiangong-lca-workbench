@@ -170,6 +170,8 @@ def _resolve_read_retries(explicit: int | None) -> int:
 class FeishuBitableAdapter(DemandAdapter):
     """Read and mutate demands backed by a Feishu Bitable (多维表格) table."""
 
+    supports_package_override = True
+
     def __init__(
         self,
         *,
@@ -657,6 +659,7 @@ class FeishuBitableAdapter(DemandAdapter):
         *,
         cas_operation: str | None = None,
         expected_assignee: str | None = None,
+        allow_package_override: bool = False,
     ) -> dict[str, Any]:
         mode = self._resolve_transport()
         record_id = item.get("external_id")
@@ -664,24 +667,37 @@ class FeishuBitableAdapter(DemandAdapter):
             raise DemandConflictError("Feishu row has no physical record ID")
         fields = self._item_to_fields(updates, transport=mode)
         self.patch_fields(self.table_id, record_id, fields)
-        observed = self._verify_update(item, updates, cas_operation, expected_assignee)
+        observed = self._verify_update(
+            item, updates, cas_operation, expected_assignee, allow_package_override=allow_package_override
+        )
         if cas_operation == "claim":
             # A writer already in flight can still overwrite the immediate readback.
             sleep(CLAIM_CONFIRM_SECONDS)
-            observed = self._verify_update(item, updates, cas_operation, expected_assignee)
+            observed = self._verify_update(
+                item, updates, cas_operation, expected_assignee, allow_package_override=allow_package_override
+            )
         return observed
 
-    def _verify_update(self, item, updates, cas_operation, expected_assignee):
+    def _verify_update(
+        self,
+        item,
+        updates,
+        cas_operation,
+        expected_assignee,
+        *,
+        allow_package_override: bool = False,
+    ):
         try:
             observed, observed_fields = self._get_demand_record(item["demand_id"])
         except DemandError as exc:
             raise DemandEffectUnknownError(f"Feishu write has no independent readback: {exc}") from exc
         if cas_operation == "claim":
-            if _is_package_managed(observed_fields):
-                raise DemandConflictError(PACKAGE_MANAGED_ERROR)
-            gated_mode = _non_atomic_mode(observed_fields)
-            if gated_mode is not None:
-                raise DemandConflictError(_mode_conflict_error(gated_mode))
+            if not allow_package_override:
+                if _is_package_managed(observed_fields):
+                    raise DemandConflictError(PACKAGE_MANAGED_ERROR)
+                gated_mode = _non_atomic_mode(observed_fields)
+                if gated_mode is not None:
+                    raise DemandConflictError(_mode_conflict_error(gated_mode))
             actual_status = observed.get("status")
             actual_assignee = (observed.get("assignee") or "").strip()
             actual_claimed_at = observed.get("claimed_at")
@@ -773,13 +789,23 @@ class FeishuBitableAdapter(DemandAdapter):
             raise DemandNotFoundError(f"Demand not found: {demand_id}")
         return matches[0]
 
-    def _get_unmanaged_demand(self, demand_id: str) -> dict[str, Any]:
-        item, fields = self._get_demand_record(demand_id)
+    def get_single_card_guard_reason(self, demand_id: str) -> str | None:
+        _, fields = self._get_demand_record(demand_id)
         if _is_package_managed(fields):
-            raise DemandConflictError(PACKAGE_MANAGED_ERROR)
+            return PACKAGE_MANAGED_ERROR
         gated_mode = _non_atomic_mode(fields)
         if gated_mode is not None:
-            raise DemandConflictError(_mode_conflict_error(gated_mode))
+            return _mode_conflict_error(gated_mode)
+        return None
+
+    def _get_unmanaged_demand(self, demand_id: str, *, allow_package_override: bool = False) -> dict[str, Any]:
+        item, fields = self._get_demand_record(demand_id)
+        if not allow_package_override:
+            if _is_package_managed(fields):
+                raise DemandConflictError(PACKAGE_MANAGED_ERROR)
+            gated_mode = _non_atomic_mode(fields)
+            if gated_mode is not None:
+                raise DemandConflictError(_mode_conflict_error(gated_mode))
         return item
 
     def claim_demand(
@@ -789,13 +815,14 @@ class FeishuBitableAdapter(DemandAdapter):
         *,
         lease_hours: float = 24.0,
         force: bool = False,
+        allow_package_override: bool = False,
     ) -> dict[str, Any]:
         if not assignee or not assignee.strip():
             raise ValueError("assignee must not be empty")
         expected_assignee = assignee.strip()
-        item = self._get_unmanaged_demand(demand_id)
+        item = self._get_unmanaged_demand(demand_id, allow_package_override=allow_package_override)
         assert_claimable(item, expected_assignee, utc_now(), force=force)
-        if self._get_unmanaged_demand(demand_id) != item:
+        if self._get_unmanaged_demand(demand_id, allow_package_override=allow_package_override) != item:
             raise DemandConflictError(f"{demand_id} changed before claim; read the current card before retrying")
         now = utc_now()
         now_str = now.isoformat(timespec="microseconds").replace("+00:00", "Z")
@@ -806,6 +833,7 @@ class FeishuBitableAdapter(DemandAdapter):
                 "lease_until": compute_lease_until(lease_hours, now), "updated_at": now_str,
             },
             cas_operation="claim",
+            allow_package_override=allow_package_override,
         )
 
     def heartbeat_demand(
@@ -814,10 +842,11 @@ class FeishuBitableAdapter(DemandAdapter):
         assignee: str,
         *,
         lease_hours: float = 24.0,
+        allow_package_override: bool = False,
     ) -> dict[str, Any]:
         expected_assignee = assignee.strip()
         now = utc_now()
-        item = self._get_unmanaged_demand(demand_id)
+        item = self._get_unmanaged_demand(demand_id, allow_package_override=allow_package_override)
         if item["status"] != "claimed":
             raise DemandConflictError(f"{demand_id} is '{item['status']}', not claimed")
         if (item.get("assignee") or "").strip() != expected_assignee:
@@ -837,9 +866,10 @@ class FeishuBitableAdapter(DemandAdapter):
         assignee: str | None = None,
         *,
         force: bool = False,
+        allow_package_override: bool = False,
     ) -> dict[str, Any]:
         now = utc_now()
-        item = self._get_unmanaged_demand(demand_id)
+        item = self._get_unmanaged_demand(demand_id, allow_package_override=allow_package_override)
         if not force and item.get("status") not in ("claimed", "open"):
             raise DemandConflictError(
                 f"{demand_id} has status '{item.get('status')}'; pass --force to reopen a closed demand"
@@ -863,8 +893,9 @@ class FeishuBitableAdapter(DemandAdapter):
         review_id: str | None = None,
         expected: dict[str, Any] | None = None,
         closed_at: str | None = None,
+        allow_package_override: bool = False,
     ) -> dict[str, Any]:
-        item = self._get_unmanaged_demand(demand_id)
+        item = self._get_unmanaged_demand(demand_id, allow_package_override=allow_package_override)
         assert_close_holder(item, assignee, status=status, result_ref=result_ref)
         if expected is not None and close_snapshot(item) != expected:
             raise DemandConflictError(f"{demand_id} changed before close")

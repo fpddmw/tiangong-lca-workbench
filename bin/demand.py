@@ -332,7 +332,13 @@ def cmd_check_deps(adapter: Any, root: Path, args: argparse.Namespace) -> dict[s
     return ctx.evaluate(item)
 
 
-def cmd_claim(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
+def cmd_claim(
+    adapter: Any,
+    root: Path,
+    args: argparse.Namespace,
+    *,
+    package_override: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     _run_dir(root, args.demand_id)
     from check_upstream_updates import enforce_freshness_gate, freshness_summary
 
@@ -366,12 +372,10 @@ def cmd_claim(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, A
             "or pass --allow-unresolved-deps for explicit co-work within the same SCC."
         )
 
-    item = adapter.claim_demand(
-        args.demand_id,
-        assignee,
-        lease_hours=args.lease_hours,
-        force=args.force,
-    )
+    claim_kwargs: dict[str, Any] = {"lease_hours": args.lease_hours, "force": args.force}
+    if package_override is not None and getattr(adapter, "supports_package_override", False) is True:
+        claim_kwargs["allow_package_override"] = True
+    item = adapter.claim_demand(args.demand_id, assignee, **claim_kwargs)
     run_path = None
     if not args.no_scaffold:
         rdir = _write_run_scaffold(root, item, dep_report=dep_report, overlay_path=args.overlay)
@@ -387,17 +391,30 @@ def cmd_claim(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, A
     return payload
 
 
-def cmd_heartbeat(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
+def cmd_heartbeat(
+    adapter: Any,
+    args: argparse.Namespace,
+    *,
+    package_override: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     assignee = _resolve_assignee(
         args.assignee,
         adapter=adapter,
         allow_foreign=getattr(args, "allow_foreign_assignee", False),
     )
-    item = adapter.heartbeat_demand(args.demand_id, assignee, lease_hours=args.lease_hours)
+    hb_kwargs: dict[str, Any] = {"lease_hours": args.lease_hours}
+    if package_override is not None and getattr(adapter, "supports_package_override", False) is True:
+        hb_kwargs["allow_package_override"] = True
+    item = adapter.heartbeat_demand(args.demand_id, assignee, **hb_kwargs)
     return {"schema": "tiangong-lca-workbench.demand-heartbeat.v1", "demand": item}
 
 
-def cmd_release(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
+def cmd_release(
+    adapter: Any,
+    args: argparse.Namespace,
+    *,
+    package_override: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     if args.force and not (args.assignee and args.assignee.strip()):
         assignee = None
     else:
@@ -407,7 +424,10 @@ def cmd_release(adapter: Any, args: argparse.Namespace) -> dict[str, Any]:
             allow_foreign=getattr(args, "allow_foreign_assignee", False),
             optional_when_local_unconfigured=True,
         )
-    item = adapter.release_demand(args.demand_id, assignee, force=args.force)
+    rel_kwargs: dict[str, Any] = {"force": args.force}
+    if package_override is not None and getattr(adapter, "supports_package_override", False) is True:
+        rel_kwargs["allow_package_override"] = True
+    item = adapter.release_demand(args.demand_id, assignee, **rel_kwargs)
     return {"schema": "tiangong-lca-workbench.demand-release.v1", "demand": item}
 
 
@@ -959,11 +979,11 @@ def main(argv: list[str] | None = None) -> int:
                 if args.strict and not result.get("ready"):
                     exit_code = 1
             elif cmd == "claim":
-                result = cmd_claim(adapter, root, args)
+                result = cmd_claim(adapter, root, args, package_override=override_audit)
             elif cmd == "heartbeat":
-                result = cmd_heartbeat(adapter, args)
+                result = cmd_heartbeat(adapter, args, package_override=override_audit)
             elif cmd == "release":
-                result = cmd_release(adapter, args)
+                result = cmd_release(adapter, args, package_override=override_audit)
             elif cmd == "close":
                 result = cmd_close(adapter, root, args, package_override=override_audit)
             elif cmd == "summary":

@@ -252,9 +252,12 @@ def close_and_archive(adapter, root, args, *, assignee, package_override: dict[s
             try:
                 if close_snapshot(item) != attempt["before"]:
                     raise DemandConflictError(f"Board changed during close attempt {key}; inspect its original readback")
+                close_kwargs = dict(request)
+                if package_override is not None and getattr(adapter, "supports_package_override", False) is True:
+                    close_kwargs["allow_package_override"] = True
                 adapter.close_demand(
                     demand_id, expected=attempt["before"], closed_at=outcome["closed_at"],
-                    **request
+                    **close_kwargs
                 )
                 confirmed = adapter.get_demand(demand_id)
                 if any(confirmed.get(k) != v for k, v in attempt["patch"].items()):

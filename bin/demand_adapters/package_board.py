@@ -610,33 +610,33 @@ def guard_legacy_demand(
     override_reason=None,
     operator=None,
 ):
-    if not runtime_config_path(root).is_file():
-        return None
-    runtime, _ = load_runtime_config(root)
-    if not runtime.get("central_board"):
-        return None
-    board, _ = open_package_board(root, adapter)
-    row = unique(board.rows("demands"), ID_COLUMNS["demands"], demand_id)
     guard_reason = None
-    if row and (row.get("central") is not None or row.get("central_error")
-                or row.get("member") or row.get("member_error")):
-        guard_reason = "This demand belongs to the central Packages workflow. Use its original package."
-    elif operation == "claim":
-        bundle = text_cell(row.get("fields", {}), "工作包分组") if row else None
-        if bundle:
-            for record in board.rows("packages"):
-                central = record.get("central")
-                if central and central.get("work_bundle") == bundle and central.get("allow_bundle_expansion") and central.get("state") in ("open", "assigned"):
-                    guard_reason = "This demand belongs to a centrally reserved group. Use its original package."
-                    break
-                if record.get("central_error"):
-                    try:
-                        draft = assignment_input(record.get("fields") or {})
-                    except (ValueError, DemandConfigError):
-                        continue
-                    if draft.get("work_bundle") == bundle and draft.get("allow_bundle_expansion") and draft.get("state") in ("open", "assigned"):
-                        guard_reason = "This demand belongs to a centrally reserved group. Use its original package."
-                        break
+    if runtime_config_path(root).is_file():
+        runtime, _ = load_runtime_config(root)
+        if runtime.get("central_board"):
+            board, _ = open_package_board(root, adapter)
+            row = unique(board.rows("demands"), ID_COLUMNS["demands"], demand_id)
+            if row and (row.get("central") is not None or row.get("central_error")
+                        or row.get("member") or row.get("member_error")):
+                guard_reason = "This demand belongs to the central Packages workflow. Use its original package."
+            elif operation == "claim":
+                bundle = text_cell(row.get("fields", {}), "工作包分组") if row else None
+                if bundle:
+                    for record in board.rows("packages"):
+                        central = record.get("central")
+                        if central and central.get("work_bundle") == bundle and central.get("allow_bundle_expansion") and central.get("state") in ("open", "assigned"):
+                            guard_reason = "This demand belongs to a centrally reserved group. Use its original package."
+                            break
+                        if record.get("central_error"):
+                            try:
+                                draft = assignment_input(record.get("fields") or {})
+                            except (ValueError, DemandConfigError):
+                                continue
+                            if draft.get("work_bundle") == bundle and draft.get("allow_bundle_expansion") and draft.get("state") in ("open", "assigned"):
+                                guard_reason = "This demand belongs to a centrally reserved group. Use its original package."
+                                break
+    if not guard_reason and allow_package_override and getattr(adapter, "supports_package_override", False) is True:
+        guard_reason = adapter.get_single_card_guard_reason(demand_id)
     if not guard_reason:
         return None
     if not allow_package_override:
