@@ -477,9 +477,30 @@ def opinion_view(c, root, review, *, return_id=None, run_id=None, at=None, nativ
         return None
     submission = tracking['submission_ref']
     packet = _packet(root, submission)
+    artifacts = frozen_artifacts(packet)
     return {'return_id': current.get('return_id'), 'ref': source, 'submission_ref': submission,
+            'reviewed_artifacts': artifacts,
+            'revision_guidance': ('When revising a reviewed object, start from its exact frozen body. '
+                                  'Keep that original intact and use the platform preimage to check for concurrent changes.'),
             'opinion': {'text': native_text, 'submission': packet, 'tracking': tracking,
                         'author_handling': tracking['author_handling']}}
+
+
+def frozen_artifacts(packet):
+    return [{'path': ref['path'], 'sha256': ref['sha256']}
+            for ref in packet.get('artifact_refs', ()) if isinstance(ref, dict) and {'path', 'sha256'} <= ref.keys()]
+
+
+def artifact_lines(artifacts):
+    """Render a bounded list from structured refs, independent of scientific prose."""
+    ordered = sorted(artifacts, key=lambda ref: Path(ref['path']).suffix.lower() not in ('.json', '.jsonl'))
+    return '\n'.join(f'- {ref["path"]} · SHA-256 `{ref["sha256"]}`' for ref in ordered[:12])
+
+
+def revision_brief(opinion):
+    return ('Original independent opinion: '+opinion['ref']['path']+'\n'
+            'Frozen submission index: '+opinion['submission_ref']['path']+'\n'
+            +opinion['revision_guidance']+'\n'+artifact_lines(opinion['reviewed_artifacts']))
 
 
 def record_held(root, actor, payload, units):

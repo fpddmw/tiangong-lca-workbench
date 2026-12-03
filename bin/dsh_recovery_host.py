@@ -114,18 +114,19 @@ def inspect_run(root, run_id, watch):
                       'outcome': successor['outcome']}
             return
         request = tasks.read_request(root, original['request_id'])
+        if original['operation'] == 'start' and not original['native_identity']:
+            if (original['outcome'] in ('unknown','failed') or
+                    execution.first_launch_blocks_handoff(execution.observe_run(root, original))):
+                observed = run_worker._program_read(root, worker, request, original)
+                result = {'state': ('original_start_cancelled' if observed.get('execution_state') == 'not_started'
+                                    else 'execution_ownership_unverified')}
+                return
         if original['outcome'] == 'intent' and not original['native_identity']:
             result = recover_abandoned(root, worker, original, automatic=True)
             if result is not None:
                 # Handoff registered a new execution owner for this same run.
                 return
             result = {'state':'launch_ownership_unverified'}
-            return
-        if (original['operation'] == 'start' and not original['native_identity']
-                and original['outcome'] in ('unknown', 'failed')):
-            observed = run_worker._program_read(root, worker, request, original)
-            result = {'state': ('original_start_cancelled' if observed.get('execution_state') == 'not_started'
-                                else 'execution_ownership_unverified')}
             return
         state = execution.observe_run(root, original)['state']
         if state != 'exited':

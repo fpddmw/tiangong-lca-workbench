@@ -363,6 +363,9 @@ class DeliveryLoopReplay(unittest.TestCase):
                     case.assertTrue(self_review['accepted'], self_review)
                     case.assertEqual(self_review['diagnostic']['state'], 'received')
                     case.assertIn(self_review['diagnostic']['opinion']['text'], text)
+                    for frozen in self_review['diagnostic']['reviewed_artifacts']:
+                        case.assertIn(frozen['path'], text)
+                        case.assertIn(frozen['sha256'], text)
                     if case.save_draft:
                         case.write_fixture_draft(config['_execution_lease'], case.candidate_path,
                                                 candidate(ident=case.object_id, amount='5'), DeliveryEvidenceTests)
@@ -630,12 +633,78 @@ class DeliveryLoopReplay(unittest.TestCase):
             popen_mock = Mock(return_value=Mock(pid=os.getpid()))
             with patch('scientific_review.author_tools.subprocess', SimpleNamespace(Popen=popen_mock)):
                 res = service.request_review({'artifacts': [str(self.candidate_path)],
-                                              'question': 'Check with medium effort.', 'effort': 'medium'})
+                                              'question': 'Check with low effort.', 'effort': 'low'})
         launch_path = self.home / 'reviews' / res['review_id'] / 'launch.json'
         launch = json.loads(launch_path.read_text(encoding='utf-8'))
         mat_path = Path(launch['config_ref']['path'])
         self.assertEqual(mat_path.parent, (self.root / '.control/installed-profiles').resolve())
         mat_profile = json.loads(mat_path.read_bytes())
-        self.assertEqual(mat_profile['roles']['scientific_reviewer']['effort'], 'medium')
+        self.assertEqual(mat_profile['roles']['scientific_reviewer']['effort'], 'low')
         argv = popen_mock.call_args.args[0]
         self.assertEqual(argv[argv.index('--config') + 1], str(mat_path))
+
+
+    def test_old_devin_invalid_replacement_leaves_original_and_no_new_booking(self):
+        import agent_runtime as runtime
+        import harness_tasks as tasks
+        from agent_base import child_environment
+        from contextlib import closing
+
+        parent = self.start_author()
+        original = self.reviews[0]
+        self.candidate_path.write_text(json.dumps({'updated_evidence': 'new comparison'}))
+        profile = json.loads(self.config_path.read_bytes())
+        profile['hosts']['devin'] = {'adapter':'devin-acp', 'binary':'devin', 'enabled':True}
+        profile['providers']['devin'] = {'selection':'existing-host-configuration'}
+        profile['roles']['scientific_reviewer'] = {'host':'devin', 'provider':'devin', 'model':'swe-2-high'}
+        self.config_path.write_text(json.dumps(profile))
+        config = runtime.load_config(self.root, self.config_path, 'executor')
+        service = ReviewService(self.worker, parent, config, self.original['id'], self.home, lambda: None)
+        args = {'artifacts':[str(self.candidate_path)], 'question':'Check the updated evidence.',
+                'review_kind':'boundary_dispute', 'supersedes_review_id':original}
+
+        def bookings():
+            with closing(tasks._connect(self.root, True)) as c:
+                return c.execute('SELECT COUNT(*) FROM work_requests WHERE independent=1').fetchone()[0]
+
+        from scientific_review.queue import replaced
+        count = bookings()
+        launches = set(self.home.glob('reviews/*/launch.json'))
+        child = Mock(pid=os.getpid())
+        with patch.dict(os.environ, child_environment(), clear=True), patch(
+                'scientific_review.author_tools.subprocess', SimpleNamespace(Popen=Mock(return_value=child))) as process:
+            for dry in (True, False, False):
+                with self.assertRaisesRegex(ValueError, 'Unsupported Devin reasoning effort.*xhigh'):
+                    service.request_review({**args, 'dry_run':dry, 'effort':'xhigh'})
+            self.assertEqual(bookings(), count)
+            self.assertEqual(set(self.home.glob('reviews/*/launch.json')), launches)
+            self.assertFalse(replaced(self.root, tasks.read_request(self.root, original)))
+            process.Popen.assert_not_called()
+
+            request = {'artifacts':[str(self.candidate_path)], 'question':'Check the updated evidence.',
+                       'review_kind':'boundary_dispute', 'effort':'max'}
+            self.assertEqual(service.request_review({**request, 'dry_run':True})['state'], 'inputs_checked')
+            self.assertEqual(bookings(), count)
+            first = service.request_review(request)
+            self.assertEqual(service.request_review(request)['review_id'], first['review_id'])
+            process.Popen.assert_called_once()
+            self.assertEqual(bookings(), count + 1)
+            self.assertEqual(runtime.load_config(self.root, process.Popen.call_args.args[0][-1],
+                                                'scientific_reviewer')['model'], 'swe-2-max')
+
+    def test_dsh_reviewer_effort_is_selected_from_native_provider_model(self):
+        import agent_runtime as runtime
+        from agent_base import child_environment
+
+        parent = self.start_author()
+        config = runtime.load_config(self.root, self.config_path, 'executor')
+        service = ReviewService(self.worker, parent, config, self.original['id'], self.home, lambda: None)
+        args = {'artifacts':[str(self.candidate_path)], 'question':'Check configured native effort.'}
+        with patch.dict(os.environ, child_environment(), clear=True):
+            for invalid in ('medium', 'xhigh'):
+                for dry in (True, False):
+                    with self.assertRaisesRegex(ValueError, 'offline/same-family.*high, low, max, off'):
+                        service.request_review({**args, 'effort':invalid, 'dry_run':dry})
+            for supported in ('off', 'low', 'high', 'max'):
+                result = service.request_review({**args, 'effort':supported, 'dry_run':True})
+                self.assertEqual(result['state'], 'inputs_checked')

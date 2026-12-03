@@ -43,13 +43,12 @@ def execute(root, args, *, guard, cancelled, lease=None, writable_roots=(), netw
         raise ValueError('Use editor/cli, research/cli or research/ai with the original role account.')
     if not isinstance(argv, list) or not argv or any(not isinstance(a, str) or '\0' in a for a in argv):
         raise ValueError('argv must contain public CLI arguments as strings, without an executable.')
-    from delivery_evidence import operation, operation_effect
+    from delivery_evidence import authorize_review_launcher, formal_review_write, operation, operation_effect
     from dataset_checks.write_authority import exact_action
     command_name=operation(argv)
-    review_write=((role,surface)==('editor','cli') and command_name in ('review submit','review resubmit')
-                  and operation_effect(argv)=='possible_write')
-    if review_write and not (review_submission and boundary):
-        raise ValueError('Use work-submit-batch with the original adoption and native request for managed review submission.')
+    review_write = surface == 'cli' and formal_review_write(argv)
+    if surface == 'cli':
+        authorize_review_launcher(argv, managed_boundary=bool(review_submission and boundary and role == 'editor'))
     root = Path(root).resolve()
     python, launcher = sys.executable, root / 'bin/launch.py'
     if not python or not Path(python).is_file() or not launcher.is_file():
@@ -74,6 +73,15 @@ def execute(root, args, *, guard, cancelled, lease=None, writable_roots=(), netw
     environment.update(TMPDIR=str(scratch), PYTHONDONTWRITEBYTECODE='1')
     from delivery_evidence import context_environment
     environment.update(context_environment(root, lease))
+    cwd = root
+    if review_write:
+        # The batch controller owns the only write boundary. The general
+        # launcher rejects formal writes before reading role credentials.
+        from launch import normalize_cli_path_args, prepare_tool
+        _, native, environment, cwd = prepare_tool(root, role, surface)
+        environment.update(TMPDIR=str(scratch), PYTHONDONTWRITEBYTECODE='1')
+        command = [*native, *normalize_cli_path_args(argv, caller_cwd=root)]
+
     # Only this fixed launcher reads the selected role's private configuration.
     # Preserve the host's actual write/network grants, including the original
     # run's native operation archive; arbitrary --output cannot enlarge them.
@@ -120,7 +128,7 @@ def execute(root, args, *, guard, cancelled, lease=None, writable_roots=(), netw
         if lease: lease.tool_intent(key)
         try:
             with boundary() if boundary else nullcontext():
-                process = subprocess.Popen(['/usr/bin/sandbox-exec', '-p', policy, *command], cwd=root, env=environment, stdin=subprocess.DEVNULL,
+                process = subprocess.Popen(['/usr/bin/sandbox-exec', '-p', policy, *command], cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
                     stdout=out, stderr=err, start_new_session=True, close_fds=True)
         except OSError:
             if lease: lease.tool_not_started(key)

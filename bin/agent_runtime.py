@@ -49,7 +49,11 @@ def load_config(root, path, role):
             raise CapabilityUnavailable('No programmatic worker is selected in the local runtime.')
         path = installed['path']
     path = bound_profile(root, path)
-    raw = path.read_bytes()
+    return select_config(root, path, path.read_bytes(), role)
+
+
+def select_config(root, path, raw, role):
+    """Validate a role against exact profile bytes without installing a profile."""
     value = json.loads(raw)
     if not isinstance(value, dict) or value.get('schema') != CONFIG_SCHEMA or not isinstance(value.get('version'), str):
         raise RuntimeError('Expected a versioned agent runtime configuration.')
@@ -218,8 +222,13 @@ class Runtime:
         rejected = confirmed_not_started(receipt, host=run['target_host'], run_id=run['id'],
                                          request_id=run['request_id'], config_sha256=run['config_ref']['sha256'],
                                          native_identity=run['native_identity'])
-        # Historical cancellation records evidence only, never a retry authorization.
-        return rejected and receipt['observation'].get('verification_source') != INITIAL_DSH_PRESPAWN
+        if not rejected or receipt['observation'].get('verification_source') == INITIAL_DSH_PRESPAWN:
+            return False  # Historical cancellation is not a retry authorization.
+        if run['target_host'] == 'deepseek_harness' and run['operation'] == 'start':
+            from delivery_evidence import first_launch_effect
+            return bool(launch.get('evidence_home') and not first_launch_effect(self.root, run,
+                        Path(run['latest_receipt']['path']).parent))
+        return True
 
     def _recovery_config(self, run, config):
         launch = self._original_launch(run)
@@ -413,7 +422,7 @@ class Runtime:
                 'task_lead':'用原生子智能体协助明确制作计划，按完整工艺段将制作包交给作者并统筹场景依赖、跨链核账与阶段采用，最终收口为经完整读回的 state=0 草稿（saved_draft），由上游老师端统一提交送审。',
                 'executor':('在原Session'+('和原生Goal' if supports(ADAPTER_HOSTS[config['host']['adapter']], 'native_goal') else '')+
                             '中自主完成本包取证、制作、自查、独审返修及交接。'),
-                'scientific_reviewer':'独立只读核准确冻结候选与声明用途，将清晰区分 Blocking 硬伤与 Advisory 建议的科学结论直接交作者。',
+                'scientific_reviewer':'独立只读核冻结候选及原始依据，说明它能支持哪些声明用途、限制及待证实的后果，沿原入口把意见直接交作者。',
                 'maintainer':'沿原计划和维护board亲自修共享能力，验证原入口并交回实际边界。'}
         text = '本次职责：' + duties[role] + '\n工作目录：' + str(self.root) + '\n原请求：' + request_id + '\n直接完整读取原件：\n'
         text += '\n'.join(label + '：' + str(item) for label, item in originals)
@@ -421,17 +430,23 @@ class Runtime:
         text += '\n卡片是预览，科学判断、采用与授权前读取完整原结论和条件；阶段报告随时可交回，继续可执行余项。'
         if automatic or review_continuation:
             text += '\n' + contents.strip()
+        if basis := recovery.get('review_baseline'):
+            text += '\n' + basis
+        if review and (frozen := review.get('frozen_artifacts')):
+            from scientific_review.rounds import artifact_lines
+            text += ('\n冻结候选的路径与 SHA-256 来自本轮提交索引。完整名单见索引。\n'
+                     + artifact_lines(frozen))
         if review and (facts := review.get('facts_ref')):
             text += ('\n审阅材料索引 '+facts['path']+'\n先用索引定位本次冻结稿、确切版本、交换和来源，'
                      '以及发起独审时已有的完整读回对照。意见绑定本次冻结稿；科学适用性直接核原稿和来源。'
-                     '\n审阅纪律：结论先给紧凑判定，并严格二分【Blocking 硬伤】（单位/量纲/数量级错、物料能量不守恒、背景或副产错绑、无据分母、结构报错）'
-                     '与【Advisory 建议】（措辞润色、微量舍入、已披露限制等非阻断项）。按实质性比例深查主链与共享底座，对 <1% 次要叶仅核单位、量级、身份与硬错，勿展开无关长篇溯源。')
+                     '\n按声明用途和实际后果判断。若问题会改变参考量、守恒、关键接口、适用范围或比较结论，说明原依据、受影响消费者及修正或补证条件。'
+                     '贡献百分比、已披露限制和意见标签仅用于说明，不能自动判为可用或阻断。按后果选择核查深度，列出已支持、附条件、需修正及尚未核实的用途。')
         if review and (focus := review.get('focus')):
             prior = review['prior_review']
             text += ('\n聚焦复审核对已返回的原意见、每项修订及受影响用途。打开完整意见 '+prior['opinion_ref']['path']+
                      '\n旧冻结包 '+prior['submission_ref']['path']+'\n差异索引 '+focus.get('index_ref',focus['delta_ref'])['path']+
                      '\n完整字段和交换差异 '+focus['delta_ref']['path']+
-                     '\n通过新旧包的准确指针读取完整原件，只核本次针对上一轮 Blocking 项的修订及关联消费者、分母和受影响科学条件，不对已消除或非阻断项重开全审。'
+                     '\n通过准确指针打开原件，核实原意见涉及的实质问题、有效改动、可能回退及其对消费者、分母和用途的影响。同一依据与用途仍成立时沿用原核算结果。'
                      '可用 local_check 一次执行离线批算，在临时目录输出核算，再交完整意见给原作者。')
         if config.get('program_work_home'):
             text += '\n本包工件位置：' + config['program_work_home']
@@ -471,12 +486,14 @@ class Runtime:
             requested_session_id = previous['id'] if previous else str(uuid.uuid5(uuid.NAMESPACE_URL, str(self.root) + '\n' + request_id + '\n' + run_id))
         if previous and not requested_session_id:
             requested_session_id = previous['id']
+        launch_ref = None
         if requested_session_id or config.get('native_cwd'):
-            payload['input_refs'].append(self._launch_ref(evidence_home, run_id, request_id, requested_session_id,
+            launch_ref = self._launch_ref(evidence_home, run_id, request_id, requested_session_id,
                                                           config.get('native_cwd'),
                                                           native_parent_run_id=native_parent_run_id,
                                                           continuation_ref=continuation_ref,
-                                                          goal_budget=config.get('goal_budget')))
+                                                          goal_budget=config.get('goal_budget'))
+            payload['input_refs'].append(launch_ref)
         # This action rejects an existing/uncertain intent before adapter creation.
         recovery_watch = None
         if payload['target_host'] == 'deepseek_harness':
@@ -499,7 +516,8 @@ class Runtime:
         else:intent = self.core.mutate(self.root, 'run-intent', self.actor, payload)
         if intent.get('may_launch') is not True:
             raise RuntimeError('Original run intent already exists; read/reconcile the same run, never dispatch again.')
-        execution_lease.intent()
+        execution_lease.intent(launch_ref=launch_ref if operation == 'start' and payload['target_host'] == 'deepseek_harness' else None,
+                               config_ref=config['config_ref'])
         if recovery_watch:
             from dsh_recovery_host import wake, reattach
             if queued_handoff:
@@ -611,6 +629,12 @@ class Runtime:
             return recorded
         except Exception as exc:
             rejected = isinstance(exc, NativeStartRejected)
+            if host == DSH and (fact := execution_lease.value.get('native_launch')):
+                if isinstance(exc, StopRequested):
+                    execution_lease.spawn_refused('stopped')
+                elif rejected:
+                    execution_lease.admission_refused(exc)
+                    rejected = fact['state'] in ('not_started','spawned')
             outcome = 'failed' if rejected else 'unknown'
             contention = self.core.write_contention_code(exc)
             receipt = self._write(evidence_home, run_id, {'schema': OBSERVATION_SCHEMA,
@@ -810,6 +834,18 @@ class Runtime:
         if run['target_host'] == 'deepseek_harness':
             from dsh_headless import retained_transport_diagnostic
             diagnostic = retained_transport_diagnostic(result, run.get('native_identity'))
+        observed = None
+        if rejected and run['target_host'] == 'deepseek_harness' and run['operation'] == 'start':
+            from delivery_evidence import first_launch_effect
+            from execution_lease import observe_run
+            observed = observe_run(self.root, run)
+            if effect := first_launch_effect(self.root, run, Path(receipt['path']).parent):
+                observed = {**observed, 'delivery_effect':effect}
+            if observed.get('delivery_effect') or initial_cancelled and not observed.get('execution_ref'):
+                return {'run_id':run_id, 'outcome':'unknown', 'retained_outcome':run['outcome'], 'receipt':receipt,
+                        'execution_state':'launch_unresolved', 'native_identity':run.get('native_identity'),
+                        'stop_requested':run.get('stop_requested',False), 'replay_allowed':False,
+                        'execution_observation':observed, 'original_receipt':value}
         delivery=(self._registered_delivery(run['return_ids'][-1]) if run['return_ids'] else
                   self._return(run_id,receipt,result) if isinstance(result,dict) else None)
         effects=self._handoff_effects(run_id,result)
@@ -819,6 +855,7 @@ class Runtime:
                     'recovery': ('The original first launch was cancelled before it created a Session. This receipt does not authorize dispatch.'
                                  if initial_cancelled else 'Keep this original Session. Resolve the reported startup condition before explicit normal continuation; reading this receipt never sends a prompt.')} if rejected else {}),
                 'delivery_evidence_observation':archive,
+                **({'execution_observation':observed} if observed and 'native_launch' in observed else {}),
                 'result': result, 'original_receipt': value, 'native_identity': run.get('native_identity'),
                 'observation': value.get('observation') if isinstance(value, dict) else None,
                 'source': 'retained_original_receipt',
@@ -835,9 +872,8 @@ class Runtime:
             launch=self._original_launch(run)
             target=launch.get('requested_session_id');parent_id=launch.get('native_parent_run_id')
             initial_dsh = run['target_host']=='deepseek_harness' and run['operation']=='start'
-            if not run.get('latest_receipt'):return run
             if not initial_dsh:
-                if not target or not parent_id:return run
+                if not target or not parent_id or not run.get('latest_receipt'):return run
                 parent=self.core.read_run(self.root,parent_id)
                 native=parent.get('native_identity') or {}
                 if (parent['request_id']!=run['request_id'] or parent['target_host']!=run['target_host']
@@ -850,15 +886,18 @@ class Runtime:
                 chain=author_lineage(c,request)[-1]
             with FileLock(self.root,['request',chain]):
                 current=self.core.read_run(self.root,run['id'])
-                if current['outcome']!='unknown' or current['native_identity']:return current
+                if current['outcome'] not in (('intent','unknown') if initial_dsh else ('unknown',)) or current['native_identity']:
+                    return current
                 execution=observe_run(self.root,current)
                 if execution['state']!='exited':return current
-                old=read_receipt(self.root,current['latest_receipt'])
-                if (old.get('source')!='adapter_exception' or old.get('run_id')!=current['id']
+                old = read_receipt(self.root,current['latest_receipt']) if current.get('latest_receipt') else None
+                if old is not None and (old.get('source')!='adapter_exception' or old.get('run_id')!=current['id']
                         or old.get('request_id')!=current['request_id'] or old.get('operation')!=current['operation']
                         or old.get('config_sha256')!=current['config_ref']['sha256']):return current
                 if initial_dsh:
                     return self._reconcile_initial_dsh(current, launch, old, execution)
+                if old is None:
+                    return current
                 observation={'native_submission':'not_started','target_session':target,'prompt_submitted':False,
                              'prior_unknown_receipt':current['latest_receipt'],'execution_observation':execution}
                 if current['target_host']=='deepseek_harness':
@@ -891,41 +930,44 @@ class Runtime:
 
     def _reconcile_initial_dsh(self, run, launch, old, execution):
         """Record a first-launch cancellation without creating a new intent."""
+        from delivery_evidence import first_launch_effect
         from production_review import _save_fixed
 
-        old_facts = old.get('observation') or {}
-        if (not execution.get('cancelled_before_spawn_event') or not execution.get('execution_ref')
-                or old.get('schema') != OBSERVATION_SCHEMA or old.get('host') != 'dsh-headless'
+        producer = execution.get('native_launch')
+        if (not (producer or execution.get('cancelled_before_spawn_event')) or not execution.get('execution_ref')
+                or old is None and (not producer or run['outcome'] != 'intent')):
+            return run
+        old_facts = (old or {}).get('observation') or {}
+        if old is not None and (old.get('schema') != OBSERVATION_SCHEMA or old.get('host') != 'dsh-headless'
                 or old.get('outcome') != 'unknown' or old.get('native_identity')
                 or old.get('native_status') or old.get('result')
                 or old_facts and old_facts != {'capacity_phase':'cancelled_before_start','native_started':False}):
             return run
         prior = run['latest_receipt']
         home = scientific_path(self.root, Path(launch['evidence_home'])/'runs'/run['id'], must_exist=False)
-        if Path(prior['path']).parent != home:
+        if prior and Path(prior['path']).parent != home:
             return run
-        detail = 'The original first DSH manager exited after cancelling its ticket before spawning a child.'
+        detail = ('The original DSH launcher recorded that process creation did not start.' if producer else
+                  'The original first DSH manager exited after cancelling its ticket before spawning a child.')
         value = {'schema':OBSERVATION_SCHEMA,'source':'adapter_exception','host':run['target_host'],
                  'operation':'start','run_id':run['id'],'request_id':run['request_id'],
                  'config_sha256':run['config_ref']['sha256'],'observed_at':execution['cancelled_at'],
                  'error_type':'NativeStartRejected','native_status':'not_started','outcome':'failed','detail':detail,
                  'observation':{'native_submission':'not_started','category':'initial_dsh_cancelled_before_spawn',
                                 'prompt_submitted':False,'verification_source':INITIAL_DSH_PRESPAWN,
-                                'prior_unknown_receipt':prior,'execution_observation':execution}}
+                                **({'prior_unknown_receipt':prior} if prior else {}),'execution_observation':execution}}
         raw = (self.core._json(value)+'\n').encode()
         receipt_path = home/('runtime-prespawn-'+digest(raw)+'.json')
-        expected = {'execution.json','launch.json',Path(prior['path']).name,receipt_path.name,
-                    'runtime-config-'+run['config_ref']['sha256']+'.json'}
-        if any(item.name not in expected or item.is_symlink() or not item.is_file() for item in home.iterdir()):
-            return run  # Retain ambiguity if any additional execution evidence exists.
         try:
             with self.core.transaction(self.root, timeout=1) as c:
                 current = self.core._run_view(c,self.core._row(c,'work_runs',run['id']))
                 last = c.execute('SELECT max(id) FROM work_run_events WHERE run_id=?',(run['id'],)).fetchone()[0]
-                if (current['outcome']!='unknown' or current['native_identity'] or current['return_ids']
+                if (current['outcome']!=run['outcome'] or current['native_identity'] or current['return_ids']
                         or current['latest_receipt']!=prior or last!=run['events'][-1]['id']):
                     return run
                 self.core.evidence_ref(self.root, execution['execution_ref'])
+                if first_launch_effect(self.root, run, home):
+                    return run
                 receipt = _save_fixed(self.root,receipt_path,raw)
                 self.core.apply(c,self.root,'run-outcome',self.actor,{'id':run['id'],'outcome':'failed',
                     'receipt':receipt,'summary':detail})
@@ -986,8 +1028,10 @@ class Runtime:
     def readresult(self, *, run_id, config_path, role, evidence_home):
         run = self.core.read_run(self.root, run_id)
         from delivery_evidence import ingest_run
-        archive=ingest_run(self.root,run,self.actor)
-        if run['target_host'] in ('devin_cli','deepseek_harness') and run['outcome']=='unknown' and not run['native_identity']:
+        first_dsh = run['target_host']=='deepseek_harness' and run['operation']=='start' and not run['native_identity']
+        archive = {'status':'original_launch_read_only'} if first_dsh else ingest_run(self.root,run,self.actor)
+        if ((first_dsh and run['outcome'] in ('intent','unknown')) or
+                run['target_host'] in ('devin_cli','deepseek_harness') and run['outcome']=='unknown' and not run['native_identity']):
             run=self._reconcile_pre_prompt_start(run)
         if run['target_host']=='devin_cli' and run['outcome'] in ('running','unknown') and run['native_identity']:
             run = self._reconcile_devin_setup_exit(run)

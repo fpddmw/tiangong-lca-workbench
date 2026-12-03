@@ -431,11 +431,20 @@ class SetupLocalTests(unittest.TestCase):
         self.assertEqual(partial['references']['status'], 'partial')
         self.assertEqual(partial['references']['missing_core_tables'], ['panoramic_process_skeletons.jsonl'])
 
+        for name in setup_local.CORE_FLOW_LOCK_TABLES:
+            (ref_dir / name).write_bytes(b'')
+        empty = setup_local.doctor(self.root, check_upstream=False)
+        self.assertEqual(empty['references']['status'], 'partial')
+        self.assertEqual(empty['references']['empty_core_tables'], list(setup_local.CORE_FLOW_LOCK_TABLES))
+        self.assertEqual(empty['ok'], missing['ok'])
+
+        (ref_dir / '01_final_locked_flow_catalog_v2.csv').write_text('h\n', encoding='utf-8')
         (ref_dir / 'panoramic_process_skeletons.jsonl').write_text('{}\n', encoding='utf-8')
         ready = setup_local.doctor(self.root, check_upstream=False)
-        self.assertEqual(ready['references']['status'], 'ready')
+        self.assertEqual(ready['references']['status'], 'core_files_present')
+        self.assertEqual(ready['references']['inspection'], 'file_presence_and_size')
         self.assertEqual(ready['references']['missing_core_tables'], [])
-        self.assertIsNone(ready['references']['advisory'])
+        self.assertIn('Closure checks validate', ready['references']['advisory'])
         shutil.rmtree(ref_dir)
 
 

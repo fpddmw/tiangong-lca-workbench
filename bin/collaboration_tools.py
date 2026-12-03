@@ -41,7 +41,7 @@ CONTROLLED_TOOLS = {
                                        'description':'Optional exact returned independent review for a focused comparison with the prior opinion and frozen candidates.'},
                                        'review_kind': {'type':'string','enum':['delivery_ready','boundary_dispute','partial_revision'],
                                        'description':'Production defaults to delivery_ready and checks the frozen candidate. Select boundary_dispute or partial_revision to ask for a scoped scientific judgment on unfinished work or targeted fixes.'},
-                                       'effort': {'type':'string','enum':['low','medium','high','xhigh','max'],
+                                       'effort': {'type':'string','enum':['off','low','medium','high','xhigh','max'],
                                        'description':'Optional reviewer reasoning depth. Prefer medium for partial_revision or boundary_dispute, high for standard delivery_ready, and xhigh/max only for complex cross-chain or conservation disputes.'},
                                        'reference_documents': {'type':'array','items':{'type':'string'},
                                        'description':'Optional exact read-only reference files for offline package closure.'},

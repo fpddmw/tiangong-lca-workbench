@@ -132,7 +132,7 @@ def independent_task_input(root, request, role, core, *, input_ref=None):
         raise ValueError('Select the original independent review request.')
     ref = core.evidence_ref(root, input_ref or request['input_ref'])
     result = {'authors': request['authors'], 'evidence_refs': [ref], 'evidence_index': ref['path']}
-    from scientific_review.rounds import submission_ref
+    from scientific_review.rounds import frozen_artifacts, submission_ref
     with contextlib.closing(core._connect(root, True)) as c:
         submission = submission_ref(c, request)
     if submission != request['input_ref']:
@@ -141,6 +141,8 @@ def independent_task_input(root, request, role, core, *, input_ref=None):
         packet = _review_packet(root,submission)
     except (ValueError,OSError):
         return result
+    if isinstance(packet, dict):
+        result['frozen_artifacts'] = frozen_artifacts(packet)
     if isinstance(packet, dict) and (facts := packet.get('facts_ref')):
         try:
             scientific_path(root, facts['path'])
