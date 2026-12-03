@@ -15,6 +15,7 @@ Args (via run_workflow Args):
   board: Optional file board path when adapter == "file".
   avoid_flows: Optional path to avoid_outdated_flows.json.
   dry_run: If True, run preflight/triage and offline gates without mutating remote DB or closing Feishu.
+  include_wave_b: If True, pass --include-wave-b to lane_router.py to release Wave_B atomic cards (default False).
   author_type: Subagent type for Author steps (default "self"; set e.g. "lca-card-author" in Plan/Execute sessions).
   author_model: Optional model override for Author steps (default None -> inherit).
   reviewer_model: Optional model override for Reviewer steps (default None -> inherit).
@@ -34,6 +35,7 @@ if str(BIN_DIR) not in sys.path:
 PY = str(ROOT / ".venv" / "bin" / "python") if (ROOT / ".venv" / "bin" / "python").is_file() else sys.executable
 
 from persist_card import discover_process_candidates  # noqa: E402
+from work_modes import ATOMIC_CARD, render_mode_banner  # noqa: E402
 
 LANE = args.get("lane", "lane-1")
 PARITY = args.get("parity", "all")
@@ -49,6 +51,7 @@ ADAPTER = args.get("adapter")
 BOARD = args.get("board")
 AVOID_FLOWS = args.get("avoid_flows")
 DRY_RUN = bool(args.get("dry_run", False))
+INCLUDE_WAVE_B = bool(args.get("include_wave_b", False))
 EFFECTIVE_MAX_WAVES = 1 if (DRY_RUN and MAX_WAVES <= 0) else MAX_WAVES
 RUN_TS = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 AUTHOR_TYPE = str(args.get("author_type") or "self")
@@ -296,6 +299,8 @@ while EFFECTIVE_MAX_WAVES <= 0 or wave_idx < EFFECTIVE_MAX_WAVES:
         plan_args = ["--board", BOARD, *plan_args]
     if AVOID_FLOWS:
         plan_args = ["--avoid-flows", str(AVOID_FLOWS), *plan_args]
+    if INCLUDE_WAVE_B:
+        plan_args.append("--include-wave-b")
 
     plan = _run_py("bin/lane_router.py", "--root", str(ROOT), *plan_args)
     log(f"Wave {wave_idx} plan counts: {plan['selected_counts']}")
@@ -399,6 +404,8 @@ while EFFECTIVE_MAX_WAVES <= 0 or wave_idx < EFFECTIVE_MAX_WAVES:
                         "run_dir": f"workspace/runs/{did}",
                         "overlay_path": "workspace/references/flow-lock-v2/flow_registry_overlay.jsonl",
                         "avoid_flows_hint": str(AVOID_FLOWS or "none"),
+                        "work_mode": ATOMIC_CARD,
+                        "mode_guard": render_mode_banner(ATOMIC_CARD),
                     },
                 ) + f"\n\nReminder: pass the exact `{did}` author-result.json object to your `finish` tool.\n"
                 try:

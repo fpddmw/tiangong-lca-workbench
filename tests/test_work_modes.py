@@ -542,5 +542,37 @@ class WorkModesIntegrationTests(unittest.TestCase):
             self.assertEqual([r["demand_id"] for r in wave_b_plan["green_auto"]], ["W-A-READY", "W-B-STAGED"])
 
 
+class AntigravityWorkflowWorkModeTests(unittest.TestCase):
+    def test_antigravity_workflow_injects_mode_guard_and_supports_wave_b(self) -> None:
+        wf_text = (ROOT / "workflows/demand-batch-loop/antigravity_workflow.py").read_text(encoding="utf-8")
+        for token in ("render_mode_banner", '"mode_guard"', '"work_mode"', '"--include-wave-b"'):
+            self.assertIn(token, wf_text)
+
+        guard = work_modes.render_mode_banner(work_modes.ATOMIC_CARD)
+        values = {
+            "demand_id": "TEST-1",
+            "title": "Test Unit",
+            "target_ref": "uuid@01.00.000",
+            "work_bundle": "01-公用工程与末端处置底座",
+            "build_wave": "Wave_1_Foundation",
+            "scope_summary": "CN unit",
+            "acceptance_criteria": "PASS",
+            "run_dir": "workspace/runs/TEST-1",
+            "overlay_path": "workspace/references/flow-lock-v2/flow_registry_overlay.jsonl",
+            "avoid_flows_hint": "none",
+            "work_mode": work_modes.ATOMIC_CARD,
+            "mode_guard": guard,
+        }
+        for tpl_rel in (
+            "workflows/demand-batch-loop/prompts/author_process.md",
+            "workflows/demand-batch-loop/prompts/author_waste.md",
+        ):
+            rendered = (ROOT / tpl_rel).read_text(encoding="utf-8")
+            for k, v in values.items():
+                rendered = rendered.replace("{" + k + "}", str(v))
+            self.assertNotIn("{mode_guard}", rendered)
+            self.assertIn("[Work Mode: atomic_card", rendered)
+
+
 if __name__ == "__main__":
     unittest.main()
