@@ -770,7 +770,9 @@ class WorkerLoopTests(unittest.TestCase):
         src = wf_path.read_text(encoding="utf-8")
         compile(src, str(wf_path), "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
         self.assertIn("acquire-batch", src)
-        self.assertIn("wave-{LANE}-{PARITY}-{conv_tag}-w{wave_idx}", src)
+        self.assertIn("wave-{LANE}-{PARITY}-{conv_tag}-{RUN_TS}-w{wave_idx}", src)
+        self.assertIn('MAX_WAVES = int(args.get("max_waves", 0))', src)
+        self.assertIn("EFFECTIVE_MAX_WAVES", src)
 
         verdict_schema = json.loads((ROOT / "schemas" / "review-verdict.schema.json").read_text(encoding="utf-8"))
         valid_verdict = {

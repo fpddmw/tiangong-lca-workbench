@@ -22,7 +22,7 @@
 2. 先试后跑（保护配额与看板）：
    - 先用 `dry_run=true`、`batch_size=2`、`max_waves=1` 试跑 1 波验证全链路无误（或者如果我明确指令直接生产，跳过干跑直接执行下一步）。
    - 如果当前是 Antigravity 会话：先调用 `define_subagent` 定义 `lca-card-author`（`EnableWriteTools=true`，严格只在分配的 `workspace/runs/<demand_id>/` 内作业、严禁远端写库、严守 3 轮检索/<=4 个文件/<=80 行精确切片读取的上下文预算），然后通过 `run_workflow` 执行脚本 `/<你的本地仓库绝对路径>/workflows/demand-batch-loop/antigravity_workflow.py`（或相对工作区路径 `workflows/demand-batch-loop/antigravity_workflow.py`），传入：
-     `{"lane": "<你的泳道>", "parity": "all", "batch_size": 4, "max_waves": 2, "max_concurrency": 4, "author_type": "lca-card-author", "dry_run": false}`
+     `{"lane": "<你的泳道>", "parity": "all", "batch_size": 4, "max_waves": 0, "max_concurrency": 4, "author_type": "lca-card-author", "dry_run": false}`
    - 如果当前是终端 / Codex CLI 无头环境：运行 `.venv/bin/python bin/worker_loop.py run --lane <你的泳道> --backend codex-cli --auto-persist --max-cards 8`。
 3. 严禁越权与防错边界：
    - 严禁修改任何 Git 追踪文件或全局规则；严禁手写长 Prompt 替代 `workflows/demand-batch-loop/prompts/` 锁定模板；
@@ -72,7 +72,7 @@ Author 与只读 Reviewer 提示词已版本化锁定在 [`prompts/`](prompts/) 
 ### 方式 A：Antigravity `run_workflow`（推荐：单会话批内并发）
 在 Antigravity 会话中直接调用 `run_workflow`，传入：
 - `ScriptPath`: `/<repo>/workflows/demand-batch-loop/antigravity_workflow.py`
-- `Args`: `{"lane": "lane-1", "parity": "all", "batch_size": 8, "max_waves": 3, "max_concurrency": 4}`
+- `Args`: `{"lane": "lane-1", "parity": "all", "batch_size": 4, "max_waves": 0, "max_concurrency": 4}`（`max_waves: 0` 为默认值，表示持续运行直至当前泳道绿灯清空或触发 429/3 连败熔断自动停机）
 - 说明：若当前对话处于 Plan/Execute 双模型执行模式，先通过 `define_subagent` 定义自定义作者角色（如 `lca-card-author`）并在 `Args` 中传入 `"author_type": "lca-card-author"`，避免子代理继承 `"self"` 的 `[plan review due]` 拦截锁；中断续跑可传 `"resume_existing": true` 复用已落盘的 `author-result.json`。
 
 ### 方式 B：无人值守外层循环 `bin/worker_loop.py`（支持 Antigravity API / Codex CLI）

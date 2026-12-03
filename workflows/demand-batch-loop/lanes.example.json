@@ -4,7 +4,7 @@
     "max_account_slots": 8,
     "session_parallelism": 4,
     "batch_size": 8,
-    "max_waves": 3,
+    "max_waves": 0,
     "max_review_rounds": 2,
     "super_hub_edge_threshold": 20,
     "consecutive_failure_limit": 3,

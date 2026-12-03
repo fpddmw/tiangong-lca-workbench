@@ -5,7 +5,7 @@ Args (via run_workflow Args):
   parity: "all" (default), "odd", or "even" for zero-collision multi-session splitting.
   role: Optional override ("operator" or "lead"); defaults to lane role.
   batch_size: Green cards per wave (default 8).
-  max_waves: Maximum consecutive waves per invocation (default 3).
+  max_waves: Maximum consecutive waves per invocation (default 0 = continuous until lane drains or breaker stops; capped to 1 when dry_run=True).
   max_concurrency: Concurrent Author/Reviewer agents within this session (default 4, capped <= 8 globally).
   max_account_slots: Shared per-account global slot limit across all concurrent sessions (default 8).
   slot_wait_seconds: Max seconds to wait for shared slots when full (default 300; 0 fails fast).
@@ -24,6 +24,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(WORKSPACES[0]).resolve()
@@ -38,7 +39,7 @@ LANE = args.get("lane", "lane-1")
 PARITY = args.get("parity", "all")
 ROLE = args.get("role")
 BATCH_SIZE = int(args.get("batch_size", 8))
-MAX_WAVES = int(args.get("max_waves", 3))
+MAX_WAVES = int(args.get("max_waves", 0))
 MAX_CONCURRENCY = max(1, min(int(args.get("max_concurrency", 4)), 6))
 MAX_ACCOUNT_SLOTS = max(1, int(args.get("max_account_slots", 8)))
 SLOT_WAIT_SECONDS = max(0, int(args.get("slot_wait_seconds", 300)))
@@ -48,6 +49,8 @@ ADAPTER = args.get("adapter")
 BOARD = args.get("board")
 AVOID_FLOWS = args.get("avoid_flows")
 DRY_RUN = bool(args.get("dry_run", False))
+EFFECTIVE_MAX_WAVES = 1 if (DRY_RUN and MAX_WAVES <= 0) else MAX_WAVES
+RUN_TS = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 AUTHOR_TYPE = str(args.get("author_type") or "self")
 AUTHOR_MODEL = args.get("author_model") or None
 REVIEWER_MODEL = args.get("reviewer_model") or None
@@ -254,7 +257,11 @@ if not DRY_RUN:
             "TianGong editor OAuth identity_verified preflight failed (refresh login before live production): "
             f"{json.dumps(auth_doc, ensure_ascii=False)}"
         )
-log(f"Doctor OK | lane={LANE} parity={PARITY} batch_size={BATCH_SIZE} max_waves={MAX_WAVES} concurrency={MAX_CONCURRENCY} dry_run={DRY_RUN}")
+log(
+    f"Doctor OK | lane={LANE} parity={PARITY} batch_size={BATCH_SIZE} "
+    f"max_waves={EFFECTIVE_MAX_WAVES if EFFECTIVE_MAX_WAVES > 0 else 'continuous'} "
+    f"concurrency={MAX_CONCURRENCY} dry_run={DRY_RUN}"
+)
 
 wave_summaries = []
 seen_yellow: set[str] = set()
@@ -270,7 +277,10 @@ if _qpath.is_file():
         except ValueError:
             pass
 
-for wave_idx in range(1, MAX_WAVES + 1):
+wave_idx = 0
+prev_zero_progress_ids: tuple[str, ...] | None = None
+while EFFECTIVE_MAX_WAVES <= 0 or wave_idx < EFFECTIVE_MAX_WAVES:
+    wave_idx += 1
     phase(f"Wave {wave_idx}: Triage & Claim")
     guard_status = _run_py("bin/concurrency_guard.py", "--root", str(ROOT), "--account-key", ACCOUNT_KEY, "--max-slots", str(MAX_ACCOUNT_SLOTS), "status")
     if guard_status["breaker_open"] or guard_status["cooldown_active"]:
@@ -327,6 +337,13 @@ for wave_idx in range(1, MAX_WAVES + 1):
     green_items = plan["green_auto"]
     if not green_items:
         log(f"No remaining green_auto items in lane={LANE} parity={PARITY}; exiting cleanly.")
+        break
+    wave_demand_ids = tuple(str(e["demand_id"]) for e in green_items)
+    if not DRY_RUN and prev_zero_progress_ids is not None and wave_demand_ids == prev_zero_progress_ids:
+        log(
+            f"Stopping loop: consecutive zero-progress wave on identical demand_ids={list(wave_demand_ids)}; "
+            "inspect _loop-state/lead-escalation-queue.jsonl before retrying."
+        )
         break
 
     claimed_entries: list[dict] = []
@@ -615,7 +632,7 @@ for wave_idx in range(1, MAX_WAVES + 1):
 
         phase(f"Wave {wave_idx}: Serial Persist & Close")
         conv_tag = "".join(ch for ch in str(CONVERSATION_ID or "local")[:8] if ch.isalnum() or ch in ("-", "_")) or "local"
-        wave_dir = ROOT / "workspace" / "runs" / "_loop-state" / f"wave-{LANE}-{PARITY}-{conv_tag}-w{wave_idx}"
+        wave_dir = ROOT / "workspace" / "runs" / "_loop-state" / f"wave-{LANE}-{PARITY}-{conv_tag}-{RUN_TS}-w{wave_idx}"
         wave_dir.mkdir(parents=True, exist_ok=True)
         manifest_path = wave_dir / "persist-manifest.json"
         manifest_path.write_text(json.dumps(manifest_items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -682,6 +699,7 @@ for wave_idx in range(1, MAX_WAVES + 1):
         else:
             wave_summaries.append({"wave": wave_idx, "count": 0, "results": []})
             log(f"Wave {wave_idx}: 0 persistable items produced.")
+        prev_zero_progress_ids = wave_demand_ids if (not DRY_RUN and len(closed_ids) == 0) else None
     except Exception as exc:
         msg = str(exc)
         is_429 = "429" in msg or "RESOURCE_EXHAUSTED" in msg
