@@ -53,6 +53,11 @@ class ReviewService:
         paths = args.get('artifacts')
         if not isinstance(question, str) or not question.strip() or not isinstance(paths, list) or not paths:
             raise ValueError('Provide the saved candidates and the question for the reviewer.')
+        review_effort = args.get('effort')
+        if review_effort is not None:
+            from harness_hosts import EFFORT_LEVELS
+            if not isinstance(review_effort, str) or review_effort not in EFFORT_LEVELS:
+                raise ValueError('Select reviewer effort from: low, medium, high, xhigh, max.')
         run = tasks.read_run(self.root, self.run_id)
         request = tasks.read_request(self.root, self.request['id'])
         binding = (request['id'], self.run_id, run['native_identity'])
@@ -161,7 +166,14 @@ class ReviewService:
             # between durable registration and transport startup. The job's
             # exact review-start lease still admits at most one native intent.
             if existing is None and (not launch.exists() or old and self._unowned_launch(launch)):
-                bound = json.loads(launch.read_bytes())['config_ref'] if launch.exists() else self.config['config_ref']
+                if launch.exists():
+                    bound = json.loads(launch.read_bytes())['config_ref']
+                else:
+                    bound = self.config['config_ref']
+                    if review_effort is not None:
+                        from harness_hosts import materialize_effort_profile
+                        eff_path = materialize_effort_profile(self.root, bound['path'], review_effort=review_effort)
+                        bound = {'path': str(eff_path), 'sha256': runtime.digest(eff_path.read_bytes())}
                 tasks.evidence_ref(self.root,bound)
                 intent = {'review_request': handle, 'parent_request': self.request['id'],
                           'config_ref': bound, 'phase': 'launch_intent',

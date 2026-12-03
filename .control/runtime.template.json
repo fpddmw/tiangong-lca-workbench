@@ -8,6 +8,7 @@
   "programmatic_worker": null,
   "workbench_host_id": null,
   "tiangong_cluster_max_concurrency": null,
+  "disable_lead_review_submit": true,
   "central_board": null,
   "external_materials": {
     "local_sources_root": "workspace/sources",

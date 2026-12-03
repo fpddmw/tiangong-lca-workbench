@@ -2201,6 +2201,139 @@ class PackageClosureTests(unittest.TestCase):
         self.assertTrue(rep["ok"], rep["issues"])
         self.assertEqual(rep["matrix_inputs"]["ef31"]["sha256"], protection["exclusion_families_sha256"])
 
+    def test_elementary_unit_mismatch_documents_unpack_01b_exclusions_and_console_action_validation(self):
+        from dataset_checks.references import reference_rows
+
+        pkg = self.root / "elem_and_exclusions_pkg"
+        pkg.mkdir(parents=True)
+        local_uuid = "11111111-1111-4111-8111-111111111111"
+        elem_uuid = "5e50fc01-19c6-4377-a1cc-bc65a12498ea"
+        excl_uuid = "395d61a6-83a6-4a9a-aaa3-38a3c6297df7"
+        vol_fp_uuid = "93a60a56-a3c8-22da-a746-0800200c9a66"
+        mass_fp_uuid = "93a60a56-a3c8-11da-a746-0800200b9a66"
+
+        (pkg / "flow_local.json").write_text(
+            json.dumps(self._tidas_flow_doc(local_uuid, mass_fp_uuid, "Local product")),
+            encoding="utf-8",
+        )
+        (pkg / "source_waf.json").write_text(
+            json.dumps(
+                {
+                    "sourceDataSet": {
+                        "sourceInformation": {
+                            "dataSetInformation": {
+                                "common:UUID": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                                "common:shortName": [
+                                    {"@xml:lang": "en", "#text": "Sample source"},
+                                    {"@xml:lang": "zh", "#text": "示例来源"},
+                                ],
+                                "common:sourceCitation": "Standard with limit < 10 mg/L",
+                            }
+                        },
+                        "administrativeInformation": {
+                            "publicationAndOwnership": {"common:dataSetVersion": "01.01.000"}
+                        },
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        (pkg / "proc.json").write_text(
+            json.dumps(
+                self._tidas_process_doc(
+                    "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+                    [
+                        {
+                            "@dataSetInternalID": "0",
+                            "exchangeDirection": "Output",
+                            "unit": "kg",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": local_uuid,
+                                "@version": "01.01.000",
+                            },
+                        },
+                        {
+                            "@dataSetInternalID": "1",
+                            "exchangeDirection": "Output",
+                            "unit": "kg",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": elem_uuid,
+                                "@version": "00.00.002",
+                            },
+                        },
+                        {
+                            "@dataSetInternalID": "2",
+                            "exchangeDirection": "Input",
+                            "unit": "kg",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": excl_uuid,
+                                "@version": "01.01.001",
+                            },
+                        },
+                    ],
+                )
+            ),
+            encoding="utf-8",
+        )
+        ref_docs = self.refs / "elem_and_excl_refs.json"
+        ref_docs.write_text(
+            json.dumps(
+                {
+                    "documents": [
+                        self._tidas_flow_doc(
+                            elem_uuid,
+                            vol_fp_uuid,
+                            "Water",
+                            ver="00.00.002",
+                            flow_type="Elementary flow",
+                        ),
+                        self._tidas_flow_doc(
+                            excl_uuid,
+                            mass_fp_uuid,
+                            "Excluded blasting proxy",
+                            ver="01.01.001",
+                            flow_type="Product flow",
+                        ),
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        # reference_rows must unpack {"documents": [...]} envelopes cleanly
+        self.assertEqual(len(reference_rows(ref_docs)), 2)
+
+        excl_csv = self.refs / "01b_exclusions.csv"
+        self._write_csv(excl_csv, [{"flow_key": f"{excl_uuid}@01.01.001", "uuid": excl_uuid}])
+        (pkg / "console_action_needed.json").write_text(
+            json.dumps(
+                {
+                    "schema": "tiangong-lca-workbench.console-action-needed.v1",
+                    "generated_at": "2026-12-01T00:00:00Z",
+                    "demand_id": "T-ELEM-01",
+                    "persistence_status": "local_only",
+                    "blocking_prerequisites": ["raw-string-not-dict"],
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        rep = gate.check_package_closure(
+            pkg,
+            exclusions_path=excl_csv,
+            reference_documents_paths=[ref_docs],
+            overlay_path=self.refs / "empty_overlay.jsonl",
+        )
+        self.assertFalse(rep["ok"])
+        codes = {i["code"] for i in rep["issues"]}
+        self.assertIn("exchange-unit-mismatch", codes)
+        self.assertIn("excluded-non-physical-flow", codes)
+        self.assertIn("invalid-console-action-json", codes)
+        warning_codes = {w["code"] for w in rep["warnings"]}
+        self.assertIn("source-citation-waf-chars", warning_codes)
+
 
 if __name__ == "__main__":
     unittest.main()

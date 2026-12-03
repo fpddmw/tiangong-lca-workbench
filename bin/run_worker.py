@@ -634,13 +634,15 @@ def _continue_session(root, worker, request, config, path=None, *, exact_run_id=
 
 def programmatic(root, request_id, *, config_path=None, status=False, read_result=False, stop=None,
                  exact_run_id=None, route=None, runtime_factory=None, instructions_path=None, resume_stopped=False,
-                 continue_original=False, goal_max_rounds=None, basis=None):
+                 continue_original=False, goal_max_rounds=None, basis=None, effort=None, review_effort=None):
     """Execute or observe one original native invocation; Goal owns its work."""
     root = Path(root).resolve(strict=True)
     if instructions_path and continue_original:
         raise ValueError('--continue and --instructions are mutually exclusive.')
     if (instructions_path or resume_stopped or continue_original) and (status or read_result or stop):
         raise ValueError('Continuation starts a native turn; use a separate observation or stop action.')
+    if (effort is not None or review_effort is not None) and (status or read_result or stop):
+        raise ValueError('Effort overrides start or continue a native turn; use separate observation without --effort.')
     if resume_stopped and not instructions_path:
         raise ValueError('Explicit stop recovery needs its original owner instruction.')
     if basis and not instructions_path:
@@ -708,6 +710,13 @@ def programmatic(root, request_id, *, config_path=None, status=False, read_resul
             raise runtime.CapabilityUnavailable(
                 'No local programmatic worker configuration is installed. Supply --config or configure an installed worker.')
         config_path = selected['path']
+    if effort is not None or review_effort is not None:
+        from harness_hosts import materialize_effort_profile
+        exec_eff = None if request['independent'] else effort
+        rev_eff = effort if (request['independent'] and effort is not None) else review_effort
+        config_path = str(materialize_effort_profile(
+            root, config_path, executor_effort=exec_eff, review_effort=rev_eff,
+            role=request['recipient_role']))
     config = runtime.load_config(root, config_path, 'scientific_reviewer' if request['independent'] else request['recipient_role'])
     if not config['programmatic']:
         raise ValueError('Select an explicitly configured programmatic runtime.')
@@ -764,11 +773,13 @@ def main(argv=None):
     parser.add_argument('--resume-stopped', action='store_true', help='Explicitly continue an ended assignment or stopped Session with --instructions')
     parser.add_argument('--basis',help='Original independent review return or revise decision for an already delivered unit')
     parser.add_argument('--goal-max-rounds',type=int,help='Owner-approved total for the exact exhausted DSH Goal')
+    parser.add_argument('--effort', choices=('low', 'medium', 'high', 'xhigh', 'max'))
+    parser.add_argument('--review-effort', choices=('low', 'medium', 'high', 'xhigh', 'max'))
     args = parser.parse_args(argv)
     try:
         if args.verify_transfer:
             if not args.source_workspace or any((args.route,args.config,args.run_id,args.resume_stopped,
-                                                  args.goal_max_rounds,args.basis)):
+                                                  args.goal_max_rounds,args.basis,args.effort,args.review_effort)):
                 raise ValueError('--verify-transfer takes --source-workspace and the exact --request.')
             from session_transfer import verify
             result = verify(args.root, args.source_workspace, args.request, args.verify_transfer)
@@ -781,7 +792,7 @@ def main(argv=None):
         result = programmatic(args.root, args.request, config_path=args.config, status=args.status,
             read_result=args.read_result, stop=args.stop, exact_run_id=args.run_id, route=args.route,
             instructions_path=args.instructions, resume_stopped=args.resume_stopped, continue_original=args.continue_original,
-            goal_max_rounds=args.goal_max_rounds,basis=args.basis)
+            goal_max_rounds=args.goal_max_rounds,basis=args.basis,effort=args.effort,review_effort=args.review_effort)
         print(json.dumps(result, ensure_ascii=False))
         return 0
     except (ValueError, OSError, KeyError, TypeError, sqlite3.Error, subprocess.TimeoutExpired, entry.ProductionError) as exc:

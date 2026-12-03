@@ -54,16 +54,39 @@ class DevinTests(unittest.TestCase):
         self.config = configuration(self.root)
 
     def test_exact_standard_model_ids_only(self):
-        for model in ('swe-2-high', 'swe-2-medium', 'swe-2-max', 'swe-2-1-max'):
+        for model in (
+            'swe-2-high', 'swe-2-medium', 'swe-2-max',
+            'swe-2-1-low', 'swe-2-1-medium', 'swe-2-1-high', 'swe-2-1-xhigh', 'swe-2-1-max',
+        ):
             value = copy.deepcopy(self.config)
             value['model'] = model
             DevinAdapter.configure(self.root, value)
         for model in (
             'swe', 'swe-2', 'adaptive', 'swe-2-high-lightning', 'swe-2-flash-high',
-            'swe-2.1', 'swe-2-1-medium', 'swe-2-1-max-lightning',
+            'swe-2.1', 'swe-2-1-max-lightning',
         ):
             value = copy.deepcopy(self.config)
             value['model'] = model
+            with self.assertRaises(CapabilityUnavailable):
+                DevinAdapter.configure(self.root, value)
+
+    def test_devin_effort_field_resolves_within_family_and_rejects_invalid_level(self):
+        for base, effort, expected in (
+            ('swe-2-1-max', 'medium', 'swe-2-1-medium'),
+            ('swe-2-1-high', 'low', 'swe-2-1-low'),
+            ('swe-2-1-medium', 'xhigh', 'swe-2-1-xhigh'),
+            ('swe-2-high', 'medium', 'swe-2-medium'),
+            ('swe-2-high', 'max', 'swe-2-max'),
+        ):
+            value = copy.deepcopy(self.config)
+            value['model'] = base
+            value['effort'] = effort
+            DevinAdapter.configure(self.root, value)
+            self.assertEqual(value['model'], expected)
+        for bad_effort in ('', '   ', 'low', 'xhigh'):
+            value = copy.deepcopy(self.config)
+            value['model'] = 'swe-2-high'
+            value['effort'] = bad_effort
             with self.assertRaises(CapabilityUnavailable):
                 DevinAdapter.configure(self.root, value)
 
@@ -158,6 +181,28 @@ class DevinTests(unittest.TestCase):
         for drifted in (options, after_family, after_thought, after_speed[:2]):
             with self.assertRaises(CapabilityUnavailable):
                 adapter._verify_model({'configOptions': drifted})
+
+    def test_swe21_high_selects_standard_thought_level_without_lightning(self):
+        from unittest.mock import Mock, call
+        self.config['model'] = 'swe-2-1-high'
+        adapter = DevinAdapter(self.root, self.config)
+        options = [
+            {'id': 'model', 'currentValue': 'swe-2-1-medium',
+             'options': [{'value': 'swe-2-1-medium'}]},
+            {'id': 'thought_level', 'currentValue': 'max',
+             'options': [{'value': item} for item in ('low', 'medium', 'high', 'xhigh', 'max')]},
+            {'id': 'speed', 'currentValue': 'standard',
+             'options': [{'value': 'standard'}, {'value': 'fast'}]},
+        ]
+        after_thought = copy.deepcopy(options)
+        after_thought[1]['currentValue'] = 'high'
+        adapter.host = Mock()
+        adapter.host.call.side_effect = [{'configOptions': after_thought}]
+        adapter._select_model({'configOptions': options}, 'probe-high', lambda: None, None)
+        adapter.host.call.assert_called_once_with(
+            'session/set_config_option', {'sessionId': 'probe-high', 'configId': 'thought_level', 'value': 'high'}
+        )
+        self.assertEqual(adapter.verified_model, 'swe-2-1-high')
 
     def test_only_explicit_native_response_before_prompt_is_start_rejection(self):
         native_error={'code':-12345,'message':'Unrelated startup refusal','data':{'retryable':False}}
@@ -398,6 +443,125 @@ class DevinTests(unittest.TestCase):
         self.assertTrue(envelope['accepted'])
         self.assertEqual(envelope['diagnostic']['review_id'], 'original-review')
         self.assertEqual(calls, [{'artifacts': ['original.txt'], 'question': 'Exact use?'}])
+
+
+class EffortMaterializationTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name).resolve()
+        (self.root / '.control/profiles').mkdir(parents=True)
+        (self.root / '.control/installed-profiles').mkdir(parents=True)
+
+    def test_materialize_effort_profile_dsh_devin_and_non_executor_roles(self):
+        import harness_hosts
+
+        dsh_profile = {
+            'schema': 'htam.programmatic-profile.v1',
+            'hosts': {'dsh': {'adapter': 'dsh-headless'}},
+            'roles': {
+                'executor': {'host': 'dsh', 'effort': 'high'},
+                'task_lead': {'host': 'dsh', 'effort': 'high'},
+                'scientific_reviewer': {'host': 'dsh', 'effort': 'high'},
+            },
+        }
+        dsh_path = self.root / '.control/profiles/dsh.json'
+        dsh_path.write_text(json.dumps(dsh_profile), encoding='utf-8')
+
+        mat = harness_hosts.materialize_effort_profile(
+            self.root, dsh_path, executor_effort='medium', review_effort='low', role='task_lead'
+        )
+        loaded = json.loads(mat.read_bytes())
+        self.assertEqual(loaded['roles']['task_lead']['effort'], 'medium')
+        self.assertEqual(loaded['roles']['scientific_reviewer']['effort'], 'low')
+        self.assertEqual(loaded['roles']['executor']['effort'], 'high')
+
+        devin_profile = {
+            'schema': 'htam.programmatic-profile.v1',
+            'hosts': {'devin': {'adapter': 'devin-acp'}},
+            'roles': {
+                'executor': {'host': 'devin', 'model': 'swe-2-1-max', 'effort': 'max'},
+                'scientific_reviewer': {'host': 'devin', 'model': 'swe-2-high', 'effort': 'high'},
+            },
+        }
+        devin_path = self.root / '.control/profiles/devin.json'
+        devin_path.write_text(json.dumps(devin_profile), encoding='utf-8')
+
+        for level in ('low', 'medium', 'high', 'xhigh', 'max'):
+            mat_devin = harness_hosts.materialize_effort_profile(
+                self.root, devin_path, executor_effort=level, review_effort='medium'
+            )
+            data = json.loads(mat_devin.read_bytes())
+            self.assertEqual(data['roles']['executor']['model'], f'swe-2-1-{level}')
+            self.assertNotIn('effort', data['roles']['executor'])
+            self.assertEqual(data['roles']['scientific_reviewer']['model'], 'swe-2-medium')
+            self.assertNotIn('effort', data['roles']['scientific_reviewer'])
+
+        with self.assertRaises(ValueError):
+            harness_hosts.materialize_effort_profile(self.root, devin_path, review_effort='xhigh')
+        with self.assertRaises(ValueError):
+            harness_hosts.materialize_effort_profile(self.root, devin_path, executor_effort='ultra')
+
+    def test_dispatch_preview_applies_effort_and_review_effort(self):
+        import hashlib
+        import harness_tasks as tasks
+        from task_ledger import sessions
+
+        evidence = self.root / 'brief.md'
+        evidence.write_text('# Brief\n', encoding='utf-8')
+        dsh_profile = {
+            'schema': 'htam.programmatic-profile.v1',
+            'hosts': {'dsh': {'adapter': 'dsh-headless'}},
+            'roles': {
+                'executor': {'host': 'dsh', 'effort': 'high'},
+                'task_lead': {'host': 'dsh', 'effort': 'high'},
+                'scientific_reviewer': {'host': 'dsh', 'effort': 'high'},
+            },
+        }
+        profile = self.root / '.control/profiles/dsh.json'
+        profile.write_text(json.dumps(dsh_profile), encoding='utf-8')
+        (self.root / '.control/runtime.local.json').write_text(json.dumps({}), encoding='utf-8')
+
+        main_actor = {'host': 'codex', 'kind': 'thread', 'id': 'main', 'instance': 'main', 'cwd': str(self.root)}
+        lead_actor = {'host': 'codex', 'kind': 'thread', 'id': 'lead', 'instance': 'lead', 'cwd': str(self.root)}
+        worker_actor = {'host': 'codex', 'kind': 'thread', 'id': 'worker', 'instance': 'worker', 'cwd': str(self.root)}
+        lead_ref = {'path': str(evidence), 'sha256': hashlib.sha256(evidence.read_bytes()).hexdigest()}
+
+        with patch.dict(os.environ, {'CODEX_THREAD_ID': 'main'}):
+            tasks.initialize(self.root, main_actor, lead_ref, 'fixture-v3')
+            for role, target in (('task_lead', lead_actor), ('executor', worker_actor)):
+                tasks.mutate(self.root, 'grant-role', main_actor, {
+                    'id': f'grant-{target["id"]}', 'actor': target, 'org_role': role, 'evidence_ref': lead_ref,
+                })
+            tasks.mutate(self.root, 'create', main_actor, {
+                'id': 'T-1', 'owner_actor': lead_actor, 'original_ref': lead_ref,
+                'plan_ref': lead_ref, 'summary': 'Task 1', 'required_scope': [],
+            })
+        with patch.dict(os.environ, {'CODEX_THREAD_ID': 'lead'}):
+            tasks.mutate(self.root, 'request', lead_actor, {
+                'id': 'R-exec', 'task_id': 'T-1', 'kind': 'plan', 'recipient': worker_actor,
+                'recipient_role': 'executor', 'summary': 'Author unit',
+                'input_ref': lead_ref, 'plan_revision': 1, 'required_scope': [],
+            })
+            tasks.mutate(self.root, 'request', lead_actor, {
+                'id': 'R-lead', 'task_id': 'T-1', 'kind': 'plan', 'recipient': lead_actor,
+                'recipient_role': 'task_lead', 'summary': 'Lead coordination',
+                'input_ref': lead_ref, 'plan_revision': 1, 'required_scope': [],
+            })
+
+        with (patch('harness_tasks.verified_actor', return_value=lead_actor),
+              patch('harness_hosts.installed_program', return_value=None)):
+            view = sessions.dispatch(
+                self.root, lead_actor, 'R-exec', config=str(profile), effort='medium', review_effort='low'
+            )
+            lead_view = sessions.dispatch(
+                self.root, lead_actor, 'R-lead', config=str(profile), effort='xhigh'
+            )
+        cfg = json.loads(Path(view['configuration']['path']).read_bytes())
+        self.assertEqual(cfg['roles']['executor']['effort'], 'medium')
+        self.assertEqual(cfg['roles']['scientific_reviewer']['effort'], 'low')
+        lead_cfg = json.loads(Path(lead_view['configuration']['path']).read_bytes())
+        self.assertEqual(lead_cfg['roles']['task_lead']['effort'], 'xhigh')
 
 
 if __name__ == '__main__':

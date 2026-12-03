@@ -58,6 +58,10 @@ class _TenantTokenRejected(DemandError):
     """Feishu explicitly rejected the supplied tenant token."""
 
 
+class _TransientReadError(DemandError):
+    """Transient read failure safe for bounded backoff retry."""
+
+
 def _unwrap_cell(val: Any) -> Any:
     if isinstance(val, list):
         if not val:
@@ -88,6 +92,41 @@ def _record_page(response: dict[str, Any], transport: str) -> dict[str, Any]:
     return page
 
 
+DEFAULT_TIMEOUT_SECONDS = 45.0
+DEFAULT_READ_RETRIES = 3
+DEFAULT_RETRY_BACKOFF_SECONDS = 2.0
+
+
+def _resolve_timeout_seconds(explicit: float | None) -> float:
+    if explicit is not None:
+        return float(explicit)
+    raw = (os.environ.get("FEISHU_TIMEOUT_SECONDS") or "").strip()
+    if raw:
+        try:
+            parsed = float(raw)
+        except ValueError as exc:
+            raise DemandConfigError(f"Invalid FEISHU_TIMEOUT_SECONDS value: {raw!r}") from exc
+        if parsed <= 0:
+            raise DemandConfigError("FEISHU_TIMEOUT_SECONDS must be positive")
+        return parsed
+    return DEFAULT_TIMEOUT_SECONDS
+
+
+def _resolve_read_retries(explicit: int | None) -> int:
+    if explicit is not None:
+        return max(1, int(explicit))
+    raw = (os.environ.get("FEISHU_READ_RETRIES") or "").strip()
+    if raw:
+        try:
+            parsed = int(raw)
+        except ValueError as exc:
+            raise DemandConfigError(f"Invalid FEISHU_READ_RETRIES value: {raw!r}") from exc
+        if parsed < 1:
+            raise DemandConfigError("FEISHU_READ_RETRIES must be >= 1")
+        return parsed
+    return DEFAULT_READ_RETRIES
+
+
 class FeishuBitableAdapter(DemandAdapter):
     """Read and mutate demands backed by a Feishu Bitable (多维表格) table."""
 
@@ -103,7 +142,9 @@ class FeishuBitableAdapter(DemandAdapter):
         lark_cli_as: str | None = None,
         lark_cli_profile: str | None = None,
         base_url: str = "https://open.feishu.cn",
-        timeout_seconds: float = 20.0,
+        timeout_seconds: float | None = None,
+        read_retries: int | None = None,
+        retry_backoff_seconds: float = DEFAULT_RETRY_BACKOFF_SECONDS,
     ) -> None:
         self.app_id = app_id if app_id is not None else os.environ.get("FEISHU_APP_ID", "")
         self.app_secret = app_secret if app_secret is not None else os.environ.get("FEISHU_APP_SECRET", "")
@@ -114,7 +155,9 @@ class FeishuBitableAdapter(DemandAdapter):
         self.lark_cli_as = (lark_cli_as or os.environ.get("FEISHU_LARK_CLI_AS") or "user").strip()
         self.lark_cli_profile = lark_cli_profile or os.environ.get("FEISHU_LARK_CLI_PROFILE")
         self.base_url = base_url.rstrip("/")
-        self.timeout_seconds = timeout_seconds
+        self.timeout_seconds = _resolve_timeout_seconds(timeout_seconds)
+        self.read_retries = _resolve_read_retries(read_retries)
+        self.retry_backoff_seconds = max(0.0, float(retry_backoff_seconds))
         self._token_cache: tuple[str, float] | None = None
 
     def board_identity(self) -> tuple[str, ...]:
@@ -149,10 +192,7 @@ class FeishuBitableAdapter(DemandAdapter):
             raise DemandConfigError(f"`{self.lark_cli_bin}` executable not found in PATH.")
         return mode
 
-    def _run_lark_cli(self, args: list[str], *, write: bool = False) -> dict[str, Any]:
-        cmd = [self.lark_cli_bin, *args]
-        if self.lark_cli_profile:
-            cmd.extend(["--profile", self.lark_cli_profile])
+    def _run_lark_cli_once(self, cmd: list[str], *, write: bool) -> tuple[dict[str, Any], bool]:
         try:
             proc = subprocess.run(
                 cmd,
@@ -194,11 +234,45 @@ class FeishuBitableAdapter(DemandAdapter):
             error = DemandError
             if write and (err.get("type") in {"api_error", "network_error"} and not err.get("code")):
                 error = DemandEffectUnknownError
-            raise error(f"Feishu lark-cli error: {msg}")
+            transient = not write and (
+                err.get("type") in {"api_error", "network_error"}
+                or err.get("code") in {429, 500, 502, 503, 504, 99991400}
+            )
+            raise _TransientReadError(f"Feishu lark-cli error: {msg}") if transient else error(f"Feishu lark-cli error: {msg}")
         if proc.returncode != 0:
             error = DemandEffectUnknownError if write else DemandError
             raise error(f"Feishu lark-cli exited {proc.returncode}")
-        return payload
+        return payload, False
+
+    def _run_lark_cli(self, args: list[str], *, write: bool = False) -> dict[str, Any]:
+        cmd = [self.lark_cli_bin, *args]
+        if self.lark_cli_profile:
+            cmd.extend(["--profile", self.lark_cli_profile])
+        attempts = 1 if write else self.read_retries
+        for attempt in range(attempts):
+            try:
+                payload, _ = self._run_lark_cli_once(cmd, write=write)
+                return payload
+            except _TransientReadError as exc:
+                if write or attempt + 1 >= attempts:
+                    raise DemandError(str(exc)) from exc
+            except DemandError as exc:
+                # Never retry writes or non-transient binary invocation errors.
+                msg = str(exc)
+                is_transient = (
+                    not write
+                    and not msg.startswith(f"Failed to invoke `{self.lark_cli_bin}`")
+                    and (
+                        "timed out" in msg
+                        or "without a response" in msg
+                        or "exited " in msg
+                    )
+                )
+                if not is_transient or attempt + 1 >= attempts:
+                    raise
+            if self.retry_backoff_seconds > 0:
+                sleep(self.retry_backoff_seconds * (2 ** attempt))
+        raise DemandError("Feishu lark-cli read failed")
 
     def refresh_user_for_record(self, table_id: str, record_id: str) -> None:
         """Let the configured user CLI refresh on a host-owned read of the original row."""
@@ -215,18 +289,15 @@ class FeishuBitableAdapter(DemandAdapter):
             self._run_lark_cli(["base", "+record-get", "--as", "user", "--base-token", self.app_token,
                                 "--table-id", table_id, "--record-id", record_id, "--format", "json"])
 
-    def _http_json(
+    def _http_json_once(
         self,
         method: str,
         path: str,
         *,
         body: dict[str, Any] | None = None,
         token: str | None = None,
-        write: bool | None = None,
+        is_write: bool,
     ) -> dict[str, Any]:
-        is_write = (
-            method == "PUT" or (method == "POST" and "/tenant_access_token/" not in path)
-        ) if write is None else write
         headers = {"Content-Type": "application/json; charset=utf-8"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
@@ -245,16 +316,49 @@ class FeishuBitableAdapter(DemandAdapter):
                     rejection = None
                 if isinstance(rejection, dict) and rejection.get("code") in TOKEN_REJECTED_CODES:
                     raise _TenantTokenRejected(f"Feishu API error {rejection['code']}: {rejection.get('msg')}") from exc
-            error = DemandEffectUnknownError if is_write and exc.code >= 500 else DemandError
-            raise error(f"Feishu API returned HTTP {exc.code} for {method}") from exc
+            if is_write:
+                error = DemandEffectUnknownError if exc.code >= 500 else DemandError
+                raise error(f"Feishu API returned HTTP {exc.code} for {method}") from exc
+            if exc.code == 429 or exc.code >= 500:
+                raise _TransientReadError(f"Feishu API returned HTTP {exc.code} for {method}") from exc
+            raise DemandError(f"Feishu API returned HTTP {exc.code} for {method}") from exc
         except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
-            error = DemandEffectUnknownError if is_write else DemandError
-            raise error(f"Feishu API {method} failed: {type(exc).__name__}") from exc
+            if is_write:
+                raise DemandEffectUnknownError(f"Feishu API {method} failed: {type(exc).__name__}") from exc
+            if isinstance(exc, ValueError):
+                raise DemandError(f"Feishu API {method} failed: {type(exc).__name__}") from exc
+            raise _TransientReadError(f"Feishu API {method} failed: {type(exc).__name__}") from exc
         if payload.get("code", 0) != 0:
             code = payload["code"]
-            error = _TenantTokenRejected if token and code in TOKEN_REJECTED_CODES else DemandError
-            raise error(f"Feishu API error {code}: {payload.get('msg')}")
+            if token and code in TOKEN_REJECTED_CODES:
+                raise _TenantTokenRejected(f"Feishu API error {code}: {payload.get('msg')}")
+            if not is_write and code == 99991400:
+                raise _TransientReadError(f"Feishu API error {code}: {payload.get('msg')}")
+            raise DemandError(f"Feishu API error {code}: {payload.get('msg')}")
         return payload
+
+    def _http_json(
+        self,
+        method: str,
+        path: str,
+        *,
+        body: dict[str, Any] | None = None,
+        token: str | None = None,
+        write: bool | None = None,
+    ) -> dict[str, Any]:
+        is_write = (
+            method == "PUT" or (method == "POST" and "/tenant_access_token/" not in path)
+        ) if write is None else write
+        attempts = 1 if is_write else self.read_retries
+        for attempt in range(attempts):
+            try:
+                return self._http_json_once(method, path, body=body, token=token, is_write=is_write)
+            except _TransientReadError as exc:
+                if is_write or attempt + 1 >= attempts:
+                    raise DemandError(str(exc)) from exc
+            if self.retry_backoff_seconds > 0:
+                sleep(self.retry_backoff_seconds * (2 ** attempt))
+        raise DemandError(f"Feishu API {method} failed")
 
     def _get_token(self) -> str:
         self._resolve_transport()
@@ -684,6 +788,10 @@ class FeishuBitableAdapter(DemandAdapter):
     ) -> dict[str, Any]:
         now = utc_now()
         item = self._get_unmanaged_demand(demand_id)
+        if not force and item.get("status") not in ("claimed", "open"):
+            raise DemandConflictError(
+                f"{demand_id} has status '{item.get('status')}'; pass --force to reopen a closed demand"
+            )
         if not force and assignee and item.get("assignee") and item.get("assignee") != assignee:
             raise DemandConflictError(f"{demand_id} is claimed by {item.get('assignee')}, not {assignee}")
         return self._update_record(item, {

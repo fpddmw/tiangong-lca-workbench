@@ -615,3 +615,30 @@ class DeliveryLoopReplay(unittest.TestCase):
         with contextlib.closing(tasks._connect(self.root, True)) as c:
             self.assertEqual([state for _, state in rounds.unit_state(c, 'task', 'request')], ['used'] * 3)
         self.assertEqual(len(self.resumed), 1)
+
+    def test_request_review_effort_materializes_reviewer_profile_and_rejects_invalid(self):
+        import agent_runtime as runtime
+        from agent_base import child_environment
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        parent = self.start_author(rounds=1)
+        config = runtime.load_config(self.root, self.config_path, 'executor')
+        with patch.dict(os.environ, child_environment(), clear=True):
+            service = ReviewService(self.worker, parent, config, self.original['id'], self.home, lambda: None)
+            with self.assertRaisesRegex(ValueError, 'Select reviewer effort from'):
+                service.request_review({'artifacts': [str(self.candidate_path)],
+                                        'question': 'Bad effort check.', 'effort': 'ultra'})
+
+            popen_mock = Mock(return_value=Mock(pid=os.getpid()))
+            with patch('scientific_review.author_tools.subprocess', SimpleNamespace(Popen=popen_mock)):
+                res = service.request_review({'artifacts': [str(self.candidate_path)],
+                                              'question': 'Check with medium effort.', 'effort': 'medium'})
+        launch_path = self.home / 'reviews' / res['review_id'] / 'launch.json'
+        launch = json.loads(launch_path.read_text(encoding='utf-8'))
+        mat_path = Path(launch['config_ref']['path'])
+        self.assertEqual(mat_path.parent, (self.root / '.control/installed-profiles').resolve())
+        mat_profile = json.loads(mat_path.read_bytes())
+        self.assertEqual(mat_profile['roles']['scientific_reviewer']['effort'], 'medium')
+        argv = popen_mock.call_args.args[0]
+        self.assertEqual(argv[argv.index('--config') + 1], str(mat_path))

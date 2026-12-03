@@ -693,5 +693,60 @@ class WriteAuthorityOverrideTests(WriteAuthorityTests):
         self.assertEqual(len(self.sent()), 2)
 
 
+class LeadDraftCeilingAndNudgeTests(unittest.TestCase):
+    def test_disable_lead_review_submit_blocks_execute_only(self):
+        import platform_review.submission as submission
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".control").mkdir(parents=True)
+            (root / ".control/runtime.local.json").write_text(
+                json.dumps({"disable_lead_review_submit": True}), encoding="utf-8"
+            )
+            with self.assertRaisesRegex(ValueError, "disable_lead_review_submit=true"):
+                submission.submit(root, "task-1", execute=True)
+
+            # Preview (execute=False) is NOT blocked by disable_lead_review_submit; it proceeds
+            # to normal ledger/actor validation instead.
+            with patch("platform_review.submission.tasks.verified_actor", return_value={"id": "lead"}):
+                with self.assertRaises(Exception) as ctx:
+                    submission.submit(root, "missing-task", execute=False)
+                self.assertNotIn("disable_lead_review_submit", str(ctx.exception))
+
+    def test_lead_drift_nudge_reminds_on_review_submit_and_execute_batch(self):
+        import lead_drift_nudge
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for cmd in (
+                "node tools/cli/bin/tiangong-lca.js review submit --id abc --version 01.01.000",
+                "tiangong-lca review resubmit --id abc",
+                ".venv/bin/python bin/harness.py work-submit-batch --task T-1 --execute",
+            ):
+                event = {
+                    "hook_event_name": "PostToolUse",
+                    "tool_name": "Bash",
+                    "tool_input": {"command": cmd},
+                    "cwd": str(root),
+                }
+                state, nudge = lead_drift_nudge.evaluate(root, "task_lead", event, None, False)
+                self.assertIsNotNone(nudge, f"Expected reminder for {cmd}")
+                self.assertIn("state=0", nudge)
+                self.assertIn("saved_draft", nudge)
+
+            for benign in (
+                "tiangong-lca review submit --id abc --dry-run",
+                ".venv/bin/python bin/harness.py work-submit-batch --task T-1",
+            ):
+                event = {
+                    "hook_event_name": "PostToolUse",
+                    "tool_name": "Bash",
+                    "tool_input": {"command": benign},
+                    "cwd": str(root),
+                }
+                _, nudge = lead_drift_nudge.evaluate(root, "task_lead", event, None, False)
+                self.assertIsNone(nudge, f"Did not expect reminder for {benign}")
+
+
 if __name__ == "__main__":
     unittest.main()

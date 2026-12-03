@@ -55,6 +55,8 @@ state.db
 # Local bindings, native observations and execution locks. Shared configuration
 # and new profiles under .control are tracked by default.
 /.control/*.local.json
+/.control/profiles/*.local.json
+/.control/transfer-*.json
 /.control/accounts.json
 /.control/runtime.json
 /.control/host.json
@@ -79,9 +81,11 @@ state.db
 /.control/devin-observer/
 /.control/production/
 /.control/installed-profiles/
+/.control/concurrency-locks/
 
 # Operational inputs, originals, receipts and caches for individual packages.
 /work/
+/workspace/.demand-close/
 /workspace/central-packages/
 /workspace/validation/
 /workspace/inbox/*

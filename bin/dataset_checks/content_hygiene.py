@@ -1524,3 +1524,38 @@ def check_native_dataset_hygiene(
     issues.extend(_check_flow_property_semantics(root_key, body, path))
     issues.extend(_check_exchange_comments(root_key, body, path))
     return issues
+
+
+def check_source_citation_waf_warnings(raw: dict[str, Any], path: str) -> list[dict[str, Any]]:
+    """Warn if sourceCitation includes raw angle-bracket inequalities known to trip edge WAF rules."""
+    root_key, body = _find_dataset_root(raw)
+    if root_key != "sourceDataSet" or not isinstance(body, dict):
+        return []
+    si = body.get("sourceInformation")
+    dsi = si.get("dataSetInformation") if isinstance(si, dict) else None
+    citation = dsi.get("common:sourceCitation") if isinstance(dsi, dict) else None
+    texts: list[str] = []
+    if isinstance(citation, str):
+        texts.append(citation)
+    elif isinstance(citation, dict) and isinstance(citation.get("#text"), str):
+        texts.append(citation["#text"])
+    elif isinstance(citation, list):
+        for item in citation:
+            if isinstance(item, dict) and isinstance(item.get("#text"), str):
+                texts.append(item["#text"])
+    warnings: list[dict[str, Any]] = []
+    for txt in texts:
+        if "<" in txt or ">" in txt:
+            warnings.append(
+                {
+                    "code": "source-citation-waf-chars",
+                    "path": path,
+                    "json_path": "/sourceDataSet/sourceInformation/dataSetInformation/common:sourceCitation",
+                    "detail": (
+                        "sourceCitation contains raw '<' or '>' characters which can trigger edge WAF "
+                        "WRITE_OUTCOME_UNKNOWN rejections; prefer bibliographic prose or 'less/greater than'."
+                    ),
+                }
+            )
+            break
+    return warnings

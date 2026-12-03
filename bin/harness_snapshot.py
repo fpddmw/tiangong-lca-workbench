@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parent.parent
 HOOK_INLINE_BUDGET_BYTES=8192
 DUTIES={
  'global_main':'总主按原建设计划核查现有覆盖与现实需求，统筹下一笔投入与跨包协调。见 roles/global-main.md。',
- 'task_lead':'主审负责整包场景切片、上下游依赖规划、派工委派、关键回件针对性抽查与跨链对账，以及采用、返修、暂缓、送审或收束决策；把独立单元生产交作者、只读核验交独审，避免降维代劳或机械填席。当可推进事项已处置或用 work-wait 暂缓、仅剩具名依赖时，用 work-show --mine --wait-seconds 1800 等待。见 roles/task-lead.md。',
+ 'task_lead':'主审负责整包场景切片、上下游依赖规划、派工委派、关键回件针对性抽查与跨链对账，以及采用、返修、暂缓或草稿收束决策（交付最高终点为经完整读回的 state=0 草稿 saved_draft，由上游老师端统一提交送审）；把独立单元生产交作者、只读核验交独审，避免降维代劳或机械填席。当可推进事项已处置或用 work-wait 暂缓、仅剩具名依赖时，用 work-show --mine --wait-seconds 1800 等待。见 roles/task-lead.md。',
  'executor':'作者在包边界内完成取证建模、自查与独审返修，达子终点并交清接口；父差额由主审承接。',
  'scientific_reviewer':'独审以只读视角核验冻结候选与声明用途，将清晰科学意见直接交作者。',
  'maintainer':'维护者沿原计划与 board 排查修复共享能力，保护执行边界，让负责人在授权内自主选路。见 roles/maintainer.md。',

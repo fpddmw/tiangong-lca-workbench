@@ -31,11 +31,12 @@ CONTROL_STATE = {
     "accounts.json", "runtime.json", "host.json", "config.json", "swe-2-dsh-review.json",
     "dsh-recovery.json", "dsh-recovery.stderr", "dsh-recovery-wakeup", "backups",
     "board-open", "execution-locks", "hook-cache", "devin-observer", "production", "installed-profiles",
+    "concurrency-locks",
 }
 CONTROL_STATE.update(host + "-capacity" + suffix for host in ("dsh", "devin")
                      for suffix in (".json", "-observed.json", ".pending", ".lock"))
 CONTROL_STATE.add("harness-init.lock")
-WORKSPACE_STATE = {"inbox", "runs", "sources", "references", "archive", "validation", "central-packages"}
+WORKSPACE_STATE = {"inbox", "runs", "sources", "references", "archive", "validation", "central-packages", ".demand-close"}
 LOCAL_PARTS = {
     ".secrets", ".state", ".runtime", ".toolchain", ".harness-local", ".aws",
     ".foundry", ".cache", "node_modules", ".venv", "venv",
@@ -176,7 +177,8 @@ def forbidden_path(relative, reviewed_template=False):
         if parts[0] != ".control" or len(parts) < 2:
             return "local-state"
         name = parts[1]
-        if (name in CONTROL_STATE or name.endswith(".local.json")
+        if (name in CONTROL_STATE or parts[-1].endswith(".local.json")
+                or (len(parts) == 2 and name.startswith("transfer-") and name.endswith(".json"))
                 or (name.startswith("feishu-") and name.endswith(".png"))):
             return "local-state"
     if any(part in LOCAL_PARTS for part in parts) or parts[0] in LOCAL_ROOTS or relative in LOCAL_FILES:

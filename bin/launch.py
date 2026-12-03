@@ -10,6 +10,49 @@ from pathlib import Path
 from env_run import load_runtime_config, read_env, role_env, tool_environment, tool_cwd
 
 ROOT = Path(__file__).resolve().parent.parent
+CLI_PATH_FLAGS = frozenset({
+    '--input',
+    '--output',
+    '--reference-documents',
+    '--references',
+    '--manifest',
+    '--file',
+})
+
+
+def _resolve_cli_path(value: str, caller_cwd: Path) -> str:
+    if not value or value == '-':
+        return value
+    candidate = Path(value)
+    if candidate.is_absolute():
+        return value
+    return str((caller_cwd / candidate).resolve())
+
+
+def normalize_cli_path_args(argv: list[str], caller_cwd: Path | None = None) -> list[str]:
+    """Resolve relative file-path CLI arguments against caller_cwd before running inside tool_cwd (work/)."""
+    base = Path(caller_cwd).resolve() if caller_cwd is not None else Path.cwd().resolve()
+    normalized: list[str] = []
+    expect_path = False
+    for arg in argv:
+        if expect_path:
+            normalized.append(_resolve_cli_path(arg, base))
+            expect_path = False
+            continue
+        if arg in CLI_PATH_FLAGS:
+            normalized.append(arg)
+            expect_path = True
+            continue
+        matched = False
+        for flag in CLI_PATH_FLAGS:
+            prefix = flag + '='
+            if arg.startswith(prefix):
+                normalized.append(prefix + _resolve_cli_path(arg[len(prefix):], base))
+                matched = True
+                break
+        if not matched:
+            normalized.append(arg)
+    return normalized
 
 
 def main():
@@ -24,6 +67,8 @@ def main():
     if args.surface == 'utilities':
         from utilities_tools import run
         raise SystemExit(run(ROOT, argv))
+    caller_cwd = Path.cwd().resolve()
+    argv = normalize_cli_path_args(argv, caller_cwd=caller_cwd)
     spec, _ = load_runtime_config(ROOT)
     cwd = tool_cwd(ROOT)
     envfile = ROOT / '.env'
