@@ -363,6 +363,9 @@ class DeliveryLoopReplay(unittest.TestCase):
                     case.assertTrue(self_review['accepted'], self_review)
                     case.assertEqual(self_review['diagnostic']['state'], 'received')
                     case.assertIn(self_review['diagnostic']['opinion']['text'], text)
+                    for frozen in self_review['diagnostic']['reviewed_artifacts']:
+                        case.assertIn(frozen['path'], text)
+                        case.assertIn(frozen['sha256'], text)
                     if case.save_draft:
                         case.write_fixture_draft(config['_execution_lease'], case.candidate_path,
                                                 candidate(ident=case.object_id, amount='5'), DeliveryEvidenceTests)

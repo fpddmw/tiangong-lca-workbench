@@ -62,13 +62,15 @@ def save(path, body):
     return {'path': str(path), 'sha256': sha256(raw).hexdigest()}
 
 
-def readback(archive, name, *, run_id, request_id, finished_at, body):
+def readback(archive, name, *, run_id, request_id, finished_at, body, owner='synthetic-owner',
+             environment='synthetic-platform', modified_at=None):
     target = archive / ('operation-' + name)
     subject = {'type': 'process', 'id': body['processDataSet']['processInformation']['dataSetInformation']['common:UUID'],
-               'version': VERSION, 'owner': 'synthetic-owner'}
+               'version': body['processDataSet']['administrativeInformation']['publicationAndOwnership']['common:dataSetVersion'],
+               'owner': owner, 'modifiedAt': modified_at}
     stdout = save(target/'stdout.json', {
         'schemaVersion': 1, 'operation': 'dataset process get', 'status': 'completed', 'outcome': 'dataset_read',
-        'data': {'subject': subject}, 'context': {'environment': 'synthetic-platform',
+        'data': {'subject': subject}, 'context': {'environment': environment,
             'observation': {'source': 'remote'}},
         'completeness': {'returned': 1, 'hasMore': False, 'truncated': False},
     })

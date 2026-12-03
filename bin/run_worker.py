@@ -155,12 +155,15 @@ def _program_review_request(root, worker, request, packet, *, review_author=None
         for original in originals:
             try:matches=_review_subject(request['id'],_review_packet(root,original['input_ref']))==subject
             except (ValueError,OSError,KeyError,TypeError,AttributeError):continue
-            if matches:return original
+            if matches:
+                if not dry_run:
+                    return original
+                return _preview_review_revision(root, request, packet, c)
         tasks._admit_scope(c, task)
         if dry_run:
             prepared = rounds.prepare_packet(c, root, request, packet)
             rounds.reservation(c, root, task, request, ident, prepared)
-            return None
+            return _preview_review_revision(root, request, packet, c)
     from execution_lease import FileLock
     with FileLock(root, ['review-packet', ident]):
         try:
@@ -169,6 +172,39 @@ def _program_review_request(root, worker, request, packet, *, review_author=None
             if exc.code != 'not_found':
                 raise
         return _register_review_packet(root, worker, request, packet, ident, review_author=review_author)
+
+
+def _review_lineage(root, request, packet, c):
+    from harness_scope import contract
+    from scientific_review.delta import prior_candidates
+
+    body = (contract(c, 'request', request['id']) or {}).get('body', {})
+    packet = {**packet, 'scientific_purpose': body.get('purpose') or request['input_ref']['sha256']}
+    if not packet.get('prior_review'):
+        prior, choices = prior_candidates(root, request, packet, connection=c)
+        if prior:
+            packet['prior_review'] = prior
+        elif choices:
+            packet['prior_review_candidates'] = choices
+    return packet, body
+
+
+def _review_revision(root, request, packet):
+    from scientific_review.delta import compare_revision
+
+    try:
+        return compare_revision(root, request, packet, runtime.now())
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+        return {'status': 'partial', 'reason': 'original_revision_evidence_unavailable', 'objects': []}
+
+
+def _preview_review_revision(root, request, packet, c):
+    from scientific_review.delta import revision_summary
+
+    packet, _ = _review_lineage(root, request, packet, c)
+    return {'prior_review': packet.get('prior_review'),
+            **({'prior_review_candidates': packet['prior_review_candidates']} if packet.get('prior_review_candidates') else {}),
+            **({'revision_baseline': report} if (report := revision_summary(_review_revision(root, request, packet))) else {})}
 
 
 def _register_review_packet(root, worker, request, packet, ident, *, review_author=None):
@@ -183,31 +219,24 @@ def _register_review_packet(root, worker, request, packet, ident, *, review_auth
         packet = frozen_packet
     else:
         from production_review import _fix_artifact
-        from harness_scope import contract, contract_refs
-        from scientific_review.delta import prior_candidates
+        from harness_scope import contract_refs
+        from scientific_review.delta import freeze, revision_summary
+        packet = {**packet, 'request_identity': _review_subject(request['id'],packet)}
         with contextlib.closing(tasks._connect(root,True)) as connection:
-            agreement = contract(connection, 'request', request['id'])
-            body = (agreement or {}).get('body', {})
-            candidate_consumers = contract_refs(body)
-        purpose = body.get('purpose') or request['input_ref']['sha256']
-        packet = {**packet, 'request_identity': _review_subject(request['id'],packet),
-                  'scientific_purpose': purpose}
-        if not packet.get('prior_review'):
-            prior, choices = prior_candidates(root,request,packet)
-            if prior:
-                packet['prior_review'] = prior
-            elif choices:
-                packet['prior_review_candidates'] = choices
+            packet, body = _review_lineage(root, request, packet, connection)
+        candidate_consumers = contract_refs(body)
         frozen=[_fix_artifact(root,directory,artifact) for artifact in packet['artifact_refs']]
         replacements={a['path']:{'path':b['path'],'sha256':b['sha256']} for a,b in zip(packet['artifact_refs'],frozen)}
         packet={**packet,'artifact_refs':frozen,
             'evidence_refs':[{**ref,**replacements.get(ref['path'],{})} for ref in packet['evidence_refs']]}
         if prior := packet.get('prior_review'):
-            from scientific_review.delta import freeze
             candidates = [ref for ref in candidate_consumers if Path(ref['path']).suffix in ('.json','.jsonl')]
             packet['consumer_refs'] = [_fix_artifact(root,directory,ref) for ref in candidates
                                        if not tasks.check_inputs(root,[ref])]
-            packet['focus'] = freeze(root,directory,packet)
+            revision = _review_revision(root, request, packet)
+            packet['focus'] = freeze(root,directory,packet,revision=revision)
+            if revision:
+                packet['revision_baseline'] = revision_summary(revision)
             packet['evidence_refs'] += [prior['submission_ref'],prior['opinion_ref'],
                                        packet['focus']['index_ref'],packet['focus']['delta_ref'],*packet['consumer_refs']]
         elif candidates := packet.get('prior_review_candidates'):
@@ -506,13 +535,20 @@ def _continue_session(root, worker, request, config, path=None, *, exact_run_id=
             return selected, {'run_id': duplicate['id']}
     if not original or original['outcome'] not in TERMINAL and not unknown_session:
         raise ValueError('Observe the original running or unknown attempt before continuing it.')
-    basis_ref=None
+    basis_ref = review_basis = None
     if path:
         from harness_scope import continuation
         with contextlib.closing(tasks._connect(root,True)) as c:
             original_task=tasks._row(c,'work_tasks',selected['task_id'])
             tasks._admit_request(c,original_task,tasks._row(c,'work_requests',selected['id']))
             resolution=continuation(c,root,selected,basis)
+            if basis and isinstance(resolution, dict):
+                from scientific_review.rounds import opinion_view
+                returned = c.execute('SELECT request_id FROM work_returns WHERE id=?', (basis,)).fetchone()
+                if returned:
+                    review = tasks._decode(tasks._row(c, 'work_requests', returned['request_id']))
+                    if review['independent']:
+                        review_basis = opinion_view(c, root, review, return_id=basis)
         if resolution and not basis:
             return selected,resolution
         basis_ref=resolution
@@ -582,8 +618,14 @@ def _continue_session(root, worker, request, config, path=None, *, exact_run_id=
             raise ValueError('Apply an increased total only to the exact exhausted author Goal with its retained native revision.')
         goal_budget={'original_run_id':original['id'],'session_id':native['id'],'id':goal['id'],
                      'revision':goal['revision'],'previous_max':ceiling,'max_rounds':goal_max_rounds}
+    evidence_refs = [item for item in (original['latest_receipt'], basis_ref) if item]
+    context = {}
+    if review_basis:
+        from scientific_review.rounds import revision_brief
+        context['review_baseline'] = revision_brief(review_basis)
+        evidence_refs.append(review_basis['submission_ref'])
     attempt = _program_turn(root, worker, request, selected, config, previous=original,
-        technical_recovery={'ref': ref, 'evidence_refs': [item for item in (original['latest_receipt'],basis_ref) if item],
+        technical_recovery={'ref': ref, 'evidence_refs': evidence_refs, **context,
                             **({'ordinary_continuation':{'basis':basis}} if path else {}),
                             **({'resume_stopped_run':original['id']} if stopped else {}),
                             **({'goal_budget':goal_budget} if goal_budget else {})})

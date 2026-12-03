@@ -131,6 +131,7 @@ class ReviewService:
                     'message':str(exc),'original_author_request':parent['id']}
         if args.get('dry_run'):
             return {'state':'inputs_checked','artifact_count':len(artifacts),'prior_review':packet.get('prior_review'),
+                    **(request if not identical and request else {}),
                     **({'checks':packet['mechanical_checks']} if 'mechanical_checks' in packet else {}),
                     'scope':'Read-only input, authority and round-budget precheck. Registration rechecks current state.'}
         if identical:
@@ -176,6 +177,8 @@ class ReviewService:
                 threading.Thread(target=child.wait, name='review-reaper', daemon=True).start()
         existing = driver._selected_run(self.root, handle)
         details={'supersession':supersession} if supersession else {}
+        if baseline := packet.get('revision_baseline'):
+            details.update(revision_baseline=baseline, comparison_ref=packet['focus']['delta_ref'])
         if existing:
             return {'review_id': handle, 'state': existing['outcome'], 'run_id': existing['id'],
                     'receipt': existing['latest_receipt'], 'replay_allowed': False,**details}

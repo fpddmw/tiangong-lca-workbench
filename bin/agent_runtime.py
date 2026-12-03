@@ -421,6 +421,12 @@ class Runtime:
         text += '\n卡片是预览，科学判断、采用与授权前读取完整原结论和条件；阶段报告随时可交回，继续可执行余项。'
         if automatic or review_continuation:
             text += '\n' + contents.strip()
+        if basis := recovery.get('review_baseline'):
+            text += '\n' + basis
+        if review and (frozen := review.get('frozen_artifacts')):
+            from scientific_review.rounds import artifact_lines
+            text += ('\n冻结候选的路径与 SHA-256 来自本轮提交索引。完整名单见索引。\n'
+                     + artifact_lines(frozen))
         if review and (facts := review.get('facts_ref')):
             text += ('\n审阅材料索引 '+facts['path']+'\n先用索引定位本次冻结稿、确切版本、交换和来源，'
                      '以及发起独审时已有的完整读回对照。意见绑定本次冻结稿；科学适用性直接核原稿和来源。')

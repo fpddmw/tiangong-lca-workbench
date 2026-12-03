@@ -1,12 +1,14 @@
 """Exercise original review ownership, queue withdrawal, and focused frozen inputs."""
 import contextlib
 from datetime import datetime, timedelta
+import copy
 from decimal import Decimal
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from agent_base import identity
 from scientific_review.author_tools import ReviewService
@@ -299,4 +301,112 @@ class ReviewRevisionTests(unittest.TestCase):
         self.assertEqual(later['exchanges'], opening['exchanges'])
         self.assertEqual(Path(packet['facts_ref']['path']).read_bytes(), facts_raw)
         self.assertEqual(Path(review['input_ref']['path']).read_bytes(), raw)
+
+    def test_review_preview_and_registration_share_revision_findings(self):
+        import harness_scope
+        from production_review import independent_task_input
+        from scientific_review.rounds import artifact_lines
+
+        with tasks.transaction(self.root) as c:
+            harness_scope.set_contract(c,self.root,'request','request',{'endpoint':'candidate'},self.evidence,self.actor)
+        native = self.author()
+        parent = tasks.read_request(self.root, 'request')
+        reviewed = self.candidate('reviewed', amount='0.250')
+        previous = self.register(parent, self.packet(native, reviewed))
+        returned_at = datetime.fromisoformat(previous['created_at'])
+        early = returned_at - timedelta(seconds=1)
+        first_read = returned_at + timedelta(seconds=1)
+        later = returned_at + timedelta(seconds=2)
+        as_of = (later + timedelta(seconds=1)).isoformat()
+        archive = self.home / 'runs/author-run/delivery'
+        preimage = data.readback(archive, 'preimage', run_id='author-run', request_id='request',
+                                finished_at=first_read.isoformat(), modified_at=early.isoformat(), body=data.process())
+        data.readback(archive, 'later', run_id='author-run', request_id='request',
+                      finished_at=later.isoformat(), modified_at=later.isoformat(), body=data.process(amount='0.500'))
+        opinion = self.home / 'original-science.md'
+        opinion.write_text('Retain the independently reviewed dry mass. Historical prose quotes an unrelated SHA abcdef.')
+        run_worker.return_result(self.root, self.actor, str(opinion), request_id=previous['id'])
+        service = ReviewService(SimpleNamespace(root=self.root,actor=self.actor), parent,
+                                {'config_ref':self.ref(self.config_path)}, 'author-run', self.home, lambda:None)
+        delivered = service.result({'review_id': previous['id']})
+        reviewed_ref, = delivered['reviewed_artifacts']
+        self.assertEqual(reviewed_ref['sha256'], self.ref(reviewed)['sha256'])
+        self.assertEqual(delivered['opinion']['text'], opinion.read_text())
+        proposed = self.candidate('proposed')
+        args = {'artifacts':[str(proposed)],'question':'Compare a deliberate change back to the earlier dry mass.',
+                'prior_review_id':previous['id'],'review_kind':'partial_revision'}
+        child = Mock(pid=os.getpid())
+        with (patch('run_worker.runtime.now', return_value=as_of),
+              patch('scientific_review.author_tools.subprocess', SimpleNamespace(Popen=Mock(return_value=child))) as transport):
+            before = tasks.read_task(self.root, 'task')
+            preview = service.request_review({**args, 'dry_run':True})
+            self.assertEqual(tasks.read_task(self.root, 'task'), before)
+            transport.Popen.assert_not_called()
+            official = service.request_review(args)
+            transport.Popen.assert_called_once()
+            self.assertEqual(service.request_review(args)['review_id'], official['review_id'])
+            transport.Popen.assert_called_once()
+        change, = preview['revision_baseline']['objects']
+        self.assertEqual(change['preimage']['body_ref'], preimage)
+        self.assertEqual(len(change['potential_reversions']), 2)
+        self.assertTrue(all(item['overlaps_intended_edit'] for item in change['platform_changes']))
+        accepted, = official['revision_baseline']['objects']
+        self.assertEqual(accepted['potential_reversions'], change['potential_reversions'])
+        self.assertEqual(accepted['platform_changes'], change['platform_changes'])
+        full = json.loads(Path(official['comparison_ref']['path']).read_bytes())['revision_baseline']
+        self.assertEqual(full['prior_review'], preview['prior_review'])
+        self.assertEqual(full['objects'][0]['potential_reversions'][0]['proposed']['value'], '0.125')
+        review = tasks.read_request(self.root, official['review_id'])
+        reviewer = independent_task_input(self.root, review, 'scientific_reviewer', tasks)
+        self.assertIn(self.ref(proposed)['sha256'], artifact_lines(reviewer['frozen_artifacts']))
+        self.assertNotIn('abcdef', artifact_lines(reviewer['frozen_artifacts']))
+        self.assertEqual(reviewer['focus']['delta_ref'], official['comparison_ref'])
+
+    def test_revision_comparison_preserves_missing_null_and_collection_ambiguity(self):
+        reviewed = {'null': None, 'values': [{'tag': 'a'}, {'tag': 'b'}]}
+        preimage = {'values': [{'tag': 'b'}, {'tag': 'a'}]}
+        reverts, _ = review_delta._revision_fields(reviewed, preimage, copy.deepcopy(preimage))
+        fields = {item['pointer']:item for item in reverts}
+        self.assertEqual(fields['/null']['reviewed'], {'present':True, 'value':None})
+        self.assertEqual(fields['/null']['proposed'], {'present':False})
+        self.assertEqual(fields['/values']['granularity'], 'collection')
+        self.assertEqual(fields['/values']['reviewed']['value'], reviewed['values'])
+        keyed = {'origin':[{'@xml:lang':'en','#text':'A'}, {'@xml:lang':'zh','#text':'B'}]}
+        reordered = {'origin':list(reversed(keyed['origin']))}
+        self.assertEqual(review_delta._revision_fields(keyed, reordered, reordered), ([], []))
+
+    def test_revision_preimage_does_not_cross_object_version_or_platform_scope(self):
+        import harness_scope
+
+        with tasks.transaction(self.root) as c:
+            harness_scope.set_contract(c,self.root,'request','request',{'endpoint':'candidate'},self.evidence,self.actor)
+        native = self.author()
+        parent = tasks.read_request(self.root, 'request')
+        review = self.register(parent, self.packet(native, self.candidate('original')))
+        revision = self.packet(native, self.candidate('next', amount='0.250'),
+                               prior_review={'review_id':review['id'],'submission_ref':review['input_ref']})
+        sent = datetime.fromisoformat(review['created_at'])
+        archive = self.home/'runs/author-run/delivery'
+
+        def observe(name, body, **scope):
+            data.readback(archive, name, run_id='author-run', request_id='request',
+                          finished_at=(sent+timedelta(seconds=1)).isoformat(), modified_at=sent.isoformat(),
+                          body=body, **scope)
+
+        wrong_version = data.process()
+        wrong_version['processDataSet']['administrativeInformation']['publicationAndOwnership']['common:dataSetVersion']='00.00.099'
+        observe('another-version', wrong_version)
+        observe('another-object', data.process(identifier=data.FLOW_ID))
+        cutoff = (sent+timedelta(seconds=2)).isoformat()
+        missing, = review_delta.compare_revision(self.root,parent,revision,cutoff)['objects']
+        self.assertEqual(missing['status'],'no_complete_preimage_for_reviewed_version')
+        observe('owner-1', data.process())
+        observe('owner-2', data.process(), owner='different-owner')
+        observe('environment-2', data.process(), environment='different-platform')
+        ambiguous, = review_delta.compare_revision(self.root,parent,revision,cutoff)['objects']
+        self.assertEqual(ambiguous['status'],'multiple_platform_scopes')
+        self.assertEqual(len(ambiguous['observations']),3)
+        with tasks.transaction(self.root) as c:
+            harness_scope.set_contract(c,self.root,'request','request',{'endpoint':'evidence'},self.evidence,self.actor)
+        self.assertIsNone(review_delta.compare_revision(self.root,tasks.read_request(self.root,'request'),revision,cutoff))
 
