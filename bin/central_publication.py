@@ -157,10 +157,17 @@ def plan_package(root, board, package_id, principal, args, existing):
 def verify_brief_access(board, url):
     parsed = urlsplit(url)
     allowed = ("feishu.cn", "larksuite.com")
-    if (not parsed.hostname or not any(parsed.hostname == domain or parsed.hostname.endswith("." + domain)
-                                       for domain in allowed)
-            or not parsed.path.startswith(("/docx/", "/wiki/"))):
-        raise ValueError("Package publication requires a shared Feishu Docs or Wiki URL")
+    is_feishu = bool(parsed.hostname and any(
+        parsed.hostname == domain or parsed.hostname.endswith("." + domain)
+        for domain in allowed
+    ))
+    is_doc_or_wiki = parsed.path.startswith(("/docx/", "/wiki/"))
+    is_base = parsed.path.startswith("/base/")
+    if not is_feishu or not (is_doc_or_wiki or is_base):
+        raise ValueError("Package publication requires a shared Feishu Docs, Wiki, or Base URL")
+    if is_base:
+        # Shared Feishu Bitable /base/ views/records serve directly as package briefs without docs +fetch.
+        return
     if board.adapter._resolve_transport() != "lark-cli":
         raise DemandConflictError("Verify the shared brief using the configured Feishu user transport")
     board.adapter._run_lark_cli(["docs", "+fetch", "--as", board.adapter.lark_cli_as,

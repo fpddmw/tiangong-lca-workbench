@@ -356,6 +356,61 @@ def _check_workers(root):
     return {'profiles':hosts,'issues':issues,'status':'incomplete' if issues else 'configured' if 'default' in hosts else 'not_selected'}
 
 
+CORE_FLOW_LOCK_TABLES = (
+    '01_final_locked_flow_catalog_v2.csv',
+    'panoramic_process_skeletons.jsonl',
+)
+
+
+def _check_references(root):
+    """Read-only pre-check for local Flow-Lock v2 upstream tables vs. overlay."""
+    ref_dir = root / 'workspace' / 'references' / 'flow-lock-v2'
+    overlay_path = ref_dir / 'flow_registry_overlay.jsonl'
+    overlay_present = overlay_path.is_file()
+    if not ref_dir.is_dir():
+        return {
+            'path': 'workspace/references/flow-lock-v2',
+            'status': 'not_present',
+            'overlay_present': False,
+            'present_upstream_tables': [],
+            'missing_core_tables': list(CORE_FLOW_LOCK_TABLES),
+            'advisory': 'Flow-Lock v2 reference directory is absent; copy or symlink upstream lock/graph tables if using demand/closure tools.',
+        }
+    non_overlay_files = sorted(
+        p.name for p in ref_dir.iterdir()
+        if p.is_file() and not p.name.startswith('.') and p.name != 'flow_registry_overlay.jsonl'
+    )
+    missing_core = [name for name in CORE_FLOW_LOCK_TABLES if not (ref_dir / name).is_file()]
+    if overlay_present and not non_overlay_files:
+        status = 'overlay_only_missing_upstream_tables'
+        advisory = (
+            'Only flow_registry_overlay.jsonl is present under workspace/references/flow-lock-v2/; '
+            'copy or symlink the upstream Flow-Lock v2 lock/graph tables (e.g. '
+            + ', '.join(CORE_FLOW_LOCK_TABLES)
+            + ') before running demand scaffolding or closure checks.'
+        )
+    elif not non_overlay_files:
+        status = 'empty_missing_upstream_tables'
+        advisory = (
+            'workspace/references/flow-lock-v2/ has no upstream lock/graph tables yet; '
+            'copy or symlink them from the shared package data before running demand/closure tools.'
+        )
+    elif missing_core:
+        status = 'partial'
+        advisory = 'Missing core Flow-Lock v2 tables: ' + ', '.join(missing_core)
+    else:
+        status = 'ready'
+        advisory = None
+    return {
+        'path': 'workspace/references/flow-lock-v2',
+        'status': status,
+        'overlay_present': overlay_present,
+        'present_upstream_tables': non_overlay_files,
+        'missing_core_tables': missing_core,
+        'advisory': advisory,
+    }
+
+
 def doctor(root, *, check_upstream=True, refresh_upstream=False):
     root = Path(root).resolve()
     env_info = _check_env(root)
@@ -363,6 +418,7 @@ def doctor(root, *, check_upstream=True, refresh_upstream=False):
     accounts_info = _check_accounts(root)
     skills_info = _check_skills(root)
     workers = _check_workers(root)
+    references_info = _check_references(root)
     if check_upstream:
         from check_upstream_updates import check_cached_freshness
 
@@ -392,6 +448,7 @@ def doctor(root, *, check_upstream=True, refresh_upstream=False):
         'accounts': accounts_info,
         'skills': skills_info,
         'workers': workers,
+        'references': references_info,
         'upstream_updates': upstream_info,
     }
 

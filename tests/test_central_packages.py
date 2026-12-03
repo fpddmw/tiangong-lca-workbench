@@ -1383,3 +1383,34 @@ class CentralPackagesTests(unittest.TestCase):
             self.assertEqual(aborted_pub, {"status": "open"})
             self.assertNotIn("upstream_freshness", aborted_pub)
             self.assertEqual(mock_pub.call_count, 2)
+
+    def test_verify_brief_access_accepts_base_and_validates_docs(self):
+        import central_publication
+
+        class StubAdapter:
+            lark_cli_as = "user"
+            def _resolve_transport(self):
+                return "lark-cli"
+            def _run_lark_cli(self, args):
+                calls.append(args)
+                return {"ok": True}
+
+        class StubBoard:
+            adapter = StubAdapter()
+
+        calls = []
+        central_publication.verify_brief_access(StubBoard(), "https://example.feishu.cn/base/AppToken?table=tbl123")
+        central_publication.verify_brief_access(StubBoard(), "https://tenant.larksuite.com/base/AppToken")
+        self.assertEqual(calls, [])
+
+        central_publication.verify_brief_access(StubBoard(), "https://example.feishu.cn/docx/DocToken")
+        central_publication.verify_brief_access(StubBoard(), "https://example.feishu.cn/wiki/WikiToken")
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0][:2], ["docs", "+fetch"])
+
+        for bad_url in (
+            "https://example.com/base/AppToken",
+            "https://example.feishu.cn/drive/folder/FolderToken",
+        ):
+            with self.assertRaises(ValueError):
+                central_publication.verify_brief_access(StubBoard(), bad_url)

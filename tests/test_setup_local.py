@@ -412,6 +412,32 @@ class SetupLocalTests(unittest.TestCase):
         self.assertIn('FEISHU_BITABLE_APP_TOKEN=app_tok\n', env_text)
         self.assertEqual(stat.S_IMODE((self.root / '.env').stat().st_mode), 0o600)
 
+    def test_doctor_references_precheck_levels_and_keeps_ok_unaffected(self):
+        import shutil
+        missing = setup_local.doctor(self.root, check_upstream=False)
+        self.assertEqual(missing['references']['status'], 'not_present')
+        self.assertFalse(missing['references']['overlay_present'])
+
+        ref_dir = self.root / 'workspace/references/flow-lock-v2'
+        ref_dir.mkdir(parents=True)
+        (ref_dir / 'flow_registry_overlay.jsonl').write_text('{}\n', encoding='utf-8')
+        overlay_only = setup_local.doctor(self.root, check_upstream=False)
+        self.assertEqual(overlay_only['references']['status'], 'overlay_only_missing_upstream_tables')
+        self.assertTrue(overlay_only['references']['overlay_present'])
+        self.assertIn('01_final_locked_flow_catalog_v2.csv', overlay_only['references']['advisory'])
+
+        (ref_dir / '01_final_locked_flow_catalog_v2.csv').write_text('h\n', encoding='utf-8')
+        partial = setup_local.doctor(self.root, check_upstream=False)
+        self.assertEqual(partial['references']['status'], 'partial')
+        self.assertEqual(partial['references']['missing_core_tables'], ['panoramic_process_skeletons.jsonl'])
+
+        (ref_dir / 'panoramic_process_skeletons.jsonl').write_text('{}\n', encoding='utf-8')
+        ready = setup_local.doctor(self.root, check_upstream=False)
+        self.assertEqual(ready['references']['status'], 'ready')
+        self.assertEqual(ready['references']['missing_core_tables'], [])
+        self.assertIsNone(ready['references']['advisory'])
+        shutil.rmtree(ref_dir)
+
 
 if __name__ == '__main__':
     unittest.main()
