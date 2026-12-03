@@ -25,6 +25,9 @@ class ExecutionBusy(ValueError):
     pass
 
 
+CREATION_REJECTIONS = {errno.ENOENT, errno.EACCES, errno.ENOEXEC, errno.ENOTDIR, errno.ETXTBSY}
+
+
 def atomic_json(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -34,6 +37,12 @@ def atomic_json(path, value):
             json.dump(value, f, ensure_ascii=False, sort_keys=True)
             f.write('\n'); f.flush(); os.fsync(f.fileno())
         os.replace(temporary, path)
+        if isinstance(value, dict) and 'native_launch' in value:
+            fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
     finally:
         temporary.unlink(missing_ok=True)
 
@@ -182,26 +191,33 @@ def execution_observation(path):
     except (OSError, ValueError):
         return {'state': 'unknown', 'reason': 'Original execution metadata missing or unreadable',
                 'metadata_readable': False, 'path': str(path)}
+    detail = {'source': str(path)}
+    if 'native_launch' in doc:
+        detail['native_launch'] = doc['native_launch']
     if doc.get('phase') == 'settled':
         # Only the execution manager writes settled, after closing its transport.
-        return {'state': 'exited', 'source': str(path)}
+        if ('native_launch' not in doc or doc.get('child') or doc.get('native_identity')
+                or isinstance(doc['native_launch'], dict) and doc['native_launch'].get('state') == 'not_started'):
+            return {'state': 'exited', **detail}
     manager = matches(doc.get('manager')) if doc.get('phase')!='manager_released' else False
     if manager is True:
-        return {'state': 'active', 'reason': 'Original execution manager alive', 'source': str(path)}
+        return {'state': 'active', 'reason': 'Original execution manager alive', **detail}
     tools = tools_observation(tools)
     if tools['state'] != 'exited':
-        return {**tools, 'source': str(path)}
+        return {**tools, **detail}
     child = doc.get('child')
     if child:
         group = original_group(child)
         if group['state'] != 'exited' or manager is False:
-            return {**group, 'source': str(path)}
-    return {'state': 'unknown', 'reason': 'Launch intent without confirmed process exit; reconcile original OS/native evidence', 'source': str(path)}
+            return {**group, **detail}
+    return {'state': 'unknown', 'reason': 'Launch intent without confirmed process exit; reconcile original OS/native evidence', **detail}
 
 
 def _initial_dsh_cancellation(root, run, spec, path):
     """Prove one first admission was cancelled by its manager before spawn."""
     import dsh_capacity
+    from delivery_evidence import first_launch_effect
+    import harness_tasks as tasks
 
     if (spec.get('schema') != 'data-workspace.agent-runtime-launch.v1'
             or spec.get('identity_status') != 'requested_only_not_native_observed'
@@ -212,7 +228,48 @@ def _initial_dsh_cancellation(root, run, spec, path):
     events = run.get('events', ())
     intents = [event for event in events if event['kind'] == 'intent']
     if (len(intents) != 1 or intents[0]['payload'].get('previous_run_id')
-            or any(event['kind'] in ('run-bind', 'run-outcome', 'delivery-evidence') for event in events)):
+            or any(event['kind'] in ('run-bind', 'run-outcome') for event in events)):
+        return None
+    try:
+        raw = path.read_bytes()
+        record = json.loads(raw)
+        manager = record.get('manager') or {}
+        watchers = [event['payload'].get('manager') for event in events if event['kind'] == 'dsh-recovery-attached']
+        if (record.get('phase') not in ('launch_intent', 'settled') or record.get('run_id') != run['id']
+                or record.get('request_id') != run['request_id'] or 'child' in record
+                or record.get('tools') or 'native_identity' in record
+                or (watchers and watchers != [manager])
+                or type(manager.get('pid')) is not int or manager['pid'] <= 0
+                or not manager.get('start') or not manager.get('boot')):
+            return None
+        manager_state = matches(manager)
+        if manager_state is None or manager_state is True and record.get('phase') != 'settled':
+            return None
+        effect = first_launch_effect(root, run, path.parent)
+        if effect:
+            return {'state':'unknown', 'reason':'Original CLI effects conflict with non-launch',
+                    'source':str(path), 'delivery_effect':effect,
+                    **({'native_launch':record['native_launch']} if 'native_launch' in record else {})}
+        evidence = {'state':'exited', 'source':str(path),
+                    'execution_ref':{'path':str(path), 'sha256':hashlib.sha256(raw).hexdigest()}}
+        if 'native_launch' in record:
+            fact = record['native_launch']
+            if (fact.get('state') != 'not_started' or fact.get('reason') not in (
+                    'stopped','admission_rejected','creation_rejected','write_root_unavailable')
+                    or not fact.get('observed_at') or fact.get('config_ref') != run['config_ref']
+                    or fact.get('launch_ref') not in run['input_refs']):
+                return None
+            launch = tasks.evidence_ref(root, fact['launch_ref'])
+            tasks.evidence_ref(root, fact['config_ref'])
+            observed_at = datetime.fromisoformat(fact['observed_at'])
+            if not observed_at.tzinfo or Path(launch['path']) != path.with_name('launch.json'):
+                return None
+            if fact['reason']=='creation_rejected' and fact.get('errno') not in CREATION_REJECTIONS:
+                return None
+            return {**evidence, 'native_launch':fact, 'cancelled_at':fact['observed_at']}
+        if record.get('phase') != 'launch_intent':
+            return None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
     queue_path = dsh_capacity._paths(root)[0]
     capacity = sorted((event for event in events if event['kind'] == 'capacity'),
@@ -231,22 +288,9 @@ def _initial_dsh_cancellation(root, run, spec, path):
         if (not queue_path.is_file() or any(entry['run_id'] == run['id']
                 for entry in dsh_capacity._queue(root)['entries'])):
             return None
-        raw = path.read_bytes()
-        record = json.loads(raw)
-        manager = record.get('manager') or {}
-        watchers = [event['payload'].get('manager') for event in events
-                    if event['kind'] == 'dsh-recovery-attached']
-        if (record.get('phase') != 'launch_intent' or record.get('run_id') != run['id']
-                or record.get('request_id') != run['request_id'] or 'child' in record
-                or record.get('tools') or 'native_identity' in record
-                or (watchers and watchers != [manager])
-                or type(manager.get('pid')) is not int or manager['pid'] <= 0
-                or not manager.get('start') or not manager.get('boot') or matches(manager) is not False):
-            return None
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
-    return {'state': 'exited', 'source': str(path),
-            'execution_ref': {'path': str(path), 'sha256': hashlib.sha256(raw).hexdigest()},
+    return {**evidence,
             'cancelled_before_spawn_event': capacity[-1]['id'], 'cancelled_at': capacity[-1]['created_at'],
             'sequence': sequence, 'capacity_phases': phases}
 
@@ -261,12 +305,15 @@ def observe_run(root, run):
         return {'state': 'unknown', 'reason': 'Original launch home unavailable'}
     path = metadata_path(spec['evidence_home'], run['id'])
     observed = execution_observation(path)
+    if (run.get('target_host') == 'deepseek_harness' and run.get('operation') == 'start'
+            and not run.get('native_identity') and run.get('outcome') in ('intent','unknown','failed')):
+        if observed['state'] != 'active':
+            return _initial_dsh_cancellation(root, run, spec, path) or observed
+        return observed
     if observed.get('metadata_readable') is False:
         return legacy_observation(root, run, spec, path)
     if (observed['state'] == 'unknown' and run.get('target_host') == 'deepseek_harness'
             and run.get('outcome') in ('failed','unknown') and not run.get('native_identity')):
-        if run.get('operation') == 'start':
-            return _initial_dsh_cancellation(root, run, spec, path) or observed
         # DSH records cancellation only while the admitted capacity owner has
         # not spawned its child. A missing PID or stale intent alone proves nothing.
         capacity = [event for event in run.get('events', ()) if event['kind']=='capacity']
@@ -304,6 +351,12 @@ def observe_run(root, run):
                 and not any((path.parent/'delivery').glob('operation-*'))):
             return {'state':'exited','source':str(path),'cancelled_before_spawn_event':final['id']}
     return observed
+
+
+def first_launch_blocks_handoff(observed):
+    fact = observed.get('native_launch')
+    return (observed.get('metadata_readable') is False or bool(observed.get('delivery_effect'))
+            or 'native_launch' in observed and (not isinstance(fact, dict) or fact.get('state') != 'pending'))
 
 
 def tool_activity(root, run):
@@ -573,13 +626,47 @@ class ExecutionLease:
             self.bind(self.native, record=not self.defer_metadata)
         return self
 
-    def intent(self):
+    def intent(self, *, launch_ref=None, config_ref=None):
         with self.metadata_lock:
+            if launch_ref:
+                self.value['native_launch'] = {'state':'pending', 'launch_ref':launch_ref, 'config_ref':config_ref}
             atomic_json(self.path, self.value)
+
+    def before_spawn(self):
+        with self.metadata_lock:
+            if fact := self.value.get('native_launch'):
+                if fact['state'] != 'pending':
+                    raise ExecutionBusy('Original launch no longer owns a pending process-creation boundary')
+                fact.update(state='about_to_spawn', observed_at=datetime.now(timezone.utc).isoformat())
+                atomic_json(self.path, self.value)
+
+    def spawn_refused(self, reason, *, code=None):
+        with self.metadata_lock:
+            fact = self.value.get('native_launch')
+            if not fact or fact['state'] != ('about_to_spawn' if code is not None else 'pending'):
+                return
+            fact.update(state='not_started', reason=reason, observed_at=datetime.now(timezone.utc).isoformat())
+            if code is not None:
+                fact['errno'] = code
+            atomic_json(self.path, self.value)
+
+    def admission_refused(self, exc):
+        from agent_base import CapabilityUnavailable, StopRequested
+        from harness_tasks import WorkConflict
+
+        cause = exc.__cause__
+        if isinstance(cause, StopRequested):
+            self.spawn_refused('stopped')
+        elif cause is None or isinstance(cause, (WorkConflict, CapabilityUnavailable)):
+            self.spawn_refused('admission_rejected')
 
     def spawned(self, process):
         with self.metadata_lock:
-            self.value.update(phase='spawned', child=process_identity(process.pid))
+            child = process_identity(process.pid)
+            if fact := self.value.get('native_launch'):
+                child.setdefault('pgid', process.pid)  # DSH creates a new session.
+                fact.update(state='spawned', observed_at=datetime.now(timezone.utc).isoformat())
+            self.value.update(phase='spawned', child=child)
             atomic_json(self.path, self.value)
 
     def tool_intent(self, key):
@@ -615,6 +702,8 @@ class ExecutionLease:
             self._settled()
 
     def _settled(self):
+        if (self.value.get('native_launch') or {}).get('state') == 'about_to_spawn' and not self.value.get('child'):
+            return  # Transport cleanup cannot settle an unrecorded Popen result.
         if tools_observation(self.value.get('tools', {}))['state'] != 'exited':
             self.value['phase'] = 'manager_released'
             atomic_json(self.path, self.value)

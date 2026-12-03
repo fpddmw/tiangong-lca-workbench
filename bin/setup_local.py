@@ -374,6 +374,8 @@ def _check_references(root):
             'overlay_present': False,
             'present_upstream_tables': [],
             'missing_core_tables': list(CORE_FLOW_LOCK_TABLES),
+            'empty_core_tables': [],
+            'inspection': 'file_presence_and_size',
             'advisory': 'Flow-Lock v2 reference directory is absent; copy or symlink upstream lock/graph tables if using demand/closure tools.',
         }
     non_overlay_files = sorted(
@@ -381,6 +383,8 @@ def _check_references(root):
         if p.is_file() and not p.name.startswith('.') and p.name != 'flow_registry_overlay.jsonl'
     )
     missing_core = [name for name in CORE_FLOW_LOCK_TABLES if not (ref_dir / name).is_file()]
+    empty_core = [name for name in CORE_FLOW_LOCK_TABLES
+                  if name not in missing_core and (ref_dir / name).stat().st_size == 0]
     if overlay_present and not non_overlay_files:
         status = 'overlay_only_missing_upstream_tables'
         advisory = (
@@ -395,18 +399,23 @@ def _check_references(root):
             'workspace/references/flow-lock-v2/ has no upstream lock/graph tables yet; '
             'copy or symlink them from the shared package data before running demand/closure tools.'
         )
-    elif missing_core:
+    elif missing_core or empty_core:
         status = 'partial'
-        advisory = 'Missing core Flow-Lock v2 tables: ' + ', '.join(missing_core)
+        details = ([f"missing: {', '.join(missing_core)}"] if missing_core else [])
+        if empty_core:
+            details.append(f"empty: {', '.join(empty_core)}")
+        advisory = 'Core Flow-Lock files ' + '. '.join(details)
     else:
-        status = 'ready'
-        advisory = None
+        status = 'core_files_present'
+        advisory = 'File size and presence observed. Closure checks validate the references they use.'
     return {
         'path': 'workspace/references/flow-lock-v2',
         'status': status,
         'overlay_present': overlay_present,
         'present_upstream_tables': non_overlay_files,
         'missing_core_tables': missing_core,
+        'empty_core_tables': empty_core,
+        'inspection': 'file_presence_and_size',
         'advisory': advisory,
     }
 

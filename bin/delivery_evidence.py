@@ -441,6 +441,16 @@ def _frozen_stdin(raw, archived):
         raise
 
 
+def formal_review_write(argv):
+    return operation(argv) in ('review submit', 'review resubmit') and operation_effect(argv) == 'possible_write'
+
+
+def authorize_review_launcher(argv, *, managed_boundary=False):
+    if formal_review_write(argv) and not managed_boundary:
+        raise ValueError('Use work-submit-batch with the original adoption and named central authorization '
+                         'for formal submission or resubmission. Review --dry-run remains available.')
+
+
 def execute_native(root,command,argv,*,env,cwd):
     """Tee one already-authorized CLI call without changing its native result.
 
@@ -450,6 +460,7 @@ def execute_native(root,command,argv,*,env,cwd):
     """
     from production_review import scientific_path,_save_fixed
     from dataset_checks.write_authority import exact_action
+    authorize_review_launcher(argv)
     root,cwd=Path(root).resolve(),Path(cwd).resolve()
     if os.environ.get(CONTEXT_KEYS[0]) != str(root) or not os.environ.get(CONTEXT_KEYS[1]):
         return subprocess.call(command+argv,env=env,cwd=cwd)
@@ -700,6 +711,48 @@ def _perform_native(root,command,argv,execution_argv,inherited,cwd,run,home,reco
     except (OSError,ValueError,KeyError,TypeError,sqlite3.Error) as exc:
         _association_notice(run['id'],type(exc).__name__+': successful native result retained; explicit association is available')
     return exit_code
+
+
+def first_launch_effect(root, run, home):
+    """Return conflicting managed write evidence for this exact pre-spawn claim."""
+    from production_review import scientific_path
+
+    archives = set((Path(home)/'delivery').glob('operation-*'))
+    for event in run.get('events', ()):
+        if event['kind'] == 'delivery-evidence':
+            reference = event['payload'].get('record_ref')
+            if not _json(root, reference):
+                return {'state':'unknown', 'reason':'indexed_operation_unreadable'}
+            archives.add(Path(reference['path']).parent)
+    for archive in sorted(archives):
+        if not archive.is_dir():
+            continue
+        try:
+            path = scientific_path(root, archive, must_exist=False)
+            record_path, dispatch_path = (path/'record.json', path/'dispatch.json')
+            evidence = [json.loads(scientific_path(root, p).read_bytes()) for p in (record_path, dispatch_path) if p.is_file()]
+        except (OSError, ValueError):
+            evidence = []
+        if not evidence:
+            return {'state':'unknown', 'archive':str(archive), 'reason':'missing_operation_evidence'}
+        for doc in evidence:
+            if (not isinstance(doc, dict) or doc.get('schema') not in (CLI_SCHEMA, 'htam.cli-dispatch.v1')
+                    or doc.get('run_id') != run['id'] or doc.get('request_id') != run['request_id']):
+                return {'state':'unknown', 'archive':str(archive), 'reason':'operation_binding_unverified'}
+            if doc.get('schema') == CLI_SCHEMA and doc.get('source') != 'trusted_public_cli':
+                return {'state':'unknown', 'archive':str(archive), 'reason':'operation_source_unverified'}
+            if doc.get('dispatch') == 'not_started':
+                continue
+            argv = doc.get('argv')
+            if (isinstance(argv, list) and operation(argv) == doc.get('operation') and not doc.get('write_authority')
+                    and (doc.get('schema') != 'htam.cli-dispatch.v1' or doc.get('read_only') is True)):
+                if operation_effect(argv, _json(root, doc.get('input_ref'))) == 'read_only':
+                    continue
+            reply = _json(root, doc.get('stdout_ref')) if doc.get('schema') == CLI_SCHEMA else None
+            state = ('write_observed' if isinstance(reply, dict) and doc.get('capture_complete') is True
+                     and reply.get('operation') == doc.get('operation') and terminal_mutation(reply) else 'possible_write')
+            return {'state':state, 'archive':str(archive), 'operation':doc.get('operation')}
+    return None
 
 
 def ingest_run(root,run,actor):

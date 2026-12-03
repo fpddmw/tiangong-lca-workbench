@@ -5,7 +5,8 @@ from __future__ import annotations
 import csv
 import json
 import uuid
-from urllib.parse import urlsplit
+import re
+from urllib.parse import parse_qs, urlsplit
 
 from dataset_checks.references import UUID
 from demand_adapters.base import DemandConflictError, DemandEffectUnknownError, DemandError
@@ -154,6 +155,60 @@ def plan_package(root, board, package_id, principal, args, existing):
     return plan, report
 
 
+def _read_base_brief(adapter, parsed):
+    token = re.fullmatch(r"/base/([A-Za-z0-9_-]+)/?", parsed.path)
+    if not token:
+        raise ValueError("Select a Feishu Base link with an exact Base token")
+    query = parse_qs(parsed.query, keep_blank_values=True)
+
+    def coordinate(*keys):
+        values = [value for key in keys for value in query.get(key, [])]
+        if not values:
+            return None
+        if len(values) != 1 or not re.fullmatch(r"[A-Za-z0-9_-]+", values[0]):
+            raise ValueError("Select one exact Feishu Base " + keys[0])
+        return values[0]
+
+    table = coordinate("table", "tableId", "table_id")
+    view = coordinate("view", "viewId", "view_id")
+    record = coordinate("record", "recordId", "record_id")
+    if not table and (view or record):
+        raise ValueError("A Feishu Base view or record link needs its exact table ID")
+    base = f"/open-apis/bitable/v1/apps/{token[1]}"
+
+    def read(path, scope, params=None):
+        args = ["api", "GET", path, "--as", "user", "--format", "json"]
+        if params:
+            args.extend(["--params", json.dumps(params)])
+        try:
+            response = adapter._run_lark_cli(args)
+        except DemandError as exc:
+            raise DemandConflictError(f"Could not read the linked Feishu Base {scope} as the configured user: {exc}") from exc
+        data = response.get("data")
+        if response.get("ok") is not True or response.get("identity") != "user" or not isinstance(data, dict):
+            raise DemandConflictError(f"Feishu did not verify the linked Base {scope} as the configured user")
+        return data
+
+    def exact(data, member, key, wanted):
+        selected = data.get(member)
+        if not isinstance(selected, dict) or selected.get(key) != wanted:
+            raise DemandConflictError(f"Feishu returned a different or unverified Base {member}")
+
+    if not table:
+        exact(read(base, "app"), "app", "app_token", token[1])
+        return
+    path = f"{base}/tables/{table}"
+    if view:
+        exact(read(f"{path}/views/{view}", "view"), "view", "view_id", view)
+    if record:
+        exact(read(f"{path}/records/{record}", "record"), "record", "record_id", record)
+        return
+    page = read(f"{path}/records", "table records", {"page_size": 1, **({"view_id": view} if view else {})})
+    items = page.get("items")
+    if not isinstance(items, list) or type(page.get("has_more")) is not bool:
+        raise DemandConflictError("Feishu did not return a verifiable page for the linked Base table")
+
+
 def verify_brief_access(board, url):
     parsed = urlsplit(url)
     allowed = ("feishu.cn", "larksuite.com")
@@ -163,15 +218,15 @@ def verify_brief_access(board, url):
     ))
     is_doc_or_wiki = parsed.path.startswith(("/docx/", "/wiki/"))
     is_base = parsed.path.startswith("/base/")
-    if not is_feishu or not (is_doc_or_wiki or is_base):
+    if parsed.scheme != "https" or parsed.username or not is_feishu or not (is_doc_or_wiki or is_base):
         raise ValueError("Package publication requires a shared Feishu Docs, Wiki, or Base URL")
-    if is_base:
-        # Shared Feishu Bitable /base/ views/records serve directly as package briefs without docs +fetch.
-        return
-    if board.adapter._resolve_transport() != "lark-cli":
+    adapter = board.adapter
+    if adapter._resolve_transport() != "lark-cli" or adapter.lark_cli_as != "user":
         raise DemandConflictError("Verify the shared brief using the configured Feishu user transport")
-    board.adapter._run_lark_cli(["docs", "+fetch", "--as", board.adapter.lark_cli_as,
-                                 "--doc", url, "--scope", "outline"])
+    if is_base:
+        _read_base_brief(adapter, parsed)
+    else:
+        adapter._run_lark_cli(["docs", "+fetch", "--as", "user", "--doc", url, "--scope", "outline"])
 
 
 def abort_publication(board, record, principal):

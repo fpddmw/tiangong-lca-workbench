@@ -159,7 +159,7 @@ def resume(root, worker, control):
                 'Continue this original author Session using the returned independent scientific opinion. '
                 'Revise and deliver within the original contract. Use review_result with '
                 f'review_id {control["review_id"]} to record receipt of the exact opinion.\n\n'
-                f'Original opinion {opinion["ref"]["path"]}\n\n{opinion["opinion"]["text"]}'
+                f'{rounds.revision_brief(opinion)}\n\n{opinion["opinion"]["text"]}'
             )
             ref = _save_fixed(root, Path(original['latest_receipt']['path']).parent /
                               ('review-continuation-' + agent_runtime.digest(instruction.encode()) + '.md'),

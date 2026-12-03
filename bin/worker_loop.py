@@ -59,6 +59,8 @@ def _is_quota_429(text: str) -> bool:
 
 
 def render_locked_prompt(root: Path, template_rel: str, item: dict[str, Any], *, avoid_flows: Path | None = None) -> str:
+    from work_modes import ATOMIC_CARD, render_mode_banner
+
     did = str(item.get("demand_id") or "")
     tpl = (root / template_rel).read_text(encoding="utf-8")
     values = {
@@ -72,6 +74,8 @@ def render_locked_prompt(root: Path, template_rel: str, item: dict[str, Any], *,
         "run_dir": f"workspace/runs/{did}",
         "overlay_path": "workspace/references/flow-lock-v2/flow_registry_overlay.jsonl",
         "avoid_flows_hint": str(avoid_flows) if avoid_flows else "none",
+        "work_mode": ATOMIC_CARD,
+        "mode_guard": render_mode_banner(ATOMIC_CARD),
     }
     for k, v in values.items():
         tpl = tpl.replace("{" + k + "}", v)

@@ -72,7 +72,8 @@ def decision_details(c, root, document, actor):
     details = document.get('details') or {}
     if not isinstance(details, dict):
         raise ValueError('Work decision details must be an object')
-    if subject != WAIT and key not in owners:
+    central_submission = subject == SUBMISSION and 'global_main' in tasks._roles(c, actor)
+    if subject != WAIT and key not in owners and not central_submission:
         tasks._fail('work_decision_scope', 'The current owner or sponsor must make this decision.', task['id'])
     if subject == EXTRA:
         return budget_details(c, task, actor, selected, document)

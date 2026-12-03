@@ -11,6 +11,142 @@ from dataset_checks import projection
 from dataset_checks.references import KINDS, REFERENCE_TYPES, nested_references, reference_body, reference_rows
 from production_review import _save_fixed, scientific_path
 
+_ABSENT = object()
+
+
+def _path(parent, part):
+    return parent + '/' + part.replace('~', '~0').replace('/', '~1')
+
+
+def _members(values, key):
+    indexed = []
+    for value in values:
+        rows = value if isinstance(value, list) else [] if value is _ABSENT else [value]
+        members = {}
+        for row in rows:
+            tag = row.get(key) if isinstance(row, dict) else None
+            if key == '@dataSetInternalID' and type(tag) is int:
+                tag = str(tag)
+            if not isinstance(tag, str) or not tag or tag in members:
+                return None
+            members[tag] = row
+        indexed.append(members)
+    return indexed
+
+
+def _aligned_fields(values, pointer=''):
+    present = [value for value in values if value is not _ABSENT]
+    if all(_same(value, values[0]) for value in values):
+        return
+    if any(isinstance(value, list) for value in present):
+        key = '@dataSetInternalID' if pointer.endswith('/exchanges/exchange') else '@xml:lang'
+        indexed = _members(values, key)
+        if indexed is None:
+            yield pointer, values, 'collection'
+            return
+        for tag in sorted(set().union(*(item.keys() for item in indexed))):
+            child = _path(pointer, f'{key}={tag}')
+            yield from _aligned_fields(tuple(item.get(tag, _ABSENT) for item in indexed), child)
+    elif all(isinstance(value, dict) for value in present) and len(present) == len(values):
+        for key in sorted(set().union(*(item.keys() for item in present))):
+            yield from _aligned_fields(tuple(item.get(key, _ABSENT) for item in values), _path(pointer, key))
+    else:
+        yield pointer, values, 'field'
+
+
+def _value(v):
+    return {'present': False} if v is _ABSENT else {'present': True, 'value': v}
+
+
+def _same(a, b):
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(_same(a[key], b[key]) for key in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(_same(left, right) for left, right in zip(a, b))
+    return a == b
+
+
+def _revision_fields(reviewed, preimage, proposed, later=None):
+    reverts, intended = [], []
+    for pointer, (r, p, n), granularity in _aligned_fields((reviewed, preimage, proposed)):
+        if not _same(r, n):
+            intended.append(pointer)
+            if _same(n, p):
+                reverts.append({'pointer': pointer, 'granularity': granularity,
+                                'reviewed': _value(r), 'preimage': _value(p), 'proposed': _value(n)})
+    changes = []
+    if later is not None:
+        for pointer, (p, observed), granularity in _aligned_fields((preimage, later)):
+            overlap = [item for item in intended if item == pointer or item.startswith(pointer + '/')
+                       or pointer.startswith(item + '/')]
+            changes.append({'pointer': pointer, 'granularity': granularity, 'preimage': _value(p),
+                            'observed': _value(observed), 'overlaps_intended_edit': overlap})
+    return reverts, changes
+
+
+def compare_revision(root, parent, packet, cutoff):
+    """Compare the selected frozen original with the exact platform preimage and pending revision."""
+    from harness_package import author_lineage
+    from scientific_review.facts import revision_readbacks
+    from scientific_review.rounds import read_submission, evidence_assignment
+
+    prior = packet.get('prior_review')
+    if not prior:
+        return None
+    with contextlib.closing(tasks._connect(root, True)) as c:
+        if evidence_assignment(c, parent):
+            return None
+        original = tasks._decode(tasks._row(c, 'work_requests', prior['review_id']))
+        if not original['independent'] or original['parent_request_id'] not in author_lineage(c, parent):
+            return {'status': 'partial', 'reason': 'original_assignment_mismatch', 'objects': []}
+        ref, reviewed = read_submission(root, c, original)
+    if ref != prior['submission_ref']:
+        return {'status': 'partial', 'reason': 'original_submission_mismatch', 'objects': []}
+    old, old_missing, old_ambiguous = packet_bodies(root, reviewed)
+    new, new_missing, new_ambiguous = packet_bodies(root, packet)
+    keys = old.keys() & new.keys()
+    baseline = revision_readbacks(root, parent, packet, cutoff, keys, reviewed_at=original['created_at']) if keys else {}
+    current = revision_readbacks(root, parent, packet, cutoff, keys) if keys else {}
+    objects = []
+    for key in sorted(old.keys() | new.keys()):
+        base = baseline.get(key, [])
+        latest = current.get(key, [])
+        row = {'identity': key, 'reviewed_ref': old.get(key, {}).get('ref'),
+               'proposed_ref': new.get(key, {}).get('ref')}
+        if key not in keys:
+            row['status'] = 'exact_object_or_version_unpaired'
+        elif not base:
+            row['status'] = 'no_complete_preimage_for_reviewed_version'
+        elif len(base) != 1 or len(latest) != 1:
+            row.update(status='multiple_platform_scopes', observations=[fact for _, fact in latest])
+        else:
+            preimage, preimage_ref = base[0]
+            observed, observed_ref = latest[0]
+            reversions, changes = _revision_fields(old[key]['body'], preimage, new[key]['body'], observed)
+            row.update(status='compared', preimage=preimage_ref, latest_observation=observed_ref,
+                       potential_reversions=reversions, platform_changes=changes)
+        objects.append(row)
+    partial = not objects or any((old_missing, new_missing, old_ambiguous, new_ambiguous)) or any(
+        row['status'] != 'compared' for row in objects)
+    return {'status': 'partial' if partial else 'compared', 'prior_review': prior,
+            'as_of': cutoff, 'reviewed_at': original['created_at'], 'objects': objects,
+            **({'reason': 'no_exact_dataset_body'} if not objects else {}),
+            'unreadable_refs': [*old_missing, *new_missing], 'ambiguous_identities': [*old_ambiguous, *new_ambiguous]}
+
+
+def revision_summary(revision):
+    if not revision:
+        return None
+    return {**{k: revision[k] for k in ('status', 'reason') if k in revision},
+            'objects': [{**{k: val for k, val in row.items() if k not in ('potential_reversions', 'platform_changes')},
+                         'potential_reversions': [item['pointer'] for item in row.get('potential_reversions', ())],
+                         'platform_changes': [{'pointer': item['pointer'], 'overlaps_intended_edit': item['overlaps_intended_edit']}
+                                              for item in row.get('platform_changes', ())]}
+                        for row in revision['objects']],
+            **{k: revision[k] for k in ('unreadable_refs', 'ambiguous_identities') if revision.get(k)}}
+
 
 def packet_bodies(root, packet):
     bodies, unavailable, ambiguous = {}, [], set()
@@ -298,11 +434,13 @@ def compare(root, old_packet, new_packet, *, consumer_refs=()):
                               'ambiguous':ambiguous_consumers,'external':'unknown'}}
 
 
-def freeze(root, directory, packet):
+def freeze(root, directory, packet, *, revision=None):
     from scientific_review.rounds import submission_packet
     source=packet['prior_review']
     old=submission_packet(root,source['submission_ref'])
     delta=compare(root,old,packet,consumer_refs=packet.get('consumer_refs', ()))
+    if revision:
+        delta['revision_baseline'] = revision
     ref=_save_fixed(root,directory/'field-delta.json',(json.dumps(delta,ensure_ascii=False,indent=2)+'\n').encode())
     changed=sum(len(x['fields'])+len(x.get('exchange_diff',{}).get('changes',[])) for x in delta['changes'])
     index=['# 冻结稿差异索引','','[完整字段值、交换和消费者](field-delta.json)。','']
@@ -324,6 +462,16 @@ def freeze(root, directory, packet):
         index.append('')
     if delta['alignment_gaps'] or any(delta['ambiguous_identities'].values()) or any(delta['unreadable_json_artifacts'].values()):
         index.append('完整报告列出无法对齐、读取或唯一确认的对象。按原指针核完整材料。')
+    if revision:
+        index.extend(['', '## 已审底稿、平台原像与本次修订', '',
+                      '逐条判断潜在回退的科学影响。完整字段值、读回及原意见见差异 JSON。'])
+        if revision.get('reason'):
+            index.append('- ' + revision['reason'])
+        for row in revision['objects']:
+            index.append('- `'+'/'.join(row['identity'])+'` · '+row['status'])
+            index.extend('  - 可能回退 `'+item['pointer']+'`' for item in row.get('potential_reversions', ()))
+            index.extend('  - 平台后续变动 `'+item['pointer']+'`'+(' · 涉及本次修改' if item['overlaps_intended_edit'] else '')
+                         for item in row.get('platform_changes', ()))
     index_ref=_save_fixed(root,directory/'field-delta-index.md',('\n'.join(index)+'\n').encode())
     return {'index_ref':index_ref,'delta_ref':ref,'objects_changed':len(delta['changes']),'fields_and_exchanges_changed':changed,
             'alignment_groups':len(delta['alignment_gaps'])}

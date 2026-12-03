@@ -46,6 +46,10 @@ def _original(root,entry):
     if (meta.get('run_id')!=run['id'] or meta.get('request_id')!=run['request_id']
             or meta.get('manager')!=entry['manager'] or meta.get('child')
             or meta.get('tools') or meta.get('capacity_wait')
+            or ('native_launch' in meta and (not isinstance(meta['native_launch'], dict)
+                or meta['native_launch'].get('state') != 'pending'
+                or meta['native_launch'].get('config_ref') != run['config_ref']
+                or meta['native_launch'].get('launch_ref') not in run['input_refs']))
             or meta.get('phase')!='launch_intent'):
         raise ValueError('Original transport has child, native, tools or unverified attribution: '+run['id'])
     if run['operation']=='resume':

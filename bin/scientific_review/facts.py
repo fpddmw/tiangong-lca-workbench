@@ -51,9 +51,12 @@ def _operation_records(root, request, author_run_id, cutoff):
                 row = object_value(json.loads(raw))
                 op = row.get('operation', '')
                 finished = delivery._time(row.get('finished_at'))
-                if (op not in ('dataset process get', 'dataset process create', 'dataset process save', 'dataset flow get',
-                               'dataset flowproperty get', 'dataset unitgroup get')
-                        or not limit or not finished or finished > limit
+                if not isinstance(op, str):
+                    continue
+                if (op not in ('dataset process create', 'dataset process save')
+                        and not (op.startswith('dataset ') and op.endswith(' get') and len(op.split()) == 3)):
+                    continue
+                if (not limit or not finished or finished > limit
                         or row.get('source') != 'trusted_public_cli' or row.get('schema') != delivery.CLI_SCHEMA
                         or row.get('run_id') != run['id'] or row.get('request_id') != run['request_id']
                         or row.get('capture_complete') is not True or row.get('exit_code') != 0
@@ -64,7 +67,7 @@ def _operation_records(root, request, author_run_id, cutoff):
                 continue
 
 
-def _readbacks(root, request, packet, cutoff, identities):
+def _readbacks(root, request, packet, cutoff, identities, *, preimage_at=None, remote_only=False):
     observed = defaultdict(dict)
     for finished, record, record_ref in _operation_records(root, request, packet.get('author_run_id'), cutoff):
         reply_ref = record.get('stdout_ref')
@@ -74,12 +77,16 @@ def _readbacks(root, request, packet, cutoff, identities):
         data, context = object_value(reply.get('data')), object_value(reply.get('context'))
         subject = object_value(data.get('subject'))
         identity = delivery._subject(subject)
+        if identity and identity[0] == 'model':
+            identity = ('lifecyclemodel', *identity[1:])
         environment = context.get('environment')
         if not identity or not isinstance(environment, str) or not environment:
             continue
-        if identity not in identities and identity[0] not in ('flowproperty', 'unitgroup'):
+        if identity not in identities and (remote_only or identity[0] not in ('flowproperty', 'unitgroup')):
             continue
         _, kind, action = record['operation'].split()
+        if kind == 'model':
+            kind = 'lifecyclemodel'
         if kind != identity[0]:
             continue
         if action == 'get':
@@ -88,11 +95,14 @@ def _readbacks(root, request, packet, cutoff, identities):
                     or page.get('returned') != 1 or page.get('hasMore') is not False or page.get('truncated') is not False):
                 continue
             owner = subject.get('owner')
+            account = project.at(context, 'actor', 'id')
             body, body_ref = data.get('content'), reply_ref
             if body is None and reply.get('status') == 'completed' and record.get('output_fresh') is True:
                 body_ref = record.get('output_ref')
                 body = delivery._json(root, body_ref)
         else:
+            if remote_only:
+                continue
             readback = object_value(data.get('readback'))
             if (reply.get('outcome') not in ('dataset_written', 'dataset_created', 'dataset_saved')
                     or readback.get('contentMatchesIntent') is not True or delivery._subject(readback.get('subject')) != identity):
@@ -102,18 +112,33 @@ def _readbacks(root, request, packet, cutoff, identities):
                 continue
             body_ref = record.get('candidate_ref')
             body = delivery._json(root, body_ref)
-        if not isinstance(body, dict) or reference_body(delivery.canonical_body(body))[0] != identity:
+        body_key, canonical = reference_body(delivery.canonical_body(body))
+        if body_key != identity or canonical is None:
+            continue
+        if preimage_at and finished > preimage_at:
+            value = subject.get('modifiedAt')
+            modified = delivery._time(value.replace('Z', '+00:00') if isinstance(value, str) else value)
+            if not modified or modified > preimage_at:
+                continue  # A later read is a preimage only if the server still reports the reviewed-era version.
+        if remote_only and (not isinstance(owner, str) or not owner or account and account != owner):
             continue
         # The original public reader may have no authenticated actor. Bind
         # its observation to the dataset owner reported by the platform.
         scope = (environment, owner if isinstance(owner, str) and owner else None)
         fact = {'operation': record['operation'], 'finished_at': record['finished_at'],
-                'record_ref': record_ref, 'reply_ref': reply_ref, 'body_ref': body_ref}
+                'record_ref': record_ref, 'reply_ref': reply_ref, 'body_ref': body_ref,
+                'environment': scope[0], 'account': scope[1], 'modified_at': subject.get('modifiedAt')}
         before = observed[identity].get(scope)
         if before is None or finished > before[0]:
-            observed[identity][scope] = (finished, body, fact)
+            observed[identity][scope] = (finished, canonical, fact)
     return {identity: [(body, fact) for _, body, fact in choices.values()]
             for identity, choices in observed.items()}
+
+
+def revision_readbacks(root, request, packet, cutoff, identities, *, reviewed_at=None):
+    """Complete remote readbacks on the current assignment's verified run chain."""
+    at = delivery._time(reviewed_at)
+    return _readbacks(root, request, packet, cutoff, identities, preimage_at=at, remote_only=True)
 
 
 def _body_comparison(candidate, readbacks):

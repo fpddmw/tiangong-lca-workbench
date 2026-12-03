@@ -519,6 +519,18 @@ class PackageClosureTests(unittest.TestCase):
             self.assertEqual(ok_rep["summary"]["checked_tech_exchanges"], 2)
             self.assertEqual(ok_rep["summary"]["checked_elementary_exchanges"], 1)
 
+            empty = clean_root / gate.DEFAULT_CATALOG_REL
+            empty.parent.mkdir(parents=True)
+            empty.touch()
+            optional = gate.check_package_closure(pkg, reference_documents_paths=[ref_docs])
+            self.assertTrue(optional["ok"], optional["issues"])
+            self.assertEqual(optional["matrix_inputs"]["flow_lock"]["status"], "invalid")
+            asserted = gate.check_package_closure(pkg, catalog_path=empty, reference_documents_paths=[ref_docs])
+            self.assertFalse(asserted["ok"])
+            self.assertIn("invalid-flow-lock-catalog", {i["code"] for i in asserted["issues"]})
+            empty.unlink()
+
+
             # Unit mismatch against reference-documents fails
             write_ref_docs("93a60a56-a3c8-22da-a746-0800200c9a66")
             bad_unit = gate.check_package_closure(pkg, reference_documents_paths=[ref_docs])
@@ -546,6 +558,24 @@ class PackageClosureTests(unittest.TestCase):
             write_pkg(candidate_uuid=ef31_elem_uuid)
             ef_rep = gate.check_package_closure(pkg, reference_documents_paths=[ref_docs])
             self.assertIn("ef31-protected-mutation", {i["code"] for i in ef_rep["issues"]})
+
+    def test_matrix_closure_checks_hash_version_and_nonempty_catalog(self):
+        values = json.loads(self.manifest.read_bytes())
+        report = self._run()
+        self.assertTrue(all(item["status"] == "verified" for item in report["matrix_inputs"].values()))
+        self.cat_csv.write_bytes(self.cat_csv.read_bytes() + b"\n")
+        report = self._run()
+        self.assertIn("flow_lock", {i["input"] for i in report["issues"] if i["code"] == "unverified-matrix-input"})
+        values["inputs"]["flow_lock"]["sha256"] = hashlib.sha256(self.cat_csv.read_bytes()).hexdigest()
+        values["inputs"]["flow_lock"]["version"] = "Flow-Lock v1"
+        self.manifest.write_text(json.dumps(values))
+        self.assertEqual(self._run()["matrix_inputs"]["flow_lock"]["status"], "incomplete")
+        self.cat_csv.write_bytes(b"")
+        values["inputs"]["flow_lock"].update(version="Flow-Lock v2", sha256=hashlib.sha256(b"").hexdigest())
+        self.manifest.write_text(json.dumps(values))
+        report = self._run()
+        self.assertEqual(report["matrix_inputs"]["flow_lock"]["status"], "invalid")
+        self.assertIn("invalid-flow-lock-catalog", {i["code"] for i in report["issues"]})
 
     def test_explicit_or_present_manifest_enforces_matrix_inputs(self):
         with patch.object(gate, "ROOT", self.refs):

@@ -35,7 +35,7 @@ def check(root, artifacts, references, cache):
         policy = json.loads(policy_path.read_bytes())
         protection = next(p for p in policy['reference_data_protection']['active_packages'] if p['id'] == 'EF-3.1-2-2026')
         inputs = [policy_path, overlay, *(gate.ROOT / name for name in (
-            gate.DEFAULT_CATALOG_REL, gate.DEFAULT_NEW_FLOWS_REL, gate.DEFAULT_POISONED_REL,
+            gate.DEFAULT_CATALOG_REL, gate.DEFAULT_EXCLUSIONS_REL, gate.DEFAULT_NEW_FLOWS_REL, gate.DEFAULT_POISONED_REL,
             gate.DEFAULT_MANIFEST_REL, protection['local_exclusion_families_path']))]
     key = tasks._json([artifacts,references,[(str(path),sha256_file(path) if path.is_file() else None) for path in inputs]])
     if key in cache:

@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'bin'))
 from agent_base import CapabilityUnavailable, identity
@@ -453,18 +453,28 @@ class EffortMaterializationTests(unittest.TestCase):
         (self.root / '.control/profiles').mkdir(parents=True)
         (self.root / '.control/installed-profiles').mkdir(parents=True)
 
+    def dsh_configuration(self):
+        from agent_runtime import CONFIG_SCHEMA
+
+        home = self.root / 'dsh-native'
+        native = home / 'profiles/headless/cordis.patch.yml'
+        native.parent.mkdir(parents=True)
+        native.write_text(json.dumps([{'id':'llm-pi-ai','config':{'providers':{'test-provider':{
+            'models':[{'id':'test-model','reasoningEfforts':{key:key for key in ('low','medium','high','xhigh')}}],
+        }}}}]))
+        (self.root / '.control/runtime.local.json').write_text(json.dumps({'host_paths':{'dsh_home':str(home)}}))
+        return {
+            'schema':CONFIG_SCHEMA, 'version':'offline', 'programmatic':True,
+            'hosts':{'dsh':{'adapter':'dsh-headless','entry':'headless','enabled':True}},
+            'providers':{'dsh':{'selection':'existing-host-configuration','dsh_provider':'test-provider'}},
+            'roles':{role:{'host':'dsh','provider':'dsh','model':'test-model','effort':'high'}
+                     for role in ('executor','task_lead','scientific_reviewer')},
+        }
+
     def test_materialize_effort_profile_dsh_devin_and_non_executor_roles(self):
         import harness_hosts
 
-        dsh_profile = {
-            'schema': 'htam.programmatic-profile.v1',
-            'hosts': {'dsh': {'adapter': 'dsh-headless'}},
-            'roles': {
-                'executor': {'host': 'dsh', 'effort': 'high'},
-                'task_lead': {'host': 'dsh', 'effort': 'high'},
-                'scientific_reviewer': {'host': 'dsh', 'effort': 'high'},
-            },
-        }
+        dsh_profile = self.dsh_configuration()
         dsh_path = self.root / '.control/profiles/dsh.json'
         dsh_path.write_text(json.dumps(dsh_profile), encoding='utf-8')
 
@@ -477,27 +487,29 @@ class EffortMaterializationTests(unittest.TestCase):
         self.assertEqual(loaded['roles']['executor']['effort'], 'high')
 
         devin_profile = {
-            'schema': 'htam.programmatic-profile.v1',
-            'hosts': {'devin': {'adapter': 'devin-acp'}},
+            'schema': dsh_profile['schema'], 'version':'offline', 'programmatic':True,
+            'hosts': {'devin': {'adapter': 'devin-acp','enabled':True}},
+            'providers': {'devin': {'selection':'existing-host-configuration'}},
             'roles': {
-                'executor': {'host': 'devin', 'model': 'swe-2-1-max', 'effort': 'max'},
-                'scientific_reviewer': {'host': 'devin', 'model': 'swe-2-high', 'effort': 'high'},
+                'executor': {'host':'devin','provider':'devin','model':'swe-2-1-max','effort':'max'},
+                'scientific_reviewer': {'host':'devin','provider':'devin','model':'swe-2-high','effort':'high'},
             },
         }
         devin_path = self.root / '.control/profiles/devin.json'
         devin_path.write_text(json.dumps(devin_profile), encoding='utf-8')
 
         for level in ('low', 'medium', 'high', 'xhigh', 'max'):
-            mat_devin = harness_hosts.materialize_effort_profile(
-                self.root, devin_path, executor_effort=level, review_effort='medium'
-            )
+            with patch('devin_adapter.sys.platform', 'darwin'), patch('devin_adapter.Path', return_value=Mock(is_file=lambda: True)):
+                mat_devin = harness_hosts.materialize_effort_profile(
+                    self.root, devin_path, executor_effort=level, review_effort='medium'
+                )
             data = json.loads(mat_devin.read_bytes())
             self.assertEqual(data['roles']['executor']['model'], f'swe-2-1-{level}')
             self.assertNotIn('effort', data['roles']['executor'])
             self.assertEqual(data['roles']['scientific_reviewer']['model'], 'swe-2-medium')
             self.assertNotIn('effort', data['roles']['scientific_reviewer'])
 
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, 'Unsupported Devin reasoning effort'):
             harness_hosts.materialize_effort_profile(self.root, devin_path, review_effort='xhigh')
         with self.assertRaises(ValueError):
             harness_hosts.materialize_effort_profile(self.root, devin_path, executor_effort='ultra')
@@ -509,18 +521,9 @@ class EffortMaterializationTests(unittest.TestCase):
 
         evidence = self.root / 'brief.md'
         evidence.write_text('# Brief\n', encoding='utf-8')
-        dsh_profile = {
-            'schema': 'htam.programmatic-profile.v1',
-            'hosts': {'dsh': {'adapter': 'dsh-headless'}},
-            'roles': {
-                'executor': {'host': 'dsh', 'effort': 'high'},
-                'task_lead': {'host': 'dsh', 'effort': 'high'},
-                'scientific_reviewer': {'host': 'dsh', 'effort': 'high'},
-            },
-        }
+        dsh_profile = self.dsh_configuration()
         profile = self.root / '.control/profiles/dsh.json'
         profile.write_text(json.dumps(dsh_profile), encoding='utf-8')
-        (self.root / '.control/runtime.local.json').write_text(json.dumps({}), encoding='utf-8')
 
         main_actor = {'host': 'codex', 'kind': 'thread', 'id': 'main', 'instance': 'main', 'cwd': str(self.root)}
         lead_actor = {'host': 'codex', 'kind': 'thread', 'id': 'lead', 'instance': 'lead', 'cwd': str(self.root)}

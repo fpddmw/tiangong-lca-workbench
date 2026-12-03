@@ -171,6 +171,31 @@ def skill_cli_environment(root,argv,env,explicit_cwd=None):
   interpreter=str(root/spec['node'])
  return [interpreter,str(script),*argv[2:]],selected,tool_cwd(root,explicit_cwd)
 
+def check_public_cli_command(root, argv):
+ """Apply the managed review boundary to direct and pinned native CLI invocations."""
+ if not argv:
+  return
+ executable=Path(argv[0])
+ if executable.name=='tiangong-lca':
+  cli_args=argv[1:]
+ else:
+  offset=2 if executable.name in ('node','node.exe') else 1
+  if len(argv)<=offset or Path(argv[offset-1]).suffix not in ('.js','.mjs'):
+   return
+  pinned=root/'installation/toolchain.json'
+  if runtime_config_path(root).is_file():
+   selected=load_runtime_config(root)[0].get('cli')
+  elif pinned.is_file():
+   selected=json.loads(pinned.read_text(encoding='utf-8'))['cli']['path']
+  else:
+   return
+  if not selected or Path(argv[offset-1]).resolve()!=(root/selected).resolve():
+   return
+  cli_args=argv[offset:]
+ from delivery_evidence import authorize_review_launcher
+ authorize_review_launcher(cli_args)
+
+
 def main():
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument('role',choices=['editor','manager','research','storage-read','database-read'])
@@ -180,6 +205,7 @@ def main():
  p.add_argument('--cwd',default=None,help='Optional isolated execution directory inside workspace root')
  a,command=p.parse_known_args()
  argv=command[1:] if command and command[0]=='--' else command
+ check_public_cli_command(ROOT,argv)
  if a.without_project_env:
   if a.role!='research' or a.check or not argv:
    raise ValueError('--without-project-env requires a research command')

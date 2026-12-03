@@ -142,6 +142,57 @@ def _total_usage(steps, usage):
     return {field: sum(row[key] for row in usage.values()) for key, field in fields.items()
             if all(type(row.get(key)) is int and row[key] >= 0 for row in usage.values())} or None
 
+def validate_reasoning_effort(config):
+    """Read the selected model declaration in the native headless profile."""
+    host = config['host']
+    profile = Path(host['dsh_home']) / 'profiles/headless'
+    provider = config['provider']['dsh_provider']
+    model = config['model']
+    declaration = None
+    try:
+        for path in (profile / 'cordis.yml', profile / 'cordis.patch.yml'):
+            if not path.is_file():
+                continue
+            try:
+                entries = json.loads(path.read_bytes())
+            except ValueError:
+                # Use the YAML dependency shipped with this exact host. This
+                # reads its local profile only and opens no native Session.
+                env = child_environment()
+                if host.get('launch_mode') == 'desktop-cli':
+                    env['ELECTRON_RUN_AS_NODE'] = '1'
+                reply = subprocess.run([host['node'], '-e',
+                    'const yaml = require("node:module").createRequire(process.argv[1])("js-yaml");'
+                    'const fs = require("node:fs");'
+                    'const rows = yaml.load(fs.readFileSync(process.argv[2], "utf8"));'
+                    'const provider = process.argv[3];'
+                    'console.log(JSON.stringify(rows.filter(r => r.id === "llm-pi-ai").map(r => '
+                    '({id:r.id, disabled:r.disabled, config:{providers:{[provider]: '
+                    '{models:r.config?.providers?.[provider]?.models?.map(m => '
+                    '({id:m.id, reasoningEfforts:m.reasoningEfforts}))}}}}))));',
+                    host.get('module_entry', host['binary']), str(path), provider],
+                    env=env, capture_output=True, timeout=5, check=True)
+                entries = json.loads(reply.stdout)
+            for entry in entries:
+                if entry.get('id') != 'llm-pi-ai':
+                    continue
+                native_provider = ((entry.get('config') or {}).get('providers') or {}).get(provider) or {}
+                if 'models' in native_provider:
+                    models = [row for row in native_provider['models'] if row.get('id') == model]
+                    declaration = models[0] if len(models) == 1 else None
+                if entry.get('disabled') is True:
+                    declaration = None
+    except (OSError, ValueError, subprocess.SubprocessError, AttributeError, TypeError) as exc:
+        raise CapabilityUnavailable(f'Cannot verify native DSH effort for {provider}/{model}.') from exc
+    if declaration is None:
+        raise CapabilityUnavailable(f'No verifiable native DSH model declaration for {provider}/{model}.')
+    efforts = declaration.get('reasoningEfforts')
+    allowed = set(efforts) if isinstance(efforts, dict) else set()
+    if config['effort'] not in allowed:
+        options = ', '.join(sorted(allowed)) or 'none declared'
+        raise CapabilityUnavailable(f'Unsupported DSH reasoning effort {config["effort"]!r} for '
+                                    f'{provider}/{model}. Native declaration: {options}.')
+
 
 class DeepSeekAdapter:
     requires_program_work_root = True
@@ -400,6 +451,8 @@ class DeepSeekAdapter:
             for directory in self.write_roots:
                 Path(directory).mkdir(parents=True, exist_ok=True, mode=0o700)
         except OSError as exc:
+            if (lease := self.config.get('_execution_lease')) and lease.value.get('native_launch'):
+                lease.spawn_refused('write_root_unavailable')
             raise NativeStartRejected('write_root_unavailable:' + type(exc).__name__) from exc
         if self.config.get('role') in ('executor', 'scientific_reviewer'):
             text += ('\n交付时在原生 final 写清结果、适用限制和完整工件路径；独审把完整意见写入 final。'
@@ -436,15 +489,23 @@ class DeepSeekAdapter:
             if previous:
                 cmd.extend(['--session-id', previous['id']])
             with native_start_boundary(guard, boundary):
+                lease = self.config.get('_execution_lease')
+                if lease and lease.value.get('native_launch'):
+                    lease.before_spawn()
                 try:
                     self.process = subprocess.Popen(cmd + ['-'], cwd=self.cwd, env=self.env, stdin=prompt,
                                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                                     start_new_session=True, pass_fds=(child.fileno(),))
                 except OSError as exc:
+                    if lease and lease.value.get('native_launch'):
+                        from execution_lease import CREATION_REJECTIONS
+                        if exc.errno not in CREATION_REJECTIONS:
+                            raise
+                        lease.spawn_refused('creation_rejected', code=exc.errno)
                     raise NativeStartRejected(type(exc).__name__) from exc
                 if capacity:
                     capacity.launched = True
-                if lease := self.config.get('_execution_lease'):
+                if lease:
                     lease.spawned(self.process)
             child.close()
             result = self._read_stream(observe, guard, previous)

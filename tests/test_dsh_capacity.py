@@ -827,8 +827,14 @@ class EntrypointTests(unittest.TestCase):
         phases = [e['payload']['phase'] for e in tasks.read_run(self.root,result['run_id'])['events']
                   if e['kind']=='capacity']
         self.assertEqual(phases,['queued','admitted','released'])
+        from harness_package import launch_spec
+        run = tasks.read_run(self.root,result['run_id'])
+        path = execution_lease.metadata_path(launch_spec(self.root,run)['evidence_home'],run['id'])
+        metadata = json.loads(path.read_bytes())
+        self.assertEqual(metadata['native_launch']['state'],'spawned')
+        self.assertGreater(metadata['child']['pid'],0)
 
-    def _initial_cancelled_fixture(self, name, phases, *, child=None, archive=False, observation=None):
+    def _initial_cancelled_fixture(self, name, phases, *, child=None, tools=None, archive=False, observation=None):
         import agent_runtime
 
         request_id,run_id = 'request-'+name,'program:'+name
@@ -846,7 +852,8 @@ class EntrypointTests(unittest.TestCase):
         manager.wait(timeout=5)
         path = execution_lease.metadata_path(home,run_id)
         execution_lease.atomic_json(path,{'phase':'launch_intent','run_id':run_id,'request_id':request_id,
-            'chain':request_id,'manager':recorded_manager,**({'child':child} if child else {})})
+            'chain':request_id,'manager':recorded_manager,**({'child':child} if child else {}),
+            **({'tools':tools} if tools else {})})
         execution_lease.atomic_json(capacity._paths(self.root)[0],capacity._queue(self.root))
         prior = worker._write(home,run_id,{'schema':agent_runtime.OBSERVATION_SCHEMA,'source':'adapter_exception',
             'host':'dsh-headless','operation':'start','run_id':run_id,'request_id':request_id,
@@ -901,6 +908,7 @@ class EntrypointTests(unittest.TestCase):
         for name, phases, kwargs in (
                 ('no-cancellation',['queued','admitted'],{}),
                 ('possible-child',cancelled,{'child':{'pid':2147483647}}),
+                ('late-tool',cancelled,{'tools':{'operation':{'phase':'launch_intent'}}}),
                 ('prompt-submitted',cancelled,{'observation':{'prompt_submitted':True}}),
                 ('possible-write',cancelled,{'archive':True})):
             with self.subTest(name=name):
@@ -929,6 +937,172 @@ class EntrypointTests(unittest.TestCase):
         self.assertEqual((refused['outcome'],refused['execution_state']),('failed','not_started'))
         self.assertTrue(refused['stop_requested'])
         self.assertFalse(refused['replay_allowed'])
+        self.assertFalse(self.argv_log.exists())
+
+    def test_partial_first_launch_fact_never_falls_back_to_the_historical_queue(self):
+        request, run, prior, home = self._initial_cancelled_fixture('partial-fact',['queued','cancelled_before_start'])
+        path = home/'execution.json'
+        metadata = json.loads(path.read_bytes())
+        metadata['native_launch'] = {'state':'not_started','reason':'creation_rejected'}
+        execution_lease.atomic_json(path, metadata)
+        for recover in (False,True):
+            result = self._public_initial_read(request,run,recover=recover)
+            self.assertEqual((result['outcome'],result['execution_state']),('unknown','launch_unresolved'),result)
+            self.assertEqual(result['receipt'],prior)
+            self.assertFalse(result['replay_allowed'])
+        self.assertFalse(self.argv_log.exists())
+
+    def _first_spawn_fault(self, mode, expected_exit):
+        from harness_package import launch_spec
+        from run_worker import _selected_run
+
+        request = 'request'
+        driver = r'''
+import errno
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import subprocess
+import sys
+import dsh_headless
+import execution_lease
+import harness
+import harness_tasks as tasks
+
+mode, root, request, config = sys.argv[1:]
+real_popen = subprocess.Popen
+real_write = execution_lease.atomic_json
+real_spawned = execution_lease.ExecutionLease.spawned
+real_refused = execution_lease.ExecutionLease.spawn_refused
+real_controlled = dsh_headless.DeepSeekAdapter._spawn_controlled
+
+class Transport:
+    def __getattr__(self, name):
+        return getattr(subprocess, name)
+
+    def Popen(self, command, **kwargs):
+        if mode == 'before-popen':
+            os._exit(71)
+        if mode == 'os-rejection':
+            return real_popen([str(Path(root)/'missing-real-executable')], **kwargs)
+        child = real_popen(command, **kwargs)
+        if mode == 'after-popen':
+            os._exit(72)
+        return child
+
+def persist(path, value):
+    if mode == 'marker-write-failure' and (value.get('native_launch') or {}).get('state') == 'about_to_spawn':
+        raise OSError(errno.EIO, 'isolated durable marker write failed')
+    return real_write(path, value)
+
+def spawned(self, child):
+    real_spawned(self, child)
+    if mode == 'after-spawn-record':
+        os._exit(73)
+
+def refused(self, reason, **details):
+    real_refused(self, reason, **details)
+    if mode == 'os-rejection' and reason == 'creation_rejected':
+        os._exit(74)
+
+def controlled(self, *args):
+    if mode == 'post-admission-stop':
+        run_id = self.config['task_run_id']
+        tasks.mutate(root, 'run-stop', tasks.verified_actor(root), {'id':run_id,'summary':'Isolated original stop'})
+    return real_controlled(self, *args)
+
+@contextmanager
+def bad_admission(*args, **kwargs):
+    raise ValueError('isolated generic failure before a native call')
+    yield
+
+dsh_headless.subprocess = Transport()
+execution_lease.atomic_json = persist
+execution_lease.ExecutionLease.spawned = spawned
+execution_lease.ExecutionLease.spawn_refused = refused
+dsh_headless.DeepSeekAdapter._spawn_controlled = controlled
+if mode == 'generic-admission-error':
+    tasks.dispatch_admission = bad_admission
+harness.main(['--root',root,'work-dispatch','--request',request,'--config',config,'--execute'])
+'''
+        env={**os.environ,'PYTHONPATH':str(REPO/'bin')}
+        completed = subprocess.run([sys.executable,'-c',driver,mode,str(self.root),request,str(self.config_path)],
+            env=env,capture_output=True,text=True,timeout=25)
+        self.assertEqual(completed.returncode,expected_exit,completed.stderr or completed.stdout)
+        run = _selected_run(self.root,request)
+        self.assertIsNotNone(run, completed.stderr)
+        run = tasks.read_run(self.root,run['id'])
+        path = execution_lease.metadata_path(launch_spec(self.root,run)['evidence_home'],run['id'])
+        return request, run, path
+
+    def test_first_native_launch_faults_preserve_the_last_proven_boundary(self):
+        for mode, code, expected, children in (
+                ('marker-write-failure',1,'pending',0), ('generic-admission-error',1,'pending',0),
+                ('before-popen',71,'about_to_spawn',0),
+                ('after-popen',72,'about_to_spawn',1), ('after-spawn-record',73,'spawned',1)):
+            with self.subTest(mode=mode):
+                case = EntrypointTests()
+                try:
+                    case.setUp()
+                    case._stream(final='Completed safely in the controlled test process.')
+                    request, run, path = case._first_spawn_fault(mode,code)
+                    recorded = json.loads(path.read_bytes())
+                    self.assertEqual(recorded['native_launch']['state'], expected)
+                    self.assertEqual(recorded['native_launch']['config_ref'],run['config_ref'])
+                    self.assertIn(recorded['native_launch']['launch_ref'],run['input_refs'])
+                    self.assertEqual(bool(recorded.get('child')),mode=='after-spawn-record')
+                    if children:
+                        case.until(lambda:case.argv_log.exists(),'controlled child started at the original boundary')
+                    before = tasks.read_run(case.root,run['id'])
+                    for recovery in (False,True,False):
+                        result = case._public_initial_read(request,run['id'],recover=recovery)
+                        self.assertEqual(result['execution_state'],'launch_unresolved',result)
+                        self.assertFalse(result['replay_allowed'])
+                    self.assertEqual(tasks.read_run(case.root,run['id'])['events'],before['events'])
+                    self.assertEqual(json.loads(path.read_bytes()),recorded)
+                    launched = len(case.argv_log.read_text().splitlines()) if case.argv_log.exists() else 0
+                    self.assertEqual(launched,children)
+                finally:
+                    case.doCleanups()
+
+    def test_terminal_creation_refusal_recovers_without_a_runtime_receipt(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        self._stream(final='Must never start after a proven OS refusal.')
+        request, run, path = self._first_spawn_fault('os-rejection',74)
+        self.assertEqual(run['outcome'],'intent')
+        self.assertIsNone(run['latest_receipt'])
+        proof = json.loads(path.read_bytes())['native_launch']
+        self.assertEqual((proof['state'],proof['reason']),('not_started','creation_rejected'))
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            reads = list(workers.map(lambda recover:self._public_initial_read(request,run['id'],recover=recover),
+                                     (False,True,True,False)))
+        eventual = self._public_initial_read(request,run['id'],recover=True)
+        self.assertEqual((eventual['outcome'],eventual['execution_state']),('failed','not_started'),eventual)
+        self.assertEqual(eventual['observation']['execution_observation']['native_launch'],proof)
+        self.assertTrue(all(r['replay_allowed'] is False for r in reads))
+        self.assertEqual(len([e for e in tasks.read_run(self.root,run['id'])['events'] if e['kind']=='failed']),1)
+        self.assertFalse(self.argv_log.exists())
+
+    def test_post_admission_stop_and_late_effect_leave_original_attempt_unreplayed(self):
+        self._stream(final='Stopped before a model prompt.')
+        request, run, path = self._first_spawn_fault('post-admission-stop',0)
+        self.assertTrue(run['stop_requested'])
+        proof = json.loads(path.read_bytes())['native_launch']
+        self.assertEqual((proof['state'],proof['reason']),('not_started','stopped'))
+        before=self._public_initial_read(request,run['id'],recover=True)
+        self.assertEqual(before['execution_state'],'not_started')
+        event_count = len(tasks.read_run(self.root,run['id'])['events'])
+        dispatch = path.parent/'delivery/operation-late/dispatch.json'
+        execution_lease.atomic_json(dispatch,{'schema':'htam.cli-dispatch.v1','run_id':run['id'],
+            'request_id':request,'operation':'dataset process save','argv':['dataset','process','save'],'read_only':False})
+        for recovery in (False,True):
+            result=self._public_initial_read(request,run['id'],recover=recovery)
+            self.assertEqual((result['outcome'],result['execution_state']),('unknown','launch_unresolved'),result)
+            self.assertEqual(result['receipt'],before['receipt'])
+            self.assertEqual(result['execution_observation']['delivery_effect']['state'],'possible_write')
+            self.assertTrue(result['stop_requested'])
+        self.assertEqual(len(tasks.read_run(self.root,run['id'])['events']),event_count)
         self.assertFalse(self.argv_log.exists())
 
     def test_same_family_dsh_reviewer_has_a_fresh_readonly_session(self):
@@ -1150,6 +1324,8 @@ runpy.run_path(script, run_name='__main__')
         self.until(lambda: (self.root / (later[0] + '.native-ready')).exists(), 'later cluster author advances')
 
     def test_public_queued_dispatch_stop_never_starts_a_native_session(self):
+        from harness_package import launch_spec
+
         holders=[self.start() for _ in range(6)]
         self._stream(final='Must not run after original stop.')
         command=[sys.executable,str(REPO/'bin/harness.py'),'--root',str(self.root),
@@ -1167,6 +1343,12 @@ runpy.run_path(script, run_name='__main__')
         receipt=json.loads(Path(run['latest_receipt']['path']).read_bytes())
         self.assertEqual(receipt['observation'],{'capacity_phase':'cancelled_before_start','native_started':False})
         self.assertTrue(any(e['kind']=='capacity' and e['payload']['phase']=='cancelled_before_start' for e in run['events']))
+        path = execution_lease.metadata_path(launch_spec(self.root,run)['evidence_home'],run['id'])
+        proof = json.loads(path.read_bytes())['native_launch']
+        self.assertEqual((proof['state'],proof['reason']),('not_started','stopped'))
+        observed = self._public_initial_read('request',run['id'],recover=True)
+        self.assertTrue(observed['stop_requested'])
+        self.assertEqual(observed['execution_state'],'not_started')
 
     def test_original_contract_is_rechecked_after_capacity_wait(self):
         import harness_scope

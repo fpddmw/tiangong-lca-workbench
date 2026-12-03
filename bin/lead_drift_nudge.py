@@ -566,7 +566,7 @@ def evaluate(root, role, event, bundle, cache_drift):
         nudge = (
             "[主审视角自检] 主审交付终点已统一收口为经完整读回核验的 `state=0` 草稿（`saved_draft`）"
             "与精确版本清单；平台正式送审（`review submit` / `work-submit-batch --execute`）由上游老师端统一提交把关，"
-            "主审不再承担平台送审动作。请保留准确 UUID、版本、读回 SHA-256 与限制说明用于交接。"
+            "正式重提也由中央具名执行人按原授权办理。请保留准确 UUID、版本、读回 SHA-256 与限制说明用于交接。"
             "本提示仅作提醒，不阻断任何操作。"
         )
         return state, nudge

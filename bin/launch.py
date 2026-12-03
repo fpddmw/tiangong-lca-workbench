@@ -55,6 +55,22 @@ def normalize_cli_path_args(argv: list[str], caller_cwd: Path | None = None) -> 
     return normalized
 
 
+def prepare_tool(root, role, surface):
+    spec, _ = load_runtime_config(root)
+    cwd = tool_cwd(root)
+    envfile = root / '.env'
+    env = tool_environment(root, role_env(role, read_env(envfile) if envfile.exists() else {}, root))
+    if surface == 'cli':
+        cli_rel = spec.get('cli')
+    elif surface == 'ai':
+        cli_rel = spec.get('ai_cli')
+    else:
+        cli_rel = spec.get('foundry_runtime_cli') or spec.get('cli')
+    if not cli_rel:
+        raise ValueError(f'{surface} executable is not configured in local runtime config')
+    return spec, [str(root / spec['node']), str(root / cli_rel)], env, cwd
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--role', choices=['editor', 'manager', 'research'], default='editor')
@@ -69,21 +85,10 @@ def main():
         raise SystemExit(run(ROOT, argv))
     caller_cwd = Path.cwd().resolve()
     argv = normalize_cli_path_args(argv, caller_cwd=caller_cwd)
-    spec, _ = load_runtime_config(ROOT)
-    cwd = tool_cwd(ROOT)
-    envfile = ROOT / '.env'
-    env = role_env(args.role, read_env(envfile) if envfile.exists() else {}, ROOT)
-    env = tool_environment(ROOT, env)
     if args.surface == 'cli':
-        cli_rel = spec.get('cli')
-    elif args.surface == 'ai':
-        cli_rel = spec.get('ai_cli')
-    else:
-        cli_rel = spec.get('foundry_runtime_cli') or spec.get('cli')
-    if not cli_rel:
-        raise ValueError(f'{args.surface} executable is not configured in local runtime config')
-    node, cli = ROOT / spec['node'], ROOT / cli_rel
-    command = [str(node), str(cli)]
+        from delivery_evidence import authorize_review_launcher
+        authorize_review_launcher(argv)
+    spec, command, env, cwd = prepare_tool(ROOT, args.role, args.surface)
     if args.surface == 'foundry':
         manifest = ROOT / spec['manifest']
         if hashlib.sha256(manifest.read_bytes()).hexdigest() != spec['manifest_sha256']:

@@ -36,7 +36,7 @@ CONTROL_STATE = {
 CONTROL_STATE.update(host + "-capacity" + suffix for host in ("dsh", "devin")
                      for suffix in (".json", "-observed.json", ".pending", ".lock"))
 CONTROL_STATE.add("harness-init.lock")
-WORKSPACE_STATE = {"inbox", "runs", "sources", "references", "archive", "validation", "central-packages", ".demand-close"}
+WORKSPACE_STATE = {"inbox", "runs", "sources", "references", "archive", "validation", "reports", "central-packages", ".demand-close"}
 LOCAL_PARTS = {
     ".secrets", ".state", ".runtime", ".toolchain", ".harness-local", ".aws",
     ".foundry", ".cache", "node_modules", ".venv", "venv",

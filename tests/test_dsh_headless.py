@@ -116,6 +116,11 @@ raise SystemExit(value['exit'])
         config['hosts']['dsh'] = {'adapter': 'dsh-headless', 'binary': str(cli), 'node': sys.executable,
                                  'dsh_home': str(self.home), 'entry': 'headless', 'enabled': True}
         config['providers']['dsh'] = {'selection': 'existing-host-configuration', 'dsh_provider': 'configured-dsh'}
+        native_profile = self.home / 'profiles/headless/cordis.patch.yml'
+        native_profile.parent.mkdir(parents=True)
+        native_profile.write_text(json.dumps([{'id':'llm-pi-ai','config':{'providers':{'configured-dsh':{
+            'models':[{'id':'deepseek-fixture','reasoningEfforts':{'max':'max'}}],
+        }}}}]))
         config['roles']['executor'] = {'host': 'dsh', 'provider': 'dsh', 'model': 'deepseek-fixture',
                                         'profile': 'read-only-evidence', 'effort': 'max'}
         self.config_path.write_text(json.dumps(config))
