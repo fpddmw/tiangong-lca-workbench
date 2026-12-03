@@ -174,6 +174,11 @@ def execution_observation(path):
         doc = json.loads(path.read_bytes())
         if not isinstance(doc, dict):
             raise ValueError('Execution metadata must be an object')
+        tools = doc.get('tools', {})
+        if (not isinstance(tools, dict) or any(not isinstance(item, dict) for item in tools.values())
+                or any(doc.get(field) is not None and not isinstance(doc[field], dict)
+                       for field in ('manager', 'child'))):
+            raise ValueError('Execution process metadata is malformed')
     except (OSError, ValueError):
         return {'state': 'unknown', 'reason': 'Original execution metadata missing or unreadable',
                 'metadata_readable': False, 'path': str(path)}
@@ -183,7 +188,7 @@ def execution_observation(path):
     manager = matches(doc.get('manager')) if doc.get('phase')!='manager_released' else False
     if manager is True:
         return {'state': 'active', 'reason': 'Original execution manager alive', 'source': str(path)}
-    tools = tools_observation(doc.get('tools', {}))
+    tools = tools_observation(tools)
     if tools['state'] != 'exited':
         return {**tools, 'source': str(path)}
     child = doc.get('child')
@@ -192,6 +197,58 @@ def execution_observation(path):
         if group['state'] != 'exited' or manager is False:
             return {**group, 'source': str(path)}
     return {'state': 'unknown', 'reason': 'Launch intent without confirmed process exit; reconcile original OS/native evidence', 'source': str(path)}
+
+
+def _initial_dsh_cancellation(root, run, spec, path):
+    """Prove one first admission was cancelled by its manager before spawn."""
+    import dsh_capacity
+
+    if (spec.get('schema') != 'data-workspace.agent-runtime-launch.v1'
+            or spec.get('identity_status') != 'requested_only_not_native_observed'
+            or spec.get('native_cwd') != str(Path(root).resolve())
+            or spec.get('requested_session_id') or spec.get('native_parent_run_id')
+            or run.get('return_ids')):
+        return None
+    events = run.get('events', ())
+    intents = [event for event in events if event['kind'] == 'intent']
+    if (len(intents) != 1 or intents[0]['payload'].get('previous_run_id')
+            or any(event['kind'] in ('run-bind', 'run-outcome', 'delivery-evidence') for event in events)):
+        return None
+    queue_path = dsh_capacity._paths(root)[0]
+    capacity = sorted((event for event in events if event['kind'] == 'capacity'),
+                      key=lambda event: (event['created_at'], event['id']))
+    phases = [event['payload'].get('phase') for event in capacity]
+    if phases not in (['queued', 'cancelled_before_start'], ['queued', 'admitted', 'cancelled_before_start']):
+        return None
+    ticket = capacity[0]['payload']
+    sequence = ticket.get('sequence')
+    if (type(sequence) is not int or sequence <= 0 or ticket.get('kind') not in ('author', 'review')
+            or any(event['payload'].get('sequence') != sequence
+                   or event['payload'].get('kind') != ticket['kind']
+                   or event['payload'].get('queue_source') != str(queue_path) for event in capacity)):
+        return None
+    try:
+        if (not queue_path.is_file() or any(entry['run_id'] == run['id']
+                for entry in dsh_capacity._queue(root)['entries'])):
+            return None
+        raw = path.read_bytes()
+        record = json.loads(raw)
+        manager = record.get('manager') or {}
+        watchers = [event['payload'].get('manager') for event in events
+                    if event['kind'] == 'dsh-recovery-attached']
+        if (record.get('phase') != 'launch_intent' or record.get('run_id') != run['id']
+                or record.get('request_id') != run['request_id'] or 'child' in record
+                or record.get('tools') or 'native_identity' in record
+                or (watchers and watchers != [manager])
+                or type(manager.get('pid')) is not int or manager['pid'] <= 0
+                or not manager.get('start') or not manager.get('boot') or matches(manager) is not False):
+            return None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    return {'state': 'exited', 'source': str(path),
+            'execution_ref': {'path': str(path), 'sha256': hashlib.sha256(raw).hexdigest()},
+            'cancelled_before_spawn_event': capacity[-1]['id'], 'cancelled_at': capacity[-1]['created_at'],
+            'sequence': sequence, 'capacity_phases': phases}
 
 
 def observe_run(root, run):
@@ -208,6 +265,8 @@ def observe_run(root, run):
         return legacy_observation(root, run, spec, path)
     if (observed['state'] == 'unknown' and run.get('target_host') == 'deepseek_harness'
             and run.get('outcome') in ('failed','unknown') and not run.get('native_identity')):
+        if run.get('operation') == 'start':
+            return _initial_dsh_cancellation(root, run, spec, path) or observed
         # DSH records cancellation only while the admitted capacity owner has
         # not spawned its child. A missing PID or stale intent alone proves nothing.
         capacity = [event for event in run.get('events', ()) if event['kind']=='capacity']

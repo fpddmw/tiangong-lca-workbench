@@ -338,9 +338,23 @@ def transaction(root, *, timeout=30):
         c.close()
 
 
+def write_contention_code(error):
+    if not isinstance(error, sqlite3.OperationalError):
+        return None
+    code = getattr(error, 'sqlite_errorcode', None)
+    if isinstance(code, int):
+        # These are the SQLite primary result codes, including when an
+        # extended BUSY or LOCKED code is reported by newer Python versions.
+        primary = {5: 'SQLITE_BUSY', 6: 'SQLITE_LOCKED'}.get(code & 0xff)
+        return (getattr(error, 'sqlite_errorname', None) or primary) if primary else None
+    # Older system Python exposes only SQLite's error text for these failures.
+    return {'database is locked': 'SQLITE_BUSY',
+            'database table is locked': 'SQLITE_LOCKED',
+            'database schema is locked': 'SQLITE_LOCKED'}.get(str(error).partition(':')[0])
+
+
 def write_contention(error):
-    return (isinstance(error, sqlite3.OperationalError)
-            and (getattr(error, 'sqlite_errorcode', 0) & 0xff) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED))
+    return write_contention_code(error) is not None
 
 
 def install_contract(c, actor, evidence, idempotency_key, *, initial_role="global_main"):

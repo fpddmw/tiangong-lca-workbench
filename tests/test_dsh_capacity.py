@@ -797,6 +797,140 @@ class EntrypointTests(unittest.TestCase):
         self.managers, self.native_pids, self.native_handles, self.number = [], [], [], 0
         self.addCleanup(self.stop_test_processes)
 
+    def test_bare_dispatch_defers_busy_capacity_accounting_and_launches_once(self):
+        self._stream(final='Original assignment started after the writer released.')
+        command = [str(REPO/'bin/harness.py'), '--root', str(self.root), 'work-dispatch',
+                   '--request', 'request', '--config', str(self.config_path), '--execute']
+        env = {**os.environ, 'PATH': '/usr/bin:/bin:'+os.environ.get('PATH', '')}
+
+        def intent_registered():
+            with contextlib.closing(tasks._connect(self.root, True)) as c:
+                return c.execute("SELECT 1 FROM work_runs WHERE request_id='request'").fetchone()
+
+        def pending_admission():
+            return any(capacity._read(path, {}).get('payload', {}).get('phase')=='admitted'
+                       for path in capacity._accounting_home(self.root, capacity.DSH).glob('*.json'))
+
+        with contextlib.ExitStack() as writer:
+            with capacity._lock(self.root):
+                process = subprocess.Popen(command,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+                self.managers.append(process)
+                self.until(intent_registered,'bare entry recorded its original launch intent')
+                writer.enter_context(tasks.transaction(self.root))
+            self.until(pending_admission,'original admission accounting was deferred under SQLite contention')
+            self.assertFalse(self.argv_log.exists())
+        output,error = process.communicate(timeout=20)
+        self.assertEqual(process.returncode,0,error)
+        result = json.loads(output)
+        self.assertEqual(result['outcome'],'succeeded',result)
+        self.assertEqual(len(self.argv_log.read_text().splitlines()),1)
+        phases = [e['payload']['phase'] for e in tasks.read_run(self.root,result['run_id'])['events']
+                  if e['kind']=='capacity']
+        self.assertEqual(phases,['queued','admitted','released'])
+
+    def _initial_cancelled_fixture(self, name, phases, *, child=None, archive=False, observation=None):
+        import agent_runtime
+
+        request_id,run_id = 'request-'+name,'program:'+name
+        self.create_request(id=request_id,required_scope=[])
+        worker = agent_runtime.Runtime(self.root)
+        home = self.home/name
+        launch = worker._launch_ref(home,run_id,request_id,None,str(self.root))
+        tasks.mutate(self.root,'run-intent',self.actor,{'id':run_id,'request_id':request_id,
+            'config_ref':self.ref(self.config_path),'input_refs':[self.input_ref,launch],
+            'target_host':capacity.DSH,'operation':'start'})
+        manager = subprocess.Popen(['/bin/sleep','30'],start_new_session=True)
+        self.managers.append(manager)
+        recorded_manager = execution_lease.process_identity(manager.pid)
+        manager.terminate()
+        manager.wait(timeout=5)
+        path = execution_lease.metadata_path(home,run_id)
+        execution_lease.atomic_json(path,{'phase':'launch_intent','run_id':run_id,'request_id':request_id,
+            'chain':request_id,'manager':recorded_manager,**({'child':child} if child else {})})
+        execution_lease.atomic_json(capacity._paths(self.root)[0],capacity._queue(self.root))
+        prior = worker._write(home,run_id,{'schema':agent_runtime.OBSERVATION_SCHEMA,'source':'adapter_exception',
+            'host':'dsh-headless','operation':'start','run_id':run_id,'request_id':request_id,
+            'config_sha256':self.ref(self.config_path)['sha256'],'observed_at':tasks._now(),
+            'error_type':'AttributeError','detail':"module 'sqlite3' has no attribute 'SQLITE_BUSY'",
+            'outcome':'unknown',**({'observation':observation} if observation else {})})
+        tasks.mutate(self.root,'run-outcome',self.actor,{'id':run_id,'outcome':'unknown','receipt':prior,
+            'summary':'Original first startup unresolved'})
+        for phase in phases:
+            tasks.mutate(self.root,'run-capacity',self.actor,{'id':run_id,'phase':phase,
+                'kind':'author','sequence':9,'queue_source':str(capacity._paths(self.root)[0])})
+        if archive:
+            dispatch = path.parent/'delivery'/'operation-original'/'dispatch.json'
+            execution_lease.atomic_json(dispatch,{'operation':'dataset process save','dispatch':'possibly_sent'})
+        return request_id,run_id,prior,path.parent
+
+    def _public_initial_read(self, request_id, run_id, *, recover=False):
+        command = [sys.executable,str(REPO/'bin/harness.py'),'--root',str(self.root)]
+        command += (['work-dispatch','--request',request_id,'--run-id',run_id,'--execute','--continue']
+                    if recover else ['work-return','--run',run_id])
+        reply = subprocess.run(command,capture_output=True,text=True,timeout=15)
+        self.assertEqual(reply.returncode,0,reply.stderr)
+        return json.loads(reply.stdout)
+
+    def test_cancelled_initial_dispatch_retains_proof_without_retrying(self):
+        import agent_runtime
+
+        for name, phases in (('queued-only',['queued','cancelled_before_start']),
+                             ('admitted',['queued','admitted','cancelled_before_start'])):
+            with self.subTest(name=name):
+                request,run,prior,home=self._initial_cancelled_fixture(name,phases)
+                raw = Path(prior['path']).read_bytes()
+                value = self._public_initial_read(request,run,recover=name=='admitted')
+                self.assertEqual((value['outcome'],value['execution_state']),('failed','not_started'),value)
+                self.assertEqual(value['observation']['execution_observation']['capacity_phases'],phases)
+                self.assertEqual(value['observation']['prior_unknown_receipt'],prior)
+                self.assertFalse(value['replay_allowed'])
+                resolved = tasks.read_run(self.root,run)
+                self.assertFalse(agent_runtime.Runtime(self.root).confirmed_start_rejection(resolved))
+                events = resolved['events']
+                files = sorted(home.iterdir())
+                for recover in (False,True):
+                    repeated = self._public_initial_read(request,run,recover=recover)
+                    self.assertEqual(repeated['receipt'],value['receipt'])
+                self.assertEqual(tasks.read_run(self.root,run)['events'],events)
+                self.assertEqual(sorted(home.iterdir()),files)
+                self.assertEqual(Path(prior['path']).read_bytes(),raw)
+        self.assertFalse(self.argv_log.exists())
+
+    def test_initial_unknown_stays_unresolved_if_execution_or_effect_is_possible(self):
+        cancelled = ['queued','admitted','cancelled_before_start']
+        for name, phases, kwargs in (
+                ('no-cancellation',['queued','admitted'],{}),
+                ('possible-child',cancelled,{'child':{'pid':2147483647}}),
+                ('prompt-submitted',cancelled,{'observation':{'prompt_submitted':True}}),
+                ('possible-write',cancelled,{'archive':True})):
+            with self.subTest(name=name):
+                request,run,prior,home=self._initial_cancelled_fixture(name,phases,**kwargs)
+                events = tasks.read_run(self.root,run)['events']
+                files = {p:p.read_bytes() for p in home.rglob('*') if p.is_file()}
+                for recover in (False,True):
+                    value = self._public_initial_read(request,run,recover=recover)
+                    self.assertEqual(value['outcome'],'unknown',value)
+                    self.assertEqual(value['receipt'],prior)
+                    self.assertFalse(value['replay_allowed'])
+                self.assertEqual(tasks.read_run(self.root,run)['events'],events)
+                self.assertEqual({p:p.read_bytes() for p in home.rglob('*') if p.is_file()},files)
+        self.assertFalse(self.argv_log.exists())
+
+    def test_initial_proof_waits_for_sqlite_and_preserves_the_original_stop(self):
+        request,run,prior,home = self._initial_cancelled_fixture('stopped-writer',
+            ['queued','cancelled_before_start'])
+        tasks.mutate(self.root,'run-stop',self.actor,{'id':run,'summary':'Original user stopped this run.'})
+        with tasks.transaction(self.root):
+            deferred = self._public_initial_read(request,run)
+            self.assertEqual(deferred['outcome'],'unknown')
+            self.assertEqual(deferred['receipt'],prior)
+            self.assertFalse(list(home.glob('runtime-prespawn-*.json')))
+        refused = self._public_initial_read(request,run,recover=True)
+        self.assertEqual((refused['outcome'],refused['execution_state']),('failed','not_started'))
+        self.assertTrue(refused['stop_requested'])
+        self.assertFalse(refused['replay_allowed'])
+        self.assertFalse(self.argv_log.exists())
+
     def test_same_family_dsh_reviewer_has_a_fresh_readonly_session(self):
         held = [self.start(task_id='held-package-' + str(i)) for i in range(5)]
         # The sixth worker yields and reacquires its own pool; its reviewer

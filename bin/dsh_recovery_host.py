@@ -121,6 +121,12 @@ def inspect_run(root, run_id, watch):
                 return
             result = {'state':'launch_ownership_unverified'}
             return
+        if (original['operation'] == 'start' and not original['native_identity']
+                and original['outcome'] in ('unknown', 'failed')):
+            observed = run_worker._program_read(root, worker, request, original)
+            result = {'state': ('original_start_cancelled' if observed.get('execution_state') == 'not_started'
+                                else 'execution_ownership_unverified')}
+            return
         state = execution.observe_run(root, original)['state']
         if state != 'exited':
             _, metadata = _metadata(root, original, watch)
