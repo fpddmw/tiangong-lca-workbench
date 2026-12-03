@@ -136,6 +136,10 @@
     },
     "external_id": {
       "type": ["string", "null"]
+    },
+    "work_mode": {
+      "type": ["string", "null"],
+      "enum": ["atomic_card", "scenario_package", null]
     }
   },
   "additionalProperties": true

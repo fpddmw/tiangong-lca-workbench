@@ -20,6 +20,14 @@ if str(BIN_DIR) not in sys.path:
 from demand import _load_dotenv, create_adapter  # noqa: E402
 from demand_adapters.feishu_bitable import FeishuBitableAdapter  # noqa: E402
 from flow_registry import DependencyGraphContext, extract_uuid, load_flow_guardrails  # noqa: E402
+from work_modes import (  # noqa: E402
+    ATOMIC_CARD,
+    SCENARIO_PACKAGE,
+    classify_demand_mode,
+    compute_scc_counts,
+    extract_explicit_work_mode,
+    is_package_managed_item,
+)
 
 SCHEMA = "tiangong-lca-workbench.lane-batch-plan.v1"
 DEFAULT_LANES_REL = "workflows/demand-batch-loop/lanes.example.json"
@@ -90,16 +98,6 @@ def demand_parity(demand_id: str) -> str:
     return "odd" if (zlib.crc32((demand_id or "").encode("utf-8")) % 2 == 1) else "even"
 
 
-def is_package_managed_item(item: dict[str, Any]) -> bool:
-    for field in ("package_id", "central_package_id", "coordination_json", "member_json"):
-        if item.get(field):
-            return True
-    for hint in item.get("source_hints") or ():
-        if str(hint).startswith(("package:", "pkg:", "central_package:")):
-            return True
-    return False
-
-
 def build_console_action_scaffold(
     item: dict[str, Any],
     *,
@@ -159,6 +157,7 @@ def triage_demand(
     guardrails: dict[str, Any] | None = None,
     avoid_flow_keys: set[str] | frozenset[str] = frozenset(),
     avoid_flow_uuids: set[str] | frozenset[str] = frozenset(),
+    scc_counts: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Deterministically route one demand card to red_console, yellow_lead, or green_auto."""
     demand_id = str(item.get("demand_id") or "")
@@ -170,16 +169,25 @@ def triage_demand(
     build_wave = str(item.get("build_wave") or "").strip()
     work_bundle = str(item.get("work_bundle") or "").strip()
     deliverable_type = str(item.get("deliverable_type") or "").strip()
+    scc_id = str(item.get("scc_id") or "").strip()
     title = str(item.get("title") or "")
     scope = str(item.get("scope_summary") or "")
     edges = int(item["demand_edges"]) if isinstance(item.get("demand_edges"), int) else 0
     gr = guardrails or {}
+    mode_info = classify_demand_mode(
+        item,
+        scc_counts=scc_counts,
+        super_hub_edge_threshold=super_hub_edge_threshold,
+        escalate_new_flows_for_operator=escalate_new_flows_for_operator,
+    )
+    assigned_mode = mode_info["work_mode"]
 
     # 1. RED — Deterministic Console / Guardrail / Admission traps
     if flow_status == "需Console先升版本":
         detail = f"Target flow '{target_ref}' requires Console version promotion before process authoring."
         return {
             "demand_id": demand_id,
+            "work_mode": assigned_mode,
             "triage": "red_console",
             "reason_code": "blocked:console-flow-version-upgrade",
             "reason": detail,
@@ -192,6 +200,7 @@ def triage_demand(
         detail = f"Target flow '{target_ref}' is shadowed by stale drafts or listed in avoid_flows."
         return {
             "demand_id": demand_id,
+            "work_mode": assigned_mode,
             "triage": "red_console",
             "reason_code": "blocked:version-outdated-superseded",
             "reason": detail,
@@ -207,6 +216,7 @@ def triage_demand(
         detail = f"Target flow '{target_ref}' is a legacy HELD_M3 volume-corrupted flow."
         return {
             "demand_id": demand_id,
+            "work_mode": assigned_mode,
             "triage": "red_console",
             "reason_code": "blocked:unit-corrupted-console-repoint",
             "reason": detail,
@@ -224,6 +234,7 @@ def triage_demand(
         detail = f"Target flow '{target_ref}' hits repository flow guardrails (banned/poisoned/excluded)."
         return {
             "demand_id": demand_id,
+            "work_mode": assigned_mode,
             "triage": "red_console",
             "reason_code": "blocked:console-guardrail-hit",
             "reason": detail,
@@ -237,6 +248,7 @@ def triage_demand(
         detail = f"Non-CN geography boundary detected for '{demand_id}' ({title[:80]})."
         return {
             "demand_id": demand_id,
+            "work_mode": assigned_mode,
             "triage": "red_console",
             "reason_code": "blocked:non-cn-flow-console-repoint",
             "reason": detail,
@@ -252,6 +264,7 @@ def triage_demand(
         detail = f"Corrupted reference flow unit/dimension detected in scope for '{demand_id}'."
         return {
             "demand_id": demand_id,
+            "work_mode": assigned_mode,
             "triage": "red_console",
             "reason_code": "blocked:unit-corrupted-console-repoint",
             "reason": detail,
@@ -260,7 +273,16 @@ def triage_demand(
             ),
         }
 
-    # 2. YELLOW — Coupled Models, Special Topics, Poisoned Replacements, or Super-Hubs requiring Lead oversight
+    # 2. YELLOW — Explicit scenario_package, Coupled Models, Special Topics, Multi-node SCCs, or Super-Hubs
+    if role != "lead" and extract_explicit_work_mode(item, strict=False) == SCENARIO_PACKAGE:
+        return {
+            "demand_id": demand_id,
+            "work_mode": SCENARIO_PACKAGE,
+            "triage": "yellow_lead",
+            "reason_code": "escalate:work-mode-scenario-package",
+            "reason": "Card explicitly requests scenario_package work mode (Track B coordinator/package workflow).",
+        }
+
     if (
         closure_status in ("SYSTEM_ASSEMBLY", "ELECTRICITY", "PAYWALL_CHECK", "POISONED_REPLACE")
         or build_wave in ("Electricity-2023", "Wave_5_System_Assembly", "Paywall-Carryover")
@@ -270,14 +292,25 @@ def triage_demand(
         if role != "lead":
             return {
                 "demand_id": demand_id,
+                "work_mode": assigned_mode,
                 "triage": "yellow_lead",
                 "reason_code": "escalate:special-topic-or-model",
                 "reason": f"Coupled model, poisoned replacement, or special topic ({closure_status or work_bundle or build_wave}) requires Task Lead.",
             }
 
+    if role != "lead" and scc_id and scc_counts is not None and scc_counts.get(scc_id, 0) >= 2:
+        return {
+            "demand_id": demand_id,
+            "work_mode": assigned_mode,
+            "triage": "yellow_lead",
+            "reason_code": "escalate:coupled-scc-cycle",
+            "reason": f"Multi-node SCC cycle '{scc_id}' ({scc_counts[scc_id]} nodes) requires Task Lead coordination.",
+        }
+
     if role == "operator" and edges >= super_hub_edge_threshold:
         return {
             "demand_id": demand_id,
+            "work_mode": assigned_mode,
             "triage": "yellow_lead",
             "reason_code": "escalate:super-hub-threshold",
             "reason": f"Super-hub card ({edges} >= {super_hub_edge_threshold} edges) escalated to Task Lead.",
@@ -286,6 +319,7 @@ def triage_demand(
     if role == "operator" and escalate_new_flows_for_operator and flow_status == "缺UUID（随Process新建）":
         return {
             "demand_id": demand_id,
+            "work_mode": assigned_mode,
             "triage": "yellow_lead",
             "reason_code": "escalate:net-new-flow-authoring",
             "reason": "Net-new Flow creation requires Lead sign-off before downstream reuse.",
@@ -294,6 +328,7 @@ def triage_demand(
     # 3. GREEN — Standard unit process / waste treatment ready for locked-template automation
     return {
         "demand_id": demand_id,
+        "work_mode": ATOMIC_CARD if role != "lead" else assigned_mode,
         "triage": "green_auto",
         "reason_code": None,
         "reason": "Ready for deterministic locked-template authoring and independent read-only review.",
@@ -345,6 +380,7 @@ def plan_lane_batch(
         open_demands = adapter.list_demands(status="open", include_expired=False)
         all_demands = adapter.list_demands(include_expired=True)
     dep_ctx = DependencyGraphContext(root, all_demands=all_demands, overlay_path=overlay_path)
+    scc_counts = compute_scc_counts(all_demands)
     guardrails = load_flow_guardrails(root)
     avoid_keys, avoid_uuids = load_avoid_flows(avoid_flows_path)
 
@@ -354,6 +390,8 @@ def plan_lane_batch(
         if item.get("status") != "open":
             continue
         if not include_package_managed and is_package_managed_item(item):
+            continue
+        if not include_package_managed and effective_role == "operator" and extract_explicit_work_mode(item, strict=False) == SCENARIO_PACKAGE:
             continue
         bundle = str(item.get("work_bundle") or "").strip()
         wave = str(item.get("build_wave") or "").strip()
@@ -391,6 +429,7 @@ def plan_lane_batch(
             guardrails=guardrails,
             avoid_flow_keys=avoid_keys,
             avoid_flow_uuids=avoid_uuids,
+            scc_counts=scc_counts,
         )
         enriched = {"demand": item, **decision}
         if decision["triage"] == "red_console":
@@ -405,6 +444,7 @@ def plan_lane_batch(
 
     return {
         "schema": SCHEMA,
+        "work_mode": ATOMIC_CARD if effective_role == "operator" else SCENARIO_PACKAGE,
         "lane": lane,
         "role": effective_role,
         "parity": parity,

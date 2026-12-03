@@ -1,8 +1,8 @@
 # 角色入口与职责分工
 
 > **双轨协作提示**：
-> - **整包自领模式（推荐主方式）**：承担完整工作包的多机协同与本机多 Agent 编排，请直接从下表找到对应岗位入口，并配合 [整包自领与核收](../docs/workspace/central-packages.md) 开展工作。
-> - **单卡单兵模式（轻量补充）**：仅认领 1–3 张独立卡片、不启用多角色编排的个人贡献者或单会话 Agent，可直接从根目录 [`WORKER_PROTOCOL.md`](../WORKER_PROTOCOL.md) 与 `bin/demand.py` 起步，无需阅读全部多岗位协作流程。
+> - **整包自领模式（`scenario_package`，推荐主方式）**：承担完整工作包的多机协同与本机多 Agent 编排，请直接从下表找到对应岗位入口，并配合 [整包自领与核收](../docs/workspace/central-packages.md) 与 [双轨工作模式总览](../docs/workspace/work-modes.md) 开展工作。
+> - **单卡单兵模式（`atomic_card`，轻量补充）**：仅认领独立单元卡片、走确定性单卡流水线的个人贡献者或自动循环，可直接从根目录 [`WORKER_PROTOCOL.md`](../WORKER_PROTOCOL.md)、[多机泳道手册](../workflows/demand-batch-loop/README.md) 与 `bin/demand.py` 起步，无需阅读全部多岗位协作流程。
 
 ## 数据交付与平台反馈
 

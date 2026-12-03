@@ -2,6 +2,8 @@
 
 You are authoring **exactly ONE** bounded waste-treatment or utility demand card inside its isolated run directory `{run_dir}` (never write outside `{run_dir}` and never edit Git-tracked files or global rules).
 
+{mode_guard}
+
 ## Card Assignment
 - **Demand ID**: `{demand_id}`
 - **Title**: `{title}`

@@ -422,9 +422,11 @@ class Runtime:
                 'task_lead':'用原生子智能体协助明确制作计划，按完整工艺段将制作包交给作者并统筹场景依赖、跨链核账与阶段采用，最终收口为经完整读回的 state=0 草稿（saved_draft），由上游老师端统一提交送审。',
                 'executor':('在原Session'+('和原生Goal' if supports(ADAPTER_HOSTS[config['host']['adapter']], 'native_goal') else '')+
                             '中自主完成本包取证、制作、自查、独审返修及交接。'),
-                'scientific_reviewer':'独立只读核冻结候选及原始依据，说明它能支持哪些声明用途、限制及待证实的后果，沿原入口把意见直接交作者。',
+                'scientific_reviewer':'独立只读核冻结候选及原始依据，说明可支持的声明用途与条件，并严格区分 Blocking 实质缺陷与 Advisory 非阻断建议，沿原入口把意见直接交作者。',
                 'maintainer':'沿原计划和维护board亲自修共享能力，验证原入口并交回实际边界。'}
-        text = '本次职责：' + duties[role] + '\n工作目录：' + str(self.root) + '\n原请求：' + request_id + '\n直接完整读取原件：\n'
+        from work_modes import SCENARIO_PACKAGE, render_mode_banner
+        text = ('本次职责：' + duties[role] + '\n' + render_mode_banner(SCENARIO_PACKAGE, role=role)
+                + '\n工作目录：' + str(self.root) + '\n原请求：' + request_id + '\n直接完整读取原件：\n')
         text += '\n'.join(label + '：' + str(item) for label, item in originals)
         text += '\n合同、全范围与交接入口：' + str(self.root/'workflows/business-flow/README.md')
         text += '\n卡片是预览，科学判断、采用与授权前读取完整原结论和条件；阶段报告随时可交回，继续可执行余项。'
@@ -439,14 +441,15 @@ class Runtime:
         if review and (facts := review.get('facts_ref')):
             text += ('\n审阅材料索引 '+facts['path']+'\n先用索引定位本次冻结稿、确切版本、交换和来源，'
                      '以及发起独审时已有的完整读回对照。意见绑定本次冻结稿；科学适用性直接核原稿和来源。'
-                     '\n按声明用途和实际后果判断。若问题会改变参考量、守恒、关键接口、适用范围或比较结论，说明原依据、受影响消费者及修正或补证条件。'
-                     '贡献百分比、已披露限制和意见标签仅用于说明，不能自动判为可用或阻断。按后果选择核查深度，列出已支持、附条件、需修正及尚未核实的用途。')
+                     '\n按声明用途和实际后果判断，并将结论严格二分为【Blocking 阻断项】（改变参考量/单位/数量级、破坏守恒、错绑关键背景或副产接口、违背入库/Schema硬红线、或存在高 GWP/毒性等特征因子放大效应及比较边界问题）'
+                     '与【Advisory 非阻断建议】（措辞润色、次要元数据或已清楚披露且不推翻声明用途的局限）。'
+                     '按后果与放大效应控制核查深度：深查主链、共享底座及高 GWP/毒性敏感微量流；其余无放大效应的常规次要叶仅核单位、数量级、Flow 身份与硬错，勿展开上百节点无关溯源。列出已支持、附条件、需修正及尚未核实的用途；0 Blocking 即可收敛交付。')
         if review and (focus := review.get('focus')):
             prior = review['prior_review']
             text += ('\n聚焦复审核对已返回的原意见、每项修订及受影响用途。打开完整意见 '+prior['opinion_ref']['path']+
                      '\n旧冻结包 '+prior['submission_ref']['path']+'\n差异索引 '+focus.get('index_ref',focus['delta_ref'])['path']+
                      '\n完整字段和交换差异 '+focus['delta_ref']['path']+
-                     '\n通过准确指针打开原件，核实原意见涉及的实质问题、有效改动、可能回退及其对消费者、分母和用途的影响。同一依据与用途仍成立时沿用原核算结果。'
+                     '\n通过准确指针打开原件，重点核实上一轮 Blocking 项的有效改动、可能回退及其对消费者、分母和声明用途的影响；不对已成立部分或纯 Advisory 建议重开全审。同一依据与用途仍成立时沿用原核算结果。'
                      '可用 local_check 一次执行离线批算，在临时目录输出核算，再交完整意见给原作者。')
         if config.get('program_work_home'):
             text += '\n本包工件位置：' + config['program_work_home']

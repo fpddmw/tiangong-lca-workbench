@@ -279,7 +279,7 @@ def bundle(root,actor=None,*,request_id=None,timeout=1):
             view['important']['review_ready']=sum(r['state']=='ready' for r in view['reviews'])
             view['important']['review_delivered']=sum(bool(r['deliveries']) for r in view['reviews'])
             views.append(view);basis.append(_basis(c,task['id']))
-        safe=safe_value({'role':role,'tasks':views,'actor':actor,'request_id':request_id,
+        safe=safe_value({'role':role,'work_mode':'scenario_package','tasks':views,'actor':actor,'request_id':request_id,
              'workspace':str(root),'task_count':len(views)})
         safe['fact_revision']=hashlib.sha256(t._json([role,request_id,basis]).encode()).hexdigest()
         plan_views=[(view['current_plan'],view['commitment']['frozen_ref']) for view in safe['tasks']]
@@ -326,7 +326,9 @@ def render(value,*,budget=HOOK_INLINE_BUDGET_BYTES):
     value=safe_value(value)
     tasks=value.get('tasks',[]);role=value.get('role','unknown')
     if not tasks:return navigation(value)
-    base=['当前职责：'+role+'。'+DUTIES.get(role,DUTIES['unknown']), '原事实修订：'+value['fact_revision']]
+    base=['当前职责：'+role+'。'+DUTIES.get(role,DUTIES['unknown']),
+          '工作模式：'+(value.get('work_mode') or 'scenario_package')+'（系统场景包）',
+          '原事实修订：'+value['fact_revision']]
     blocks=[]
     for index,view in enumerate(tasks,1):
         task=view['task'];p=view['scope'];tag='T'+str(index)

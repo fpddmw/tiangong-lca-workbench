@@ -34,6 +34,7 @@ KEY_TO_ZH = {k: zh for k, zh in FEISHU_COLUMNS}
 ZH_TO_KEY = {zh: k for k, zh in FEISHU_COLUMNS}
 ZH_TO_KEY["交付形态"] = "deliverable_type"
 PACKAGE_MANAGED_ERROR = "This demand belongs to the central Packages workflow. Use its original package."
+SCENARIO_MODE_ERROR = "This demand is assigned to work_mode=scenario_package. Claim it through the central Packages workflow."
 CLAIM_CONFIRM_SECONDS = 1.0
 TOKEN_REFRESH_LEAD_SECONDS = 5 * 60
 TOKEN_REJECTED_CODES = frozenset({99991663, 99991665})
@@ -83,6 +84,20 @@ def _is_package_managed(fields: dict[str, Any]) -> bool:
         if value:
             return True
     return False
+
+
+def _extract_work_mode_cell(fields: dict[str, Any]) -> str | None:
+    from work_modes import extract_explicit_work_mode
+
+    for column in ("工作模式", "work_mode"):
+        value = _unwrap_cell(fields.get(column))
+        if isinstance(value, str) and value.strip():
+            return extract_explicit_work_mode({"work_mode": value}, strict=False)
+    return None
+
+
+def _is_scenario_mode(fields: dict[str, Any]) -> bool:
+    return _extract_work_mode_cell(fields) == "scenario_package"
 
 
 def _record_page(response: dict[str, Any], transport: str) -> dict[str, Any]:
@@ -405,6 +420,9 @@ class FeishuBitableAdapter(DemandAdapter):
         # Form-created records leave status unset until triaged.
         if not mapped.get("status"):
             mapped["status"] = "open"
+        mode = _extract_work_mode_cell(fields)
+        if mode is not None:
+            mapped["work_mode"] = mode
         return normalize_item(mapped)
 
     def _item_to_fields(self, updates: dict[str, Any], *, transport: str) -> dict[str, Any]:
@@ -633,6 +651,8 @@ class FeishuBitableAdapter(DemandAdapter):
         if cas_operation == "claim":
             if _is_package_managed(observed_fields):
                 raise DemandConflictError(PACKAGE_MANAGED_ERROR)
+            if _is_scenario_mode(observed_fields):
+                raise DemandConflictError(SCENARIO_MODE_ERROR)
             actual_status = observed.get("status")
             actual_assignee = (observed.get("assignee") or "").strip()
             actual_claimed_at = observed.get("claimed_at")
@@ -679,7 +699,7 @@ class FeishuBitableAdapter(DemandAdapter):
         results: list[dict[str, Any]] = []
         records = self._demand_records() if _records is None else _records
         for record_id, fields in records:
-            if not include_package_managed and _is_package_managed(fields):
+            if not include_package_managed and (_is_package_managed(fields) or _is_scenario_mode(fields)):
                 continue
             item = self._fields_dict_to_item(record_id, fields)
             eff = item["status"] if include_expired else effective_status(item, now)
@@ -728,6 +748,8 @@ class FeishuBitableAdapter(DemandAdapter):
         item, fields = self._get_demand_record(demand_id)
         if _is_package_managed(fields):
             raise DemandConflictError(PACKAGE_MANAGED_ERROR)
+        if _is_scenario_mode(fields):
+            raise DemandConflictError(SCENARIO_MODE_ERROR)
         return item
 
     def claim_demand(
