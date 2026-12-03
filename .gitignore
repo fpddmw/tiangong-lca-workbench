@@ -88,6 +88,7 @@ state.db
 /workspace/.demand-close/
 /workspace/central-packages/
 /workspace/validation/
+/workspace/reports/
 /workspace/inbox/*
 !/workspace/inbox/README.md
 /workspace/runs/*
