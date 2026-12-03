@@ -441,6 +441,16 @@ def _frozen_stdin(raw, archived):
         raise
 
 
+def formal_review_write(argv):
+    return operation(argv) in ('review submit', 'review resubmit') and operation_effect(argv) == 'possible_write'
+
+
+def authorize_review_launcher(argv, *, managed_boundary=False):
+    if formal_review_write(argv) and not managed_boundary:
+        raise ValueError('Use work-submit-batch with the original adoption and named central authorization '
+                         'for formal submission or resubmission. Review --dry-run remains available.')
+
+
 def execute_native(root,command,argv,*,env,cwd):
     """Tee one already-authorized CLI call without changing its native result.
 
@@ -450,6 +460,7 @@ def execute_native(root,command,argv,*,env,cwd):
     """
     from production_review import scientific_path,_save_fixed
     from dataset_checks.write_authority import exact_action
+    authorize_review_launcher(argv)
     root,cwd=Path(root).resolve(),Path(cwd).resolve()
     if os.environ.get(CONTEXT_KEYS[0]) != str(root) or not os.environ.get(CONTEXT_KEYS[1]):
         return subprocess.call(command+argv,env=env,cwd=cwd)

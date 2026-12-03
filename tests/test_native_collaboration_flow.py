@@ -40,6 +40,11 @@ class NativeCollaborationTests(unittest.TestCase):
         config['programmatic'] = True
         self.dsh_home=self.home/'isolated-dsh';self.dsh_home.mkdir()
         (self.dsh_home/'ISOLATED-COLLABORATION-FIXTURE').touch()
+        native_profile = self.dsh_home / 'profiles/headless/cordis.patch.yml'
+        native_profile.parent.mkdir(parents=True)
+        native_profile.write_text(json.dumps([{'id':'llm-pi-ai','config':{'providers':{'offline':{
+            'models':[{'id':'same-family','reasoningEfforts':{'off':None,'low':'low','high':'high','max':'max'}}],
+        }}}}]))
         self.review_state=self.home/'review-fixture.json'
         self.review_ready=self.home/'review-started.json'
         self.review_release=self.home/'release-review'

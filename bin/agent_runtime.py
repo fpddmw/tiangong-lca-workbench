@@ -49,7 +49,11 @@ def load_config(root, path, role):
             raise CapabilityUnavailable('No programmatic worker is selected in the local runtime.')
         path = installed['path']
     path = bound_profile(root, path)
-    raw = path.read_bytes()
+    return select_config(root, path, path.read_bytes(), role)
+
+
+def select_config(root, path, raw, role):
+    """Validate a role against exact profile bytes without installing a profile."""
     value = json.loads(raw)
     if not isinstance(value, dict) or value.get('schema') != CONFIG_SCHEMA or not isinstance(value.get('version'), str):
         raise RuntimeError('Expected a versioned agent runtime configuration.')

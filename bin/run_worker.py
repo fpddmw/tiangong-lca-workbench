@@ -773,8 +773,8 @@ def main(argv=None):
     parser.add_argument('--resume-stopped', action='store_true', help='Explicitly continue an ended assignment or stopped Session with --instructions')
     parser.add_argument('--basis',help='Original independent review return or revise decision for an already delivered unit')
     parser.add_argument('--goal-max-rounds',type=int,help='Owner-approved total for the exact exhausted DSH Goal')
-    parser.add_argument('--effort', choices=('low', 'medium', 'high', 'xhigh', 'max'))
-    parser.add_argument('--review-effort', choices=('low', 'medium', 'high', 'xhigh', 'max'))
+    parser.add_argument('--effort', choices=('off', 'low', 'medium', 'high', 'xhigh', 'max'))
+    parser.add_argument('--review-effort', choices=('off', 'low', 'medium', 'high', 'xhigh', 'max'))
     args = parser.parse_args(argv)
     try:
         if args.verify_transfer:

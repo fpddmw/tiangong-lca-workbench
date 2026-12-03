@@ -292,6 +292,7 @@ class AcceptanceTests(unittest.TestCase):
         direct=submit('--adoption',adopted['id'],'--request',native['path'])
         self.assertEqual(direct,submit('--input',batch_input))
         self.assertEqual(direct['state'],'ready')
+        (self.root / '.control/runtime.local.json').write_text('{"disable_lead_review_submit": false}')
         self.assertEqual(submit('--input',batch_input,'--execute')['state'],'unknown')
         self.assertEqual(self.cli('work-show','--id','request')['review_submissions'][0]['state'],'unknown')
         completed=submit('--input',batch_input,'--execute')

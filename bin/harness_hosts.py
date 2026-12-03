@@ -34,7 +34,7 @@ HOSTS = {item.host: item for item in (
 ADAPTERS = {item.adapter: item for item in HOSTS.values()}
 ADAPTER_HOSTS = {adapter: item.host for adapter, item in ADAPTERS.items()}
 ROUTE_ADAPTERS = {item.route: item.adapter for item in HOSTS.values()}
-EFFORT_LEVELS = ('low', 'medium', 'high', 'xhigh', 'max')
+EFFORT_LEVELS = ('off', 'low', 'medium', 'high', 'xhigh', 'max')
 
 
 def supports(host, capability):
@@ -145,54 +145,44 @@ def bound_profile(root, path, *, source=None):
     return target
 
 
-def materialize_effort_profile(root, config_path, *, executor_effort=None, review_effort=None, role='executor'):
-    """Bind a base profile and atomically materialize explicit target-role/reviewer effort overrides."""
-    import hashlib
+def effort_profile(root, path, raw, overrides, *, validate=()):
+    """Prepare exact profile bytes and validate the selected native roles before installation."""
     import json
+    from agent_runtime import select_config
+    from agent_base import CapabilityUnavailable
+
+    profile = json.loads(raw)
+    for role, effort in overrides.items():
+        if not isinstance(effort, str) or effort not in EFFORT_LEVELS:
+            raise ValueError(f'Unsupported reasoning effort for {role}: {effort!r}')
+        row = (profile.get('roles') or {}).get(role)
+        if not isinstance(row, dict):
+            raise ValueError(f'Selected profile does not configure role: {role}')
+        row['effort'] = effort
+    if overrides:
+        raw = (json.dumps(profile, sort_keys=True, ensure_ascii=False, indent=2) + '\n').encode()
+    for role in dict.fromkeys((*validate, *overrides)):
+        try:
+            config = select_config(root, path, raw, role)
+            if config['host'].get('enabled') is not True:
+                raise CapabilityUnavailable('Selected host is disabled.')
+            if config['host']['adapter'] == 'dsh-headless' and config.get('effort') is not None:
+                from dsh_headless import validate_reasoning_effort
+                validate_reasoning_effort(config)
+        except CapabilityUnavailable as exc:
+            raise ValueError(str(exc)) from exc
+    return raw
+
+
+def install_effort_profile(root, raw):
+    """Install the already validated bytes as an immutable content-addressed profile."""
+    import hashlib
     import os
     from pathlib import Path
     import tempfile
     from workspace_files import safe_path
 
-    for label, val in ((role, executor_effort), ('scientific_reviewer', review_effort)):
-        if val is not None and (not isinstance(val, str) or val not in EFFORT_LEVELS):
-            raise ValueError(f'Unsupported reasoning effort for {label}: {val!r}')
     root = Path(root).resolve()
-    bound = bound_profile(root, config_path)
-    if executor_effort is None and review_effort is None:
-        return bound
-    profile = json.loads(bound.read_bytes())
-    hosts = profile.get('hosts') or {}
-    roles = profile.get('roles') or {}
-
-    def apply(role_name, effort):
-        role = roles.get(role_name)
-        if not isinstance(role, dict):
-            raise ValueError(f'Selected profile does not configure role: {role_name}')
-        adapter = (hosts.get(role.get('host')) or {}).get('adapter')
-        if adapter == 'devin-acp':
-            model = str(role.get('model') or '')
-            if model.startswith('swe-2-1-'):
-                resolved = 'swe-2-1-' + effort
-                valid = ('swe-2-1-low', 'swe-2-1-medium', 'swe-2-1-high', 'swe-2-1-xhigh', 'swe-2-1-max')
-            elif model.startswith('swe-2-'):
-                resolved = 'swe-2-' + effort
-                valid = ('swe-2-medium', 'swe-2-high', 'swe-2-max')
-            else:
-                raise ValueError(f'Unsupported Devin base model for effort override: {model!r}')
-            if resolved not in valid:
-                raise ValueError(f'Effort {effort!r} is unsupported for Devin model {model!r}')
-            role['model'] = resolved
-            role.pop('effort', None)
-        else:
-            role['effort'] = effort
-
-    if executor_effort is not None:
-        apply(role, executor_effort)
-    if review_effort is not None:
-        apply('scientific_reviewer', review_effort)
-
-    raw = (json.dumps(profile, sort_keys=True, ensure_ascii=False, indent=2) + '\n').encode()
     digest = hashlib.sha256(raw).hexdigest()
     target = safe_path(root, root / '.control/installed-profiles' / (digest + '.json'), must_exist=False)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -208,6 +198,16 @@ def materialize_effort_profile(root, config_path, *, executor_effort=None, revie
     if target.read_bytes() != raw:
         raise ValueError('Materialized effort profile differs from its bound digest.')
     return target
+
+
+def materialize_effort_profile(root, config_path, *, executor_effort=None, review_effort=None, role='executor'):
+    """Bind a profile and apply explicit overrides to their exact native role."""
+    bound = bound_profile(root, config_path)
+    overrides = {name: effort for name, effort in ((role, executor_effort), ('scientific_reviewer', review_effort))
+                 if effort is not None}
+    if not overrides:
+        return bound
+    return install_effort_profile(root, effort_profile(root, bound, bound.read_bytes(), overrides))
 
 
 def installed_program(root):

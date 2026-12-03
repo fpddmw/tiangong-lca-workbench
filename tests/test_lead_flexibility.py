@@ -694,24 +694,38 @@ class WriteAuthorityOverrideTests(WriteAuthorityTests):
 
 
 class LeadDraftCeilingAndNudgeTests(unittest.TestCase):
-    def test_disable_lead_review_submit_blocks_execute_only(self):
-        import platform_review.submission as submission
+    def test_direct_workbench_review_writes_require_managed_entry_for_each_role(self):
+        import env_run
+        import launch
+        from tiangong_cli_tool import execute
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / ".control").mkdir(parents=True)
-            (root / ".control/runtime.local.json").write_text(
-                json.dumps({"disable_lead_review_submit": True}), encoding="utf-8"
-            )
-            with self.assertRaisesRegex(ValueError, "disable_lead_review_submit=true"):
-                submission.submit(root, "task-1", execute=True)
-
-            # Preview (execute=False) is NOT blocked by disable_lead_review_submit; it proceeds
-            # to normal ledger/actor validation instead.
-            with patch("platform_review.submission.tasks.verified_actor", return_value={"id": "lead"}):
-                with self.assertRaises(Exception) as ctx:
-                    submission.submit(root, "missing-task", execute=False)
-                self.assertNotIn("disable_lead_review_submit", str(ctx.exception))
+            (root / 'installation').mkdir()
+            cli = root / 'installation/native.js'
+            (cli.parent / 'toolchain.json').write_text(json.dumps({'cli':{'path':str(cli.relative_to(root))}}))
+            for action in ('submit', 'resubmit'):
+                for command in (['tiangong-lca'], [str(cli)], ['node', str(cli)]):
+                    with self.assertRaisesRegex(ValueError, 'Use work-submit-batch'):
+                        env_run.check_public_cli_command(root, [*command, 'review', action])
+                    env_run.check_public_cli_command(root, [*command, 'review', action, '--dry-run'])
+                for role in ('editor', 'manager', 'research'):
+                    argv = ['review', action, '--input', 'exact.json']
+                    with self.subTest(role=role, action=action), patch.object(launch, 'ROOT', root), patch(
+                            'sys.argv', ['launch.py', '--role', role, 'cli', '--', *argv]), patch.object(
+                            launch, 'prepare_tool') as prepare:
+                        with self.assertRaisesRegex(ValueError, 'Use work-submit-batch'):
+                            launch.main()
+                        prepare.assert_not_called()
+                    if role != 'manager':
+                        with self.assertRaisesRegex(ValueError, 'Use work-submit-batch'):
+                            execute(root, {'role':role, 'surface':'cli', 'argv':argv},
+                                    guard=lambda: None, cancelled=lambda: False)
+                with patch.object(launch, 'ROOT', root), patch(
+                        'sys.argv', ['launch.py', 'cli', '--', 'review', action, '--dry-run']), patch.object(
+                        launch, 'prepare_tool', side_effect=ValueError('preview reached native configuration')):
+                    with self.assertRaisesRegex(ValueError, 'preview reached native configuration'):
+                        launch.main()
 
     def test_lead_drift_nudge_reminds_on_review_submit_and_execute_batch(self):
         import lead_drift_nudge

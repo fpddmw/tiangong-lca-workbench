@@ -497,6 +497,20 @@ def _root_preimage(read, read_ref, native, target, body):
             if evidence.body_identity(remote)==target and not matched else []}
 
 
+def _may_submit(c, root, actor, approval):
+    """New effects require the exact grant and a permitted execution role."""
+    from env_run import load_runtime_config, runtime_config_path
+
+    if 'global_main' in tasks._roles(c, actor):
+        return True
+    if approval['subject'] == SUBMISSION and 'global_main' in tasks._roles(c, approval['recorded_by']):
+        return True
+    if runtime_config_path(root).is_file():
+        config, _ = load_runtime_config(root)
+        return config.get('disable_lead_review_submit') is False
+    return False
+
+
 def _one(root, task_id, actor, entry, native_driver, execute):
     with closing(tasks._connect(root,True)) as c:
         task = tasks._row(c,'work_tasks',task_id)
@@ -528,6 +542,9 @@ def _one(root, task_id, actor, entry, native_driver, execute):
             return {**chosen, 'state':'original_effect_unknown'}
         if not old and _stopped(c,root,task,scope,details['authorized_related']):
             return {**chosen, 'state':'stopped'}
+        if not old and execute and not _may_submit(c, root, actor, approval):
+            return {**chosen, 'state':'submission_handoff_required',
+                    'reason':'Hand off the verified state=0 draft and exact readback to the central review operator.'}
     if old:
         if body is None:
             return {**old,'replayed':False,'reason':'Read the original complete adopted body before verifying this operation'}
@@ -629,7 +646,8 @@ def _one(root, task_id, actor, entry, native_driver, execute):
         task=tasks._row(c,'work_tasks',task_id)
         current=_selected(c,root,scope,approval['subject'])
         adoptions={row['id'] for row in tasks._effective_dispositions(c,task_id) if row['disposition']=='adopt'}
-        if (not current or current['id']!=approval['id'] or not _valid(root,current) or not native_driver.matches(scope)
+        if (not current or current['id']!=approval['id'] or not _valid(root,current)
+                or not _may_submit(c, root, actor, approval) or not native_driver.matches(scope)
                 or _stopped(c,root,task,scope,related) or adopted not in adoptions
                 or _known_writers(c,chosen['author_request']) or pending_writes(review_objects,native)):
             tasks._fail('review_root_stopped','Original stop, account, adoption or grant changed before native initiation.',request_id)
@@ -779,15 +797,6 @@ def _finish(root,task_id,actor,native_driver,native,target,action,body,intent,re
 def submit(root, task_id, path=None, *, adoption=None, request=None, use=None, execute=False, driver=None):
     """Independent roots continue after a blocked or unresolved one."""
     from production_review import scientific_path
-    if execute:
-        from env_run import load_runtime_config, runtime_config_path
-        if runtime_config_path(root).is_file():
-            runtime_cfg, _ = load_runtime_config(root)
-            if runtime_cfg.get('disable_lead_review_submit') is True:
-                raise ValueError(
-                    'Platform review submission is disabled for Task Leads (disable_lead_review_submit=true); '
-                    'retain verified state=0 drafts with exact UUID/version/readback receipts for unified upstream submission.'
-                )
     actor = tasks.verified_actor(root)
     if path:
         if adoption or request or use:

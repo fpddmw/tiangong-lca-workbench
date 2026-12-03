@@ -57,7 +57,7 @@ class ReviewService:
         if review_effort is not None:
             from harness_hosts import EFFORT_LEVELS
             if not isinstance(review_effort, str) or review_effort not in EFFORT_LEVELS:
-                raise ValueError('Select reviewer effort from: low, medium, high, xhigh, max.')
+                raise ValueError('Select reviewer effort from: off, low, medium, high, xhigh, max.')
         run = tasks.read_run(self.root, self.run_id)
         request = tasks.read_request(self.root, self.request['id'])
         binding = (request['id'], self.run_id, run['native_identity'])
@@ -66,6 +66,17 @@ class ReviewService:
         with contextlib.closing(tasks._connect(self.root, True)) as c:
             registration_actor(c, tasks._row(c, 'work_tasks', request['task_id']), request, self.worker.actor, binding)
             endpoint = effective_contract(c, request)['body'].get('endpoint')
+        from harness_hosts import effort_profile, install_effort_profile
+        bound = self.config.get('config_ref') or run['config_ref']
+        ref = tasks.evidence_ref(self.root, bound)
+        profile_path = Path(ref['path'])
+        reviewer = 'scientific_reviewer'
+        raw = profile_path.read_bytes()
+        if runtime.digest(raw) != ref['sha256']:
+            raise ValueError('The original review profile changed while it was being checked.')
+        profile = effort_profile(self.root, profile_path, raw,
+                                 {reviewer: review_effort} if review_effort is not None else {},
+                                 validate=(reviewer,))
         scope = request['required_scope']
         artifacts = []
         if not all(isinstance(value,str) and value.strip() for value in paths):
@@ -125,6 +136,10 @@ class ReviewService:
                 identical = True
             packet['supersedes_review_id']=old['id']
         parent=request
+        if not args.get('dry_run') and not identical:
+            if review_effort is not None:
+                bound = {'path': str(install_effort_profile(self.root, profile)), 'sha256': runtime.digest(profile)}
+            packet['review_config_ref'] = bound
         try:
             request = driver._program_review_request(self.root, self.worker, parent, packet,
                 review_author=binding,
@@ -169,11 +184,7 @@ class ReviewService:
                 if launch.exists():
                     bound = json.loads(launch.read_bytes())['config_ref']
                 else:
-                    bound = self.config['config_ref']
-                    if review_effort is not None:
-                        from harness_hosts import materialize_effort_profile
-                        eff_path = materialize_effort_profile(self.root, bound['path'], review_effort=review_effort)
-                        bound = {'path': str(eff_path), 'sha256': runtime.digest(eff_path.read_bytes())}
+                    bound = packet.get('review_config_ref', bound)
                 tasks.evidence_ref(self.root,bound)
                 intent = {'review_request': handle, 'parent_request': self.request['id'],
                           'config_ref': bound, 'phase': 'launch_intent',

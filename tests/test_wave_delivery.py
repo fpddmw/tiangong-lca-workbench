@@ -26,7 +26,10 @@ import test_wave_coordination as fixture
 
 
 class DeliveryTests(unittest.TestCase):
-    setUp = fixture.WaveTests.setUp
+    def setUp(self):
+        fixture.WaveTests.setUp(self)
+        self.submission_config = self.root / '.control/runtime.local.json'
+        self.submission_config.write_text('{"disable_lead_review_submit": false}')
     tearDown = fixture.WaveTests.tearDown
     actor = fixture.WaveTests.actor
     save = fixture.WaveTests.save
@@ -336,7 +339,7 @@ class DeliveryTests(unittest.TestCase):
             gate()
 
     def approved(self, name, body, *, use=False, related=(), authorize=True, action='submit',
-                 prior=None, select=False, native_scope=False, include_related=True):
+                 prior=None, select=False, native_scope=False, include_related=True, grant_by=None, operator=None):
         request=self.request(ident='author-'+name,scope=['a'])
         original=self.save('candidate-for-'+name,body)
         target=evidence.body_identity(body)
@@ -357,24 +360,50 @@ class DeliveryTests(unittest.TestCase):
         native = self.save('native-request-'+name,{'requestId':name,'expectedActor':'account','expectedEnvironment':'https://isolated.invalid',
                           'targets':[dict(zip(('type','id','version'),target))],'includeRelated':include_related})
         selected={'task':'task','object':'/'.join(target),'action':action,'account':'account','project':'project'}
+        issuer = grant_by or self.lead
         body={'id':'approve-'+name,'scope':selected,'subject':batch.SUBMISSION,'statement':'allow',
-              'source_ref':{**self.evidence,'locator':'file','decided_by':'lead'},'details':{
-                   'operator':self.lead,'authorized_related':list(related),
+              'source_ref':{**self.evidence,'locator':'file','decided_by':issuer['id']},'details':{
+                   'operator':operator or self.lead,'authorized_related':list(related),
                    **({'related_policy':batch.NATIVE_SCOPE,'adoption_id':adopted['id'],'request_ref':native}
                       if native_scope else {})}}
         if authorize:
-            with patch.dict('os.environ',CODEX_THREAD_ID='lead'):
+            with patch.dict('os.environ',CODEX_THREAD_ID=issuer['id']):
                 decisions.add(self.root,body)
         return {'adoption':adopted['id'],'request':native['path'],**({'use':'L1'} if use else {})}
 
-    def batch_call(self, driver, ids, *, execute=False):
+    def batch_call(self, driver, ids, *, execute=False, actor='lead'):
         path=self.save('batch',{'roots':ids})['path']
         argv=['--root',str(self.root),'work-submit-batch','--task','task','--input',path]
         if execute:
             argv.append('--execute')
-        with patch.dict('os.environ',CODEX_THREAD_ID='lead'),patch.object(batch,'NativeReview',return_value=driver),patch('builtins.print') as output:
+        with patch.dict('os.environ',CODEX_THREAD_ID=actor),patch.object(batch,'NativeReview',return_value=driver),patch('builtins.print') as output:
             harness.main(argv)
         return json.loads(output.call_args.args[0])['roots']
+
+    def test_formal_submit_ceiling_for_new_and_legacy_config_and_named_central_executor(self):
+        body = review_fixtures.process()
+        root = self.approved('new-ordinary-lead', body)
+        driver = LocalReviewReceiver(self, [body])
+        self.submission_config.unlink()
+        for config in (None, '{}', '{"disable_lead_review_submit": true}'):
+            if config is not None:
+                self.submission_config.write_text(config)
+            self.assertEqual(self.batch_call(driver, [root])[0]['state'], 'ready')
+            self.assertEqual(self.batch_call(driver, [root], execute=True)[0]['state'],
+                             'submission_handoff_required')
+        self.assertEqual(driver.sent, [])
+        revised = review_fixtures.process(identifier='f78c724a-cb91-47a2-9d70-bd673a3edf89')
+        resubmit = self.approved('ordinary-resubmit', revised, action='resubmit')
+        self.assertEqual(self.batch_call(driver, [resubmit], execute=True)[0]['state'],
+                         'submission_handoff_required')
+        central_body = review_fixtures.process(identifier='f78c724a-cb91-47a2-9d70-bd673a3edf90')
+        central = self.approved('central-delegation', central_body, grant_by=self.main, operator=self.worker)
+        driver = LocalReviewReceiver(self, [central_body])
+        result, = self.batch_call(driver, [central], execute=True, actor=self.worker['id'])
+        self.assertEqual(result['state'], 'accepted')
+        returned, = self.batch_call(driver, [central], execute=True, actor=self.worker['id'])
+        self.assertEqual(returned['state'], 'accepted')
+        self.assertEqual(driver.sent, ['central-delegation'])
 
     def test_batch_preserves_partial_success_and_recovers_one_lost_reply(self):
         bodies = [review_fixtures.process(identifier=ident) for ident in
@@ -388,8 +417,9 @@ class DeliveryTests(unittest.TestCase):
         results=self.batch_call(driver,approvals,execute=True)
         self.assertEqual([r['state'] for r in results],['unknown','usage_missing','accepted'])
         self.assertEqual(driver.sent,['lost','good'])
-        results=self.batch_call(driver,approvals,execute=True)
-        self.assertEqual([r['state'] for r in results],['accepted','usage_missing','accepted'])
+        self.submission_config.write_text('{}')
+        results=self.batch_call(driver,[approvals[0], approvals[2]],execute=True)
+        self.assertEqual([r['state'] for r in results],['accepted','accepted'])
         self.assertEqual(driver.sent,['lost','good'])
 
     def test_single_and_batch_use_exact_adoption_and_known_consumers(self):
