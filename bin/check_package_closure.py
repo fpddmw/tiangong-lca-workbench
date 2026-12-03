@@ -175,8 +175,6 @@ def _parse_reference_catalog(catalog_path: Path) -> tuple[dict[str, dict[str, An
                 if key in by_key and by_key[key] != row:
                     raise ValueError(f"Locked Flow catalog contains conflicting rows for {key}")
                 by_key[key] = row
-    if not (by_key or by_cid):
-        raise ValueError('Locked Flow catalog contains no Flow entries')
     return by_key, by_cid
 
 
@@ -933,6 +931,8 @@ def check_package_closure(
     if cat_path.is_file():
         try:
             catalog_by_key, catalog_by_cid = _parse_reference_catalog(cat_path)
+            if enforce_manifest and not (catalog_by_key or catalog_by_cid):
+                raise ValueError('Manifest-backed Flow catalog contains no Flow entries')
         except (OSError, ValueError, csv.Error) as exc:
             inputs["flow_lock"].update(status="invalid", detail=str(exc))
             if strict_catalog_mode:
