@@ -400,6 +400,8 @@ class DeepSeekAdapter:
             for directory in self.write_roots:
                 Path(directory).mkdir(parents=True, exist_ok=True, mode=0o700)
         except OSError as exc:
+            if (lease := self.config.get('_execution_lease')) and lease.value.get('native_launch'):
+                lease.spawn_refused('write_root_unavailable')
             raise NativeStartRejected('write_root_unavailable:' + type(exc).__name__) from exc
         if self.config.get('role') in ('executor', 'scientific_reviewer'):
             text += ('\n交付时在原生 final 写清结果、适用限制和完整工件路径；独审把完整意见写入 final。'
@@ -436,15 +438,23 @@ class DeepSeekAdapter:
             if previous:
                 cmd.extend(['--session-id', previous['id']])
             with native_start_boundary(guard, boundary):
+                lease = self.config.get('_execution_lease')
+                if lease and lease.value.get('native_launch'):
+                    lease.before_spawn()
                 try:
                     self.process = subprocess.Popen(cmd + ['-'], cwd=self.cwd, env=self.env, stdin=prompt,
                                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                                     start_new_session=True, pass_fds=(child.fileno(),))
                 except OSError as exc:
+                    if lease and lease.value.get('native_launch'):
+                        from execution_lease import CREATION_REJECTIONS
+                        if exc.errno not in CREATION_REJECTIONS:
+                            raise
+                        lease.spawn_refused('creation_rejected', code=exc.errno)
                     raise NativeStartRejected(type(exc).__name__) from exc
                 if capacity:
                     capacity.launched = True
-                if lease := self.config.get('_execution_lease'):
+                if lease:
                     lease.spawned(self.process)
             child.close()
             result = self._read_stream(observe, guard, previous)

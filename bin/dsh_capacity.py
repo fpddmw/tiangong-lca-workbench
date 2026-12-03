@@ -930,6 +930,8 @@ class Capacity:
 
     @contextlib.contextmanager
     def admit(self,guard):
+        from harness_hosts import NativeStartRejected
+
         try:
             with _lock(self.root, guard, host=self.host):
                 queue=_queue(self.root, self.host)
@@ -961,9 +963,19 @@ class Capacity:
             self._await(guard)
             yield self
         except StopRequested as exc:
-            if not self.launched:exc.observation={**getattr(exc,'observation',{}),'capacity_phase':'cancelled_before_start','native_started':False}
+            if not self.launched:
+                if self.host == DSH and self.lease.value.get('native_launch'):
+                    self.lease.spawn_refused('stopped')
+                exc.observation={**getattr(exc,'observation',{}),'capacity_phase':'cancelled_before_start','native_started':False}
             raise
-        finally:self._remove('released' if self.launched else 'cancelled_before_start',launched=self.launched)
+        except NativeStartRejected as exc:
+            if self.host == DSH and self.lease.value.get('native_launch'):
+                self.lease.admission_refused(exc)
+            raise
+        finally:
+            fact = self.lease.value.get('native_launch') or {}
+            if self.launched or fact.get('state') != 'about_to_spawn':
+                self._remove('released' if self.launched else 'cancelled_before_start',launched=self.launched)
 
     def _yield_model(self, guard, *, phase, source, **detail):
         guard()

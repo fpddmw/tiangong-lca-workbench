@@ -682,11 +682,12 @@ def programmatic(root, request_id, *, config_path=None, status=False, read_resul
                     return {'request_id': selected['id'], 'state': 'original_delivered',
                             'original_run_id': original['id'], 'original_successor': successor}
         if (original and original['target_host'] == 'deepseek_harness' and original['operation'] == 'start'
-                and not original['native_identity'] and original['outcome'] in ('unknown', 'failed')):
+                and not original['native_identity'] and original['outcome'] in ('intent','unknown','failed')):
+            from execution_lease import first_launch_blocks_handoff, observe_run
             receipt = original.get('latest_receipt')
             if (original['outcome'] == 'unknown' or receipt and
                     (runtime.read_receipt(root, receipt).get('observation') or {}).get('verification_source')
-                    == runtime.INITIAL_DSH_PRESPAWN):
+                    == runtime.INITIAL_DSH_PRESPAWN or first_launch_blocks_handoff(observe_run(root, original))):
                 selected = tasks.read_request(root, original['request_id'])
                 return _program_result_view(root, worker, selected, original, _direct_return_id(root, selected['id']),
                                             config_path=config_path)
