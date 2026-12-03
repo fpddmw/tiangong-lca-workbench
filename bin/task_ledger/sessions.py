@@ -169,13 +169,14 @@ def accept(root, actor, request_id=None, *, task_id=None):
 
 def dispatch(root, actor, request_id=None, *, task_id=None, config=None, execute=False,
              instructions=None, run_id=None, resume_stopped=False, continue_original=False, goal_max_rounds=None,
-             basis=None, detach=False, verify_transfer=None, stage_transfer=None, source_workspace=None):
+             basis=None, detach=False, verify_transfer=None, stage_transfer=None, source_workspace=None,
+             effort=None, review_effort=None):
     """Observe or explicitly run the selected original assignment."""
     actor = t.verified_actor(root, actor)
     if verify_transfer or stage_transfer or source_workspace:
         if not ((verify_transfer or stage_transfer) and source_workspace and request_id) or any(
                 (task_id, execute, instructions, run_id, resume_stopped, continue_original,
-                 goal_max_rounds is not None, basis, detach)):
+                 goal_max_rounds is not None, basis, detach, effort is not None, review_effort is not None)):
             raise ValueError('Select an exact --request and --source-workspace with one transfer action.')
         from session_transfer import stage, verify
         if stage_transfer and config and not verify_transfer:
@@ -187,7 +188,8 @@ def dispatch(root, actor, request_id=None, *, task_id=None, config=None, execute
                    or goal_max_rounds is not None or basis):
         raise ValueError('--detach requires --execute and a fresh exact request. Use the original continuation entry for recovery.')
     if task_id:
-        if execute or instructions or run_id or resume_stopped or continue_original or goal_max_rounds is not None or basis:
+        if (execute or instructions or run_id or resume_stopped or continue_original
+                or goal_max_rounds is not None or basis or effort is not None or review_effort is not None):
             raise ValueError('Select the exact assignment to execute.')
         return {'task_id':task_id, 'task':t.read_task(root,task_id)['task']}
     if instructions and continue_original:
@@ -196,7 +198,9 @@ def dispatch(root, actor, request_id=None, *, task_id=None, config=None, execute
         raise ValueError('Continuing a Session requires --execute.')
     request = t.read_request(root, request_id)
     import run_worker
-    from harness_hosts import bound_profile, installed_program
+    from harness_hosts import bound_profile, installed_program, materialize_effort_profile
+    exec_effort = None if request['independent'] else effort
+    rev_effort = effort if (request['independent'] and effort is not None) else review_effort
     if execute:
         if request['kind']=='plan' and not request['independent']:
             from harness_scope import _owner
@@ -205,12 +209,23 @@ def dispatch(root, actor, request_id=None, *, task_id=None, config=None, execute
         if detach:
             from dispatch_job import launch
             selected = reference(root, bound_profile(root, config)) if config else installed_program(root)
+            if (exec_effort is not None or rev_effort is not None):
+                if selected is None:
+                    raise ValueError('Select --config or configure programmatic_worker before applying --effort.')
+                selected = reference(root, materialize_effort_profile(
+                    root, selected['path'], executor_effort=exec_effort, review_effort=rev_effort,
+                    role=request['recipient_role']))
             return launch(root, actor, request, selected)
         return run_worker.programmatic(root, request_id, config_path=config,
             instructions_path=instructions, exact_run_id=run_id, resume_stopped=resume_stopped,
-            continue_original=continue_original,goal_max_rounds=goal_max_rounds,basis=basis)
+            continue_original=continue_original,goal_max_rounds=goal_max_rounds,basis=basis,
+            effort=effort,review_effort=review_effort)
     run = run_worker._selected_run(root, request_id)
     selected = reference(root, bound_profile(root, config)) if config else run['config_ref'] if run else installed_program(root)
+    if (exec_effort is not None or rev_effort is not None) and selected is not None:
+        selected = reference(root, materialize_effort_profile(
+            root, selected['path'], executor_effort=exec_effort, review_effort=rev_effort,
+            role=request['recipient_role']))
     result={'request_id':request_id,'transport':'programmatic','configuration':selected,'request':request,'run':run}
     if request['kind']=='plan' and not request['independent']:
         from harness_scope import request_progress

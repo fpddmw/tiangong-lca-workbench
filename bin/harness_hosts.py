@@ -34,6 +34,7 @@ HOSTS = {item.host: item for item in (
 ADAPTERS = {item.adapter: item for item in HOSTS.values()}
 ADAPTER_HOSTS = {adapter: item.host for adapter, item in ADAPTERS.items()}
 ROUTE_ADAPTERS = {item.route: item.adapter for item in HOSTS.values()}
+EFFORT_LEVELS = ('low', 'medium', 'high', 'xhigh', 'max')
 
 
 def supports(host, capability):
@@ -141,6 +142,71 @@ def bound_profile(root, path, *, source=None):
                 pass
     if target.read_bytes() != raw:
         raise ValueError('Installed profile differs from its bound digest.')
+    return target
+
+
+def materialize_effort_profile(root, config_path, *, executor_effort=None, review_effort=None, role='executor'):
+    """Bind a base profile and atomically materialize explicit target-role/reviewer effort overrides."""
+    import hashlib
+    import json
+    import os
+    from pathlib import Path
+    import tempfile
+    from workspace_files import safe_path
+
+    for label, val in ((role, executor_effort), ('scientific_reviewer', review_effort)):
+        if val is not None and (not isinstance(val, str) or val not in EFFORT_LEVELS):
+            raise ValueError(f'Unsupported reasoning effort for {label}: {val!r}')
+    root = Path(root).resolve()
+    bound = bound_profile(root, config_path)
+    if executor_effort is None and review_effort is None:
+        return bound
+    profile = json.loads(bound.read_bytes())
+    hosts = profile.get('hosts') or {}
+    roles = profile.get('roles') or {}
+
+    def apply(role_name, effort):
+        role = roles.get(role_name)
+        if not isinstance(role, dict):
+            raise ValueError(f'Selected profile does not configure role: {role_name}')
+        adapter = (hosts.get(role.get('host')) or {}).get('adapter')
+        if adapter == 'devin-acp':
+            model = str(role.get('model') or '')
+            if model.startswith('swe-2-1-'):
+                resolved = 'swe-2-1-' + effort
+                valid = ('swe-2-1-low', 'swe-2-1-medium', 'swe-2-1-high', 'swe-2-1-xhigh', 'swe-2-1-max')
+            elif model.startswith('swe-2-'):
+                resolved = 'swe-2-' + effort
+                valid = ('swe-2-medium', 'swe-2-high', 'swe-2-max')
+            else:
+                raise ValueError(f'Unsupported Devin base model for effort override: {model!r}')
+            if resolved not in valid:
+                raise ValueError(f'Effort {effort!r} is unsupported for Devin model {model!r}')
+            role['model'] = resolved
+            role.pop('effort', None)
+        else:
+            role['effort'] = effort
+
+    if executor_effort is not None:
+        apply(role, executor_effort)
+    if review_effort is not None:
+        apply('scientific_reviewer', review_effort)
+
+    raw = (json.dumps(profile, sort_keys=True, ensure_ascii=False, indent=2) + '\n').encode()
+    digest = hashlib.sha256(raw).hexdigest()
+    target = safe_path(root, root / '.control/installed-profiles' / (digest + '.json'), must_exist=False)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        with tempfile.NamedTemporaryFile(dir=target.parent) as tmp:
+            tmp.write(raw)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            try:
+                os.link(tmp.name, target)
+            except FileExistsError:
+                pass
+    if target.read_bytes() != raw:
+        raise ValueError('Materialized effort profile differs from its bound digest.')
     return target
 
 

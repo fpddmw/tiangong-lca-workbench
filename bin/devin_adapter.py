@@ -26,7 +26,7 @@ STANDARD_SWE21_VARIANTS = (
 
 
 def standard_model_family(model):
-    if model == SWE21_MAX:
+    if model in STANDARD_SWE21_VARIANTS:
         return 'swe-2-1-', STANDARD_SWE21_VARIANTS, 'swe-2-1-medium'
     return 'swe-2-', STANDARD_SWE2, 'swe-2-high'
 
@@ -56,8 +56,17 @@ class DevinAdapter:
             raise CapabilityUnavailable('Devin uses the existing programmatic work-dispatch entry')
         if config['provider'].get('selection') != 'existing-host-configuration':
             raise CapabilityUnavailable('Authenticate through the official Devin CLI; no provider/key provisioning')
-        if config['model'] not in (*STANDARD_SWE2, SWE21_MAX):
-            raise CapabilityUnavailable('Select a supported exact standard SWE-2 or SWE-2.1 Max model ID')
+        if config['model'] not in (*STANDARD_SWE2, *STANDARD_SWE21_VARIANTS):
+            raise CapabilityUnavailable('Select a supported exact standard SWE-2 or SWE-2.1 model ID')
+        if config.get('effort') is not None:
+            raw_effort = config['effort']
+            if not isinstance(raw_effort, str) or not raw_effort.strip():
+                raise CapabilityUnavailable('A selected native reasoning effort must be a nonempty string.')
+            prefix, variants, _ = standard_model_family(config['model'])
+            resolved = prefix + raw_effort.strip()
+            if resolved not in variants:
+                raise CapabilityUnavailable(f'Unsupported Devin reasoning effort {raw_effort!r} for model {config["model"]!r}')
+            config['model'] = resolved
         if config.get('profile') == 'native-workspace':
             configure_workspace_sandbox(root, config)
         else:
