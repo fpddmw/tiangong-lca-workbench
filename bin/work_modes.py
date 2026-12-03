@@ -22,6 +22,14 @@ SCHEMA = "tiangong-lca-workbench.work-modes.v1"
 ATOMIC_CARD = "atomic_card"
 SCENARIO_PACKAGE = "scenario_package"
 VALID_WORK_MODES = (ATOMIC_CARD, SCENARIO_PACKAGE)
+BOARD_GATE_MODES = (
+    "console_or_deferred",
+    "govern_repoint_or_unpack",
+    "deferred_out_of_scope",
+    "pkg_existing_closeout",
+    "already_closed",
+)
+ALL_BOARD_WORK_MODES = (*VALID_WORK_MODES, *BOARD_GATE_MODES)
 
 _WORK_MODE_ALIASES: dict[str, str] = {
     "atomic_card": ATOMIC_CARD,
@@ -41,6 +49,19 @@ _WORK_MODE_ALIASES: dict[str, str] = {
     "整包场景": SCENARIO_PACKAGE,
     "场景包": SCENARIO_PACKAGE,
     "整包": SCENARIO_PACKAGE,
+    "console_or_deferred": "console_or_deferred",
+    "前置阻塞": "console_or_deferred",
+    "前置阻塞/身份待核": "console_or_deferred",
+    "govern_repoint_or_unpack": "govern_repoint_or_unpack",
+    "数据治理": "govern_repoint_or_unpack",
+    "数据治理池": "govern_repoint_or_unpack",
+    "deferred_out_of_scope": "deferred_out_of_scope",
+    "本版暂缓": "deferred_out_of_scope",
+    "真暂缓长尾": "deferred_out_of_scope",
+    "pkg_existing_closeout": "pkg_existing_closeout",
+    "存量包收尾": "pkg_existing_closeout",
+    "already_closed": "already_closed",
+    "已关闭": "already_closed",
 }
 
 SPECIAL_CLOSURE_STATUSES = frozenset({"SYSTEM_ASSEMBLY", "ELECTRICITY", "PAYWALL_CHECK", "POISONED_REPLACE"})
@@ -177,7 +198,7 @@ def is_package_managed_item(item: dict[str, Any]) -> bool:
     return False
 
 
-def normalize_work_mode(raw: Any) -> str | None:
+def normalize_work_mode(raw: Any, *, allow_board_gates: bool = True) -> str | None:
     if raw is None:
         return None
     if not isinstance(raw, str):
@@ -186,18 +207,39 @@ def normalize_work_mode(raw: Any) -> str | None:
     if not cleaned:
         return None
     mapped = _WORK_MODE_ALIASES.get(cleaned.lower()) or _WORK_MODE_ALIASES.get(cleaned)
-    if mapped is None:
+    allowed = ALL_BOARD_WORK_MODES if allow_board_gates else VALID_WORK_MODES
+    if mapped is None or mapped not in allowed:
         raise ValueError(
-            f"Unsupported work_mode {raw!r}; expected one of: {', '.join(VALID_WORK_MODES)}"
+            f"Unsupported work_mode {raw!r}; expected one of: {', '.join(allowed)}"
         )
     return mapped
 
 
-def extract_explicit_work_mode(item: dict[str, Any], *, strict: bool = True) -> str | None:
+def is_atomic_runnable_mode(mode: str | None) -> bool:
+    return mode in (None, ATOMIC_CARD)
+
+
+def normalize_release_stage(raw: Any) -> str | None:
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if not text:
+        return None
+    lowered = text.lower()
+    if "wave_a" in lowered:
+        return "wave_a"
+    if "wave_b" in lowered:
+        return "wave_b"
+    return text
+
+
+def extract_explicit_work_mode(
+    item: dict[str, Any], *, strict: bool = True, allow_board_gates: bool = True
+) -> str | None:
     raw = item.get("work_mode")
     if isinstance(raw, str) and raw.strip():
         try:
-            return normalize_work_mode(raw)
+            return normalize_work_mode(raw, allow_board_gates=allow_board_gates)
         except ValueError:
             if strict:
                 raise
@@ -212,7 +254,7 @@ def extract_explicit_work_mode(item: dict[str, Any], *, strict: bool = True) -> 
             val = text.partition(":")[2].strip()
             if val:
                 try:
-                    return normalize_work_mode(val)
+                    return normalize_work_mode(val, allow_board_gates=allow_board_gates)
                 except ValueError:
                     if strict:
                         raise
@@ -245,8 +287,15 @@ def classify_demand_mode(
             "reason": "Card is managed by central Packages orchestration.",
         }
 
-    explicit = extract_explicit_work_mode(item, strict=False)
+    explicit = extract_explicit_work_mode(item, strict=False, allow_board_gates=True)
     if explicit is not None:
+        if explicit in BOARD_GATE_MODES:
+            return {
+                "work_mode": explicit,
+                "source": "explicit_gate",
+                "reason_code": f"mode:gate-{explicit}",
+                "reason": f"Card is gated by explicit work_mode={explicit} and excluded from automatic Track A loop.",
+            }
         return {
             "work_mode": explicit,
             "source": "explicit",
@@ -386,11 +435,20 @@ def _snapshot_records_to_items(payload: Any) -> list[dict[str, Any]]:
                 item["coordination_json"] = fields.get("coordination_json")
             elif fields.get("member_json"):
                 item["member_json"] = fields.get("member_json")
-        mode_val = _unwrap_snapshot_cell(fields.get("工作模式")) or _unwrap_snapshot_cell(fields.get("work_mode"))
-        if isinstance(mode_val, str) and mode_val.strip() and "work_mode" not in item:
-            norm = extract_explicit_work_mode({"work_mode": mode_val}, strict=False)
-            if norm is not None:
-                item["work_mode"] = norm
+        for col in ("工作模式", "建议工作模式", "work_mode"):
+            mode_val = _unwrap_snapshot_cell(fields.get(col))
+            if isinstance(mode_val, str) and mode_val.strip() and "work_mode" not in item:
+                norm = extract_explicit_work_mode({"work_mode": mode_val}, strict=False, allow_board_gates=True)
+                if norm is not None:
+                    item["work_mode"] = norm
+                    break
+        for col in ("建议执行波次", "release_stage"):
+            stage_val = _unwrap_snapshot_cell(fields.get(col))
+            if isinstance(stage_val, str) and stage_val.strip() and "release_stage" not in item:
+                norm_stage = normalize_release_stage(stage_val)
+                if norm_stage is not None:
+                    item["release_stage"] = norm_stage
+                    break
 
     for row in raw_rows:
         if not isinstance(row, dict):
@@ -445,10 +503,10 @@ def classify_board_items(
         )
         mode = decision["work_mode"]
         status = str(item.get("status") or "open")
-        by_mode[mode] += 1
+        by_mode[mode] = by_mode.get(mode, 0) + 1
         by_reason[decision["reason_code"]] = by_reason.get(decision["reason_code"], 0) + 1
         status_bucket = by_status.setdefault(status, {ATOMIC_CARD: 0, SCENARIO_PACKAGE: 0})
-        status_bucket[mode] += 1
+        status_bucket[mode] = status_bucket.get(mode, 0) + 1
         rows.append(
             {
                 "demand_id": item.get("demand_id"),

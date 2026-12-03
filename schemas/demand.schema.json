@@ -139,7 +139,19 @@
     },
     "work_mode": {
       "type": ["string", "null"],
-      "enum": ["atomic_card", "scenario_package", null]
+      "enum": [
+        "atomic_card",
+        "scenario_package",
+        "console_or_deferred",
+        "govern_repoint_or_unpack",
+        "deferred_out_of_scope",
+        "pkg_existing_closeout",
+        "already_closed",
+        null
+      ]
+    },
+    "release_stage": {
+      "type": ["string", "null"]
     }
   },
   "additionalProperties": true

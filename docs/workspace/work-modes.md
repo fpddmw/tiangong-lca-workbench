@@ -15,11 +15,11 @@
 
 ## 二、防撞隔离协议（Zero-Collision Board Isolation）
 
-1. **显式字段与包归属优先**：飞书需求表支持可选列 `工作模式`（支持 `atomic_card` / `scenario_package` 或中文别名 `原子单卡` / `系统场景包`），以及 `source_hints` 前缀 `mode:atomic_card` / `mode:scenario_package`。
-2. **Track A 硬跳过 Track B 对象**：
-   - `FeishuBitableAdapter.list_demands(status="open")` 默认跳过所有已挂中央包或标记为 `scenario_package` 的行；
-   - `claim_demand` 原子写后读回校验若发现 `scenario_package` 或包管辖标记直接拒绝，不会抢单；
-   - `bin/lane_router.py` 对 `operator` 泳道还会把多节点 `scc_id`、高扇出底座、净新建 Flow、专题/模型自动升级为 `yellow_lead`，不放进自动绿灯循环。
+1. **显式字段、7 态模式闸门与波次放行**：飞书需求表支持可选列 `工作模式` / `建议工作模式` 与 `建议执行波次`（`Wave_A` / `Wave_B`）。执行引擎仍保持两套（`atomic_card` vs `scenario_package`），同时识别 5 个看板拦截/治理态（`console_or_deferred`、`govern_repoint_or_unpack`、`deferred_out_of_scope`、`pkg_existing_closeout`、`already_closed`）以及 `source_hints` 前缀 `mode:...`。
+2. **Track A 硬跳过非单卡对象**：
+   - `FeishuBitableAdapter.list_demands(status="open")` 默认跳过所有已挂中央包、标记为 `scenario_package` 或处于 5 类闸门态的行；
+   - `claim_demand` 原子写后读回校验若发现 `scenario_package`、包管辖标记或 5 类闸门态直接拒绝，不会抢单；
+   - `bin/lane_router.py` 默认仅放行 `Wave_A`（或未分波次）单卡，`Wave_B` 卡片需显式传 `--include-wave-b` 才释放；同时修复了剥离 `[text](url)` 参考链接后的非 CN 检测（避免欧盟 BREF/JRC 链接误杀并准确拦截美国电网），并将 `Session4 Track-A` 缺陷、显式 `[前置依赖 -> <id>]` 上游 `blocked` 与 `REVIEW_IDENTITY_BEFORE_BUILD` 纳入确定性预检闸门。
 3. **只读清点与模式检查**：
    - 查看双轨架构定义：`.venv/bin/python bin/work_modes.py list-modes --json`
    - 对全量快照或看板做确定性模式试算：`.venv/bin/python bin/work_modes.py classify --snapshot <snapshot.json> --json`

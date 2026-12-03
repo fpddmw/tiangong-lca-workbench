@@ -384,6 +384,163 @@ class WorkModesIntegrationTests(unittest.TestCase):
         self.assertIn("high GWP/toxicity", reviewer_tpl)
         self.assertIn("Blocking", reviewer_tpl)
 
+    def test_seven_state_board_gates_wave_staging_and_lane_router_fixes(self):
+        from demand_adapters.base import DemandConflictError
+
+        all_modes = (
+            "atomic_flow",
+            "scenario_package",
+            "console_or_deferred",
+            "govern_repoint_or_unpack",
+            "deferred_out_of_scope",
+            "pkg_existing_closeout",
+            "already_closed",
+        )
+        for m in all_modes:
+            norm = work_modes.normalize_work_mode(m)
+            self.assertIn(norm, work_modes.ALL_BOARD_WORK_MODES)
+
+        # Feishu adapter reads 建议工作模式 and 建议执行波次, filters non-atomic modes on open list, and blocks claim
+        records = [
+            ("r1", {"需求ID": "M-1", "标题": "A", "领域": "chem", "优先级": "P1", "状态": "open", "对象类型": "process",
+                    "建议工作模式": "atomic_flow", "建议执行波次": "单卡Wave_A(现已就绪优先推)"}),
+            ("r2", {"需求ID": "M-2", "标题": "B", "领域": "chem", "优先级": "P1", "状态": "open", "对象类型": "process",
+                    "建议工作模式": "govern_repoint_or_unpack", "建议执行波次": "数据治理"}),
+            ("r3", {"需求ID": "M-3", "标题": "C", "领域": "chem", "优先级": "P1", "状态": "open", "对象类型": "process",
+                    "建议工作模式": "deferred_out_of_scope"}),
+        ]
+        adapter = FeishuBitableAdapter(app_id="id", app_secret="sec", app_token="app", table_id="tbl")
+        with patch.object(adapter, "raw_records", return_value=records):
+            open_rows = adapter.list_demands(status="open")
+            self.assertEqual([row["demand_id"] for row in open_rows], ["M-1"])
+            self.assertEqual(open_rows[0]["release_stage"], "wave_a")
+            for gated in ("M-2", "M-3"):
+                with self.assertRaisesRegex(DemandConflictError, "excluded from single-card claim"):
+                    adapter.claim_demand(gated, "alice")
+
+        # Lane router bugfixes: markdown EU ref link rescued; US grid blocked; Track-A blocked; REVIEW_IDENTITY escalated; explicit prereqs
+        eu_ref_ok = lane_router.triage_demand({
+            "demand_id": "FX-EU-LINK",
+            "title": "陶瓷釉料",
+            "scope_summary": "CN process reference [欧盟BREF](https://example.invalid/eu-bref)",
+        }, role="operator")
+        self.assertEqual(eu_ref_ok["triage"], "green_auto")
+
+        us_grid = lane_router.triage_demand({
+            "demand_id": "FX-US-GRID",
+            "title": "Electricity, US grid",
+            "scope_summary": "美国电网电力；单位=MJ",
+        }, role="operator")
+        self.assertEqual(us_grid["triage"], "red_console")
+        self.assertEqual(us_grid["reason_code"], "blocked:non-cn-flow-console-repoint")
+
+        track_a = lane_router.triage_demand({
+            "demand_id": "FX-TA",
+            "title": "Wood pallet",
+            "scope_summary": "[Session4 Track-A 前置元数据待修: VERSION_STARTS_00]；单位=kg",
+        }, role="operator")
+        self.assertEqual(track_a["triage"], "red_console")
+        self.assertEqual(track_a["reason_code"], "blocked:console-metadata-or-version-defect")
+
+        rev_ident = lane_router.triage_demand({
+            "demand_id": "FX-REV",
+            "title": "Polyacrylamide",
+            "scope_summary": "优先级组=REVIEW_IDENTITY_BEFORE_BUILD | 单位=kg",
+        }, role="operator")
+        self.assertEqual(rev_ident["triage"], "yellow_lead")
+        self.assertEqual(rev_ident["reason_code"], "escalate:review-identity-before-build")
+
+        # Wave_A vs Wave_B and explicit prerequisite staging in plan_lane_batch
+        batch_items = [
+            {
+                "demand_id": "W-A-READY",
+                "title": "Sodium carbonate",
+                "domain": "chem",
+                "priority": "P1",
+                "status": "open",
+                "target_type": "process",
+                "work_bundle": "06-无机酸碱盐与精细助剂链",
+                "work_mode": "atomic_flow",
+                "release_stage": "单卡Wave_A(现已就绪优先推)",
+                "scope_summary": "CN clean unit",
+            },
+            {
+                "demand_id": "W-B-STAGED",
+                "title": "Minor salt",
+                "domain": "chem",
+                "priority": "P2",
+                "status": "open",
+                "target_type": "process",
+                "work_bundle": "06-无机酸碱盐与精细助剂链",
+                "work_mode": "atomic_flow",
+                "release_stage": "单卡Wave_B(1边标准标品补齐)",
+                "scope_summary": "CN clean unit",
+            },
+            {
+                "demand_id": "PRE-OPEN",
+                "title": "Precursor open",
+                "domain": "steel",
+                "priority": "P1",
+                "status": "open",
+                "target_type": "process",
+                "work_bundle": "02-钢铁合金与金属制品链",
+            },
+            {
+                "demand_id": "W-A-WAIT-PRE",
+                "title": "Needs open precursor",
+                "domain": "chem",
+                "priority": "P1",
+                "status": "open",
+                "target_type": "process",
+                "work_bundle": "06-无机酸碱盐与精细助剂链",
+                "work_mode": "atomic_flow",
+                "release_stage": "wave_a",
+                "scope_summary": "[前置依赖: 11111111-1111-1111-1111-111111111111@01.00.000 -> PRE-OPEN (Wave_0)]",
+            },
+            {
+                "demand_id": "PRE-BLK",
+                "title": "Precursor blocked",
+                "domain": "steel",
+                "priority": "P1",
+                "status": "blocked",
+                "target_type": "process",
+                "work_bundle": "02-钢铁合金与金属制品链",
+            },
+            {
+                "demand_id": "W-A-BLK-PRE",
+                "title": "Needs blocked precursor",
+                "domain": "chem",
+                "priority": "P1",
+                "status": "open",
+                "target_type": "process",
+                "work_bundle": "06-无机酸碱盐与精细助剂链",
+                "work_mode": "atomic_flow",
+                "release_stage": "wave_a",
+                "scope_summary": "[前置依赖: 22222222-2222-2222-2222-222222222222@01.00.000 -> PRE-BLK (Wave_0)]",
+            },
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            troot = Path(tmp)
+            board = troot / "board.json"
+            board.write_text(json.dumps({"demands": batch_items}), encoding="utf-8")
+            lanes_file = troot / "lanes.json"
+            lanes_file.write_text(
+                (ROOT / "workflows/demand-batch-loop/lanes.example.json").read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            default_plan = lane_router.plan_lane_batch(
+                troot, lane="lane-3", adapter_name="file", board_path=board, lanes_file=lanes_file
+            )
+            self.assertEqual([r["demand_id"] for r in default_plan["green_auto"]], ["W-A-READY"])
+            self.assertEqual(default_plan["skipped_staged_wave_b"], 1)
+            self.assertEqual(default_plan["skipped_unready_deps"], 1)
+            self.assertEqual([r["demand_id"] for r in default_plan["red_console"]], ["W-A-BLK-PRE"])
+
+            wave_b_plan = lane_router.plan_lane_batch(
+                troot, lane="lane-3", adapter_name="file", board_path=board, lanes_file=lanes_file, include_wave_b=True
+            )
+            self.assertEqual([r["demand_id"] for r in wave_b_plan["green_auto"]], ["W-A-READY", "W-B-STAGED"])
+
 
 if __name__ == "__main__":
     unittest.main()

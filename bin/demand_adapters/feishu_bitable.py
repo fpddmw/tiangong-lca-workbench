@@ -89,15 +89,40 @@ def _is_package_managed(fields: dict[str, Any]) -> bool:
 def _extract_work_mode_cell(fields: dict[str, Any]) -> str | None:
     from work_modes import extract_explicit_work_mode
 
-    for column in ("工作模式", "work_mode"):
+    for column in ("工作模式", "建议工作模式", "work_mode"):
         value = _unwrap_cell(fields.get(column))
         if isinstance(value, str) and value.strip():
-            return extract_explicit_work_mode({"work_mode": value}, strict=False)
+            norm = extract_explicit_work_mode({"work_mode": value}, strict=False, allow_board_gates=True)
+            if norm is not None:
+                return norm
     return None
 
 
-def _is_scenario_mode(fields: dict[str, Any]) -> bool:
-    return _extract_work_mode_cell(fields) == "scenario_package"
+def _extract_release_stage_cell(fields: dict[str, Any]) -> str | None:
+    from work_modes import normalize_release_stage
+
+    for column in ("建议执行波次", "release_stage"):
+        value = _unwrap_cell(fields.get(column))
+        if isinstance(value, str) and value.strip():
+            norm = normalize_release_stage(value)
+            if norm is not None:
+                return norm
+    return None
+
+
+def _non_atomic_mode(fields: dict[str, Any]) -> str | None:
+    from work_modes import is_atomic_runnable_mode
+
+    mode = _extract_work_mode_cell(fields)
+    if not is_atomic_runnable_mode(mode):
+        return mode
+    return None
+
+
+def _mode_conflict_error(mode: str) -> str:
+    if mode == "scenario_package":
+        return SCENARIO_MODE_ERROR
+    return f"This demand is gated by work_mode={mode} and excluded from single-card claim."
 
 
 def _record_page(response: dict[str, Any], transport: str) -> dict[str, Any]:
@@ -423,6 +448,9 @@ class FeishuBitableAdapter(DemandAdapter):
         mode = _extract_work_mode_cell(fields)
         if mode is not None:
             mapped["work_mode"] = mode
+        stage = _extract_release_stage_cell(fields)
+        if stage is not None:
+            mapped["release_stage"] = stage
         return normalize_item(mapped)
 
     def _item_to_fields(self, updates: dict[str, Any], *, transport: str) -> dict[str, Any]:
@@ -651,8 +679,9 @@ class FeishuBitableAdapter(DemandAdapter):
         if cas_operation == "claim":
             if _is_package_managed(observed_fields):
                 raise DemandConflictError(PACKAGE_MANAGED_ERROR)
-            if _is_scenario_mode(observed_fields):
-                raise DemandConflictError(SCENARIO_MODE_ERROR)
+            gated_mode = _non_atomic_mode(observed_fields)
+            if gated_mode is not None:
+                raise DemandConflictError(_mode_conflict_error(gated_mode))
             actual_status = observed.get("status")
             actual_assignee = (observed.get("assignee") or "").strip()
             actual_claimed_at = observed.get("claimed_at")
@@ -699,7 +728,7 @@ class FeishuBitableAdapter(DemandAdapter):
         results: list[dict[str, Any]] = []
         records = self._demand_records() if _records is None else _records
         for record_id, fields in records:
-            if not include_package_managed and (_is_package_managed(fields) or _is_scenario_mode(fields)):
+            if not include_package_managed and (_is_package_managed(fields) or _non_atomic_mode(fields) is not None):
                 continue
             item = self._fields_dict_to_item(record_id, fields)
             eff = item["status"] if include_expired else effective_status(item, now)
@@ -748,8 +777,9 @@ class FeishuBitableAdapter(DemandAdapter):
         item, fields = self._get_demand_record(demand_id)
         if _is_package_managed(fields):
             raise DemandConflictError(PACKAGE_MANAGED_ERROR)
-        if _is_scenario_mode(fields):
-            raise DemandConflictError(SCENARIO_MODE_ERROR)
+        gated_mode = _non_atomic_mode(fields)
+        if gated_mode is not None:
+            raise DemandConflictError(_mode_conflict_error(gated_mode))
         return item
 
     def claim_demand(
