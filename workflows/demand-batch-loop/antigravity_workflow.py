@@ -8,6 +8,8 @@ Args (via run_workflow Args):
   max_waves: Maximum consecutive waves per invocation (default 3).
   max_concurrency: Concurrent Author/Reviewer agents within this session (default 4, capped <= 8 globally).
   max_account_slots: Shared per-account global slot limit across all concurrent sessions (default 8).
+  slot_wait_seconds: Max seconds to wait for shared slots when full (default 300; 0 fails fast).
+  slot_poll_seconds: Poll interval seconds while waiting for shared slots (default 15).
   account_key: Shared concurrency-guard key for the current Gemini account (default "default").
   adapter: Optional demand adapter ("feishu" or "file").
   board: Optional file board path when adapter == "file".
@@ -39,6 +41,8 @@ BATCH_SIZE = int(args.get("batch_size", 8))
 MAX_WAVES = int(args.get("max_waves", 3))
 MAX_CONCURRENCY = max(1, min(int(args.get("max_concurrency", 4)), 6))
 MAX_ACCOUNT_SLOTS = max(1, int(args.get("max_account_slots", 8)))
+SLOT_WAIT_SECONDS = max(0, int(args.get("slot_wait_seconds", 300)))
+SLOT_POLL_SECONDS = max(1, int(args.get("slot_poll_seconds", 15)))
 ACCOUNT_KEY = str(args.get("account_key", "default"))
 ADAPTER = args.get("adapter")
 BOARD = args.get("board")
@@ -122,29 +126,28 @@ def _release_leases(leases: list[str]) -> None:
 
 
 def _acquire_chunk_leases(entries: list[dict]) -> list[str]:
-    leases: list[str] = []
-    try:
-        for entry in entries:
-            did = entry["demand_id"]
-            acq = _run_py(
-                "bin/concurrency_guard.py",
-                "--root",
-                str(ROOT),
-                "--account-key",
-                ACCOUNT_KEY,
-                "--max-slots",
-                str(MAX_ACCOUNT_SLOTS),
-                "acquire",
-                "--owner-id",
-                f"run_workflow:{LANE}:{CONVERSATION_ID}",
-                "--demand-id",
-                did,
-            )
-            leases.append(acq["lease"]["lease_id"])
-    except Exception:
-        _release_leases(leases)
-        raise
-    return leases
+    if not entries:
+        return []
+    cmd_args = [
+        "bin/concurrency_guard.py",
+        "--root",
+        str(ROOT),
+        "--account-key",
+        ACCOUNT_KEY,
+        "--max-slots",
+        str(MAX_ACCOUNT_SLOTS),
+        "acquire-batch",
+        "--owner-id",
+        f"run_workflow:{LANE}:{PARITY}:{CONVERSATION_ID}",
+        "--wait-seconds",
+        str(SLOT_WAIT_SECONDS),
+        "--poll-seconds",
+        str(SLOT_POLL_SECONDS),
+    ]
+    for entry in entries:
+        cmd_args.extend(["--demand-id", str(entry["demand_id"])])
+    acq = _run_py(*cmd_args)
+    return [str(lease["lease_id"]) for lease in acq.get("leases") or ()]
 
 
 def _has_local_outcome(demand_id: str) -> bool:
@@ -611,7 +614,8 @@ for wave_idx in range(1, MAX_WAVES + 1):
                 )
 
         phase(f"Wave {wave_idx}: Serial Persist & Close")
-        wave_dir = ROOT / "workspace" / "runs" / "_loop-state" / f"wave-{LANE}-{wave_idx}"
+        conv_tag = "".join(ch for ch in str(CONVERSATION_ID or "local")[:8] if ch.isalnum() or ch in ("-", "_")) or "local"
+        wave_dir = ROOT / "workspace" / "runs" / "_loop-state" / f"wave-{LANE}-{PARITY}-{conv_tag}-w{wave_idx}"
         wave_dir.mkdir(parents=True, exist_ok=True)
         manifest_path = wave_dir / "persist-manifest.json"
         manifest_path.write_text(json.dumps(manifest_items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

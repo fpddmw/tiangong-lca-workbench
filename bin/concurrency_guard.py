@@ -6,10 +6,11 @@ import argparse
 import json
 import re
 import sys
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 BIN_DIR = Path(__file__).resolve().parent
 ROOT = BIN_DIR.parent
@@ -189,6 +190,57 @@ def assert_can_dispatch(
     return status
 
 
+def _assert_breaker_ready(state: dict[str, Any], *, key: str, current: datetime) -> None:
+    breaker = state["breaker"]
+    if breaker["state"] == "open":
+        raise CircuitBreakerOpenError(
+            f"Circuit breaker for account '{key}' is OPEN "
+            f"(consecutive_failures={breaker['consecutive_failures']}, reason={breaker.get('last_reason')})."
+        )
+    cooldown_dt = _parse_iso(breaker.get("cooldown_until"))
+    if cooldown_dt is not None and cooldown_dt > current:
+        raise QuotaCooldownError(
+            f"Quota cooldown for account '{key}' active until {breaker['cooldown_until']}."
+        )
+
+
+def _try_acquire_many_locked(
+    root: Path,
+    *,
+    key: str,
+    owner_id: str,
+    demand_ids: list[str],
+    max_slots: int,
+    ttl_seconds: int,
+    current: datetime,
+) -> tuple[list[dict[str, Any]] | None, dict[str, Any]]:
+    path = _state_path(root, key)
+    with _guard_lock(root, key):
+        state = _load_and_prune(path, key, current)
+        _assert_breaker_ready(state, key=key, current=current)
+        used = {int(s["slot_index"]) for s in state["slots"] if "slot_index" in s}
+        free_indices = [idx for idx in range(max_slots) if idx not in used]
+        if len(free_indices) < len(demand_ids):
+            return None, _summary(state, max_slots=max_slots, current=current)
+        now_iso = _iso(current)
+        exp_iso = _iso(current + timedelta(seconds=ttl_seconds))
+        leases: list[dict[str, Any]] = []
+        for slot_index, demand_id in zip(free_indices[: len(demand_ids)], demand_ids):
+            lease = {
+                "slot_index": slot_index,
+                "lease_id": uuid.uuid4().hex,
+                "owner_id": str(owner_id),
+                "demand_id": str(demand_id),
+                "acquired_at": now_iso,
+                "expires_at": exp_iso,
+            }
+            state["slots"].append(lease)
+            leases.append(lease)
+        state["updated_at"] = now_iso
+        atomic_json(path, state)
+        return leases, _summary(state, max_slots=max_slots, current=current)
+
+
 def acquire_slot(
     root: Path,
     *,
@@ -204,39 +256,77 @@ def acquire_slot(
     if ttl_seconds < 1:
         raise ValueError("ttl_seconds must be >= 1")
     key = _sanitize_account_key(account_key)
-    current = _utc_now(now)
-    path = _state_path(root, key)
-    with _guard_lock(root, key):
-        state = _load_and_prune(path, key, current)
-        breaker = state["breaker"]
-        if breaker["state"] == "open":
-            raise CircuitBreakerOpenError(
-                f"Circuit breaker for account '{key}' is OPEN "
-                f"(consecutive_failures={breaker['consecutive_failures']}, reason={breaker.get('last_reason')})."
-            )
-        cooldown_dt = _parse_iso(breaker.get("cooldown_until"))
-        if cooldown_dt is not None and cooldown_dt > current:
-            raise QuotaCooldownError(
-                f"Quota cooldown for account '{key}' active until {breaker['cooldown_until']}."
-            )
-        used = {int(s["slot_index"]) for s in state["slots"] if "slot_index" in s}
-        if len(state["slots"]) >= max_slots:
+    leases, status = _try_acquire_many_locked(
+        root,
+        key=key,
+        owner_id=owner_id,
+        demand_ids=[str(demand_id)],
+        max_slots=max_slots,
+        ttl_seconds=ttl_seconds,
+        current=_utc_now(now),
+    )
+    if leases is None:
+        raise ConcurrencyLimitError(
+            f"Account '{key}' reached max concurrent slots ({status['active_slots']}/{max_slots}); wait for running cards to finish."
+        )
+    return {"lease": leases[0], "status": status}
+
+
+def acquire_slots_batch(
+    root: Path,
+    *,
+    account_key: str = "default",
+    owner_id: str,
+    demand_ids: list[str] | tuple[str, ...],
+    max_slots: int = DEFAULT_MAX_SLOTS,
+    ttl_seconds: int = DEFAULT_TTL_SECONDS,
+    wait_seconds: int = 0,
+    poll_seconds: float = 15.0,
+    now: datetime | None = None,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    monotonic_fn: Callable[[], float] = time.monotonic,
+) -> dict[str, Any]:
+    """Atomically acquire one slot per demand_id, optionally polling until slots free up or wait_seconds expires."""
+    targets = [str(did).strip() for did in demand_ids if str(did).strip()]
+    if not targets:
+        raise ValueError("demand_ids must contain at least one demand_id")
+    if max_slots < 1:
+        raise ValueError("max_slots must be >= 1")
+    if ttl_seconds < 1:
+        raise ValueError("ttl_seconds must be >= 1")
+    if wait_seconds < 0:
+        raise ValueError("wait_seconds must be >= 0")
+    if poll_seconds <= 0:
+        raise ValueError("poll_seconds must be > 0")
+    key = _sanitize_account_key(account_key)
+    if len(targets) > max_slots:
+        raise ConcurrencyLimitError(
+            f"Account '{key}' batch size {len(targets)} exceeds max_slots ({max_slots}); reduce batch/concurrency."
+        )
+    deadline = (monotonic_fn() + wait_seconds) if wait_seconds > 0 else None
+    while True:
+        leases, status = _try_acquire_many_locked(
+            root,
+            key=key,
+            owner_id=owner_id,
+            demand_ids=targets,
+            max_slots=max_slots,
+            ttl_seconds=ttl_seconds,
+            current=_utc_now(now),
+        )
+        if leases is not None:
+            return {"leases": leases, "status": status}
+        if deadline is None:
             raise ConcurrencyLimitError(
-                f"Account '{key}' reached max concurrent slots ({len(state['slots'])}/{max_slots}); wait for running cards to finish."
+                f"Account '{key}' needs {len(targets)} free slot(s), but only {status['available_slots']}/{max_slots} available."
             )
-        slot_index = next(idx for idx in range(max_slots) if idx not in used)
-        lease = {
-            "slot_index": slot_index,
-            "lease_id": uuid.uuid4().hex,
-            "owner_id": str(owner_id),
-            "demand_id": str(demand_id),
-            "acquired_at": _iso(current),
-            "expires_at": _iso(current + timedelta(seconds=ttl_seconds)),
-        }
-        state["slots"].append(lease)
-        state["updated_at"] = _iso(current)
-        atomic_json(path, state)
-        return {"lease": lease, "status": _summary(state, max_slots=max_slots, current=current)}
+        remaining = deadline - monotonic_fn()
+        if remaining <= 0:
+            raise ConcurrencyLimitError(
+                f"Account '{key}' timed out after {wait_seconds}s waiting for {len(targets)} free slot(s) "
+                f"({status['active_slots']}/{max_slots} still active)."
+            )
+        sleep_fn(min(poll_seconds, remaining))
 
 
 def heartbeat_slot(
@@ -364,6 +454,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_acq.add_argument("--demand-id", required=True)
     p_acq.add_argument("--ttl-seconds", type=int, default=DEFAULT_TTL_SECONDS)
 
+    p_acqb = sub.add_parser("acquire-batch", help="Atomically acquire a batch of slot leases with optional wait")
+    p_acqb.add_argument("--owner-id", required=True)
+    p_acqb.add_argument("--demand-id", action="append", required=True, dest="demand_ids")
+    p_acqb.add_argument("--ttl-seconds", type=int, default=DEFAULT_TTL_SECONDS)
+    p_acqb.add_argument("--wait-seconds", type=int, default=0)
+    p_acqb.add_argument("--poll-seconds", type=float, default=15.0)
+
     p_hb = sub.add_parser("heartbeat", help="Extend an active slot lease")
     p_hb.add_argument("--lease-id", required=True)
     p_hb.add_argument("--ttl-seconds", type=int, default=DEFAULT_TTL_SECONDS)
@@ -396,6 +493,17 @@ def main(argv: list[str] | None = None) -> int:
                 demand_id=args.demand_id,
                 max_slots=args.max_slots,
                 ttl_seconds=args.ttl_seconds,
+            )
+        elif args.command == "acquire-batch":
+            res = acquire_slots_batch(
+                args.root,
+                account_key=args.account_key,
+                owner_id=args.owner_id,
+                demand_ids=args.demand_ids,
+                max_slots=args.max_slots,
+                ttl_seconds=args.ttl_seconds,
+                wait_seconds=args.wait_seconds,
+                poll_seconds=args.poll_seconds,
             )
         elif args.command == "heartbeat":
             res = heartbeat_slot(

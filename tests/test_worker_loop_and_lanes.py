@@ -2,6 +2,7 @@ import ast
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -126,6 +127,135 @@ class ConcurrencyGuardTests(unittest.TestCase):
 
         recovered = cg.assert_can_dispatch(self.root, account_key="acct-b", now=t0 + timedelta(seconds=1821))
         self.assertFalse(recovered["cooldown_active"])
+
+    def test_acquire_slots_batch_atomic_wait_and_fail_fast(self):
+        t0 = datetime(2026, 12, 3, 1, 0, tzinfo=timezone.utc)
+        held = cg.acquire_slots_batch(
+            self.root,
+            account_key="acct-batch",
+            owner_id="session-1",
+            demand_ids=["D-01", "D-02"],
+            max_slots=3,
+            ttl_seconds=120,
+            now=t0,
+        )
+        self.assertEqual(len(held["leases"]), 2)
+        self.assertEqual(held["status"]["available_slots"], 1)
+
+        # Fail fast without partial allocation when batch wants 2 slots and only 1 is free.
+        with self.assertRaises(cg.ConcurrencyLimitError):
+            cg.acquire_slots_batch(
+                self.root,
+                account_key="acct-batch",
+                owner_id="session-2",
+                demand_ids=["D-03", "D-04"],
+                max_slots=3,
+                wait_seconds=0,
+                now=t0,
+            )
+        self.assertEqual(cg.get_status(self.root, account_key="acct-batch", max_slots=3, now=t0)["active_slots"], 2)
+
+        # Batch wait polls and succeeds cleanly once session-1 releases one of its leases.
+        clock = [0.0]
+        sleeps: list[float] = []
+
+        def fake_monotonic() -> float:
+            return clock[0]
+
+        def fake_sleep(dt: float) -> None:
+            sleeps.append(dt)
+            clock[0] += dt
+            if len(sleeps) == 1:
+                cg.release_slot(
+                    self.root,
+                    account_key="acct-batch",
+                    lease_id=held["leases"][0]["lease_id"],
+                    max_slots=3,
+                    now=t0 + timedelta(seconds=10),
+                )
+
+        acquired = cg.acquire_slots_batch(
+            self.root,
+            account_key="acct-batch",
+            owner_id="session-2",
+            demand_ids=["D-03", "D-04"],
+            max_slots=3,
+            wait_seconds=60,
+            poll_seconds=15.0,
+            now=t0 + timedelta(seconds=10),
+            sleep_fn=fake_sleep,
+            monotonic_fn=fake_monotonic,
+        )
+        self.assertEqual(sleeps, [15.0])
+        self.assertEqual(len(acquired["leases"]), 2)
+        self.assertEqual(acquired["status"]["active_slots"], 3)
+
+        # Clean up held leases and test timeout + fail-fast guards.
+        for lease in [held["leases"][1], *acquired["leases"]]:
+            cg.release_slot(self.root, account_key="acct-batch", lease_id=lease["lease_id"], max_slots=3, now=t0 + timedelta(seconds=20))
+
+        # Batch larger than max_slots fails immediately with 0 sleeps.
+        ff_sleeps: list[float] = []
+        with self.assertRaises(cg.ConcurrencyLimitError):
+            cg.acquire_slots_batch(
+                self.root,
+                account_key="acct-batch",
+                owner_id="session-3",
+                demand_ids=["D-01", "D-02", "D-03", "D-04"],
+                max_slots=3,
+                wait_seconds=60,
+                sleep_fn=ff_sleeps.append,
+            )
+        self.assertEqual(ff_sleeps, [])
+
+        # Active quota cooldown fails fast with 0 sleeps (never wastes wait_seconds polling).
+        cg.record_outcome(
+            self.root,
+            account_key="acct-batch",
+            ok=False,
+            quota_exhausted=True,
+            cooldown_seconds=1800,
+            now=t0 + timedelta(seconds=30),
+        )
+        with self.assertRaises(cg.QuotaCooldownError):
+            cg.acquire_slots_batch(
+                self.root,
+                account_key="acct-batch",
+                owner_id="session-3",
+                demand_ids=["D-05"],
+                max_slots=3,
+                wait_seconds=60,
+                now=t0 + timedelta(seconds=31),
+                sleep_fn=ff_sleeps.append,
+            )
+        self.assertEqual(ff_sleeps, [])
+
+        # CLI acquire-batch subcommand smoke test.
+        cli_proc = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "bin" / "concurrency_guard.py"),
+                "--root",
+                str(self.root),
+                "--account-key",
+                "acct-cli",
+                "--max-slots",
+                "4",
+                "acquire-batch",
+                "--owner-id",
+                "cli-owner",
+                "--demand-id",
+                "D-CLI-1",
+                "--demand-id",
+                "D-CLI-2",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(cli_proc.returncode, 0, msg=cli_proc.stderr)
+        cli_doc = json.loads(cli_proc.stdout)
+        self.assertEqual(len(cli_doc["leases"]), 2)
 
 
 class LaneRouterTests(unittest.TestCase):
@@ -639,6 +769,8 @@ class WorkerLoopTests(unittest.TestCase):
         wf_path = ROOT / "workflows" / "demand-batch-loop" / "antigravity_workflow.py"
         src = wf_path.read_text(encoding="utf-8")
         compile(src, str(wf_path), "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+        self.assertIn("acquire-batch", src)
+        self.assertIn("wave-{LANE}-{PARITY}-{conv_tag}-w{wave_idx}", src)
 
         verdict_schema = json.loads((ROOT / "schemas" / "review-verdict.schema.json").read_text(encoding="utf-8"))
         valid_verdict = {
