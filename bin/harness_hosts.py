@@ -159,19 +159,26 @@ def effort_profile(root, path, raw, overrides, *, validate=()):
         if not isinstance(row, dict):
             raise ValueError(f'Selected profile does not configure role: {role}')
         row['effort'] = effort
+    def encode():
+        return (json.dumps(profile, sort_keys=True, ensure_ascii=False, indent=2) + '\n').encode()
+
     if overrides:
-        raw = (json.dumps(profile, sort_keys=True, ensure_ascii=False, indent=2) + '\n').encode()
+        raw = encode()
     for role in dict.fromkeys((*validate, *overrides)):
         try:
             config = select_config(root, path, raw, role)
             if config['host'].get('enabled') is not True:
                 raise CapabilityUnavailable('Selected host is disabled.')
-            if config['host']['adapter'] == 'dsh-headless' and config.get('effort') is not None:
+            adapter = config['host']['adapter']
+            if adapter == 'dsh-headless' and config.get('effort') is not None:
                 from dsh_headless import validate_reasoning_effort
                 validate_reasoning_effort(config)
+            if role in overrides and adapter == 'devin-acp':
+                profile['roles'][role]['model'] = config['model']
+                profile['roles'][role].pop('effort')
         except CapabilityUnavailable as exc:
             raise ValueError(str(exc)) from exc
-    return raw
+    return encode() if overrides else raw
 
 
 def install_effort_profile(root, raw):
