@@ -24,16 +24,32 @@ from demand_adapters.base import (
 from execution_lease import FileLock, atomic_json
 
 
-def _build_telemetry(item: dict[str, Any], closed_at: str, args: argparse.Namespace) -> dict[str, Any]:
+def _build_telemetry(
+    item: dict[str, Any],
+    closed_at: str,
+    args: argparse.Namespace,
+    *,
+    local_demand: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Collect optional timing and pilot efficiency telemetry for close outcomes."""
     telemetry: dict[str, Any] = {}
     claimed_raw = item.get("claimed_at")
+    if not (isinstance(claimed_raw, str) and claimed_raw.strip()) and isinstance(local_demand, dict):
+        claimed_raw = local_demand.get("claimed_at")
     try:
         claimed_dt = parse_utc(claimed_raw if isinstance(claimed_raw, str) else None)
         closed_dt = parse_utc(closed_at)
     except (TypeError, ValueError):
         claimed_dt = None
         closed_dt = None
+        if isinstance(local_demand, dict) and local_demand.get("claimed_at"):
+            claimed_raw = local_demand.get("claimed_at")
+            try:
+                claimed_dt = parse_utc(claimed_raw if isinstance(claimed_raw, str) else None)
+                closed_dt = parse_utc(closed_at)
+            except (TypeError, ValueError):
+                claimed_dt = None
+                closed_dt = None
     if claimed_dt is not None and closed_dt is not None and closed_dt >= claimed_dt:
         telemetry["wall_minutes"] = round((closed_dt - claimed_dt).total_seconds() / 60.0, 2)
         telemetry["claimed_at"] = claimed_raw
@@ -179,7 +195,18 @@ def close_and_archive(adapter, root, args, *, assignee, package_override: dict[s
                 "archived_to": archived_to,
                 "delivery_dir": str(dest.relative_to(root)),
             }
-            telemetry = _build_telemetry(item, closed_at, args)
+            local_demand: dict[str, Any] | None = None
+            for cand_dir in (run, dest, *archives):
+                marker = cand_dir / "demand.json"
+                if marker.is_file():
+                    try:
+                        parsed_local = json.loads(marker.read_text(encoding="utf-8"))
+                        if isinstance(parsed_local, dict):
+                            local_demand = parsed_local
+                            break
+                    except (OSError, ValueError):
+                        pass
+            telemetry = _build_telemetry(item, closed_at, args, local_demand=local_demand)
             if telemetry:
                 outcome["telemetry"] = telemetry
             if package_override is not None:

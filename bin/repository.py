@@ -31,11 +31,12 @@ CONTROL_STATE = {
     "accounts.json", "runtime.json", "host.json", "config.json", "swe-2-dsh-review.json",
     "dsh-recovery.json", "dsh-recovery.stderr", "dsh-recovery-wakeup", "backups",
     "board-open", "execution-locks", "hook-cache", "devin-observer", "production", "installed-profiles",
+    "concurrency-locks",
 }
 CONTROL_STATE.update(host + "-capacity" + suffix for host in ("dsh", "devin")
                      for suffix in (".json", "-observed.json", ".pending", ".lock"))
 CONTROL_STATE.add("harness-init.lock")
-WORKSPACE_STATE = {"inbox", "runs", "sources", "references", "archive", "validation", "central-packages"}
+WORKSPACE_STATE = {"inbox", "runs", "sources", "references", "archive", "validation", "central-packages", ".demand-close"}
 LOCAL_PARTS = {
     ".secrets", ".state", ".runtime", ".toolchain", ".harness-local", ".aws",
     ".foundry", ".cache", "node_modules", ".venv", "venv",

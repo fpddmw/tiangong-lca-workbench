@@ -184,6 +184,10 @@ class FileDemandAdapter(DemandAdapter):
         with self._locked_board(write=True) as board:
             idx = self._find_index(board, demand_id)
             item = normalize_item(board["demands"][idx])
+            if not force and item.get("status") not in ("claimed", "open"):
+                raise DemandConflictError(
+                    f"{demand_id} has status '{item.get('status')}'; pass --force to reopen a closed demand"
+                )
             if not force and assignee and item.get("assignee") and item.get("assignee") != assignee:
                 raise DemandConflictError(
                     f"{demand_id} is claimed by {item.get('assignee')}, not {assignee}"

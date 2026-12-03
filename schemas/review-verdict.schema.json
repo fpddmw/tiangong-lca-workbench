@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tiangong.earth/schemas/tiangong-lca-workbench/review-verdict.schema.json",
+  "title": "TianGong LCA Workbench Independent Scientific Review Verdict",
+  "type": "object",
+  "required": [
+    "schema",
+    "demand_id",
+    "round",
+    "verdict",
+    "material_issues",
+    "non_blocking_notes",
+    "summary"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "tiangong-lca-workbench.review-verdict.v1"
+    },
+    "demand_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "REVISE",
+        "BLOCK_EVIDENCE",
+        "BLOCK_CONSOLE",
+        "ESCALATE_LEAD"
+      ]
+    },
+    "material_issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "severity", "detail", "fix_hint"],
+        "properties": {
+          "code": {"type": "string", "minLength": 1},
+          "severity": {"type": "string", "enum": ["critical", "major"]},
+          "detail": {"type": "string", "minLength": 1},
+          "fix_hint": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": true
+      }
+    },
+    "non_blocking_notes": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "recommended_reason_code": {
+      "type": ["string", "null"]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": true
+}

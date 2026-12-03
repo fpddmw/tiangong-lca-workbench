@@ -29,6 +29,7 @@ from dataset_checks.content_hygiene import (  # noqa: E402
     check_candidate_version,
     check_flow_methodology_and_bilingual,
     check_native_dataset_hygiene,
+    check_source_citation_waf_warnings,
 )
 from dataset_checks.projection import array, at, reference_status, unit_chain  # noqa: E402
 from dataset_checks.references import SHA256, UUID, VERSION, reference_body, reference_rows  # noqa: E402
@@ -46,6 +47,7 @@ SCHEMA = "tiangong-lca-workbench.package-closure-check.v1"
 ROOT = BIN_DIR.parent
 
 DEFAULT_CATALOG_REL = "workspace/references/flow-lock-v2/01_final_locked_flow_catalog_v2.csv"
+DEFAULT_EXCLUSIONS_REL = "workspace/references/flow-lock-v2/01b_non_physical_cutoff_exclusions.csv"
 DEFAULT_NEW_FLOWS_REL = "workspace/references/flow-lock-v2/06_new_flows_to_create_in_dw.csv"
 DEFAULT_POISONED_REL = "workspace/references/flow-lock-v2/05_console_t3_unit_convert_and_poisoned_cleanup.csv"
 DEFAULT_MANIFEST_REL = "workspace/references/package-closure-manifest.json"
@@ -204,6 +206,85 @@ def _parse_poisoned(path: Path | None) -> tuple[set[str], set[str]]:
                 if ek:
                     poisoned_entities.add(ek)
     return poisoned_flows, poisoned_entities
+
+
+def _parse_exclusions(path: Path | None) -> tuple[set[str], set[str]]:
+    excluded_keys: set[str] = set()
+    excluded_uuids: set[str] = set()
+    if not path or not path.is_file():
+        return excluded_keys, excluded_uuids
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        for row in csv.DictReader(handle):
+            fk = (
+                row.get("flow_key")
+                or row.get("final_flow_key")
+                or row.get("key")
+                or ""
+            ).strip().lower()
+            uid = (row.get("uuid") or row.get("flow_uuid") or "").strip().lower() or _extract_uuid(fk)
+            if fk and "@" in fk:
+                excluded_keys.add(fk)
+            if uid:
+                excluded_uuids.add(uid)
+    return excluded_keys, excluded_uuids
+
+
+def _validate_console_action_file(pkg: Path, issues: list[dict[str, Any]]) -> None:
+    action_path = pkg / "console_action_needed.json"
+    if not action_path.is_file():
+        return
+    try:
+        doc = json.loads(action_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        issues.append(
+            {
+                "code": "invalid-console-action-json",
+                "path": "console_action_needed.json",
+                "detail": f"Unreadable or invalid JSON: {exc}",
+            }
+        )
+        return
+    if isinstance(doc, dict) and set(doc.keys()).issubset({"demand_id"}):
+        return
+    if not isinstance(doc, dict):
+        issues.append(
+            {
+                "code": "invalid-console-action-json",
+                "path": "console_action_needed.json",
+                "detail": "console_action_needed.json must be a JSON object.",
+            }
+        )
+        return
+    from demand import _validate_console_action_doc
+
+    try:
+        _validate_console_action_doc(doc)
+    except ValueError as exc:
+        issues.append(
+            {
+                "code": "invalid-console-action-json",
+                "path": "console_action_needed.json",
+                "detail": str(exc),
+            }
+        )
+        return
+    schema_path = BIN_DIR.parent / "schemas" / "console-action.schema.json"
+    if schema_path.is_file():
+        try:
+            import jsonschema
+
+            schema = json.loads(schema_path.read_text(encoding="utf-8"))
+            jsonschema.validate(instance=doc, schema=schema)
+        except ImportError:
+            pass
+        except Exception as exc:
+            issues.append(
+                {
+                    "code": "invalid-console-action-json",
+                    "path": "console_action_needed.json",
+                    "detail": f"Schema validation failed: {exc}",
+                }
+            )
 
 
 _parse_forbidden_held_m3 = parse_forbidden_held_m3
@@ -774,6 +855,7 @@ def check_package_closure(
     package_dir: Path,
     *,
     catalog_path: Path | None = None,
+    exclusions_path: Path | None = None,
     new_flows_path: Path | None = None,
     poisoned_path: Path | None = None,
     ef31_path: Path | None = None,
@@ -790,6 +872,7 @@ def check_package_closure(
         demand_meta = json.loads((pkg / "demand.json").read_text(encoding="utf-8"))
 
     issues: list[dict[str, Any]] = []
+    _validate_console_action_file(pkg, issues)
     datasets, bodies, sources, process_owners = _collect_datasets(pkg, tuple(reference_paths), issues)
     if demand_meta.get("verification_kind") == "evidence" and not datasets:
         _evidence_report(pkg, demand_meta, issues)
@@ -803,6 +886,13 @@ def check_package_closure(
         }
 
     cat_path = catalog_path or (ROOT / DEFAULT_CATALOG_REL)
+    resolved_exclusions = exclusions_path or (
+        cat_path.parent / "01b_non_physical_cutoff_exclusions.csv"
+        if (cat_path.parent / "01b_non_physical_cutoff_exclusions.csv").is_file()
+        else (ROOT / DEFAULT_EXCLUSIONS_REL)
+    )
+    if exclusions_path is not None and not exclusions_path.is_file():
+        raise FileNotFoundError(f"Non-physical exclusions CSV not found: {exclusions_path}")
     resolved_new_flows = new_flows_path or (ROOT / DEFAULT_NEW_FLOWS_REL)
     resolved_poisoned = poisoned_path or (ROOT / DEFAULT_POISONED_REL)
     is_flow_only = bool(flow_only or demand_meta.get("verification_kind") == "flow")
@@ -864,6 +954,9 @@ def check_package_closure(
     poisoned_flows, poisoned_entities = _parse_poisoned(resolved_poisoned)
     poisoned_flows |= guardrails["poisoned_flows"]
     poisoned_entities |= guardrails["poisoned_entities"]
+    excluded_flow_keys, excluded_flow_uuids = _parse_exclusions(resolved_exclusions)
+    excluded_flow_keys |= guardrails.get("excluded_flow_keys", set())
+    excluded_flow_uuids |= guardrails.get("excluded_flow_uuids", set())
     ef31_protected = _parse_ef31(resolved_ef31) if inputs["ef31"]["sha256"] else set()
     ref_flows_by_key = _load_reference_flows(pkg, list(reference_documents_paths or ()) + list(reference_paths or ()))
     forbidden_held_m3_keys, forbidden_held_m3_uuids = (
@@ -994,6 +1087,8 @@ def check_package_closure(
                     ds["path"],
                     local_flow_keys=local_flow_keys_set,
                 )
+                if ds["kind"] == "source":
+                    hygiene_warnings.extend(check_source_citation_waf_warnings(body_doc, ds["path"]))
             issues.extend(hygiene_issues)
             hygiene_issue_count += len(hygiene_issues)
         else:
@@ -1029,6 +1124,26 @@ def check_package_closure(
             ref_ftype = (ref_flow.get("flow_type") or "").lower() if ref_flow else ""
             if "elementary" in ftype or "elementary" in local_ftype or "elementary" in ref_ftype:
                 checked_elem += 1
+                expected_unit = (
+                    ex.get("reference_unit")
+                    or (ref_flow.get("unit") if ref_flow else "")
+                    or ""
+                ).strip()
+                actual_unit = (ex.get("unit") or "").strip()
+                if expected_unit and actual_unit:
+                    _check_unit(p, ex, expected_unit, actual_unit, issues)
+                continue
+            if fk_lower in excluded_flow_keys or (uid and uid in excluded_flow_uuids):
+                checked_tech += 1
+                issues.append(
+                    {
+                        "code": "excluded-non-physical-flow",
+                        "path": p["path"],
+                        "exchange_path": ex.get("path"),
+                        "flow_key": fk,
+                        "detail": f"Flow '{fk}' is excluded by 01b non-physical cut-off exclusions.",
+                    }
+                )
                 continue
             if uid.startswith(banned_prefixes):
                 checked_tech += 1
@@ -1236,6 +1351,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package_dir", type=Path, help="Run/package directory (e.g. workspace/runs/P2-W1-001)")
     parser.add_argument("--catalog", type=Path, help="Override 01_final_locked_flow_catalog_v2.csv path")
+    parser.add_argument("--exclusions", type=Path, help="Override 01b_non_physical_cutoff_exclusions.csv path")
     parser.add_argument("--new-flows", type=Path, help="Override 06_new_flows_to_create_in_dw.csv path")
     parser.add_argument("--poisoned", type=Path, help="Override 05_console_t3_unit_convert_and_poisoned_cleanup.csv path")
     parser.add_argument("--ef31", type=Path, help="Override effective-protected-uuid-families.csv(.gz) path")
@@ -1267,6 +1383,7 @@ def main(argv: list[str] | None = None) -> int:
         report = check_package_closure(
             args.package_dir,
             catalog_path=args.catalog,
+            exclusions_path=args.exclusions,
             new_flows_path=args.new_flows,
             poisoned_path=args.poisoned,
             ef31_path=args.ef31,

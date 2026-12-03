@@ -581,7 +581,60 @@ def _find_console_action_file(root: Path, demand_id: str, explicit: Path | None)
     )
 
 
+def _validate_console_action_doc(doc: Any) -> dict[str, Any]:
+    if not isinstance(doc, dict):
+        raise ValueError("Invalid console_action_needed.json: root must be a JSON object (see schemas/console-action.schema.json)")
+    for req_key in ("schema", "generated_at", "demand_id", "persistence_status"):
+        if not isinstance(doc.get(req_key), str) or not doc[req_key].strip():
+            raise ValueError(
+                f"Invalid console_action_needed.json: missing or invalid '{req_key}' (see schemas/console-action.schema.json)"
+            )
+    if doc["schema"] != "tiangong-lca-workbench.console-action-needed.v1":
+        raise ValueError(
+            f"Invalid console_action_needed.json: unexpected schema '{doc['schema']}' (see schemas/console-action.schema.json)"
+        )
+    blk_list = doc.get("blocking_prerequisites")
+    if blk_list is not None:
+        if not isinstance(blk_list, list):
+            raise ValueError(
+                "Invalid console_action_needed.json: 'blocking_prerequisites' must be an array of objects (see schemas/console-action.schema.json)"
+            )
+        for idx, blk in enumerate(blk_list):
+            if not isinstance(blk, dict) or not isinstance(blk.get("action"), str) or not isinstance(blk.get("status"), str):
+                raise ValueError(
+                    f"Invalid console_action_needed.json: blocking_prerequisites[{idx}] must be an object with 'action' and 'status' (see schemas/console-action.schema.json)"
+                )
+    mig = doc.get("post_publish_console_migration")
+    if mig is not None:
+        if not isinstance(mig, dict):
+            raise ValueError(
+                "Invalid console_action_needed.json: 'post_publish_console_migration' must be an object (see schemas/console-action.schema.json)"
+            )
+        for sub_key in ("legacy_held_flow", "target_locked_flow"):
+            sub_val = mig.get(sub_key)
+            if sub_val is not None and not isinstance(sub_val, dict):
+                raise ValueError(
+                    f"Invalid console_action_needed.json: post_publish_console_migration.{sub_key} must be an object (see schemas/console-action.schema.json)"
+                )
+    for top_dict_key in ("target_legacy_flow", "target_locked_flow", "net_new_artifacts", "downstream_workbench_backflow"):
+        val = doc.get(top_dict_key)
+        if val is not None and not isinstance(val, dict):
+            raise ValueError(
+                f"Invalid console_action_needed.json: '{top_dict_key}' must be an object (see schemas/console-action.schema.json)"
+            )
+    net_new = doc.get("net_new_artifacts")
+    if isinstance(net_new, dict):
+        for art_key in ("flow", "process", "source"):
+            art_val = net_new.get(art_key)
+            if art_val is not None and not isinstance(art_val, dict):
+                raise ValueError(
+                    f"Invalid console_action_needed.json: net_new_artifacts.{art_key} must be an object (see schemas/console-action.schema.json)"
+                )
+    return doc
+
+
 def _render_console_issue_markdown(doc: dict[str, Any], source_rel: str) -> tuple[str, str]:
+    doc = _validate_console_action_doc(doc)
     demand_id = str(doc.get("demand_id") or "UNKNOWN")
     mig = doc.get("post_publish_console_migration") or {}
     action_type = str(mig.get("action_type") or doc.get("action_type") or "CONSOLE_POST_PUBLISH_MIGRATION")

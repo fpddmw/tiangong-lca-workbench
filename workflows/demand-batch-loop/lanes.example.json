@@ -1,0 +1,56 @@
+{
+  "schema": "tiangong-lca-workbench.loop-lanes.v1",
+  "defaults": {
+    "max_account_slots": 8,
+    "session_parallelism": 4,
+    "batch_size": 8,
+    "max_waves": 3,
+    "max_review_rounds": 2,
+    "super_hub_edge_threshold": 20,
+    "consecutive_failure_limit": 3,
+    "quota_cooldown_seconds": 1800,
+    "slot_ttl_seconds": 3600,
+    "card_timeout_seconds": 1800,
+    "heartbeat_interval_seconds": 300,
+    "exclude_waves": ["Electricity-2023"],
+    "escalate_new_flows_for_operator": true,
+    "cn_only": true
+  },
+  "lanes": {
+    "lane-1": {
+      "label": "Utilities, Wastewater & Waste Disposal",
+      "work_bundles": ["01-公用工程与末端处置底座"],
+      "role": "operator"
+    },
+    "lane-2": {
+      "label": "Agro-Forestry, Fermentation, Paper & Packaging",
+      "work_bundles": ["09-农林发酵与纸木包装链"],
+      "role": "operator"
+    },
+    "lane-3": {
+      "label": "Petrochemicals, Polymers & Inorganic Acids/Alkalis",
+      "work_bundles": ["05-芳烃烯烃与高分子合成链", "06-无机酸碱盐与精细助剂链"],
+      "role": "operator"
+    },
+    "lane-4": {
+      "label": "Ferrous Metals, Aluminum, Copper & Specialty Alloys",
+      "work_bundles": ["02-钢铁合金与金属制品链", "03-铝铜与特种有色金属链"],
+      "role": "operator"
+    },
+    "lane-5": {
+      "label": "Fluorochemicals, PV/Electronics, Coatings & Minerals",
+      "work_bundles": ["04-氟化工硅材与光伏电子链", "07-油品溶剂涂料与胶粘剂链", "08-建材矿产与无机非金属链"],
+      "role": "operator"
+    },
+    "lane-lead": {
+      "label": "Special Topics, Wave 5 Assembly & Escalated Super-Hubs",
+      "work_bundles": ["10-电力2023专题", "11-Wave5系统装配"],
+      "role": "lead",
+      "include_waves": ["Electricity-2023", "Wave_5_System_Assembly"]
+    }
+  },
+  "calibration": {
+    "required_card_count": 5,
+    "max_allowed_closure_issues": 0
+  }
+}

@@ -61,6 +61,8 @@ class RepositoryTests(unittest.TestCase):
                   "roles/new-role.md", "workflows/new/README.md", "tests/test_future.py", "tests/fixtures/reference.sqlite")
         local = (".control/runtime.local.json", ".control/installed-profiles/digest.json", ".control/harness.sqlite-wal",
                  ".control/dsh-recovery-wakeup", ".control/dsh-capacity.pending/run.json",
+                 ".control/concurrency-locks/slot-0.lock",
+                 "workspace/.demand-close/board/item.json",
                  "workspace/validation/log", "workspace/runs/run.json", "examples/.demands.sample.json.lock")
         for name in shared + local:
             self.write(name, "{}")

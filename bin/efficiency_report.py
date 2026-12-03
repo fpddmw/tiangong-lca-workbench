@@ -49,6 +49,23 @@ def load_outcomes(archive_dir: Path, runs_dir: Path | None = None) -> list[dict[
             return f"demand:{demand_id}:{closed_at}"
         return f"path:{source}"
 
+    def _sibling_claimed_at(outcome_path: Path) -> str | None:
+        candidates = [outcome_path.parent / "demand.json"]
+        if outcome_path.parent.name == ".outcomes":
+            candidates.append(outcome_path.parent.parent / "demand.json")
+        for cand in candidates:
+            if not cand.is_file():
+                continue
+            try:
+                data = json.loads(cand.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if isinstance(data, dict):
+                claimed_val = data.get("claimed_at")
+                if isinstance(claimed_val, str) and claimed_val.strip():
+                    return claimed_val.strip()
+        return None
+
     def _ingest(path: Path) -> None:
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
@@ -60,6 +77,11 @@ def load_outcomes(archive_dir: Path, runs_dir: Path | None = None) -> list[dict[
         if key in seen_keys:
             return
         seen_keys.add(key)
+        telemetry = payload.get("telemetry") if isinstance(payload.get("telemetry"), dict) else {}
+        if telemetry.get("wall_minutes") is None and not telemetry.get("claimed_at") and not payload.get("claimed_at"):
+            fallback_claimed = _sibling_claimed_at(path)
+            if fallback_claimed:
+                payload = {**payload, "claimed_at": fallback_claimed}
         records.append(payload)
 
     if archive_dir.exists():

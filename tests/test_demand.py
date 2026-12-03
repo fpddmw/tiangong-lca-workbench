@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -134,6 +135,13 @@ class DemandBoardTests(unittest.TestCase):
         self.assertEqual(outcome["status"], "submitted")
         self.assertEqual(outcome["review_id"], "rev-123")
         self.assertEqual(outcome["archived_to"], "workspace/archive/completed/T-ELEC-01")
+
+        # Releasing a closed demand without --force must fail instead of reopening it.
+        with self.assertRaises(DemandConflictError):
+            self.adapter.release_demand("T-ELEC-01", "alice", force=False)
+        self.assertEqual(self.adapter.get_demand("T-ELEC-01")["status"], "submitted")
+        reopened = self.adapter.release_demand("T-ELEC-01", "alice", force=True)
+        self.assertEqual(reopened["status"], "open")
 
     def test_close_abandoned_and_blocked(self):
         self.assertEqual(
@@ -1404,6 +1412,87 @@ class DemandBoardTests(unittest.TestCase):
                 ])
             self.assertEqual(rc, 0)
             self.assertEqual(json.loads(out.getvalue())["demand"]["assignee"], "bob")
+
+    def test_feishu_default_timeout_45s_and_read_only_backoff_retry(self):
+        default_adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base", table_id="table")
+        self.assertEqual(default_adapter.timeout_seconds, 45.0)
+        with patch.dict(os.environ, {"FEISHU_TIMEOUT_SECONDS": "60", "FEISHU_READ_RETRIES": "4"}):
+            env_adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base", table_id="table")
+            self.assertEqual(env_adapter.timeout_seconds, 60.0)
+            self.assertEqual(env_adapter.read_retries, 4)
+
+        # Read-only lark-cli timeout retries cleanly; write timeout NEVER retries.
+        cli_adapter = FeishuBitableAdapter(
+            app_token="base", table_id="table", transport="lark-cli", read_retries=3, retry_backoff_seconds=0.0
+        )
+        ok_proc = subprocess.CompletedProcess(
+            ["lark-cli"],
+            0,
+            stdout=json.dumps({"ok": True, "data": {"fields": [], "record_id_list": [], "data": [], "has_more": False}}),
+            stderr="",
+        )
+        with (
+            patch("shutil.which", return_value="/usr/bin/lark-cli"),
+            patch("subprocess.run", side_effect=[subprocess.TimeoutExpired(["lark-cli"], 45), ok_proc]) as run_mock,
+        ):
+            self.assertEqual(cli_adapter.raw_records("table"), [])
+            self.assertEqual(run_mock.call_count, 2)
+
+        with (
+            patch("shutil.which", return_value="/usr/bin/lark-cli"),
+            patch("subprocess.run", side_effect=subprocess.TimeoutExpired(["lark-cli"], 45)) as run_mock,
+        ):
+            with self.assertRaises(DemandEffectUnknownError):
+                cli_adapter.patch_fields("table", "rec_1", {"状态": ["claimed"]})
+            self.assertEqual(run_mock.call_count, 1)
+
+        # Read-only HTTP API timeout retries cleanly; write HTTP timeout NEVER retries.
+        http_adapter = FeishuBitableAdapter(
+            app_id="fixture", app_secret="fixture", app_token="base", table_id="table",
+            transport="api", read_retries=3, retry_backoff_seconds=0.0,
+        )
+        auth_ok = io.BytesIO(json.dumps({"tenant_access_token": "tok", "expire": 7200}).encode())
+        read_ok = io.BytesIO(json.dumps({"data": {"items": [], "has_more": False}}).encode())
+        with patch("urllib.request.urlopen", side_effect=[auth_ok, TimeoutError(), read_ok]) as url_mock:
+            self.assertEqual(http_adapter.raw_records("table"), [])
+            self.assertEqual(url_mock.call_count, 3)
+
+        http_adapter_write = FeishuBitableAdapter(
+            app_id="fixture", app_secret="fixture", app_token="base", table_id="table",
+            transport="api", read_retries=3, retry_backoff_seconds=0.0,
+        )
+        auth_ok2 = io.BytesIO(json.dumps({"tenant_access_token": "tok", "expire": 7200}).encode())
+        with patch("urllib.request.urlopen", side_effect=[auth_ok2, TimeoutError()]) as url_mock:
+            with self.assertRaises(DemandEffectUnknownError):
+                http_adapter_write.patch_fields("table", "rec_1", {"状态": "claimed"})
+            self.assertEqual(url_mock.call_count, 2)
+
+    def test_render_console_issue_rejects_string_items_in_structured_fields(self):
+        with self.assertRaisesRegex(ValueError, "blocking_prerequisites\\[0\\]"):
+            demand_cli._render_console_issue_markdown(
+                {
+                    "schema": "tiangong-lca-workbench.console-action-needed.v1",
+                    "generated_at": "2026-12-01T00:00:00Z",
+                    "demand_id": "D-BAD-01",
+                    "persistence_status": "local_only",
+                    "blocking_prerequisites": ["must-be-dict"],
+                },
+                "workspace/runs/D-BAD-01/console_action_needed.json",
+            )
+        with self.assertRaisesRegex(ValueError, "legacy_held_flow"):
+            demand_cli._render_console_issue_markdown(
+                {
+                    "schema": "tiangong-lca-workbench.console-action-needed.v1",
+                    "generated_at": "2026-12-01T00:00:00Z",
+                    "demand_id": "D-BAD-02",
+                    "persistence_status": "local_only",
+                    "post_publish_console_migration": {
+                        "action_type": "REPOINT",
+                        "legacy_held_flow": "not-a-dict",
+                    },
+                },
+                "workspace/runs/D-BAD-02/console_action_needed.json",
+            )
 
 
 if __name__ == "__main__":
