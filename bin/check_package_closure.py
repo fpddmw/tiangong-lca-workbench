@@ -159,7 +159,10 @@ def _parse_reference_catalog(catalog_path: Path) -> tuple[dict[str, dict[str, An
     by_key: dict[str, dict[str, Any]] = {}
     by_cid: dict[str, dict[str, Any]] = {}
     with catalog_path.open("r", encoding="utf-8-sig", newline="") as handle:
-        for row in csv.DictReader(handle):
+        reader = csv.DictReader(handle)
+        if not {"final_flow_key", "canonical_flow_id", "locked_ref_unit"}.issubset(reader.fieldnames or ()):
+            raise ValueError("Locked Flow catalog is missing required columns")
+        for row in reader:
             fk = (row.get("final_flow_key") or "").strip()
             cid = (row.get("canonical_flow_id") or "").strip()
             if cid:
@@ -172,6 +175,8 @@ def _parse_reference_catalog(catalog_path: Path) -> tuple[dict[str, dict[str, An
                 if key in by_key and by_key[key] != row:
                     raise ValueError(f"Locked Flow catalog contains conflicting rows for {key}")
                 by_key[key] = row
+    if not (by_key or by_cid):
+        raise ValueError('Locked Flow catalog contains no Flow entries')
     return by_key, by_cid
 
 
@@ -703,6 +708,7 @@ def _matrix_inputs(
         version = entry.get("version") if isinstance(entry, dict) else None
         verified = bool(
             actual is not None
+            and actual != hashlib.sha256(b"").hexdigest()
             and version == family
             and isinstance(digest, str)
             and SHA256.fullmatch(digest)
@@ -923,7 +929,14 @@ def check_package_closure(
         issues.append({"code": "protected-index-missing-or-changed", "path": str(resolved_ef31),
                        "expected_sha256": protection["exclusion_families_sha256"]})
 
-    catalog_by_key, catalog_by_cid = _parse_reference_catalog(cat_path) if cat_path.is_file() else ({}, {})
+    catalog_by_key, catalog_by_cid = {}, {}
+    if cat_path.is_file():
+        try:
+            catalog_by_key, catalog_by_cid = _parse_reference_catalog(cat_path)
+        except (OSError, ValueError, csv.Error) as exc:
+            inputs["flow_lock"].update(status="invalid", detail=str(exc))
+            if strict_catalog_mode:
+                issues.append({"code": "invalid-flow-lock-catalog", "path": str(cat_path), "detail": str(exc)})
     if overlay_path is not None:
         resolved_overlay = overlay_path
     elif catalog_path is not None and not os.environ.get("TIANGONG_FLOW_OVERLAY_PATH", "").strip():
@@ -960,7 +973,7 @@ def check_package_closure(
     ef31_protected = _parse_ef31(resolved_ef31) if inputs["ef31"]["sha256"] else set()
     ref_flows_by_key = _load_reference_flows(pkg, list(reference_documents_paths or ()) + list(reference_paths or ()))
     forbidden_held_m3_keys, forbidden_held_m3_uuids = (
-        parse_forbidden_held_m3(cat_path, resolved_new_flows) if cat_path.is_file() else (set(), set())
+        parse_forbidden_held_m3(cat_path, resolved_new_flows) if (catalog_by_key or catalog_by_cid) else (set(), set())
     )
     forbidden_held_m3_keys |= guardrails["held_m3_keys"]
     forbidden_held_m3_uuids |= guardrails["held_m3_uuids"]

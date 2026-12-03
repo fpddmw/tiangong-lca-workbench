@@ -29,7 +29,7 @@
 ```
 
 - **合同结构与继承**：合同集中描述 `purpose`、`endpoint`、`scope_boundary.in_scope/out_of_scope`、`acceptance.text/refs`、`authority_refs` 与 `interfaces.text/refs`。子委派沿用绑定时的父合同，只写本子包的具体用途、终点与接口差异；父范围排除边界继续生效，完整 brief 承载基准、证据与背景，作者自主决定方法、工具与迭代，原文件引用经工具锁存哈希，执行时核当时账号、对象与动作权限。
-- **宿主路由与推理深度选择**：可用 `work-dispatch --config 配置路径 --execute` 为单次请求指定宿主，并按任务复杂度通过 `--effort` / `--review-effort`（`low`/`medium`/`high`/`xhigh`/`max`）显式调节作者与独审的推理深度（DSH 与 Devin SWE-2.1 家族均已开放五档）。DSH 默认路线 `.control/profiles/dsh.json` 采用 `effort: "high"`，常规建模或返修优先按需下调至 `medium`/`high`，复杂难题按需选 `xhigh`/`max`；[Devin/SWE-2配置与接续](../../docs/tools/devin-host.md) 复用同一任务、合同、范围与返回。Devin 与 DSH 各持独立真实 Session，跨宿主接手需在原任务下发新明确委派（先核原在途、停止与未知尝试，不伪装恢复旧 Session），且不改变全局 DSH 绑定。
+- **宿主路由与推理深度选择**：用 `work-dispatch --config 路径 --execute` 为单次请求指定宿主，`--effort` / `--review-effort` 选择对应模型已声明的档位。Devin SWE-2 和 SWE-2.1 各有支持档位，DSH 取实际 headless provider 的模型声明。物化配置固定请求参数，启动与准入沿真实宿主回执。跨宿主接手由原任务另作具名委派并核清原在途、停止与未知效果。
 - **五档终点语义**：`evidence | candidate | saved_draft | submitted | published` 依次对应可验收证据、本地候选、合格草稿保存并完整读回、本方正式提交与实际发布。子包达到子终点后由主审接力完成父目标；研究/本地任务不强制入库，正式提交也不等于已通过终审。
 - **四种边界表达与工程示例**：按 [四种边界及原字段](../../roles/COORDINATION.md#用途与四种边界) 明确消费者、用途增益、本版承诺、接口口径与待承接责任；共享供方沿原件建设一次，各消费者通过自身 `scope/source_refs` 与 `interfaces` 引用核准版本，跨 Task 不互相挂接请求，所有子包完成也不自动缩减父 `scope`。
   - *示例*：父包承诺干基粉体供给（拆为“煅烧模块证据”与“成品粉磨/供给”），子合同将 `purpose` 定为窑门煅烧（`endpoint: evidence`），并在 `interfaces` 写明原料含水、燃料口径与外部粉磨接口；主审采用前项后，后项仍算父包待承接余项，子合同改称“有限能耗”不会自动豁免父包已承诺的干燥燃烧排放。
@@ -48,7 +48,7 @@
 
 独审意见直接交作者返修，主审采用后交给使用者，涉及改变原授权的取舍交委托方决策（写法参考 [不同证据条件下的交接](../dataset-review/reply-templates/交接示例.md)）。
 
-- **标准自主闭环、审阅类型与防焦虑收敛**：作者取证建模并自查，通过确定性机械检查后冻结待审文件（等待或开展独审期间严禁继续修改待审正文，直到拿到明确审阅结果）并调用 `request_review` 提交冻结候选、科学问题及可选 `effort`（`partial_revision` / `boundary_dispute` 优先用 `medium`，`delivery_ready` 可用 `high`；边界争议或局部返修按需选择 `review_kind`）。宿主保留真实独审身份并在只读沙箱作业；作者让出席位退出后，宿主在确认写入与执行安全的前提下沿原 Session 交回意见。独审严格区分 `Blocking` 与 `Advisory`：只要 `Blocking` 项归零即可直接收束交付，严禁为 `Advisory` 反复自开新一轮送审。
+- **标准自主闭环**：作者取证、自查后冻结原稿，调用 `request_review` 提交科学问题和准确候选。完整交付稿先跑机械检查，边界争议或局部返修可选择相应 `review_kind`，可选推理档位取实际审核模型支持值。原宿主保留独审身份，在确认写入与执行安全后沿原作者 Session 交回。独审按声明用途和实际影响给出结论；用途满足委派条件时交付，仍需修订时沿原意见和有效差异复核。
 - **交接与储备投放**：同一单元交接通过 `work-request --continues REQUEST` 关联原范围、回件与轮次（先核原尝试、停止与数据效果；多材料旧单可拆单元继续，各自用途另行派发）。合同含 `reserve`（`scope_ids`、`core_scope_ids`、`max_requests`）的任务，在核心达终点或仅剩已核实外部阻塞时可按授权投放储备。
 - **复审联动与 3 轮自主预算**：返修通过 `prior_review_id` 关联原审意见与两版冻结差异；撤换未开始旧审可用 `supersedes_review_id`。同对象同用途的明确前审会自动带入（有歧义时由作者和独审从原件自选）。两处审阅入口共用 3 轮自主预算（每次完整独立意见计一轮）；预算用尽后，由主审用 `work-decision-record --review 原请求或审号 --add 1 --reason '...'` 追加（多对象时按入口提示加 `--object`）。
 - **非阻塞拉取与兼容入口**：`review_result` 默认立即返回，支持 `wait_seconds`（0–600 秒，可取消）；等待期间作者继续推进其余独立工作，部分意见可读但不把中断冒充完整结论。缺少动态工具的宿主或旧线程走同一公开入口：
@@ -77,7 +77,7 @@ DSH 与 Devin 作者在原生 final 写明交付结论、限制与工件路径�
 .venv/bin/python bin/harness.py work-complete --task TASK --note 完成依据.md
 ```
 
-- **阶段采用与草稿终点收束**：局部结果、阶段报告、独审意见和失败都可随时接回。`work-dispose --use adopt` 默认为阶段采用；主审与作者的平台交付上限统一为已验证且完整读回的 `state=0` 云端草稿（`saved_draft`，单卡持久化统一优先走 `bin/persist_card.py`；`.control/runtime*.json` 默认开启 `disable_lead_review_submit: true`，已从主审层移除平台 `review submit`）。确认范围、闭合与草稿读回满足终点后，通过 `--acceptance final --scope` 最终采用并在工作账本登记草稿版本号，由上游（如常老师）统一复核并送审；涉及多个历史版本时，可重复 `--candidate` 锁定完整候选集、用 `--artifact` 单独绑定保存回执、用 `--checks` 引用匹配指纹的检查报告。参考 [草稿保存与交接](../dataset-review/送审准备与实际送审.md)。
+- **阶段采用与草稿终点收束**：局部结果、阶段报告、独审意见和失败都可随时接回。`work-dispose --use adopt` 默认为阶段采用；主审与作者的平台交付上限统一为已验证且完整读回的 `state=0` 云端草稿（`saved_draft`，单卡持久化优先走 `bin/persist_card.py`，中央具名执行人负责正式送审和重提）。确认范围、闭合与草稿读回满足终点后，通过 `--acceptance final --scope` 最终采用并在工作账本登记草稿版本号，由上游（如常老师）统一复核并送审；涉及多个历史版本时，可重复 `--candidate` 锁定完整候选集、用 `--artifact` 单独绑定保存回执、用 `--checks` 引用匹配指纹的检查报告。参考 [草稿保存与交接](../dataset-review/送审准备与实际送审.md)。
 - **带着独审意见采用**：返修或解释后，主审读取原意见、作者处理与当前正文，通过 `work-dispose --apply-review 原REVIEW_RETURN --handling 处理文件` 一并核验采用；工具校验责任链与冻结绑定，保留 `not_assessed` 原态；定位准确凭证可使用 `work-check --request REQUEST --for handoff --summary` 并按 `check_ref` 复核授权与读回。
 - **运行工件与容错语义**：受管 CLI 调用会自动把输入、标准输出/错误与新产物留在 `runs/<run-id>/delivery/operation-*/`（`--artifact` 幂等冻结文件，空覆盖不会抹除历史关系；归档故障只影响索引，沿原 run 重读或补 `record.json` 即可，不重放成功或未知写入）。检查直接消费完整原生报告（显式标注覆盖范围与 `notChecked`），无需套 `lca-gate` 外壳。
 - **完结判定与作者收尾准则**：`work-complete` 会先记录说明再核当前全范围（未达标时记录 `completion-pending` 与具体差额并保持开放，并发重试只转换一次；已暂停/取消/未知数据效果不会被普通完成解除；科学完备性由主审负总责）。作者收尾有三类正当依据：**达成合同终点、在获准取证边界内交付可用部分与缺口、剩余均受已核外部条件阻断且本地部分已毕**——后两类保留未完成范围交主审决定投入，不鼓励无边界穷尽来源，也不以超时或单 turn 结束冒充完成。当前计划就地维护有效目标、依赖与下一步投入即可，运行日志自动留在原账本。

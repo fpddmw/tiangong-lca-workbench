@@ -13,6 +13,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 import urllib.error
 import uuid
@@ -1384,33 +1385,58 @@ class CentralPackagesTests(unittest.TestCase):
             self.assertNotIn("upstream_freshness", aborted_pub)
             self.assertEqual(mock_pub.call_count, 2)
 
-    def test_verify_brief_access_accepts_base_and_validates_docs(self):
-        import central_publication
+    def test_verify_brief_access_reads_and_checks_exact_base_target_as_user(self):
+        from central_publication import verify_brief_access
+        from demand_adapters.base import DemandConflictError, DemandError
+
+        base = "https://example.feishu.cn/base/AppToken"
+        app = "/open-apis/bitable/v1/apps/AppToken"
+        table = app + "/tables/tbl123"
+        ok = lambda data: {"ok": True, "identity": "user", "data": data}
+        empty = ok({"items": [], "has_more": False})
 
         class StubAdapter:
             lark_cli_as = "user"
-            def _resolve_transport(self):
-                return "lark-cli"
-            def _run_lark_cli(self, args):
-                calls.append(args)
-                return {"ok": True}
+            _resolve_transport = lambda self: "lark-cli"
 
-        class StubBoard:
-            adapter = StubAdapter()
+        board = SimpleNamespace(adapter=StubAdapter())
+        for url, paths, replies in (
+                (base, [app], [ok({"app":{"app_token":"AppToken"}})]),
+                (base + "?table=tbl123", [table+"/records"], [empty]),
+                (base + "?table=tbl123&view=vew321", [table+"/views/vew321", table+"/records"],
+                 [ok({"view":{"view_id":"vew321"}}), empty]),
+                (base + "?table=tbl123&record=rec789", [table+"/records/rec789"],
+                 [ok({"record":{"record_id":"rec789"}})])):
+            with self.subTest(url=url), patch.object(StubAdapter, "_run_lark_cli", create=True,
+                                                    side_effect=replies) as run:
+                verify_brief_access(board, url)
+                self.assertEqual([call.args[0][2] for call in run.call_args_list], paths)
+                for call in run.call_args_list:
+                    self.assertEqual(call.args[0][:2], ["api", "GET"])
+                    self.assertEqual(call.args[0][3:5], ["--as", "user"])
+                if paths[-1].endswith("/records"):
+                    self.assertEqual(json.loads(run.call_args.args[0][-1]),
+                                     {"page_size":1, **({"view_id":"vew321"} if "view=" in url else {})})
 
-        calls = []
-        central_publication.verify_brief_access(StubBoard(), "https://example.feishu.cn/base/AppToken?table=tbl123")
-        central_publication.verify_brief_access(StubBoard(), "https://tenant.larksuite.com/base/AppToken")
-        self.assertEqual(calls, [])
+        for url, reply in (
+                (base, ok({"app":{"app_token":"different"}})),
+                (base+"?table=tbl123&view=vew321", ok({"view":{"view_id":"different"}})),
+                (base+"?table=tbl123&recordId=rec789", ok({"record":{"record_id":"different"}})),
+                (base+"?table=tbl123", ok({})),
+                (base+"?table=tbl123", {**empty, "identity":"bot"}),
+                (base+"?table=tbl123", DemandError("access denied"))):
+            with self.subTest(url=url, reply=reply), patch.object(StubAdapter, "_run_lark_cli", create=True,
+                                                                  side_effect=[reply]):
+                with self.assertRaises(DemandConflictError):
+                    verify_brief_access(board, url)
 
-        central_publication.verify_brief_access(StubBoard(), "https://example.feishu.cn/docx/DocToken")
-        central_publication.verify_brief_access(StubBoard(), "https://example.feishu.cn/wiki/WikiToken")
-        self.assertEqual(len(calls), 2)
-        self.assertEqual(calls[0][:2], ["docs", "+fetch"])
-
-        for bad_url in (
-            "https://example.com/base/AppToken",
-            "https://example.feishu.cn/drive/folder/FolderToken",
-        ):
-            with self.assertRaises(ValueError):
-                central_publication.verify_brief_access(StubBoard(), bad_url)
+        for invalid in ("https://example.feishu.cn/base/", base+"?view=vew321", base+"?table=",
+                        base+"?table=tbl123&table=other", "https://example.com/base/AppToken"):
+            with self.subTest(url=invalid), patch.object(StubAdapter, "_run_lark_cli", create=True) as run:
+                with self.assertRaises(ValueError):
+                    verify_brief_access(board, invalid)
+                run.assert_not_called()
+        with patch.object(StubAdapter, "_run_lark_cli", create=True) as run:
+            for kind in ("docx", "wiki"):
+                verify_brief_access(board, f"https://example.feishu.cn/{kind}/DocToken")
+                self.assertEqual(run.call_args.args[0][:4], ["docs", "+fetch", "--as", "user"])

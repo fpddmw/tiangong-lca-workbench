@@ -135,6 +135,8 @@ FEISHU_BITABLE_TABLE_ID=...
 
 `check_package_closure.py` 读取候选目录，默认开箱即用：自动加载随仓受控的 [`.control/flow-guardrails.json`](../../.control/flow-guardrails.json)（拦截泛化废物汇、`HELD_M3` 旧流与已知污染供方）及 [`.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz`](../../.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz)（按 [`.control/policy.json`](../../.control/policy.json) SHA-256 校验 EF 3.1 保护族），不强制要求 `.gitignore` 的 `flow-lock-v2/*.csv` 或 `package-closure-manifest.json`。用可重复的 `--reference-documents <路径>` 或 `--references <路径>` 交给它准确版本的只读依赖（支持 JSON、JSONL 或目录），即可在默认模式下权威核验外引技术流、基本流与单位换算；报告指出未找到的对象及其文件和交换路径，并记录有单位组依据的换算。
 
+通用 `setup_local.py --doctor` 仅报告 Flow-Lock 核心文件是否存在、是否为空。使用正式矩阵参考时，在实际闭环入口核查清单、版次、哈希和目录表结构；使用准确版本的独立参考文档时仍可走默认模式。
+
 仅当显式传入 `--manifest`（或本机放置 `workspace/references/package-closure-manifest.json`）与 `--catalog` 时，才切换为严格矩阵审计模式：按清单校验 `flow_lock`、`new_flows`、`poisoned_providers`（`Flow-Lock v2`）与 `ef31`（`EF 3.1`）的 `sha256`，缺文件、版次或字节不符时报告 `unverified-matrix-input`。
 
 对于仅交证据的明确委派，可在本机 `demand.json` 记录 `verification_kind: evidence`、原 `acceptance_criteria` 和 `evidence` 的相对 `path` 与 `sha256`。检查验证原件绑定，采用由委派指定的负责人判断。

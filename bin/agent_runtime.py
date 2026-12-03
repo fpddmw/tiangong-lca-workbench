@@ -422,7 +422,7 @@ class Runtime:
                 'task_lead':'用原生子智能体协助明确制作计划，按完整工艺段将制作包交给作者并统筹场景依赖、跨链核账与阶段采用，最终收口为经完整读回的 state=0 草稿（saved_draft），由上游老师端统一提交送审。',
                 'executor':('在原Session'+('和原生Goal' if supports(ADAPTER_HOSTS[config['host']['adapter']], 'native_goal') else '')+
                             '中自主完成本包取证、制作、自查、独审返修及交接。'),
-                'scientific_reviewer':'独立只读核准确冻结候选与声明用途，将清晰区分 Blocking 硬伤与 Advisory 建议的科学结论直接交作者。',
+                'scientific_reviewer':'独立只读核冻结候选及原始依据，说明它能支持哪些声明用途、限制及待证实的后果，沿原入口把意见直接交作者。',
                 'maintainer':'沿原计划和维护board亲自修共享能力，验证原入口并交回实际边界。'}
         text = '本次职责：' + duties[role] + '\n工作目录：' + str(self.root) + '\n原请求：' + request_id + '\n直接完整读取原件：\n'
         text += '\n'.join(label + '：' + str(item) for label, item in originals)
@@ -439,14 +439,14 @@ class Runtime:
         if review and (facts := review.get('facts_ref')):
             text += ('\n审阅材料索引 '+facts['path']+'\n先用索引定位本次冻结稿、确切版本、交换和来源，'
                      '以及发起独审时已有的完整读回对照。意见绑定本次冻结稿；科学适用性直接核原稿和来源。'
-                     '\n审阅纪律：结论先给紧凑判定，并严格二分【Blocking 硬伤】（单位/量纲/数量级错、物料能量不守恒、背景或副产错绑、无据分母、结构报错）'
-                     '与【Advisory 建议】（措辞润色、微量舍入、已披露限制等非阻断项）。按实质性比例深查主链与共享底座，对 <1% 次要叶仅核单位、量级、身份与硬错，勿展开无关长篇溯源。')
+                     '\n按声明用途和实际后果判断。若问题会改变参考量、守恒、关键接口、适用范围或比较结论，说明原依据、受影响消费者及修正或补证条件。'
+                     '贡献百分比、已披露限制和意见标签仅用于说明，不能自动判为可用或阻断。按后果选择核查深度，列出已支持、附条件、需修正及尚未核实的用途。')
         if review and (focus := review.get('focus')):
             prior = review['prior_review']
             text += ('\n聚焦复审核对已返回的原意见、每项修订及受影响用途。打开完整意见 '+prior['opinion_ref']['path']+
                      '\n旧冻结包 '+prior['submission_ref']['path']+'\n差异索引 '+focus.get('index_ref',focus['delta_ref'])['path']+
                      '\n完整字段和交换差异 '+focus['delta_ref']['path']+
-                     '\n通过新旧包的准确指针读取完整原件，只核本次针对上一轮 Blocking 项的修订及关联消费者、分母和受影响科学条件，不对已消除或非阻断项重开全审。'
+                     '\n通过准确指针打开原件，核实原意见涉及的实质问题、有效改动、可能回退及其对消费者、分母和用途的影响。同一依据与用途仍成立时沿用原核算结果。'
                      '可用 local_check 一次执行离线批算，在临时目录输出核算，再交完整意见给原作者。')
         if config.get('program_work_home'):
             text += '\n本包工件位置：' + config['program_work_home']
