@@ -779,6 +779,15 @@ def _finish(root,task_id,actor,native_driver,native,target,action,body,intent,re
 def submit(root, task_id, path=None, *, adoption=None, request=None, use=None, execute=False, driver=None):
     """Independent roots continue after a blocked or unresolved one."""
     from production_review import scientific_path
+    if execute:
+        from env_run import load_runtime_config, runtime_config_path
+        if runtime_config_path(root).is_file():
+            runtime_cfg, _ = load_runtime_config(root)
+            if runtime_cfg.get('disable_lead_review_submit') is True:
+                raise ValueError(
+                    'Platform review submission is disabled for Task Leads (disable_lead_review_submit=true); '
+                    'retain verified state=0 drafts with exact UUID/version/readback receipts for unified upstream submission.'
+                )
     actor = tasks.verified_actor(root)
     if path:
         if adoption or request or use:

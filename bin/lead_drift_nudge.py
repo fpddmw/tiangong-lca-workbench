@@ -352,6 +352,11 @@ def _classify_tiangong_cli(cli_args):
         return None
     if '--dry-run' in cli_args or '--help' in cli_args or '-h' in cli_args:
         return 'neutral'
+    if 'review' in cli_args:
+        idx = cli_args.index('review')
+        tail = [tok for tok in cli_args[idx + 1:] if not tok.startswith('-')]
+        if tail and tail[0] in ('submit', 'resubmit'):
+            return 'review_submit'
     try:
         idx = cli_args.index('dataset')
     except ValueError:
@@ -412,6 +417,8 @@ def _classify_argv(root_resolved, event_cwd, argv):
             return 'read_poll'
         if sub in HARNESS_READ_POLLS:
             return 'read_poll'
+        if sub == 'work-submit-batch':
+            return 'review_submit' if '--execute' in script_args else 'neutral'
         if sub == 'work-dispatch':
             return 'orchestration' if '--execute' in script_args else 'neutral'
         if sub in HARNESS_ORCHESTRATION:
@@ -469,6 +476,8 @@ def _classify_command(root_resolved, event_cwd, command):
     if len(segments) == 1:
         return _classify_argv(root_resolved, event_cwd, segments[0])
     signals = [_classify_argv(root_resolved, event_cwd, seg) for seg in segments]
+    if 'review_submit' in signals:
+        return 'review_submit'
     if 'orchestration' in signals:
         return 'orchestration'
     if 'long_wait' in signals:
@@ -548,6 +557,19 @@ def evaluate(root, role, event, bundle, cache_drift):
             return state, None
 
     signal = _classify(root, event, bundle)
+
+    if signal == 'review_submit':
+        state['sleep_streak'] = 0
+        state['sleep_gap'] = 0
+        if dedup_key:
+            state['seen'] = [*state['seen'], dedup_key][-SEEN_LIMIT:]
+        nudge = (
+            "[主审视角自检] 主审交付终点已统一收口为经完整读回核验的 `state=0` 草稿（`saved_draft`）"
+            "与精确版本清单；平台正式送审（`review submit` / `work-submit-batch --execute`）由上游老师端统一提交把关，"
+            "主审不再承担平台送审动作。请保留准确 UUID、版本、读回 SHA-256 与限制说明用于交接。"
+            "本提示仅作提醒，不阻断任何操作。"
+        )
+        return state, nudge
 
     if signal == 'orchestration':
         state['prod_streak'] = 0
