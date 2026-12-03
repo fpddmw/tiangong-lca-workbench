@@ -1807,9 +1807,9 @@ def add_parsers(subparsers):
     target.add_argument('--request')
     target.add_argument('--task', help='Prepare handoff to the existing exact task lead')
     q.add_argument('--config')
-    q.add_argument('--effort', choices=('low', 'medium', 'high', 'xhigh', 'max'),
-                   help='Reasoning depth for this dispatch (DSH effort or Devin thought_level)')
-    q.add_argument('--review-effort', choices=('low', 'medium', 'high', 'xhigh', 'max'),
+    q.add_argument('--effort', choices=('off', 'low', 'medium', 'high', 'xhigh', 'max'),
+                   help='Reasoning depth for this dispatch (DSH effort or Devin model family)')
+    q.add_argument('--review-effort', choices=('off', 'low', 'medium', 'high', 'xhigh', 'max'),
                    help='Default reasoning depth for independent reviews launched by this author')
     q.add_argument('--execute', action='store_true', help='Start only a new unbound request through its qualified runtime')
     q.add_argument('--detach', action='store_true', help='Queue a fresh exact --execute dispatch and return its local receipt')

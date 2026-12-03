@@ -29,7 +29,7 @@ CONTROLLED_TOOLS = {
                                        'description': 'Executable followed by arguments; no implicit shell.'}},
                         'required': ['argv'], 'additionalProperties': False}},
     'request_review': {
-        'description': 'Start independent review of local candidates and supporting files. The review service freezes the files you select; do NOT modify those submitted files while this review is running. Continue independent work in this Session and Goal; read the opinion with review_result, judge it and revise only Blocking items (never trigger extra review rounds for non-blocking advisory notes). If 0 Blocking items remain, converge and deliver. This does not submit your final delivery or end your Goal.',
+        'description': 'Start independent review of local candidates and supporting files. The review service freezes the files you select; do NOT modify those submitted files while this review is running. Continue independent work in this Session and Goal; read the opinion with review_result, judge it and revise only Blocking items (issues affecting reference scale, balances, key interfaces, declared use validity, hard admission/schema redlines, or trace flows amplified by characterization factors like high GWP/toxicity). Never trigger extra review rounds for non-blocking advisory notes. If 0 Blocking items remain, converge and deliver. This does not submit your final delivery or end your Goal.',
         'inputSchema': {'type': 'object',
                         'properties': {'artifacts': {'type': 'array', 'items': {'type': 'string'},
                                        'description': 'Paths to local candidates and relevant existing calculations, source evidence or prior dispositions.'},
@@ -42,7 +42,7 @@ CONTROLLED_TOOLS = {
                                        'review_kind': {'type':'string','enum':['delivery_ready','boundary_dispute','partial_revision'],
                                        'description':'Production defaults to delivery_ready and checks the frozen candidate. Select boundary_dispute or partial_revision to ask for a scoped scientific judgment on unfinished work or targeted fixes.'},
                                        'effort': {'type':'string','enum':['off','low','medium','high','xhigh','max'],
-                                       'description':'Optional reviewer reasoning depth. Prefer medium for partial_revision or boundary_dispute, high for standard delivery_ready, and xhigh/max only for complex cross-chain or conservation disputes.'},
+                                       'description':'Optional reviewer reasoning depth supported by the active review model (e.g. DSH deepseek-v41: off/low/high/max; Devin SWE-2.1: low/medium/high/xhigh/max). Prefer a lighter supported tier (low on DSH, medium on Devin) for partial_revision or boundary_dispute, high for standard delivery_ready, and max/xhigh only for complex cross-chain or conservation disputes.'},
                                        'reference_documents': {'type':'array','items':{'type':'string'},
                                        'description':'Optional exact read-only reference files for offline package closure.'},
                                        'dry_run': {'type':'boolean','description':'Check inputs, authority, delivery checks and round budget without registering or launching a review.'}},
