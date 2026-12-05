@@ -40,3 +40,11 @@
 - **别试的死路**：不要对 `flow validate` 传 `--reference-documents`，不要在字符串上用 `"502"`/`"503"`/`"504"` 子串匹配错误（会误中 SHA-256 摘要），也不要向 `bin/launch.py` 手工猜测 `work/` 子目录相对路径（`bin/launch.py` 现已按调用者 CWD 自动转绝对路径，优先直接用 `bin/persist_card.py`）。
 - **直接用这招**：统一通过 `bin/persist_card.py` 执行标准化预检、幂等落库、读回与 `--dry-run`；脚本内解析 CLI 输出严格按 JSON 结构字段（`outcome` / `error.code` / `blockers[].code`）判断。
 - **淘汰条件**：当 CLI 后续主版本统一输出信封并固化在 `docs/tools/` 后，合并/删除本条。
+
+### PIT-004｜`@tiangong-lca/cli@0.4.5` Process 写前 `PROCESS_FLOW_NAME_EVIDENCE_LOOKUP_FAILED` 无细节失败
+
+- **触发点**：`dataset process create`（含 `--dry-run`）与 `validate --checks references` 的写前 Flow 名称核对；CLI 对每个未覆盖的精确 Flow 引用以 20 路并发读取 `flows`，任一请求失败即整体失败、不重试。
+- **症状**：回执 `status=failed`、`outcome=service`、`error.code=PROCESS_FLOW_NAME_EVIDENCE_LOOKUP_FAILED`，消息为通用文案，不含失败的 UUID/版本、交换路径或 HTTP 状态；同一卡此前写入的 Source 已成功落 `state=0`，形成“Source 已写、Process 未写”的部分完成状态。
+- **别试的死路**：不要把它当作结果未知而禁止续跑（它发生在派发前，属确定失败）；不要改 Flow 引用或描述去“绕过”；不要换新 UUID 重建已写入的 Source。
+- **直接用这招**：走 `bin/persist_card.py`，它已把该错误码列为派发前查找失败并自动退避重试（最多 5 次）；仍失败时保留卡片现场，下一次续跑会按 UUID/版本复用已存在且正文一致的 Source 草稿。上游诊断改进跟踪 [CLI #552](https://github.com/tiangong-lca/cli/issues/552)。
+- **淘汰条件**：上游发布携带 `lookup_failures` 明细并对瞬时读取失败做重试的 CLI 版本、工作台升级工具链后删除本条。
