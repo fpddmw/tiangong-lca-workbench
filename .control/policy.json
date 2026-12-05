@@ -135,10 +135,10 @@
   "authoring_guardrails": {
     "schema": "tiangong-lca-workbench.authoring-guardrails.v1",
     "status": "active",
-    "effective_date": "2026-11-29",
+    "effective_date": "2026-12-03",
     "contract": {
       "path": "docs/data/mass-balance-checklist.md",
-      "sha256": "5ed0c7534fbdfe5b7559ae2fee44495025fbe1df39a580b7bb4beb0e670b35ec"
+      "sha256": "94c798a10e601b38247f60c184222c4b9f33d50cfbacfa5c045619b4d3ad382c"
     },
     "rules": [
       "regional_gap_no_false_close: CN unit-process tasks require genuine China evidence and must not falsely close using non-CN background providers.",
@@ -148,7 +148,8 @@
       "tidas_schema_traps: keep all en fields free of Chinese chars/fullwidth punctuation (except verbatim legacy locked Flow reference shortDescriptions), enforce exchange.generalComment <= 500 chars, populate common:permanentDataSetURI, align common:workflowAndPublicationStatus on draft Processes, and run composeFlowName length check.",
       "bilingual_name_parity_and_hygiene: four-segment names must maintain en/zh parity across all populated segments, forbid duplicate treatmentStandardsRoutes and mixAndLocationTypes text, and keep zh free of untranslated English LCA boilerplate.",
       "canonical_initial_version: net-new candidate datasets must use 01.01.000 (forbid 00.* such as 00.00.000 or 00.00.001); revisions must declare common:referenceToPrecedingDataSetVersion and strictly increment version.",
-      "flow_sdk_methodology_and_cli_gate: every new or updated Flow must be built/normalized via @tiangong-lca/tidas-sdk and passed through bin/flow_tool.py (SDK + tidas_flows.yaml methodology + dataset flow validate CLI Gate); geography.locationOfSupply is optional (omit empty geography), name.flowProperties is only for quantitative specifying properties (omit when absent, forbid unit-basis boilerplate), and common:synonyms is recommended (advisory warning if missing, blocking if monolingual)."
+      "flow_sdk_methodology_and_cli_gate: every new or updated Flow must be built/normalized via @tiangong-lca/tidas-sdk and passed through bin/flow_tool.py (SDK + tidas_flows.yaml methodology + dataset flow validate CLI Gate); geography.locationOfSupply is optional (omit empty geography), name.flowProperties is only for quantitative specifying properties (omit when absent, forbid unit-basis boilerplate), and common:synonyms is recommended (advisory warning if missing, blocking if monolingual).",
+      "process_unit_boundary_narrative_and_pipeline_hygiene: keep Process technologyDescriptionAndIncludedProcesses scoped to the unit process (forbid prepended parent-chain routes and scope contradictions against intendedApplications), keep quantitativeReference.functionalUnitOrOther free of 'of of' / '1 单位' placeholders with bilingual parity, forbid internal pipeline tags/placeholders (tg_io_*_tag, Balance review outcome (P1), No quantitative values in primary cluster), and audit fossil fuel/reductant inputs lacking direct CO2 output."
     ]
   },
   "waste_treatment_methodology": {

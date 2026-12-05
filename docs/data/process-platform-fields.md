@@ -32,6 +32,8 @@
 | 原始数据采集期 | `R.dataCollectionPeriod` | 记录有据的采集期间，区别于假设年度基准 |
 | 用途建议与限制 | `R.useAdviceForDataSet` | 原文在规范字段完整往返；平台生效状态见本次修复记录，原有方法字段内容保持 |
 | 技术／地域专属适用性 | `P.processInformation.technology.technologicalApplicability`／`P.processInformation.geography.locationOfOperationSupplyOrProduction.descriptionOfRestrictions` | 仅承载该类限制，不重复整份声明 |
+| 单元过程工艺与边界说明 | `P.processInformation.technology.technologyDescriptionAndIncludedProcesses` | 仅描述本单元过程边界内的输入、工序转化与参考产品出口；禁止将多步 `LifecycleModel` 的摇篮到大门整链前缀或下游加工步骤拼入上游单元过程，亦不得与 `intendedApplications` 声明边界自相矛盾 |
+| 定量参考功能单位说明 | `P.processInformation.quantitativeReference.functionalUnitOrOther` | 与精确参考 Flow、物理规格和计量单位一致且中英双语对齐；禁止 `"of of"` 重复拼写或 `"1 单位 <最终成品名>"` 占位模板 |
 
 `P.processInformation.dataSetInformation.common:generalComment` 承载总体数据说明，方法字段承载推导和假设，专用 `useAdviceForDataSet` 承载用途建议与限制。作者按科学语义填写并核实际往返，不为绕过工具故障改变字段含义。
 

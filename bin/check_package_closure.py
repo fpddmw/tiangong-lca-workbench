@@ -29,6 +29,7 @@ from dataset_checks.content_hygiene import (  # noqa: E402
     check_candidate_version,
     check_flow_methodology_and_bilingual,
     check_native_dataset_hygiene,
+    check_process_balance_warnings,
     check_source_citation_waf_warnings,
 )
 from dataset_checks.projection import array, at, reference_status, unit_chain  # noqa: E402
@@ -1102,6 +1103,8 @@ def check_package_closure(
                 )
                 if ds["kind"] == "source":
                     hygiene_warnings.extend(check_source_citation_waf_warnings(body_doc, ds["path"]))
+                elif ds["kind"] == "process":
+                    hygiene_warnings.extend(check_process_balance_warnings(body_doc, ds["path"]))
             issues.extend(hygiene_issues)
             hygiene_issue_count += len(hygiene_issues)
         else:
