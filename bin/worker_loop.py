@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 import subprocess
@@ -30,7 +31,22 @@ from concurrency_guard import (  # noqa: E402
 )
 from demand import _load_dotenv  # noqa: E402
 from lane_router import load_lanes_config, plan_lane_batch  # noqa: E402
-from persist_card import CardPersister, PersistCardError  # noqa: E402
+from persist_card import CardPersister, PersistCardError, PersistReconcileRequiredError  # noqa: E402
+from workbench_safety.write_journal import has_pending_reconcile  # noqa: E402
+from workbench_safety.circuit_breaker import (  # noqa: E402
+    check_dispatch_allowed,
+    load_autopilot_config,
+    record_scoped_outcome,
+    trigger_emergency_stop,
+    EmergencyStopError,
+    ScopedBreakerOpenError,
+)
+from workbench_safety.meta_gate import (  # noqa: E402
+    L0_PROTECTED_RELPATHS,
+    MetaGateViolation,
+    capture_l0_digests,
+    verify_l0_integrity,
+)
 
 SCHEMA = "tiangong-lca-workbench.worker-loop.v1"
 CALIBRATION_SCHEMA = "tiangong-lca-workbench.calibration-report.v1"
@@ -82,7 +98,8 @@ def render_locked_prompt(root: Path, template_rel: str, item: dict[str, Any], *,
     return tpl
 
 
-def _validate_outcome_file(path: Path, expected_demand_id: str) -> tuple[bool, str]:
+def _validate_outcome_file(path: Path, expected_demand_id: str, *, claimed_at=None,
+                           require_board_confirmed=True) -> tuple[bool, str]:
     if not path.is_file():
         return False, f"Missing OUTCOME.json at {path}"
     try:
@@ -100,18 +117,30 @@ def _validate_outcome_file(path: Path, expected_demand_id: str) -> tuple[bool, s
         return False, f"OUTCOME demand_id {doc.get('demand_id')!r} != {expected_demand_id!r}"
     if doc.get("status") not in OUTCOME_STATUSES:
         return False, f"Invalid OUTCOME status: {doc.get('status')!r}"
+    if require_board_confirmed and doc.get("board_confirmed") is not True:
+        return False, "OUTCOME board_confirmed must be true"
+    try:
+        closed = datetime.fromisoformat(doc["closed_at"].replace("Z", "+00:00"))
+        if closed.tzinfo is None:
+            return False, "OUTCOME closed_at must include timezone"
+        if claimed_at is not None:
+            claim = datetime.fromisoformat(str(claimed_at).replace("Z", "+00:00"))
+            if claim.tzinfo is None or closed < claim:
+                return False, "OUTCOME predates current claim or claim lacks timezone"
+    except (ValueError, TypeError, AttributeError):
+        return False, "Invalid OUTCOME/claim timestamp"
     return True, "ok"
 
 
-def _find_card_outcome(root: Path, demand_id: str) -> Path | None:
+def _find_card_outcome(root: Path, demand_id: str, *, claimed_at=None) -> Path | None:
     candidates = [
+        root / "workspace" / "runs" / demand_id / "OUTCOME.json",
         root / "workspace" / "archive" / "draft-saved" / demand_id / "OUTCOME.json",
         root / "workspace" / "archive" / "completed" / demand_id / "OUTCOME.json",
         root / "workspace" / "archive" / "abandoned" / demand_id / "OUTCOME.json",
-        root / "workspace" / "runs" / demand_id / "OUTCOME.json",
     ]
     for cand in candidates:
-        if cand.is_file():
+        if _validate_outcome_file(cand, demand_id, claimed_at=claimed_at)[0]:
             return cand
     return None
 
@@ -162,19 +191,31 @@ def dispatch_worker_backend(
     prompt_path.write_text(prompt_text, encoding="utf-8")
 
     if backend == "codex-cli":
+        work_dir = run_dir / "work"
+        work_dir.mkdir(parents=True, exist_ok=True)
+        codex_home = (root / ".harness-local/codex-homes/author").resolve()
+        codex_home.mkdir(parents=True, exist_ok=True)
+        safe_vars = ('PATH', 'HOME', 'USER', 'LOGNAME', 'TMPDIR', 'LANG', 'LC_ALL', 'TERM',
+                     'SSL_CERT_FILE', 'SSL_CERT_DIR')
+        isolated_env = {k: os.environ[k] for k in safe_vars if k in os.environ}
+        isolated_env['CODEX_HOME'] = str(codex_home)
         cmd = [
             "codex",
             "exec",
+            "--ignore-user-config",
+            *[arg for feature in ('hooks', 'plugins', 'apps', 'computer_use', 'browser_use',
+                                 'multi_agent', 'multi_agent_v2') for arg in ('--disable', feature)],
             "-s",
             "workspace-write",
             "-c",
             'approval_policy="never"',
             "-C",
-            ".",
+            str(work_dir),
             prompt_text,
         ]
         try:
-            proc = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True, timeout=timeout_seconds, check=False)
+            proc = subprocess.run(cmd, cwd=str(work_dir), env=isolated_env, capture_output=True,
+                                  text=True, timeout=timeout_seconds, check=False)
             return proc.returncode, proc.stdout, proc.stderr
         except subprocess.TimeoutExpired:
             return 124, "", f"codex-cli timed out after {timeout_seconds}s"
@@ -251,6 +292,9 @@ class _HeartbeatThread:
         self.stop_event = threading.Event()
         self.thread: threading.Thread | None = None
         self.py = _default_python(root)
+        self.failure_count = 0
+        self.last_returncode = None
+        self.last_error = None
 
     def _run(self) -> None:
         while not self.stop_event.wait(self.interval_seconds):
@@ -261,8 +305,9 @@ class _HeartbeatThread:
                     lease_id=self.lease_id,
                     ttl_seconds=self.slot_ttl,
                 )
-            except ConcurrencyGuardError:
-                pass
+            except Exception as exc:
+                self.failure_count += 1
+                self.last_error = str(exc)
             cmd = [self.py, str(_bin_tool(self.root, "demand.py")), "--root", str(self.root)]
             if self.adapter:
                 cmd.extend(["--adapter", self.adapter])
@@ -271,7 +316,17 @@ class _HeartbeatThread:
             cmd.extend(["heartbeat", self.demand_id])
             if self.assignee:
                 cmd.extend(["--assignee", self.assignee])
-            subprocess.run(cmd, cwd=str(self.root), capture_output=True, text=True, check=False)
+            try:
+                result = subprocess.run(cmd, cwd=str(self.root), capture_output=True, text=True, check=False,
+                                        timeout=max(1, self.interval_seconds))
+                self.last_returncode = result.returncode
+                if result.returncode != 0:
+                    self.failure_count += 1
+                    self.last_error = result.stderr or result.stdout or f'heartbeat exit={result.returncode}'
+            except Exception as exc:
+                self.failure_count += 1
+                self.last_returncode = None
+                self.last_error = str(exc)
 
     def __enter__(self) -> "_HeartbeatThread":
         self.thread = threading.Thread(target=self._run, daemon=True)
@@ -314,6 +369,8 @@ def run_worker_loop(
     defaults = cfg.get("defaults") or {}
     eff_max_slots = max_slots if max_slots is not None else int(defaults.get("max_account_slots", 8))
     eff_timeout = card_timeout_seconds if card_timeout_seconds is not None else int(defaults.get("card_timeout_seconds", 1800))
+    autopilot = load_autopilot_config(root)
+    eff_timeout = min(eff_timeout, int(autopilot["per_card_limits"]["timeout_seconds"]))
     eff_hb = heartbeat_interval_seconds if heartbeat_interval_seconds is not None else int(defaults.get("heartbeat_interval_seconds", 300))
     eff_ttl = int(defaults.get("slot_ttl_seconds", 3600))
     eff_fail_limit = int(defaults.get("consecutive_failure_limit", 3))
@@ -346,11 +403,61 @@ def run_worker_loop(
             except ValueError:
                 pass
     halted_reason: str | None = None
-
-    while len(processed) < max_cards:
+    scope = f"{lane}:{account_key}"
+    l0_baseline: dict[str, str] | None = None
+    if all((root / rel).is_file() for rel in L0_PROTECTED_RELPATHS):
         try:
+            l0_baseline = capture_l0_digests(root)
+        except MetaGateViolation as exc:
+            trigger_emergency_stop(root, str(exc))
+            halted_reason = str(exc)
+
+    def _record_breakers(
+        *,
+        ok: bool,
+        first_pass: bool = False,
+        quota_exhausted: bool = False,
+        reason: str = "",
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        acct_st = record_outcome(
+            root,
+            account_key=account_key,
+            ok=ok,
+            quota_exhausted=quota_exhausted,
+            reason=reason,
+            failure_threshold=eff_fail_limit,
+            cooldown_seconds=eff_cooldown,
+            max_slots=eff_max_slots,
+        )
+        scoped_st = record_scoped_outcome(
+            root,
+            scope,
+            ok=ok,
+            first_pass=first_pass,
+            quota_exhausted=quota_exhausted,
+            reason=reason,
+        )
+        return acct_st, scoped_st
+
+    def _check_l0_or_stop() -> str | None:
+        if l0_baseline is None:
+            return None
+        try:
+            verify_l0_integrity(root, l0_baseline)
+            return None
+        except MetaGateViolation as exc:
+            trigger_emergency_stop(root, str(exc))
+            return str(exc)
+
+    while halted_reason is None and len(processed) < max_cards:
+        l0_err = _check_l0_or_stop()
+        if l0_err:
+            halted_reason = l0_err
+            break
+        try:
+            check_dispatch_allowed(root, scope)
             assert_can_dispatch(root, account_key=account_key, max_slots=eff_max_slots)
-        except ConcurrencyGuardError as exc:
+        except (ConcurrencyGuardError, EmergencyStopError, ScopedBreakerOpenError) as exc:
             halted_reason = str(exc)
             break
 
@@ -437,23 +544,57 @@ def run_worker_loop(
 
         lease_id = acq["lease"]["lease_id"]
         claimed_ok = False
+        run_dir = root / "workspace/runs" / did
+        claim_meta = {}
+        hb_thread: _HeartbeatThread | None = None
+        review_rounds_seen: int | None = None
+
+        def _hb_fields() -> dict[str, Any]:
+            if hb_thread is None:
+                return {}
+            fields: dict[str, Any] = {"heartbeat_failures": int(getattr(hb_thread, "failure_count", 0) or 0)}
+            last_err = getattr(hb_thread, "last_error", None)
+            if last_err:
+                fields["heartbeat_last_error"] = str(last_err)
+            return fields
+
         try:
+            claim_started_at = datetime.now(timezone.utc).isoformat()
             c_res = _run_demand_cli("claim", did, *(["--assignee", eff_assignee] if eff_assignee else []))
             if c_res.returncode != 0:
-                record_outcome(
-                    root,
-                    account_key=account_key,
-                    ok=False,
-                    reason=f"claim_failed:{did}",
-                    failure_threshold=eff_fail_limit,
-                    cooldown_seconds=eff_cooldown,
-                    max_slots=eff_max_slots,
-                )
+                acct_st, scoped_st = _record_breakers(ok=False, reason=f"claim_failed:{did}")
                 processed.append({"demand_id": did, "status": "claim_failed", "error": c_res.stderr or c_res.stdout})
+                if acct_st["breaker_open"] or scoped_st.get("open"):
+                    halted_reason = (
+                        f"Circuit breaker tripped (scoped) for {scope}"
+                        if scoped_st.get("open")
+                        else f"Circuit breaker tripped after {acct_st['breaker']['consecutive_failures']} consecutive failures"
+                    )
+                    break
                 continue
             claimed_ok = True
+            claim_payload: dict[str, Any] = {}
+            if c_res.stdout.strip():
+                try:
+                    parsed_claim = json.loads(c_res.stdout)
+                    if isinstance(parsed_claim, dict):
+                        claim_payload = parsed_claim
+                except ValueError:
+                    claim_payload = {}
+            claim_item = claim_payload.get("demand") or {}
+            if (run_dir / "demand.json").is_file():
+                claim_item = {**json.loads((run_dir / "demand.json").read_text()), **claim_item}
+            claim_meta = {"claimed_at": claim_item.get("claimed_at") or claim_started_at,
+                          "assignee": claim_item.get("assignee") or eff_assignee,
+                          "run_dir": claim_payload.get("run_dir") or str(run_dir)}
 
-            with _HeartbeatThread(
+            l0_err = _check_l0_or_stop()
+            if l0_err:
+                _run_demand_cli("release", did, *(["--assignee", eff_assignee] if eff_assignee else []))
+                halted_reason = l0_err
+                break
+
+            hb_thread = _HeartbeatThread(
                 root=root,
                 demand_id=did,
                 account_key=account_key,
@@ -463,7 +604,8 @@ def run_worker_loop(
                 board=board,
                 assignee=eff_assignee,
                 slot_ttl=eff_ttl,
-            ):
+            )
+            with hb_thread:
                 rc, stdout, stderr = dispatch_fn(
                     root,
                     backend=backend,
@@ -474,95 +616,115 @@ def run_worker_loop(
                     worker_cmd=worker_cmd,
                 )
 
-            combined = f"{stdout}\n{stderr}"
-            if _is_quota_429(combined):
-                _run_demand_cli("release", did, *(["--assignee", eff_assignee] if eff_assignee else []))
-                status_after = record_outcome(
-                    root,
-                    account_key=account_key,
-                    ok=False,
-                    quota_exhausted=True,
-                    reason="HTTP 429 RESOURCE_EXHAUSTED",
-                    failure_threshold=eff_fail_limit,
-                    cooldown_seconds=eff_cooldown,
-                    max_slots=eff_max_slots,
-                )
-                processed.append({"demand_id": did, "status": "quota_cooldown_429"})
-                halted_reason = f"Quota cooldown tripped until {status_after['breaker'].get('cooldown_until')}"
-                break
+                combined = f"{stdout}\n{stderr}"
+                if has_pending_reconcile(run_dir):
+                    raise PersistReconcileRequiredError(f"{did} has pending remote effects; retain claim")
+                if _is_quota_429(combined):
+                    _run_demand_cli("release", did, *(["--assignee", eff_assignee] if eff_assignee else []))
+                    status_after, _ = _record_breakers(
+                        ok=False,
+                        quota_exhausted=True,
+                        reason="HTTP 429 RESOURCE_EXHAUSTED",
+                    )
+                    processed.append({"demand_id": did, "status": "quota_cooldown_429", **_hb_fields()})
+                    halted_reason = f"Quota cooldown tripped until {status_after['breaker'].get('cooldown_until')}"
+                    break
 
-            if rc == 0 and auto_persist and _find_card_outcome(root, did) is None:
-                # Optionally bridge Author/Review output directly through deterministic persist_card.py
-                run_dir = root / "workspace" / "runs" / did
-                ares_path = run_dir / "author-result.json"
                 v_path = run_dir / "review-verdict.json"
-                active_persister = persister or CardPersister(root, assignee=eff_assignee, adapter=adapter, board=board)
-                if ares_path.is_file():
-                    ares = json.loads(ares_path.read_text(encoding="utf-8"))
-                    astatus = ares.get("status")
-                    if astatus in ("blocked_evidence", "blocked_console"):
-                        bcode = ares.get("recommended_reason_code") or (
-                            "blocked:evidence-gap" if astatus == "blocked_evidence" else "blocked:console-action"
-                        )
-                        active_persister.close_nonbuild_card(
-                            did,
-                            status="blocked",
-                            summary=str(ares.get("summary") or bcode),
-                            reason_code=bcode,
-                            blocker_category=bcode,
-                            host_profile=backend,
-                        )
-                    elif v_path.is_file():
-                        verdict_doc = json.loads(v_path.read_text(encoding="utf-8"))
-                        if verdict_doc.get("verdict") == "PASS":
-                            active_persister.ensure_auth()
-                            active_persister.persist_buildable_card(
+                if v_path.is_file():
+                    try:
+                        review_rounds_seen = int(json.loads(v_path.read_text(encoding="utf-8")).get("round") or 1)
+                    except (OSError, ValueError, TypeError):
+                        review_rounds_seen = None
+
+                if rc == 0 and auto_persist and _find_card_outcome(root, did, claimed_at=claim_meta["claimed_at"]) is None:
+                    l0_err = _check_l0_or_stop()
+                    if l0_err:
+                        raise MetaGateViolation(l0_err)
+                    # Optionally bridge Author/Review output directly through deterministic persist_card.py
+                    run_dir = root / "workspace" / "runs" / did
+                    ares_path = run_dir / "author-result.json"
+                    active_persister = persister or CardPersister(root, assignee=eff_assignee, adapter=adapter, board=board)
+                    if ares_path.is_file():
+                        ares = json.loads(ares_path.read_text(encoding="utf-8"))
+                        astatus = ares.get("status")
+                        if astatus in ("blocked_evidence", "blocked_console"):
+                            bcode = ares.get("recommended_reason_code") or (
+                                "blocked:evidence-gap" if astatus == "blocked_evidence" else "blocked:console-action"
+                            )
+                            active_persister.close_nonbuild_card(
                                 did,
-                                str(verdict_doc.get("summary") or ares.get("summary") or "Verified unit process."),
-                                review_rounds=int(verdict_doc.get("round") or 1),
-                                first_pass="true" if int(verdict_doc.get("round") or 1) == 1 else "false",
+                                status="blocked",
+                                summary=str(ares.get("summary") or bcode),
+                                reason_code=bcode,
+                                blocker_category=bcode,
                                 host_profile=backend,
                             )
+                        elif v_path.is_file():
+                            verdict_doc = json.loads(v_path.read_text(encoding="utf-8"))
+                            if verdict_doc.get("verdict") == "PASS":
+                                review_rounds_seen = int(verdict_doc.get("round") or 1)
+                                if review_rounds_seen > autopilot["per_card_limits"]["max_rounds"]:
+                                    raise PersistCardError(f"{did} exceeds per-card review round limit")
+                                active_persister.ensure_auth()
+                                active_persister.persist_buildable_card(
+                                    did,
+                                    str(verdict_doc.get("summary") or ares.get("summary") or "Verified unit process."),
+                                    review_rounds=review_rounds_seen,
+                                    first_pass="true" if review_rounds_seen == 1 else "false",
+                                    host_profile=backend,
+                                )
 
-            outcome_path = _find_card_outcome(root, did)
-            valid_outcome, out_msg = (
-                _validate_outcome_file(outcome_path, did) if outcome_path is not None else (False, "Missing OUTCOME.json")
-            )
+                outcome_path = _find_card_outcome(root, did, claimed_at=claim_meta["claimed_at"])
+                valid_outcome, out_msg = (
+                    _validate_outcome_file(outcome_path, did, claimed_at=claim_meta["claimed_at"]) if outcome_path is not None else (False, "Missing OUTCOME.json")
+                )
+            if has_pending_reconcile(run_dir):
+                raise PersistReconcileRequiredError(f"{did} has pending remote effects; retain claim")
             if rc == 0 and valid_outcome:
-                record_outcome(root, account_key=account_key, ok=True, max_slots=eff_max_slots)
-                processed.append({"demand_id": did, "status": "completed", "outcome_path": str(outcome_path)})
+                _, scoped_st = _record_breakers(
+                    ok=True,
+                    first_pass=(review_rounds_seen == 1 if review_rounds_seen is not None else True),
+                )
+                processed.append({"demand_id": did, "status": "completed", "outcome_path": str(outcome_path), **_hb_fields()})
+                if scoped_st.get("open"):
+                    halted_reason = f"Scoped breaker tripped for {scope}"
+                    break
             else:
                 if claimed_ok:
                     _run_demand_cli("release", did, *(["--assignee", eff_assignee] if eff_assignee else []))
                 reason = f"worker_rc={rc}: {out_msg}"
-                st = record_outcome(
-                    root,
-                    account_key=account_key,
-                    ok=False,
-                    reason=reason,
-                    failure_threshold=eff_fail_limit,
-                    cooldown_seconds=eff_cooldown,
-                    max_slots=eff_max_slots,
-                )
-                processed.append({"demand_id": did, "status": "failed_released", "error": reason})
-                if st["breaker_open"]:
-                    halted_reason = f"Circuit breaker tripped after {st['breaker']['consecutive_failures']} consecutive failures"
+                st, scoped_st = _record_breakers(ok=False, reason=reason)
+                processed.append({"demand_id": did, "status": "failed_released", "error": reason, **_hb_fields()})
+                if st["breaker_open"] or scoped_st.get("open"):
+                    halted_reason = (
+                        f"Circuit breaker tripped (scoped) for {scope}"
+                        if scoped_st.get("open")
+                        else f"Circuit breaker tripped after {st['breaker']['consecutive_failures']} consecutive failures"
+                    )
                     break
-        except PersistCardError as exc:
-            if claimed_ok:
+        except Exception as exc:
+            if isinstance(exc, MetaGateViolation):
+                trigger_emergency_stop(root, str(exc))
+            pending = isinstance(exc, PersistReconcileRequiredError) or has_pending_reconcile(run_dir)
+            if claimed_ok and not pending:
                 _run_demand_cli("release", did, *(["--assignee", eff_assignee] if eff_assignee else []))
-            st = record_outcome(
-                root,
-                account_key=account_key,
-                ok=False,
-                reason=str(exc)[:200],
-                failure_threshold=eff_fail_limit,
-                cooldown_seconds=eff_cooldown,
-                max_slots=eff_max_slots,
-            )
-            processed.append({"demand_id": did, "status": "persist_failed_released", "error": str(exc)})
-            if st["breaker_open"]:
-                halted_reason = f"Circuit breaker tripped: {exc}"
+            st, scoped_st = _record_breakers(ok=False, reason=str(exc)[:200])
+            processed.append({
+                "demand_id": did,
+                "status": "pending_reconcile" if pending else "persist_failed_released",
+                "error": str(exc),
+                **_hb_fields(),
+            })
+            if isinstance(exc, MetaGateViolation):
+                halted_reason = str(exc)
+                break
+            if st["breaker_open"] or scoped_st.get("open"):
+                halted_reason = (
+                    f"Circuit breaker tripped (scoped): {exc}"
+                    if scoped_st.get("open")
+                    else f"Circuit breaker tripped: {exc}"
+                )
                 break
         finally:
             release_slot(root, account_key=account_key, lease_id=lease_id, max_slots=eff_max_slots)

@@ -82,6 +82,7 @@ state.db
 /.control/production/
 /.control/installed-profiles/
 /.control/concurrency-locks/
+/.control/EMERGENCY_STOP
 
 # Operational inputs, originals, receipts and caches for individual packages.
 /work/

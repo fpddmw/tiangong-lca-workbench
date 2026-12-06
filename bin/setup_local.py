@@ -17,7 +17,7 @@ if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
 from demand_adapters.base import DemandConfigError, validate_operator_handle  # noqa: E402
-from env_run import accounts_config_path, load_runtime_config, read_env, role_env, runtime_config_path  # noqa: E402
+from env_run import accounts_config_path, load_runtime_config, read_env, role_env, runtime_config_path, resolve_role_account  # noqa: E402
 import lca_gate  # noqa: E402
 
 
@@ -266,9 +266,21 @@ def _check_accounts(root):
     except (OSError, ValueError) as exc:
         return {'status': 'invalid', 'path': rel, 'error': str(exc)}
     issues = []
+    if not isinstance(data, dict):
+        return {'status': 'invalid', 'path': rel, 'error': 'Accounts config must be an object'}
     project_ref = data.get('project_ref')
-    editor_id = (data.get('editor') or {}).get('user_id') if isinstance(data.get('editor'), dict) else None
-    manager_id = (data.get('manager') or {}).get('user_id') if isinstance(data.get('manager'), dict) else None
+    editor_id = None
+    for role in ('author', 'editor'):
+        try:
+            editor_id = resolve_role_account(data, role)['user_id']
+        except ValueError:
+            continue
+        if not _is_placeholder(editor_id):
+            break
+    try:
+        manager_id = resolve_role_account(data, 'manager')['user_id']
+    except ValueError:
+        manager_id = None
     if _is_placeholder(project_ref):
         issues.append('accounts.project_ref is unconfigured')
     if _is_placeholder(editor_id):

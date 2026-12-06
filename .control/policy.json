@@ -171,5 +171,31 @@
       "no_catch_all_placeholder_substitution: never build catch-all treatment for undefined placeholders like 851fd235 or substitute WEEE 50dbbcae; disambiguate exchange edges to archetypes 1-4, hazardous, MSW, or the bounded 5B fallback.",
       "waste_qref_direction_and_doc_conservation: Waste flow treatment Processes use QRef exchangeDirection = Input and independently verify dry-basis retention, pore-water retention, and physical DOC upper limits."
     ]
+  },
+  "role_isolation": {
+    "account_resolution": "role_bindings -> accounts; legacy editor/manager supported",
+    "readonly_roles": [
+      "reviewer",
+      "auditor",
+      "arbiter_planner",
+      "research"
+    ],
+    "production_roles": [
+      "author",
+      "editor"
+    ],
+    "production_state_code": 0,
+    "readonly_session_requires_explicit_binding": true,
+    "flow_reviewer": {
+      "requires_separate_account": true,
+      "boundary": "Explicitly authorized Flow governance only; no implied publication or deletion authority"
+    },
+    "batch_submitter": {
+      "requires_separate_account": true,
+      "boundary": "Separately authorized review submit/resubmit of audited state=0 drafts; no publication authority"
+    },
+    "manager": {
+      "boundary": "Legacy operator binding; existing authorization gates still apply"
+    }
   }
 }

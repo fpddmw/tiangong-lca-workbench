@@ -31,7 +31,7 @@ CONTROL_STATE = {
     "accounts.json", "runtime.json", "host.json", "config.json", "swe-2-dsh-review.json",
     "dsh-recovery.json", "dsh-recovery.stderr", "dsh-recovery-wakeup", "backups",
     "board-open", "execution-locks", "hook-cache", "devin-observer", "production", "installed-profiles",
-    "concurrency-locks",
+    "concurrency-locks", "EMERGENCY_STOP",
 }
 CONTROL_STATE.update(host + "-capacity" + suffix for host in ("dsh", "devin")
                      for suffix in (".json", "-observed.json", ".pending", ".lock"))

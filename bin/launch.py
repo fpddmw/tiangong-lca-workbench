@@ -20,6 +20,33 @@ CLI_PATH_FLAGS = frozenset({
 })
 
 
+def enforce_role_cli_guard(role, argv, *, explicitly_authorized=False):
+    from delivery_evidence import public_argv, operation_effect
+
+    public = public_argv(list(argv))
+    effect = operation_effect(public)
+    head = public[:4]
+    dataset_kind = head[1] if len(head) >= 2 and head[0] == 'dataset' else ''
+    dataset_verb = head[2] if len(head) >= 3 and head[0] == 'dataset' else ''
+    review_submit = len(head) >= 2 and head[0] == 'review' and head[1] in ('submit', 'resubmit')
+    mutation = (head[:1] == ['dataset'] and dataset_verb in
+                ('create', 'save', 'delete', 'submit', 'resubmit', 'publish')) or review_submit
+    result_group = public[:3] == ['dataset', 'model', 'result-group']
+    if role in ('reviewer', 'auditor', 'arbiter_planner', 'research'):
+        if mutation or (result_group and effect != 'read_only') or effect == 'possible_write':
+            raise PermissionError(f'Role {role} cannot perform remote mutations')
+    if role == 'flow_reviewer' and effect == 'possible_write':
+        if dataset_verb in ('delete', 'publish') or (
+                dataset_verb in ('create', 'save') and dataset_kind != 'flow'):
+            raise PermissionError('Role flow_reviewer is restricted to flow governance')
+    if role == 'batch_submitter' and effect == 'possible_write':
+        if dataset_verb in ('create', 'save', 'delete', 'publish'):
+            raise PermissionError('Role batch_submitter is restricted to managed review submissions')
+    if role in ('author', 'editor') and not explicitly_authorized and effect == 'possible_write':
+        if review_submit or (head[:1] == ['dataset'] and dataset_verb == 'publish'):
+            raise PermissionError(f'Role {role} requires separate authorization for submission/publication')
+
+
 def _resolve_cli_path(value: str, caller_cwd: Path) -> str:
     if not value or value == '-':
         return value
@@ -73,7 +100,8 @@ def prepare_tool(root, role, surface):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--role', choices=['editor', 'manager', 'research'], default='editor')
+    parser.add_argument('--role', choices=['editor', 'manager', 'research', 'author', 'reviewer', 'auditor',
+                                         'arbiter_planner', 'flow_reviewer', 'batch_submitter'], default='editor')
     parser.add_argument('surface', choices=['cli', 'ai', 'foundry', 'utilities'])
     parser.add_argument('argv', nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -88,6 +116,7 @@ def main():
     if args.surface == 'cli':
         from delivery_evidence import authorize_review_launcher
         authorize_review_launcher(argv)
+        enforce_role_cli_guard(args.role, argv)
     spec, command, env, cwd = prepare_tool(ROOT, args.role, args.surface)
     if args.surface == 'foundry':
         manifest = ROOT / spec['manifest']

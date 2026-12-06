@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
+from functools import wraps
+import hashlib
 import json
 import os
 import subprocess
@@ -25,8 +27,13 @@ from dataset_checks.content_hygiene import (  # noqa: E402
     check_source_citation_waf_warnings,
 )
 from demand import _load_dotenv  # noqa: E402
-from env_run import load_accounts_config, read_env  # noqa: E402
+from env_run import load_accounts_config, read_env, resolve_role_account  # noqa: E402
 from execution_lease import ExecutionBusy, FileLock  # noqa: E402
+from work_modes import is_package_managed_item  # noqa: E402
+from workbench_safety.snapshot_gate import verify_review_snapshot_binding, SnapshotGateError  # noqa: E402
+from workbench_safety.write_journal import (  # noqa: E402
+    load_journal, record_step, mark_pending_reconcile, has_pending_reconcile,
+)
 
 SCHEMA = "tiangong-lca-workbench.persist-card.v1"
 NON_CANDIDATE_TOKENS = (
@@ -74,8 +81,50 @@ class PersistCardError(RuntimeError):
     """Deterministic or exhausted failure during card validation, persistence, or close."""
 
 
-class PersistWriteUnknownError(PersistCardError):
+class PersistReconcileRequiredError(PersistCardError):
+    """Partial or unknown effects must be reconciled before the card can be replayed."""
+
+
+class PersistWriteUnknownError(PersistReconcileRequiredError):
     """Remote write outcome is unknown; NEVER replay automatically."""
+
+
+def _journaled_persistence(method):
+    @wraps(method)
+    def guarded(self, demand_id, *args, **kwargs):
+        run_dir = self.root / "workspace/runs" / demand_id
+        if has_pending_reconcile(run_dir):
+            raise PersistReconcileRequiredError(f"{demand_id} has pending_reconcile; inspect original effects before replay")
+        start = len(load_journal(run_dir).get("history", []))
+        try:
+            return method(self, demand_id, *args, **kwargs)
+        except Exception as exc:
+            # close may already have archived the run before its response failed.
+            journal_dir = run_dir
+            if not run_dir.exists():
+                for category in ("draft-saved", "completed", "abandoned"):
+                    candidate = self.root / "workspace/archive" / category / demand_id
+                    if (candidate / "receipts/persist-journal.json").is_file():
+                        journal_dir = candidate
+                        break
+            doc = load_journal(journal_dir)
+            events = doc.get("history", [])[start:]
+            latest = {e["step"]: e for e in events}
+            mutated = any(e["step"] in ("source_create", "flow_create", "process_create")
+                          and e["status"] in ("in_progress", "succeeded")
+                          and not (e.get("detail") or {}).get("reused") for e in latest.values())
+            pending = isinstance(exc, PersistReconcileRequiredError) or mutated or has_pending_reconcile(journal_dir)
+            if pending:
+                step = events[-1]["step"] if events else "preflight"
+                mark_pending_reconcile(journal_dir, step, str(exc))
+            if events:
+                record_step(journal_dir, events[-1]["step"], "failed", {"reason": str(exc)})
+            if pending:
+                if isinstance(exc, PersistReconcileRequiredError):
+                    raise
+                raise PersistReconcileRequiredError(f"{demand_id} partial remote persistence requires reconciliation: {exc}") from exc
+            raise
+    return guarded
 
 
 def _default_python(root: Path) -> str:
@@ -99,7 +148,7 @@ def _resolve_actor(root: Path, explicit: str | None) -> str:
     if explicit and explicit.strip():
         return explicit.strip()
     accounts, _ = load_accounts_config(root)
-    actor = str((accounts.get("editor") or {}).get("user_id") or "").strip()
+    actor = str(resolve_role_account(accounts, "editor").get("user_id") or "").strip()
     if not actor:
         raise PersistCardError("Editor user_id missing in .control/accounts(.local).json")
     return actor
@@ -366,7 +415,13 @@ class CardPersister:
         remote_lock_enabled: bool = True,
         remote_lock_timeout_seconds: float = 600.0,
         remote_lock_poll_seconds: float = 0.5,
+        require_snapshot_verdict: bool = False,
+        lock_mode: str = "target",
     ) -> None:
+        if lock_mode not in ("target", "actor"):
+            raise ValueError("lock_mode must be target or actor")
+        self.lock_mode = lock_mode
+        self.require_snapshot_verdict = require_snapshot_verdict
         if remote_lock_timeout_seconds < 0:
             raise ValueError("remote_lock_timeout_seconds must be >= 0")
         if remote_lock_poll_seconds <= 0:
@@ -425,6 +480,27 @@ class CardPersister:
 
     def _exec(self, cmd: list[str]) -> subprocess.CompletedProcess[str]:
         return self._runner(cmd, capture_output=True, text=True, cwd=str(self.root), check=False)
+
+    @contextmanager
+    def _acquire_target_locks(self, targets: list[tuple[str, str, str]]) -> Iterator[None]:
+        if not self.remote_lock_enabled:
+            yield
+            return
+        with ExitStack() as stack:
+            deadline = self._monotonic() + self.remote_lock_timeout_seconds
+            for kind, uid, ver in sorted(set(targets)):
+                lock = FileLock(self.root, ["target-lock", self.expected_env, f"{kind}:{uid}@{ver}"])
+                while True:
+                    try:
+                        lock.__enter__()
+                        break
+                    except ExecutionBusy as exc:
+                        remaining = deadline - self._monotonic()
+                        if remaining <= 0:
+                            raise PersistCardError(f"Timed out waiting for target-lock ({lock.path})") from exc
+                        self._sleep(min(self.remote_lock_poll_seconds, remaining))
+                stack.callback(lock.__exit__, None, None, None)
+            yield
 
     def run_cli(self, *args: str) -> subprocess.CompletedProcess[str]:
         return self._exec([self.python_bin, self.launch_script, "--role", "editor", "cli", *args])
@@ -702,6 +778,7 @@ class CardPersister:
         req_path = (rcpt_dir / f"{kind}-create-request.json").resolve()
         dry_path = (rcpt_dir / f"{kind}-create-dryrun.json").resolve()
         create_rcpt_path = (rcpt_dir / f"{kind}-create-receipt.json").resolve()
+        run_dir = rcpt_dir.parent
 
         # 1. Check if identical state=0 dataset already exists remotely (idempotent reuse)
         r_chk = self.run_cli_readonly_with_retry(
@@ -714,6 +791,8 @@ class CardPersister:
                 existing = json.loads(rb_path.read_text(encoding="utf-8"))
                 if existing == content:
                     meta_path.write_text(r_chk.stdout, encoding="utf-8")
+                    record_step(run_dir, f"{kind}_create", "succeeded", {"reused": True, "uuid": uid, "version": version})
+                    record_step(run_dir, f"{kind}_readback", "succeeded", {"reused": True})
                     return {"uuid": uid, "version": version, "stateCode": 0, "reused": True, "readback_path": str(rb_path)}
 
         req_payload = {
@@ -734,9 +813,19 @@ class CardPersister:
             raise PersistCardError(f"{demand_id} {kind} create --dry-run failed: {r_dry.stdout}\n{r_dry.stderr}")
 
         if dry_run_only:
+            record_step(run_dir, f"{kind}_create", "dry_run", {"uuid": uid, "version": version})
+            record_step(run_dir, f"{kind}_readback", "skipped")
             return {"uuid": uid, "version": version, "stateCode": None, "reused": False, "dry_run_passed": True}
 
-        r_create = self.run_cli_create_with_pre_dispatch_retry("dataset", kind, "create", "--input", str(req_path), "--json")
+        record_step(run_dir, f"{kind}_create", "in_progress", {"uuid": uid, "version": version, "request": str(req_path)})
+        try:
+            r_create = self.run_cli_create_with_pre_dispatch_retry("dataset", kind, "create", "--input", str(req_path), "--json")
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise PersistWriteUnknownError(f"{demand_id} {kind} create interrupted; inspect original request") from exc
+        if r_create.returncode == 0:
+            record_step(run_dir, f"{kind}_create", "succeeded", {"reused": False, "uuid": uid, "version": version})
+        else:
+            record_step(run_dir, f"{kind}_create", "failed", {"returncode": r_create.returncode})
         create_rcpt_path.write_text(r_create.stdout, encoding="utf-8")
         if r_create.returncode != 0:
             raise PersistCardError(f"{demand_id} {kind} create failed: {r_create.stdout}\n{r_create.stderr}")
@@ -744,6 +833,7 @@ class CardPersister:
         if not create_doc or create_doc.get("data", {}).get("readback", {}).get("contentMatchesIntent") is not True:
             raise PersistCardError(f"{demand_id} {kind} create readback contentMatchesIntent != True: {r_create.stdout}")
 
+        record_step(run_dir, f"{kind}_readback", "in_progress")
         r_get = self.run_cli_readonly_with_retry(
             "dataset", kind, "get", "--id", uid, "--version", version, "--output", str(rb_path), "--force", "--json"
         )
@@ -754,6 +844,9 @@ class CardPersister:
         subj = ((get_doc or {}).get("data") or {}).get("subject") or {}
         if subj.get("id") != uid or subj.get("version") != version or subj.get("stateCode") != 0 or subj.get("owner") != self.expected_actor:
             raise PersistCardError(f"{demand_id} {kind} readback metadata mismatch: {subj}")
+        if not rb_path.is_file() or json.loads(rb_path.read_text(encoding="utf-8")) != content:
+            raise PersistCardError(f"{demand_id} {kind} full readback content mismatch")
+        record_step(run_dir, f"{kind}_readback", "succeeded")
         return {"uuid": uid, "version": version, "stateCode": 0, "reused": False, "readback_path": str(rb_path)}
 
     def _append_telemetry_args(
@@ -794,6 +887,7 @@ class CardPersister:
             raise ValueError("Explicit --override-reason is required when using --allow-package-override")
         return reason_clean
 
+    @_journaled_persistence
     def persist_buildable_card(
         self,
         demand_id: str,
@@ -812,22 +906,44 @@ class CardPersister:
         blocker_category: str | None = None,
         allow_package_override: bool = False,
         override_reason: str | None = None,
+        require_snapshot_verdict: bool = False,
     ) -> dict[str, Any]:
         override_clean = self._validate_package_override(allow_package_override, override_reason)
         run_dir = (self.root / "workspace" / "runs" / demand_id).resolve()
         if not (run_dir / "demand.json").is_file():
             raise PersistCardError(f"Missing {run_dir / 'demand.json'}")
         demand_meta = json.loads((run_dir / "demand.json").read_text(encoding="utf-8"))
+        if (is_package_managed_item(demand_meta) or demand_meta.get("package_managed") is True) and not allow_package_override:
+            raise PersistCardError(f"{demand_id} is package-managed; pass --allow-package-override with --override-reason to persist via card runner")
+        record_step(run_dir, "preflight", "in_progress")
 
-        paths = discover_card_datasets(run_dir)
+        candidate_dir = run_dir
+        snapshot_files = None
+        verdict_path = run_dir / "review-verdict.json"
+        verdict = json.loads(verdict_path.read_text(encoding="utf-8")) if verdict_path.is_file() else {}
+        if self.require_snapshot_verdict or require_snapshot_verdict or "snapshot_sha256" in verdict:
+            try:
+                verified = verify_review_snapshot_binding(run_dir)
+            except SnapshotGateError as exc:
+                raise PersistCardError(str(exc)) from exc
+            candidate_dir = Path(verified["snapshot_dir"])
+            snapshot_files = {f["snapshot_path"]: f["sha256"] for f in verified["files"]}
+        paths = discover_card_datasets(candidate_dir)
         src_path = paths["source"]
         flow_path = paths["flow"]
         prc_path = paths["process"]
         assert src_path is not None and prc_path is not None
 
-        sdata = json.loads(src_path.read_text(encoding="utf-8"))
-        pdata = json.loads(prc_path.read_text(encoding="utf-8"))
-        fdata = json.loads(flow_path.read_text(encoding="utf-8")) if flow_path is not None else None
+        def read_candidate(path):
+            raw = path.read_bytes()
+            if snapshot_files is not None:
+                if path.is_symlink() or hashlib.sha256(raw).hexdigest() != snapshot_files.get(path.name):
+                    raise PersistCardError(f"Candidate differs from reviewed snapshot: {path.name}")
+            return json.loads(raw)
+
+        sdata = read_candidate(src_path)
+        pdata = read_candidate(prc_path)
+        fdata = read_candidate(flow_path) if flow_path is not None else None
 
         suid, sver = _extract_dataset_identity(sdata, "source")
         puid, pver = _extract_dataset_identity(pdata, "process")
@@ -846,11 +962,25 @@ class CardPersister:
             raise PersistCardError(f"{demand_id}: strict-waf rejected sourceCitation: {waf_warnings[0]['detail']}")
 
         ref_docs = _resolve_reference_documents(self.root, run_dir, reference_documents)
-        closure = check_package_closure(
-            run_dir,
-            reference_documents_paths=[ref_docs] if ref_docs is not None else None,
-            overlay_path=overlay,
-        )
+        with ExitStack() as closure_context:
+            closure_dir = candidate_dir
+            if snapshot_files is not None:
+                # The gate also checks card-bound QRef/Flow governance. Keep that
+                # context when only dataset candidates were signed; never let the
+                # gate inspect mutable working dataset bodies instead.
+                closure_dir = Path(closure_context.enter_context(tempfile.TemporaryDirectory(prefix="snapshot-closure-")))
+                for kind, body in (("source", sdata), ("flow", fdata), ("process", pdata)):
+                    if body is not None:
+                        (closure_dir / paths[kind].name).write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+                (closure_dir / "demand.json").write_text(json.dumps(demand_meta, ensure_ascii=False), encoding="utf-8")
+                console = run_dir / "console_action_needed.json"
+                if console.is_file():
+                    (closure_dir / console.name).write_bytes(console.read_bytes())
+            closure = check_package_closure(
+                closure_dir,
+                reference_documents_paths=[ref_docs] if ref_docs is not None else None,
+                overlay_path=overlay,
+            )
         if not closure["ok"]:
             raise PersistCardError(f"{demand_id} offline check_package_closure failed: {json.dumps(closure['issues'], ensure_ascii=False)}")
 
@@ -863,7 +993,11 @@ class CardPersister:
         if fuid:
             pending_missing.add(("flows", fuid))
 
-        with self._remote_persist_lock():
+        # Legacy actor mode retains its broader serialization for existing callers.
+        # Target mode keeps read-only preflight outside all target write locks.
+        with ExitStack() as write_locks:
+            if self.lock_mode == "actor":
+                write_locks.enter_context(self._remote_persist_lock())
             self._preflight_online_references(
                 demand_id=demand_id,
                 prc_path=prc_path,
@@ -871,6 +1005,16 @@ class CardPersister:
                 pending_missing=pending_missing,
                 ref_docs=ref_docs,
             )
+            record_step(run_dir, "preflight", "succeeded")
+            targets = [("source", suid, sver), ("process", puid, pver)]
+            if fuid:
+                targets.append(("flow", fuid, fver))
+            if self.lock_mode == "target":
+                write_locks.enter_context(self._acquire_target_locks(targets))
+
+            if fdata is None:
+                for step in ("flow_create", "flow_readback", "register_flow"):
+                    record_step(run_dir, step, "skipped")
 
             src_res = self._persist_one_dataset(
                 demand_id=demand_id,
@@ -924,9 +1068,13 @@ class CardPersister:
                             reg_cmd.extend(["--registered-by", self.assignee])
                         if overlay is not None:
                             reg_cmd.extend(["--overlay", str(overlay.resolve())])
+                        record_step(run_dir, "register_flow", "in_progress")
                         r_reg = self.run_demand(*reg_cmd)
                         if r_reg.returncode != 0:
                             raise PersistCardError(f"{demand_id} register-flow failed: {r_reg.stdout}\n{r_reg.stderr}")
+                        record_step(run_dir, "register_flow", "succeeded")
+                    else:
+                        record_step(run_dir, "register_flow", "skipped")
 
             if dry_run_only:
                 return {
@@ -949,6 +1097,7 @@ class CardPersister:
                 dry_run_only=False,
             )
             prc_rb = Path(prc_res["readback_path"])
+            record_step(run_dir, "online_validate", "in_progress")
 
             r_lref = self.run_cli_readonly_with_retry(
                 "dataset", "process", "list-references", "--id", puid, "--version", pver, "--limit", "100", "--json"
@@ -993,6 +1142,7 @@ class CardPersister:
             frn_status = (val_body.get("flow_reference_names") or {}).get("status")
             if frn_status and frn_status != "passed":
                 raise PersistCardError(f"{demand_id} flow_reference_names check failed: {val_body.get('flow_reference_names')}")
+            record_step(run_dir, "online_validate", "succeeded")
 
             sub_req = (rcpt_dir / "review-submit-request.json").resolve()
             sub_req.write_text(
@@ -1010,6 +1160,7 @@ class CardPersister:
                 + "\n",
                 encoding="utf-8",
             )
+            record_step(run_dir, "dry_run_submit", "in_progress")
             r_dry_sub = self.run_cli_readonly_with_retry("review", "submit", "--input", str(sub_req), "--dry-run", "--json")
             (rcpt_dir / "review-submit-dryrun.json").write_text(r_dry_sub.stdout, encoding="utf-8")
             if r_dry_sub.returncode != 0:
@@ -1017,6 +1168,7 @@ class CardPersister:
             sub_doc = _parse_json_maybe(r_dry_sub.stdout) or {}
             if sub_doc.get("outcome") != "preview_completed":
                 raise PersistCardError(f"{demand_id} review submit --dry-run outcome != preview_completed: {sub_doc}")
+            record_step(run_dir, "dry_run_submit", "succeeded")
 
         counts = refs_obj.get("counts") or {}
         refs_ok = (counts.get("by_status") or {}).get("ok", counts.get("checked", 0))
@@ -1052,6 +1204,7 @@ class CardPersister:
             allow_package_override=allow_package_override,
             override_reason=override_clean,
         )
+        record_step(run_dir, "board_close", "in_progress")
         rc_close = self.run_demand_close_with_retry(close_cmd)
         if rc_close.returncode != 0:
             raise PersistCardError(f"{demand_id} demand.py close failed: {rc_close.stdout}\n{rc_close.stderr}")
@@ -1061,6 +1214,9 @@ class CardPersister:
 
         delivery_rel = close_doc.get("archived_to") or f"workspace/runs/{demand_id}"
         delivery_dir = self.root / delivery_rel
+        if run_dir.exists() and run_dir != delivery_dir:
+            record_step(run_dir, "board_close", "succeeded")
+        record_step(delivery_dir, "board_close", "succeeded")
         record = {
             "schema": SCHEMA,
             "demand_id": demand_id,
@@ -1229,6 +1385,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_card.add_argument("--allow-revision", action="store_true")
     p_card.add_argument("--strict-waf", action="store_true")
     p_card.add_argument("--dry-run-only", action="store_true")
+    p_card.add_argument("--require-snapshot-verdict", action="store_true")
     p_card.add_argument("--human-minutes", type=float)
     p_card.add_argument("--human-interventions", type=int)
     p_card.add_argument("--review-rounds", type=int)
@@ -1268,6 +1425,7 @@ def main(argv: list[str] | None = None) -> int:
                     allow_revision=args.allow_revision,
                     strict_waf=args.strict_waf,
                     dry_run_only=args.dry_run_only,
+                    require_snapshot_verdict=args.require_snapshot_verdict,
                     human_minutes=args.human_minutes,
                     human_interventions=args.human_interventions,
                     review_rounds=args.review_rounds,

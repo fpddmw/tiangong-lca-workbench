@@ -3,6 +3,30 @@
 import argparse,json,os,re,stat,subprocess,sys,tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
+WRITE_ROLES=('editor','manager','author','flow_reviewer','batch_submitter')
+READONLY_ROLES=('reviewer','auditor','arbiter_planner')
+ROLES=(*WRITE_ROLES,'research','storage-read','database-read',*READONLY_ROLES)
+
+def resolve_role_account(accounts_cfg,role):
+ if not isinstance(accounts_cfg,dict):raise ValueError('Accounts config must be an object')
+ if 'accounts' in accounts_cfg or 'role_bindings' in accounts_cfg:
+  bindings=accounts_cfg.get('role_bindings')
+  accounts=accounts_cfg.get('accounts')
+  if not isinstance(bindings,dict) or not isinstance(accounts,dict):
+   raise ValueError('Accounts config requires accounts and role_bindings objects')
+  name=bindings.get(role)
+  if name is None and role=='editor' and isinstance(accounts_cfg.get('editor'),dict):
+   account=accounts_cfg['editor'];name='editor'
+  else:
+   if not isinstance(name,str) or not isinstance(accounts.get(name),dict):
+    raise ValueError(f'Missing account binding for role {role}')
+   account=accounts[name]
+ else:
+  name=role if role in accounts_cfg else {'author':'editor','batch_submitter':'manager'}.get(role,role)
+  account=accounts_cfg.get(name)
+  if not isinstance(account,dict):raise ValueError(f'Missing legacy account for role {role} ({name})')
+ default={'editor':'DATA_EDITOR_SESSION_FILE','manager':'DATA_MANAGER_SESSION_FILE'}.get(name)
+ return {'account_name':name,'user_id':account.get('user_id'),'session_env':account.get('session_env') or default}
 
 def cli_state_home(root):
  home=Path(root).resolve()/'.harness-local/cli-state'
@@ -34,6 +58,7 @@ def cli_write_directories(root):
          Path.home()/'.local/state/tiangong-lca/review-operations']
 
 def role_env(role,values,root=None):
+ if role not in ROLES:raise ValueError(f'Unknown workbench role: {role}')
  root=Path(root) if root is not None else ROOT
  keep=('PATH','HOME','USER','LOGNAME','TMPDIR','LANG','LC_ALL','TERM','SSL_CERT_FILE','SSL_CERT_DIR')
  keep+=('HTAM_DELIVERY_ROOT','HTAM_DELIVERY_RUN_ID','HTAM_DELIVERY_REQUEST_ID','HTAM_DELIVERY_RUN_HOME',
@@ -43,13 +68,30 @@ def role_env(role,values,root=None):
  public=('TIANGONG_LCA_API_BASE_URL','TIANGONG_LCA_REGION','TIANGONG_LCA_SUPABASE_PUBLISHABLE_KEY','TIANGONG_LCA_OAUTH_CLIENT_ID','TIANGONG_LCA_OAUTH_REDIRECT_URI')
  for k in public:
   if k in values:out[k]=values[k]
- if role in ('editor','manager'):
-  key='DATA_EDITOR_SESSION_FILE' if role=='editor' else 'DATA_MANAGER_SESSION_FILE'
-  if not values.get(key):raise ValueError(f'Missing {key}')
-  out.update(TIANGONG_LCA_AUTH_MODE='oauth',TIANGONG_LCA_SESSION_FILE=values[key])
+ out['WORKBENCH_ROLE']=role
+ if role in WRITE_ROLES:
   accounts,_=load_accounts_config(root)
+  account=resolve_role_account(accounts,role)
+  key=account['session_env']
+  if not values.get(key) and role in ('author','editor') and values.get('DATA_EDITOR_SESSION_FILE'):
+   key='DATA_EDITOR_SESSION_FILE'
+  if not key or not values.get(key):raise ValueError(f'Missing session env {key or "binding"} for role {role}')
+  if not account['user_id']:raise ValueError(f'Missing user_id for role {role}')
+  out.update(TIANGONG_LCA_AUTH_MODE='oauth',TIANGONG_LCA_SESSION_FILE=values[key])
   out.update(TIANGONG_LCA_EXPECTED_PROJECT_REF=accounts['project_ref'],
-             TIANGONG_LCA_EXPECTED_USER_ID=accounts[role]['user_id'])
+             TIANGONG_LCA_EXPECTED_USER_ID=account['user_id'])
+ if role in READONLY_ROLES:
+  out['WORKBENCH_READONLY_ROLE']='1'
+  accounts=load_accounts_config(root)[0] if accounts_config_path(root).is_file() else {}
+  if accounts.get('project_ref'):out['TIANGONG_LCA_EXPECTED_PROJECT_REF']=accounts['project_ref']
+  # Never fall back to an author/operator session. A review session must have
+  # its own explicit binding, even when the operator chose a shared env name.
+  if role in (accounts.get('role_bindings') or {}):
+   account=resolve_role_account(accounts,role)
+   key=account['session_env']
+   if key and values.get(key):
+    out.update(TIANGONG_LCA_AUTH_MODE='oauth',TIANGONG_LCA_SESSION_FILE=values[key])
+    if account['user_id']:out['TIANGONG_LCA_EXPECTED_USER_ID']=account['user_id']
  if role=='research':
   for k,v in values.items():
    if k.startswith(('TIANGONG_REPORT_','TIANGONG_RESEARCH_','TIANGONG_REGION','TIANGONG_LCA_KB_SEARCH_','TIANGONG_LCA_UNSTRUCTURED_','TIANGONG_LCA_REVIEW_LLM_','DIFY_','TIANGONG_SCI_','TIANGONG_AI_','UNSTRUCTURED_')):out[k]=v
@@ -171,7 +213,7 @@ def skill_cli_environment(root,argv,env,explicit_cwd=None):
   interpreter=str(root/spec['node'])
  return [interpreter,str(script),*argv[2:]],selected,tool_cwd(root,explicit_cwd)
 
-def check_public_cli_command(root, argv):
+def check_public_cli_command(root, argv, role='editor'):
  """Apply the managed review boundary to direct and pinned native CLI invocations."""
  if not argv:
   return
@@ -193,19 +235,21 @@ def check_public_cli_command(root, argv):
    return
   cli_args=argv[offset:]
  from delivery_evidence import authorize_review_launcher
+ from launch import enforce_role_cli_guard
  authorize_review_launcher(cli_args)
+ enforce_role_cli_guard(role,cli_args)
 
 
 def main():
  p=argparse.ArgumentParser(description=__doc__)
- p.add_argument('role',choices=['editor','manager','research','storage-read','database-read'])
+ p.add_argument('role',choices=ROLES)
  p.add_argument('--check',action='store_true')
  p.add_argument('--without-project-env',action='store_true',
                 help='Run public research in an isolated directory without project credentials')
  p.add_argument('--cwd',default=None,help='Optional isolated execution directory inside workspace root')
  a,command=p.parse_known_args()
  argv=command[1:] if command and command[0]=='--' else command
- check_public_cli_command(ROOT,argv)
+ check_public_cli_command(ROOT,argv,a.role)
  if a.without_project_env:
   if a.role!='research' or a.check or not argv:
    raise ValueError('--without-project-env requires a research command')
