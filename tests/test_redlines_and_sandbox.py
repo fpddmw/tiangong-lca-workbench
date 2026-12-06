@@ -17,6 +17,10 @@ if str(BIN_DIR) not in sys.path:
 
 import check_package_closure as gate  # noqa: E402
 import cli_guard  # noqa: E402
+from demand_adapters.base import DemandConflictError  # noqa: E402
+from demand_adapters.feishu_bitable import FeishuBitableAdapter  # noqa: E402
+import demand  # noqa: E402
+import flow_registry  # noqa: E402
 import ledger  # noqa: E402
 import local_check  # noqa: E402
 import persist_card  # noqa: E402
@@ -320,17 +324,17 @@ class RedlinesAndSandboxTests(unittest.TestCase):
         prc2_uid = "dddddddd-4444-4444-8444-444444444444"
         flow_uid = "eeeeeeee-5555-4555-8555-555555555555"
 
-        def setup_unit(unit_id: str, proc_uid: str) -> tuple[Path, list[Path]]:
+        def setup_unit(unit_id: str, proc_uid: str, *, s1_uid: str = src1_uid) -> tuple[Path, list[Path]]:
             run_dir = self.root / "workspace" / "runs" / unit_id
             run_dir.mkdir(parents=True, exist_ok=True)
             (run_dir / "demand.json").write_text(
                 json.dumps({"demand_id": unit_id, "target_type": "process", "target_ref": f"{proc_uid}@01.01.000"}),
                 encoding="utf-8",
             )
-            s1 = run_dir / f"source_{src1_uid}.json"
+            s1 = run_dir / f"source_{s1_uid}.json"
             s2 = run_dir / f"source_{src2_uid}.json"
             p = run_dir / f"process_{proc_uid}.json"
-            s1.write_text(json.dumps(_source_doc(src1_uid, "Primary Yearbook")), encoding="utf-8")
+            s1.write_text(json.dumps(_source_doc(s1_uid, "Primary Yearbook")), encoding="utf-8")
             s2.write_text(json.dumps(_source_doc(src2_uid, "Secondary Monograph")), encoding="utf-8")
             p.write_text(
                 json.dumps(
@@ -372,6 +376,7 @@ class RedlinesAndSandboxTests(unittest.TestCase):
         files_a[1].write_text(json.dumps(edited_s1), encoding="utf-8")
 
         persisted_cmds: list[list[str]] = []
+        saved_bodies: dict[tuple[str, str], dict] = {}
 
         def fake_runner(cmd, **_kwargs):
             persisted_cmds.append(cmd)
@@ -392,24 +397,18 @@ class RedlinesAndSandboxTests(unittest.TestCase):
                 )
                 return _cp(stdout=json.dumps({"outcome": "validation_passed"}))
             if "source get" in joined:
-                uid = cmd[cmd.index("--id") + 1]
+                uid = cmd[cmd.index("--id") + 1].lower()
                 out_p = Path(cmd[cmd.index("--output") + 1])
-                if any("source" in c and "create" in c and uid in c for c in persisted_cmds) or any(
-                    "source" in c and "create" in c and "--input" in c and uid in Path(c[c.index("--input") + 1]).read_text()
-                    for c in persisted_cmds
-                ):
-                    doc = _source_doc(uid, "Saved Source")
+                if ("source", uid) in saved_bodies:
+                    doc = saved_bodies[("source", uid)]
                     out_p.write_text(json.dumps({"data": {"state_code": 0, "json": doc, "id": uid, "version": "01.01.000"}}), encoding="utf-8")
                     return _cp(stdout=json.dumps({"data": {"subject": {"id": uid, "version": "01.01.000", "stateCode": 0, "owner": self.actor}}}))
                 return _cp(stdout=json.dumps({"error": {"code": "DATASET_NOT_FOUND"}}), returncode=1)
             if "process get" in joined:
-                uid = cmd[cmd.index("--id") + 1]
+                uid = cmd[cmd.index("--id") + 1].lower()
                 out_p = Path(cmd[cmd.index("--output") + 1])
-                if any(
-                    "process" in c and "create" in c and "--input" in c and uid in Path(c[c.index("--input") + 1]).read_text()
-                    for c in persisted_cmds
-                ):
-                    pdoc = _process_doc(uid, exchanges=[])
+                if ("process", uid) in saved_bodies:
+                    pdoc = saved_bodies[("process", uid)]
                     out_p.write_text(json.dumps({"data": {"state_code": 0, "json": pdoc, "id": uid, "version": "01.01.000"}}), encoding="utf-8")
                     return _cp(stdout=json.dumps({"data": {"subject": {"id": uid, "version": "01.01.000", "stateCode": 0, "owner": self.actor}}}))
                 return _cp(stdout=json.dumps({"error": {"code": "DATASET_NOT_FOUND"}}), returncode=1)
@@ -420,12 +419,13 @@ class RedlinesAndSandboxTests(unittest.TestCase):
             if "create" in cmd and "--dry-run" in cmd:
                 return _cp(stdout=json.dumps({"outcome": "preview_completed"}))
             if "create" in cmd:
+                kind = "source" if "source" in cmd else ("flow" if "flow" in cmd else "process")
                 inp = json.loads(Path(cmd[cmd.index("--input") + 1]).read_text(encoding="utf-8"))
-                uid = (
-                    (inp.get("data") or inp).get("sourceDataSet", {}).get("sourceInformation", {}).get("dataSetInformation", {}).get("common:UUID")
-                    or (inp.get("data") or inp).get("processDataSet", {}).get("processInformation", {}).get("dataSetInformation", {}).get("common:UUID")
-                    or inp.get("id")
-                )
+                uid = str(inp.get("id") or "").lower()
+                # Verify P0-2 pre-spawn intent journal exists on disk before create completes.
+                fuse_file = self.root / ".control" / "unknown-writes" / f"{kind}-{uid}-01.01.000.json"
+                self.assertTrue(fuse_file.is_file(), f"Missing pre-spawn fuse before create: {fuse_file}")
+                saved_bodies[(kind, uid)] = inp["content"]
                 return _cp(
                     stdout=json.dumps(
                         {
@@ -472,7 +472,7 @@ class RedlinesAndSandboxTests(unittest.TestCase):
                     "MULTI-01", "Blocked by UUID fuse", override_reason="retest", skip_board_close=True
                 )
 
-            _run_b, files_b = setup_unit("MULTI-02", prc2_uid)
+            _run_b, files_b = setup_unit("MULTI-02", prc2_uid, s1_uid="ffffffff-6666-4666-8666-666666666666")
             sha_b = ledger.compute_candidate_sha256(files_b)
             rev_b = ledger.create_review(
                 self.root, unit_id="MULTI-02", candidate_sha256=sha_b, artifacts=[{"path": str(f)} for f in files_b], question="Clean?"
@@ -480,6 +480,215 @@ class RedlinesAndSandboxTests(unittest.TestCase):
             ledger.update_review(self.root, rev_b["review_id"], status="completed", verdict="pass", blocking_count=0)
             res_b = p_tamper.persist_buildable_card("MULTI-02", "Unrelated UUID unaffected", skip_board_close=True)
             self.assertEqual(res_b["process_uuid"], prc2_uid)
+
+    def test_feishu_draft_for_review_requires_verified_state0_readback(self) -> None:
+        from demand_archive import close_and_archive
+        import types
+
+        run_dir = self.root / "workspace" / "runs" / "FS-01"
+        run_dir.mkdir(parents=True)
+        prc_uid = "90000000-0000-4000-8000-000000000001"
+        pdoc = _process_doc(prc_uid, exchanges=[])
+
+        adapter = FeishuBitableAdapter(
+            app_id="fixture", app_secret="fixture", app_token="base", table_id="tbl", transport="api"
+        )
+        board_row = {
+            "需求ID": "FS-01",
+            "标题": "Feishu close verification",
+            "领域": ["chemicals"],
+            "优先级": ["P1"],
+            "状态": ["claimed"],
+            "认领人": "alice",
+            "对象类型": ["process"],
+        }
+
+        def fake_raw(_table_id, **_kw):
+            return [("rec_1", dict(board_row))]
+
+        def fake_patch(_table_id, _rec_id, updates):
+            board_row.update(updates)
+
+        args = types.SimpleNamespace(
+            demand_id="FS-01",
+            status="draft_for_review",
+            reason_code="draft_saved:ready-for-submit",
+            result_ref=f"{prc_uid}@01.01.000",
+            summary="Ready",
+            review_id=None,
+            receipt_id=None,
+            no_archive=True,
+            archive_blocked=False,
+            override_reason=None,
+        )
+        with (
+            patch.object(FeishuBitableAdapter, "raw_records", side_effect=fake_raw),
+            patch.object(FeishuBitableAdapter, "patch_fields", side_effect=fake_patch),
+        ):
+            # 1. Missing readback blocks draft_for_review on Feishu.
+            with self.assertRaisesRegex(DemandConflictError, "verified TianGong state=0 readback"):
+                close_and_archive(adapter, self.root, args, assignee="alice")
+
+            # 2. Seed mismatched result_ref readback -> still blocked.
+            (run_dir / "readbacks").mkdir(parents=True, exist_ok=True)
+            (run_dir / "receipts").mkdir(parents=True, exist_ok=True)
+            (run_dir / "readbacks" / "process-readback.json").write_text(json.dumps(pdoc), encoding="utf-8")
+            (run_dir / "receipts" / "process-get-meta.json").write_text(
+                json.dumps({"data": {"subject": {"id": prc_uid, "version": "01.01.000", "stateCode": 100}}}),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(DemandConflictError, "stateCode is 100"):
+                close_and_archive(adapter, self.root, args, assignee="alice")
+
+            # 3. Valid stateCode == 0 readback -> closes cleanly.
+            (run_dir / "receipts" / "process-get-meta.json").write_text(
+                json.dumps({"data": {"subject": {"id": prc_uid, "version": "01.01.000", "stateCode": 0}}}),
+                encoding="utf-8",
+            )
+            confirmed, outcome = close_and_archive(adapter, self.root, args, assignee="alice")
+            self.assertEqual(confirmed["status"], "draft_for_review")
+            self.assertEqual(outcome["readback_verification"]["stateCode"], 0)
+
+    def test_zero_local_source_00_version_ban_and_body_digest_mismatch(self) -> None:
+        run_dir = self.root / "workspace" / "runs" / "ZERO-SRC"
+        run_dir.mkdir(parents=True)
+        prc_uid = "91000000-0000-4000-8000-000000000001"
+        (run_dir / "demand.json").write_text(json.dumps({"demand_id": "ZERO-SRC", "target_type": "process"}), encoding="utf-8")
+
+        # Legacy 00.* version rejected even with allow_revision=True.
+        bad_proc = run_dir / f"process_{prc_uid}.json"
+        bad_doc = _process_doc(prc_uid, exchanges=[])
+        bad_doc["processDataSet"]["administrativeInformation"]["publicationAndOwnership"]["common:dataSetVersion"] = "00.01.000"
+        bad_proc.write_text(json.dumps(bad_doc), encoding="utf-8")
+        p = persist_card.CardPersister(self.root, runner=lambda *_, **__: _cp(), sleep_fn=lambda _s: None)
+        with self.assertRaisesRegex(persist_card.PersistCardError, "00\\.\\* version forbidden"):
+            p.persist_buildable_card("ZERO-SRC", "Bad ver", allow_revision=True, skip_board_close=True, require_review=False)
+
+        # Valid 01.01.000 with 0 local sources: dry_run_only also previews Process create --dry-run!
+        good_doc = _process_doc(prc_uid, exchanges=[])
+        bad_proc.write_text(json.dumps(good_doc), encoding="utf-8")
+        dry_cmds: list[list[str]] = []
+
+        def fake_dry(cmd, **_kwargs):
+            dry_cmds.append(cmd)
+            if "validate" in cmd:
+                out_p = Path(cmd[cmd.index("--output") + 1])
+                out_p.write_text(json.dumps({"local": {"issue_count": 0}, "references": {"status": "passed_remote_verification", "blockers": []}}), encoding="utf-8")
+                return _cp(stdout=json.dumps({"outcome": "validation_passed"}))
+            if "process get" in " ".join(cmd):
+                return _cp(stdout=json.dumps({"error": {"code": "DATASET_NOT_FOUND"}}), returncode=1)
+            if "process create" in " ".join(cmd) and "--dry-run" in cmd:
+                return _cp(stdout=json.dumps({"outcome": "preview_completed"}))
+            raise AssertionError(f"Unexpected cmd: {cmd}")
+
+        p_dry = persist_card.CardPersister(self.root, runner=fake_dry, sleep_fn=lambda _s: None)
+        with patch("persist_card.check_package_closure", return_value={"ok": True, "issues": []}):
+            res_dry = p_dry.persist_buildable_card("ZERO-SRC", "Dry run", dry_run_only=True)
+        self.assertEqual(res_dry["sources"], [])
+        self.assertIsNone(res_dry["source"])
+        self.assertTrue(res_dry["process_dry_run"]["dry_run_passed"])
+        self.assertTrue(any("process" in c and "create" in c and "--dry-run" in c for c in dry_cmds))
+
+        # Tampered get readback body after create fails digest check.
+        def fake_tamper_get(cmd, **_kwargs):
+            if "validate" in cmd:
+                out_p = Path(cmd[cmd.index("--output") + 1])
+                out_p.write_text(json.dumps({"local": {"issue_count": 0}, "references": {"status": "passed_remote_verification", "blockers": []}}), encoding="utf-8")
+                return _cp(stdout=json.dumps({"outcome": "validation_passed"}))
+            if "process get" in " ".join(cmd):
+                if any("process" in c and "create" in c and "--dry-run" not in c for c in seen_calls):
+                    out_p = Path(cmd[cmd.index("--output") + 1])
+                    tampered = _process_doc(prc_uid, exchanges=[{"@dataSetInternalID": "99", "exchangeDirection": "Input"}])
+                    out_p.write_text(json.dumps(tampered), encoding="utf-8")
+                    return _cp(stdout=json.dumps({"data": {"subject": {"id": prc_uid, "version": "01.01.000", "stateCode": 0, "owner": self.actor}}}))
+                return _cp(stdout=json.dumps({"error": {"code": "DATASET_NOT_FOUND"}}), returncode=1)
+            if "create" in cmd and "--dry-run" in cmd:
+                return _cp(stdout=json.dumps({"outcome": "preview_completed"}))
+            if "create" in cmd:
+                return _cp(stdout=json.dumps({"data": {"readback": {"contentMatchesIntent": True}}}))
+            raise AssertionError(f"Unexpected cmd: {cmd}")
+
+        seen_calls: list[list[str]] = []
+
+        def tracking_tamper(cmd, **_kwargs):
+            seen_calls.append(cmd)
+            return fake_tamper_get(cmd, **_kwargs)
+
+        p_bad_rb = persist_card.CardPersister(self.root, runner=tracking_tamper, sleep_fn=lambda _s: None)
+        with patch("persist_card.check_package_closure", return_value={"ok": True, "issues": []}):
+            with self.assertRaisesRegex(persist_card.PersistCardError, "readback body digest mismatches"):
+                p_bad_rb.persist_buildable_card(
+                    "ZERO-SRC", "Tampered rb", override_reason="test override", skip_board_close=True
+                )
+
+    def test_overlay_preserves_lead_verified_and_reviewer_sandbox_blocks_fork_exec(self) -> None:
+        (self.root / ".control" / "flow-guardrails.json").write_text(
+            json.dumps({"schema": flow_registry.FLOW_GUARDRAILS_SCHEMA}),
+            encoding="utf-8",
+        )
+        overlay_path = self.root / ".control" / "flow_registry_overlay.jsonl"
+        f_uid = "92000000-0000-4000-8000-000000000001"
+        flow_registry.register_overlay_flow(
+            self.root,
+            canonical_flow_id="cf_shared_power",
+            flow_key=f"{f_uid}@01.01.000",
+            ref_unit="kWh",
+            origin_demand_id="D-POWER-01",
+            status="state0_saved",
+            registered_by="alice",
+            review_status="lead_verified",
+            verified_by="lead_bob",
+            overlay_path=overlay_path,
+        )
+        # Re-registering same flow_key & demand_id with provisional MUST preserve lead_verified + verified_by!
+        retried = flow_registry.register_overlay_flow(
+            self.root,
+            canonical_flow_id="cf_shared_power",
+            flow_key=f"{f_uid}@01.01.000",
+            ref_unit="kWh",
+            origin_demand_id="D-POWER-01",
+            status="state0_saved",
+            registered_by="alice",
+            review_status="provisional",
+            overlay_path=overlay_path,
+        )
+        self.assertEqual(retried["review_status"], "lead_verified")
+        self.assertEqual(retried["verified_by"], "lead_bob")
+
+        # Different origin_demand_id without --force raises ValueError.
+        with self.assertRaisesRegex(ValueError, "origin_demand_id"):
+            flow_registry.register_overlay_flow(
+                self.root,
+                canonical_flow_id="cf_shared_power",
+                flow_key=f"{f_uid}@01.01.000",
+                ref_unit="kWh",
+                origin_demand_id="D-OTHER-99",
+                status="state0_saved",
+                registered_by="alice",
+                review_status="provisional",
+                overlay_path=overlay_path,
+            )
+
+        if local_check.available():
+            # Under reviewer_read_only=True: Python itself executes cleanly, but fork/exec child /bin/echo is denied!
+            ok_res = local_check.execute(
+                self.root,
+                self.root,
+                [sys.executable, "-c", "import json; print(json.loads(open('.control/policy.json').read())['schema'])"],
+                reviewer_read_only=True,
+                timeout=15,
+            )
+            self.assertEqual(ok_res["exit_code"], 0, ok_res["stderr"])
+            self.assertEqual(ok_res["stdout"].strip(), "policy")
+
+            fork_res = local_check.execute(
+                self.root,
+                self.root,
+                [sys.executable, "-c", "import subprocess; subprocess.run(['/bin/echo', 'hi'], check=True)"],
+                reviewer_read_only=True,
+                timeout=15,
+            )
+            self.assertNotEqual(fork_res["exit_code"], 0)
 
 
 if __name__ == "__main__":

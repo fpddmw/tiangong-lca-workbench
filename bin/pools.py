@@ -124,9 +124,10 @@ def _occupied_slots(root: Path, pool_id: str, limit: int) -> int:
     occupied = 0
     for idx in range(limit):
         p = slot_dir / f"{pool_id}.slot.{idx}.lock"
-        if not p.exists():
+        try:
+            fd = os.open(p, os.O_RDONLY | os.O_CLOEXEC)
+        except FileNotFoundError:
             continue
-        fd = os.open(p, os.O_CREAT | os.O_RDWR | os.O_CLOEXEC, 0o600)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             fcntl.flock(fd, fcntl.LOCK_UN)
@@ -204,7 +205,7 @@ def _profile_meta(root: Path, profile_rel: str) -> dict[str, Any]:
     return meta
 
 
-def snapshot(root: Path) -> dict[str, Any]:
+def snapshot(root: Path, *, reconcile: bool = False) -> dict[str, Any]:
     root = Path(root).resolve()
     doc, doc_sha = load_pools(root)
     if doc is None:
@@ -224,7 +225,8 @@ def snapshot(root: Path) -> dict[str, Any]:
     active_by_pool: dict[str, int] = {}
     recent_fail_by_pool: dict[str, int] = {}
     if ledger.db_path(root).is_file():
-        ledger.reconcile_dead_runs(root)
+        if reconcile:
+            ledger.reconcile_dead_runs(root)
         for row in ledger.list_runs(root, statuses=("queued", "running")):
             pid = row.get("pool_id") or ""
             active_by_pool[pid] = active_by_pool.get(pid, 0) + 1

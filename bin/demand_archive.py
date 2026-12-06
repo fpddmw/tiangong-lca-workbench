@@ -9,6 +9,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from cli_guard import body_identity, canonical_body
+from dataset_checks.references import UUID, VERSION
 from demand_adapters.base import (
     OUTCOME_SCHEMA,
     DemandConfigError,
@@ -22,6 +24,186 @@ from demand_adapters.base import (
     utc_now,
 )
 from execution_lease import FileLock, atomic_json
+
+
+def _parse_result_ref(result_ref: str | None) -> tuple[str, str] | None:
+    if not isinstance(result_ref, str) or "@" not in result_ref:
+        return None
+    uid, ver = [part.strip() for part in result_ref.split("@", 1)]
+    if not UUID.fullmatch(uid.lower()) or not VERSION.fullmatch(ver):
+        return None
+    return uid.lower(), ver
+
+
+def _append_close_override_audit(root: Path, demand_id: str, reason: str, *, mode: str) -> None:
+    import ledger
+
+    audit_path = Path(root) / ".control" / "audit-overrides.jsonl"
+    audit_path.parent.mkdir(parents=True, exist_ok=True)
+    entry = {
+        "timestamp": utc_now().isoformat(),
+        "demand_id": demand_id,
+        "mode": mode,
+        "caller": ledger.passive_caller_tag(),
+        "override_reason": reason,
+    }
+    with audit_path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def _verify_draft_readback_evidence(
+    root: Path,
+    candidate_dirs: list[Path],
+    demand_id: str,
+    result_ref: str | None,
+    *,
+    strict_required: bool,
+    override_reason: str | None,
+) -> dict[str, Any] | None:
+    """Verify local TianGong state=0 process readback before advancing card to draft_for_review."""
+    parsed_ref = _parse_result_ref(result_ref)
+    if strict_required and parsed_ref is None:
+        raise DemandConflictError(
+            f"{demand_id}: draft_for_review on remote board requires valid --result-ref <uuid>@<version>."
+        )
+
+    rb_path = next((d / "readbacks" / "process-readback.json" for d in candidate_dirs if (d / "readbacks" / "process-readback.json").is_file()), None)
+    meta_path = next((d / "receipts" / "process-get-meta.json" for d in candidate_dirs if (d / "receipts" / "process-get-meta.json").is_file()), None)
+    summary_path = next((d / "receipts" / "persist-card-summary.json" for d in candidate_dirs if (d / "receipts" / "persist-card-summary.json").is_file()), None)
+
+    if rb_path is None:
+        if meta_path is not None or summary_path is not None:
+            raise DemandConflictError(
+                f"{demand_id}: persistence receipt exists without readbacks/process-readback.json."
+            )
+        if not strict_required:
+            return None
+        reason_clean = str(override_reason or "").strip()
+        if reason_clean:
+            _append_close_override_audit(root, demand_id, reason_clean, mode="draft_readback_override")
+            return {"override_reason": reason_clean, "mode": "draft_readback_override"}
+        raise DemandConflictError(
+            f"{demand_id}: closing to draft_for_review on Feishu requires verified TianGong state=0 readback in "
+            "readbacks/process-readback.json (run bin/persist_card.py first, or pass --override-reason for audited manual reconciliation)."
+        )
+
+    try:
+        rb_doc = json.loads(rb_path.read_text(encoding="utf-8"))
+        if isinstance(rb_doc, dict) and isinstance(rb_doc.get("data"), dict):
+            rb_data = rb_doc["data"]
+            if any(k in rb_data for k in ("json", "json_ordered", "processDataSet")):
+                rb_doc = rb_data
+        if isinstance(rb_doc, dict) and isinstance(rb_doc.get("json"), dict):
+            rb_doc = rb_doc["json"]
+        body = canonical_body(rb_doc)
+        ident = body_identity(body)
+    except (OSError, ValueError) as exc:
+        raise DemandConflictError(f"{demand_id}: invalid readback file {rb_path}: {exc}") from exc
+    if not ident or ident[0] != "process":
+        raise DemandConflictError(f"{demand_id}: {rb_path} does not contain a canonical processDataSet.")
+    rb_uid, rb_ver = ident[1].lower(), ident[2]
+    if parsed_ref is not None and (rb_uid, rb_ver) != parsed_ref:
+        raise DemandConflictError(
+            f"{demand_id}: process-readback identity {rb_uid}@{rb_ver} does not match result_ref {result_ref}."
+        )
+
+    state_verified = False
+    if meta_path is not None:
+        try:
+            meta_doc = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise DemandConflictError(f"{demand_id}: invalid {meta_path}: {exc}") from exc
+        subj = ((meta_doc or {}).get("data") or {}).get("subject") or {}
+        if subj.get("stateCode") != 0:
+            raise DemandConflictError(f"{demand_id}: {meta_path} subject.stateCode is {subj.get('stateCode')!r}, expected 0.")
+        if subj.get("id") and str(subj["id"]).lower() != rb_uid:
+            raise DemandConflictError(f"{demand_id}: {meta_path} id {subj.get('id')} != readback {rb_uid}.")
+        if subj.get("version") and str(subj["version"]) != rb_ver:
+            raise DemandConflictError(f"{demand_id}: {meta_path} version {subj.get('version')} != readback {rb_ver}.")
+        state_verified = True
+
+    if summary_path is not None:
+        try:
+            sum_doc = json.loads(summary_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise DemandConflictError(f"{demand_id}: invalid {summary_path}: {exc}") from exc
+        if sum_doc.get("stateCode") != 0:
+            raise DemandConflictError(f"{demand_id}: {summary_path} stateCode is {sum_doc.get('stateCode')!r}, expected 0.")
+        if sum_doc.get("process_uuid") and str(sum_doc["process_uuid"]).lower() != rb_uid:
+            raise DemandConflictError(f"{demand_id}: {summary_path} process_uuid mismatches readback {rb_uid}.")
+        if sum_doc.get("process_version") and str(sum_doc["process_version"]) != rb_ver:
+            raise DemandConflictError(f"{demand_id}: {summary_path} process_version mismatches readback {rb_ver}.")
+        state_verified = True
+
+    if strict_required and not state_verified:
+        raise DemandConflictError(
+            f"{demand_id}: process-readback.json present without state=0 metadata receipt "
+            "(receipts/process-get-meta.json or receipts/persist-card-summary.json)."
+        )
+    return {"process_uuid": rb_uid, "process_version": rb_ver, "stateCode": 0 if state_verified else None}
+
+
+def _verify_live_package_membership(
+    root: Path,
+    adapter: Any,
+    demand_id: str,
+    local_demand: dict[str, Any] | None,
+    unit_row: dict[str, Any] | None,
+) -> None:
+    """Verify board package binding & assignment_revision match local package membership before closing."""
+    import ledger
+    from env_run import load_runtime_config, runtime_config_path
+
+    local_pkg_id = None
+    local_rev = None
+    if isinstance(local_demand, dict):
+        local_pkg_id = (local_demand.get("package_id") or local_demand.get("central_package_id") or "").strip() or None
+        if isinstance(local_demand.get("assignment_revision"), int):
+            local_rev = local_demand["assignment_revision"]
+    if not local_pkg_id and unit_row and unit_row.get("task_id"):
+        task_row = ledger.get_task(root, unit_row["task_id"])
+        if task_row and task_row.get("package_id"):
+            local_pkg_id = str(task_row["package_id"]).strip() or None
+
+    if hasattr(adapter, "get_demand_package_meta"):
+        remote_meta = adapter.get_demand_package_meta(demand_id)
+        remote_pkg = remote_meta.get("package_id")
+        remote_rev = remote_meta.get("assignment_revision")
+        if local_pkg_id and remote_pkg and remote_pkg != local_pkg_id:
+            raise DemandConflictError(
+                f"{demand_id}: board package binding ({remote_pkg}) differs from local package ({local_pkg_id})."
+            )
+        if local_rev is not None and remote_rev is not None and remote_rev != local_rev:
+            raise DemandConflictError(
+                f"{demand_id}: board assignment_revision ({remote_rev}) differs from local revision ({local_rev})."
+            )
+
+    if not local_pkg_id or not runtime_config_path(root).is_file():
+        return
+    rt, _ = load_runtime_config(root)
+    if not isinstance(rt.get("central_board"), dict) or not rt["central_board"].get("board_id"):
+        return
+    try:
+        from central_packages import assigned_package
+        from demand_adapters.package_board import open_package_board
+
+        board, cfg = open_package_board(root, adapter)
+        _, assignment = assigned_package(board, cfg, local_pkg_id, allow_open=True)
+    except DemandConfigError:
+        return
+    if local_rev is not None and assignment.get("assignment_revision") != local_rev:
+        raise DemandConflictError(
+            f"{demand_id}: live package {local_pkg_id} assignment_revision is {assignment.get('assignment_revision')}, expected {local_rev}."
+        )
+    scope = set(assignment.get("required_scope") or [])
+    if demand_id in scope:
+        return
+    matched_rows = board.rows("demands", identities=[demand_id])
+    if not any(
+        ((r.get("central") or {}).get("package_id") == local_pkg_id or (r.get("member") or {}).get("package_id") == local_pkg_id)
+        for r in matched_rows
+    ):
+        raise DemandConflictError(f"{demand_id}: demand is no longer a bound/attached member of package {local_pkg_id}.")
 
 
 def _build_telemetry(
@@ -237,9 +419,24 @@ def close_and_archive(adapter, root, args, *, assignee, package_override: dict[s
                             break
                     except (OSError, ValueError):
                         pass
+            if pkg_member:
+                _verify_live_package_membership(root, adapter, demand_id, local_demand, unit_row)
+            if args.status == "draft_for_review":
+                rb_evidence = _verify_draft_readback_evidence(
+                    root,
+                    [run, dest, *archives],
+                    demand_id,
+                    args.result_ref,
+                    strict_required=bool(getattr(adapter, "requires_verified_readback", False)),
+                    override_reason=getattr(args, "override_reason", None),
+                )
+            else:
+                rb_evidence = None
             telemetry = _build_telemetry(item, closed_at, args, local_demand=local_demand)
             if telemetry:
                 outcome["telemetry"] = telemetry
+            if rb_evidence is not None:
+                outcome["readback_verification"] = rb_evidence
             if package_override is not None:
                 outcome["package_override"] = package_override
             attempt = {"request": request, "bucket": bucket, "before": close_snapshot(item),

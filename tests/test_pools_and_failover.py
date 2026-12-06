@@ -15,6 +15,7 @@ BIN_DIR = ROOT / "bin"
 if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
+import execution_lease  # noqa: E402
 import harness_hosts  # noqa: E402
 import ledger  # noqa: E402
 import pools  # noqa: E402
@@ -302,6 +303,122 @@ class PoolsAndFailoverTests(unittest.TestCase):
         res2 = json.loads(buf2.getvalue())
         self.assertIn("advisory", res2)
         self.assertIn("worker.py wait --timeout 1800", res2["advisory"])
+
+    def test_single_flight_author_spawn_failure_sync_review_and_readonly_pools(self) -> None:
+        from contextlib import redirect_stdout
+        import io
+
+        # 1. Invalid --effort fails upfront.
+        with self.assertRaisesRegex(ValueError, "Unsupported effort level"):
+            worker.dispatch_worker(self.root, unit_id="EFF-01", effort="turbo-invalid")
+
+        # 2. pools.snapshot() is strictly read-only (no slot .lock creation, no SQLite mutation).
+        slot_dir = self.root / ".control" / "pool-slots"
+        self.assertFalse(slot_dir.exists())
+        snap = pools.snapshot(self.root)
+        self.assertEqual(snap["status"], "configured")
+        self.assertFalse(slot_dir.exists())
+
+        # 3. Single-flight active Author blocks concurrent dispatch for same unit_id.
+        sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(2)"])
+        self.addCleanup(lambda: (sleeper.kill(), sleeper.wait()) if sleeper.poll() is None else None)
+        ledger.create_run(
+            self.root,
+            unit_id="BUSY-01",
+            role="author",
+            status="running",
+            pid=sleeper.pid,
+            pid_identity=execution_lease.process_identity(sleeper.pid),
+        )
+        with self.assertRaises(execution_lease.ExecutionBusy):
+            worker.dispatch_worker(self.root, unit_id="BUSY-01", detach=True)
+
+        # 4. Popen failure marks run failed instead of stranding status='queued'.
+        with patch("worker.subprocess.Popen", side_effect=OSError("spawn blocked")):
+            with self.assertRaises(OSError):
+                worker.dispatch_worker(self.root, unit_id="SPAWN-FAIL", detach=True)
+        failed_runs = ledger.list_runs(self.root, unit_id="SPAWN-FAIL")
+        self.assertEqual(len(failed_runs), 1)
+        self.assertEqual(failed_runs[0]["status"], "failed")
+        self.assertEqual(failed_runs[0]["error_code"], "spawn_failed")
+
+        # 5. Partial remote receipt blocks Author failover across pools.
+        fail_dir = self.root / "workspace" / "runs" / "SIDE-FX"
+        (fail_dir / "receipts").mkdir(parents=True)
+        (fail_dir / "receipts" / "source-create-receipt.json").write_text('{"ok": true}', encoding="utf-8")
+        side_run = ledger.create_run(self.root, unit_id="SIDE-FX", role="author", status="queued")
+        called_pools: list[str] = []
+
+        class FailingAuthor:
+            def __init__(self, _root, cfg):
+                called_pools.append(cfg["model"])
+
+            def execute(self, *_args, **_kwargs):
+                return {"native_status": "failed", "native_failure": "rate_limited"}
+
+            def close(self):
+                pass
+
+        done_fx = worker.execute_author_with_failover(
+            self.root,
+            run_id=side_run["run_id"],
+            unit_id="SIDE-FX",
+            run_dir=fail_dir,
+            prompt="Author SIDE-FX",
+            pool="auto",
+            adapter_factory=FailingAuthor,
+        )
+        self.assertEqual(done_fx["status"], "failed")
+        self.assertEqual(len(called_pools), 1)
+
+        # 6. CLI `worker.py review` runs synchronously without passing `--wait`.
+        rev_dir = self.root / "workspace" / "runs" / "CLI-REV"
+        rev_dir.mkdir(parents=True)
+        src_uid = "22222222-2222-4222-8222-222222222222"
+        src_file = rev_dir / f"source_{src_uid}.json"
+        src_file.write_text(
+            json.dumps(
+                {
+                    "sourceDataSet": {
+                        "sourceInformation": {
+                            "dataSetInformation": {
+                                "common:UUID": src_uid,
+                                "common:shortName": [{"@xml:lang": "en", "#text": "S"}],
+                                "common:sourceCitation": "Standard 2024",
+                            }
+                        },
+                        "administrativeInformation": {
+                            "publicationAndOwnership": {"common:dataSetVersion": "01.01.000"}
+                        },
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        rel_src = str(src_file.relative_to(self.root))
+        rev_buf = io.StringIO()
+        with (
+            patch(
+                "review_service.ReviewService._run_sync",
+                return_value={
+                    "status": "completed",
+                    "pool_id": "sub-1",
+                    "reviewer_run_id": "rev-run-1",
+                    "result": json.dumps({"verdict": "pass", "summary": "OK", "blocking_findings": [], "advisory_notes": []}),
+                    "attempts": [{"pool_id": "sub-1", "status": "completed"}],
+                },
+            ),
+            patch("review_service.check_package_closure", return_value={"ok": True, "issues": []}),
+            redirect_stdout(rev_buf),
+        ):
+            rc = worker.main(
+                ["--root", str(self.root), "review", "--unit", "CLI-REV", "--artifacts", rel_src, "--question", "Sync?"]
+            )
+        self.assertEqual(rc, 0)
+        rev_out = json.loads(rev_buf.getvalue())
+        self.assertEqual(rev_out["status"], "completed")
+        self.assertEqual(rev_out["state"], "received")
+        self.assertEqual(rev_out["verdict"], "pass")
 
 
 if __name__ == "__main__":

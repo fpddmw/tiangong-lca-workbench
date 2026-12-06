@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 import uuid
 
 from dataset_checks.references import UUID, VERSION
-from demand_adapters.base import DemandConflictError, DemandError, normalize_item
+from demand_adapters.base import DemandConflictError, DemandEffectUnknownError, DemandError, normalize_item
 from demand_adapters.package_board import (
     ID_COLUMNS,
     FeishuPackageBoard,
@@ -18,11 +18,12 @@ from demand_adapters.package_board import (
     object_cell,
     open_package_board,
     publish_worker,
+    unique,
     workbench_host_id,
 )
 from demand_adapters.package_fields import encode_columns, json_cell, number_cell, supplement_input, text_cell
 from demand_archive import fingerprint, validate_demand_id
-from execution_lease import FileLock
+from execution_lease import FileLock, atomic_json
 import ledger
 from workspace_files import scientific_path, sha256_file
 
@@ -167,12 +168,23 @@ def worker_event(
         **payload,
     }
     receipt_id = fingerprint(facts)
-    event = {"receipt_id": receipt_id, "recorded_at": datetime.now(timezone.utc).isoformat(), **facts}
+    board_source = getattr(board, "source", board.id)
+    client_token = str(uuid.UUID(hex=fingerprint([board_source, operation, assignment["package_id"], receipt_id])[:32], version=4))
     pkg_dir = Path(root).resolve() / "workspace" / "central-packages" / ident
     pkg_dir.mkdir(parents=True, exist_ok=True)
     path = pkg_dir / f"{operation}-{receipt_id[:16]}.json"
-    if not path.exists():
-        path.write_text(json.dumps(event, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if path.is_file():
+        existing = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(existing, dict):
+            existing.setdefault("client_token", client_token)
+            return existing
+    event = {
+        "receipt_id": receipt_id,
+        "client_token": client_token,
+        "recorded_at": datetime.now(timezone.utc).isoformat(),
+        **facts,
+    }
+    atomic_json(path, event)
     return event
 
 
@@ -197,7 +209,6 @@ def package_documents(board: Any, row: dict[str, Any], assignment: dict[str, Any
 
 def _collect_package_members(board: Any, package_id: str, assignment: dict[str, Any]) -> list[dict[str, Any]]:
     scope = set(assignment.get("required_scope") or [])
-    work_bundle = assignment.get("work_bundle")
     members: list[dict[str, Any]] = []
     demands_rows = board.rows("demands")
     by_id: dict[str, dict[str, Any]] = {}
@@ -247,17 +258,61 @@ def _collect_package_members(board: Any, package_id: str, assignment: dict[str, 
             did in scope
             or coord.get("package_id") == package_id
             or member_meta.get("package_id") == package_id
-            or (work_bundle and text_cell(fields, "工作包分组") == work_bundle)
         )
         if in_pkg:
             norm["package_id"] = package_id
+            if assignment.get("assignment_revision") is not None:
+                norm["assignment_revision"] = assignment["assignment_revision"]
             by_id[did] = norm
+    missing_scope = sorted(scope - set(by_id))
+    if missing_scope and (isinstance(board, FeishuPackageBoard) or bool(demands_rows)):
+        raise DemandConflictError(
+            f"Package {package_id} required_scope member(s) missing from Demands table: {', '.join(missing_scope)}"
+        )
     for did in sorted(set(scope) | set(by_id)):
         if did in by_id:
             members.append(by_id[did])
         else:
-            members.append(normalize_item({"demand_id": did, "title": did, "target_type": "process", "status": "open", "external_id": did}))
+            synthetic = normalize_item({"demand_id": did, "title": did, "target_type": "process", "status": "open", "external_id": did})
+            synthetic["package_id"] = package_id
+            if assignment.get("assignment_revision") is not None:
+                synthetic["assignment_revision"] = assignment["assignment_revision"]
+            members.append(synthetic)
     return members
+
+
+def _scaffold_unit(root: Path, item: dict[str, Any], *, ident: str, dep_ctx: Any | None = None) -> None:
+    import demand
+
+    did = item["demand_id"]
+    run_dir = root / "workspace" / "runs" / did
+    if not (run_dir / "demand.json").is_file():
+        dep_report = dep_ctx.evaluate(item) if dep_ctx is not None else None
+        demand._write_run_scaffold(root, item, dep_report=dep_report)
+    else:
+        marker = run_dir / "demand.json"
+        try:
+            doc = json.loads(marker.read_text(encoding="utf-8"))
+            if isinstance(doc, dict):
+                changed = False
+                if item.get("package_id") and not doc.get("package_id"):
+                    doc["package_id"] = item["package_id"]
+                    changed = True
+                if item.get("assignment_revision") is not None and doc.get("assignment_revision") != item["assignment_revision"]:
+                    doc["assignment_revision"] = item["assignment_revision"]
+                    changed = True
+                if changed:
+                    atomic_json(marker, doc)
+        except (OSError, ValueError):
+            pass
+    ledger.upsert_unit(
+        root,
+        did,
+        task_id=ident,
+        title=item.get("title"),
+        run_dir=f"workspace/runs/{did}",
+        status="open",
+    )
 
 
 def claim(root: Path, board: Any, config: dict[str, Any], package_id: str, brief_path: Path | None) -> dict[str, Any]:
@@ -268,6 +323,11 @@ def claim(root: Path, board: Any, config: dict[str, Any], package_id: str, brief
     with FileLock(root, ["package-work", ident]):
         row, assignment = assigned_package(board, config, package_id, allow_open=True)
         published = row["central"]
+        if brief_path is not None:
+            resolved_brief = scientific_path(root, brief_path)
+            if published.get("brief_sha256") and sha256_file(resolved_brief) != published["brief_sha256"]:
+                raise DemandConflictError("Local brief differs from the published central brief sha256.")
+
         if published.get("state") == "open" and not assignment.get("lead"):
             proposal = worker_event(
                 root,
@@ -280,11 +340,6 @@ def claim(root: Path, board: Any, config: dict[str, Any], package_id: str, brief
             owner = board.reservation(claim_key(published), proposal, anchor=row["record_id"])
             assignment = with_holder(row, published, owner)
 
-        if brief_path is not None:
-            resolved_brief = scientific_path(root, brief_path)
-            if published.get("brief_sha256") and sha256_file(resolved_brief) != published["brief_sha256"]:
-                raise DemandConflictError("Local brief differs from the published central brief sha256.")
-
         ack = worker_event(
             root,
             board,
@@ -294,6 +349,11 @@ def claim(root: Path, board: Any, config: dict[str, Any], package_id: str, brief
             {"lead": assignment.get("lead") or caller, "machine": assignment.get("machine") or machine},
         )
         publish_worker(board, "packages", package_id, "claim", ack)
+        if published.get("state") == "open":
+            _, verified = assigned_package(board, config, package_id, allow_open=False)
+            if verified.get("lead") != (assignment.get("lead") or caller):
+                raise DemandConflictError("Package claim reservation was won by another holder; reconcile holder first.")
+            assignment = verified
 
         members = _collect_package_members(board, package_id, assignment)
         ledger.upsert_task(
@@ -305,26 +365,13 @@ def claim(root: Path, board: Any, config: dict[str, Any], package_id: str, brief
             status="active",
         )
 
-        import demand
         from flow_registry import DependencyGraphContext
 
         dep_ctx = DependencyGraphContext(root, all_demands=members)
         scaffolded: list[str] = []
         for item in members:
-            did = item["demand_id"]
-            run_dir = root / "workspace" / "runs" / did
-            if not (run_dir / "demand.json").is_file():
-                dep_report = dep_ctx.evaluate(item)
-                demand._write_run_scaffold(root, item, dep_report=dep_report)
-            ledger.upsert_unit(
-                root,
-                did,
-                task_id=ident,
-                title=item.get("title"),
-                run_dir=f"workspace/runs/{did}",
-                status="open",
-            )
-            scaffolded.append(did)
+            _scaffold_unit(root, item, ident=ident, dep_ctx=dep_ctx)
+            scaffolded.append(item["demand_id"])
 
     return {
         "status": "claimed",
@@ -336,21 +383,124 @@ def claim(root: Path, board: Any, config: dict[str, Any], package_id: str, brief
     }
 
 
+def _row_demand_id(row: dict[str, Any]) -> str:
+    fields = row.get("fields") or {}
+    return str(row.get(ID_COLUMNS["demands"]) or text_cell(fields, ID_COLUMNS["demands"]) or "").strip()
+
+
 def expand(root: Path, board: Any, config: dict[str, Any], package_id: str, args: Any) -> dict[str, Any]:
+    root = Path(root).resolve()
     row, assignment = assigned_package(board, config, package_id, allow_open=True)
+    if assignment.get("allow_bundle_expansion") is not True:
+        raise DemandConflictError(
+            f"Package {package_id} has allow_bundle_expansion disabled; request scope approval before expanding."
+        )
     ident = task_id(board.id, package_id)
-    selected = list(args.demand or [])
-    if args.new:
-        validate_demand_id(args.new)
-        selected.append(args.new)
+    selected = list(dict.fromkeys(getattr(args, "demand", None) or []))
+    new_id = getattr(args, "new", None)
+    if new_id:
+        validate_demand_id(new_id)
+        if new_id in selected:
+            raise DemandConflictError(f"{new_id} cannot be passed as both --demand and --new")
+    all_rows = board.rows("demands")
+    rows_by_id = {_row_demand_id(r): r for r in all_rows if _row_demand_id(r)}
+
+    if not selected and not new_id:
+        bundle = assignment.get("work_bundle")
+        if not bundle:
+            raise DemandConflictError("Specify --demand or --new when the package has no work_bundle.")
+        for did, r in sorted(rows_by_id.items()):
+            f = r.get("fields") or {}
+            if (
+                text_cell(f, "工作包分组") == bundle
+                and r.get("central") is None
+                and r.get("member") is None
+                and not f.get("认领人")
+                and (text_cell(f, "状态") or "open") == "open"
+            ):
+                selected.append(did)
+
     results = []
-    for did in dict.fromkeys(selected):
+    for did in selected:
         validate_demand_id(did)
-        facts = {"origin": "lead_expanded", "demand_id": did, "title": args.title or did}
+        existing_row = rows_by_id.get(did)
+        if existing_row is None or not existing_row.get("record_id"):
+            raise DemandConflictError(f"Demands row not found for bundle attachment: {did}")
+        fields = existing_row.get("fields") or {}
+        existing_pkg = (existing_row.get("central") or {}).get("package_id") or (existing_row.get("member") or {}).get("package_id")
+        if existing_pkg and existing_pkg != package_id:
+            raise DemandConflictError(f"Demand {did} already belongs to package {existing_pkg}")
+        if fields.get("认领人") or (text_cell(fields, "状态") or "open") != "open":
+            raise DemandConflictError(f"Demand {did} is already claimed or non-open and cannot be attached.")
+        facts: dict[str, Any] = {
+            "origin": "bundle_attachment",
+            "demand_id": did,
+            "source_record_id": existing_row["record_id"],
+            "work_bundle": text_cell(fields, "工作包分组") or assignment.get("work_bundle"),
+            "target_ref": text_cell(fields, "目标UUID@版本") or None,
+        }
+        canonical_fid = text_cell(fields, "规范流ID")
+        if canonical_fid:
+            facts["canonical_flow_id"] = canonical_fid
         event = worker_event(root, board, ident, assignment, "member", facts)
         publish_worker(board, "demands", did, "member", event)
-        ledger.upsert_unit(root, did, task_id=ident, title=args.title or did, run_dir=f"workspace/runs/{did}", status="open")
+        item_norm = normalize_item(
+            {
+                "demand_id": did,
+                "title": text_cell(fields, "标题") or did,
+                "target_type": text_cell(fields, "对象类型") or "process",
+                "target_ref": facts["target_ref"] or "",
+                "work_bundle": facts["work_bundle"],
+                "scope_summary": text_cell(fields, "范围说明") or "",
+                "package_id": package_id,
+                "assignment_revision": assignment["assignment_revision"],
+                "external_id": existing_row["record_id"],
+            }
+        )
+        item_norm["package_id"] = package_id
+        item_norm["assignment_revision"] = assignment["assignment_revision"]
+        _scaffold_unit(root, item_norm, ident=ident)
         results.append({"demand_id": did, "status": "attached", "receipt": event})
+
+    if new_id:
+        if new_id in rows_by_id:
+            prior_member = rows_by_id[new_id].get("member") or {}
+            if prior_member.get("package_id") != package_id or prior_member.get("origin") != "lead_expanded":
+                raise DemandConflictError(f"Proposed child ID {new_id} already exists on Demands table.")
+        child_title = _text(getattr(args, "title", None) or new_id, "Child demand title")
+        child_type = getattr(args, "target_type", None) or "process"
+        child_scope = _text(getattr(args, "scope_summary", None) or child_title, "Child demand scope summary")
+        demand_fields: dict[str, Any] = {
+            "标题": child_title,
+            "对象类型": child_type,
+            "范围说明": child_scope,
+            "状态": "open",
+        }
+        if assignment.get("work_bundle"):
+            demand_fields["工作包分组"] = assignment["work_bundle"]
+        facts = {
+            "origin": "lead_expanded",
+            "demand_id": new_id,
+            "title": child_title,
+            "demand_fields": demand_fields,
+        }
+        event = worker_event(root, board, ident, assignment, "member", facts)
+        publish_worker(board, "demands", new_id, "member", event)
+        child_item = normalize_item(
+            {
+                "demand_id": new_id,
+                "title": child_title,
+                "target_type": child_type,
+                "scope_summary": child_scope,
+                "work_bundle": assignment.get("work_bundle") or "",
+                "status": "open",
+            }
+        )
+        child_item["package_id"] = package_id
+        child_item["assignment_revision"] = assignment["assignment_revision"]
+        _scaffold_unit(root, child_item, ident=ident)
+        results.append({"demand_id": new_id, "status": "attached", "receipt": event})
+
     return {"status": "attached", "task_id": ident, "members": results}
 
 
@@ -389,16 +539,23 @@ def update_plan_doc(root: Path, board: Any, config: dict[str, Any], package_id: 
 
 
 def submit_package_event(root: Path, board: Any, config: dict[str, Any], package_id: str, args: Any, *, kind: str) -> dict[str, Any]:
-    _, assignment = assigned_package(board, config, package_id, allow_open=True)
+    row, assignment = assigned_package(board, config, package_id, allow_open=True)
     ident = task_id(board.id, package_id)
     if kind == "request":
         validate_demand_id(args.review_id)
+        explicit_plan_rev = getattr(args, "plan_revision", None)
+        if explicit_plan_rev is not None:
+            plan_rev = revision(explicit_plan_rev, "Plan revision")
+        else:
+            latest_plan = package_documents(board, row, assignment).get("latest_plan_doc") or {}
+            plan_rev = revision(latest_plan.get("revision") or 1, "Plan revision")
         facts: dict[str, Any] = {
             "review_id": args.review_id,
             "question": _text(args.question, "Original question"),
             "basis": locator(args.basis_ref, "Original review basis"),
+            "plan_revision": plan_rev,
         }
-        if args.proposed_plan and args.proposed_plan_ref:
+        if getattr(args, "proposed_plan", None) and getattr(args, "proposed_plan_ref", None):
             facts["proposed_plan"] = {
                 "url": locator(args.proposed_plan_ref, "Proposed plan snapshot"),
                 "sha256": sha256_file(scientific_path(root, args.proposed_plan)),
@@ -411,6 +568,20 @@ def submit_package_event(root: Path, board: Any, config: dict[str, Any], package
             "evidence_sha256": sha256_file(ev),
             "summary": args.summary or f"Package {package_id} delivery",
         }
+        if kind == "stage_delivery":
+            explicit_rem = getattr(args, "remaining_scope", None)
+            if explicit_rem is not None:
+                rem_scope = _str_list(list(explicit_rem), "Remaining scope")
+            else:
+                units = ledger.list_units(root, task_id=ident)
+                rem_scope = [
+                    u["unit_id"]
+                    for u in units
+                    if u.get("status") not in ("persisted_draft", "closed", "completed", "submitted", "published")
+                ]
+            pending_deps = _str_list(list(getattr(args, "pending_dependency", None) or []), "Pending dependencies")
+            facts["remaining_scope"] = rem_scope
+            facts["pending_dependencies"] = pending_deps
         table, key = "packages", package_id
     event = worker_event(root, board, ident, assignment, kind, facts)
     publish_worker(board, table, key, kind, event)
@@ -431,7 +602,20 @@ def decide_native_review(root: Path, board: Any, config: dict[str, Any], package
     if args.action == "approved" and args.scope is not None:
         approval = {"required_scope": _str_list(args.scope, "Approved scope")}
         if args.plan:
-            approval["plan_sha256"] = sha256_file(scientific_path(root, args.plan))
+            plan_sha = sha256_file(scientific_path(root, args.plan))
+            proposed = request.get("proposed_plan")
+            if isinstance(proposed, dict) and proposed.get("sha256") and proposed["sha256"] != plan_sha:
+                raise DemandConflictError(
+                    "Approved --plan sha256 does not match the proposed_plan.sha256 submitted in review-request."
+                )
+            approval["plan_sha256"] = plan_sha
+    elif args.action == "approved" and args.plan and isinstance(request.get("proposed_plan"), dict):
+        plan_sha = sha256_file(scientific_path(root, args.plan))
+        proposed_sha = request["proposed_plan"].get("sha256")
+        if proposed_sha and proposed_sha != plan_sha:
+            raise DemandConflictError(
+                "Approved --plan sha256 does not match the proposed_plan.sha256 submitted in review-request."
+            )
     result = board.decide_review(row, request, principal, args.action, comment, approval)
     return {"status": "decided", "decision": result}
 
@@ -457,6 +641,41 @@ def publish_guidance(root: Path, board: Any, config: dict[str, Any], package_id:
     return {"status": "published", "guidance": value}
 
 
+def _resolve_bind_signer(
+    root: Path,
+    board: Any,
+    config: dict[str, Any],
+    assignment: dict[str, Any],
+    principal: str | None,
+) -> str:
+    if principal and principal.strip():
+        return principal.strip()
+    if (
+        isinstance(board, FeishuPackageBoard)
+        and getattr(board.adapter, "_resolve_transport", lambda: "")() == "lark-cli"
+        and getattr(board.adapter, "lark_cli_as", "user") == "user"
+    ):
+        try:
+            import subprocess
+            cmd = [board.adapter.lark_cli_bin, "auth", "status", "--json"]
+            if getattr(board.adapter, "lark_cli_profile", None):
+                cmd.extend(["--profile", board.adapter.lark_cli_profile])
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=10, check=False)
+            if proc.returncode == 0 and proc.stdout.strip():
+                doc = json.loads(proc.stdout)
+                uinfo = ((doc.get("identities") or {}).get("user") or {})
+                open_id = uinfo.get("open_id") or uinfo.get("openId") or uinfo.get("user_id")
+                if isinstance(open_id, str) and open_id.strip():
+                    return open_id.strip()
+        except (OSError, ValueError, Exception):
+            pass
+    return (
+        assignment.get("decided_by")
+        or next(iter(config.get("central_principals") or ()), None)
+        or _caller_identity(root)["id"]
+    )
+
+
 def bind_demands(root: Path, board: Any, config: dict[str, Any], package_id: str, demands: list[str], principal: str | None = None) -> dict[str, Any]:
     """Bind selected demands to an existing package assignment cleanly without terminal identity locks."""
     root = Path(root).resolve()
@@ -470,37 +689,79 @@ def bind_demands(root: Path, board: Any, config: dict[str, Any], package_id: str
         if outside and assignment.get("allow_bundle_expansion") is False:
             raise DemandConflictError("Demands outside required_scope while allow_bundle_expansion is False: " + ", ".join(outside))
         rows = {
-            str(r.get(ID_COLUMNS["demands"]) or text_cell(r.get("fields") or {}, ID_COLUMNS["demands"]) or "").strip(): r
+            _row_demand_id(r): r
             for r in board.rows("demands", identities=selected_ids)
+            if _row_demand_id(r)
         }
-        signer = principal or assignment.get("decided_by") or _caller_identity(root)["id"]
-        bound: list[dict[str, Any]] = []
+        # Batch precheck BEFORE any remote write.
+        validated_rows: list[tuple[str, dict[str, Any], str | None]] = []
         for did in selected_ids:
             row = rows.get(did)
             if row is None or not row.get("record_id"):
                 raise DemandConflictError(f"Demands row not found for {did}")
-            coord = {
+            fields = row.get("fields") or {}
+            existing_coord = row.get("central") or {}
+            existing_member = row.get("member") or {}
+            existing_pkg = existing_coord.get("package_id") or existing_member.get("package_id")
+            if existing_pkg and existing_pkg != package_id:
+                raise DemandConflictError(f"Demand {did} is already bound to package {existing_pkg}.")
+            status_val = text_cell(fields, "状态") or "open"
+            if status_val in ("submitted", "published", "abandoned"):
+                raise DemandConflictError(f"Demand {did} has terminal status '{status_val}' and cannot be bound.")
+            tref = text_cell(fields, "目标UUID@版本") or ""
+            shared_uuid = None
+            if "@" in tref:
+                cand_u = tref.split("@", 1)[0].strip().lower()
+                if UUID.fullmatch(cand_u):
+                    shared_uuid = cand_u
+            validated_rows.append((did, row, shared_uuid))
+
+        signer = _resolve_bind_signer(root, board, config, assignment, principal)
+        is_native_feishu = isinstance(board, FeishuPackageBoard) and getattr(board, "native", False)
+        bound: list[dict[str, Any]] = []
+        expected_coords: dict[str, dict[str, Any]] = {}
+        for did, row, shared_uuid in validated_rows:
+            coord: dict[str, Any] = {
                 "board_id": board.id,
                 "package_id": package_id,
                 "assignment_revision": assignment["assignment_revision"],
                 "demand_id": did,
                 "decided_by": signer,
             }
+            if shared_uuid:
+                coord["target_uuid"] = shared_uuid
             if hasattr(board, "adapter") and hasattr(board.adapter, "patch_fields") and hasattr(board, "tables"):
                 is_lark = getattr(board.adapter, "_resolve_transport", lambda: "")() == "lark-cli"
-                cols = encode_columns(
-                    {
-                        "中央调度包号": package_id,
-                        "分配版次": assignment["assignment_revision"],
-                        "coordination_json": json_cell(coord),
-                    },
-                    lark_shortcut=is_lark,
-                )
+                raw_cols: dict[str, Any] = {
+                    "中央调度包号": package_id,
+                    "分配版次": assignment["assignment_revision"],
+                    "coordination_json": json_cell(coord),
+                }
+                if is_native_feishu:
+                    raw_cols["调度人"] = [{"id": signer}]
+                    if shared_uuid:
+                        raw_cols["共享对象UUID"] = shared_uuid
+                cols = encode_columns(raw_cols, lark_shortcut=is_lark)
                 board.adapter.patch_fields(board.tables["demands"], row["record_id"], cols)
+                expected_coords[did] = coord
             else:
                 publish_worker(board, "demands", did, "member", {"package_id": package_id, "demand_id": did, "decided_by": signer})
             ledger.upsert_unit(root, did, task_id=ident, run_dir=f"workspace/runs/{did}", status="open")
             bound.append({"demand_id": did, "record_id": row["record_id"], "status": "bound", "coordination": coord})
+
+        if expected_coords:
+            reread = {_row_demand_id(r): r for r in board.rows("demands", identities=list(expected_coords))}
+            for did, expected_c in expected_coords.items():
+                obs_row = reread.get(did)
+                obs_central = (obs_row or {}).get("central") or {}
+                if (
+                    obs_central.get("package_id") != expected_c["package_id"]
+                    or obs_central.get("assignment_revision") != expected_c["assignment_revision"]
+                    or obs_central.get("decided_by") != expected_c["decided_by"]
+                ):
+                    raise DemandEffectUnknownError(
+                        f"Bind readback mismatch for {did}: expected {expected_c}, observed {obs_central}"
+                    )
     return {"status": "bound", "package_id": package_id, "assignment_revision": assignment["assignment_revision"], "members": bound}
 
 
@@ -555,6 +816,7 @@ def add_parsers(sub: Any) -> None:
     review.add_argument("--basis-ref", required=True)
     review.add_argument("--proposed-plan", type=Path)
     review.add_argument("--proposed-plan-ref")
+    review.add_argument("--plan-revision", type=int)
     decide = sub.add_parser("review-decide", help="Record a decision on Reviews table")
     decide.add_argument("package_id")
     decide.add_argument("--review-id", required=True)
@@ -584,6 +846,8 @@ def add_parsers(sub: Any) -> None:
     deliver.add_argument("--summary")
     deliver.add_argument("--evidence", type=Path, required=True)
     deliver.add_argument("--stage", action="store_true")
+    deliver.add_argument("--remaining-scope", action="append")
+    deliver.add_argument("--pending-dependency", action="append", default=[])
 
 
 def dispatch(root: Path, adapter: Any, args: Any) -> dict[str, Any]:

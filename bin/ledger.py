@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS runs (
     model TEXT,
     status TEXT NOT NULL,
     pid INTEGER,
+    pid_identity_json TEXT,
     native_id TEXT,
     log_path TEXT,
     summary_path TEXT,
@@ -121,6 +122,9 @@ def connect(root: Path, *, readonly: bool = False) -> sqlite3.Connection:
     if not readonly:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA_SQL)
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(runs)").fetchall()}
+        if "pid_identity_json" not in cols:
+            conn.execute("ALTER TABLE runs ADD COLUMN pid_identity_json TEXT")
     elif _tables_missing(conn):
         conn.close()
         with transaction(root) as _:
@@ -219,6 +223,12 @@ def upsert_task(
     return _row_dict(row) or {}
 
 
+def get_task(root: Path, task_id: str) -> dict[str, Any] | None:
+    with connect(root, readonly=True) as c:
+        row = c.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+    return _row_dict(row)
+
+
 def upsert_unit(
     root: Path,
     unit_id: str,
@@ -288,24 +298,46 @@ def create_run(
     model: str | None = None,
     status: str = "queued",
     pid: int | None = None,
+    pid_identity: dict[str, Any] | None = None,
     log_path: str | None = None,
     run_id: str | None = None,
 ) -> dict[str, Any]:
     rid = run_id or f"run-{uuid.uuid4().hex[:12]}"
     ts = now_utc()
+    pid_ident_json = json.dumps(pid_identity, ensure_ascii=False) if pid_identity is not None else None
     with transaction(root) as c:
         c.execute(
-            """INSERT INTO runs (run_id, task_id, unit_id, role, pool_id, host, model, status, pid, log_path, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (rid, task_id, unit_id, role, pool_id, host, model, status, pid, log_path, ts, ts),
+            """INSERT INTO runs (run_id, task_id, unit_id, role, pool_id, host, model, status, pid, pid_identity_json, log_path, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (rid, task_id, unit_id, role, pool_id, host, model, status, pid, pid_ident_json, log_path, ts, ts),
         )
         row = c.execute("SELECT * FROM runs WHERE run_id = ?", (rid,)).fetchone()
     return _row_dict(row) or {}
 
 
+def transition_queued_run(
+    root: Path,
+    run_id: str,
+    *,
+    pid: int,
+    pid_identity: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Promote a still-queued run to running without clobbering a fast child exit."""
+    ts = now_utc()
+    pid_ident_json = json.dumps(pid_identity, ensure_ascii=False) if pid_identity is not None else None
+    with transaction(root) as c:
+        c.execute(
+            """UPDATE runs SET status = 'running', pid = ?, pid_identity_json = COALESCE(?, pid_identity_json), updated_at = ?
+               WHERE run_id = ? AND status = 'queued'""",
+            (pid, pid_ident_json, ts, run_id),
+        )
+        row = c.execute("SELECT * FROM runs WHERE run_id = ?", (run_id,)).fetchone()
+    return _row_dict(row) or {}
+
+
 def update_run(root: Path, run_id: str, **fields: Any) -> dict[str, Any]:
     allowed = {
-        "pool_id", "host", "model", "status", "pid", "native_id", "log_path",
+        "pool_id", "host", "model", "status", "pid", "pid_identity", "native_id", "log_path",
         "summary_path", "error_code", "error_message", "attempts", "finished_at",
     }
     updates: dict[str, Any] = {"updated_at": now_utc()}
@@ -314,6 +346,8 @@ def update_run(root: Path, run_id: str, **fields: Any) -> dict[str, Any]:
             raise ValueError(f"Unsupported run field: {k}")
         if k == "attempts":
             updates["attempts_json"] = json.dumps(v, ensure_ascii=False)
+        elif k == "pid_identity":
+            updates["pid_identity_json"] = json.dumps(v, ensure_ascii=False) if v is not None else None
         else:
             updates[k] = v
     if fields.get("status") in ("succeeded", "failed", "stopped") and "finished_at" not in updates:
@@ -378,12 +412,21 @@ def _pid_alive(pid: int) -> bool:
 
 
 def reconcile_dead_runs(root: Path) -> list[str]:
-    """Mark any active run whose recorded OS PID has died as failed."""
+    """Mark any active run whose recorded OS process is dead or recycled as failed."""
+    from execution_lease import matches
+
     reconciled: list[str] = []
     active = list_runs(root, statuses=("queued", "running"))
     for row in active:
         pid = row.get("pid")
-        if isinstance(pid, int) and pid > 0 and not _pid_alive(pid):
+        pid_ident = row.get("pid_identity")
+        dead = False
+        if isinstance(pid_ident, dict) and pid_ident.get("start") and pid_ident.get("boot"):
+            if matches(pid_ident) is False:
+                dead = True
+        elif isinstance(pid, int) and pid > 0 and not _pid_alive(pid):
+            dead = True
+        if dead:
             update_run(
                 root,
                 row["run_id"],

@@ -22,6 +22,7 @@ if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
 from check_package_closure import check_package_closure  # noqa: E402
+from cli_guard import canonical_body, content_digest  # noqa: E402
 from dataset_checks.content_hygiene import (  # noqa: E402
     CANONICAL_INITIAL_VERSION,
     check_source_citation_waf_warnings,
@@ -29,6 +30,22 @@ from dataset_checks.content_hygiene import (  # noqa: E402
 from env_run import load_accounts_config, read_env  # noqa: E402
 from execution_lease import ExecutionBusy, FileLock, atomic_json  # noqa: E402
 import ledger  # noqa: E402
+
+
+def _unwrap_dataset_body(value: Any) -> Any:
+    if isinstance(value, dict) and isinstance(value.get("data"), dict):
+        data = value["data"]
+        if any(k in data for k in ("json", "json_ordered", "processDataSet", "flowDataSet", "sourceDataSet")):
+            value = data
+    if isinstance(value, dict) and isinstance(value.get("json"), dict):
+        value = value["json"]
+    return canonical_body(value)
+
+
+def _dataset_body_digest(value: Any) -> str:
+    body = _unwrap_dataset_body(value)
+    stripped = {k: v for k, v in body.items() if k != "semantic_context"} if isinstance(body, dict) else body
+    return content_digest(stripped)
 
 SCHEMA = "tiangong-lca-workbench.persist-card.v1"
 NON_CANDIDATE_TOKENS = (
@@ -346,7 +363,7 @@ def discover_card_datasets(
             if not sp.is_file():
                 raise PersistCardError(f"Explicit source file not found: {sp}")
     else:
-        sources = _pick_many("source", min_count=1, max_count=None)
+        sources = _pick_many("source", min_count=0, max_count=None)
 
     if flow_path is not None:
         flow_sel: Path | None = Path(flow_path).resolve()
@@ -364,7 +381,7 @@ def discover_card_datasets(
         proc_sel = _pick_many("process", min_count=1, max_count=1)[0]
 
     return {
-        "source": sources[0],
+        "source": sources[0] if sources else None,
         "sources": sources,
         "flow": flow_sel,
         "process": proc_sel,
@@ -769,10 +786,25 @@ class CardPersister:
         create_rcpt_path = (rcpt_dir / f"{stem}-create-receipt.json").resolve()
         fuse_path = self._unknown_write_path(kind, uid, version)
         target_lock_dir = self.root / ".control" / "target-locks"
+        expected_digest = _dataset_body_digest(content)
 
         with FileLock(self.root, ["dataset-target", self.expected_env, kind, uid.lower(), version], directory=target_lock_dir):
-            # 0. Check single-UUID unknown-write fuse before attempting read/write
+            # 0. Check single-UUID write-intent / unknown-write fuse before attempting read/write
             if fuse_path.is_file():
+                try:
+                    fuse_meta = json.loads(fuse_path.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    fuse_meta = {}
+                same_target = (
+                    isinstance(fuse_meta, dict)
+                    and fuse_meta.get("expected_env") == self.expected_env
+                    and fuse_meta.get("expected_digest") == expected_digest
+                )
+                if not same_target:
+                    raise PersistWriteUnknownError(
+                        f"Single-UUID write-intent/unknown-write fuse active at {fuse_path} for different or unverified target; "
+                        f"reconcile {kind}/{uid}@{version} manually before continuing."
+                    )
                 r_fuse_chk = self.run_cli_readonly_with_retry(
                     "dataset", kind, "get", "--id", uid, "--version", version, "--output", str(rb_path), "--force", "--json"
                 )
@@ -781,7 +813,7 @@ class CardPersister:
                     subj = ((fuse_doc.get("data") or {}).get("subject") or {})
                     if subj.get("stateCode") == 0 and subj.get("owner") == self.expected_actor and rb_path.is_file():
                         existing = json.loads(rb_path.read_text(encoding="utf-8"))
-                        if existing == content:
+                        if _dataset_body_digest(existing) == expected_digest:
                             fuse_path.unlink(missing_ok=True)
                             meta_path.write_text(r_fuse_chk.stdout, encoding="utf-8")
                             return {"uuid": uid, "version": version, "stateCode": 0, "reused": True, "readback_path": str(rb_path)}
@@ -790,13 +822,10 @@ class CardPersister:
                         f"reconcile {kind}/{uid}@{version} manually before continuing."
                     )
                 err_code, _, _ = _extract_error_code_and_outcome(r_fuse_chk)
-                if err_code in ("NOT_FOUND", "DATASET_NOT_FOUND", "OBJECT_NOT_FOUND"):
-                    fuse_path.unlink(missing_ok=True)
-                else:
-                    raise PersistWriteUnknownError(
-                        f"Single-UUID unknown-write fuse active at {fuse_path}; readback failed ({err_code or r_fuse_chk.returncode}); "
-                        f"other UUIDs remain unblocked."
-                    )
+                raise PersistWriteUnknownError(
+                    f"Single-UUID unknown-write fuse active at {fuse_path}; readback check returned ({err_code or r_fuse_chk.returncode}); "
+                    f"other UUIDs remain unblocked."
+                )
 
             # 1. Check if identical state=0 dataset already exists remotely (idempotent reuse)
             r_chk = self.run_cli_readonly_with_retry(
@@ -807,16 +836,21 @@ class CardPersister:
                 subj = ((chk_doc.get("data") or {}).get("subject") or {})
                 if subj.get("stateCode") == 0 and subj.get("owner") == self.expected_actor and rb_path.is_file():
                     existing = json.loads(rb_path.read_text(encoding="utf-8"))
-                    if existing == content:
+                    if _dataset_body_digest(existing) == expected_digest:
                         meta_path.write_text(r_chk.stdout, encoding="utf-8")
                         return {"uuid": uid, "version": version, "stateCode": 0, "reused": True, "readback_path": str(rb_path)}
+                raise PersistCardError(
+                    f"{demand_id} {kind} {uid}@{version} already exists remotely with different state/owner/content; "
+                    "bump version or inspect remote dataset."
+                )
 
+            req_id = f"persist-card-{demand_id}-{kind}-{uid.lower()}-{version}"
             req_payload = {
                 "expectedActor": self.expected_actor,
                 "expectedEnvironment": self.expected_env,
                 "id": uid,
                 "version": version,
-                "requestId": f"persist-card-{demand_id}-{stem}-create-v1",
+                "requestId": req_id,
                 "content": content,
             }
             req_path.write_text(json.dumps(req_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -831,6 +865,21 @@ class CardPersister:
             if dry_run_only:
                 return {"uuid": uid, "version": version, "stateCode": None, "reused": False, "dry_run_passed": True}
 
+            intent_payload = {
+                "schema": "tiangong-lca-workbench.unknown-write.v1",
+                "state": "intent_before_spawn",
+                "demand_id": demand_id,
+                "kind": kind,
+                "uuid": uid.lower(),
+                "version": version,
+                "expected_env": self.expected_env,
+                "expected_actor": self.expected_actor,
+                "expected_digest": expected_digest,
+                "request_id": req_id,
+                "recorded_at": datetime.now(timezone.utc).isoformat(),
+            }
+            atomic_json(fuse_path, intent_payload)
+
             try:
                 with self._persist_sink_env():
                     r_create = self.run_cli_create_with_pre_dispatch_retry("dataset", kind, "create", "--input", str(req_path), "--json")
@@ -838,12 +887,8 @@ class CardPersister:
                 atomic_json(
                     fuse_path,
                     {
-                        "schema": "tiangong-lca-workbench.unknown-write.v1",
-                        "demand_id": demand_id,
-                        "kind": kind,
-                        "uuid": uid.lower(),
-                        "version": version,
-                        "request_id": req_payload["requestId"],
+                        **intent_payload,
+                        "state": "unknown_outcome",
                         "recorded_at": datetime.now(timezone.utc).isoformat(),
                         "detail": str(exc),
                     },
@@ -851,7 +896,26 @@ class CardPersister:
                 raise
             create_rcpt_path.write_text(r_create.stdout, encoding="utf-8")
             if r_create.returncode != 0:
-                raise PersistCardError(f"{demand_id} {kind} create failed: {r_create.stdout}\n{r_create.stderr}")
+                err_code, outcome, _ = _extract_error_code_and_outcome(r_create)
+                proven_non_commit = (
+                    not _is_write_outcome_unknown(r_create)
+                    and outcome in ("validation", "precondition", "usage", "configuration", "authentication", "service_rejected")
+                )
+                if proven_non_commit:
+                    fuse_path.unlink(missing_ok=True)
+                    raise PersistCardError(f"{demand_id} {kind} create failed: {r_create.stdout}\n{r_create.stderr}")
+                atomic_json(
+                    fuse_path,
+                    {
+                        **intent_payload,
+                        "state": "unknown_outcome",
+                        "recorded_at": datetime.now(timezone.utc).isoformat(),
+                        "detail": f"exit={r_create.returncode} code={err_code} outcome={outcome}",
+                    },
+                )
+                raise PersistWriteUnknownError(
+                    f"{demand_id} {kind} create failed without proven non-commit outcome: {r_create.stdout}\n{r_create.stderr}"
+                )
             create_doc = _parse_json_maybe(r_create.stdout)
             if not create_doc or create_doc.get("data", {}).get("readback", {}).get("contentMatchesIntent") is not True:
                 raise PersistCardError(f"{demand_id} {kind} create readback contentMatchesIntent != True: {r_create.stdout}")
@@ -866,6 +930,12 @@ class CardPersister:
             subj = ((get_doc or {}).get("data") or {}).get("subject") or {}
             if subj.get("id") != uid or subj.get("version") != version or subj.get("stateCode") != 0 or subj.get("owner") != self.expected_actor:
                 raise PersistCardError(f"{demand_id} {kind} readback metadata mismatch: {subj}")
+            if not rb_path.is_file():
+                raise PersistCardError(f"{demand_id} {kind} readback file missing at {rb_path}")
+            rb_body = json.loads(rb_path.read_text(encoding="utf-8"))
+            if _dataset_body_digest(rb_body) != expected_digest:
+                raise PersistCardError(f"{demand_id} {kind} readback body digest mismatches intended content")
+            fuse_path.unlink(missing_ok=True)
             return {"uuid": uid, "version": version, "stateCode": 0, "reused": False, "readback_path": str(rb_path)}
 
     def _append_telemetry_args(
@@ -958,240 +1028,289 @@ class CardPersister:
 
         src_items: list[tuple[Path, dict[str, Any], str, str]] = []
         waf_warnings: list[dict[str, Any]] = []
-        for sp in src_paths:
-            sdata = json.loads(sp.read_text(encoding="utf-8"))
-            suid, sver = _extract_dataset_identity(sdata, "source")
-            if not suid:
-                raise PersistCardError(f"{demand_id}: missing UUID in source dataset {sp}")
-            if not allow_revision and sver != CANONICAL_INITIAL_VERSION:
-                raise PersistCardError(f"{demand_id}: net-new source version must be {CANONICAL_INITIAL_VERSION} (got {sver} in {sp.name})")
-            warns = check_source_citation_waf_warnings(sdata, str(sp))
-            waf_warnings.extend(warns)
-            if warns and strict_waf:
-                raise PersistCardError(f"{demand_id}: strict-waf rejected sourceCitation: {warns[0]['detail']}")
-            src_items.append((sp, sdata, suid, sver))
-
-        pdata = json.loads(prc_path.read_text(encoding="utf-8"))
-        fdata = json.loads(resolved_flow_path.read_text(encoding="utf-8")) if resolved_flow_path is not None else None
-        puid, pver = _extract_dataset_identity(pdata, "process")
-        fuid, fver = _extract_dataset_identity(fdata, "flow") if fdata is not None else ("", "")
-
-        if not puid or (fdata is not None and not fuid):
-            raise PersistCardError(f"{demand_id}: missing UUID in candidate dataset(s)")
-        if not allow_revision:
-            if pver != CANONICAL_INITIAL_VERSION or (fdata is not None and fver != CANONICAL_INITIAL_VERSION):
-                raise PersistCardError(
-                    f"{demand_id}: net-new version must be {CANONICAL_INITIAL_VERSION} (got process={pver}, flow={fver or '-'})"
-                )
-
-        candidate_files = [prc_path, *src_paths, *([resolved_flow_path] if resolved_flow_path is not None else [])]
-        candidate_sha256 = ledger.compute_candidate_sha256(candidate_files)
-
-        verified_review = ledger.verify_pass_review(
-            self.root,
-            unit_id=demand_id,
-            candidate_sha256=candidate_sha256,
-            review_id=review_id,
+        frozen_dir = (
+            (resolved_run_dir / "receipts" / "frozen-candidates").resolve()
+            if not dry_run_only
+            else Path(tempfile.mkdtemp(prefix="persist-frozen-")).resolve()
         )
-        if verified_review is None and not dry_run_only:
-            if override_clean:
-                self._record_audit_override(
-                    demand_id=demand_id,
-                    candidate_sha256=candidate_sha256,
-                    override_reason=override_clean,
-                )
-            elif require_review:
+        frozen_dir.mkdir(parents=True, exist_ok=True)
+        temp_frozen_cleanup = frozen_dir if dry_run_only else None
+        try:
+            seen_frozen_names: set[str] = set()
+
+            def _freeze_candidate(src_path: Path, kind_label: str) -> tuple[Path, dict[str, Any]]:
+                raw_bytes = src_path.read_bytes()
+                parsed = json.loads(raw_bytes.decode("utf-8"))
+                fname = src_path.name if src_path.name not in seen_frozen_names else f"{kind_label}-{src_path.name}"
+                seen_frozen_names.add(fname)
+                dest_path = frozen_dir / fname
+                dest_path.write_bytes(raw_bytes)
+                return dest_path, parsed
+
+            frozen_src_paths: list[Path] = []
+            for sp in src_paths:
+                fsp, sdata = _freeze_candidate(sp, "source")
+                suid, sver = _extract_dataset_identity(sdata, "source")
+                if not suid:
+                    raise PersistCardError(f"{demand_id}: missing UUID in source dataset {sp}")
+                if sver.startswith("00."):
+                    raise PersistCardError(f"{demand_id}: legacy 00.* version {sver!r} forbidden in source dataset {sp.name}")
+                if not allow_revision and sver != CANONICAL_INITIAL_VERSION:
+                    raise PersistCardError(f"{demand_id}: net-new source version must be {CANONICAL_INITIAL_VERSION} (got {sver} in {sp.name})")
+                warns = check_source_citation_waf_warnings(sdata, str(sp))
+                waf_warnings.extend(warns)
+                if warns and strict_waf:
+                    raise PersistCardError(f"{demand_id}: strict-waf rejected sourceCitation: {warns[0]['detail']}")
+                frozen_src_paths.append(fsp)
+                src_items.append((fsp, sdata, suid, sver))
+
+            frozen_prc_path, pdata = _freeze_candidate(prc_path, "process")
+            if resolved_flow_path is not None:
+                frozen_flow_path, fdata = _freeze_candidate(resolved_flow_path, "flow")
+            else:
+                frozen_flow_path, fdata = None, None
+            puid, pver = _extract_dataset_identity(pdata, "process")
+            fuid, fver = _extract_dataset_identity(fdata, "flow") if fdata is not None else ("", "")
+
+            if not puid or (fdata is not None and not fuid):
+                raise PersistCardError(f"{demand_id}: missing UUID in candidate dataset(s)")
+            if pver.startswith("00.") or (fdata is not None and fver.startswith("00.")):
                 raise PersistCardError(
-                    f"{demand_id}: missing matching independent PASS review for candidate_sha256={candidate_sha256[:12]} "
-                    f"(run scientific review first, or pass --override-reason for Lead override)."
+                    f"{demand_id}: legacy 00.* version forbidden (got process={pver}, flow={fver or '-'})"
                 )
+            if not allow_revision:
+                if pver != CANONICAL_INITIAL_VERSION or (fdata is not None and fver != CANONICAL_INITIAL_VERSION):
+                    raise PersistCardError(
+                        f"{demand_id}: net-new version must be {CANONICAL_INITIAL_VERSION} (got process={pver}, flow={fver or '-'})"
+                    )
 
-        ref_docs = _resolve_reference_documents(self.root, resolved_run_dir, reference_documents)
-        closure = check_package_closure(
-            resolved_run_dir,
-            candidate_paths=candidate_files,
-            reference_documents_paths=[ref_docs] if ref_docs is not None else None,
-            overlay_path=overlay,
-        )
-        if not closure["ok"]:
-            raise PersistCardError(f"{demand_id} offline check_package_closure failed: {json.dumps(closure['issues'], ensure_ascii=False)}")
+            candidate_files = [frozen_prc_path, *frozen_src_paths, *([frozen_flow_path] if frozen_flow_path is not None else [])]
+            candidate_sha256 = ledger.compute_candidate_sha256(candidate_files)
 
-        rb_dir = resolved_run_dir / "readbacks"
-        rcpt_dir = resolved_run_dir / "receipts"
-        rb_dir.mkdir(parents=True, exist_ok=True)
-        rcpt_dir.mkdir(parents=True, exist_ok=True)
-
-        pending_missing = {("sources", uid) for _, _, uid, _ in src_items}
-        if fuid:
-            pending_missing.add(("flows", fuid))
-
-        src_results: list[dict[str, Any]] = []
-        with self._remote_persist_lock():
-            self._preflight_online_references(
-                demand_id=demand_id,
-                prc_path=prc_path,
-                prc_rb_dir=rcpt_dir,
-                pending_missing=pending_missing,
-                ref_docs=ref_docs,
+            verified_review = ledger.verify_pass_review(
+                self.root,
+                unit_id=demand_id,
+                candidate_sha256=candidate_sha256,
+                review_id=review_id,
             )
-
-            multi_src = len(src_items) > 1
-            for _, sdata, suid, sver in src_items:
-                src_results.append(
-                    self._persist_one_dataset(
+            if verified_review is None and not dry_run_only:
+                if override_clean:
+                    self._record_audit_override(
                         demand_id=demand_id,
-                        kind="source",
-                        uid=suid,
-                        version=sver,
-                        content=sdata,
+                        candidate_sha256=candidate_sha256,
+                        override_reason=override_clean,
+                    )
+                elif require_review:
+                    raise PersistCardError(
+                        f"{demand_id}: missing matching independent PASS review for candidate_sha256={candidate_sha256[:12]} "
+                        f"(run scientific review first, or pass --override-reason for Lead override)."
+                    )
+
+            ref_docs = _resolve_reference_documents(self.root, resolved_run_dir, reference_documents)
+            closure = check_package_closure(
+                resolved_run_dir,
+                candidate_paths=candidate_files,
+                reference_documents_paths=[ref_docs] if ref_docs is not None else None,
+                overlay_path=overlay,
+            )
+            if not closure["ok"]:
+                raise PersistCardError(f"{demand_id} offline check_package_closure failed: {json.dumps(closure['issues'], ensure_ascii=False)}")
+
+            rb_dir = resolved_run_dir / "readbacks"
+            rcpt_dir = resolved_run_dir / "receipts"
+            rb_dir.mkdir(parents=True, exist_ok=True)
+            rcpt_dir.mkdir(parents=True, exist_ok=True)
+
+            pending_missing = {("sources", uid) for _, _, uid, _ in src_items}
+            if fuid:
+                pending_missing.add(("flows", fuid))
+
+            src_results: list[dict[str, Any]] = []
+            with self._remote_persist_lock():
+                self._preflight_online_references(
+                    demand_id=demand_id,
+                    prc_path=frozen_prc_path,
+                    prc_rb_dir=rcpt_dir,
+                    pending_missing=pending_missing,
+                    ref_docs=ref_docs,
+                )
+
+                multi_src = len(src_items) > 1
+                for _, sdata, suid, sver in src_items:
+                    src_results.append(
+                        self._persist_one_dataset(
+                            demand_id=demand_id,
+                            kind="source",
+                            uid=suid,
+                            version=sver,
+                            content=sdata,
+                            rcpt_dir=rcpt_dir,
+                            rb_dir=rb_dir,
+                            dry_run_only=dry_run_only,
+                            file_prefix=f"source-{suid[:8]}" if multi_src else "source",
+                        )
+                    )
+
+                flow_res = None
+                if fdata is not None:
+                    flow_res = self._persist_one_dataset(
+                        demand_id=demand_id,
+                        kind="flow",
+                        uid=fuid,
+                        version=fver,
+                        content=fdata,
                         rcpt_dir=rcpt_dir,
                         rb_dir=rb_dir,
                         dry_run_only=dry_run_only,
-                        file_prefix=f"source-{suid[:8]}" if multi_src else "source",
                     )
-                )
+                    if not dry_run_only:
+                        cid = str(demand_meta.get("canonical_flow_id") or "").strip()
+                        if cid:
+                            unit, ftype, n_zh, n_en = _extract_flow_unit_and_type(fdata)
+                            reg_cmd = [
+                                "register-flow",
+                                "--canonical-id",
+                                cid,
+                                "--flow-key",
+                                f"{fuid}@{fver}",
+                                "--unit",
+                                unit or "kg",
+                                "--demand-id",
+                                demand_id,
+                                "--status",
+                                "state0_saved",
+                                "--flow-type",
+                                ftype,
+                                "--readback",
+                                flow_res["readback_path"],
+                            ]
+                            if n_zh:
+                                reg_cmd.extend(["--name-zh", n_zh])
+                            if n_en:
+                                reg_cmd.extend(["--name-en", n_en])
+                            if self.assignee:
+                                reg_cmd.extend(["--registered-by", self.assignee])
+                            if overlay is not None:
+                                reg_cmd.extend(["--overlay", str(overlay.resolve())])
+                            r_reg = self.run_demand(*reg_cmd)
+                            if r_reg.returncode != 0:
+                                raise PersistCardError(f"{demand_id} register-flow failed: {r_reg.stdout}\n{r_reg.stderr}")
 
-            flow_res = None
-            if fdata is not None:
-                flow_res = self._persist_one_dataset(
+                if dry_run_only:
+                    deps_ready = all(r.get("reused") for r in src_results) and (flow_res is None or bool(flow_res.get("reused")))
+                    if deps_ready:
+                        proc_dry_res: Any = self._persist_one_dataset(
+                            demand_id=demand_id,
+                            kind="process",
+                            uid=puid,
+                            version=pver,
+                            content=pdata,
+                            rcpt_dir=rcpt_dir,
+                            rb_dir=rb_dir,
+                            dry_run_only=True,
+                        )
+                    else:
+                        proc_dry_res = "skipped_pending_uncreated_local_dependencies"
+                    return {
+                        "schema": SCHEMA,
+                        "demand_id": demand_id,
+                        "disposition": "dry_run_only",
+                        "candidate_sha256": candidate_sha256,
+                        "source": src_results[0] if src_results else None,
+                        "sources": src_results,
+                        "flow": flow_res,
+                        "process_dry_run": proc_dry_res,
+                        "waf_warnings": waf_warnings,
+                    }
+
+                prc_res = self._persist_one_dataset(
                     demand_id=demand_id,
-                    kind="flow",
-                    uid=fuid,
-                    version=fver,
-                    content=fdata,
+                    kind="process",
+                    uid=puid,
+                    version=pver,
+                    content=pdata,
                     rcpt_dir=rcpt_dir,
                     rb_dir=rb_dir,
-                    dry_run_only=dry_run_only,
+                    dry_run_only=False,
                 )
-                if not dry_run_only:
-                    cid = str(demand_meta.get("canonical_flow_id") or "").strip()
-                    if cid:
-                        unit, ftype, n_zh, n_en = _extract_flow_unit_and_type(fdata)
-                        reg_cmd = [
-                            "register-flow",
-                            "--canonical-id",
-                            cid,
-                            "--flow-key",
-                            f"{fuid}@{fver}",
-                            "--unit",
-                            unit or "kg",
-                            "--demand-id",
-                            demand_id,
-                            "--status",
-                            "state0_saved",
-                            "--flow-type",
-                            ftype,
-                            "--readback",
-                            flow_res["readback_path"],
-                        ]
-                        if n_zh:
-                            reg_cmd.extend(["--name-zh", n_zh])
-                        if n_en:
-                            reg_cmd.extend(["--name-en", n_en])
-                        if self.assignee:
-                            reg_cmd.extend(["--registered-by", self.assignee])
-                        if overlay is not None:
-                            reg_cmd.extend(["--overlay", str(overlay.resolve())])
-                        r_reg = self.run_demand(*reg_cmd)
-                        if r_reg.returncode != 0:
-                            raise PersistCardError(f"{demand_id} register-flow failed: {r_reg.stdout}\n{r_reg.stderr}")
+                prc_rb = Path(prc_res["readback_path"])
 
-            if dry_run_only:
-                return {
-                    "schema": SCHEMA,
-                    "demand_id": demand_id,
-                    "disposition": "dry_run_only",
-                    "candidate_sha256": candidate_sha256,
-                    "source": src_results[0],
-                    "sources": src_results,
-                    "flow": flow_res,
-                    "waf_warnings": waf_warnings,
-                }
-
-            prc_res = self._persist_one_dataset(
-                demand_id=demand_id,
-                kind="process",
-                uid=puid,
-                version=pver,
-                content=pdata,
-                rcpt_dir=rcpt_dir,
-                rb_dir=rb_dir,
-                dry_run_only=False,
-            )
-            prc_rb = Path(prc_res["readback_path"])
-
-            r_lref = self.run_cli_readonly_with_retry(
-                "dataset", "process", "list-references", "--id", puid, "--version", pver, "--limit", "100", "--json"
-            )
-            (rcpt_dir / "process-list-references-online.json").write_text(r_lref.stdout, encoding="utf-8")
-            if r_lref.returncode != 0:
-                raise PersistCardError(f"{demand_id} list-references failed: {r_lref.stdout}\n{r_lref.stderr}")
-
-            val_out = (rcpt_dir / "process-validation-online.json").resolve()
-            val_cmd = [
-                "dataset",
-                "process",
-                "validate",
-                "--input",
-                str(prc_rb),
-                "--checks",
-                "schema,business,references",
-                "--output",
-                str(val_out),
-                "--force",
-                "--json",
-            ]
-            if ref_docs is not None:
-                val_cmd.extend(["--reference-documents", str(ref_docs)])
-            r_val = self.run_cli_readonly_with_retry(*val_cmd)
-            val_raw = _parse_json_maybe(val_out.read_text(encoding="utf-8")) if val_out.is_file() else None
-            if val_raw is None:
-                val_raw = _parse_json_maybe(r_val.stdout)
-                if val_raw is not None:
-                    val_out.write_text(json.dumps(val_raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            if r_val.returncode != 0 or not val_raw:
-                raise PersistCardError(f"{demand_id} online validate failed: {r_val.stdout}\n{r_val.stderr}")
-            val_body = _validation_root(val_raw)
-            stdout_doc = _parse_json_maybe(r_val.stdout) or {}
-            if stdout_doc.get("outcome") and stdout_doc.get("outcome") != "validation_passed":
-                raise PersistCardError(f"{demand_id} online validate outcome != validation_passed: {stdout_doc}")
-            if (val_body.get("local") or {}).get("issue_count", 0) != 0:
-                raise PersistCardError(f"{demand_id} online local validation failed: {val_body.get('local')}")
-            refs_obj = val_body.get("references") or {}
-            if refs_obj.get("status") != "passed_remote_verification" or (refs_obj.get("counts") or {}).get("blockers", 0) != 0:
-                raise PersistCardError(f"{demand_id} online reference check failed: {refs_obj}")
-            frn_status = (val_body.get("flow_reference_names") or {}).get("status")
-            if frn_status and frn_status != "passed":
-                raise PersistCardError(f"{demand_id} flow_reference_names check failed: {val_body.get('flow_reference_names')}")
-
-            sub_req = (rcpt_dir / "review-submit-request.json").resolve()
-            sub_req.write_text(
-                json.dumps(
-                    {
-                        "expectedActor": self.expected_actor,
-                        "expectedEnvironment": self.expected_env,
-                        "requestId": f"persist-card-{demand_id}-review-submit-v1",
-                        "targets": [{"type": "process", "id": puid, "version": pver}],
-                        "includeRelated": True,
-                    },
-                    ensure_ascii=False,
-                    indent=2,
+                r_lref = self.run_cli_readonly_with_retry(
+                    "dataset", "process", "list-references", "--id", puid, "--version", pver, "--limit", "100", "--json"
                 )
-                + "\n",
-                encoding="utf-8",
-            )
-            r_dry_sub = self.run_cli_readonly_with_retry("review", "submit", "--input", str(sub_req), "--dry-run", "--json")
-            (rcpt_dir / "review-submit-dryrun.json").write_text(r_dry_sub.stdout, encoding="utf-8")
-            if r_dry_sub.returncode != 0:
-                raise PersistCardError(f"{demand_id} review submit --dry-run failed: {r_dry_sub.stdout}\n{r_dry_sub.stderr}")
-            sub_doc = _parse_json_maybe(r_dry_sub.stdout) or {}
-            if sub_doc.get("outcome") != "preview_completed":
-                raise PersistCardError(f"{demand_id} review submit --dry-run outcome != preview_completed: {sub_doc}")
+                (rcpt_dir / "process-list-references-online.json").write_text(r_lref.stdout, encoding="utf-8")
+                if r_lref.returncode != 0:
+                    raise PersistCardError(f"{demand_id} list-references failed: {r_lref.stdout}\n{r_lref.stderr}")
+
+                val_out = (rcpt_dir / "process-validation-online.json").resolve()
+                val_cmd = [
+                    "dataset",
+                    "process",
+                    "validate",
+                    "--input",
+                    str(prc_rb),
+                    "--checks",
+                    "schema,business,references",
+                    "--output",
+                    str(val_out),
+                    "--force",
+                    "--json",
+                ]
+                if ref_docs is not None:
+                    val_cmd.extend(["--reference-documents", str(ref_docs)])
+                r_val = self.run_cli_readonly_with_retry(*val_cmd)
+                val_raw = _parse_json_maybe(val_out.read_text(encoding="utf-8")) if val_out.is_file() else None
+                if val_raw is None:
+                    val_raw = _parse_json_maybe(r_val.stdout)
+                    if val_raw is not None:
+                        val_out.write_text(json.dumps(val_raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                if r_val.returncode != 0 or not val_raw:
+                    raise PersistCardError(f"{demand_id} online validate failed: {r_val.stdout}\n{r_val.stderr}")
+                val_body = _validation_root(val_raw)
+                stdout_doc = _parse_json_maybe(r_val.stdout) or {}
+                if stdout_doc.get("outcome") and stdout_doc.get("outcome") != "validation_passed":
+                    raise PersistCardError(f"{demand_id} online validate outcome != validation_passed: {stdout_doc}")
+                if (val_body.get("local") or {}).get("issue_count", 0) != 0:
+                    raise PersistCardError(f"{demand_id} online local validation failed: {val_body.get('local')}")
+                refs_obj = val_body.get("references") or {}
+                if refs_obj.get("status") != "passed_remote_verification" or (refs_obj.get("counts") or {}).get("blockers", 0) != 0:
+                    raise PersistCardError(f"{demand_id} online reference check failed: {refs_obj}")
+                frn_status = (val_body.get("flow_reference_names") or {}).get("status")
+                if frn_status and frn_status != "passed":
+                    raise PersistCardError(f"{demand_id} flow_reference_names check failed: {val_body.get('flow_reference_names')}")
+
+                sub_req = (rcpt_dir / "review-submit-request.json").resolve()
+                sub_req.write_text(
+                    json.dumps(
+                        {
+                            "expectedActor": self.expected_actor,
+                            "expectedEnvironment": self.expected_env,
+                            "requestId": f"persist-card-{demand_id}-review-submit-v1",
+                            "targets": [{"type": "process", "id": puid, "version": pver}],
+                            "includeRelated": True,
+                        },
+                        ensure_ascii=False,
+                        indent=2,
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
+                r_dry_sub = self.run_cli_readonly_with_retry("review", "submit", "--input", str(sub_req), "--dry-run", "--json")
+                (rcpt_dir / "review-submit-dryrun.json").write_text(r_dry_sub.stdout, encoding="utf-8")
+                if r_dry_sub.returncode != 0:
+                    raise PersistCardError(f"{demand_id} review submit --dry-run failed: {r_dry_sub.stdout}\n{r_dry_sub.stderr}")
+                sub_doc = _parse_json_maybe(r_dry_sub.stdout) or {}
+                if sub_doc.get("outcome") != "preview_completed":
+                    raise PersistCardError(f"{demand_id} review submit --dry-run outcome != preview_completed: {sub_doc}")
+        finally:
+            if temp_frozen_cleanup is not None and temp_frozen_cleanup.exists():
+                import shutil
+                shutil.rmtree(temp_frozen_cleanup, ignore_errors=True)
 
         counts = refs_obj.get("counts") or {}
         refs_ok = (counts.get("by_status") or {}).get("ok", counts.get("checked", 0))
         refs_total = counts.get("references", refs_ok)
-        src_desc = ", ".join(f"{r['uuid']}@{r['version']}" for r in src_results)
+        src_desc = ", ".join(f"{r['uuid']}@{r['version']}" for r in src_results) if src_results else "online-reused"
         full_summary = (
             f"{summary.strip()} Persisted state=0 Source {src_desc}"
             f"{f', Flow {fuid}@{fver}' if fuid else ''} & Process {puid}@{pver}; "
@@ -1243,7 +1362,7 @@ class CardPersister:
             pass_review_id=verified_review["review_id"] if verified_review else None,
         )
 
-        primary_src = src_results[0]
+        primary_src = src_results[0] if src_results else None
         record = {
             "schema": SCHEMA,
             "demand_id": demand_id,
@@ -1252,9 +1371,9 @@ class CardPersister:
             "candidate_sha256": candidate_sha256,
             "review_id": verified_review["review_id"] if verified_review else None,
             "override_reason": override_clean,
-            "source_uuid": primary_src["uuid"],
-            "source_version": primary_src["version"],
-            "source_reused": primary_src["reused"],
+            "source_uuid": primary_src["uuid"] if primary_src else None,
+            "source_version": primary_src["version"] if primary_src else None,
+            "source_reused": primary_src["reused"] if primary_src else True,
             "sources": src_results,
             "flow_uuid": fuid or None,
             "flow_version": fver or None,

@@ -315,7 +315,14 @@ class FeishuPackageBoard:
             if machine and machine.get("publication_state") in ("staging", "aborted") and not draft["state"]:
                 return None
             if machine and isinstance(machine.get("bundle_expansion_close"), dict) and draft.get("allow_bundle_expansion") is False:
-                return machine
+                closed_assign = machine["bundle_expansion_close"].get("assignment")
+                native_ok = (
+                    not isinstance(machine.get("native_input"), dict)
+                    or {**draft, "allow_bundle_expansion": machine["native_input"].get("allow_bundle_expansion")}
+                    == machine["native_input"]
+                )
+                if isinstance(closed_assign, dict) and native_ok:
+                    return machine
             if machine and draft == machine.get("native_input"):
                 return machine
             if not machine and draft["state"] == "open":
