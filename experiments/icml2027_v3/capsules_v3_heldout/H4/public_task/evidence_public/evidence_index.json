@@ -1,0 +1,25 @@
+{
+  "sources": [
+    {
+      "extract": "a2.md",
+      "extract_sha256": "0f438ec4a4d544dfeb5b82593613aab87f247dcddb1cd24c893458d12df845f9",
+      "name": "a2",
+      "sha256": "8c63a5631be0a1b16daf3bc0ee65aadfd11923ab73364f9c852a663f8bfe4800",
+      "source_id": "a2"
+    },
+    {
+      "extract": "table2.md",
+      "extract_sha256": "5849455806bcb606c73d72cde5c406676686841404d9c8b67fb66e79ba74de6a",
+      "name": "table2",
+      "sha256": "f4919ac0731100b77ac2acd8991656de7c58ed76559cc6fe882320b08d5827cb",
+      "source_id": "table2"
+    },
+    {
+      "extract": "water-section.md",
+      "extract_sha256": "ecff87db82798364bd319932a4bddd7571cf933d1a9ca192481b9796f8c3c5bb",
+      "name": "water-section",
+      "sha256": "a4f154bc89fc50297e25f6a5b58af3100202a094a895199dfdf31408cdd7373a",
+      "source_id": "water-section"
+    }
+  ]
+}

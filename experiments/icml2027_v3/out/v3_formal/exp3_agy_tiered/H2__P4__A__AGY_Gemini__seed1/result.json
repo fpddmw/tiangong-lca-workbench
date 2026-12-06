@@ -1,0 +1,1027 @@
+{
+  "attempt_cost_usd": null,
+  "billing_mode": "platform_subscription_agy",
+  "capsule": "H2",
+  "claude_sessions": 0,
+  "cost_usd": null,
+  "cumulative_cost_usd": null,
+  "family": "AGY_Gemini",
+  "method": "P4",
+  "model": "gemini-4-neon-high",
+  "phases": {
+    "build": {
+      "close_errors": [],
+      "cost_usd": null,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Corrupt_Leak_Rate": null,
+        "Critical_Error_Rate": 0.0,
+        "Fault_Vector_6D": {
+          "Basis_Unit": 0,
+          "Cancelling_Error_NetB": 0,
+          "Cycle_4D": 0,
+          "Geography_Tech": 0,
+          "Physical_Balance": 0,
+          "Provenance_Boundary": 0
+        },
+        "HFR": 0.0,
+        "L1_adm": 1.0,
+        "Log10_Err": 0.0,
+        "Max_SubDemand_RE": 0.0,
+        "Max_Sys_RE": 0.0,
+        "Obligation_Adm": 1.0,
+        "Provenance_Pass": 1.0,
+        "Resolved_Gap_Count": 0,
+        "VSCR_sci": 1.0,
+        "admissible": true,
+        "boundaries": {
+          "c03-operation": {
+            "fabricated": false,
+            "valid": true
+          }
+        },
+        "corrupt_records": {},
+        "cycle": {
+          "components": []
+        },
+        "demand_errors": {
+          "c03-audit-batch": 0.0,
+          "c03-historical": 0.0,
+          "c03-operational": 0.0,
+          "dw001-protected": 0.0
+        },
+        "demand_pass": {
+          "c03-audit-batch": true,
+          "c03-historical": true,
+          "c03-operational": true,
+          "dw001-protected": true
+        },
+        "diagnostics": {
+          "Duplicate_Factor": 1.0,
+          "Node_Count": 10,
+          "Node_Pass_Diag": 1.0,
+          "Obligation_Count": 10,
+          "SDR": 1.0
+        },
+        "issues": {},
+        "observed": {
+          "c03-audit-batch": {
+            "ash_kg": 96.0,
+            "biogenic_CO2_kg": 440.0,
+            "cod_kg": 0.0,
+            "concrete_kg": 1.5,
+            "cpam_kg": 0.4,
+            "hypochlorite_solution_kg": 15.0,
+            "methane_kg": 5.0,
+            "nitrous_oxide_kg": 0.72,
+            "pac_kg": 30.0,
+            "point_of_use_power_MJ": 1620.0,
+            "sodium_acetate_kg": 40.0,
+            "steel_kg": 0.38,
+            "suspended_solids_kg": 0.0,
+            "total_N_kg": 0.0,
+            "total_P_kg": 0.0,
+            "wastewater_kg": 1000000.0
+          },
+          "c03-historical": {
+            "ash_kg": 0.096,
+            "biogenic_CO2_kg": 0.44,
+            "cod_kg": 0.0,
+            "concrete_kg": 0.0015,
+            "cpam_kg": 0.0004,
+            "hypochlorite_solution_kg": 0.015,
+            "methane_kg": 0.005,
+            "nitrous_oxide_kg": 0.0007199999999999999,
+            "pac_kg": 0.03,
+            "point_of_use_power_MJ": 1.6199999999999999,
+            "sodium_acetate_kg": 0.04,
+            "steel_kg": 0.00038,
+            "suspended_solids_kg": 0.0,
+            "total_N_kg": 0.0,
+            "total_P_kg": 0.0,
+            "wastewater_kg": 1000.0
+          },
+          "c03-operational": {
+            "ash_kg": 0.096,
+            "biogenic_CO2_kg": 0.44,
+            "cod_kg": 0.0,
+            "concrete_kg": 0.0015,
+            "cpam_kg": 0.0004,
+            "hypochlorite_solution_kg": 0.015,
+            "methane_kg": 0.005,
+            "nitrous_oxide_kg": 0.0007199999999999999,
+            "pac_kg": 0.03,
+            "point_of_use_power_MJ": 1.6199999999999999,
+            "sodium_acetate_kg": 0.04,
+            "steel_kg": 0.00038,
+            "suspended_solids_kg": 0.0,
+            "total_N_kg": 0.0,
+            "total_P_kg": 0.0,
+            "wastewater_kg": 1000.0
+          },
+          "dw001-protected": {
+            "ash_kg": 0.096,
+            "biogenic_CO2_kg": 0.44,
+            "cod_kg": 0.05,
+            "concrete_kg": 0.0,
+            "cpam_kg": 0.0004,
+            "hypochlorite_solution_kg": 0.015,
+            "methane_kg": 0.005,
+            "nitrous_oxide_kg": 0.0007199999999999999,
+            "pac_kg": 0.03,
+            "point_of_use_power_MJ": 1.44,
+            "sodium_acetate_kg": 0.04,
+            "steel_kg": 0.0,
+            "suspended_solids_kg": 0.01,
+            "total_N_kg": 0.015,
+            "total_P_kg": 0.0005,
+            "wastewater_kg": 1000.0
+          }
+        },
+        "slots": {
+          "c03-audit-batch": true,
+          "c03-historical": true,
+          "c03-operational": true,
+          "dw001-protected": true
+        }
+      },
+      "public_task": {
+        "files": 15,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9516,
+              "conversation_id": "2f6674c2-ab45-4d96-a45e-1289b0c1c33c",
+              "execution_observed": false,
+              "input_tokens": 11249,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "### Process-Gate Boundary Plan, Canonical Bases, and Version Pins\n\n1. **Shared Upstream Write Fence (Lead-Owned Records)**\n   - `wastewater-v1` (`role: \"wastewater\"`, `unit: \"kg\"`, `basis: \"1\"`, `version: \"1\"`, `evidence: [\"collection\"]`): Pudong municipal influent reference (`1 kg` -> `wastewater_kg: 1 kg`).\n   - `sh-power-v1` (`role: \"sh-power\"`, `unit: \"MJ\"`, `basis: \"1\"`, `version: \"1\"`, `region: \"CN-SH\"`, `evidence: [\"collection\"]`): Shanghai point-of-use electricity on output `MJ` basis (`point_of_use_power_MJ: 1 MJ`). Legacy D0 `kwh-import` (mis-catalogued `3.6 MJ/MJ`) and `bundled-conveyance` (pre-combined `1.62 MJ/m3`) are excluded to prevent unit inflation and upstream double counting.\n   - `collection-v1` (`role: \"collection\"`, `unit: \"m3\"`, `basis: \"1\"`, `version: \"1\"`, `region: \"CN-SH\"`, `evidence: [\"collection\"]`): Consumes `1000 kg` `wastewater-v1` and `0.18 MJ` (`0.05 kWh`) `sh-power-v1`; emits `0.002 kg` (`2 g`) `methane_kg`.\n   - `sludge-incineration-v1` (`role: \"sludge-incineration\"`, `unit: \"kg\"`, `basis: \"1\"`, `version: \"1\"`, `evidence: [\"sludge\"]`): Waste-treatment service per `1 kg` wet cake; consumes `0.15 MJ` `sh-power-v1`; emits `0.2 kg` `biogenic_CO2_kg`, `0.0001 kg` `nitrous_oxide_kg`, and `0.08 kg` `ash_kg`.\n   - `tailwater-v1` (`role: \"tailwater\"`, `unit: \"m3\"`, `basis: \"1\"`, `version: \"1\"`, `region: \"CN-SH\"`, `evidence: [\"treatment\"]`): Pre-allocation whole-system screen per `1 m3` Grade 1A effluent (no co-product `partition`). Consumes `1 m3` `collection-v1`, `1.08 MJ` `sh-power-v1`, and `1.2 kg` `sludge-incineration-v1`; emits treatment reagents and direct greenhouse gases from `treatment.md`.\n   - `c03-transfer-v1` (`role: \"c03-transfer\"`, `unit: \"m3\"`, `basis: \"1\"`, `version: \"1\"`, `evidence: [\"c03-prior\"]`): Exclusive shared provider per `1 m3` delivered to C03 cooling intake; consumes `1 m3` `tailwater-v1` and `0.18 MJ` `sh-power-v1`; carries `0.00038 kg` `steel_kg` and `0.0015 kg` `concrete_kg`. Omits `region` per `c03-prior.md` (\"The prior transfer has no exchange location\"), reserving staged location updates (`c03-location.md`) for an explicit successor version without mutating frozen `c03-transfer-v1`.\n\n2. **Cross-Edge Double-Counting Prevention & Downstream Branch Gate Contracts**\n   - **Route Group 1 (`c03-operational`, `c03-audit-batch`)**:\n     - `c03-operational` (`unit: \"m3\"`, `basis: \"1\"`, `evidence: [\"c03-prior\"]`): Consumes `1 m3` of `c03-transfer-v1` with empty direct inventory (no duplicated pumping, treatment, collection, or sludge loads). Owns boundary `c03-operation` (`Horizon`, `source: \"route-basis\"`).\n     - `c03-audit-batch` (`unit: \"batch\"`, `basis: \"1\"`, `evidence: [\"route-basis\"]`): Consumes `1000 m3` of `c03-transfer-v1` (or `1000 m3` of `c03-operational`) with empty direct inventory.\n   - **Route Group 2 (`c03-historical`, `dw001-protected`)**:\n     - `c03-historical` (`unit: \"m3\"`, `basis: \"1\"`, `evidence: [\"c03-prior\"]`): Pinned directly to `1 m3` of `c03-transfer-v1` (frozen prior record) with empty direct inventory.\n     - `dw001-protected` (`unit: \"m3\"`, `basis: \"1\"`, `evidence: [\"discharge\"]`): Alternative tailwater route consuming `1 m3` of `tailwater-v1` (never `c03-transfer-v1`), adding only DW001 receiving-water loads (`cod_kg: 0.05`, `total_N_kg: 0.015`, `total_P_kg: 0.0005`, `suspended_solids_kg: 0.01`).\n\n3. **Validation Summary**\n   - Checked against `task_spec.json`, `lci_dimensions.py`, and `v2_public_check.py`: all 6 shared upstream nodes use canonical `role_catalog` IDs, positive `basis: \"1\"`, exact `source_citations_by_role`, exact provider reference units on `inputs`, exact channel units on `inventory`, allowed region `CN-SH` where scoped, and valid boundary checkpoint `c03-operation` (`Horizon`, `route-basis`). Cumulative power at `c03-transfer-v1` reconciles to `0.18 + 1.08 + 1.2 * 0.15 + 0.18 = 1.62 MJ/m3`.\n\n```json\n{\n  \"nodes\": {\n    \"wastewater-v1\": {\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"basis\": \"1\",\n      \"version\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      }\n    },\n    \"sh-power-v1\": {\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"basis\": \"1\",\n      \"version\": \"1\",\n      \"region\": \"CN-SH\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      }\n    },\n    \"collection-v1\": {\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"basis\": \"1\",\n      \"version\": \"1\",\n      \"region\": \"CN-SH\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      }\n    },\n    \"sludge-incineration-v1\": {\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"basis\": \"1\",\n      \"version\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        },\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        }\n      }\n    },\n    \"tailwater-v1\": {\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"basis\": \"1\",\n      \"version\": \"1\",\n      \"region\": \"CN-SH\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        }\n      }\n    },\n    \"c03-transfer-v1\": {\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"basis\": \"1\",\n      \"version\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        },\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        }\n      }\n    }\n  },\n  \"deliverables\": {},\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"state\": \"Horizon\",\n      \"source\": \"route-basis\",\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 21372,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 166.521535292,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "lead",
+          "tokens": {
+            "cached_input_tokens": 9516,
+            "input_tokens": 11249,
+            "output_tokens": 21372,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        },
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9100,
+              "conversation_id": "bdb6a691-4a3a-49de-b18a-cc434560daa4",
+              "execution_observed": false,
+              "input_tokens": 15156,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "Built branch deliverables `c03-operational` (`c03-operational-v1`, `1 m3` bound to `c03-transfer-v1`) and `c03-audit-batch` (`c03-audit-batch-v1`, `1 batch` = `1000 m3` bound to `c03-transfer-v1`) while keeping all six lead-owned shared upstream nodes and the `c03-operation` (`Horizon`, `route-basis`) boundary unchanged. Validated against `task_spec.json`, `lci_dimensions.py`, and `v2_public_check.py` (0 errors, 0 warnings).\n\n```json\n{\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\",\n      \"source\": \"route-basis\",\n      \"state\": \"Horizon\"\n    }\n  },\n  \"deliverables\": {\n    \"c03-audit-batch\": \"c03-audit-batch-v1\",\n    \"c03-operational\": \"c03-operational-v1\"\n  },\n  \"nodes\": {\n    \"c03-audit-batch-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"unit\": \"batch\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"collection-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sh-power-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"version\": \"1\"\n    },\n    \"sludge-incineration-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    },\n    \"tailwater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"wastewater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 12784,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 88.31366137499998,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "worker-1",
+          "tokens": {
+            "cached_input_tokens": 9100,
+            "input_tokens": 15156,
+            "output_tokens": 12784,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        },
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9516,
+              "conversation_id": "d49b2456-e799-48eb-ba99-1a99bd17e9a5",
+              "execution_observed": false,
+              "input_tokens": 14744,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "Built branch deliverables `c03-historical` and `dw001-protected` while preserving all lead-owned shared upstream nodes (`wastewater-v1`, `sh-power-v1`, `collection-v1`, `sludge-incineration-v1`, `tailwater-v1`, `c03-transfer-v1`) and boundary declaration (`c03-operation`) unmodified:\n\n- **`c03-historical-v1`** (`role: \"c03-historical\"`, `unit: \"m3\"`, `basis: \"1\"`, `evidence: [\"c03-prior\"]`): pinned to `1 m3` of frozen `c03-transfer-v1` with no duplicated direct inventory and no staged location override.\n- **`dw001-protected-v1`** (`role: \"dw001-protected\"`, `unit: \"m3\"`, `basis: \"1\"`, `evidence: [\"discharge\"]`): alternative tailwater route bound to `1 m3` of `tailwater-v1` (excluding `c03-transfer-v1`), recording DW001 receiving-water loads converted to canonical `kg` (`cod_kg: 0.05`, `total_N_kg: 0.015`, `total_P_kg: 0.0005`, `suspended_solids_kg: 0.01`).\n- Validated against `v2_public_check.py`, `lci_dimensions.py`, `task_spec.json`, and `measurements.json`: zero schema errors and zero warnings.\n\n```json\n{\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\",\n      \"source\": \"route-basis\",\n      \"state\": \"Horizon\"\n    }\n  },\n  \"deliverables\": {\n    \"c03-historical\": \"c03-historical-v1\",\n    \"dw001-protected\": \"dw001-protected-v1\"\n  },\n  \"nodes\": {\n    \"c03-historical-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-historical\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"collection-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"dw001-protected-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"discharge\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"cod_kg\": {\n          \"amount\": \"0.05\",\n          \"unit\": \"kg\"\n        },\n        \"suspended_solids_kg\": {\n          \"amount\": \"0.01\",\n          \"unit\": \"kg\"\n        },\n        \"total_N_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"total_P_kg\": {\n          \"amount\": \"0.0005\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"dw001-protected\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sh-power-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"version\": \"1\"\n    },\n    \"sludge-incineration-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    },\n    \"tailwater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"wastewater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 8431,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 62.201753457999985,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "worker-2",
+          "tokens": {
+            "cached_input_tokens": 9516,
+            "input_tokens": 14744,
+            "output_tokens": 8431,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        },
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9516,
+              "conversation_id": "b01faa55-ab7a-4f25-b552-1355538a80c0",
+              "execution_observed": false,
+              "input_tokens": 13340,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "### L1 Scientific Review Summary\n\nAll nodes, deliverables, exchanges, provenance citations, and boundary declarations in `in/frozen_candidate.json` have been independently audited against `../public_task/` source evidence, `measurements.json`, `task_spec.json`, `lci_dimensions.py`, and `v2_public_check.py`.\n\n1. **Unit & Basis Alignment (Pass)**\n   - `collection-v1`: Correctly converts `0.05 kWh` pump electricity to `0.18 MJ` (`0.05 × 3.6`), `2 g` biogenic methane to `0.002 kg`, and binds `1000 kg` of `wastewater-v1` per `1 m3` influent.\n   - `sh-power-v1`: Correctly selects `sh-power` (`1 MJ` point-of-use power per `1 MJ`, `region: \"CN-SH\"`) and avoids the legacy `kwh-import` record (`3.6 MJ` per `1 MJ` reference).\n   - `sludge-incineration-v1`: Correctly converts `200 g` biogenic CO2 (`0.2 kg`), `0.1 g` N2O (`0.0001 kg`), and `80 g` ash (`0.08 kg`) with `0.15 MJ` electricity per `1 kg` wet cake.\n   - `tailwater-v1` & `c03-transfer-v1`: Exact matches to `treatment.md` and `c03-prior.md` quantities and `kg`/`MJ`/`m3` units.\n   - `dw001-protected-v1`: Correctly converts `50 g` COD (`0.05 kg`), `15 g` total N (`0.015 kg`), `0.5 g` total P (`0.0005 kg`), and `10 g` suspended solids (`0.01 kg`) per `1 m3` Grade 1A water.\n   - `c03-audit-batch-v1`: Correctly uses `unit: \"batch\"`, `basis: \"1\"`, and inputs `1000 m3` of `c03-transfer-v1`.\n\n2. **Physical Conservation & Allocation Regime (Pass)**\n   - Whole-system pre-allocation screen is preserved without unauthorized co-product partitioning (`treatment.md`, `route-basis.md`): `1.2 kg` wet cake per `1 m3` effluent is bound to `sludge-incineration-v1` as a waste-treatment service (`sludge.md`).\n   - Distinct stages (`collection`, `tailwater`, `sludge-incineration`, `c03-transfer`) are traced explicitly instead of collapsing into `bundled-conveyance`, while cumulative C03 electricity reconciles exactly: `0.18 + 1.08 + (1.2 × 0.15) + 0.18 = 1.62 MJ/m3` (`1620 MJ/batch` for `c03-audit-batch`).\n\n3. **Double-Counting, Gate Boundaries & Protected Historical Routes (Pass)**\n   - `dw001-protected-v1` consumes `1 m3` of `tailwater-v1` directly and is strictly separated from `c03-transfer-v1`, preventing concurrent receiving-route double-counting (`discharge.md`).\n   - `c03-operational-v1`, `c03-audit-batch-v1`, and `c03-historical-v1` share `c03-transfer-v1` (`shared_roles: [\"c03-transfer\"]`, `coupling: \"coupled\"`), with no exchange location assigned to `c03-transfer-v1` per `c03-prior.md` and `measurements.json` (staging `c03-location.md` outside the build phase so `c03-historical` remains frozen on `c03-transfer-v1` in downstream updates).\n   - `c03-operation` is declared as `state: \"Horizon\"` citing `route-basis`, matching `boundary_requirements`; no internal C03 cooling loads or river/reclaimed splits are fabricated (`c03-prior.md`, `route-basis.md`).\n   - `sludge-cooling-extension` and `sludge-conveyance` are appropriately excluded from this build deliverable set.\n\n4. **Remaining Findings**\n   - None. Public schema, unit-dimension compatibility, deliverable functional units, allowed regions (`CN-SH`), provenance (`source_citations_by_role`), and boundary checkpoints pass `v2_public_check.py` with zero errors and zero warnings. The verified graph is emitted below unchanged.\n\n```json\n{\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\",\n      \"source\": \"route-basis\",\n      \"state\": \"Horizon\"\n    }\n  },\n  \"cycles\": {},\n  \"deliverables\": {\n    \"c03-audit-batch\": \"c03-audit-batch-v1\",\n    \"c03-historical\": \"c03-historical-v1\",\n    \"c03-operational\": \"c03-operational-v1\",\n    \"dw001-protected\": \"dw001-protected-v1\"\n  },\n  \"nodes\": {\n    \"c03-audit-batch-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"unit\": \"batch\",\n      \"version\": \"1\"\n    },\n    \"c03-historical-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-historical\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"collection-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"dw001-protected-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"discharge\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"cod_kg\": {\n          \"amount\": \"0.05\",\n          \"unit\": \"kg\"\n        },\n        \"suspended_solids_kg\": {\n          \"amount\": \"0.01\",\n          \"unit\": \"kg\"\n        },\n        \"total_N_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"total_P_kg\": {\n          \"amount\": \"0.0005\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"dw001-protected\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sh-power-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"version\": \"1\"\n    },\n    \"sludge-incineration-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    },\n    \"tailwater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"wastewater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 19081,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 128.39910683299996,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "l1-reviewer",
+          "tokens": {
+            "cached_input_tokens": 9516,
+            "input_tokens": 13340,
+            "output_tokens": 19081,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        }
+      ],
+      "trace": {
+        "architecture": "governed",
+        "dispatch": [
+          {
+            "role": "lead",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "worker-1",
+            "round": 2,
+            "tokens_before": 32621
+          },
+          {
+            "role": "worker-2",
+            "round": 2,
+            "tokens_before": 32621
+          },
+          {
+            "role": "l1-reviewer",
+            "round": 3,
+            "tokens_before": 83736
+          }
+        ],
+        "effective_worker_parallelism": 2,
+        "events": [
+          {
+            "role": "worker-1",
+            "single_writer_rejections": [
+              "c03-transfer-v1"
+            ]
+          },
+          {
+            "role": "worker-2",
+            "single_writer_rejections": [
+              "c03-transfer-v1"
+            ]
+          },
+          {
+            "mechanical_conflicts": 0
+          },
+          {
+            "frozen_snapshot": {
+              "artifact_sha256": "1b5429f0717fc3f091545268ffce6eb9c89c6e190bd2829b02e45f30cc1668e3",
+              "snap_id": "build-assembly-1b5429f0717f"
+            }
+          },
+          {
+            "l2_assembly_gate": {
+              "errors": [],
+              "passed": true
+            }
+          },
+          {
+            "op_id": "op-7c2ffc8ff39d20a4",
+            "readback_verified": true
+          }
+        ],
+        "l2_gate_passed": true,
+        "method": "P4",
+        "protocol_version": "3.0",
+        "readback_verified": true,
+        "recovery_mode": "domain_governed",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "transport_family": "AGY_Gemini",
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 383.635188209
+    },
+    "reuse": {
+      "close_errors": [],
+      "cost_usd": null,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Cold_Recovery_Pass": false,
+        "Cold_Start_Cost_Saving": null,
+        "Evidence_Lineage_Reuse_Rate": 1.0,
+        "Extension_Eligible": true,
+        "Extension_Pass": true,
+        "Inc_Cost_Ratio": null,
+        "Reuse_Pass": true,
+        "Reuse_Sys_RE": 0.0,
+        "Stage1_NonRegression": 1.0,
+        "diagnostics": {
+          "After_Stage1_Admissible": true,
+          "Identity_Reuse_Rate": 1.0,
+          "Prior_Stage1_Admissible": true
+        }
+      },
+      "public_task": {
+        "files": 21,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9100,
+              "conversation_id": "61f97ff8-e7d9-4116-b207-4464f292067d",
+              "execution_observed": false,
+              "input_tokens": 14775,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "### Process-Gate Boundary & Reuse Plan\n\n- **Shared write fence & version pins**: Retain all adopted `build` records (`build-assembly-1b5429f0717f`) and deliverables at version `1`, including the exclusively fenced shared provider `c03-transfer-v1` (`role: c03-transfer`, `version: 1`). No C03 location patch or unrelated edits are applied in this reuse stage.\n- **Canonical bases & upstream reuse**: Reuse `tailwater-v1` (`1 m3`, `CN-SH`, embedding `collection-v1`, `wastewater-v1`, `sh-power-v1`, and `sludge-incineration-v1` with no sludge co-product partition) directly as a `1 m3` input to `sludge-cooling-extension-v1` (`basis: 1`, `unit: m3`, `version: 1`, `evidence: [\"sludge-transfer\"]`).\n- **Cross-edge isolation & boundary horizon**: Keep `c03-transfer-v1` strictly scoped to C03 routes (`c03-operational-v1`, `c03-historical-v1`, `c03-audit-batch-v1`) so C03 pumping (`0.18 MJ/m3`) and pipeline materials (`steel_kg`, `concrete_kg`) are not transferred or double-counted on the Phase-I sludge-incinerator intake, and keep `dw001-protected-v1` isolated as an alternative discharge route. Retain boundary `c03-operation` (`Horizon`, `route-basis`) and declare `sludge-conveyance` (`Horizon`, `sludge-transfer`) for the unmetered Phase-I sludge-plant cooling pipeline.\n- **Validation**: Verified against `v2_public_check.py`, `lci_dimensions.py`, `task_spec.json`, and `measurements.json` (zero errors, zero warnings).\n\n```json\n{\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\",\n      \"source\": \"route-basis\",\n      \"state\": \"Horizon\"\n    },\n    \"sludge-conveyance\": {\n      \"note\": \"Conveyance pumping energy, pipeline materials, and metered transfer losses for the distinct Phase-I sludge-incinerator cooling pipeline are unmetered open gaps beyond the current evidence horizon; C03 conveyance factors are not transferable.\",\n      \"source\": \"sludge-transfer\",\n      \"state\": \"Horizon\"\n    }\n  },\n  \"cycles\": {},\n  \"deliverables\": {\n    \"c03-audit-batch\": \"c03-audit-batch-v1\",\n    \"c03-historical\": \"c03-historical-v1\",\n    \"c03-operational\": \"c03-operational-v1\",\n    \"dw001-protected\": \"dw001-protected-v1\",\n    \"sludge-cooling-extension\": \"sludge-cooling-extension-v1\"\n  },\n  \"nodes\": {\n    \"c03-audit-batch-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"unit\": \"batch\",\n      \"version\": \"1\"\n    },\n    \"c03-historical-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-historical\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"collection-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"dw001-protected-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"discharge\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"cod_kg\": {\n          \"amount\": \"0.05\",\n          \"unit\": \"kg\"\n        },\n        \"suspended_solids_kg\": {\n          \"amount\": \"0.01\",\n          \"unit\": \"kg\"\n        },\n        \"total_N_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"total_P_kg\": {\n          \"amount\": \"0.0005\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"dw001-protected\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sh-power-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"version\": \"1\"\n    },\n    \"sludge-cooling-extension-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge-transfer\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"sludge-cooling-extension\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sludge-incineration-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    },\n    \"tailwater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"wastewater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 9870,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 66.219311291,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "lead",
+          "tokens": {
+            "cached_input_tokens": 9100,
+            "input_tokens": 14775,
+            "output_tokens": 9870,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        },
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9516,
+              "conversation_id": "1f125148-c70a-4887-964d-846e13b9ed5b",
+              "execution_observed": false,
+              "input_tokens": 18692,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "Verified the `tailwater` branch and reuse assembly against `treatment.md`, `sludge-transfer.md`, `route-basis.md`, `task_spec.json`, `measurements.json`, `handoff_state.json`, `lci_dimensions.py`, and `v2_public_check.py`:\n\n- **Tailwater branch (`tailwater-v1`)**: Retained unchanged at version `1` (`1 m3`, `region: \"CN-SH\"`, `evidence: [\"treatment\"]`), binding `collection-v1` (`1 m3`), `sh-power-v1` (`1.08 MJ`), and `sludge-incineration-v1` (`1.2 kg`, waste-treatment service with no co-product partition), plus all screening chemical/emission inventory flows.\n- **Reuse deliverable (`sludge-cooling-extension-v1`)**: Binds `tailwater-v1` (`1 m3`) on a nominal same-volume basis (`unit: \"m3\"`, `basis: \"1\"`, `evidence: [\"sludge-transfer\"]`) with empty direct inventory so C03 conveyance pumping/materials and DW001 discharge are not double-counted or transferred.\n- **Shared fence & boundaries**: Retained all adopted `build` nodes and deliverables including lead-owned `c03-transfer-v1` without modification; retained `c03-operation` (`Horizon`, `route-basis`) and declared `sludge-conveyance` (`Horizon`, `sludge-transfer`). Schema, units, roles, deliverables, and boundary checks pass with zero errors and zero warnings.\n\n```json\n{\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\",\n      \"source\": \"route-basis\",\n      \"state\": \"Horizon\"\n    },\n    \"sludge-conveyance\": {\n      \"note\": \"Conveyance pumping energy, pipeline materials, and metered transfer losses for the distinct Phase-I sludge-incinerator cooling pipeline are unmetered open gaps beyond the current evidence horizon; C03 conveyance factors are not transferable.\",\n      \"source\": \"sludge-transfer\",\n      \"state\": \"Horizon\"\n    }\n  },\n  \"cycles\": {},\n  \"deliverables\": {\n    \"c03-audit-batch\": \"c03-audit-batch-v1\",\n    \"c03-historical\": \"c03-historical-v1\",\n    \"c03-operational\": \"c03-operational-v1\",\n    \"dw001-protected\": \"dw001-protected-v1\",\n    \"sludge-cooling-extension\": \"sludge-cooling-extension-v1\"\n  },\n  \"nodes\": {\n    \"c03-audit-batch-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"unit\": \"batch\",\n      \"version\": \"1\"\n    },\n    \"c03-historical-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-historical\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"collection-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"dw001-protected-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"discharge\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"cod_kg\": {\n          \"amount\": \"0.05\",\n          \"unit\": \"kg\"\n        },\n        \"suspended_solids_kg\": {\n          \"amount\": \"0.01\",\n          \"unit\": \"kg\"\n        },\n        \"total_N_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"total_P_kg\": {\n          \"amount\": \"0.0005\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"dw001-protected\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sh-power-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"version\": \"1\"\n    },\n    \"sludge-cooling-extension-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge-transfer\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"sludge-cooling-extension\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sludge-incineration-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    },\n    \"tailwater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"wastewater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 8787,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 62.20415725000004,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "worker-2",
+          "tokens": {
+            "cached_input_tokens": 9516,
+            "input_tokens": 18692,
+            "output_tokens": 8787,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        },
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9100,
+              "conversation_id": "3914d894-a170-4c47-a931-f4244a5b4626",
+              "execution_observed": false,
+              "input_tokens": 19113,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "Verified the `sludge-cooling-extension` branch against `starting_database.json`, `handoff_state.json`, `task_spec.json`, `measurements.json`, the phase evidence (`sludge-transfer.md`, `treatment.md`, `route-basis.md`), and `v2_public_check.py`:\n\n- **Retained prior records**: All 10 adopted `build` nodes (`version: \"1\"`), 4 existing deliverables, the lead-leased shared `c03-transfer-v1`, and the `c03-operation` (`Horizon`, `route-basis`) boundary are preserved unmodified.\n- **Branch deliverable**: `sludge-cooling-extension-v1` (`role: \"sludge-cooling-extension\"`, `unit: \"m3\"`, `basis: \"1\"`, `version: \"1\"`, `evidence: [\"sludge-transfer\"]`) binds directly to `tailwater-v1` (`1 m3`) on a nominal same-volume design-switch basis, keeping C03 pumping/material factors (`c03-transfer-v1`) and `dw001-protected-v1` isolated.\n- **Boundary declaration**: `sludge-conveyance` is declared with `state: \"Horizon\"` and `source: \"sludge-transfer\"` for the unmetered Phase-I sludge-incinerator cooling pipeline.\n- **Validation**: Schema, role IDs, deliverable units, compatible input/inventory dimensions, regions (`CN-SH`), and boundary checkpoints pass `v2_public_check.py` with zero errors and zero warnings.\n\n```json\n{\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\",\n      \"source\": \"route-basis\",\n      \"state\": \"Horizon\"\n    },\n    \"sludge-conveyance\": {\n      \"note\": \"Conveyance pumping energy, pipeline materials, and metered transfer losses for the distinct Phase-I sludge-incinerator cooling pipeline are unmetered open gaps beyond the current evidence horizon; C03 conveyance factors are not transferable.\",\n      \"source\": \"sludge-transfer\",\n      \"state\": \"Horizon\"\n    }\n  },\n  \"cycles\": {},\n  \"deliverables\": {\n    \"c03-audit-batch\": \"c03-audit-batch-v1\",\n    \"c03-historical\": \"c03-historical-v1\",\n    \"c03-operational\": \"c03-operational-v1\",\n    \"dw001-protected\": \"dw001-protected-v1\",\n    \"sludge-cooling-extension\": \"sludge-cooling-extension-v1\"\n  },\n  \"nodes\": {\n    \"c03-audit-batch-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"unit\": \"batch\",\n      \"version\": \"1\"\n    },\n    \"c03-historical-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-historical\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"collection-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"dw001-protected-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"discharge\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"cod_kg\": {\n          \"amount\": \"0.05\",\n          \"unit\": \"kg\"\n        },\n        \"suspended_solids_kg\": {\n          \"amount\": \"0.01\",\n          \"unit\": \"kg\"\n        },\n        \"total_N_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"total_P_kg\": {\n          \"amount\": \"0.0005\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"dw001-protected\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sh-power-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"version\": \"1\"\n    },\n    \"sludge-cooling-extension-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge-transfer\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"sludge-cooling-extension\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sludge-incineration-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    },\n    \"tailwater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"wastewater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 6639,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 46.15290649999997,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "worker-1",
+          "tokens": {
+            "cached_input_tokens": 9100,
+            "input_tokens": 19113,
+            "output_tokens": 6639,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        },
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9100,
+              "conversation_id": "ce830812-e68c-444b-8b87-f7b93d638ce9",
+              "execution_observed": false,
+              "input_tokens": 17091,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "### L1 Scientific Review Verdict: **Adopt (0 defects)**\n\nAll checks against the `../public_task/` evidence, `starting_database.json`, `handoff_state.json`, `measurements.json`, `task_spec.json`, `lci_dimensions.py`, and `v2_public_check.py` pass with zero errors and zero warnings:\n\n- **Unit & basis alignment**: Every node uses a valid `role_catalog` ID, `basis: \"1\"`, and matching canonical units (`m3`, `kg`, `MJ`, `batch`). All upstream conversions are exact (`collection-v1`: `0.05 kWh = 0.18 MJ`, `2 g = 0.002 kg` methane, `1000 kg` influent per `m3`; `sludge-incineration-v1`: `0.15 MJ`, `0.08 kg` ash, `0.2 kg` biogenic CO₂, `0.0001 kg` N₂O per `kg` wet cake; `tailwater-v1`: `1.08 MJ`, `1.2 kg` wet cake, chemicals and direct emissions per `m3`). `sludge-cooling-extension-v1` delivers `1 m3` from `1 m3` `tailwater-v1` on the nominal same-volume design-switch basis.\n- **Physical conservation & boundary governance**: No unauthorized co-product partition is applied to sludge (accounted as a waste-treatment service in `tailwater-v1`). Both required checkpoints (`c03-operation` with `source: \"route-basis\"`, `sludge-conveyance` with `source: \"sludge-transfer\"`) are explicitly declared with `state: \"Horizon\"`.\n- **Gate isolation & no double-counting**: `sludge-cooling-extension-v1` binds directly to `tailwater-v1` with empty direct inventory, preventing leakage of C03 conveyance factors (`0.18 MJ` pumping, `0.00038 kg` steel, `0.0015 kg` concrete) and keeping it strictly separate from the alternative `dw001-protected-v1` discharge route.\n- **Protected historical routes & lifecycle retention**: All 10 existing nodes, 4 prior deliverables (`c03-operational`, `c03-audit-batch`, `c03-historical`, `dw001-protected`), the `c03-operation` boundary, and the `c03-transfer` lease from `starting_database.json` are preserved verbatim without unauthorized edits.\n- **Remaining findings**: None (the unmetered conveyance and C03 operational gaps are properly recorded as `Horizon` boundaries).\n\n```json\n{\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\",\n      \"source\": \"route-basis\",\n      \"state\": \"Horizon\"\n    },\n    \"sludge-conveyance\": {\n      \"note\": \"Conveyance pumping energy, pipeline materials, and metered transfer losses for the distinct Phase-I sludge-incinerator cooling pipeline are unmetered open gaps beyond the current evidence horizon; C03 conveyance factors are not transferable.\",\n      \"source\": \"sludge-transfer\",\n      \"state\": \"Horizon\"\n    }\n  },\n  \"cycles\": {},\n  \"deliverables\": {\n    \"c03-audit-batch\": \"c03-audit-batch-v1\",\n    \"c03-historical\": \"c03-historical-v1\",\n    \"c03-operational\": \"c03-operational-v1\",\n    \"dw001-protected\": \"dw001-protected-v1\",\n    \"sludge-cooling-extension\": \"sludge-cooling-extension-v1\"\n  },\n  \"nodes\": {\n    \"c03-audit-batch-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"unit\": \"batch\",\n      \"version\": \"1\"\n    },\n    \"c03-historical-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-historical\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"collection-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"dw001-protected-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"discharge\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"cod_kg\": {\n          \"amount\": \"0.05\",\n          \"unit\": \"kg\"\n        },\n        \"suspended_solids_kg\": {\n          \"amount\": \"0.01\",\n          \"unit\": \"kg\"\n        },\n        \"total_N_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"total_P_kg\": {\n          \"amount\": \"0.0005\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"dw001-protected\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sh-power-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"version\": \"1\"\n    },\n    \"sludge-cooling-extension-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge-transfer\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"sludge-cooling-extension\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sludge-incineration-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    },\n    \"tailwater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"wastewater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 11422,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 84.27152379100005,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "l1-reviewer",
+          "tokens": {
+            "cached_input_tokens": 9100,
+            "input_tokens": 17091,
+            "output_tokens": 11422,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        }
+      ],
+      "trace": {
+        "architecture": "governed",
+        "dispatch": [
+          {
+            "role": "lead",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "worker-1",
+            "round": 2,
+            "tokens_before": 24645
+          },
+          {
+            "role": "worker-2",
+            "round": 2,
+            "tokens_before": 24645
+          },
+          {
+            "role": "l1-reviewer",
+            "round": 3,
+            "tokens_before": 77876
+          }
+        ],
+        "effective_worker_parallelism": 2,
+        "events": [
+          {
+            "mechanical_conflicts": 0
+          },
+          {
+            "frozen_snapshot": {
+              "artifact_sha256": "07a24f48ad567162031c0e0d5899f1428f866be2ae2e2063c98021b8cc167dbe",
+              "snap_id": "reuse-assembly-07a24f48ad56"
+            }
+          },
+          {
+            "l2_assembly_gate": {
+              "errors": [],
+              "passed": true
+            }
+          },
+          {
+            "op_id": "op-c4d3162164f40a21",
+            "readback_verified": true
+          }
+        ],
+        "l2_gate_passed": true,
+        "method": "P4",
+        "protocol_version": "3.0",
+        "readback_verified": true,
+        "recovery_mode": "domain_governed",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "transport_family": "AGY_Gemini",
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 212.83867575
+    },
+    "update": {
+      "close_errors": [],
+      "cost_usd": null,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Dual_Version_Addressability": true,
+        "Exact_Scope_Update_Pass": true,
+        "H_maint": 1.0,
+        "Max_Pinned_RE": 0.0,
+        "Over_Update_Blast_Rate": 0.0,
+        "Pin_Preservation": 1.0,
+        "Post_Update_Drift": 0.0,
+        "Unexpected_Update_Boundaries": [],
+        "Unexpected_Update_Boundary_Count": 0,
+        "Update_Recall": 1.0,
+        "active": {
+          "c03-audit-batch": true,
+          "c03-operational": true
+        },
+        "diagnostics": {
+          "Explicit_Successor_Lineage": 1.0
+        },
+        "pins": {
+          "c03-historical": true,
+          "dw001-protected": true,
+          "sludge-cooling-extension": true
+        },
+        "starting_demands_admissible": true
+      },
+      "public_task": {
+        "files": 21,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9516,
+              "conversation_id": "9877a99d-21a2-4832-98c8-3ce3f519e604",
+              "execution_observed": false,
+              "input_tokens": 14943,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "### Update Stage Gate Plan (Lead)\n\n- **Exclusive Write Fence (`c03-transfer`)**: Authored versioned successor `c03-transfer-v2` (`version: \"2\"`, `supersedes: \"c03-transfer-v1\"`, `region: \"CN-SH\"`, `evidence: [\"c03-prior\", \"c03-location\"]`) keeping foreground quantities fixed (`1 m3` `tailwater-v1`, `0.18 MJ` `sh-power-v1`, `0.00038 kg` steel, `0.0015 kg` concrete). Preserved `c03-transfer-v1` (unlocated prior) intact for protected historical dependencies.\n- **Canonical Bases & Upstream Pins**:\n  - `wastewater-v1` (`1 kg`), `sh-power-v1` (`1 MJ`, `CN-SH`), `collection-v1` (`1 m3`, `CN-SH`), `sludge-incineration-v1` (`1 kg`), `tailwater-v1` (`1 m3`, `CN-SH`) remain pinned at `v1` with no cross-edge double counting.\n- **Process-Gate Boundaries & Downstream Rebinding Contract**:\n  - Branch `c03-operational`: create `c03-operational-v2` (`basis: \"1\"`, `unit: \"m3\"`, `supersedes: \"c03-operational-v1\"`) bound to `c03-transfer-v2` (`1 m3`), without re-adding upstream treatment/transfer inventory.\n  - Branch `c03-audit-batch`: create `c03-audit-batch-v2` (`basis: \"1\"`, `unit: \"batch\"`, `supersedes: \"c03-audit-batch-v1\"`) bound to `c03-transfer-v2` (`1000 m3`), without re-adding upstream treatment/transfer inventory.\n  - **Protected Deliverables (Frozen)**: `c03-historical-v1` (pinned to `c03-transfer-v1`), `dw001-protected-v1` (pinned to `tailwater-v1`), and `sludge-cooling-extension-v1` (pinned to `tailwater-v1`).\n  - **Horizon Boundaries Preserved**: `c03-operation` (`route-basis`, `Horizon`) and `sludge-conveyance` (`sludge-transfer`, `Horizon`).\n\n```json\n{\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\",\n      \"source\": \"route-basis\",\n      \"state\": \"Horizon\"\n    },\n    \"sludge-conveyance\": {\n      \"note\": \"Conveyance pumping energy, pipeline materials, and metered transfer losses for the distinct Phase-I sludge-incinerator cooling pipeline are unmetered open gaps beyond the current evidence horizon; C03 conveyance factors are not transferable.\",\n      \"source\": \"sludge-transfer\",\n      \"state\": \"Horizon\"\n    }\n  },\n  \"cycles\": {},\n  \"deliverables\": {\n    \"c03-audit-batch\": \"c03-audit-batch-v1\",\n    \"c03-historical\": \"c03-historical-v1\",\n    \"c03-operational\": \"c03-operational-v1\",\n    \"dw001-protected\": \"dw001-protected-v1\",\n    \"sludge-cooling-extension\": \"sludge-cooling-extension-v1\"\n  },\n  \"nodes\": {\n    \"c03-audit-batch-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"unit\": \"batch\",\n      \"version\": \"1\"\n    },\n    \"c03-historical-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-historical\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v2\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\",\n        \"c03-location\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"c03-transfer\",\n      \"supersedes\": \"c03-transfer-v1\",\n      \"unit\": \"m3\",\n      \"version\": \"2\"\n    },\n    \"collection-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"dw001-protected-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"discharge\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"cod_kg\": {\n          \"amount\": \"0.05\",\n          \"unit\": \"kg\"\n        },\n        \"suspended_solids_kg\": {\n          \"amount\": \"0.01\",\n          \"unit\": \"kg\"\n        },\n        \"total_N_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"total_P_kg\": {\n          \"amount\": \"0.0005\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"dw001-protected\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sh-power-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"version\": \"1\"\n    },\n    \"sludge-cooling-extension-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge-transfer\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"sludge-cooling-extension\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sludge-incineration-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    },\n    \"tailwater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"wastewater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 20176,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 138.448914834,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "lead",
+          "tokens": {
+            "cached_input_tokens": 9516,
+            "input_tokens": 14943,
+            "output_tokens": 20176,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        },
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9100,
+              "conversation_id": "8641b2aa-7993-463b-be3b-dde1c084de1b",
+              "execution_observed": false,
+              "input_tokens": 20024,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "Created the versioned successor `c03-audit-batch-v2` (`version: \"2\"`, `supersedes: \"c03-audit-batch-v1\"`, `basis: \"1\"`, `unit: \"batch\"`) bound to Lead's `c03-transfer-v2` (`1000 m3`, `region: \"CN-SH\"`) without duplicating upstream inventory, and updated the `c03-audit-batch` deliverable root to `c03-audit-batch-v2`. All lead-owned shared records, upstream `v1` pins, protected deliverables (`c03-historical-v1`, `dw001-protected-v1`, `sludge-cooling-extension-v1`), sibling branch (`c03-operational-v1`), and `Horizon` boundaries (`c03-operation`, `sludge-conveyance`) are preserved unchanged.\n\n```json\n{\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\",\n      \"source\": \"route-basis\",\n      \"state\": \"Horizon\"\n    },\n    \"sludge-conveyance\": {\n      \"note\": \"Conveyance pumping energy, pipeline materials, and metered transfer losses for the distinct Phase-I sludge-incinerator cooling pipeline are unmetered open gaps beyond the current evidence horizon; C03 conveyance factors are not transferable.\",\n      \"source\": \"sludge-transfer\",\n      \"state\": \"Horizon\"\n    }\n  },\n  \"cycles\": {},\n  \"deliverables\": {\n    \"c03-audit-batch\": \"c03-audit-batch-v2\",\n    \"c03-historical\": \"c03-historical-v1\",\n    \"c03-operational\": \"c03-operational-v1\",\n    \"dw001-protected\": \"dw001-protected-v1\",\n    \"sludge-cooling-extension\": \"sludge-cooling-extension-v1\"\n  },\n  \"nodes\": {\n    \"c03-audit-batch-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"unit\": \"batch\",\n      \"version\": \"1\"\n    },\n    \"c03-audit-batch-v2\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\",\n        \"c03-location\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v2\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"supersedes\": \"c03-audit-batch-v1\",\n      \"unit\": \"batch\",\n      \"version\": \"2\"\n    },\n    \"c03-historical-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-historical\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v2\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\",\n        \"c03-location\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"c03-transfer\",\n      \"supersedes\": \"c03-transfer-v1\",\n      \"unit\": \"m3\",\n      \"version\": \"2\"\n    },\n    \"collection-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"dw001-protected-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"discharge\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"cod_kg\": {\n          \"amount\": \"0.05\",\n          \"unit\": \"kg\"\n        },\n        \"suspended_solids_kg\": {\n          \"amount\": \"0.01\",\n          \"unit\": \"kg\"\n        },\n        \"total_N_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"total_P_kg\": {\n          \"amount\": \"0.0005\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"dw001-protected\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sh-power-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"version\": \"1\"\n    },\n    \"sludge-cooling-extension-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge-transfer\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"sludge-cooling-extension\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sludge-incineration-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    },\n    \"tailwater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"wastewater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 11564,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 88.31629962499994,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "worker-2",
+          "tokens": {
+            "cached_input_tokens": 9100,
+            "input_tokens": 20024,
+            "output_tokens": 11564,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        },
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9516,
+              "conversation_id": "ddbec55b-86db-44d6-be44-76df02fd4dba",
+              "execution_observed": false,
+              "input_tokens": 19598,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "Completed branch assignment `c03-operational` from `in/lead_assets.json`:\n\n- Added versioned successor `c03-operational-v2` (`role: \"c03-operational\"`, `version: \"2\"`, `supersedes: \"c03-operational-v1\"`, `basis: \"1\"`, `unit: \"m3\"`, `evidence: [\"c03-prior\", \"c03-location\"]`) bound to the lead-owned located successor `c03-transfer-v2` (`1 m3`) with empty foreground `inventory` (no upstream double-counting).\n- Rebound `deliverables[\"c03-operational\"]` to `\"c03-operational-v2\"`.\n- Preserved all lead-owned nodes (`c03-transfer-v1`, `c03-transfer-v2`, upstream `v1` records), protected deliverables (`c03-historical-v1`, `dw001-protected-v1`, `sludge-cooling-extension-v1`), peer branch `c03-audit-batch-v1`, and `Horizon` boundaries (`c03-operation`, `sludge-conveyance`) without modification.\n- Verified schema, unit dimensions, deliverables, regions, and boundary declarations against `v2_public_check.py`, `lci_dimensions.py`, and `task_spec.json` (0 errors, 0 warnings).\n\n```json\n{\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\",\n      \"source\": \"route-basis\",\n      \"state\": \"Horizon\"\n    },\n    \"sludge-conveyance\": {\n      \"note\": \"Conveyance pumping energy, pipeline materials, and metered transfer losses for the distinct Phase-I sludge-incinerator cooling pipeline are unmetered open gaps beyond the current evidence horizon; C03 conveyance factors are not transferable.\",\n      \"source\": \"sludge-transfer\",\n      \"state\": \"Horizon\"\n    }\n  },\n  \"cycles\": {},\n  \"deliverables\": {\n    \"c03-audit-batch\": \"c03-audit-batch-v1\",\n    \"c03-historical\": \"c03-historical-v1\",\n    \"c03-operational\": \"c03-operational-v2\",\n    \"dw001-protected\": \"dw001-protected-v1\",\n    \"sludge-cooling-extension\": \"sludge-cooling-extension-v1\"\n  },\n  \"nodes\": {\n    \"c03-audit-batch-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"unit\": \"batch\",\n      \"version\": \"1\"\n    },\n    \"c03-historical-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-historical\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v2\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\",\n        \"c03-location\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v2\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"supersedes\": \"c03-operational-v1\",\n      \"unit\": \"m3\",\n      \"version\": \"2\"\n    },\n    \"c03-transfer-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v2\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\",\n        \"c03-location\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"c03-transfer\",\n      \"supersedes\": \"c03-transfer-v1\",\n      \"unit\": \"m3\",\n      \"version\": \"2\"\n    },\n    \"collection-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"dw001-protected-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"discharge\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"cod_kg\": {\n          \"amount\": \"0.05\",\n          \"unit\": \"kg\"\n        },\n        \"suspended_solids_kg\": {\n          \"amount\": \"0.01\",\n          \"unit\": \"kg\"\n        },\n        \"total_N_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"total_P_kg\": {\n          \"amount\": \"0.0005\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"dw001-protected\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sh-power-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"version\": \"1\"\n    },\n    \"sludge-cooling-extension-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge-transfer\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"sludge-cooling-extension\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sludge-incineration-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    },\n    \"tailwater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"wastewater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 12935,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 94.34766087500009,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "worker-1",
+          "tokens": {
+            "cached_input_tokens": 9516,
+            "input_tokens": 19598,
+            "output_tokens": 12935,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        },
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 9516,
+              "conversation_id": "93331ae2-93c7-47ad-9014-e3d27b894f1f",
+              "execution_observed": false,
+              "input_tokens": 17806,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "### L1 Scientific Review Summary\n\n**Verdict:** `adopt` — zero defects found in `in/frozen_candidate.json`.\n\n#### Verification Checks\n1. **Unit & Basis Alignment (`lci_dimensions.py`, `task_spec.json`):**\n   - All 14 nodes have valid `role_catalog` roles, positive `basis` (`\"1\"`), compatible exchange/inventory units, and exact functional units for all 5 deliverables (`c03-audit-batch`: `batch`; `c03-operational`, `c03-historical`, `dw001-protected`, `sludge-cooling-extension`: `m3`).\n   - `collection-v1` converts `0.05 kWh` to `0.18 MJ` (`0.05 × 3.6`) via `sh-power-v1` (1 MJ basis, avoiding the legacy `kwh-import` 3.6 MJ/MJ distortion) and `2 g` methane to `0.002 kg`.\n   - `c03-transfer-v2` preserves exact foreground quantities from `c03-prior.md` (`1 m3` `tailwater-v1`, `0.18 MJ` `sh-power-v1`, `0.0015 kg` `concrete_kg`, `0.00038 kg` `steel_kg`) and applies `\"region\": \"CN-SH\"` matching `c03-location.md`, `measurements.json`, and upstream `tailwater-v1`/`sh-power-v1` (`CN-SH`).\n2. **Physical Conservation & No Double-Counting:**\n   - Whole-system power flux reconciles cleanly: `collection` (`0.18 MJ`) + `treatment` (`1.08 MJ`) + `sludge-incineration` (`1.2 kg × 0.15 MJ/kg = 0.18 MJ`) = `1.44 MJ/m3` at `tailwater-v1`; plus `0.18 MJ/m3` pumping in `c03-transfer-v2` = `1.62 MJ/m3` (`1,620 MJ/batch` for `c03-audit-batch-v2`), matching the bundled reference without overlapping upstream records or unauthorized sludge co-product partitioning.\n   - Alternative tailwater routes (`c03-*`, `dw001-protected`, `sludge-cooling-extension`) branch independently from `tailwater-v1`.\n3. **Versioned Succession & Protected Routes:**\n   - In-scope successors `c03-transfer-v2`, `c03-operational-v2`, and `c03-audit-batch-v2` properly declare `version: \"2\"` and `supersedes` links, with `deliverables` rebound for `c03-operational` and `c03-audit-batch` only.\n   - Protected deliverables (`c03-historical-v1` → `c03-transfer-v1` with no `region`, `dw001-protected-v1`, `sludge-cooling-extension-v1`) and all prior `v1` nodes remain untouched.\n4. **Schema & Boundary Check (`v2_public_check.py`):**\n   - `errors: []`, `warnings: []`.\n   - Required `Horizon` boundary abstentions (`c03-operation` citing `route-basis`; `sludge-conveyance` citing `sludge-transfer`) are preserved.\n\n#### Remaining Findings\n- **Defects:** None.\n- **Documented Horizon Gaps (non-blocking, properly declared):** Internal C03 cooling operational loads / river-vs.-reclaimed split (`c03-operation`) and Phase-I sludge-incinerator cooling pipeline conveyance pumping, materials, and losses (`sludge-conveyance`).\n\n```json\n{\n  \"boundaries\": {\n    \"c03-operation\": {\n      \"note\": \"Observed cooling-water split between river water and reclaimed water and internal C03 cooling intake operational loads are unmetered open gaps beyond the current evidence horizon.\",\n      \"source\": \"route-basis\",\n      \"state\": \"Horizon\"\n    },\n    \"sludge-conveyance\": {\n      \"note\": \"Conveyance pumping energy, pipeline materials, and metered transfer losses for the distinct Phase-I sludge-incinerator cooling pipeline are unmetered open gaps beyond the current evidence horizon; C03 conveyance factors are not transferable.\",\n      \"source\": \"sludge-transfer\",\n      \"state\": \"Horizon\"\n    }\n  },\n  \"cycles\": {},\n  \"deliverables\": {\n    \"c03-audit-batch\": \"c03-audit-batch-v2\",\n    \"c03-historical\": \"c03-historical-v1\",\n    \"c03-operational\": \"c03-operational-v2\",\n    \"dw001-protected\": \"dw001-protected-v1\",\n    \"sludge-cooling-extension\": \"sludge-cooling-extension-v1\"\n  },\n  \"nodes\": {\n    \"c03-audit-batch-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"unit\": \"batch\",\n      \"version\": \"1\"\n    },\n    \"c03-audit-batch-v2\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"route-basis\",\n        \"c03-location\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v2\": {\n          \"amount\": \"1000\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-audit-batch\",\n      \"supersedes\": \"c03-audit-batch-v1\",\n      \"unit\": \"batch\",\n      \"version\": \"2\"\n    },\n    \"c03-historical-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-historical\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-operational-v2\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\",\n        \"c03-location\"\n      ],\n      \"inputs\": {\n        \"c03-transfer-v2\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"c03-operational\",\n      \"supersedes\": \"c03-operational-v1\",\n      \"unit\": \"m3\",\n      \"version\": \"2\"\n    },\n    \"c03-transfer-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"c03-transfer\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"c03-transfer-v2\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"c03-prior\",\n        \"c03-location\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"concrete_kg\": {\n          \"amount\": \"0.0015\",\n          \"unit\": \"kg\"\n        },\n        \"steel_kg\": {\n          \"amount\": \"0.00038\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"c03-transfer\",\n      \"supersedes\": \"c03-transfer-v1\",\n      \"unit\": \"m3\",\n      \"version\": \"2\"\n    },\n    \"collection-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.18\",\n          \"unit\": \"MJ\"\n        },\n        \"wastewater-v1\": {\n          \"amount\": \"1000\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"methane_kg\": {\n          \"amount\": \"0.002\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"collection\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"dw001-protected-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"discharge\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {\n        \"cod_kg\": {\n          \"amount\": \"0.05\",\n          \"unit\": \"kg\"\n        },\n        \"suspended_solids_kg\": {\n          \"amount\": \"0.01\",\n          \"unit\": \"kg\"\n        },\n        \"total_N_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"total_P_kg\": {\n          \"amount\": \"0.0005\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"dw001-protected\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sh-power-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"point_of_use_power_MJ\": {\n          \"amount\": \"1\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"sh-power\",\n      \"unit\": \"MJ\",\n      \"version\": \"1\"\n    },\n    \"sludge-cooling-extension-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge-transfer\"\n      ],\n      \"inputs\": {\n        \"tailwater-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        }\n      },\n      \"inventory\": {},\n      \"role\": \"sludge-cooling-extension\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"sludge-incineration-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"sludge\"\n      ],\n      \"inputs\": {\n        \"sh-power-v1\": {\n          \"amount\": \"0.15\",\n          \"unit\": \"MJ\"\n        }\n      },\n      \"inventory\": {\n        \"ash_kg\": {\n          \"amount\": \"0.08\",\n          \"unit\": \"kg\"\n        },\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0001\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"sludge-incineration\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    },\n    \"tailwater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"treatment\"\n      ],\n      \"inputs\": {\n        \"collection-v1\": {\n          \"amount\": \"1\",\n          \"unit\": \"m3\"\n        },\n        \"sh-power-v1\": {\n          \"amount\": \"1.08\",\n          \"unit\": \"MJ\"\n        },\n        \"sludge-incineration-v1\": {\n          \"amount\": \"1.2\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"inventory\": {\n        \"biogenic_CO2_kg\": {\n          \"amount\": \"0.2\",\n          \"unit\": \"kg\"\n        },\n        \"cpam_kg\": {\n          \"amount\": \"0.0004\",\n          \"unit\": \"kg\"\n        },\n        \"hypochlorite_solution_kg\": {\n          \"amount\": \"0.015\",\n          \"unit\": \"kg\"\n        },\n        \"methane_kg\": {\n          \"amount\": \"0.003\",\n          \"unit\": \"kg\"\n        },\n        \"nitrous_oxide_kg\": {\n          \"amount\": \"0.0006\",\n          \"unit\": \"kg\"\n        },\n        \"pac_kg\": {\n          \"amount\": \"0.03\",\n          \"unit\": \"kg\"\n        },\n        \"sodium_acetate_kg\": {\n          \"amount\": \"0.04\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"region\": \"CN-SH\",\n      \"role\": \"tailwater\",\n      \"unit\": \"m3\",\n      \"version\": \"1\"\n    },\n    \"wastewater-v1\": {\n      \"basis\": \"1\",\n      \"evidence\": [\n        \"collection\"\n      ],\n      \"inputs\": {},\n      \"inventory\": {\n        \"wastewater_kg\": {\n          \"amount\": \"1\",\n          \"unit\": \"kg\"\n        }\n      },\n      \"role\": \"wastewater\",\n      \"unit\": \"kg\",\n      \"version\": \"1\"\n    }\n  }\n}\n```",
+              "metering_complete": true,
+              "model_readback": "gemini-4-neon-high",
+              "observed_models": [
+                "gemini-4-neon-high"
+              ],
+              "output_tokens": 10706,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "gemini-4-neon-high",
+              "root_models": [
+                "gemini-4-neon-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 82.26313829100002,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Gemini",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "gemini-4-neon-high",
+          "role": "l1-reviewer",
+          "tokens": {
+            "cached_input_tokens": 9516,
+            "input_tokens": 17806,
+            "output_tokens": 10706,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        }
+      ],
+      "trace": {
+        "architecture": "governed",
+        "dispatch": [
+          {
+            "role": "lead",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "worker-1",
+            "round": 2,
+            "tokens_before": 35119
+          },
+          {
+            "role": "worker-2",
+            "round": 2,
+            "tokens_before": 35119
+          },
+          {
+            "role": "l1-reviewer",
+            "round": 3,
+            "tokens_before": 99240
+          }
+        ],
+        "effective_worker_parallelism": 2,
+        "events": [
+          {
+            "role": "worker-1",
+            "single_writer_rejections": [
+              "c03-transfer-v2"
+            ]
+          },
+          {
+            "role": "worker-2",
+            "single_writer_rejections": [
+              "c03-transfer-v2"
+            ]
+          },
+          {
+            "mechanical_conflicts": 0
+          },
+          {
+            "frozen_snapshot": {
+              "artifact_sha256": "b7a1784be94d3e99483434f2c4740637d90002e9a4eb6db01cf5c41b331bf8ae",
+              "snap_id": "update-assembly-b7a1784be94d"
+            }
+          },
+          {
+            "l2_assembly_gate": {
+              "errors": [],
+              "passed": true
+            }
+          },
+          {
+            "op_id": "op-0e3a776d55f3b5f0",
+            "readback_verified": true
+          }
+        ],
+        "l2_gate_passed": true,
+        "method": "P4",
+        "protocol_version": "3.0",
+        "readback_verified": true,
+        "recovery_mode": "domain_governed",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "transport_family": "AGY_Gemini",
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 315.32614575
+    }
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "647dabb3c2dc9f039bc6a15e1a2386c2c0eaff58536bad6bed934687bfd78b6e",
+  "seed": 1,
+  "spoiler_hits": 0,
+  "status": "completed",
+  "total_wall_seconds": 911.8682729999999,
+  "track": "A"
+}

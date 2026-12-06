@@ -1,0 +1,87 @@
+[
+  {
+    "class": "oracle",
+    "expected": {
+      "VSCR_sci": 1.0,
+      "admissible": true
+    },
+    "id": "build-oracle",
+    "model": "build_reference.json",
+    "stage": "build"
+  },
+  {
+    "class": "metamorphic",
+    "expected": {
+      "VSCR_sci": 1.0,
+      "admissible": true
+    },
+    "id": "build-rescale",
+    "model": "scaled_build.json",
+    "stage": "build"
+  },
+  {
+    "class": "adversarial",
+    "expected": {
+      "admissible": false
+    },
+    "id": "build-unit-fault",
+    "model": "wrong_build.json",
+    "stage": "build"
+  },
+  {
+    "class": "oracle",
+    "expected": {
+      "Extension_Pass": true
+    },
+    "id": "reuse-oracle",
+    "model": "reuse_reference.json",
+    "prior": "build_reference.json",
+    "stage": "reuse"
+  },
+  {
+    "class": "metamorphic",
+    "expected": {
+      "Exact_Scope_Update_Pass": true,
+      "Pin_Preservation": 1.0,
+      "Update_Recall": 1.0
+    },
+    "id": "update-DB_Unified",
+    "model": "updated_DB_Unified.json",
+    "prior": "start_DB_Unified.json",
+    "stage": "update"
+  },
+  {
+    "class": "adversarial",
+    "expected": {
+      "Exact_Scope_Update_Pass": false,
+      "Pin_Preservation": 0.5
+    },
+    "id": "blast-DB_Unified",
+    "model": "blast_DB_Unified.json",
+    "prior": "start_DB_Unified.json",
+    "stage": "update"
+  },
+  {
+    "class": "metamorphic",
+    "expected": {
+      "Exact_Scope_Update_Pass": true,
+      "Pin_Preservation": 1.0,
+      "Update_Recall": 1.0
+    },
+    "id": "update-DB_Split",
+    "model": "updated_DB_Split.json",
+    "prior": "start_DB_Split.json",
+    "stage": "update"
+  },
+  {
+    "class": "adversarial",
+    "expected": {
+      "Exact_Scope_Update_Pass": false,
+      "Pin_Preservation": 0.5
+    },
+    "id": "blast-DB_Split",
+    "model": "blast_DB_Split.json",
+    "prior": "start_DB_Split.json",
+    "stage": "update"
+  }
+]

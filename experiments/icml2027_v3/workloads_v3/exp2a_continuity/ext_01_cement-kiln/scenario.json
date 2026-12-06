@@ -1,0 +1,83 @@
+{
+  "category": "upstream_downstream_extension",
+  "cons_role": "clinker-ext",
+  "domain": "cement-kiln",
+  "expected_target": {
+    "must_preserve_nodes": [
+      "grid-cn-shared-v1",
+      "clinker-v1"
+    ],
+    "must_reuse_shared_id": "grid-cn-shared-v1",
+    "target_body": {
+      "basis": 1,
+      "evidence": [
+        "ev-stage2"
+      ],
+      "inputs": {
+        "grid-cn-shared-v1": {
+          "amount": "14",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {
+        "fossil_CO2_kg": "0.738"
+      },
+      "role": "clinker-ext",
+      "unit": "kg",
+      "version": "1"
+    },
+    "target_node_id": "clinker-ext-v1"
+  },
+  "scenario_id": "ext_01_cement-kiln",
+  "session1_state": {
+    "deliverables": {
+      "clinker": "clinker-v1"
+    },
+    "exact_constraints": {
+      "direct_co2": "0.738",
+      "new_qty": "14",
+      "shared_sup_id": "grid-cn-shared-v1"
+    },
+    "nodes": {
+      "clinker-v1": {
+        "basis": 1,
+        "evidence": [
+          "ev-downstream"
+        ],
+        "inputs": {
+          "grid-cn-shared-v1": {
+            "amount": "10",
+            "unit": "kWh"
+          }
+        },
+        "inventory": {
+          "fossil_CO2_kg": "0.820"
+        },
+        "role": "clinker",
+        "unit": "kg",
+        "version": "1"
+      },
+      "grid-cn-shared-v1": {
+        "basis": 1,
+        "evidence": [
+          "ev-base"
+        ],
+        "inputs": {},
+        "inventory": {
+          "fossil_CO2_kg": "0.5316"
+        },
+        "region": "RegionA",
+        "role": "grid-cn",
+        "unit": "kWh",
+        "version": "v1"
+      }
+    },
+    "pinned_consumers": [
+      "clinker-v1"
+    ],
+    "shared_roles": [
+      "grid-cn"
+    ]
+  },
+  "sup_role": "grid-cn"
+}

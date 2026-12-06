@@ -1,0 +1,15 @@
+{
+  "coupling": "routine",
+  "domain": "gold bonding wire",
+  "origin": "internal",
+  "protocol_freeze_sha256": "c9543a5affdfa40e219b259c9c34f3e69418960dbe3bee7bddb9aa5587629ee0",
+  "scope_key": "00297d1519be17d212159c4043b66abf0bcda339e25ee8e34b878a4e42a0feb8",
+  "scope_limits": "Two bounded foreground input indicators. No manufacturer electricity measurements or full upstream impacts implied.",
+  "selected_utc": "2026-12-03T06:32:17.222806+00:00",
+  "source_sha256": [
+    "1d674c979c6666485a6aab42a1059e5fc5368b5535f6fcb95ed69e2ce6c383ae",
+    "ed80a64e77442441d5e30f986b8ab553191a518559abad2c48961535970f00c7",
+    "5812c3ec5f7e527699dee8fb151becb6fe37d8fa5eefa8adaa69017756fef01c",
+    "e0a71e62d0bc31c7022837dba29da65cce80178bf50039f506055ebf0e916e77"
+  ]
+}

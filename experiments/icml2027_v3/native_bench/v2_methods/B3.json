@@ -1,0 +1,1 @@
+{"name": "B3", "architecture": "parallel", "build_turns": 4, "routine_turns": 2, "coordination": false, "prompt": "Build your assigned branch independently using the same evidence and tools. Write the branch graph and its assigned deliverables."}

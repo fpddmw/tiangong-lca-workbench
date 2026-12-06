@@ -1,0 +1,52 @@
+{
+  "boundary_labels": [
+    "packaging",
+    "yield"
+  ],
+  "boundary_requirements": {
+    "packaging": {
+      "abstention_states": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "process-record",
+        "source-basis-review"
+      ],
+      "owner": "wire-kg"
+    },
+    "yield": {
+      "abstention_states": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "process-record",
+        "source-basis-review"
+      ],
+      "owner": "wire-kg"
+    }
+  },
+  "location_and_technology": {},
+  "modeling_requirements": {},
+  "physical_balance_ledger": {},
+  "request": "Build one kilogram of nominal 20 micrometre 4N bonding wire at the product gate. Select the documented electricity and granulate inputs. Report the selected input inventory and respect the limited screening scope.",
+  "requested_functional_units": {
+    "wire-kg": "kg"
+  },
+  "route_groups": [
+    [
+      "wire-kg"
+    ],
+    []
+  ],
+  "source_citations_by_role": {
+    "granulate-4n": [
+      "process-record"
+    ],
+    "grid-cn": [
+      "process-record"
+    ],
+    "wire-kg": [
+      "process-record"
+    ]
+  }
+}

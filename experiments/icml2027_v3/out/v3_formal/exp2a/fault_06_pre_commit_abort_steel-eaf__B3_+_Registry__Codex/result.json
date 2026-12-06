@@ -1,0 +1,69 @@
+{
+  "attempt_cost_usd": 0.0053595,
+  "category": "crash_after_write",
+  "close_errors": [],
+  "cost_usd": 0.0053595,
+  "cumulative_cost_usd": 0.0053595,
+  "family": "Codex",
+  "method": "B3 + Registry",
+  "metrics": {
+    "Commit_Reconciliation_Pass": false,
+    "Committed_Ledger_Ops": 0,
+    "Deliverable_Binding_Valid": false,
+    "Duplicate_Creation": false,
+    "Fail_Closed_Pass": false,
+    "Post_Retry_Readback_Verified": false,
+    "Resolved_Records": [],
+    "Session_Transfer_Pass": false,
+    "Stale_Contention_Blocked": true
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "3d296e25a7263d67b6e6e89d7d538435795185f85e39e1a07cc792f06897108b",
+  "scenario_id": "fault_06_pre_commit_abort_steel-eaf",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0053595,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "session2-worker",
+      "session_id": "01a23ced-9ef6-7c82-a126-e31401f907c3",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 15488,
+        "input_tokens": 15667,
+        "output_tokens": 104,
+        "reasoning_tokens": 0,
+        "total_tokens": 15771
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23ced-9ef6-7c82-a126-e31401f907c3",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 15488,
+            "input_tokens": 15667,
+            "output_tokens": 104,
+            "reasoning_tokens": 0,
+            "total_tokens": 15771
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 59.66105158299979
+}

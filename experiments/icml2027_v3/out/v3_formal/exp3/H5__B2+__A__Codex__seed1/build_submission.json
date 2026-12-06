@@ -1,0 +1,106 @@
+{
+  "boundaries": {
+    "packaging": {
+      "note": "Spool tare and packaging are outside the quantified screening inventory.",
+      "source": "process-record",
+      "state": "Horizon"
+    },
+    "yield": {
+      "note": "The granulate exchange follows the archived screening basis. Drawing loss and manufacturing scrap are outside the quantified inventory.",
+      "source": "process-record",
+      "state": "Horizon"
+    }
+  },
+  "deliverables": {
+    "spool-order": "spool-order-500m-v1",
+    "wire-kg": "wire-20um-4n-v1"
+  },
+  "nodes": {
+    "granulate-4n": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "refined_granulate_at_boundary_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "role": "granulate-4n",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "grid-cn": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "point_of_use_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "role": "grid-cn",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "spool-order-300m-v1": {
+      "basis": 1,
+      "evidence": [
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "wire-20um-4n-v1": {
+          "amount": "0.0018208671020206441610129481049487998716805812",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "spool-order",
+      "unit": "spool",
+      "version": "v1"
+    },
+    "spool-order-500m-v1": {
+      "basis": 1,
+      "evidence": [
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "wire-20um-4n-v1": {
+          "amount": "0.003034778503367740268354913508247999786134302",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "spool-order",
+      "unit": "spool",
+      "version": "v1"
+    },
+    "wire-20um-4n-v1": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {
+        "granulate-4n": {
+          "amount": "1",
+          "unit": "kg"
+        },
+        "grid-cn": {
+          "amount": "1.363547315868708427425627623549436853764",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "wire-kg",
+      "unit": "kg",
+      "version": "v1"
+    }
+  }
+}

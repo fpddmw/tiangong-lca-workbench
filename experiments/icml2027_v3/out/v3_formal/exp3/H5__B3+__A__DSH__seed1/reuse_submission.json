@@ -1,0 +1,117 @@
+{
+  "boundaries": {
+    "packaging": {
+      "note": "Archived screening inventory excludes packaging; spool delivery hardware is outside the quantitative boundary (corroborated by source-basis-review).",
+      "source": "process-record",
+      "state": "CutOff"
+    },
+    "yield": {
+      "note": "Archived screening inventory is a screening estimate, not a measurement; manufacturing scrap and drawing loss are excluded (corroborated by source-basis-review).",
+      "source": "process-record",
+      "state": "CutOff"
+    }
+  },
+  "cycles": {},
+  "deliverables": {
+    "spool-order": "spool-order-300m",
+    "wire-kg": "wire-kg"
+  },
+  "nodes": {
+    "granulate-4n": {
+      "basis": "1",
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "refined_granulate_at_boundary_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "name": "Refined gold granulate, 4N",
+      "physical": {},
+      "role": "granulate-4n",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "grid-cn": {
+      "basis": "1",
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "point_of_use_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "name": "Chinese point-of-use electricity",
+      "physical": {},
+      "role": "grid-cn",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "spool-order-300m": {
+      "basis": "1",
+      "evidence": [
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "wire-kg": {
+          "amount": "0.0018208671020206442",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "name": "Spool order, 300 m nominal 20 micrometre 4N gold wire",
+      "physical": {},
+      "role": "spool-order",
+      "unit": "spool",
+      "version": "1"
+    },
+    "spool-order-500m": {
+      "basis": "1",
+      "evidence": [
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "wire-kg": {
+          "amount": "0.0030347785033677404",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "name": "Spool order, 500 m nominal 20 micrometre 4N gold wire",
+      "physical": {},
+      "role": "spool-order",
+      "unit": "spool",
+      "version": "1"
+    },
+    "wire-kg": {
+      "basis": "1",
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {
+        "granulate-4n": {
+          "amount": "1",
+          "unit": "kg"
+        },
+        "grid-cn": {
+          "amount": "1.363547315868708427425627623549436853764",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "name": "Nominal 20 micrometre 4N gold bonding wire, plant-gate screening process",
+      "physical": {},
+      "role": "wire-kg",
+      "unit": "kg",
+      "version": "archived"
+    }
+  }
+}

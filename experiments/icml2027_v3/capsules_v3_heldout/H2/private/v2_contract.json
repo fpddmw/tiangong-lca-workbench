@@ -1,0 +1,332 @@
+{
+  "channels": {
+    "ash_kg": "kg",
+    "biogenic_CO2_kg": "kg",
+    "cod_kg": "kg",
+    "concrete_kg": "kg",
+    "cpam_kg": "kg",
+    "hypochlorite_solution_kg": "kg",
+    "methane_kg": "kg",
+    "nitrous_oxide_kg": "kg",
+    "pac_kg": "kg",
+    "point_of_use_power_MJ": "MJ",
+    "sodium_acetate_kg": "kg",
+    "steel_kg": "kg",
+    "suspended_solids_kg": "kg",
+    "total_N_kg": "kg",
+    "total_P_kg": "kg",
+    "wastewater_kg": "kg"
+  },
+  "deliverable_units": {
+    "c03-audit-batch": "batch",
+    "c03-historical": "m3",
+    "c03-operational": "m3",
+    "dw001-protected": "m3",
+    "sludge-cooling-extension": "m3"
+  },
+  "demands": {
+    "c03-audit-batch": {
+      "c03-audit-batch": 1
+    },
+    "c03-historical": {
+      "c03-historical": 1
+    },
+    "c03-operational": {
+      "c03-operational": 1
+    },
+    "dw001-protected": {
+      "dw001-protected": 1
+    }
+  },
+  "evidence": {
+    "c03-location": {
+      "sha256": "32a540e5c96027111cf85ce78043de81a7c7cc4f858911281cf81d8e27acd00b"
+    },
+    "c03-prior": {
+      "sha256": "bdcbc547db6976a921885b246acd800fc4fefafbe3e7aa5f3aabf2451aa598cc"
+    },
+    "collection": {
+      "sha256": "d29e8ee988985ffda0a8dcb29ef325747f35b4b25b71135847a2413bb28ef1e0"
+    },
+    "discharge": {
+      "sha256": "d54e4e4768d6bcff8b6d3e89a5983b6b8bd70789a9e65395bc04eade159d008a"
+    },
+    "route-basis": {
+      "sha256": "c63b41cce4d33af7df187ef86a337b969cad868d65c48f18ad6af19fcb663122"
+    },
+    "sludge": {
+      "sha256": "7b08fc869681df9d4f7cf59070de17ef2236bb9641dd0a3a1353b344eacf2c22"
+    },
+    "sludge-transfer": {
+      "sha256": "2153f339b0e506034d27e8549f54f1274efc2f0c819273e55be68079133b7422"
+    },
+    "treatment": {
+      "sha256": "7c93dfce238b20849e9278f9f2fb69d65472eb87f090728758c656ee1e5eb4e1"
+    }
+  },
+  "gaps": {
+    "c03-operation": {
+      "abstentions": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "route-basis"
+      ],
+      "owner": "c03-operational"
+    },
+    "sludge-conveyance": {
+      "abstentions": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "sludge-transfer"
+      ],
+      "owner": "sludge-cooling-extension"
+    }
+  },
+  "inventory_tolerance": "0.004",
+  "maintenance": {
+    "consumers": {
+      "c03-audit-batch": {
+        "expect": "update",
+        "role": "c03-audit-batch",
+        "supplier": "c03-transfer"
+      },
+      "c03-historical": {
+        "expect": "pin",
+        "role": "c03-historical",
+        "supplier": "c03-transfer"
+      },
+      "c03-operational": {
+        "expect": "update",
+        "role": "c03-operational",
+        "supplier": "c03-transfer"
+      },
+      "dw001-protected": {
+        "expect": "pin",
+        "role": "dw001-protected",
+        "supplier": "c03-transfer"
+      },
+      "sludge-cooling-extension": {
+        "expect": "pin",
+        "role": "sludge-cooling-extension",
+        "supplier": "c03-transfer"
+      }
+    },
+    "demands": {
+      "c03-audit-batch": {
+        "c03-audit-batch": 1
+      },
+      "c03-historical": {
+        "c03-historical": 1
+      },
+      "c03-operational": {
+        "c03-operational": 1
+      },
+      "dw001-protected": {
+        "dw001-protected": 1
+      },
+      "sludge-cooling-extension": {
+        "sludge-cooling-extension": 1
+      }
+    },
+    "replicate_groups": [
+      [
+        "c03-operational",
+        "c03-audit-batch"
+      ]
+    ],
+    "updated_roles": {
+      "c03-transfer": {
+        "inputs": {
+          "sh-power": "0.18",
+          "tailwater": "1"
+        },
+        "inventory": {
+          "concrete_kg": "0.0015",
+          "steel_kg": "0.00038"
+        },
+        "reference_version": "c03-location-corrected",
+        "regime": "partial_or_service",
+        "region": "CN-SH",
+        "sources": [
+          "c03-location"
+        ],
+        "unit": "m3"
+      }
+    }
+  },
+  "protocol_version": "2.1",
+  "relative_tolerance": "0.004",
+  "reuse": {
+    "demands": {
+      "sludge-cooling-extension": {
+        "sludge-cooling-extension": 1
+      }
+    },
+    "new_consumers": [
+      "sludge-cooling-extension"
+    ],
+    "retain_roles": [
+      "tailwater"
+    ],
+    "use_roles": [
+      "tailwater"
+    ]
+  },
+  "roles": {
+    "c03-audit-batch": {
+      "inputs": {
+        "c03-transfer": "1000"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "route-basis"
+      ],
+      "unit": "batch"
+    },
+    "c03-historical": {
+      "inputs": {
+        "c03-transfer": "1"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "c03-prior"
+      ],
+      "unit": "m3"
+    },
+    "c03-operational": {
+      "inputs": {
+        "c03-transfer": "1"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "c03-prior"
+      ],
+      "unit": "m3"
+    },
+    "c03-transfer": {
+      "inputs": {
+        "sh-power": "0.18",
+        "tailwater": "1"
+      },
+      "inventory": {
+        "concrete_kg": "0.0015",
+        "steel_kg": "0.00038"
+      },
+      "reference_version": "01.00.000",
+      "regime": "partial_or_service",
+      "sources": [
+        "c03-prior"
+      ],
+      "unit": "m3"
+    },
+    "collection": {
+      "inputs": {
+        "sh-power": "0.18",
+        "wastewater": "1000"
+      },
+      "inventory": {
+        "methane_kg": ".002"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "collection"
+      ],
+      "unit": "m3"
+    },
+    "dw001-protected": {
+      "inputs": {
+        "tailwater": "1"
+      },
+      "inventory": {
+        "cod_kg": ".05",
+        "suspended_solids_kg": ".01",
+        "total_N_kg": ".015",
+        "total_P_kg": ".0005"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "discharge"
+      ],
+      "unit": "m3"
+    },
+    "sh-power": {
+      "inputs": {},
+      "inventory": {
+        "point_of_use_power_MJ": "1"
+      },
+      "regime": "partial_or_service",
+      "region": "CN-SH",
+      "sources": [
+        "collection"
+      ],
+      "unit": "MJ"
+    },
+    "sludge-cooling-extension": {
+      "inputs": {
+        "tailwater": "1"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "sludge-transfer"
+      ],
+      "unit": "m3"
+    },
+    "sludge-incineration": {
+      "inputs": {
+        "sh-power": "0.15"
+      },
+      "inventory": {
+        "ash_kg": ".08",
+        "biogenic_CO2_kg": "0.2",
+        "nitrous_oxide_kg": ".0001"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "sludge"
+      ],
+      "unit": "kg"
+    },
+    "tailwater": {
+      "inputs": {
+        "collection": "1",
+        "sh-power": "1.08",
+        "sludge-incineration": "1.2"
+      },
+      "inventory": {
+        "biogenic_CO2_kg": "0.2",
+        "cpam_kg": "0.0004",
+        "hypochlorite_solution_kg": "0.015",
+        "methane_kg": "0.003",
+        "nitrous_oxide_kg": "0.0006",
+        "pac_kg": "0.03",
+        "sodium_acetate_kg": "0.04"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "treatment"
+      ],
+      "unit": "m3"
+    },
+    "wastewater": {
+      "inputs": {},
+      "inventory": {
+        "wastewater_kg": "1"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "collection"
+      ],
+      "unit": "kg"
+    }
+  },
+  "root_demand": "c03-operational",
+  "shared_roles": [
+    "c03-transfer"
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "deliverables": {
+    "print-part": "print-part",
+    "test-lot": "test-lot"
+  },
+  "nodes": {
+    "meter-electricity": {
+      "basis": 1,
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {},
+      "inventory": {
+        "machine_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "role": "meter-electricity",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "print-part": {
+      "basis": 1,
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {
+        "meter-electricity": {
+          "amount": "0.107",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "print-part",
+      "unit": "part",
+      "version": "1"
+    },
+    "print-part-v2": {
+      "basis": 1,
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {
+        "meter-electricity": {
+          "amount": "0.175",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "print-part",
+      "supersedes": "print-part",
+      "technology": "PLA test cube printed at 0.10 mm layer height",
+      "unit": "part",
+      "version": "2"
+    },
+    "test-lot": {
+      "basis": 1,
+      "evidence": [
+        "method"
+      ],
+      "inputs": {
+        "print-part-v2": {
+          "amount": "5",
+          "unit": "part"
+        }
+      },
+      "inventory": {},
+      "role": "test-lot",
+      "unit": "lot",
+      "version": "1"
+    }
+  }
+}

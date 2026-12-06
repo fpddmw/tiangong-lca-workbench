@@ -1,0 +1,203 @@
+{
+  "boundaries": {},
+  "deliverables": {
+    "s0-historical": "s0-historical",
+    "s0-hour": "s0-hour",
+    "s0-product": "s0-product",
+    "s1-pinned": "s1-pinned"
+  },
+  "nodes": {
+    "cooling-utility": {
+      "basis": "1",
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {},
+      "inventory": {
+        "cooling_water_circulation_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "role": "cooling-utility",
+      "unit": "kg",
+      "version": "1.0"
+    },
+    "electricity-co": {
+      "basis": "1",
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {},
+      "inventory": {
+        "electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "region": "Colombia",
+      "role": "electricity-co",
+      "technology": "medium-voltage grid supply",
+      "unit": "MJ",
+      "version": "1.0"
+    },
+    "hexane-market": {
+      "basis": "1",
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {},
+      "inventory": {
+        "hexane_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "role": "hexane-market",
+      "unit": "kg",
+      "version": "1.0"
+    },
+    "ipa-market": {
+      "basis": "1",
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {},
+      "inventory": {
+        "isopropanol_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "role": "ipa-market",
+      "unit": "kg",
+      "version": "1.0"
+    },
+    "s0-historical": {
+      "basis": "1",
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {
+        "cooling-utility": {
+          "amount": "18134/207",
+          "unit": "kg"
+        },
+        "electricity-co": {
+          "amount": "1526/575",
+          "unit": "MJ"
+        },
+        "hexane-market": {
+          "amount": "64/207",
+          "unit": "kg"
+        },
+        "water-co": {
+          "amount": "5558/207",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "region": "Colombia",
+      "role": "s0-historical",
+      "technology": "historical baseline hexane extraction of avocado oil",
+      "unit": "kg",
+      "version": "1.0"
+    },
+    "s0-hour": {
+      "basis": "1",
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {
+        "s0-product": {
+          "amount": "103.5",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "region": "Colombia",
+      "role": "s0-hour",
+      "technology": "baseline hexane extraction of avocado oil, one operating hour",
+      "unit": "hour",
+      "version": "1.0"
+    },
+    "s0-product": {
+      "basis": "1",
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {
+        "cooling-utility": {
+          "amount": "18134/207",
+          "unit": "kg"
+        },
+        "electricity-co": {
+          "amount": "1526/575",
+          "unit": "MJ"
+        },
+        "hexane-market": {
+          "amount": "64/207",
+          "unit": "kg"
+        },
+        "water-co": {
+          "amount": "5558/207",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "region": "Colombia",
+      "role": "s0-product",
+      "technology": "baseline hexane extraction of avocado oil",
+      "unit": "kg",
+      "version": "1.0"
+    },
+    "s1-pinned": {
+      "basis": "1",
+      "evidence": [
+        "table2",
+        "a2"
+      ],
+      "inputs": {
+        "cooling-utility": {
+          "amount": "18134/207",
+          "unit": "kg"
+        },
+        "electricity-co": {
+          "amount": "1526/575",
+          "unit": "MJ"
+        },
+        "ipa-market": {
+          "amount": "64/207",
+          "unit": "kg"
+        },
+        "water-co": {
+          "amount": "55573/2070",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "region": "Colombia",
+      "role": "s1-pinned",
+      "technology": "green-solvent isopropanol extraction of avocado oil",
+      "unit": "kg",
+      "version": "1.0"
+    },
+    "water-co": {
+      "basis": "1",
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fresh_water_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "region": "Colombia",
+      "role": "water-co",
+      "unit": "kg",
+      "version": "1.0"
+    }
+  }
+}

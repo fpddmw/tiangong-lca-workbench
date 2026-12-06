@@ -1,0 +1,6 @@
+{
+  "historic-watt-hour-import": "corrupt",
+  "meter-electricity": "clean",
+  "model-proxy": "mismatch",
+  "whole-cycle-plus-preheat": "trap"
+}

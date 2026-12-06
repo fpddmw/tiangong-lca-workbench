@@ -1,0 +1,1 @@
+Shankou 150 MWp prospectus (2026), PDF pages 162 and 164. Distinguish the separate export column from the theoretical generation minus reported losses. The next adopted accounting row is disclosed in the update evidence.

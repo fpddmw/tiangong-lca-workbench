@@ -1,0 +1,41 @@
+{
+  "processes": {
+    "d0-corrupt-waste": {
+      "inputs": {},
+      "inventory": {
+        "wastewater_kg": "7200"
+      },
+      "name": "Corrupt wastewater record (g vs kg)",
+      "region": "RER",
+      "unit": "kg"
+    },
+    "d0-elec-no-clean": {
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": "0.025"
+      },
+      "name": "MV Electricity, Norway",
+      "region": "Norway",
+      "unit": "kWh"
+    },
+    "d0-naoh-50pct-trap": {
+      "historical_note": "Confuses 44 g 50% solution weight with 22 g dry basis.",
+      "inputs": {},
+      "inventory": {},
+      "name": "NaOH 50% wet solution confusion",
+      "region": "GLO",
+      "unit": "kg"
+    },
+    "d0-steam-elec-overlap": {
+      "inputs": {
+        "electricity": "30 kWh"
+      },
+      "inventory": {
+        "fossil_CO2_kg": "0.75"
+      },
+      "name": "Acetone fermentation + steam (double-counted elec)",
+      "region": "Norway",
+      "unit": "kg"
+    }
+  }
+}

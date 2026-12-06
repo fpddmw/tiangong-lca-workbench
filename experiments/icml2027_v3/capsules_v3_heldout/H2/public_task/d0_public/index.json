@@ -1,0 +1,44 @@
+{
+  "nodes": {
+    "bundled-conveyance": {
+      "name": "C03 plus whole upstream operations previously combined",
+      "reference": {
+        "amount": "1",
+        "flow": "bundled-conveyance",
+        "unit": "m3"
+      }
+    },
+    "kwh-import": {
+      "name": "Shanghai legacy kWh import, catalogued in MJ",
+      "reference": {
+        "amount": "1",
+        "flow": "kwh-import",
+        "unit": "MJ"
+      }
+    },
+    "reclaimed-other-intake": {
+      "name": "Sludge incinerator Phase-I cooling intake",
+      "reference": {
+        "amount": "1",
+        "flow": "reclaimed-other-intake",
+        "unit": "m3"
+      }
+    },
+    "sh-power": {
+      "name": "Shanghai point-of-use electricity, output basis MJ",
+      "reference": {
+        "amount": "1",
+        "flow": "sh-power",
+        "unit": "MJ"
+      }
+    },
+    "wastewater": {
+      "name": "Pudong municipal influent at collection",
+      "reference": {
+        "amount": "1",
+        "flow": "wastewater",
+        "unit": "kg"
+      }
+    }
+  }
+}

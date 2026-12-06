@@ -1,0 +1,1 @@
+The authors' data-availability repository supplies modeling context. Its checked listing does not contain the individual print-run CSV. This capsule scores an interval around Figure 10(c) instead of treating the digitization as an exact raw observation.

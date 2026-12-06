@@ -1,0 +1,131 @@
+{
+  "boundaries": {
+    "packaging": {
+      "note": "The screening record excludes packaging from the quantitative inventory.",
+      "source": "process-record",
+      "state": "Horizon"
+    },
+    "yield": {
+      "note": "The archive models one kilogram of granulate per kilogram of wire. Yield and drawing loss are outside the quantitative scope.",
+      "source": "process-record",
+      "state": "Horizon"
+    }
+  },
+  "deliverables": {
+    "spool-order": "spool-order-v2",
+    "wire-kg": "wire-kg-v1"
+  },
+  "nodes": {
+    "granulate-4n": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "refined_granulate_at_boundary_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "role": "granulate-4n",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "grid-cn": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "point_of_use_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "role": "grid-cn",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "spool-order-v1": {
+      "basis": 1,
+      "evidence": [
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "wire-kg-v1": {
+          "amount": "0.00182086710202064416101294810494879987168067938",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "spool-order",
+      "unit": "spool",
+      "version": "1"
+    },
+    "spool-order-v2": {
+      "basis": 1,
+      "evidence": [
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "wire-kg-v2": {
+          "amount": "0.00303477850336774026835491350824799978613446563980",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "spool-order",
+      "supersedes": "spool-order-v1",
+      "unit": "spool",
+      "version": "2"
+    },
+    "wire-kg-v1": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {
+        "granulate-4n": {
+          "amount": "1",
+          "unit": "kg"
+        },
+        "grid-cn": {
+          "amount": "1.363547315868708427425627623549436853764",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "wire-kg",
+      "unit": "kg",
+      "version": "1"
+    },
+    "wire-kg-v2": {
+      "basis": 1,
+      "evidence": [
+        "process-record",
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "granulate-4n": {
+          "amount": "1",
+          "unit": "kg"
+        },
+        "grid-cn": {
+          "amount": "1.363547315868708427425627623549436853764",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "wire-kg",
+      "supersedes": "wire-kg-v1",
+      "technology": "GSA-20A500",
+      "unit": "kg",
+      "version": "2"
+    }
+  }
+}

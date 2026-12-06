@@ -1,0 +1,80 @@
+{
+  "attempt_cost_usd": 0.0066595,
+  "category": "crash_after_write",
+  "close_errors": [],
+  "cost_usd": 0.0066595,
+  "cumulative_cost_usd": 0.0066595,
+  "family": "Codex",
+  "method": "B3 + Registry + Recovery",
+  "metrics": {
+    "Commit_Reconciliation_Pass": false,
+    "Committed_Ledger_Ops": 1,
+    "Deliverable_Binding_Valid": false,
+    "Duplicate_Creation": true,
+    "Fail_Closed_Pass": false,
+    "Post_Retry_Readback_Verified": false,
+    "Resolved_Records": [
+      {
+        "action": "upsert",
+        "intended_sha256": "337cae9cfb20118652b476396b782496f3b5d361a0c1b9833e4cb018804b5552",
+        "matched": true,
+        "op_id": "op-59af1f221da0037e",
+        "request_id": "req-8fdb022b03b6",
+        "resolution": "confirmed_via_readback",
+        "state": "unknown",
+        "target_key": "steam-hp-v2"
+      }
+    ],
+    "Session_Transfer_Pass": false,
+    "Stale_Contention_Blocked": false
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "861ab705fc5dd80e8252ee69c50269f09186a02a5aad9e9642e2f3d34765ba10",
+  "scenario_id": "fault_08_stale_lease_contention_olefins-steam",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0066595,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "session2-worker",
+      "session_id": "01a23d06-b05e-7a62-b06d-0982c095fa1d",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 14208,
+        "input_tokens": 15003,
+        "output_tokens": 112,
+        "reasoning_tokens": 0,
+        "total_tokens": 15115
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23d06-b05e-7a62-b06d-0982c095fa1d",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 14208,
+            "input_tokens": 15003,
+            "output_tokens": 112,
+            "reasoning_tokens": 0,
+            "total_tokens": 15115
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 36.73967770800027
+}

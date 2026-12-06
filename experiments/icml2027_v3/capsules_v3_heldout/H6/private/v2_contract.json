@@ -1,0 +1,109 @@
+{
+  "channels": {
+    "machine_electricity_MJ": "MJ"
+  },
+  "deliverable_units": {
+    "print-part": "part",
+    "test-lot": "lot"
+  },
+  "demands": {
+    "root": {
+      "print-part": 1
+    }
+  },
+  "evidence": {
+    "chart": {
+      "sha256": "2e00b97dacad7a0de62143cb7f116014310d532536bb896f63da7640298f3bfc"
+    },
+    "method": {
+      "sha256": "451a584560d0819ab51fa0ae43e1f0ad608bebe060a16bdfbb1aa13f91ae4a3c"
+    },
+    "repository": {
+      "sha256": "a5527112b27869035659fba9cba3b34388bd3a3430166236d94aca194267903e"
+    }
+  },
+  "inventory_tolerance": "0.03",
+  "maintenance": {
+    "consumers": {
+      "active-lot": {
+        "expect": "update",
+        "role": "test-lot",
+        "supplier": "print-part"
+      }
+    },
+    "demands": {
+      "active-lot": {
+        "test-lot": 1
+      }
+    },
+    "updated_roles": {
+      "print-part": {
+        "inputs": {
+          "meter-electricity": "0.175"
+        },
+        "inventory": {},
+        "reference_version": "layer-0.10",
+        "regime": "partial_or_service",
+        "sources": [
+          "chart"
+        ],
+        "unit": "part"
+      }
+    }
+  },
+  "protocol_version": "2.1",
+  "relative_tolerance": "0.03",
+  "reuse": {
+    "demands": {
+      "reuse": {
+        "test-lot": 1
+      }
+    },
+    "new_consumers": [
+      "test-lot"
+    ],
+    "retain_roles": [
+      "print-part"
+    ],
+    "use_roles": [
+      "print-part"
+    ]
+  },
+  "roles": {
+    "meter-electricity": {
+      "inputs": {},
+      "inventory": {
+        "machine_electricity_MJ": "1"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "chart"
+      ],
+      "unit": "MJ"
+    },
+    "print-part": {
+      "inputs": {
+        "meter-electricity": "0.107"
+      },
+      "inventory": {},
+      "reference_version": "layer-0.20",
+      "regime": "partial_or_service",
+      "sources": [
+        "chart"
+      ],
+      "unit": "part"
+    },
+    "test-lot": {
+      "inputs": {
+        "print-part": "5"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "method"
+      ],
+      "unit": "lot"
+    }
+  },
+  "root_demand": "root"
+}

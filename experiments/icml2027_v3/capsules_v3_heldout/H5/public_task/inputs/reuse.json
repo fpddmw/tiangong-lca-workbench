@@ -1,0 +1,52 @@
+{
+  "boundary_requirements": {
+    "packaging": {
+      "abstention_states": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "process-record",
+        "source-basis-review"
+      ],
+      "owner": "wire-kg"
+    },
+    "yield": {
+      "abstention_states": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "process-record",
+        "source-basis-review"
+      ],
+      "owner": "wire-kg"
+    }
+  },
+  "location_and_technology": {},
+  "modeling_requirements": {},
+  "physical_balance_ledger": {},
+  "request": "Use the existing wire record to model one nominal 300 m commercial spool. Derive wire mass from source geometry. Do not infer a packaging mass or real manufacturer electricity use.",
+  "requested_functional_units": {
+    "spool-order": "spool"
+  },
+  "route_groups": [
+    [
+      "spool-order"
+    ],
+    []
+  ],
+  "source_citations_by_role": {
+    "granulate-4n": [
+      "process-record"
+    ],
+    "grid-cn": [
+      "process-record"
+    ],
+    "spool-order": [
+      "catalogue",
+      "source-basis-review"
+    ],
+    "wire-kg": [
+      "process-record"
+    ]
+  }
+}

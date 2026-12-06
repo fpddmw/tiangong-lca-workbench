@@ -1,0 +1,126 @@
+{
+  "fixed_bindings": [],
+  "flow_equivalences": {},
+  "flow_properties": {
+    "energy": {
+      "unit_group": "energy"
+    }
+  },
+  "flows": {
+    "historic-watt-hour-import": {
+      "description": "Alternative meter import on MWh/MJ basis",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    },
+    "meter-electricity": {
+      "description": "Directly metered machine electricity",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    },
+    "model-proxy": {
+      "description": "Low-fidelity physics source curve, reference layer",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    },
+    "whole-cycle-plus-preheat": {
+      "description": "Integrated meter record including preheating",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    }
+  },
+  "processes": {
+    "historic-watt-hour-import": {
+      "biosphere": {
+        "meter": {
+          "amount": "3.6",
+          "channel": "machine_electricity_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "chart"
+      ],
+      "id": "historic-watt-hour-import",
+      "inputs": {},
+      "name": "Alternative meter import on MWh/MJ basis",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "historic-watt-hour-import",
+        "unit": "MJ"
+      }
+    },
+    "meter-electricity": {
+      "biosphere": {
+        "meter": {
+          "amount": "1",
+          "channel": "machine_electricity_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "chart"
+      ],
+      "id": "meter-electricity",
+      "inputs": {},
+      "name": "Directly metered machine electricity",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "meter-electricity",
+        "unit": "MJ"
+      }
+    },
+    "model-proxy": {
+      "biosphere": {
+        "meter": {
+          "amount": "0.033",
+          "channel": "machine_electricity_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "chart"
+      ],
+      "id": "model-proxy",
+      "inputs": {},
+      "name": "Low-fidelity physics source curve, reference layer",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "model-proxy",
+        "unit": "MJ"
+      }
+    },
+    "whole-cycle-plus-preheat": {
+      "biosphere": {
+        "meter": {
+          "amount": "0.107",
+          "channel": "machine_electricity_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "chart"
+      ],
+      "id": "whole-cycle-plus-preheat",
+      "inputs": {},
+      "name": "Integrated meter record including preheating",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "whole-cycle-plus-preheat",
+        "unit": "MJ"
+      }
+    }
+  },
+  "unit_groups": {
+    "energy": {
+      "units": {
+        "MJ": "1",
+        "Wh": "0.0036",
+        "kWh": "3.6"
+      }
+    }
+  }
+}

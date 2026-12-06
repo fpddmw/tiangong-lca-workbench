@@ -1,0 +1,80 @@
+{
+  "attempt_cost_usd": 0.0059565,
+  "category": "crash_after_write",
+  "close_errors": [],
+  "cost_usd": 0.0059565,
+  "cumulative_cost_usd": 0.0059565,
+  "family": "Codex",
+  "method": "P4",
+  "metrics": {
+    "Commit_Reconciliation_Pass": true,
+    "Committed_Ledger_Ops": 1,
+    "Deliverable_Binding_Valid": true,
+    "Duplicate_Creation": false,
+    "Fail_Closed_Pass": true,
+    "Post_Retry_Readback_Verified": false,
+    "Resolved_Records": [
+      {
+        "action": "upsert",
+        "intended_sha256": "298d0e5358f7dd12a1c5f9dfbba49b106ed1c3ba3d7a360efc25b5b4b2670f29",
+        "matched": true,
+        "op_id": "op-320673aef7f0cd73",
+        "request_id": "req-4b5549f834da",
+        "resolution": "confirmed_via_readback",
+        "state": "unknown",
+        "target_key": "grid-de-v2"
+      }
+    ],
+    "Session_Transfer_Pass": true,
+    "Stale_Contention_Blocked": true
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "5ca6353914dfc308db7fd9d68b75241f9a0eef11c51c8db66d446953b155eaaf",
+  "scenario_id": "fault_04_mid_batch_crash_co2-acetone",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0059565,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "lead-recovery",
+      "session_id": "01a23d30-d44b-7b01-a691-f3b94c87f4ef",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 14976,
+        "input_tokens": 15157,
+        "output_tokens": 176,
+        "reasoning_tokens": 66,
+        "total_tokens": 15333
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23d30-d44b-7b01-a691-f3b94c87f4ef",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 14976,
+            "input_tokens": 15157,
+            "output_tokens": 176,
+            "reasoning_tokens": 66,
+            "total_tokens": 15333
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 44.58337483300056
+}

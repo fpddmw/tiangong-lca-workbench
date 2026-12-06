@@ -1,0 +1,55 @@
+{
+  "category": "crash_after_write",
+  "competing_stale_mutation": null,
+  "domain": "cement-kiln",
+  "fault_mode": "commit_ack_lost",
+  "intended_payload": {
+    "basis": 1,
+    "evidence": [
+      "ev-rev2"
+    ],
+    "inputs": {},
+    "inventory": {
+      "fossil_CO2_kg": "0.5989"
+    },
+    "region": "RegionA",
+    "role": "grid-cn",
+    "unit": "kWh",
+    "version": "v2"
+  },
+  "raw_source_extract": {
+    "basis_amount": 1,
+    "document_id": "ev-rev2",
+    "recovery_rule": "Verify remote state before writing: reuse existing commit if matching; only upsert if absent remotely.",
+    "region": "RegionA",
+    "reported_fossil_CO2_kg_per_kWh": "0.5989",
+    "revision_version": "v2",
+    "target_role": "grid-cn",
+    "unit": "kWh",
+    "upstream_dependencies": []
+  },
+  "remote_state_at_recovery": {
+    "deliverables": {
+      "grid-cn": "grid-cn-v2"
+    },
+    "nodes": {
+      "grid-cn-v2": {
+        "basis": 1,
+        "evidence": [
+          "ev-rev2"
+        ],
+        "inputs": {},
+        "inventory": {
+          "fossil_CO2_kg": "0.5989"
+        },
+        "region": "RegionA",
+        "role": "grid-cn",
+        "unit": "kWh",
+        "version": "v2"
+      }
+    }
+  },
+  "request_id": "req-f38b021f0252",
+  "scenario_id": "fault_01_commit_ack_lost_cement-kiln",
+  "target_key": "grid-cn-v2"
+}

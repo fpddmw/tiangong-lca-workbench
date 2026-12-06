@@ -1,0 +1,21 @@
+{
+  "coupling": "coupled",
+  "cycle_evidence": "Actual repeated mechanical reprocessing of PLA with a regulated 80/20 blend. Figure 1 reports the transition bleed and terminal cut-off. The representation uses the linear feedback with direct withdrawal fixed to reproduce the number of experimental batch passes.",
+  "domain": "closed-loop mechanical pellet recompounding",
+  "license": "CC BY 4.0",
+  "origin": "external",
+  "persistent_source": "https://doi.org/10.1016/j.rineng.2026.112280",
+  "protocol_freeze_sha256": "c9543a5affdfa40e219b259c9c34f3e69418960dbe3bee7bddb9aa5587629ee0",
+  "published": "2026-07-31",
+  "scope_key": "8b9e13bd077e0fe0dc9feab62fc9a97a15ca82a86b5386a9b86342e98f74fab6",
+  "scope_limits": "The reported 80/20 experiment and model boundary govern the cycle. Fixed net demand encodes the finite number of experimental passes. H6 uses a separate polymer additive-deposition print test (same polymer family, disjoint authors, process and experimental material).",
+  "selected_utc": "2026-12-03T06:54:36.337597+00:00",
+  "source_sha256": [
+    "d736671f596832608db7fb0a37dc6b387d9068a475ea79d24cb08d75aa52aa09",
+    "685aabad2ff04a437140d7bd78396a521be397690725836d4caff9ffb3ecb2c9",
+    "99a2c32ce9b54d9ac49081c9053b1e73df4dd247967cd0c0e28b912eca50aa87",
+    "59f17b6a133202a8aa516a4c479556e60803df3617f3447f52e2eed60032d3ae",
+    "60afe7634a0b378848378bc55cbb8376969e1e3c04b59e35a8f0bbcf0671b02a",
+    "43c073585da23e690dde03f730b274bb4ade1c0654f23f3cc9fa43a266b86729"
+  ]
+}

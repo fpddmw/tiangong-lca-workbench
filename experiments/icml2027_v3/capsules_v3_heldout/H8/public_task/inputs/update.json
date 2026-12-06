@@ -1,0 +1,61 @@
+{
+  "boundary_requirements": {
+    "trl4-catalyst-wear": {
+      "abstention_states": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "frsus-2026-germany-rev"
+      ],
+      "owner": "acetone-trl4"
+    }
+  },
+  "location_and_technology": {
+    "elec-fr-pinned": {
+      "region": "France"
+    },
+    "elec-supply": {
+      "region": "Germany"
+    }
+  },
+  "modeling_requirements": {},
+  "physical_balance_ledger": {},
+  "request": "Switch active acetone-trl4 elec-supply to the Germany industrial benchmark (0.380 kg CO2/kWh) while keeping acetone-pinned-hist and acetone-france-ext unchanged.",
+  "requested_functional_units": {
+    "acetone-france-ext": "kg",
+    "acetone-pinned-hist": "kg",
+    "acetone-trl4": "kg"
+  },
+  "route_groups": [
+    [
+      "acetone-trl4"
+    ],
+    [
+      "elec-supply"
+    ]
+  ],
+  "source_citations_by_role": {
+    "acetone-france-ext": [
+      "frsus-2026-table1",
+      "frsus-2026-france-grid"
+    ],
+    "acetone-pinned-hist": [
+      "frsus-2026-table1"
+    ],
+    "acetone-trl4": [
+      "frsus-2026-table1"
+    ],
+    "elec-fr-pinned": [
+      "frsus-2026-france-grid"
+    ],
+    "elec-supply": [
+      "frsus-2026-germany-rev"
+    ],
+    "naoh-pure": [
+      "frsus-2026-table1"
+    ],
+    "steam-supply": [
+      "frsus-2026-table1"
+    ]
+  }
+}

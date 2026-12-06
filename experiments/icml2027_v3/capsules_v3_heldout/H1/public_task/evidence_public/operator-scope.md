@@ -1,0 +1,1 @@
+Bounded, stand-alone position matching. Use issuer grid export for Shankou; station-to-user physical delivery, curtailment allocation of the unexplained gap, and life-cycle intensity remain unsupported. The Zhejiang distributed portfolio is a distinct disclosure and site family.

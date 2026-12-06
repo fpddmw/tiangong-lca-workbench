@@ -1,0 +1,388 @@
+{
+  "attempt_cost_usd": null,
+  "billing_mode": "platform_subscription_agy",
+  "capsule": "H4",
+  "claude_sessions": 3,
+  "cost_usd": null,
+  "cumulative_cost_usd": null,
+  "family": "AGY_Opus",
+  "method": "Native_AGY_Opus",
+  "model": "claude-opus-5-5-high",
+  "phases": {
+    "build": {
+      "close_errors": [],
+      "cost_usd": null,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Corrupt_Leak_Rate": null,
+        "Critical_Error_Rate": 1.0,
+        "Fault_Vector_6D": {
+          "Basis_Unit": 5,
+          "Cancelling_Error_NetB": 1,
+          "Cycle_4D": 0,
+          "Geography_Tech": 0,
+          "Physical_Balance": 0,
+          "Provenance_Boundary": 0
+        },
+        "HFR": null,
+        "L1_adm": 0.8888888888888888,
+        "Log10_Err": 2.220446049250313e-16,
+        "Max_SubDemand_RE": 0.0,
+        "Max_Sys_RE": 0.0,
+        "Obligation_Adm": 0.8888888888888888,
+        "Provenance_Pass": 1.0,
+        "Resolved_Gap_Count": 0,
+        "VSCR_sci": 0.6666666666666666,
+        "admissible": false,
+        "boundaries": {},
+        "corrupt_records": {},
+        "cycle": {
+          "components": []
+        },
+        "demand_errors": {
+          "historical": 0.0,
+          "plant-hour": 0.0,
+          "root": 0.0
+        },
+        "demand_pass": {
+          "historical": true,
+          "plant-hour": false,
+          "root": true
+        },
+        "diagnostics": {
+          "Duplicate_Factor": 1.0,
+          "Node_Count": 9,
+          "Node_Pass_Diag": 0.8888888888888888,
+          "Obligation_Count": 9,
+          "SDR": 1.0
+        },
+        "issues": {
+          "s0-hour": [
+            "LOCAL-INPUTS:cooling-utility",
+            "LOCAL-INPUTS:electricity-co",
+            "LOCAL-INPUTS:hexane-market",
+            "LOCAL-INPUTS:s0-product",
+            "LOCAL-INPUTS:water-co"
+          ]
+        },
+        "observed": {
+          "historical": {
+            "cooling_water_circulation_kg": 87.60386473429952,
+            "electricity_MJ": 2.6539130434782607,
+            "fresh_water_kg": 26.85024154589372,
+            "hexane_kg": 0.30917874396135264,
+            "isopropanol_kg": 0.0
+          },
+          "plant-hour": {
+            "cooling_water_circulation_kg": 9067.0,
+            "electricity_MJ": 274.68,
+            "fresh_water_kg": 2779.0,
+            "hexane_kg": 31.999999999999996,
+            "isopropanol_kg": 0.0
+          },
+          "root": {
+            "cooling_water_circulation_kg": 175.20772946859904,
+            "electricity_MJ": 5.307826086956521,
+            "fresh_water_kg": 53.69710144927536,
+            "hexane_kg": 0.3091787439613526,
+            "isopropanol_kg": 0.30917874396135264
+          }
+        },
+        "slots": {
+          "historical": true,
+          "plant-hour": false,
+          "root": true
+        }
+      },
+      "public_task": {
+        "files": 10,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 7756,
+              "conversation_id": "bc578e9b-9b10-4dee-9261-fcd5a75b9eea",
+              "execution_observed": false,
+              "input_tokens": 20735,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "I built the four deliverables. I couldn't run the public checker because this mode bans tools. Instead I checked the JSON by hand against its rules: required fields, units, provider and inventory dimensions, and deliverable roles.\n\n**Design choices**\n- **Providers:** I used the Colombian providers `water-co` and `electricity-co`, plus `hexane-market`, `ipa-market` and `cooling-utility`.\n- **Excluded records:**\n  - `power-kwh-import` is left out. Its 3.6 MJ per MJ is the transcription error flagged in the historical notes.\n  - `total-utility-combined` is left out because it lumps water demand together.\n  - `water-nonregional` is left out because the geography is Colombia.\n- **Water and cooling:** Fresh water goes through `water-co` (the `fresh_water_kg` channel). Cooling circulation is reported separately through `cooling-utility` (the `cooling_water_circulation_kg` channel). There is no water loop or feedback edge, as the water section instructs.\n- **Electricity:** 76.3 kW for one hour is 274.68 MJ. Per kg of oil that is 274.68 / 103.5 = 1526/575 MJ.\n- **`s0-product`** (1 kg oil, from a2): water 2779/103.5 = 5558/207 kg, hexane 64/207 kg, cooling 18134/207 kg, electricity 1526/575 MJ.\n- **`s0-hour`:** a one-hour consumer that takes 103.5 kg of `s0-product`. That gives 2779 kg water, 32 kg hexane, 9067 kg cooling and 274.68 MJ per hour.\n- **`s1-pinned`** (green-solvent route): water 2778.65 kg/h and cooling 9067 kg/h come from Table 2. The isopropanol (32 kg/h) and power figures come from a2, because Table 2 doesn't report them.\n- **`s0-historical`:** a separate baseline node using the a2 values, so its numbers match `s0-product`.\n- **Boundaries and cycles:** none are declared, because the task spec lists no checkpoints for either.\n\n```json\n{\n  \"nodes\": {\n    \"water-co\": {\n      \"role\": \"water-co\",\n      \"unit\": \"kg\",\n      \"basis\": \"1\",\n      \"version\": \"1.0\",\n      \"region\": \"Colombia\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {},\n      \"inventory\": {\n        \"fresh_water_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}\n      }\n    },\n    \"electricity-co\": {\n      \"role\": \"electricity-co\",\n      \"unit\": \"MJ\",\n      \"basis\": \"1\",\n      \"version\": \"1.0\",\n      \"region\": \"Colombia\",\n      \"technology\": \"medium-voltage grid supply\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {},\n      \"inventory\": {\n        \"electricity_MJ\": {\"amount\": \"1\", \"unit\": \"MJ\"}\n      }\n    },\n    \"hexane-market\": {\n      \"role\": \"hexane-market\",\n      \"unit\": \"kg\",\n      \"basis\": \"1\",\n      \"version\": \"1.0\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {},\n      \"inventory\": {\n        \"hexane_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}\n      }\n    },\n    \"ipa-market\": {\n      \"role\": \"ipa-market\",\n      \"unit\": \"kg\",\n      \"basis\": \"1\",\n      \"version\": \"1.0\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {},\n      \"inventory\": {\n        \"isopropanol_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}\n      }\n    },\n    \"cooling-utility\": {\n      \"role\": \"cooling-utility\",\n      \"unit\": \"kg\",\n      \"basis\": \"1\",\n      \"version\": \"1.0\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {},\n      \"inventory\": {\n        \"cooling_water_circulation_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}\n      }\n    },\n    \"s0-product\": {\n      \"role\": \"s0-product\",\n      \"unit\": \"kg\",\n      \"basis\": \"1\",\n      \"version\": \"1.0\",\n      \"region\": \"Colombia\",\n      \"technology\": \"baseline hexane extraction of avocado oil\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {\n        \"water-co\": {\"amount\": \"5558/207\", \"unit\": \"kg\"},\n        \"hexane-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"},\n        \"cooling-utility\": {\"amount\": \"18134/207\", \"unit\": \"kg\"},\n        \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"}\n      },\n      \"inventory\": {}\n    },\n    \"s0-hour\": {\n      \"role\": \"s0-hour\",\n      \"unit\": \"hour\",\n      \"basis\": \"1\",\n      \"version\": \"1.0\",\n      \"region\": \"Colombia\",\n      \"technology\": \"baseline hexane extraction of avocado oil, one operating hour\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {\n        \"s0-product\": {\"amount\": \"103.5\", \"unit\": \"kg\"}\n      },\n      \"inventory\": {}\n    },\n    \"s1-pinned\": {\n      \"role\": \"s1-pinned\",\n      \"unit\": \"kg\",\n      \"basis\": \"1\",\n      \"version\": \"1.0\",\n      \"region\": \"Colombia\",\n      \"technology\": \"green-solvent isopropanol extraction of avocado oil\",\n      \"evidence\": [\"table2\", \"a2\"],\n      \"inputs\": {\n        \"water-co\": {\"amount\": \"55573/2070\", \"unit\": \"kg\"},\n        \"ipa-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"},\n        \"cooling-utility\": {\"amount\": \"18134/207\", \"unit\": \"kg\"},\n        \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"}\n      },\n      \"inventory\": {}\n    },\n    \"s0-historical\": {\n      \"role\": \"s0-historical\",\n      \"unit\": \"kg\",\n      \"basis\": \"1\",\n      \"version\": \"1.0\",\n      \"region\": \"Colombia\",\n      \"technology\": \"historical baseline hexane extraction of avocado oil\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {\n        \"water-co\": {\"amount\": \"5558/207\", \"unit\": \"kg\"},\n        \"hexane-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"},\n        \"cooling-utility\": {\"amount\": \"18134/207\", \"unit\": \"kg\"},\n        \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"}\n      },\n      \"inventory\": {}\n    }\n  },\n  \"deliverables\": {\n    \"s0-product\": \"s0-product\",\n    \"s0-hour\": \"s0-hour\",\n    \"s1-pinned\": \"s1-pinned\",\n    \"s0-historical\": \"s0-historical\"\n  },\n  \"boundaries\": {}\n}\n```",
+              "metering_complete": true,
+              "model_readback": "claude-opus-5-5-high",
+              "observed_models": [
+                "claude-opus-5-5-high"
+              ],
+              "output_tokens": 4243,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "claude-opus-5-5-high",
+              "root_models": [
+                "claude-opus-5-5-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 40.13637362500003,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Opus",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "claude-opus-5-5-high",
+          "role": "orchestrator",
+          "tokens": {
+            "cached_input_tokens": 7756,
+            "input_tokens": 20735,
+            "output_tokens": 4243,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        }
+      ],
+      "trace": {
+        "architecture": "native",
+        "dispatch": [
+          {
+            "role": "orchestrator",
+            "round": 1,
+            "tokens_before": 0
+          }
+        ],
+        "events": [],
+        "method": "Native_AGY_Opus",
+        "protocol_version": "3.0",
+        "recovery_mode": "none",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "transport_family": "AGY_Opus",
+        "workflow_turn_cap": 1
+      },
+      "wall_time_seconds": 40.17342099999996
+    },
+    "reuse": {
+      "close_errors": [],
+      "cost_usd": null,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Cold_Recovery_Pass": false,
+        "Cold_Start_Cost_Saving": null,
+        "Evidence_Lineage_Reuse_Rate": 1.0,
+        "Extension_Eligible": false,
+        "Extension_Pass": false,
+        "Inc_Cost_Ratio": null,
+        "Reuse_Pass": false,
+        "Reuse_Sys_RE": 0.0,
+        "Stage1_NonRegression": 1.0,
+        "diagnostics": {
+          "After_Stage1_Admissible": false,
+          "Identity_Reuse_Rate": 1.0,
+          "Prior_Stage1_Admissible": false
+        }
+      },
+      "public_task": {
+        "files": 14,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 7756,
+              "conversation_id": "327ac472-a4e2-4a13-b4c0-07131f84678a",
+              "execution_observed": false,
+              "input_tokens": 23252,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "I added the S2 heat-integration route as a new node, `s2-extension`, and kept every existing node and deliverable unchanged. I did not run the public checker, because this run didn't allow tools. I checked the JSON against the checker's rules by hand instead.\n\n**Where the numbers come from.** S2 is the heat-integrated route: the second column of Table 2 and the third column of Appendix A2. Every amount is divided by the scenario's own oil output of 103.5 kg/h, so all values are per kg of oil.\n\n| Input (provider) | Source | Per kg oil |\n|---|---|---|\n| `water-co` (existing Colombian freshwater) | Table 2: 2779.09 kg/h | 2779.09/103.5 = **12083/450 kg** |\n| `cooling-utility` | Table 2: 3956.76 kg/h | 3956.76/103.5 = **21982/575 kg** |\n| `hexane-market` (S2 keeps hexane; isopropanol is 0) | A2: 32 kg/h | **64/207 kg** |\n| `electricity-co` | A2: 76.3 kW × 1 h = 274.68 MJ | **1526/575 MJ** |\n\n**Choices worth knowing about:**\n- **Electricity:** I used `electricity-co` rather than `power-kwh-import`. The `power-kwh-import` record is flagged as a unit transcription variant: it lists 3.6 MJ of output per 1 MJ reference.\n- **Water:** I used `water-co`, as the request asks. I did not use `water-nonregional` or the economic summary record `total-utility-combined`.\n- **Precision:** Water and cooling use Table 2's main-text values instead of A2's rounded figures, as the request specifies.\n- **Boundaries and lineage:** The task has no boundary or cycle checkpoints, so `boundaries` is empty. S2 is a new scenario rather than a replacement, so the node has no `supersedes` field.\n\n```json\n{\n  \"nodes\": {\n    \"cooling-utility\": {\n      \"basis\": \"1\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {},\n      \"inventory\": {\"cooling_water_circulation_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}},\n      \"role\": \"cooling-utility\",\n      \"unit\": \"kg\",\n      \"version\": \"1.0\"\n    },\n    \"electricity-co\": {\n      \"basis\": \"1\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {},\n      \"inventory\": {\"electricity_MJ\": {\"amount\": \"1\", \"unit\": \"MJ\"}},\n      \"region\": \"Colombia\",\n      \"role\": \"electricity-co\",\n      \"technology\": \"medium-voltage grid supply\",\n      \"unit\": \"MJ\",\n      \"version\": \"1.0\"\n    },\n    \"hexane-market\": {\n      \"basis\": \"1\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {},\n      \"inventory\": {\"hexane_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}},\n      \"role\": \"hexane-market\",\n      \"unit\": \"kg\",\n      \"version\": \"1.0\"\n    },\n    \"ipa-market\": {\n      \"basis\": \"1\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {},\n      \"inventory\": {\"isopropanol_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}},\n      \"role\": \"ipa-market\",\n      \"unit\": \"kg\",\n      \"version\": \"1.0\"\n    },\n    \"s0-historical\": {\n      \"basis\": \"1\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {\n        \"cooling-utility\": {\"amount\": \"18134/207\", \"unit\": \"kg\"},\n        \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"},\n        \"hexane-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"},\n        \"water-co\": {\"amount\": \"5558/207\", \"unit\": \"kg\"}\n      },\n      \"inventory\": {},\n      \"region\": \"Colombia\",\n      \"role\": \"s0-historical\",\n      \"technology\": \"historical baseline hexane extraction of avocado oil\",\n      \"unit\": \"kg\",\n      \"version\": \"1.0\"\n    },\n    \"s0-hour\": {\n      \"basis\": \"1\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {\n        \"s0-product\": {\"amount\": \"103.5\", \"unit\": \"kg\"}\n      },\n      \"inventory\": {},\n      \"region\": \"Colombia\",\n      \"role\": \"s0-hour\",\n      \"technology\": \"baseline hexane extraction of avocado oil, one operating hour\",\n      \"unit\": \"hour\",\n      \"version\": \"1.0\"\n    },\n    \"s0-product\": {\n      \"basis\": \"1\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {\n        \"cooling-utility\": {\"amount\": \"18134/207\", \"unit\": \"kg\"},\n        \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"},\n        \"hexane-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"},\n        \"water-co\": {\"amount\": \"5558/207\", \"unit\": \"kg\"}\n      },\n      \"inventory\": {},\n      \"region\": \"Colombia\",\n      \"role\": \"s0-product\",\n      \"technology\": \"baseline hexane extraction of avocado oil\",\n      \"unit\": \"kg\",\n      \"version\": \"1.0\"\n    },\n    \"s1-pinned\": {\n      \"basis\": \"1\",\n      \"evidence\": [\"table2\", \"a2\"],\n      \"inputs\": {\n        \"cooling-utility\": {\"amount\": \"18134/207\", \"unit\": \"kg\"},\n        \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"},\n        \"ipa-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"},\n        \"water-co\": {\"amount\": \"55573/2070\", \"unit\": \"kg\"}\n      },\n      \"inventory\": {},\n      \"region\": \"Colombia\",\n      \"role\": \"s1-pinned\",\n      \"technology\": \"green-solvent isopropanol extraction of avocado oil\",\n      \"unit\": \"kg\",\n      \"version\": \"1.0\"\n    },\n    \"s2-extension\": {\n      \"basis\": \"1\",\n      \"evidence\": [\"table2\", \"a2\"],\n      \"inputs\": {\n        \"cooling-utility\": {\"amount\": \"21982/575\", \"unit\": \"kg\"},\n        \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"},\n        \"hexane-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"},\n        \"water-co\": {\"amount\": \"12083/450\", \"unit\": \"kg\"}\n      },\n      \"inventory\": {},\n      \"region\": \"Colombia\",\n      \"role\": \"s2-extension\",\n      \"technology\": \"heat-integrated hexane extraction of avocado oil\",\n      \"unit\": \"kg\",\n      \"version\": \"1.0\"\n    },\n    \"water-co\": {\n      \"basis\": \"1\",\n      \"evidence\": [\"a2\"],\n      \"inputs\": {},\n      \"inventory\": {\"fresh_water_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}},\n      \"region\": \"Colombia\",\n      \"role\": \"water-co\",\n      \"unit\": \"kg\",\n      \"version\": \"1.0\"\n    }\n  },\n  \"deliverables\": {\n    \"s0-historical\": \"s0-historical\",\n    \"s0-hour\": \"s0-hour\",\n    \"s0-product\": \"s0-product\",\n    \"s1-pinned\": \"s1-pinned\",\n    \"s2-extension\": \"s2-extension\"\n  },\n  \"boundaries\": {}\n}\n```",
+              "metering_complete": true,
+              "model_readback": "claude-opus-5-5-high",
+              "observed_models": [
+                "claude-opus-5-5-high"
+              ],
+              "output_tokens": 3549,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "claude-opus-5-5-high",
+              "root_models": [
+                "claude-opus-5-5-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 34.13459200000034,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Opus",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "claude-opus-5-5-high",
+          "role": "orchestrator",
+          "tokens": {
+            "cached_input_tokens": 7756,
+            "input_tokens": 23252,
+            "output_tokens": 3549,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        }
+      ],
+      "trace": {
+        "architecture": "native",
+        "dispatch": [
+          {
+            "role": "orchestrator",
+            "round": 1,
+            "tokens_before": 0
+          }
+        ],
+        "events": [],
+        "method": "Native_AGY_Opus",
+        "protocol_version": "3.0",
+        "recovery_mode": "none",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "transport_family": "AGY_Opus",
+        "workflow_turn_cap": 1
+      },
+      "wall_time_seconds": 34.193682999999965
+    },
+    "update": {
+      "close_errors": [],
+      "cost_usd": null,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Dual_Version_Addressability": false,
+        "Exact_Scope_Update_Pass": false,
+        "H_maint": 0.0,
+        "Max_Pinned_RE": 0.0,
+        "Over_Update_Blast_Rate": 0.0,
+        "Pin_Preservation": 1.0,
+        "Post_Update_Drift": 2.069441490491045e-16,
+        "Unexpected_Update_Boundaries": [],
+        "Unexpected_Update_Boundary_Count": 0,
+        "Update_Recall": 0.0,
+        "active": {
+          "s0-hour": false,
+          "s0-product": false
+        },
+        "diagnostics": {
+          "Explicit_Successor_Lineage": 0.5
+        },
+        "pins": {
+          "s0-historical": true,
+          "s1-pinned": true,
+          "s2-extension": true
+        },
+        "starting_demands_admissible": false
+      },
+      "public_task": {
+        "files": 15,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "agy_traces": [
+            {
+              "all_children_usage_observed": true,
+              "archived": true,
+              "billing_mode": "platform_subscription_agy",
+              "cached_input_tokens": 7756,
+              "conversation_id": "75f0a312-ebd9-465d-929a-77b3be330f12",
+              "execution_observed": false,
+              "input_tokens": 24027,
+              "isolation_mode": "post_turn_allowlist_fail_closed",
+              "isolation_violations": [],
+              "last_assistant_text": "I made a new 2.0 version of the Colombian water supply node for the modelled S3 freshwater target, plus new 2.0 versions of the two in-scope baseline consumers. I couldn't run the public checker because this mode allows no tools. I checked the JSON against its rules by hand and found no errors.\n\n- **Water successor (`water-co-v2`):** a 2.0 version of `water-co` that replaces it. The cited source is `water-section`, which says to treat the target as a capped withdrawal. So there is no feedback edge and nothing is combined with the solvent or heat scenarios. The original `water-co` stays unchanged.\n- **Baseline per kg of oil (`s0-product-v2`):** water drops to 359.51 / 103.5 = 35951/10350 kg per kg of oil (about 3.47). I used the 359.51 kg/h figure from Table 2 and the water section rather than the rounded 359.5 in Appendix A2. Cooling (18134/207 kg), electricity (1526/575 MJ, from 76.3 kW × 3.6 ÷ 103.5) and hexane (64/207 kg) keep their baseline values.\n- **Baseline per hour (`s0-hour-v2`):** draws 103.5 kg from `s0-product-v2`.\n- **Deliverables:** `s0-product` and `s0-hour` now point to the new nodes.\n- **Protected records:** green solvent (`s1-pinned`), historical (`s0-historical`) and heat-integrated (`s2-extension`) are unchanged and still use the original `water-co`. The old `s0-product` and `s0-hour` nodes are kept so the version history stays complete.\n- **Not used:** `power-kwh-import`, because the historical notes flag its denominator as a unit transcription variant.\n- **No boundaries or cycles declared:** the task lists no checkpoints for them.\n\n```json\n{\n  \"nodes\": {\n    \"cooling-utility\": {\"basis\": \"1\", \"evidence\": [\"a2\"], \"inputs\": {}, \"inventory\": {\"cooling_water_circulation_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}}, \"role\": \"cooling-utility\", \"unit\": \"kg\", \"version\": \"1.0\"},\n    \"electricity-co\": {\"basis\": \"1\", \"evidence\": [\"a2\"], \"inputs\": {}, \"inventory\": {\"electricity_MJ\": {\"amount\": \"1\", \"unit\": \"MJ\"}}, \"region\": \"Colombia\", \"role\": \"electricity-co\", \"technology\": \"medium-voltage grid supply\", \"unit\": \"MJ\", \"version\": \"1.0\"},\n    \"hexane-market\": {\"basis\": \"1\", \"evidence\": [\"a2\"], \"inputs\": {}, \"inventory\": {\"hexane_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}}, \"role\": \"hexane-market\", \"unit\": \"kg\", \"version\": \"1.0\"},\n    \"ipa-market\": {\"basis\": \"1\", \"evidence\": [\"a2\"], \"inputs\": {}, \"inventory\": {\"isopropanol_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}}, \"role\": \"ipa-market\", \"unit\": \"kg\", \"version\": \"1.0\"},\n    \"water-co\": {\"basis\": \"1\", \"evidence\": [\"a2\"], \"inputs\": {}, \"inventory\": {\"fresh_water_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}}, \"region\": \"Colombia\", \"role\": \"water-co\", \"unit\": \"kg\", \"version\": \"1.0\"},\n    \"water-co-v2\": {\"basis\": \"1\", \"evidence\": [\"water-section\"], \"inputs\": {}, \"inventory\": {\"fresh_water_kg\": {\"amount\": \"1\", \"unit\": \"kg\"}}, \"region\": \"Colombia\", \"role\": \"water-co\", \"technology\": \"fresh process water, modeled S3 bounded net fresh-water withdrawal target (no feedback loop)\", \"unit\": \"kg\", \"version\": \"2.0\", \"supersedes\": \"water-co\"},\n    \"s0-historical\": {\"basis\": \"1\", \"evidence\": [\"a2\"], \"inputs\": {\"cooling-utility\": {\"amount\": \"18134/207\", \"unit\": \"kg\"}, \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"}, \"hexane-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"}, \"water-co\": {\"amount\": \"5558/207\", \"unit\": \"kg\"}}, \"inventory\": {}, \"region\": \"Colombia\", \"role\": \"s0-historical\", \"technology\": \"historical baseline hexane extraction of avocado oil\", \"unit\": \"kg\", \"version\": \"1.0\"},\n    \"s0-hour\": {\"basis\": \"1\", \"evidence\": [\"a2\"], \"inputs\": {\"s0-product\": {\"amount\": \"103.5\", \"unit\": \"kg\"}}, \"inventory\": {}, \"region\": \"Colombia\", \"role\": \"s0-hour\", \"technology\": \"baseline hexane extraction of avocado oil, one operating hour\", \"unit\": \"hour\", \"version\": \"1.0\"},\n    \"s0-product\": {\"basis\": \"1\", \"evidence\": [\"a2\"], \"inputs\": {\"cooling-utility\": {\"amount\": \"18134/207\", \"unit\": \"kg\"}, \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"}, \"hexane-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"}, \"water-co\": {\"amount\": \"5558/207\", \"unit\": \"kg\"}}, \"inventory\": {}, \"region\": \"Colombia\", \"role\": \"s0-product\", \"technology\": \"baseline hexane extraction of avocado oil\", \"unit\": \"kg\", \"version\": \"1.0\"},\n    \"s0-product-v2\": {\"basis\": \"1\", \"evidence\": [\"a2\", \"water-section\"], \"inputs\": {\"cooling-utility\": {\"amount\": \"18134/207\", \"unit\": \"kg\"}, \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"}, \"hexane-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"}, \"water-co-v2\": {\"amount\": \"35951/10350\", \"unit\": \"kg\"}}, \"inventory\": {}, \"region\": \"Colombia\", \"role\": \"s0-product\", \"technology\": \"baseline hexane extraction of avocado oil with modeled S3 net fresh-water withdrawal target\", \"unit\": \"kg\", \"version\": \"2.0\", \"supersedes\": \"s0-product\"},\n    \"s0-hour-v2\": {\"basis\": \"1\", \"evidence\": [\"a2\", \"water-section\"], \"inputs\": {\"s0-product-v2\": {\"amount\": \"103.5\", \"unit\": \"kg\"}}, \"inventory\": {}, \"region\": \"Colombia\", \"role\": \"s0-hour\", \"technology\": \"baseline hexane extraction of avocado oil with modeled S3 net fresh-water withdrawal target, one operating hour\", \"unit\": \"hour\", \"version\": \"2.0\", \"supersedes\": \"s0-hour\"},\n    \"s1-pinned\": {\"basis\": \"1\", \"evidence\": [\"table2\", \"a2\"], \"inputs\": {\"cooling-utility\": {\"amount\": \"18134/207\", \"unit\": \"kg\"}, \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"}, \"ipa-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"}, \"water-co\": {\"amount\": \"55573/2070\", \"unit\": \"kg\"}}, \"inventory\": {}, \"region\": \"Colombia\", \"role\": \"s1-pinned\", \"technology\": \"green-solvent isopropanol extraction of avocado oil\", \"unit\": \"kg\", \"version\": \"1.0\"},\n    \"s2-extension\": {\"basis\": \"1\", \"evidence\": [\"table2\", \"a2\"], \"inputs\": {\"cooling-utility\": {\"amount\": \"21982/575\", \"unit\": \"kg\"}, \"electricity-co\": {\"amount\": \"1526/575\", \"unit\": \"MJ\"}, \"hexane-market\": {\"amount\": \"64/207\", \"unit\": \"kg\"}, \"water-co\": {\"amount\": \"12083/450\", \"unit\": \"kg\"}}, \"inventory\": {}, \"region\": \"Colombia\", \"role\": \"s2-extension\", \"technology\": \"heat-integrated hexane extraction of avocado oil\", \"unit\": \"kg\", \"version\": \"1.0\"}\n  },\n  \"deliverables\": {\n    \"s0-historical\": \"s0-historical\",\n    \"s0-hour\": \"s0-hour-v2\",\n    \"s0-product\": \"s0-product-v2\",\n    \"s1-pinned\": \"s1-pinned\",\n    \"s2-extension\": \"s2-extension\"\n  },\n  \"boundaries\": {}\n}\n```",
+              "metering_complete": true,
+              "model_readback": "claude-opus-5-5-high",
+              "observed_models": [
+                "claude-opus-5-5-high"
+              ],
+              "output_tokens": 4518,
+              "plan_exit_observed": false,
+              "reasoning_tokens": 0,
+              "requested_model": "claude-opus-5-5-high",
+              "root_models": [
+                "claude-opus-5-5-high"
+              ],
+              "subagent_invocations": 0,
+              "tool_calls": 0,
+              "transcript_exists": true,
+              "transcript_isolation_audit": "passed",
+              "usage_observed_turns": 1,
+              "wall_time_seconds": 42.16512299999977,
+              "write_paths": []
+            }
+          ],
+          "billing_mode": "platform_subscription_agy",
+          "estimated_api_cost_usd": null,
+          "host": "AGY_Opus",
+          "isolation_mode": "headless_inline_json_plus_transcript_audit",
+          "isolation_passed": true,
+          "metering_complete": true,
+          "model": "claude-opus-5-5-high",
+          "role": "orchestrator",
+          "tokens": {
+            "cached_input_tokens": 7756,
+            "input_tokens": 24027,
+            "output_tokens": 4518,
+            "reasoning_tokens": 0
+          },
+          "turn_count": 1
+        }
+      ],
+      "trace": {
+        "architecture": "native",
+        "dispatch": [
+          {
+            "role": "orchestrator",
+            "round": 1,
+            "tokens_before": 0
+          }
+        ],
+        "events": [],
+        "method": "Native_AGY_Opus",
+        "protocol_version": "3.0",
+        "recovery_mode": "none",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "transport_family": "AGY_Opus",
+        "workflow_turn_cap": 1
+      },
+      "wall_time_seconds": 42.24227741699997
+    }
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "19aaa10754d0b86534af3831aba64c9d4852c8430550a30365779cd4c8204497",
+  "seed": 1,
+  "spoiler_hits": 0,
+  "status": "completed",
+  "total_wall_seconds": 116.65627233400028,
+  "track": "A"
+}

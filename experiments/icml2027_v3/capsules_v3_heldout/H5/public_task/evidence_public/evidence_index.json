@@ -1,0 +1,32 @@
+{
+  "sources": [
+    {
+      "extract": "process-record.md",
+      "extract_sha256": "867f7fde77279ccbe6cc0ab8e483a1439d21187bfe6fd54240b54e3007acdd0f",
+      "name": "process-record",
+      "sha256": "1d674c979c6666485a6aab42a1059e5fc5368b5535f6fcb95ed69e2ce6c383ae",
+      "source_id": "process-record"
+    },
+    {
+      "extract": "catalogue.md",
+      "extract_sha256": "63e737d7f0b64e5ba077b9b2c1f34a4e5e455824cc85db495b0097ff228a7c62",
+      "name": "catalogue",
+      "sha256": "ed80a64e77442441d5e30f986b8ab553191a518559abad2c48961535970f00c7",
+      "source_id": "catalogue"
+    },
+    {
+      "extract": "second-vendor.md",
+      "extract_sha256": "ecd47ecdd30784e2163b5c6b46d3dfdcb402c5bfdf5e19117f67a0d616a6beb8",
+      "name": "second-vendor",
+      "sha256": "5812c3ec5f7e527699dee8fb151becb6fe37d8fa5eefa8adaa69017756fef01c",
+      "source_id": "second-vendor"
+    },
+    {
+      "extract": "source-basis-review.md",
+      "extract_sha256": "144e9cba69d042a2843d1548834a28bf1020e9f486453e35b0bb1e3a8f95d9e0",
+      "name": "source-basis-review",
+      "sha256": "e0a71e62d0bc31c7022837dba29da65cce80178bf50039f506055ebf0e916e77",
+      "source_id": "source-basis-review"
+    }
+  ]
+}

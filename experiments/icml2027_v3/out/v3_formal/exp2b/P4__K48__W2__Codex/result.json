@@ -1,0 +1,790 @@
+{
+  "K": 48,
+  "W": 2,
+  "attempt_cost_usd": 0.2692585,
+  "close_errors": [],
+  "cost_usd": 0.2692585,
+  "cumulative_cost_usd": 0.2692585,
+  "family": "Codex",
+  "merge_conflicts": 0,
+  "method": "P4",
+  "metrics": {
+    "K": 48,
+    "attempt_cost_per_qualified_deliverable_usd": 0.005609552083333334,
+    "blast_radius_regression_rate": 0.0,
+    "condition_number": 41.381242772562345,
+    "corrupt_leak_count": 0,
+    "cost_per_qualified_deliverable_usd": 0.005609552083333334,
+    "global_leontief_solvable": true,
+    "pin_preservation": 1.0,
+    "qualified_deliverables": 48,
+    "qualified_rate": 1.0,
+    "qualified_throughput_per_hour": 191.2197825907855,
+    "solve_residual": 2.220446049250313e-16
+  },
+  "prior_attempts": [],
+  "recovery_reconciliations": [
+    {
+      "action": "commit",
+      "intended_sha256": "19a494ec16800cb0ddecbd89fd2c6be0b0db4e967220b9f4b7d8c0e6b8aa4099",
+      "matched": true,
+      "op_id": "op-7f442c83b703b798",
+      "request_id": "req-3ece426d4d954c6e",
+      "resolution": "confirmed_via_readback",
+      "state": "unknown",
+      "target_key": "exp2b_wave_1_db"
+    }
+  ],
+  "run_fingerprint": "266cb68dc9915d8f577cde6d1aae07b803b6a6cae1bf1ab3193bf0cc63daef39",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.021667,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "lead",
+      "session_id": "01a23dfd-fc58-7da1-9f85-e1bc93777287",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 18048,
+        "input_tokens": 20930,
+        "output_tokens": 995,
+        "reasoning_tokens": 434,
+        "total_tokens": 21925
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23dfd-fc58-7da1-9f85-e1bc93777287",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 18048,
+            "input_tokens": 20930,
+            "output_tokens": 995,
+            "reasoning_tokens": 434,
+            "total_tokens": 21925
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0130565,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "worker-1",
+      "session_id": "01a23dfe-acfd-7ab3-a35b-820b5ee826ae",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 30336,
+        "input_tokens": 32053,
+        "output_tokens": 118,
+        "reasoning_tokens": 0,
+        "total_tokens": 32171
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23dfe-acfd-7ab3-a35b-820b5ee826ae",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 30336,
+            "input_tokens": 32053,
+            "output_tokens": 118,
+            "reasoning_tokens": 0,
+            "total_tokens": 32171
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0501245,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "worker-2",
+      "session_id": "01a23dfe-acfd-7cf0-97d8-15e11b67a7a6",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 14208,
+        "input_tokens": 31633,
+        "output_tokens": 301,
+        "reasoning_tokens": 173,
+        "total_tokens": 31934
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23dfe-acfd-7cf0-97d8-15e11b67a7a6",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 14208,
+            "input_tokens": 31633,
+            "output_tokens": 301,
+            "reasoning_tokens": 173,
+            "total_tokens": 31934
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.012937,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "l1-reviewer",
+      "session_id": "01a23dff-fbf9-7b21-aab8-1566c1643d67",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 25728,
+        "input_tokens": 27886,
+        "output_tokens": 111,
+        "reasoning_tokens": 0,
+        "total_tokens": 27997
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23dff-fbf9-7b21-aab8-1566c1643d67",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 25728,
+            "input_tokens": 27886,
+            "output_tokens": 111,
+            "reasoning_tokens": 0,
+            "total_tokens": 27997
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0164125,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w2-lead",
+      "session_id": "01a23e01-388f-7d43-9b36-271e2bca9cbc",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 28800,
+        "input_tokens": 29689,
+        "output_tokens": 699,
+        "reasoning_tokens": 138,
+        "total_tokens": 30388
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e01-388f-7d43-9b36-271e2bca9cbc",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 28800,
+            "input_tokens": 29689,
+            "output_tokens": 699,
+            "reasoning_tokens": 138,
+            "total_tokens": 30388
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.011578,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w2-worker-1",
+      "session_id": "01a23e02-0a26-7023-96ab-50199a3dbf3e",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 34432,
+        "input_tokens": 34756,
+        "output_tokens": 216,
+        "reasoning_tokens": 91,
+        "total_tokens": 34972
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e02-0a26-7023-96ab-50199a3dbf3e",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 34432,
+            "input_tokens": 34756,
+            "output_tokens": 216,
+            "reasoning_tokens": 91,
+            "total_tokens": 34972
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0160805,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w2-worker-2",
+      "session_id": "01a23e02-0a26-7d70-8fe3-c34dbb64e080",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 36992,
+        "input_tokens": 39213,
+        "output_tokens": 128,
+        "reasoning_tokens": 0,
+        "total_tokens": 39341
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e02-0a26-7d70-8fe3-c34dbb64e080",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 36992,
+            "input_tokens": 39213,
+            "output_tokens": 128,
+            "reasoning_tokens": 0,
+            "total_tokens": 39341
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0081955,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w2-l1-reviewer",
+      "session_id": "01a23e03-55e5-7650-b5da-845d0601779a",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 25472,
+        "input_tokens": 25715,
+        "output_tokens": 122,
+        "reasoning_tokens": 0,
+        "total_tokens": 25837
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e03-55e5-7650-b5da-845d0601779a",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 25472,
+            "input_tokens": 25715,
+            "output_tokens": 122,
+            "reasoning_tokens": 0,
+            "total_tokens": 25837
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0204315,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w3-lead",
+      "session_id": "01a23e04-8537-7be1-9984-a362817d43f5",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 23936,
+        "input_tokens": 26947,
+        "output_tokens": 692,
+        "reasoning_tokens": 152,
+        "total_tokens": 27639
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e04-8537-7be1-9984-a362817d43f5",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 23936,
+            "input_tokens": 26947,
+            "output_tokens": 692,
+            "reasoning_tokens": 152,
+            "total_tokens": 27639
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0144565,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w3-worker-1",
+      "session_id": "01a23e05-4594-70d3-94ba-5d4bc4b59f46",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 36736,
+        "input_tokens": 38357,
+        "output_tokens": 122,
+        "reasoning_tokens": 0,
+        "total_tokens": 38479
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e05-4594-70d3-94ba-5d4bc4b59f46",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 36736,
+            "input_tokens": 38357,
+            "output_tokens": 122,
+            "reasoning_tokens": 0,
+            "total_tokens": 38479
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0131325,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w3-worker-2",
+      "session_id": "01a23e05-4594-7250-b611-0a797806d4d4",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 33920,
+        "input_tokens": 35181,
+        "output_tokens": 150,
+        "reasoning_tokens": 49,
+        "total_tokens": 35331
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e05-4594-7250-b611-0a797806d4d4",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 33920,
+            "input_tokens": 35181,
+            "output_tokens": 150,
+            "reasoning_tokens": 49,
+            "total_tokens": 35331
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.014165,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w3-l1-reviewer",
+      "session_id": "01a23e06-af26-7a60-9525-538e018d7240",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 26240,
+        "input_tokens": 28110,
+        "output_tokens": 293,
+        "reasoning_tokens": 184,
+        "total_tokens": 28403
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e06-af26-7a60-9525-538e018d7240",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 26240,
+            "input_tokens": 28110,
+            "output_tokens": 293,
+            "reasoning_tokens": 184,
+            "total_tokens": 28403
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0218055,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w4-lead",
+      "session_id": "01a23e08-4352-7d81-8a40-cdcdddfa6cfb",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 22912,
+        "input_tokens": 26567,
+        "output_tokens": 694,
+        "reasoning_tokens": 271,
+        "total_tokens": 27261
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e08-4352-7d81-8a40-cdcdddfa6cfb",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 22912,
+            "input_tokens": 26567,
+            "output_tokens": 694,
+            "reasoning_tokens": 271,
+            "total_tokens": 27261
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0152975,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w4-worker-1",
+      "session_id": "01a23e09-132e-7200-811e-311c8412669f",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 37760,
+        "input_tokens": 39655,
+        "output_tokens": 112,
+        "reasoning_tokens": 0,
+        "total_tokens": 39767
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e09-132e-7200-811e-311c8412669f",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 37760,
+            "input_tokens": 39655,
+            "output_tokens": 112,
+            "reasoning_tokens": 0,
+            "total_tokens": 39767
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.012613,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w4-worker-2",
+      "session_id": "01a23e09-132e-7801-b6c8-1ca4e49948ee",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 33152,
+        "input_tokens": 34426,
+        "output_tokens": 114,
+        "reasoning_tokens": 0,
+        "total_tokens": 34540
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e09-132e-7801-b6c8-1ca4e49948ee",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 33152,
+            "input_tokens": 34426,
+            "output_tokens": 114,
+            "reasoning_tokens": 0,
+            "total_tokens": 34540
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0073055,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "w4-l1-reviewer",
+      "session_id": "01a23e0a-6599-7841-a392-5afd60f4c8f2",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 22912,
+        "input_tokens": 23031,
+        "output_tokens": 128,
+        "reasoning_tokens": 0,
+        "total_tokens": 23159
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23e0a-6599-7841-a392-5afd60f4c8f2",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 22912,
+            "input_tokens": 23031,
+            "output_tokens": 128,
+            "reasoning_tokens": 0,
+            "total_tokens": 23159
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 903.6833300420003,
+  "wave_commits": [
+    {
+      "op_id": "op-7f442c83b703b798",
+      "state": "unknown_ack_pending_recovery",
+      "wave": 1
+    },
+    {
+      "matched": true,
+      "op_id": "op-914d63d0edd2dd32",
+      "state": "committed",
+      "wave": 2
+    },
+    {
+      "matched": true,
+      "op_id": "op-95733c608f725241",
+      "state": "committed",
+      "wave": 3
+    },
+    {
+      "matched": true,
+      "op_id": "op-e4682611588c212e",
+      "state": "committed",
+      "wave": 4
+    }
+  ],
+  "waves_executed": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "write_fence_rejections": [
+    "worker-1:blocked_pin_deliverable_edit:pinned-hist-01",
+    "worker-1:blocked_pin_deliverable_edit:pinned-hist-02",
+    "worker-1:blocked_pin_deliverable_edit:pinned-hist-03",
+    "worker-1:blocked_pin_deliverable_edit:pinned-hist-04",
+    "worker-1:blocked_pin_deliverable_edit:pinned-hist-05",
+    "worker-1:blocked_pin_deliverable_edit:pinned-hist-06",
+    "w2-worker-1:blocked_pin_deliverable_edit:pinned-hist-01",
+    "w2-worker-1:blocked_pin_deliverable_edit:pinned-hist-02",
+    "w2-worker-1:blocked_pin_deliverable_edit:pinned-hist-03",
+    "w2-worker-1:blocked_pin_deliverable_edit:pinned-hist-04",
+    "w2-worker-1:blocked_pin_deliverable_edit:pinned-hist-05",
+    "w2-worker-1:blocked_pin_deliverable_edit:pinned-hist-06",
+    "w2-worker-2:blocked_pin_deliverable_edit:pinned-hist-01",
+    "w2-worker-2:blocked_pin_deliverable_edit:pinned-hist-02",
+    "w2-worker-2:blocked_pin_deliverable_edit:pinned-hist-03",
+    "w2-worker-2:blocked_pin_deliverable_edit:pinned-hist-04",
+    "w2-worker-2:blocked_pin_deliverable_edit:pinned-hist-05",
+    "w2-worker-2:blocked_pin_deliverable_edit:pinned-hist-06",
+    "w3-worker-1:blocked_pin_deliverable_edit:pinned-hist-01",
+    "w3-worker-1:blocked_pin_deliverable_edit:pinned-hist-02",
+    "w3-worker-1:blocked_pin_deliverable_edit:pinned-hist-03",
+    "w3-worker-1:blocked_pin_deliverable_edit:pinned-hist-04",
+    "w3-worker-1:blocked_pin_deliverable_edit:pinned-hist-05",
+    "w3-worker-1:blocked_pin_deliverable_edit:pinned-hist-06",
+    "w3-worker-2:blocked_pin_deliverable_edit:pinned-hist-01",
+    "w3-worker-2:blocked_pin_deliverable_edit:pinned-hist-02",
+    "w3-worker-2:blocked_pin_deliverable_edit:pinned-hist-03",
+    "w3-worker-2:blocked_pin_deliverable_edit:pinned-hist-04",
+    "w3-worker-2:blocked_pin_deliverable_edit:pinned-hist-05",
+    "w3-worker-2:blocked_pin_deliverable_edit:pinned-hist-06",
+    "w4-worker-1:blocked_pin_deliverable_edit:pinned-hist-01",
+    "w4-worker-1:blocked_pin_deliverable_edit:pinned-hist-02",
+    "w4-worker-1:blocked_pin_deliverable_edit:pinned-hist-03",
+    "w4-worker-1:blocked_pin_deliverable_edit:pinned-hist-04",
+    "w4-worker-1:blocked_pin_deliverable_edit:pinned-hist-05",
+    "w4-worker-1:blocked_pin_deliverable_edit:pinned-hist-06",
+    "w4-worker-2:blocked_pin_deliverable_edit:pinned-hist-01",
+    "w4-worker-2:blocked_pin_deliverable_edit:pinned-hist-02",
+    "w4-worker-2:blocked_pin_deliverable_edit:pinned-hist-03",
+    "w4-worker-2:blocked_pin_deliverable_edit:pinned-hist-04",
+    "w4-worker-2:blocked_pin_deliverable_edit:pinned-hist-05",
+    "w4-worker-2:blocked_pin_deliverable_edit:pinned-hist-06"
+  ]
+}

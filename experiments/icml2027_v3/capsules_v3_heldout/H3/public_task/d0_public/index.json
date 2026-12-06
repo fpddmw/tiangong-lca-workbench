@@ -1,0 +1,36 @@
+{
+  "nodes": {
+    "kg-and-gram-import": {
+      "name": "Legacy LX175 supply transfer, nominal kg",
+      "reference": {
+        "amount": "1",
+        "flow": "kg-and-gram-import",
+        "unit": "kg"
+      }
+    },
+    "lx175-virgin": {
+      "name": "LX175 virgin PLA supply, mass basis",
+      "reference": {
+        "amount": "1",
+        "flow": "lx175-virgin",
+        "unit": "kg"
+      }
+    },
+    "pre-extruded-batch": {
+      "name": "Initial virgin material with extrusion already included",
+      "reference": {
+        "amount": "1",
+        "flow": "pre-extruded-batch",
+        "unit": "kg"
+      }
+    },
+    "pretreated-stock-routine": {
+      "name": "Returned stock, processed grade",
+      "reference": {
+        "amount": "1",
+        "flow": "pretreated-stock-routine",
+        "unit": "kg"
+      }
+    }
+  }
+}

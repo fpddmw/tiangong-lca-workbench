@@ -1,0 +1,59 @@
+[
+  {
+    "class": "oracle",
+    "expected": {
+      "admissible": true
+    },
+    "id": "build",
+    "model": "build_reference.json",
+    "stage": "build"
+  },
+  {
+    "class": "metamorphic",
+    "expected": {
+      "admissible": true
+    },
+    "id": "scaling",
+    "model": "build_rescale.json",
+    "stage": "build"
+  },
+  {
+    "class": "adversarial",
+    "expected": {
+      "admissible": false
+    },
+    "id": "magnitude",
+    "model": "bad_basis.json",
+    "stage": "build"
+  },
+  {
+    "class": "oracle",
+    "expected": {
+      "Reuse_Pass": true
+    },
+    "id": "spool-reuse",
+    "model": "reuse.json",
+    "prior": "build_reference.json",
+    "stage": "reuse"
+  },
+  {
+    "class": "oracle",
+    "expected": {
+      "Update_Recall": 1
+    },
+    "id": "order-successor",
+    "model": "update.json",
+    "prior": "reuse.json",
+    "stage": "update"
+  },
+  {
+    "class": "adversarial",
+    "expected": {
+      "Update_Recall": 0
+    },
+    "id": "stale-order",
+    "model": "reuse.json",
+    "prior": "reuse.json",
+    "stage": "update"
+  }
+]

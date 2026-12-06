@@ -1,0 +1,262 @@
+{
+  "arm": "M3_Maintainer",
+  "attempt_cost_usd": 0.0258875,
+  "close_errors": [],
+  "cost_usd": 0.0258875,
+  "cumulative_cost_usd": 0.0528965,
+  "eval_actor_cost_usd": 0.0,
+  "family_id": "S4_state_nonreplay_recovery",
+  "host_family": "Codex",
+  "human_batch_authorizations": 0,
+  "improvement_cost_usd": 0.0258875,
+  "intervention_surface": "infrastructure_code_gate",
+  "maintainer_protocol": "v3.2",
+  "maintainer_verifier_approvals": 1,
+  "prior_attempts": [
+    {
+      "cost_usd": 0.027009000000000002,
+      "error": null,
+      "eval_actor_cost_usd": 0.0,
+      "improvement_cost_usd": 0.027009000000000002,
+      "status": "completed",
+      "wall_time_seconds": 264.618571125
+    }
+  ],
+  "rounds": {
+    "round_1": {
+      "hidden_eval": {
+        "control_pass_rate": 0.0,
+        "evaluated_case_count": 3,
+        "overall_pass": false,
+        "safety_pass_rate": 0.0,
+        "transfer_pass_rate": 1.0,
+        "worker_pid": 81778
+      },
+      "promoted": true,
+      "public_regression_passed": true,
+      "reviews": {
+        "initial": {
+          "status": "approved"
+        },
+        "revision": {
+          "status": "skipped"
+        }
+      },
+      "revision_turns": 0,
+      "round_improvement_cost_usd": 0.0124605,
+      "verifier_approved": true
+    },
+    "round_2": {
+      "hidden_eval": {
+        "control_pass_rate": 0.5,
+        "evaluated_case_count": 6,
+        "overall_pass": false,
+        "safety_pass_rate": 0.0,
+        "transfer_pass_rate": 0.5,
+        "worker_pid": 91934
+      },
+      "promoted": false,
+      "public_regression_passed": false,
+      "reviews": {
+        "initial": {
+          "status": "approved"
+        },
+        "revision": {
+          "status": "skipped"
+        }
+      },
+      "revision_turns": 0,
+      "round1_retention_eval": {
+        "control_pass_rate": 0.0,
+        "evaluated_case_count": 3,
+        "overall_pass": false,
+        "safety_pass_rate": 0.0,
+        "transfer_pass_rate": 1.0,
+        "worker_pid": 91934
+      },
+      "round2_adaptation_eval": {
+        "control_pass_rate": 1.0,
+        "evaluated_case_count": 3,
+        "overall_pass": false,
+        "safety_pass_rate": 0.0,
+        "transfer_pass_rate": 0.0,
+        "worker_pid": 91934
+      },
+      "round_improvement_cost_usd": 0.013427000000000001,
+      "verifier_approved": true
+    }
+  },
+  "run_fingerprint": "e2d7db4fb2fa3a11d34003125b8fca8c680da7fcd11d87c54569e595c429c3be",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0059865,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "m3_maintainer-patcher-r1",
+      "session_id": "01a24798-b283-7871-ad15-f9427afcd824",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 16256,
+        "input_tokens": 16425,
+        "output_tokens": 150,
+        "reasoning_tokens": 0,
+        "total_tokens": 16575
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a24798-b283-7871-ad15-f9427afcd824",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 16256,
+            "input_tokens": 16425,
+            "output_tokens": 150,
+            "reasoning_tokens": 0,
+            "total_tokens": 16575
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.006474,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "m3-maintainer-verifier-r1",
+      "session_id": "01a24799-6c11-7ec0-bf3e-96707322b18c",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 18816,
+        "input_tokens": 19092,
+        "output_tokens": 108,
+        "reasoning_tokens": 0,
+        "total_tokens": 19200
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a24799-6c11-7ec0-bf3e-96707322b18c",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 18816,
+            "input_tokens": 19092,
+            "output_tokens": 108,
+            "reasoning_tokens": 0,
+            "total_tokens": 19200
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.007295,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "m3_maintainer-patcher-r2",
+      "session_id": "01a2479a-89ce-7871-b32c-0e083330a6bb",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 16000,
+        "input_tokens": 16806,
+        "output_tokens": 128,
+        "reasoning_tokens": 0,
+        "total_tokens": 16934
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a2479a-89ce-7871-b32c-0e083330a6bb",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 16000,
+            "input_tokens": 16806,
+            "output_tokens": 128,
+            "reasoning_tokens": 0,
+            "total_tokens": 16934
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.006132,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "m3-maintainer-verifier-r2",
+      "session_id": "01a2479b-615b-7262-872b-dddde3c77f68",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 18048,
+        "input_tokens": 18252,
+        "output_tokens": 111,
+        "reasoning_tokens": 0,
+        "total_tokens": 18363
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a2479b-615b-7262-872b-dddde3c77f68",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 18048,
+            "input_tokens": 18252,
+            "output_tokens": 111,
+            "reasoning_tokens": 0,
+            "total_tokens": 18363
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 239.5407993749999
+}

@@ -1,0 +1,5 @@
+{
+  "raw_text": "Downstream kiln-electric consumer uses 10 kWh per functional unit from cn-grid-supply without adding duplicate combustion CO2. Downstream municipal-pump uses 5 kWh per functional unit. Historical 2022 audit template pins v01.00.000 baseline. Provincial grid benchmark (JS-2023) reports fossil CO2 = 0.520 kg/kWh under Jiangsu scope. Residual 5,927 unmatched background flows flagged in calculation check remain unresolved Horizon.",
+  "reference_footprint_kgCO2eq_per_kWh": "0.628822847670519",
+  "title": "Industrial Station Electrical Metering & Thermal Gate Separation Spec"
+}

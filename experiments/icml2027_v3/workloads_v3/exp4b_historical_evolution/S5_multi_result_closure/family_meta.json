@@ -1,0 +1,8 @@
+{
+  "family_id": "S5_multi_result_closure",
+  "intervention_surface": "infrastructure_code_gate",
+  "linked_capsule": "H2",
+  "post_fix_commit": "workbench@PR6 + a3fe55b",
+  "pre_fix_commit": "workbench@pre-PR6",
+  "title": "Multi-Result Model Closure & External Ownership"
+}

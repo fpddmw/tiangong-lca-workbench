@@ -1,0 +1,44 @@
+{
+  "nodes": {
+    "converted-station-losses": {
+      "name": "Shankou legacy energy-unit import",
+      "reference": {
+        "amount": "1",
+        "flow": "converted-station-losses",
+        "unit": "MJ"
+      }
+    },
+    "grid-export-meter": {
+      "name": "Grid-side actual issuer export account, MJ",
+      "reference": {
+        "amount": "1",
+        "flow": "grid-export-meter",
+        "unit": "MJ"
+      }
+    },
+    "implied-shankou-export": {
+      "name": "Shankou implied remainder after named losses",
+      "reference": {
+        "amount": "1",
+        "flow": "implied-shankou-export",
+        "unit": "MJ"
+      }
+    },
+    "zhejiang-roof-use": {
+      "name": "Zhejiang roof-owner self-use service",
+      "reference": {
+        "amount": "1",
+        "flow": "zhejiang-roof-use",
+        "unit": "MJ"
+      }
+    },
+    "zhejiang-rooftop": {
+      "name": "Zhejiang roof-owner portfolio, grid export basis",
+      "reference": {
+        "amount": "1",
+        "flow": "zhejiang-rooftop",
+        "unit": "MJ"
+      }
+    }
+  }
+}

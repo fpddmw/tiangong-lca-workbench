@@ -1,0 +1,25 @@
+{
+  "license": "CC BY 4.0",
+  "note": "Explicit basis traps in raw literature: NaOH reported as 22 g waterless basis vs 44 g 50%-solution gross weight; heat-by-steam (12 kWh, direct steam utility factor 0.210 kg fossil_CO2_kg/kWh) vs electricity (18 kWh) separation.",
+  "publication_date": "2026-08-05",
+  "raw_table_rows": [
+    "Tap water: 5.5 kg",
+    "Yeast: 11 g",
+    "Media feed micronutrients/trace elements: 19.6 g",
+    "Sodium hydroxide (without water, in 50% solution state): 22 g",
+    "CO2 captured feedstock: 2.9 kg",
+    "Deionised water: 3.4 kg",
+    "Water, river (biosphere): 0.21 m3",
+    "Heat (by steam): 12 kWh",
+    "Heat (by steam) utility emission factor: 0.210 kg fossil_CO2_kg per kWh thermal steam delivered (basis 1 kWh)",
+    "Electricity (medium voltage): 18 kWh",
+    "Wastewater (treatment): 7.2 kg"
+  ],
+  "steam_utility_reference": {
+    "basis": 1,
+    "fossil_CO2_kg_per_kWh": "0.210",
+    "process": "steam-supply",
+    "unit": "kWh"
+  },
+  "title": "Frontiers in Sustainability (Aug 5, 2026, CC BY 4.0, DOI 10.3389/frsus.2026.1770000) Table 1 Raw LCI (1 kg Acetone from captured CO2)"
+}

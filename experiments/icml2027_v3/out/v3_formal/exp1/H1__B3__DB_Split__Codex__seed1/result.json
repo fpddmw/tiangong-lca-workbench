@@ -1,0 +1,163 @@
+{
+  "attempt_cost_usd": 0.019138,
+  "billing_mode": "metered_api",
+  "capsule": "H1",
+  "claude_sessions": 0,
+  "cost_usd": 0.019138,
+  "cumulative_cost_usd": 0.019138,
+  "family": "Codex",
+  "method": "B3",
+  "model": "gpt-6.2-sol",
+  "phases": {
+    "update": {
+      "close_errors": [],
+      "cost_usd": 0.019138,
+      "mechanism_complete": true,
+      "metrics": {
+        "Dual_Version_Addressability": true,
+        "Exact_Scope_Update_Pass": true,
+        "H_maint": 1.0,
+        "Max_Pinned_RE": 0.0,
+        "Over_Update_Blast_Rate": 0.0,
+        "Pin_Preservation": 1.0,
+        "Post_Update_Drift": 0.0,
+        "Unexpected_Update_Boundaries": [],
+        "Unexpected_Update_Boundary_Count": 0,
+        "Update_Recall": 1.0,
+        "active": {
+          "export-kwh": true,
+          "export-mwh": true
+        },
+        "diagnostics": {
+          "Explicit_Successor_Lineage": 1.0
+        },
+        "pins": {
+          "firm-contract-batch": true,
+          "historical-shankou": true,
+          "zhejiang-pinned": true
+        },
+        "starting_demands_admissible": true
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.009961,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "worker-1",
+          "session_id": "01a23f09-4772-7b03-a975-86cebe2ce262",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 23424,
+            "input_tokens": 24218,
+            "output_tokens": 212,
+            "reasoning_tokens": 100,
+            "total_tokens": 24430
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a23f09-4772-7b03-a975-86cebe2ce262",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 23424,
+                "input_tokens": 24218,
+                "output_tokens": 212,
+                "reasoning_tokens": 100,
+                "total_tokens": 24430
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.009177,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "worker-2",
+          "session_id": "01a23f09-4772-7e52-a0b6-8e353eb52538",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 24448,
+            "input_tokens": 25250,
+            "output_tokens": 106,
+            "reasoning_tokens": 0,
+            "total_tokens": 25356
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a23f09-4772-7e52-a0b6-8e353eb52538",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 24448,
+                "input_tokens": 25250,
+                "output_tokens": 106,
+                "reasoning_tokens": 0,
+                "total_tokens": 25356
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "architecture": "parallel",
+        "dispatch": [
+          {
+            "role": "worker-2",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "worker-1",
+            "round": 1,
+            "tokens_before": 0
+          }
+        ],
+        "effective_worker_parallelism": 2,
+        "events": [
+          {
+            "mechanical_conflicts": 0
+          }
+        ],
+        "method": "B3",
+        "protocol_version": "3.0",
+        "recovery_mode": "none",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 4
+      },
+      "wall_time_seconds": 117.79965987500054
+    }
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "4902e4e7bc268aa25fafa297f1bdd00d37ae29e683cc6f88df0cb74801ce6d3b",
+  "seed": 1,
+  "status": "completed",
+  "total_wall_seconds": 117.79965987500054,
+  "track": "DB_Split"
+}

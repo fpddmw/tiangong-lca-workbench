@@ -1,0 +1,40 @@
+{
+  "boundaries": {},
+  "deliverables": {
+    "print-part": "print-part-pla-cube"
+  },
+  "nodes": {
+    "metered-machine-electricity": {
+      "basis": "1",
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {},
+      "inventory": {
+        "machine_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "role": "meter-electricity",
+      "unit": "MJ",
+      "version": "1.0"
+    },
+    "print-part-pla-cube": {
+      "basis": "1",
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {
+        "metered-machine-electricity": {
+          "amount": "0.107",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "print-part",
+      "unit": "part",
+      "version": "1.0"
+    }
+  }
+}

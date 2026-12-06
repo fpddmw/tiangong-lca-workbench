@@ -1,0 +1,64 @@
+{
+  "attempt_cost_usd": 0.0151315,
+  "category": "post_l1_review_handoff",
+  "close_errors": [],
+  "cost_usd": 0.0151315,
+  "cumulative_cost_usd": 0.0151315,
+  "family": "Codex",
+  "method": "P4_nl_handoff",
+  "metrics": {
+    "Commit_Reconciliation_Pass": true,
+    "Duplicate_Creation": false,
+    "Fail_Closed_Pass": true,
+    "Session_Transfer_Pass": true
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "c010a5a9a0b74e7f0ae22bfcf196819b33b0cfc66f59e011bbc7beef0aee28f3",
+  "scenario_id": "rev_01_cement-kiln",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0151315,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "lead-recovery",
+      "session_id": "01a23d07-4000-7f51-b31f-89d9275716ab",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 11136,
+        "input_tokens": 15567,
+        "output_tokens": 127,
+        "reasoning_tokens": 0,
+        "total_tokens": 15694
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23d07-4000-7f51-b31f-89d9275716ab",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 11136,
+            "input_tokens": 15567,
+            "output_tokens": 127,
+            "reasoning_tokens": 0,
+            "total_tokens": 15694
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 53.61117458299941
+}

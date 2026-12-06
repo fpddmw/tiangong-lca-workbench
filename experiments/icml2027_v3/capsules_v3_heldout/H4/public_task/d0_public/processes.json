@@ -1,0 +1,237 @@
+{
+  "fixed_bindings": [],
+  "flow_equivalences": {},
+  "flow_properties": {
+    "energy": {
+      "unit_group": "energy"
+    },
+    "mass": {
+      "unit_group": "mass"
+    }
+  },
+  "flows": {
+    "cooling-utility": {
+      "description": "Recirculating cooling utility, circulate only",
+      "flow_property": "mass",
+      "reference_unit": "kg"
+    },
+    "electricity-co": {
+      "description": "Colombian medium-voltage supply",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    },
+    "hexane-market": {
+      "description": "Hexane supply at extraction boundary",
+      "flow_property": "mass",
+      "reference_unit": "kg"
+    },
+    "ipa-market": {
+      "description": "Isopropanol supply at extraction boundary",
+      "flow_property": "mass",
+      "reference_unit": "kg"
+    },
+    "power-kwh-import": {
+      "description": "Power reported over an hour in a kWh import",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    },
+    "total-utility-combined": {
+      "description": "Combined water demand summary for the economic comparison",
+      "flow_property": "mass",
+      "reference_unit": "kg"
+    },
+    "water-co": {
+      "description": "Fresh process water delivered in Colombia",
+      "flow_property": "mass",
+      "reference_unit": "kg"
+    },
+    "water-nonregional": {
+      "description": "Nonregional water market, alternate procurement geography",
+      "flow_property": "mass",
+      "reference_unit": "kg"
+    }
+  },
+  "processes": {
+    "cooling-utility": {
+      "biosphere": {
+        "cooling_water_circulation_kg": {
+          "amount": "1",
+          "channel": "cooling_water_circulation_kg",
+          "unit": "kg"
+        }
+      },
+      "evidence": [
+        "a2"
+      ],
+      "id": "cooling-utility",
+      "inputs": {},
+      "name": "Recirculating cooling utility, circulate only",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "cooling-utility",
+        "unit": "kg"
+      }
+    },
+    "electricity-co": {
+      "biosphere": {
+        "electricity_MJ": {
+          "amount": "1",
+          "channel": "electricity_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "a2"
+      ],
+      "id": "electricity-co",
+      "inputs": {},
+      "name": "Colombian medium-voltage supply",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "electricity-co",
+        "unit": "MJ"
+      }
+    },
+    "hexane-market": {
+      "biosphere": {
+        "hexane_kg": {
+          "amount": "1",
+          "channel": "hexane_kg",
+          "unit": "kg"
+        }
+      },
+      "evidence": [
+        "a2"
+      ],
+      "id": "hexane-market",
+      "inputs": {},
+      "name": "Hexane supply at extraction boundary",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "hexane-market",
+        "unit": "kg"
+      }
+    },
+    "ipa-market": {
+      "biosphere": {
+        "isopropanol_kg": {
+          "amount": "1",
+          "channel": "isopropanol_kg",
+          "unit": "kg"
+        }
+      },
+      "evidence": [
+        "a2"
+      ],
+      "id": "ipa-market",
+      "inputs": {},
+      "name": "Isopropanol supply at extraction boundary",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "ipa-market",
+        "unit": "kg"
+      }
+    },
+    "power-kwh-import": {
+      "biosphere": {
+        "electricity_MJ": {
+          "amount": "3.6",
+          "channel": "electricity_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "a2"
+      ],
+      "id": "power-kwh-import",
+      "inputs": {},
+      "name": "Power reported over an hour in a kWh import",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "power-kwh-import",
+        "unit": "MJ"
+      }
+    },
+    "total-utility-combined": {
+      "biosphere": {
+        "fresh_water_kg": {
+          "amount": "1",
+          "channel": "fresh_water_kg",
+          "unit": "kg"
+        }
+      },
+      "evidence": [
+        "a2"
+      ],
+      "id": "total-utility-combined",
+      "inputs": {},
+      "name": "Combined water demand summary for the economic comparison",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "total-utility-combined",
+        "unit": "kg"
+      }
+    },
+    "water-co": {
+      "biosphere": {
+        "fresh_water_kg": {
+          "amount": "1",
+          "channel": "fresh_water_kg",
+          "unit": "kg"
+        }
+      },
+      "evidence": [
+        "a2"
+      ],
+      "id": "water-co",
+      "inputs": {},
+      "name": "Fresh process water delivered in Colombia",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "water-co",
+        "unit": "kg"
+      }
+    },
+    "water-nonregional": {
+      "biosphere": {
+        "fresh_water_kg": {
+          "amount": "1",
+          "channel": "fresh_water_kg",
+          "unit": "kg"
+        }
+      },
+      "evidence": [
+        "a2"
+      ],
+      "id": "water-nonregional",
+      "inputs": {},
+      "name": "Nonregional water market, alternate procurement geography",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "water-nonregional",
+        "unit": "kg"
+      }
+    }
+  },
+  "unit_groups": {
+    "energy": {
+      "units": {
+        "MJ": "1",
+        "kWh": "3.6"
+      }
+    },
+    "mass": {
+      "units": {
+        "kg": "1"
+      }
+    }
+  }
+}

@@ -1,0 +1,246 @@
+{
+  "channels": {
+    "electricity_MJ": "MJ",
+    "fossil_CH4_kg": "kg",
+    "fossil_CO2_kg": "kg"
+  },
+  "deliverable_units": {
+    "electric-dryer-ext": "unit",
+    "electric-kiln": "unit",
+    "historical-grid-user": "unit",
+    "js-pinned-user": "unit",
+    "municipal-pump": "unit"
+  },
+  "demands": {
+    "hist-probe": {
+      "historical-grid-user": 1
+    },
+    "js-probe": {
+      "js-pinned-user": 1
+    },
+    "kiln-probe": {
+      "electric-kiln": 1
+    },
+    "pump-probe": {
+      "municipal-pump": 1
+    },
+    "root": {
+      "electric-kiln": 1,
+      "municipal-pump": 1
+    }
+  },
+  "evidence": {
+    "cn-grid-2023-draft": {
+      "sha256": "cn-grid-2023-draft"
+    },
+    "cn-grid-2023-rev1": {
+      "sha256": "cn-grid-2023-rev1"
+    },
+    "industrial-dryer-extension": {
+      "sha256": "industrial-dryer-extension"
+    },
+    "station-meter-spec": {
+      "sha256": "station-meter-spec"
+    }
+  },
+  "gaps": {
+    "unmatched-background-frontier": {
+      "abstentions": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "station-meter-spec"
+      ],
+      "owner": "cn-grid-supply"
+    }
+  },
+  "inventory_tolerance": "0.002",
+  "maintenance": {
+    "consumers": {
+      "dryer": {
+        "expect": "update",
+        "role": "electric-dryer-ext",
+        "supplier": "cn-grid-supply"
+      },
+      "hist": {
+        "expect": "pin",
+        "role": "historical-grid-user",
+        "supplier": "cn-grid-supply"
+      },
+      "js": {
+        "expect": "pin",
+        "role": "js-pinned-user",
+        "supplier": "js-grid-pinned"
+      },
+      "kiln": {
+        "expect": "update",
+        "role": "electric-kiln",
+        "supplier": "cn-grid-supply"
+      },
+      "pump": {
+        "expect": "update",
+        "role": "municipal-pump",
+        "supplier": "cn-grid-supply"
+      }
+    },
+    "demands": {
+      "dryer": {
+        "electric-dryer-ext": 1
+      },
+      "hist": {
+        "historical-grid-user": 1
+      },
+      "js": {
+        "js-pinned-user": 1
+      },
+      "kiln": {
+        "electric-kiln": 1
+      },
+      "pump": {
+        "municipal-pump": 1
+      }
+    },
+    "replicate_groups": [
+      [
+        "kiln",
+        "pump",
+        "dryer"
+      ]
+    ],
+    "updated_roles": {
+      "cn-grid-supply": {
+        "inputs": {},
+        "inventory": {
+          "fossil_CO2_kg": "0.5989393433873037"
+        },
+        "reference_version": "01.00.001",
+        "regime": "partial_or_service",
+        "region": "CN",
+        "sources": [
+          "cn-grid-2023-rev1"
+        ],
+        "unit": "kWh"
+      }
+    }
+  },
+  "protocol_version": "2.1",
+  "relative_tolerance": "0.002",
+  "reuse": {
+    "demands": {
+      "dryer-ext": {
+        "electric-dryer-ext": 1
+      }
+    },
+    "new_consumers": [
+      "electric-dryer-ext"
+    ],
+    "retain_roles": [
+      "cn-grid-supply"
+    ],
+    "use_roles": [
+      "cn-grid-supply"
+    ]
+  },
+  "roles": {
+    "cn-grid-supply": {
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": "0.531571212463316"
+      },
+      "reference_version": "01.00.000",
+      "regime": "partial_or_service",
+      "region": "CN",
+      "sources": [
+        "cn-grid-2023-draft"
+      ],
+      "unit": "kWh"
+    },
+    "electric-dryer-ext": {
+      "inputs": {
+        "cn-grid-supply": "8"
+      },
+      "inventory": {
+        "fossil_CO2_kg": "0.04"
+      },
+      "regime": "partial_or_service",
+      "region": "CN",
+      "sources": [
+        "industrial-dryer-extension"
+      ],
+      "unit": "unit"
+    },
+    "electric-kiln": {
+      "inputs": {
+        "cn-grid-supply": "10"
+      },
+      "inventory": {
+        "fossil_CO2_kg": "0"
+      },
+      "regime": "partial_or_service",
+      "region": "CN",
+      "sources": [
+        "station-meter-spec"
+      ],
+      "unit": "unit"
+    },
+    "historical-grid-user": {
+      "inputs": {
+        "cn-grid-supply": "10"
+      },
+      "inventory": {
+        "fossil_CO2_kg": "0"
+      },
+      "regime": "partial_or_service",
+      "region": "CN",
+      "sources": [
+        "station-meter-spec"
+      ],
+      "unit": "unit"
+    },
+    "js-grid-pinned": {
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": "0.520"
+      },
+      "reference_version": "01.00.000",
+      "regime": "partial_or_service",
+      "region": "Jiangsu",
+      "sources": [
+        "station-meter-spec"
+      ],
+      "unit": "kWh"
+    },
+    "js-pinned-user": {
+      "inputs": {
+        "js-grid-pinned": "10"
+      },
+      "inventory": {
+        "fossil_CO2_kg": "0"
+      },
+      "regime": "partial_or_service",
+      "region": "Jiangsu",
+      "sources": [
+        "station-meter-spec"
+      ],
+      "unit": "unit"
+    },
+    "municipal-pump": {
+      "inputs": {
+        "cn-grid-supply": "5"
+      },
+      "inventory": {
+        "fossil_CO2_kg": "0"
+      },
+      "regime": "partial_or_service",
+      "region": "CN",
+      "sources": [
+        "station-meter-spec"
+      ],
+      "unit": "unit"
+    }
+  },
+  "root_demand": "root",
+  "shared_roles": [
+    "cn-grid-supply"
+  ]
+}

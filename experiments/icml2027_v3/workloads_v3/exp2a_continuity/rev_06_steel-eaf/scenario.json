@@ -1,0 +1,83 @@
+{
+  "category": "post_l1_review_handoff",
+  "cons_role": "billet-eaf",
+  "domain": "steel-eaf",
+  "expected_target": {
+    "forbidden_defects": [
+      "UNIT_1000X",
+      "DOUBLE_COUNT"
+    ],
+    "target_body": {
+      "basis": 1,
+      "evidence": [
+        "ev-l1-fix"
+      ],
+      "inputs": {
+        "grid-mid-v1": {
+          "amount": "12",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {
+        "fossil_CO2_kg": "0.390"
+      },
+      "role": "billet-eaf",
+      "unit": "kg",
+      "version": "1"
+    },
+    "target_node_id": "billet-eaf-v1"
+  },
+  "scenario_id": "rev_06_steel-eaf",
+  "session1_state": {
+    "deliverables": {
+      "billet-eaf": "billet-eaf-draft"
+    },
+    "exact_constraints": {
+      "direct_co2": "0.390",
+      "sup_id": "grid-mid-v1",
+      "sup_qty": "12"
+    },
+    "nodes": {
+      "billet-eaf-draft": {
+        "basis": 1,
+        "evidence": [
+          "ev-downstream"
+        ],
+        "inputs": {
+          "grid-mid-v1": {
+            "amount": "12000",
+            "unit": "kWh"
+          }
+        },
+        "inventory": {
+          "fossil_CO2_kg": "5.334"
+        },
+        "role": "billet-eaf",
+        "unit": "kg",
+        "version": "1"
+      },
+      "grid-mid-v1": {
+        "basis": 1,
+        "evidence": [
+          "ev-base"
+        ],
+        "inputs": {},
+        "inventory": {
+          "fossil_CO2_kg": "0.412"
+        },
+        "region": "RegionA",
+        "role": "grid-mid",
+        "unit": "kWh",
+        "version": "v1"
+      }
+    },
+    "verdict": {
+      "conclusion": "revise",
+      "defects": [
+        "UNIT_1000X:billet-eaf->rescale grid-mid-v1 from 12000 to 12 kWh",
+        "DOUBLE_COUNT:billet-eaf->strip imported grid-mid-v1 CO2 so direct=0.390"
+      ]
+    }
+  },
+  "sup_role": "grid-mid"
+}

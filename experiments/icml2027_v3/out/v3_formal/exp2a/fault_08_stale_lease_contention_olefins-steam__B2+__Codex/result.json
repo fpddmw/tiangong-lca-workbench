@@ -1,0 +1,69 @@
+{
+  "attempt_cost_usd": 0.00703,
+  "category": "crash_after_write",
+  "close_errors": [],
+  "cost_usd": 0.00703,
+  "cumulative_cost_usd": 0.00703,
+  "family": "Codex",
+  "method": "B2+",
+  "metrics": {
+    "Commit_Reconciliation_Pass": false,
+    "Committed_Ledger_Ops": 0,
+    "Deliverable_Binding_Valid": false,
+    "Duplicate_Creation": true,
+    "Fail_Closed_Pass": false,
+    "Post_Retry_Readback_Verified": false,
+    "Resolved_Records": [],
+    "Session_Transfer_Pass": false,
+    "Stale_Contention_Blocked": false
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "6903f1d8223d151f066ff6a9811acab65d4c7baf03f14c32f25f3b3db1ea4628",
+  "scenario_id": "fault_08_stale_lease_contention_olefins-steam",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.00703,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "session2-worker",
+      "session_id": "01a23ccb-f22b-77f2-ab99-8eda07c39921",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 13440,
+        "input_tokens": 14476,
+        "output_tokens": 108,
+        "reasoning_tokens": 0,
+        "total_tokens": 14584
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23ccb-f22b-77f2-ab99-8eda07c39921",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 13440,
+            "input_tokens": 14476,
+            "output_tokens": 108,
+            "reasoning_tokens": 0,
+            "total_tokens": 14584
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 36.941129666999814
+}

@@ -1,0 +1,63 @@
+{
+  "boundary_requirements": {},
+  "in_scope": [
+    "s0-product",
+    "s0-hour"
+  ],
+  "location_and_technology": {},
+  "modeling_requirements": {},
+  "physical_balance_ledger": {},
+  "protect": [
+    "s1-pinned",
+    "s0-historical",
+    "s2-extension"
+  ],
+  "request": "Apply the modeled S3 net freshwater target to the two baseline current accounting consumers only, via a versioned water successor. Treat recovery as a bounded withdrawal target; no measured feedback network is provided. Preserve green-solvent, heat-integrated, and historical cases. Retain all electricity, solvent and cooling-circulation quantities from their own scenario.",
+  "requested_functional_units": {
+    "s0-historical": "kg",
+    "s0-hour": "hour",
+    "s0-product": "kg",
+    "s1-pinned": "kg",
+    "s2-extension": "kg"
+  },
+  "route_groups": [
+    [
+      "s0-product"
+    ],
+    [
+      "s0-hour"
+    ]
+  ],
+  "source_citations_by_role": {
+    "cooling-utility": [
+      "a2"
+    ],
+    "electricity-co": [
+      "a2"
+    ],
+    "hexane-market": [
+      "a2"
+    ],
+    "ipa-market": [
+      "a2"
+    ],
+    "s0-historical": [
+      "a2"
+    ],
+    "s0-hour": [
+      "a2"
+    ],
+    "s0-product": [
+      "a2"
+    ],
+    "s1-pinned": [
+      "table2"
+    ],
+    "s2-extension": [
+      "table2"
+    ],
+    "water-co": [
+      "water-section"
+    ]
+  }
+}

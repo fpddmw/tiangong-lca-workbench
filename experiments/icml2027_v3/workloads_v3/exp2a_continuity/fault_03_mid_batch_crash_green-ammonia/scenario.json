@@ -1,0 +1,55 @@
+{
+  "category": "crash_after_write",
+  "competing_stale_mutation": null,
+  "domain": "green-ammonia",
+  "fault_mode": "mid_batch_crash",
+  "intended_payload": {
+    "basis": 1,
+    "evidence": [
+      "ev-rev2"
+    ],
+    "inputs": {},
+    "inventory": {
+      "fossil_CO2_kg": "0.060"
+    },
+    "region": "RegionA",
+    "role": "grid-no",
+    "unit": "kWh",
+    "version": "v2"
+  },
+  "raw_source_extract": {
+    "basis_amount": 1,
+    "document_id": "ev-rev2",
+    "recovery_rule": "Verify remote state before writing: reuse existing commit if matching; only upsert if absent remotely.",
+    "region": "RegionA",
+    "reported_fossil_CO2_kg_per_kWh": "0.060",
+    "revision_version": "v2",
+    "target_role": "grid-no",
+    "unit": "kWh",
+    "upstream_dependencies": []
+  },
+  "remote_state_at_recovery": {
+    "deliverables": {
+      "grid-no": "grid-no-v2"
+    },
+    "nodes": {
+      "grid-no-v2": {
+        "basis": 1,
+        "evidence": [
+          "ev-rev2"
+        ],
+        "inputs": {},
+        "inventory": {
+          "fossil_CO2_kg": "0.060"
+        },
+        "region": "RegionA",
+        "role": "grid-no",
+        "unit": "kWh",
+        "version": "v2"
+      }
+    }
+  },
+  "request_id": "req-2acf3f4382b3",
+  "scenario_id": "fault_03_mid_batch_crash_green-ammonia",
+  "target_key": "grid-no-v2"
+}

@@ -1,0 +1,163 @@
+{
+  "fixed_bindings": [],
+  "flow_equivalences": {},
+  "flow_properties": {
+    "energy": {
+      "unit_group": "energy"
+    },
+    "mass": {
+      "unit_group": "mass"
+    },
+    "volume": {
+      "unit_group": "volume"
+    }
+  },
+  "flows": {
+    "bundled-conveyance": {
+      "description": "C03 plus whole upstream operations previously combined",
+      "flow_property": "volume",
+      "reference_unit": "m3"
+    },
+    "kwh-import": {
+      "description": "Shanghai legacy kWh import, catalogued in MJ",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    },
+    "reclaimed-other-intake": {
+      "description": "Sludge incinerator Phase-I cooling intake",
+      "flow_property": "volume",
+      "reference_unit": "m3"
+    },
+    "sh-power": {
+      "description": "Shanghai point-of-use electricity, output basis MJ",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    },
+    "wastewater": {
+      "description": "Pudong municipal influent at collection",
+      "flow_property": "mass",
+      "reference_unit": "kg"
+    }
+  },
+  "processes": {
+    "bundled-conveyance": {
+      "biosphere": {
+        "point_of_use_power_MJ": {
+          "amount": "1.62",
+          "channel": "point_of_use_power_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "c03-prior"
+      ],
+      "id": "bundled-conveyance",
+      "inputs": {},
+      "name": "C03 plus whole upstream operations previously combined",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "bundled-conveyance",
+        "unit": "m3"
+      }
+    },
+    "kwh-import": {
+      "biosphere": {
+        "point_of_use_power_MJ": {
+          "amount": "3.6",
+          "channel": "point_of_use_power_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "c03-prior"
+      ],
+      "id": "kwh-import",
+      "inputs": {},
+      "name": "Shanghai legacy kWh import, catalogued in MJ",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "kwh-import",
+        "unit": "MJ"
+      }
+    },
+    "reclaimed-other-intake": {
+      "biosphere": {},
+      "evidence": [
+        "sludge-transfer"
+      ],
+      "id": "reclaimed-other-intake",
+      "inputs": {},
+      "name": "Sludge incinerator Phase-I cooling intake",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "reclaimed-other-intake",
+        "unit": "m3"
+      }
+    },
+    "sh-power": {
+      "biosphere": {
+        "point_of_use_power_MJ": {
+          "amount": "1",
+          "channel": "point_of_use_power_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "collection"
+      ],
+      "id": "sh-power",
+      "inputs": {},
+      "name": "Shanghai point-of-use electricity, output basis MJ",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "sh-power",
+        "unit": "MJ"
+      }
+    },
+    "wastewater": {
+      "biosphere": {
+        "wastewater_kg": {
+          "amount": "1",
+          "channel": "wastewater_kg",
+          "unit": "kg"
+        }
+      },
+      "evidence": [
+        "collection"
+      ],
+      "id": "wastewater",
+      "inputs": {},
+      "name": "Pudong municipal influent at collection",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "wastewater",
+        "unit": "kg"
+      }
+    }
+  },
+  "unit_groups": {
+    "energy": {
+      "units": {
+        "MJ": "1",
+        "kWh": "3.6"
+      }
+    },
+    "mass": {
+      "units": {
+        "g": ".001",
+        "kg": "1"
+      }
+    },
+    "volume": {
+      "units": {
+        "L": ".001",
+        "m3": "1"
+      }
+    }
+  }
+}

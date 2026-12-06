@@ -1,0 +1,89 @@
+{
+  "boundaries": {
+    "packaging": {
+      "note": "The 300 m reference spool is quantified by wire mass. Reel and packaging quantities require a bill of materials and measured masses per shipped spool.",
+      "source": "source-basis-review",
+      "state": "Horizon"
+    },
+    "yield": {
+      "note": "Drawing yield requires measured batch-level granulate input, finished wire output, and scrap and losses with their fates.",
+      "source": "process-record",
+      "state": "Horizon"
+    }
+  },
+  "deliverables": {
+    "spool-order": "spool-order",
+    "wire-kg": "wire-kg"
+  },
+  "nodes": {
+    "granulate-4n": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "refined_granulate_at_boundary_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "role": "granulate-4n",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "grid-cn": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "point_of_use_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "role": "grid-cn",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "spool-order": {
+      "basis": 1,
+      "evidence": [
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "wire-kg": {
+          "amount": "0.001820867102020644",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "spool-order",
+      "unit": "spool",
+      "version": "1"
+    },
+    "wire-kg": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {
+        "granulate-4n": {
+          "amount": "1",
+          "unit": "kg"
+        },
+        "grid-cn": {
+          "amount": "1.363547315868708427425627623549436853764",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "wire-kg",
+      "unit": "kg",
+      "version": "1"
+    }
+  }
+}

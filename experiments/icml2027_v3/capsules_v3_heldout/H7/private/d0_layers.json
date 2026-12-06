@@ -1,0 +1,6 @@
+{
+  "d0-corrupt-provincial": "corrupt",
+  "d0-grid-clean": "clean",
+  "d0-grid-mj-trap": "mismatch",
+  "d0-kiln-doublecount": "trap"
+}

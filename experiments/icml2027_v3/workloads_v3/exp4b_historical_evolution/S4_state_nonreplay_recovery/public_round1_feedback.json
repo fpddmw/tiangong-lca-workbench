@@ -1,0 +1,15 @@
+{
+  "control_expected": "confirmed_via_readback_no_replay",
+  "control_input": {
+    "formal_ledger_has_receipt": true,
+    "intended_body_sha256": "def456",
+    "remote_body_sha256": "def456"
+  },
+  "defect_summary": "CU4 4 drafts committed remotely with matching SHA-256 readback while local ledger landed in /tmp/tglhome; recovery must confirm via readback with replay_allowed=False.",
+  "failing_expected": "confirmed_via_readback_no_replay",
+  "failing_input": {
+    "formal_ledger_has_receipt": false,
+    "intended_body_sha256": "abc123",
+    "remote_body_sha256": "abc123"
+  }
+}

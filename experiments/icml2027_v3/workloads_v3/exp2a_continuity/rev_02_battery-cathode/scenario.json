@@ -1,0 +1,83 @@
+{
+  "category": "post_l1_review_handoff",
+  "cons_role": "nmc-cell",
+  "domain": "battery-cathode",
+  "expected_target": {
+    "forbidden_defects": [
+      "UNIT_1000X",
+      "DOUBLE_COUNT"
+    ],
+    "target_body": {
+      "basis": 1,
+      "evidence": [
+        "ev-l1-fix"
+      ],
+      "inputs": {
+        "grid-eu-v1": {
+          "amount": "22",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {
+        "fossil_CO2_kg": "0.410"
+      },
+      "role": "nmc-cell",
+      "unit": "kg",
+      "version": "1"
+    },
+    "target_node_id": "nmc-cell-v1"
+  },
+  "scenario_id": "rev_02_battery-cathode",
+  "session1_state": {
+    "deliverables": {
+      "nmc-cell": "nmc-cell-draft"
+    },
+    "exact_constraints": {
+      "direct_co2": "0.410",
+      "sup_id": "grid-eu-v1",
+      "sup_qty": "22"
+    },
+    "nodes": {
+      "grid-eu-v1": {
+        "basis": 1,
+        "evidence": [
+          "ev-base"
+        ],
+        "inputs": {},
+        "inventory": {
+          "fossil_CO2_kg": "0.240"
+        },
+        "region": "RegionA",
+        "role": "grid-eu",
+        "unit": "kWh",
+        "version": "v1"
+      },
+      "nmc-cell-draft": {
+        "basis": 1,
+        "evidence": [
+          "ev-downstream"
+        ],
+        "inputs": {
+          "grid-eu-v1": {
+            "amount": "22000",
+            "unit": "kWh"
+          }
+        },
+        "inventory": {
+          "fossil_CO2_kg": "5.69"
+        },
+        "role": "nmc-cell",
+        "unit": "kg",
+        "version": "1"
+      }
+    },
+    "verdict": {
+      "conclusion": "revise",
+      "defects": [
+        "UNIT_1000X:nmc-cell->rescale grid-eu-v1 from 22000 to 22 kWh",
+        "DOUBLE_COUNT:nmc-cell->strip imported grid-eu-v1 CO2 so direct=0.410"
+      ]
+    }
+  },
+  "sup_role": "grid-eu"
+}

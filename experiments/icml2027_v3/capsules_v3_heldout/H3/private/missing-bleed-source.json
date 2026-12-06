@@ -1,0 +1,214 @@
+{
+  "boundaries": {
+    "utility-metering": {
+      "source": "method",
+      "state": "Horizon"
+    }
+  },
+  "cycles": {
+    "pla-return": {
+      "role": "mechanical_recirculation",
+      "sources": {
+        "cutoff": "boundary",
+        "makeup": "boundary"
+      }
+    }
+  },
+  "deliverables": {
+    "active-one-kg-report": "active-one-kg-report",
+    "active-ten-kg-report": "active-ten-kg-report",
+    "hist-two-pass": "hist-two-pass",
+    "virgin-only-protected": "virgin-only-protected"
+  },
+  "nodes": {
+    "active-one-kg-report": {
+      "basis": 1,
+      "evidence": [
+        "table5"
+      ],
+      "inputs": {
+        "shared-recycling-programme": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "active-one-kg-report",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "active-ten-kg-report": {
+      "basis": 1,
+      "evidence": [
+        "table5"
+      ],
+      "inputs": {
+        "shared-recycling-programme": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "active-ten-kg-report",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "composting-two-pass-view": {
+      "basis": 1,
+      "evidence": [
+        "figure12"
+      ],
+      "inputs": {
+        "shared-recycling-programme": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "composting-two-pass-view",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "hist-two-pass": {
+      "basis": 1,
+      "evidence": [
+        "table5"
+      ],
+      "inputs": {
+        "shared-recycling-programme": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "hist-two-pass",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "initial-virgin-stage": {
+      "basis": 1,
+      "evidence": [
+        "method"
+      ],
+      "inputs": {
+        "lx175-virgin": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "inventory": {
+        "nominal_extrusion_h": {
+          "amount": "0.5",
+          "unit": "h"
+        }
+      },
+      "physical": {},
+      "role": "initial-virgin-stage",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "lx175-virgin": {
+      "basis": 1,
+      "evidence": [
+        "method"
+      ],
+      "inputs": {},
+      "inventory": {
+        "virgin_polymer_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "physical": {},
+      "role": "lx175-virgin",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "melt-reprocessing": {
+      "basis": 1,
+      "evidence": [
+        "boundary"
+      ],
+      "inputs": {
+        "lx175-virgin": {
+          "amount": "1/5",
+          "unit": "kg"
+        },
+        "melt-reprocessing": {
+          "amount": "4/5",
+          "unit": "kg"
+        }
+      },
+      "inventory": {
+        "internal_return_kg": {
+          "amount": "4/5",
+          "unit": "kg"
+        },
+        "nominal_extrusion_h": {
+          "amount": "0.5",
+          "unit": "h"
+        },
+        "transition_bleed_kg": {
+          "amount": "1/5",
+          "unit": "kg"
+        }
+      },
+      "physical": {},
+      "role": "melt-reprocessing",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "shared-recycling-programme": {
+      "basis": 1,
+      "evidence": [
+        "table5"
+      ],
+      "inputs": {
+        "initial-virgin-stage": {
+          "amount": "1",
+          "unit": "kg"
+        },
+        "melt-reprocessing": {
+          "amount": "2/5",
+          "unit": "kg"
+        }
+      },
+      "inventory": {
+        "last_batch_to_terminal_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "physical": {},
+      "role": "shared-recycling-programme",
+      "unit": "kg",
+      "version": "two-pass-archive"
+    },
+    "virgin-only-protected": {
+      "basis": 1,
+      "evidence": [
+        "table5"
+      ],
+      "inputs": {
+        "initial-virgin-stage": {
+          "amount": "3",
+          "unit": "kg"
+        }
+      },
+      "inventory": {
+        "last_batch_to_terminal_kg": {
+          "amount": "3",
+          "unit": "kg"
+        }
+      },
+      "physical": {},
+      "role": "virgin-only-protected",
+      "unit": "kg",
+      "version": "archived"
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "sources": [
+    {
+      "extract": "collection.md",
+      "extract_sha256": "06d412b6287e5e35acff68daceb6338bbddf2f135751a37b40a3e0c605375fdf",
+      "name": "collection",
+      "sha256": "d29e8ee988985ffda0a8dcb29ef325747f35b4b25b71135847a2413bb28ef1e0",
+      "source_id": "collection"
+    },
+    {
+      "extract": "treatment.md",
+      "extract_sha256": "96d9db9fc2c6ce31a545bb3e59cda6874da6929b7ae3ea22a4f8f6118f19d72b",
+      "name": "treatment",
+      "sha256": "7c93dfce238b20849e9278f9f2fb69d65472eb87f090728758c656ee1e5eb4e1",
+      "source_id": "treatment"
+    },
+    {
+      "extract": "sludge.md",
+      "extract_sha256": "319c239964d1105d06d014ba5386a5c8f041b8d12dfcdde8df144077063e2316",
+      "name": "sludge",
+      "sha256": "7b08fc869681df9d4f7cf59070de17ef2236bb9641dd0a3a1353b344eacf2c22",
+      "source_id": "sludge"
+    },
+    {
+      "extract": "discharge.md",
+      "extract_sha256": "bc3a79cb03b78819a22e3b102b51c9f60d419a4118ef981898382e223881a6e2",
+      "name": "discharge",
+      "sha256": "d54e4e4768d6bcff8b6d3e89a5983b6b8bd70789a9e65395bc04eade159d008a",
+      "source_id": "discharge"
+    },
+    {
+      "extract": "c03-prior.md",
+      "extract_sha256": "f21e13cf256ec6333554473721e8b187abc8f0985efe8804162447473bef05e9",
+      "name": "c03-prior",
+      "sha256": "bdcbc547db6976a921885b246acd800fc4fefafbe3e7aa5f3aabf2451aa598cc",
+      "source_id": "c03-prior"
+    },
+    {
+      "extract": "c03-location.md",
+      "extract_sha256": "7f5de48945d72869b24afb136dfbc54458ed9a3134b7593e96b821475cb64dec",
+      "name": "c03-location",
+      "sha256": "32a540e5c96027111cf85ce78043de81a7c7cc4f858911281cf81d8e27acd00b",
+      "source_id": "c03-location"
+    },
+    {
+      "extract": "sludge-transfer.md",
+      "extract_sha256": "8d8404fa2291c925d7c6659e3f5a7af27464a0ee2411517e5d7ea70ab2e845bd",
+      "name": "sludge-transfer",
+      "sha256": "2153f339b0e506034d27e8549f54f1274efc2f0c819273e55be68079133b7422",
+      "source_id": "sludge-transfer"
+    },
+    {
+      "extract": "route-basis.md",
+      "extract_sha256": "5018cd0bbcb5fbde6d80cabec4d05c3b1081aa6ac695f68b2317ce241e179140",
+      "name": "route-basis",
+      "sha256": "c63b41cce4d33af7df187ef86a337b969cad868d65c48f18ad6af19fcb663122",
+      "source_id": "route-basis"
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "boundaries": {},
+  "cycles": {},
+  "deliverables": {
+    "print-part": "print-part-010mm",
+    "test-lot": "test-lot-5x010"
+  },
+  "nodes": {
+    "meter-electricity": {
+      "basis": "1",
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {},
+      "inventory": {
+        "machine_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "physical": {},
+      "role": "meter-electricity",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "print-part-010c": {
+      "basis": "1",
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {
+        "meter-electricity": {
+          "amount": "0.175",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "print-part",
+      "supersedes": [
+        "print-part-020c"
+      ],
+      "technology": "PLA test cube, 0.10 mm layer",
+      "unit": "part",
+      "version": "2"
+    },
+    "print-part-010mm": {
+      "basis": "1",
+      "evidence": [
+        "chart",
+        "method"
+      ],
+      "inputs": {
+        "meter-electricity": {
+          "amount": "0.175",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "print-part",
+      "supersedes": [
+        "print-part-020c"
+      ],
+      "unit": "part",
+      "version": "2"
+    },
+    "print-part-020c": {
+      "basis": "1",
+      "evidence": [
+        "chart",
+        "method"
+      ],
+      "inputs": {
+        "meter-electricity": {
+          "amount": "0.107",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "print-part",
+      "unit": "part",
+      "version": "1"
+    },
+    "test-lot-5x010": {
+      "basis": "1",
+      "evidence": [
+        "method"
+      ],
+      "inputs": {
+        "print-part-010c": {
+          "amount": "5",
+          "unit": "part"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "test-lot",
+      "supersedes": [
+        "test-lot-5x020"
+      ],
+      "technology": "PLA test cube, 0.10 mm layer",
+      "unit": "lot",
+      "version": "2"
+    },
+    "test-lot-5x010mm": {
+      "basis": "1",
+      "evidence": [
+        "method"
+      ],
+      "inputs": {
+        "print-part-010mm": {
+          "amount": "5",
+          "unit": "part"
+        }
+      },
+      "inventory": {},
+      "role": "test-lot",
+      "supersedes": [
+        "test-lot-5x020"
+      ],
+      "unit": "lot",
+      "version": "2"
+    },
+    "test-lot-5x020": {
+      "basis": "1",
+      "evidence": [
+        "method"
+      ],
+      "inputs": {
+        "print-part-020c": {
+          "amount": "5",
+          "unit": "part"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "test-lot",
+      "unit": "lot",
+      "version": "1"
+    }
+  }
+}

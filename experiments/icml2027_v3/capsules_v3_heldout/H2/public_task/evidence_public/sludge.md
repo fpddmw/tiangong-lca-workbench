@@ -1,0 +1,1 @@
+Per kilogram of wet cake sent to the documented incineration route: 0.15 MJ electricity, releases 200 g biogenic CO2 and 0.1 g N2O, with 80 g ash. Account for this as a waste-treatment service, not a second unit of water.

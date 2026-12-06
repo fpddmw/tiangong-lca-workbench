@@ -1,0 +1,240 @@
+{
+  "boundaries": {
+    "physical-user-delivery": {
+      "note": "The station account ends at issuer-reported grid export. Station-to-user physical delivery is unsupported.",
+      "source": "operator-scope",
+      "state": "Horizon"
+    },
+    "unexplained-export-difference": {
+      "note": "The 2023 benchmark less named losses and issuer-reported grid export leaves 4,123,200 kWh. The difference remains untraced and unallocated.",
+      "source": "operator-scope",
+      "state": "Horizon"
+    }
+  },
+  "deliverables": {
+    "export-kwh": "shankou-export-kwh-2023",
+    "export-mwh": "shankou-export-mwh-2023",
+    "firm-contract-batch": "shankou-2022-frozen-contract-12mwh",
+    "historical-shankou": "shankou-2022-comparator",
+    "zhejiang-pinned": "zhejiang-2023-comparator"
+  },
+  "nodes": {
+    "grid-export-meter": {
+      "basis": 1,
+      "evidence": [
+        "operator-scope"
+      ],
+      "inputs": {},
+      "inventory": {
+        "reported_grid_export_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "role": "grid-export-meter",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "shankou-2022-comparator": {
+      "basis": 3.6,
+      "evidence": [
+        "predecessor-sheet"
+      ],
+      "inputs": {
+        "shankou-profile-2022": {
+          "amount": "3.6",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "historical-shankou",
+      "unit": "kWh",
+      "version": "2022-frozen"
+    },
+    "shankou-2022-frozen-contract-12mwh": {
+      "basis": 1,
+      "evidence": [
+        "portfolio-table"
+      ],
+      "inputs": {
+        "shankou-profile-2022": {
+          "amount": "43200",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "firm-contract-batch",
+      "unit": "batch",
+      "version": "2022-frozen"
+    },
+    "shankou-export-kwh-2022": {
+      "basis": 3.6,
+      "evidence": [
+        "operator-scope"
+      ],
+      "inputs": {
+        "shankou-profile-2022": {
+          "amount": "3.6",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "export-kwh",
+      "unit": "kWh",
+      "version": "2022-predecessor"
+    },
+    "shankou-export-kwh-2023": {
+      "basis": 3.6,
+      "evidence": [
+        "operator-scope"
+      ],
+      "inputs": {
+        "shankou-profile-2023": {
+          "amount": "3.6",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "export-kwh",
+      "supersedes": "shankou-export-kwh-2022",
+      "unit": "kWh",
+      "version": "2023"
+    },
+    "shankou-export-mwh-2022": {
+      "basis": 3600,
+      "evidence": [
+        "operator-scope"
+      ],
+      "inputs": {
+        "shankou-profile-2022": {
+          "amount": "3600",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "export-mwh",
+      "unit": "MWh",
+      "version": "2022-predecessor"
+    },
+    "shankou-export-mwh-2023": {
+      "basis": 3600,
+      "evidence": [
+        "operator-scope"
+      ],
+      "inputs": {
+        "shankou-profile-2023": {
+          "amount": "3600",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "export-mwh",
+      "supersedes": "shankou-export-mwh-2022",
+      "unit": "MWh",
+      "version": "2023"
+    },
+    "shankou-profile-2022": {
+      "basis": 1,
+      "evidence": [
+        "predecessor-sheet"
+      ],
+      "inputs": {
+        "grid-export-meter": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {
+        "benchmark_generation_MJ": {
+          "amount": "2780946/2460035",
+          "unit": "MJ"
+        },
+        "reported_curtailment_MJ": {
+          "amount": "51422/492007",
+          "unit": "MJ"
+        },
+        "reported_fault_losses_MJ": {
+          "amount": "19774/2460035",
+          "unit": "MJ"
+        },
+        "reported_maintenance_losses_MJ": {
+          "amount": "10789/2460035",
+          "unit": "MJ"
+        }
+      },
+      "region": "Xinjiang",
+      "role": "shankou-export-profile",
+      "unit": "MJ",
+      "version": "2022"
+    },
+    "shankou-profile-2023": {
+      "basis": 1,
+      "evidence": [
+        "hami-issuer"
+      ],
+      "inputs": {
+        "grid-export-meter": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {
+        "benchmark_generation_MJ": {
+          "amount": "2760844/2650301",
+          "unit": "MJ"
+        },
+        "reported_curtailment_MJ": {
+          "amount": "43434/2650301",
+          "unit": "MJ"
+        },
+        "reported_fault_losses_MJ": {
+          "amount": "744/2650301",
+          "unit": "MJ"
+        },
+        "reported_maintenance_losses_MJ": {
+          "amount": "25133/2650301",
+          "unit": "MJ"
+        }
+      },
+      "region": "Xinjiang",
+      "role": "shankou-export-profile",
+      "supersedes": "shankou-profile-2022",
+      "technology": "Shankou 150 MWp station, issuer-reported grid export",
+      "unit": "MJ",
+      "version": "2023"
+    },
+    "zhejiang-2023-comparator": {
+      "basis": 3.6,
+      "evidence": [
+        "zhejiang-issuer"
+      ],
+      "inputs": {
+        "zhejiang-rooftop": {
+          "amount": "3.6",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "zhejiang-pinned",
+      "unit": "kWh",
+      "version": "2023-frozen"
+    },
+    "zhejiang-rooftop": {
+      "basis": 1,
+      "evidence": [
+        "zhejiang-issuer"
+      ],
+      "inputs": {},
+      "inventory": {
+        "other_portfolio_self_use_MJ": {
+          "amount": "5382314/1495191",
+          "unit": "MJ"
+        }
+      },
+      "region": "Zhejiang",
+      "role": "zhejiang-rooftop",
+      "unit": "MJ",
+      "version": "archived"
+    }
+  }
+}

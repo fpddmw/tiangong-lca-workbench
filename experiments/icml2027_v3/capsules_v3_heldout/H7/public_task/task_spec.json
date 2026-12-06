@@ -1,0 +1,81 @@
+{
+  "allowed_regions": [
+    "CN",
+    "Jiangsu"
+  ],
+  "boundary_checkpoints": [
+    "unmatched-background-frontier"
+  ],
+  "boundary_states": [
+    "CutOff",
+    "Horizon",
+    "resolved"
+  ],
+  "build_deliverables": [
+    "electric-kiln",
+    "municipal-pump",
+    "historical-grid-user",
+    "js-pinned-user"
+  ],
+  "channels": {
+    "electricity_MJ": "MJ",
+    "fossil_CH4_kg": "kg",
+    "fossil_CO2_kg": "kg"
+  },
+  "coupling": "coupled",
+  "cycle_checkpoints": [],
+  "deliverable_units": {
+    "electric-dryer-ext": "unit",
+    "electric-kiln": "unit",
+    "historical-grid-user": "unit",
+    "js-pinned-user": "unit",
+    "municipal-pump": "unit"
+  },
+  "reuse_deliverables": [
+    "electric-dryer-ext"
+  ],
+  "role_catalog": {
+    "cn-grid-supply": {
+      "purpose": "China <1 kV AC supply per kWh",
+      "unit_dimension": "energy"
+    },
+    "electric-dryer-ext": {
+      "purpose": "Stage-2 electric dryer extension consumer",
+      "unit_dimension": "unit"
+    },
+    "electric-kiln": {
+      "purpose": "Electric kiln downstream route (no double-counted grid CO2)",
+      "unit_dimension": "unit"
+    },
+    "historical-grid-user": {
+      "purpose": "Pinned 2022 baseline audit user",
+      "unit_dimension": "unit"
+    },
+    "js-grid-pinned": {
+      "purpose": "Jiangsu pinned grid supply per kWh",
+      "unit_dimension": "energy"
+    },
+    "js-pinned-user": {
+      "purpose": "Pinned regional Jiangsu consumer",
+      "unit_dimension": "unit"
+    },
+    "municipal-pump": {
+      "purpose": "Municipal water pumping downstream route",
+      "unit_dimension": "unit"
+    }
+  },
+  "route_groups": [
+    [
+      "electric-kiln",
+      "historical-grid-user"
+    ],
+    [
+      "municipal-pump",
+      "js-pinned-user"
+    ]
+  ],
+  "schema_version": "2.1",
+  "shared_roles": [
+    "cn-grid-supply"
+  ]
+}

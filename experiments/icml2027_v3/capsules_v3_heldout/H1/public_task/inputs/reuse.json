@@ -1,0 +1,70 @@
+{
+  "boundary_requirements": {
+    "physical-user-delivery": {
+      "abstention_states": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "operator-scope"
+      ],
+      "owner": "export-kwh"
+    },
+    "unexplained-export-difference": {
+      "abstention_states": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "operator-scope"
+      ],
+      "owner": "export-kwh"
+    }
+  },
+  "location_and_technology": {
+    "shankou-export-profile": {
+      "region": "Xinjiang"
+    },
+    "zhejiang-rooftop": {
+      "region": "Zhejiang"
+    }
+  },
+  "modeling_requirements": {},
+  "physical_balance_ledger": {},
+  "request": "Reuse the existing Shankou profile for a frozen 12 MWh procurement accounting scenario. Record the reported foreground indicators without extrapolating physical delivery to the consumer.",
+  "requested_functional_units": {
+    "firm-contract-batch": "batch"
+  },
+  "route_groups": [
+    [
+      "firm-contract-batch"
+    ],
+    [
+      "shankou-export-profile"
+    ]
+  ],
+  "source_citations_by_role": {
+    "export-kwh": [
+      "operator-scope"
+    ],
+    "export-mwh": [
+      "operator-scope"
+    ],
+    "firm-contract-batch": [
+      "portfolio-table"
+    ],
+    "grid-export-meter": [
+      "operator-scope"
+    ],
+    "historical-shankou": [
+      "predecessor-sheet"
+    ],
+    "shankou-export-profile": [
+      "predecessor-sheet"
+    ],
+    "zhejiang-pinned": [
+      "zhejiang-issuer"
+    ],
+    "zhejiang-rooftop": [
+      "zhejiang-issuer"
+    ]
+  }
+}

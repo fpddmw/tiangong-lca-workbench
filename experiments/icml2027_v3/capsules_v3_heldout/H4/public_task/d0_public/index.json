@@ -1,0 +1,68 @@
+{
+  "nodes": {
+    "cooling-utility": {
+      "name": "Recirculating cooling utility, circulate only",
+      "reference": {
+        "amount": "1",
+        "flow": "cooling-utility",
+        "unit": "kg"
+      }
+    },
+    "electricity-co": {
+      "name": "Colombian medium-voltage supply",
+      "reference": {
+        "amount": "1",
+        "flow": "electricity-co",
+        "unit": "MJ"
+      }
+    },
+    "hexane-market": {
+      "name": "Hexane supply at extraction boundary",
+      "reference": {
+        "amount": "1",
+        "flow": "hexane-market",
+        "unit": "kg"
+      }
+    },
+    "ipa-market": {
+      "name": "Isopropanol supply at extraction boundary",
+      "reference": {
+        "amount": "1",
+        "flow": "ipa-market",
+        "unit": "kg"
+      }
+    },
+    "power-kwh-import": {
+      "name": "Power reported over an hour in a kWh import",
+      "reference": {
+        "amount": "1",
+        "flow": "power-kwh-import",
+        "unit": "MJ"
+      }
+    },
+    "total-utility-combined": {
+      "name": "Combined water demand summary for the economic comparison",
+      "reference": {
+        "amount": "1",
+        "flow": "total-utility-combined",
+        "unit": "kg"
+      }
+    },
+    "water-co": {
+      "name": "Fresh process water delivered in Colombia",
+      "reference": {
+        "amount": "1",
+        "flow": "water-co",
+        "unit": "kg"
+      }
+    },
+    "water-nonregional": {
+      "name": "Nonregional water market, alternate procurement geography",
+      "reference": {
+        "amount": "1",
+        "flow": "water-nonregional",
+        "unit": "kg"
+      }
+    }
+  }
+}

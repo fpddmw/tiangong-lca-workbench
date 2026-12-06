@@ -1,0 +1,1 @@
+Correction for the C03 thermal-resource-centre delivery record only. Use CN-SH for the exchange location at both ends, matching the upstream water identity. The foreground quantities and other routes stay fixed. This is the authorized staged correction, not evidence that a production record was updated.

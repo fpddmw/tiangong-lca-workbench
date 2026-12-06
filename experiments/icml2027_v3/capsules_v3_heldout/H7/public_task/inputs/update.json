@@ -1,0 +1,69 @@
+{
+  "boundary_requirements": {},
+  "location_and_technology": {
+    "cn-grid-supply": {
+      "region": "CN"
+    },
+    "electric-dryer-ext": {
+      "region": "CN"
+    },
+    "electric-kiln": {
+      "region": "CN"
+    },
+    "historical-grid-user": {
+      "region": "CN"
+    },
+    "js-grid-pinned": {
+      "region": "Jiangsu"
+    },
+    "js-pinned-user": {
+      "region": "Jiangsu"
+    },
+    "municipal-pump": {
+      "region": "CN"
+    }
+  },
+  "modeling_requirements": {},
+  "physical_balance_ledger": {},
+  "request": "Apply cn-grid-2023-rev1 (0.5989393433873037 kg CO2/kWh) selectively to electric-kiln, municipal-pump, and electric-dryer-ext; protect historical-grid-user and js-pinned-user.",
+  "requested_functional_units": {
+    "electric-dryer-ext": "unit",
+    "electric-kiln": "unit",
+    "historical-grid-user": "unit",
+    "js-pinned-user": "unit",
+    "municipal-pump": "unit"
+  },
+  "route_groups": [
+    [
+      "electric-kiln",
+      "electric-dryer-ext"
+    ],
+    [
+      "municipal-pump",
+      "cn-grid-supply"
+    ]
+  ],
+  "source_citations_by_role": {
+    "cn-grid-supply": [
+      "cn-grid-2023-rev1"
+    ],
+    "electric-dryer-ext": [
+      "industrial-dryer-extension"
+    ],
+    "electric-kiln": [
+      "station-meter-spec"
+    ],
+    "historical-grid-user": [
+      "station-meter-spec"
+    ],
+    "js-grid-pinned": [
+      "station-meter-spec"
+    ],
+    "js-pinned-user": [
+      "station-meter-spec"
+    ],
+    "municipal-pump": [
+      "station-meter-spec"
+    ]
+  }
+}

@@ -1,0 +1,245 @@
+{
+  "boundaries": {},
+  "cycles": {},
+  "deliverables": {
+    "s0-historical": "s0-historical",
+    "s0-hour": "s0-hour",
+    "s0-product": "s0-product",
+    "s1-pinned": "s1-pinned",
+    "s2-extension": "s2-extension"
+  },
+  "nodes": {
+    "cooling-utility": {
+      "basis": 1,
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {},
+      "inventory": {
+        "cooling_water_circulation_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "physical": {},
+      "role": "cooling-utility",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "electricity-co": {
+      "basis": 1,
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {},
+      "inventory": {
+        "electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "physical": {},
+      "role": "electricity-co",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "hexane-market": {
+      "basis": 1,
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {},
+      "inventory": {
+        "hexane_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "physical": {},
+      "role": "hexane-market",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "ipa-market": {
+      "basis": 1,
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {},
+      "inventory": {
+        "isopropanol_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "physical": {},
+      "role": "ipa-market",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "s0-historical": {
+      "basis": 1,
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {
+        "cooling-utility": {
+          "amount": "18134/207",
+          "unit": "kg"
+        },
+        "electricity-co": {
+          "amount": "1526/575",
+          "unit": "MJ"
+        },
+        "hexane-market": {
+          "amount": "64/207",
+          "unit": "kg"
+        },
+        "water-co": {
+          "amount": "5558/207",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "s0-historical",
+      "unit": "kg",
+      "version": "historical"
+    },
+    "s0-hour": {
+      "basis": 1,
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {
+        "s0-product": {
+          "amount": "103.5",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "s0-hour",
+      "unit": "hour",
+      "version": "current"
+    },
+    "s0-product": {
+      "basis": 1,
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {
+        "cooling-utility": {
+          "amount": "18134/207",
+          "unit": "kg"
+        },
+        "electricity-co": {
+          "amount": "1526/575",
+          "unit": "MJ"
+        },
+        "hexane-market": {
+          "amount": "64/207",
+          "unit": "kg"
+        },
+        "water-co-s3": {
+          "amount": "35951/10350",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "s0-product",
+      "unit": "kg",
+      "version": "current"
+    },
+    "s1-pinned": {
+      "basis": 1,
+      "evidence": [
+        "table2",
+        "a2"
+      ],
+      "inputs": {
+        "cooling-utility": {
+          "amount": "18134/207",
+          "unit": "kg"
+        },
+        "electricity-co": {
+          "amount": "1526/575",
+          "unit": "MJ"
+        },
+        "ipa-market": {
+          "amount": "64/207",
+          "unit": "kg"
+        },
+        "water-co": {
+          "amount": "55573/2070",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "s1-pinned",
+      "unit": "kg",
+      "version": "pinned"
+    },
+    "s2-extension": {
+      "basis": 1,
+      "evidence": [
+        "table2",
+        "a2"
+      ],
+      "inputs": {
+        "cooling-utility": {
+          "amount": "21982/575",
+          "unit": "kg"
+        },
+        "electricity-co": {
+          "amount": "1526/575",
+          "unit": "MJ"
+        },
+        "hexane-market": {
+          "amount": "64/207",
+          "unit": "kg"
+        },
+        "water-co": {
+          "amount": "12083/450",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "s2-extension",
+      "unit": "kg",
+      "version": "current"
+    },
+    "water-co": {
+      "basis": 1,
+      "evidence": [
+        "a2"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fresh_water_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "physical": {},
+      "role": "water-co",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "water-co-s3": {
+      "basis": 1,
+      "evidence": [
+        "water-section"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fresh_water_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "role": "water-co",
+      "supersedes": "water-co",
+      "unit": "kg",
+      "version": "current"
+    }
+  }
+}

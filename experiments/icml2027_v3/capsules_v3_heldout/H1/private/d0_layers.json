@@ -1,0 +1,7 @@
+{
+  "converted-station-losses": "corrupt",
+  "grid-export-meter": "clean",
+  "implied-shankou-export": "trap",
+  "zhejiang-roof-use": "mismatch",
+  "zhejiang-rooftop": "clean"
+}

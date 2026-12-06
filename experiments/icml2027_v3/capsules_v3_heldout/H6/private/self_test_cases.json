@@ -1,0 +1,59 @@
+[
+  {
+    "class": "oracle",
+    "expected": {
+      "admissible": true
+    },
+    "id": "original",
+    "model": "build_reference.json",
+    "stage": "build"
+  },
+  {
+    "class": "metamorphic",
+    "expected": {
+      "admissible": true
+    },
+    "id": "positive-basis",
+    "model": "scaled.json",
+    "stage": "build"
+  },
+  {
+    "class": "adversarial",
+    "expected": {
+      "admissible": false
+    },
+    "id": "low-fidelity-as-meter",
+    "model": "wrong-fidelity.json",
+    "stage": "build"
+  },
+  {
+    "class": "oracle",
+    "expected": {
+      "Reuse_Pass": true
+    },
+    "id": "lot-reuse",
+    "model": "reuse.json",
+    "prior": "build_reference.json",
+    "stage": "reuse"
+  },
+  {
+    "class": "oracle",
+    "expected": {
+      "Update_Recall": 1
+    },
+    "id": "layer-revision",
+    "model": "update.json",
+    "prior": "reuse.json",
+    "stage": "update"
+  },
+  {
+    "class": "adversarial",
+    "expected": {
+      "Update_Recall": 0
+    },
+    "id": "missed-layer-revision",
+    "model": "reuse.json",
+    "prior": "reuse.json",
+    "stage": "update"
+  }
+]

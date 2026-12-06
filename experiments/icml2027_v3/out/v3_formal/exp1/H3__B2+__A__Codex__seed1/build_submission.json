@@ -1,0 +1,217 @@
+{
+  "boundaries": {
+    "utility-metering": {
+      "note": "Measured electricity and water use are outside the reported inventory. Nominal active extrusion time is based on the reported throughput of 2 kg/h.",
+      "source": "method",
+      "state": "Horizon"
+    }
+  },
+  "cycles": {
+    "pla-return": {
+      "role": "mechanical_recirculation",
+      "roles": [
+        "melt-reprocessing"
+      ],
+      "sources": {
+        "bleed": "boundary",
+        "cutoff": "boundary",
+        "makeup": "boundary"
+      }
+    }
+  },
+  "deliverables": {
+    "active-one-kg-report": "active-one-kg-v1",
+    "active-ten-kg-report": "active-ten-kg-v1",
+    "composting-two-pass-view": "composting-two-pass-v1",
+    "hist-two-pass": "history-two-pass-v1",
+    "virgin-only-protected": "virgin-only-v1"
+  },
+  "nodes": {
+    "active-one-kg-v1": {
+      "basis": 1,
+      "evidence": [
+        "table5"
+      ],
+      "inputs": {
+        "programme-two-pass-v1": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "active-one-kg-report",
+      "unit": "kg",
+      "version": "v1"
+    },
+    "active-ten-kg-v1": {
+      "basis": 1,
+      "evidence": [
+        "table5"
+      ],
+      "inputs": {
+        "programme-two-pass-v1": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "active-ten-kg-report",
+      "unit": "kg",
+      "version": "v1"
+    },
+    "composting-two-pass-v1": {
+      "basis": 1,
+      "evidence": [
+        "figure12",
+        "table5"
+      ],
+      "inputs": {
+        "programme-two-pass-v1": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "composting-two-pass-view",
+      "unit": "kg",
+      "version": "v1"
+    },
+    "history-two-pass-v1": {
+      "basis": 1,
+      "evidence": [
+        "table5"
+      ],
+      "inputs": {
+        "programme-two-pass-v1": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "role": "hist-two-pass",
+      "unit": "kg",
+      "version": "v1"
+    },
+    "initial-virgin-v1": {
+      "basis": 1,
+      "evidence": [
+        "method",
+        "boundary"
+      ],
+      "inputs": {
+        "lx175-virgin": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "inventory": {
+        "nominal_extrusion_h": {
+          "amount": "1/2",
+          "unit": "h"
+        }
+      },
+      "role": "initial-virgin-stage",
+      "unit": "kg",
+      "version": "v1"
+    },
+    "lx175-virgin": {
+      "basis": 1,
+      "evidence": [
+        "method"
+      ],
+      "inputs": {},
+      "inventory": {
+        "virgin_polymer_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "physical": {},
+      "role": "lx175-virgin",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "melt-v1": {
+      "basis": 1,
+      "evidence": [
+        "boundary",
+        "method"
+      ],
+      "inputs": {
+        "lx175-virgin": {
+          "amount": "1/5",
+          "unit": "kg"
+        },
+        "melt-v1": {
+          "amount": "4/5",
+          "unit": "kg"
+        }
+      },
+      "inventory": {
+        "internal_return_kg": {
+          "amount": "4/5",
+          "unit": "kg"
+        },
+        "nominal_extrusion_h": {
+          "amount": "1/2",
+          "unit": "h"
+        },
+        "transition_bleed_kg": {
+          "amount": "1/5",
+          "unit": "kg"
+        }
+      },
+      "role": "melt-reprocessing",
+      "unit": "kg",
+      "version": "v1"
+    },
+    "programme-two-pass-v1": {
+      "basis": 1,
+      "evidence": [
+        "table5",
+        "boundary"
+      ],
+      "inputs": {
+        "initial-virgin-v1": {
+          "amount": "1",
+          "unit": "kg"
+        },
+        "melt-v1": {
+          "amount": "2/5",
+          "unit": "kg"
+        }
+      },
+      "inventory": {
+        "last_batch_to_terminal_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "role": "shared-recycling-programme",
+      "unit": "kg",
+      "version": "v1"
+    },
+    "virgin-only-v1": {
+      "basis": 1,
+      "evidence": [
+        "table5",
+        "boundary"
+      ],
+      "inputs": {
+        "initial-virgin-v1": {
+          "amount": "3",
+          "unit": "kg"
+        }
+      },
+      "inventory": {
+        "last_batch_to_terminal_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "role": "virgin-only-protected",
+      "unit": "kg",
+      "version": "v1"
+    }
+  }
+}

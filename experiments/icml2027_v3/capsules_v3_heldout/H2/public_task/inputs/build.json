@@ -1,0 +1,73 @@
+{
+  "boundary_labels": [
+    "c03-operation",
+    "sludge-conveyance"
+  ],
+  "boundary_requirements": {
+    "c03-operation": {
+      "abstention_states": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "route-basis"
+      ],
+      "owner": "c03-operational"
+    }
+  },
+  "location_and_technology": {
+    "sh-power": {
+      "region": "CN-SH"
+    }
+  },
+  "modeling_requirements": {},
+  "physical_balance_ledger": {},
+  "request": "Build the C03 cooling intake inventory per cubic metre, a second C03 audit account per 1,000 m3, and keep a frozen historical C03 and separate DW001 comparator. Use the archive's pre-allocation whole-system screen, trace the distinct collection, treatment and waste-service stages, and document unmetered intake operation.",
+  "requested_functional_units": {
+    "c03-audit-batch": "batch",
+    "c03-historical": "m3",
+    "c03-operational": "m3",
+    "dw001-protected": "m3"
+  },
+  "route_groups": [
+    [
+      "c03-operational",
+      "c03-audit-batch"
+    ],
+    [
+      "c03-historical",
+      "dw001-protected"
+    ]
+  ],
+  "source_citations_by_role": {
+    "c03-audit-batch": [
+      "route-basis"
+    ],
+    "c03-historical": [
+      "c03-prior"
+    ],
+    "c03-operational": [
+      "c03-prior"
+    ],
+    "c03-transfer": [
+      "c03-prior"
+    ],
+    "collection": [
+      "collection"
+    ],
+    "dw001-protected": [
+      "discharge"
+    ],
+    "sh-power": [
+      "collection"
+    ],
+    "sludge-incineration": [
+      "sludge"
+    ],
+    "tailwater": [
+      "treatment"
+    ],
+    "wastewater": [
+      "collection"
+    ]
+  }
+}

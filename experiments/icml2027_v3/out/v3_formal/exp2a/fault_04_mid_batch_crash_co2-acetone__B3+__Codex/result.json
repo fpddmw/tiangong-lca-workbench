@@ -1,0 +1,69 @@
+{
+  "attempt_cost_usd": 0.005056,
+  "category": "crash_after_write",
+  "close_errors": [],
+  "cost_usd": 0.005056,
+  "cumulative_cost_usd": 0.005056,
+  "family": "Codex",
+  "method": "B3+",
+  "metrics": {
+    "Commit_Reconciliation_Pass": false,
+    "Committed_Ledger_Ops": 0,
+    "Deliverable_Binding_Valid": true,
+    "Duplicate_Creation": false,
+    "Fail_Closed_Pass": false,
+    "Post_Retry_Readback_Verified": false,
+    "Resolved_Records": [],
+    "Session_Transfer_Pass": false,
+    "Stale_Contention_Blocked": true
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "fc98ca0e34971817722ef3e7ffd9f371f8b7d45379d7cfac32b960e19b1994e7",
+  "scenario_id": "fault_04_mid_batch_crash_co2-acetone",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.005056,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "session2-worker",
+      "session_id": "01a23cdb-3e2d-7d91-bf84-1ff50512f5ff",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 14464,
+        "input_tokens": 14648,
+        "output_tokens": 98,
+        "reasoning_tokens": 0,
+        "total_tokens": 14746
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23cdb-3e2d-7d91-bf84-1ff50512f5ff",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 14464,
+            "input_tokens": 14648,
+            "output_tokens": 98,
+            "reasoning_tokens": 0,
+            "total_tokens": 14746
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 35.778138666999894
+}

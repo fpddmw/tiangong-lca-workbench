@@ -1,0 +1,1 @@
+DW001 discharge accounting route carries per m3 Grade 1A water 50 g COD into the receiving water, 15 g total nitrogen, 0.5 g total phosphorus and 10 g suspended solids. This is an alternative tailwater outcome, not a concurrent receiving route.

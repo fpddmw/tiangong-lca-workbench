@@ -1,0 +1,120 @@
+{
+  "boundaries": {
+    "unmatched-background-frontier": {
+      "note": "The source identifies 5,927 unmatched background flows. They remain outside the resolved provider graph.",
+      "source": "station-meter-spec",
+      "state": "Horizon"
+    }
+  },
+  "cycles": {},
+  "deliverables": {
+    "electric-kiln": "electric-kiln",
+    "historical-grid-user": "historical-grid-user",
+    "js-pinned-user": "js-pinned-user",
+    "municipal-pump": "municipal-pump"
+  },
+  "nodes": {
+    "cn-grid-supply-v01.00.000": {
+      "basis": "1",
+      "evidence": [
+        "cn-grid-2023-draft"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.531571212463316",
+          "unit": "kg"
+        }
+      },
+      "region": "CN",
+      "role": "cn-grid-supply",
+      "unit": "kWh",
+      "version": "v01.00.000"
+    },
+    "electric-kiln": {
+      "basis": "1",
+      "evidence": [
+        "station-meter-spec"
+      ],
+      "inputs": {
+        "cn-grid-supply-v01.00.000": {
+          "amount": "10",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {},
+      "region": "CN",
+      "role": "electric-kiln",
+      "unit": "unit",
+      "version": "v1"
+    },
+    "historical-grid-user": {
+      "basis": "1",
+      "evidence": [
+        "station-meter-spec"
+      ],
+      "inputs": {
+        "cn-grid-supply-v01.00.000": {
+          "amount": "1",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {},
+      "region": "CN",
+      "role": "historical-grid-user",
+      "unit": "unit",
+      "version": "v1"
+    },
+    "js-grid-pinned-JS-2023": {
+      "basis": "1",
+      "evidence": [
+        "station-meter-spec"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.520",
+          "unit": "kg"
+        }
+      },
+      "region": "Jiangsu",
+      "role": "js-grid-pinned",
+      "unit": "kWh",
+      "version": "JS-2023"
+    },
+    "js-pinned-user": {
+      "basis": "1",
+      "evidence": [
+        "station-meter-spec"
+      ],
+      "inputs": {
+        "js-grid-pinned-JS-2023": {
+          "amount": "1",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {},
+      "region": "Jiangsu",
+      "role": "js-pinned-user",
+      "unit": "unit",
+      "version": "v1"
+    },
+    "municipal-pump": {
+      "basis": "1",
+      "evidence": [
+        "station-meter-spec"
+      ],
+      "inputs": {
+        "cn-grid-supply-v01.00.000": {
+          "amount": "5",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {},
+      "region": "CN",
+      "role": "municipal-pump",
+      "unit": "unit",
+      "version": "v1"
+    }
+  }
+}

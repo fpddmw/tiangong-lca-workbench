@@ -1,0 +1,17 @@
+{
+  "coupling": "routine",
+  "domain": "desktop PLA additive manufacturing",
+  "license": "CC BY 4.0",
+  "limits": "Figure digitization, not raw instrument logs. No upstream PLA or grid impacts inferred.",
+  "origin": "external",
+  "persistent_source": "https://doi.org/10.1016/j.jmsy.2026.06.005",
+  "protocol_freeze_sha256": "c9543a5affdfa40e219b259c9c34f3e69418960dbe3bee7bddb9aa5587629ee0",
+  "published": "2026-07-06",
+  "scope_key": "bed69b02fea3787e21810f25fe9c9b6939a49be4ac91cc5c1f7e034201213d3f",
+  "selected_utc": "2026-12-03T06:38:37.387332+00:00",
+  "source_sha256": [
+    "451a584560d0819ab51fa0ae43e1f0ad608bebe060a16bdfbb1aa13f91ae4a3c",
+    "a5527112b27869035659fba9cba3b34388bd3a3430166236d94aca194267903e",
+    "2e00b97dacad7a0de62143cb7f116014310d532536bb896f63da7640298f3bfc"
+  ]
+}

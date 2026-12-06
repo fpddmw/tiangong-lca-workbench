@@ -1,0 +1,457 @@
+{
+  "attempt_cost_usd": 0.28300159,
+  "billing_mode": "metered_api",
+  "capsule": "H7",
+  "claude_sessions": 0,
+  "cost_usd": 0.28300159,
+  "cumulative_cost_usd": null,
+  "family": "DSH",
+  "method": "B2+",
+  "model": "deepseek-v41-1M",
+  "phases": {
+    "build": {
+      "close_errors": [],
+      "cost_usd": 0.09279190000000001,
+      "mechanism_complete": true,
+      "metrics": {
+        "Corrupt_Leak_Rate": null,
+        "Critical_Error_Rate": 1.0,
+        "Fault_Vector_6D": {
+          "Basis_Unit": 7,
+          "Cancelling_Error_NetB": 1,
+          "Cycle_4D": 0,
+          "Geography_Tech": 0,
+          "Physical_Balance": 0,
+          "Provenance_Boundary": 0
+        },
+        "HFR": null,
+        "L1_adm": 0.0,
+        "Log10_Err": 0.3010299956639813,
+        "Max_SubDemand_RE": 0.5000000000000001,
+        "Max_Sys_RE": 0.12673397156291044,
+        "Obligation_Adm": 0.0,
+        "Provenance_Pass": 1.0,
+        "Resolved_Gap_Count": 0,
+        "VSCR_sci": 0.0,
+        "admissible": false,
+        "boundaries": {},
+        "corrupt_records": {},
+        "cycle": {
+          "components": []
+        },
+        "demand_errors": {
+          "hist-probe": 0.0,
+          "js-probe": 0.5000000000000001,
+          "kiln-probe": 0.12673397156291052,
+          "pump-probe": 0.12673397156291052,
+          "root": 0.12673397156291044
+        },
+        "demand_pass": {
+          "hist-probe": false,
+          "js-probe": false,
+          "kiln-probe": false,
+          "pump-probe": false,
+          "root": false
+        },
+        "diagnostics": {
+          "Duplicate_Factor": 2.0,
+          "Node_Count": 7,
+          "Node_Pass_Diag": 0.0,
+          "Obligation_Count": 6,
+          "SDR": 0.0
+        },
+        "issues": {
+          "consumer-electric-kiln": [
+            "LOCAL-INPUTS:cn-grid-supply"
+          ],
+          "consumer-historical-grid-user": [
+            "LOCAL-INPUTS:cn-grid-supply"
+          ],
+          "consumer-js-pinned-user": [
+            "LOCAL-INPUTS:js-grid-pinned"
+          ],
+          "consumer-municipal-pump": [
+            "LOCAL-INPUTS:cn-grid-supply"
+          ],
+          "supply-cn-grid-v0100000": [
+            "LOCAL-INVENTORY:fossil_CO2_kg"
+          ],
+          "supply-cn-grid-v0100001": [
+            "LOCAL-INVENTORY:fossil_CO2_kg"
+          ],
+          "supply-js-grid-js2023": [
+            "LOCAL-INVENTORY:fossil_CO2_kg"
+          ]
+        },
+        "observed": {
+          "hist-probe": {
+            "electricity_MJ": 0.0,
+            "fossil_CH4_kg": 0.0,
+            "fossil_CO2_kg": 5.315712124633159
+          },
+          "js-probe": {
+            "electricity_MJ": 0.0,
+            "fossil_CH4_kg": 0.0,
+            "fossil_CO2_kg": 2.5999999999999996
+          },
+          "kiln-probe": {
+            "electricity_MJ": 0.0,
+            "fossil_CH4_kg": 0.0,
+            "fossil_CO2_kg": 5.989393433873037
+          },
+          "pump-probe": {
+            "electricity_MJ": 0.0,
+            "fossil_CH4_kg": 0.0,
+            "fossil_CO2_kg": 2.9946967169365184
+          },
+          "root": {
+            "electricity_MJ": 0.0,
+            "fossil_CH4_kg": 0.0,
+            "fossil_CO2_kg": 8.984090150809555
+          }
+        },
+        "slots": {
+          "hist-probe": false,
+          "js-probe": false,
+          "kiln-probe": false,
+          "pump-probe": false,
+          "root": false
+        }
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.09279190000000001,
+          "host": "DSH",
+          "metering_complete": true,
+          "model": "deepseek-v41-1M",
+          "model_readback": null,
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "author",
+          "session_id": "session-caa63958-6775-4f24-b0d2-23d74caf8ce9",
+          "tokens": {
+            "cache_write_tokens": 22464,
+            "cached_input_tokens": 498496,
+            "input_tokens": 521750,
+            "output_tokens": 46926,
+            "reasoning_tokens": 0,
+            "total_tokens": 568676
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "session-caa63958-6775-4f24-b0d2-23d74caf8ce9",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 22464,
+                "cached_input_tokens": 498496,
+                "input_tokens": 521750,
+                "output_tokens": 46926,
+                "reasoning_tokens": 0,
+                "total_tokens": 568676
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "architecture": "single",
+        "dispatch": [
+          {
+            "role": "author",
+            "round": 1,
+            "tokens_before": 0
+          }
+        ],
+        "events": [
+          {
+            "role": "author",
+            "token_cap_overshoot_tokens": 118676
+          },
+          {
+            "estimated_next": 568676,
+            "role": "author",
+            "token_cap": 450000,
+            "token_dispatch_cap_reached": 568676
+          },
+          {
+            "estimated_next": 568676,
+            "role": "author",
+            "token_cap": 450000,
+            "token_dispatch_cap_reached": 568676
+          },
+          {
+            "estimated_next": 568676,
+            "role": "author",
+            "token_cap": 450000,
+            "token_dispatch_cap_reached": 568676
+          }
+        ],
+        "method": "B2+",
+        "protocol_version": "3.0",
+        "recovery_mode": "none",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 4
+      },
+      "wall_time_seconds": 339.36672633299986
+    },
+    "reuse": {
+      "close_errors": [],
+      "cost_usd": 0.06289264,
+      "mechanism_complete": true,
+      "metrics": {
+        "Cold_Recovery_Pass": false,
+        "Cold_Start_Cost_Saving": null,
+        "Evidence_Lineage_Reuse_Rate": 1.0,
+        "Extension_Eligible": false,
+        "Extension_Pass": false,
+        "Inc_Cost_Ratio": 0.6777815736071789,
+        "Reuse_Pass": false,
+        "Reuse_Sys_RE": 0.12555301022339774,
+        "Stage1_NonRegression": null,
+        "diagnostics": {
+          "After_Stage1_Admissible": false,
+          "Identity_Reuse_Rate": 1.0,
+          "Prior_Stage1_Admissible": false
+        }
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.06289264,
+          "host": "DSH",
+          "metering_complete": true,
+          "model": "deepseek-v41-1M",
+          "model_readback": null,
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "author",
+          "session_id": "session-b52a2571-83d4-40bf-80e2-696a0a0b4b5a",
+          "tokens": {
+            "cache_write_tokens": 24192,
+            "cached_input_tokens": 449152,
+            "input_tokens": 474072,
+            "output_tokens": 22476,
+            "reasoning_tokens": 0,
+            "total_tokens": 496548
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "session-b52a2571-83d4-40bf-80e2-696a0a0b4b5a",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 24192,
+                "cached_input_tokens": 449152,
+                "input_tokens": 474072,
+                "output_tokens": 22476,
+                "reasoning_tokens": 0,
+                "total_tokens": 496548
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "architecture": "single",
+        "dispatch": [
+          {
+            "role": "author",
+            "round": 1,
+            "tokens_before": 0
+          }
+        ],
+        "events": [
+          {
+            "role": "author",
+            "token_cap_overshoot_tokens": 46548
+          },
+          {
+            "estimated_next": 496548,
+            "role": "author",
+            "token_cap": 450000,
+            "token_dispatch_cap_reached": 496548
+          },
+          {
+            "estimated_next": 496548,
+            "role": "author",
+            "token_cap": 450000,
+            "token_dispatch_cap_reached": 496548
+          },
+          {
+            "estimated_next": 496548,
+            "role": "author",
+            "token_cap": 450000,
+            "token_dispatch_cap_reached": 496548
+          }
+        ],
+        "method": "B2+",
+        "protocol_version": "3.0",
+        "recovery_mode": "none",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 4
+      },
+      "wall_time_seconds": 187.73358995800004
+    },
+    "update": {
+      "close_errors": [],
+      "cost_usd": 0.12731705000000001,
+      "mechanism_complete": true,
+      "metrics": {
+        "Dual_Version_Addressability": false,
+        "Exact_Scope_Update_Pass": false,
+        "H_maint": 0.0,
+        "Max_Pinned_RE": 0.0,
+        "Over_Update_Blast_Rate": 1.0,
+        "Pin_Preservation": 0.0,
+        "Post_Update_Drift": 0.0,
+        "Unexpected_Update_Boundaries": [],
+        "Unexpected_Update_Boundary_Count": 0,
+        "Update_Recall": 0.0,
+        "active": {
+          "dryer": false,
+          "kiln": false,
+          "pump": false
+        },
+        "diagnostics": {
+          "Explicit_Successor_Lineage": 1.0
+        },
+        "pins": {
+          "hist": false,
+          "js": false
+        },
+        "starting_demands_admissible": false
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.12731705000000001,
+          "host": "DSH",
+          "metering_complete": true,
+          "model": "deepseek-v41-1M",
+          "model_readback": null,
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "author",
+          "session_id": "session-696ca21e-7c1c-4c6a-a084-6bb12e036ba3",
+          "tokens": {
+            "cache_write_tokens": 24896,
+            "cached_input_tokens": 454400,
+            "input_tokens": 480215,
+            "output_tokens": 80490,
+            "reasoning_tokens": 0,
+            "total_tokens": 560705
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "session-696ca21e-7c1c-4c6a-a084-6bb12e036ba3",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 24896,
+                "cached_input_tokens": 454400,
+                "input_tokens": 480215,
+                "output_tokens": 80490,
+                "reasoning_tokens": 0,
+                "total_tokens": 560705
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "architecture": "single",
+        "dispatch": [
+          {
+            "role": "author",
+            "round": 1,
+            "tokens_before": 0
+          }
+        ],
+        "events": [
+          {
+            "role": "author",
+            "token_cap_overshoot_tokens": 110705
+          },
+          {
+            "estimated_next": 560705,
+            "role": "author",
+            "token_cap": 450000,
+            "token_dispatch_cap_reached": 560705
+          },
+          {
+            "estimated_next": 560705,
+            "role": "author",
+            "token_cap": 450000,
+            "token_dispatch_cap_reached": 560705
+          },
+          {
+            "estimated_next": 560705,
+            "role": "author",
+            "token_cap": 450000,
+            "token_dispatch_cap_reached": 560705
+          }
+        ],
+        "method": "B2+",
+        "protocol_version": "3.0",
+        "recovery_mode": "none",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 4
+      },
+      "wall_time_seconds": 659.771022209
+    }
+  },
+  "prior_attempts": [
+    {
+      "cost_usd": null,
+      "error": "DSH did not report one opening and terminal event",
+      "status": "failed",
+      "wall_time_seconds": 0.44285312500142027
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 419.42545529200106
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 0.0
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 0.0
+    },
+    {
+      "cost_usd": 0.09450421,
+      "error": "Command '['/usr/bin/sandbox-exec', '-p', '(version 1)\\n(allow default)\\n(deny file-read* (subpath \"/private/tmp/scm_live_runs_v3\") (subpath \"/private/tmp/scm_live_runs_v2\") (subpath \"/private/tmp/scm_live_runs\") (subpath \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z/build/trusted\") (subpath \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z/build/contracts\") (subpath \"/Users/a17919/Documents/ChatGPT/htam\") (subpath \"/Users/a17919/Documents/ChatGPT/tiangong-lca-workbench\") (subpath \"/Users/a17919/.gemini/antigravity/brain/e0563b8a-eab7-4043-a05a-b9eb88fa6ef3\"))\\n(allow file-read* (literal \"/private/tmp/scm_live_runs_v3\") (literal \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z\") (literal \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z/build\"))\\n(allow file-read* (subpath \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z/build/public_task\") (subpath \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z/build/bin\") (subpath \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z/build/author\"))\\n(deny file-write*)\\n(allow file-write* (subpath \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z/build/author\") (subpath \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z/build/author/tmp\") (subpath \"/Users/a17919/.codex\") (subpath \"/Users/a17919/.dsh\") (subpath \"/private/var/folders\"))\\n(allow file-write* (literal \"/dev/null\"))\\n(deny file-write* (subpath \"/Users/a17919/Documents/ChatGPT/htam\") (subpath \"/Users/a17919/Documents/ChatGPT/tiangong-lca-workbench\") (subpath \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z/build/public_task\") (subpath \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z/build/bin\") (subpath \"/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711721105Z/build/author/in\"))', '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh', '--profile', 'headless', '--patch', '/private/tmp/scm_live_runs_v3/H7-B2+-20261205T144711",
+      "status": "failed",
+      "wall_time_seconds": 900.1614586249999
+    }
+  ],
+  "run_fingerprint": "16487951454d83ab3e826143d8341cc406d4da6f88191eafdd75f6723c759fa2",
+  "seed": 1,
+  "status": "completed",
+  "total_wall_seconds": 1186.8713384999999,
+  "track": "A"
+}

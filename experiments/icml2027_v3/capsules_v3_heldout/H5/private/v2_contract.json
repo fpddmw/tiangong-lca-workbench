@@ -1,0 +1,163 @@
+{
+  "channels": {
+    "point_of_use_electricity_MJ": "MJ",
+    "refined_granulate_at_boundary_kg": "kg"
+  },
+  "deliverable_units": {
+    "spool-order": "spool",
+    "wire-kg": "kg"
+  },
+  "demands": {
+    "root": {
+      "wire-kg": 1
+    }
+  },
+  "evidence": {
+    "catalogue": {
+      "sha256": "ed80a64e77442441d5e30f986b8ab553191a518559abad2c48961535970f00c7"
+    },
+    "process-record": {
+      "sha256": "1d674c979c6666485a6aab42a1059e5fc5368b5535f6fcb95ed69e2ce6c383ae"
+    },
+    "second-vendor": {
+      "sha256": "5812c3ec5f7e527699dee8fb151becb6fe37d8fa5eefa8adaa69017756fef01c"
+    },
+    "source-basis-review": {
+      "sha256": "e0a71e62d0bc31c7022837dba29da65cce80178bf50039f506055ebf0e916e77"
+    }
+  },
+  "gaps": {
+    "packaging": {
+      "abstentions": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "process-record",
+        "source-basis-review"
+      ],
+      "owner": "wire-kg"
+    },
+    "yield": {
+      "abstentions": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "process-record",
+        "source-basis-review"
+      ],
+      "owner": "wire-kg"
+    }
+  },
+  "inventory_tolerance": "0.002",
+  "maintenance": {
+    "consumers": {
+      "current_order": {
+        "expect": "update",
+        "role": "spool-order",
+        "supplier": "wire-kg"
+      }
+    },
+    "demands": {
+      "current_order": {
+        "spool-order": 1
+      }
+    },
+    "updated_roles": {
+      "spool-order": {
+        "inputs": {
+          "wire-kg": "0.00303477850336774"
+        },
+        "inventory": {},
+        "regime": "partial_or_service",
+        "sources": [
+          "catalogue",
+          "source-basis-review"
+        ],
+        "unit": "spool"
+      },
+      "wire-kg": {
+        "inputs": {
+          "granulate-4n": "1",
+          "grid-cn": "1.363547315868708427425627623549436853764"
+        },
+        "inventory": {},
+        "reference_version": "500m-order-v1",
+        "regime": "partial_or_service",
+        "sources": [
+          "catalogue",
+          "source-basis-review"
+        ],
+        "technology": "GSA-20A500",
+        "unit": "kg"
+      }
+    }
+  },
+  "protocol_version": "2.1",
+  "relative_tolerance": "0.002",
+  "reuse": {
+    "demands": {
+      "base_order": {
+        "spool-order": 1
+      }
+    },
+    "new_consumers": [
+      "spool-order"
+    ],
+    "retain_roles": [
+      "wire-kg"
+    ],
+    "use_roles": [
+      "wire-kg"
+    ]
+  },
+  "roles": {
+    "granulate-4n": {
+      "inputs": {},
+      "inventory": {
+        "refined_granulate_at_boundary_kg": "1"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "process-record"
+      ],
+      "unit": "kg"
+    },
+    "grid-cn": {
+      "inputs": {},
+      "inventory": {
+        "point_of_use_electricity_MJ": "1"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "process-record"
+      ],
+      "unit": "MJ"
+    },
+    "spool-order": {
+      "inputs": {
+        "wire-kg": "0.001820867102020644"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "catalogue",
+        "source-basis-review"
+      ],
+      "unit": "spool"
+    },
+    "wire-kg": {
+      "inputs": {
+        "granulate-4n": "1",
+        "grid-cn": "1.363547315868708427425627623549436853764"
+      },
+      "inventory": {},
+      "reference_version": "00.00.001",
+      "regime": "partial_or_service",
+      "sources": [
+        "process-record"
+      ],
+      "unit": "kg"
+    }
+  },
+  "root_demand": "root"
+}

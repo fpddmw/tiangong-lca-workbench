@@ -1,0 +1,50 @@
+{
+  "attempt_cost_usd": null,
+  "billing_mode": "metered_api",
+  "capsule": "H5",
+  "claude_sessions": 0,
+  "cost_usd": null,
+  "cumulative_cost_usd": null,
+  "error": "External htam DSH occupancy remained at least two through bounded admission",
+  "family": "DSH",
+  "method": "P4",
+  "model": "deepseek-v41-1M",
+  "phases": {},
+  "prior_attempts": [
+    {
+      "cost_usd": null,
+      "error": "DSH did not report one opening and terminal event",
+      "status": "failed",
+      "wall_time_seconds": 0.43862124999941443
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 0.0
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 0.0
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 0.0
+    },
+    {
+      "cost_usd": 0.14437634000000002,
+      "error": "Command '['/usr/bin/sandbox-exec', '-p', '(version 1)\\n(allow default)\\n(deny file-read* (subpath \"/private/tmp/scm_live_runs_v3\") (subpath \"/private/tmp/scm_live_runs_v2\") (subpath \"/private/tmp/scm_live_runs\") (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/trusted\") (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/contracts\") (subpath \"/Users/a17919/Documents/ChatGPT/htam\") (subpath \"/Users/a17919/Documents/ChatGPT/tiangong-lca-workbench\") (subpath \"/Users/a17919/.gemini/antigravity/brain/e0563b8a-eab7-4043-a05a-b9eb88fa6ef3\"))\\n(allow file-read* (literal \"/private/tmp/scm_live_runs_v3\") (literal \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z\") (literal \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build\"))\\n(allow file-read* (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/public_task\") (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/bin\") (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/lead\") (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/registry\"))\\n(deny file-write*)\\n(allow file-write* (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/lead\") (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/lead/tmp\") (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/registry\") (subpath \"/Users/a17919/.codex\") (subpath \"/Users/a17919/.dsh\") (subpath \"/private/var/folders\"))\\n(allow file-write* (literal \"/dev/null\"))\\n(deny file-write* (subpath \"/Users/a17919/Documents/ChatGPT/htam\") (subpath \"/Users/a17919/Documents/ChatGPT/tiangong-lca-workbench\") (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/public_task\") (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/bin\") (subpath \"/private/tmp/scm_live_runs_v3/H5-P4-20261205T153123638767Z/build/lead/in\"))', '/Applications",
+      "status": "failed",
+      "wall_time_seconds": 900.0938067499997
+    }
+  ],
+  "run_fingerprint": "05060beccdb56d737890a736f63deba3065664697feb11e3516c4b31294f83aa",
+  "seed": 1,
+  "status": "deferred",
+  "total_wall_seconds": 0,
+  "track": "A"
+}

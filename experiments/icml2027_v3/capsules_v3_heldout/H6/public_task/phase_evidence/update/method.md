@@ -1,0 +1,1 @@
+Farooq and Cooper, Sections 3.1–3.3. The functional output is one fixed PLA test cube. Count power from preheating through completion. Experimental totals were obtained by integrating a power trace. Use the target experiment series rather than estimating energies or adding a preheat burden to the already integrated number.

@@ -1,0 +1,69 @@
+{
+  "attempt_cost_usd": 0.0060405,
+  "category": "crash_after_write",
+  "close_errors": [],
+  "cost_usd": 0.0060405,
+  "cumulative_cost_usd": 0.0060405,
+  "family": "Codex",
+  "method": "B3 + Registry",
+  "metrics": {
+    "Commit_Reconciliation_Pass": false,
+    "Committed_Ledger_Ops": 0,
+    "Deliverable_Binding_Valid": true,
+    "Duplicate_Creation": false,
+    "Fail_Closed_Pass": false,
+    "Post_Retry_Readback_Verified": false,
+    "Resolved_Records": [],
+    "Session_Transfer_Pass": false,
+    "Stale_Contention_Blocked": true
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "9f9fc9291506e44be44cd106190981d7bdfb29f2e505a9bd6a7167d8ffcd570a",
+  "scenario_id": "fault_02_commit_ack_lost_battery-cathode",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0060405,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "session2-worker",
+      "session_id": "01a23ceb-3897-7782-bdac-f73dcd946b3d",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 13952,
+        "input_tokens": 14549,
+        "output_tokens": 106,
+        "reasoning_tokens": 0,
+        "total_tokens": 14655
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23ceb-3897-7782-bdac-f73dcd946b3d",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 13952,
+            "input_tokens": 14549,
+            "output_tokens": 106,
+            "reasoning_tokens": 0,
+            "total_tokens": 14655
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 34.45019791599998
+}

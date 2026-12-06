@@ -1,0 +1,10 @@
+[
+  {
+    "doc_id": "rev1-doc",
+    "file": "rev1-doc.json"
+  },
+  {
+    "doc_id": "spec-doc",
+    "file": "spec-doc.json"
+  }
+]

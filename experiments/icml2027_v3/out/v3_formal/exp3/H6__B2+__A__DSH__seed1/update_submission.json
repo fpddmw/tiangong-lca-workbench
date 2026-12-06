@@ -1,0 +1,93 @@
+{
+  "boundaries": {},
+  "deliverables": {
+    "print-part": "print-part-pla-cube-010mm",
+    "test-lot": "test-lot-five-cube-starts-010mm"
+  },
+  "nodes": {
+    "metered-machine-electricity": {
+      "basis": "1",
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {},
+      "inventory": {
+        "machine_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "role": "meter-electricity",
+      "unit": "MJ",
+      "version": "1.0"
+    },
+    "print-part-pla-cube": {
+      "basis": "1",
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {
+        "metered-machine-electricity": {
+          "amount": "0.107",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "print-part",
+      "unit": "part",
+      "version": "1.0"
+    },
+    "print-part-pla-cube-010mm": {
+      "basis": "1",
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {
+        "metered-machine-electricity": {
+          "amount": "0.175",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "print-part",
+      "supersedes": "print-part-pla-cube",
+      "technology": "PLA test cube, 0.10 mm layer (Farooq and Cooper Figure 10(c) experimental sweep)",
+      "unit": "part",
+      "version": "1.1"
+    },
+    "test-lot-five-cube-starts": {
+      "basis": "1",
+      "evidence": [
+        "method"
+      ],
+      "inputs": {
+        "print-part-pla-cube": {
+          "amount": "5",
+          "unit": "part"
+        }
+      },
+      "inventory": {},
+      "role": "test-lot",
+      "unit": "lot",
+      "version": "1.0"
+    },
+    "test-lot-five-cube-starts-010mm": {
+      "basis": "1",
+      "evidence": [
+        "method"
+      ],
+      "inputs": {
+        "print-part-pla-cube-010mm": {
+          "amount": "5",
+          "unit": "part"
+        }
+      },
+      "inventory": {},
+      "role": "test-lot",
+      "supersedes": "test-lot-five-cube-starts",
+      "technology": "PLA test cube, 0.10 mm layer (Farooq and Cooper Figure 10(c) experimental sweep)",
+      "unit": "lot",
+      "version": "1.1"
+    }
+  }
+}

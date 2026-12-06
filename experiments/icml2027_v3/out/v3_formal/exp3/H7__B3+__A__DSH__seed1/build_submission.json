@@ -1,0 +1,164 @@
+{
+  "boundaries": {
+    "unmatched-background-frontier": {
+      "note": "Residual 5,927 unmatched background flows flagged in the calculation check remain unresolved; no cut-off applied to the CN <1 kV background frontier.",
+      "source": "station-meter-spec",
+      "state": "Horizon"
+    }
+  },
+  "cycles": {},
+  "deliverables": {
+    "electric-kiln": "electric-kiln",
+    "historical-grid-user": "historical-grid-user",
+    "js-pinned-user": "js-pinned-user",
+    "municipal-pump": "municipal-pump"
+  },
+  "nodes": {
+    "cn-grid-supply": {
+      "basis": "3.6",
+      "evidence": [
+        "cn-grid-2023-rev1",
+        "cn-grid-2023-draft"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.5989393433873037",
+          "unit": "kg"
+        }
+      },
+      "name": "CN <1 kV AC consumption mix (v01.00.001)",
+      "region": "CN",
+      "role": "cn-grid-supply",
+      "supersedes": [
+        "cn-grid-2022-baseline"
+      ],
+      "unit": "kWh",
+      "version": "v01.00.001"
+    },
+    "cn-grid-v010000": {
+      "basis": "3.6",
+      "evidence": [
+        "cn-grid-2023-draft"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.531571212463316",
+          "unit": "kg"
+        }
+      },
+      "region": "CN",
+      "role": "cn-grid-supply",
+      "unit": "kWh",
+      "version": "v01.00.000"
+    },
+    "cn-grid-v010001": {
+      "basis": "3.6",
+      "evidence": [
+        "cn-grid-2023-rev1"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.5989393433873037",
+          "unit": "kg"
+        }
+      },
+      "region": "CN",
+      "role": "cn-grid-supply",
+      "supersedes": "cn-grid-v010000",
+      "unit": "kWh",
+      "version": "v01.00.001"
+    },
+    "electric-kiln": {
+      "basis": "1",
+      "evidence": [
+        "station-meter-spec"
+      ],
+      "inputs": {
+        "cn-grid-v010001": {
+          "amount": "10",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {},
+      "region": "CN",
+      "role": "electric-kiln",
+      "unit": "unit",
+      "version": "v1.0.0"
+    },
+    "historical-grid-user": {
+      "basis": "1",
+      "evidence": [
+        "station-meter-spec",
+        "cn-grid-2023-draft"
+      ],
+      "inputs": {
+        "cn-grid-v010000": {
+          "amount": "10",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {},
+      "region": "CN",
+      "role": "historical-grid-user",
+      "unit": "unit",
+      "version": "v01.00.000"
+    },
+    "js-grid-pinned": {
+      "basis": "3.6",
+      "evidence": [
+        "station-meter-spec"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.520",
+          "unit": "kg"
+        }
+      },
+      "name": "Jiangsu provincial grid benchmark JS-2023 (pinned)",
+      "region": "Jiangsu",
+      "role": "js-grid-pinned",
+      "unit": "kWh",
+      "version": "JS-2023"
+    },
+    "js-pinned-user": {
+      "basis": "1",
+      "evidence": [
+        "station-meter-spec"
+      ],
+      "inputs": {
+        "js-grid-pinned": {
+          "amount": "5",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {},
+      "name": "Pinned regional Jiangsu consumer (JS-2023 scope)",
+      "region": "Jiangsu",
+      "role": "js-pinned-user",
+      "unit": "unit",
+      "version": "JS-2023"
+    },
+    "municipal-pump": {
+      "basis": "1",
+      "evidence": [
+        "station-meter-spec"
+      ],
+      "inputs": {
+        "cn-grid-supply": {
+          "amount": "5",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {},
+      "name": "Municipal water pumping downstream route",
+      "region": "CN",
+      "role": "municipal-pump",
+      "unit": "unit",
+      "version": "v01.00.001"
+    }
+  }
+}

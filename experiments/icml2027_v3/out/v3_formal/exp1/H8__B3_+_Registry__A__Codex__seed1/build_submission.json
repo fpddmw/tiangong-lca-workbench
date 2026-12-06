@@ -1,0 +1,135 @@
+{
+  "boundaries": {
+    "trl4-catalyst-wear": {
+      "note": "Electrode/catalyst trace wear at TRL 4 remains an unresolved Horizon boundary.",
+      "source": "frsus-2026-germany-rev",
+      "state": "Horizon"
+    }
+  },
+  "cycles": {},
+  "deliverables": {
+    "acetone-pinned-hist": "acetone-pinned-hist-v1",
+    "acetone-trl4": "acetone-trl4"
+  },
+  "nodes": {
+    "acetone-pinned-hist-v1": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-table1"
+      ],
+      "inputs": {
+        "d0-elec-no-clean": {
+          "amount": "18",
+          "unit": "kWh"
+        },
+        "naoh-pure": {
+          "amount": "0.022",
+          "unit": "kg"
+        },
+        "steam-supply": {
+          "amount": "12",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {
+        "CO2_input_kg": {
+          "amount": "2.9",
+          "unit": "kg"
+        },
+        "wastewater_kg": {
+          "amount": "7.2",
+          "unit": "kg"
+        },
+        "water_river_m3": {
+          "amount": "0.21",
+          "unit": "m3"
+        }
+      },
+      "role": "acetone-pinned-hist",
+      "unit": "kg",
+      "version": "v1"
+    },
+    "acetone-trl4": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-table1"
+      ],
+      "inputs": {
+        "d0-elec-no-clean": {
+          "amount": "18",
+          "unit": "kWh"
+        },
+        "naoh-pure": {
+          "amount": "0.022",
+          "unit": "kg"
+        },
+        "steam-supply": {
+          "amount": "12",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {
+        "CO2_input_kg": {
+          "amount": "2.9",
+          "unit": "kg"
+        },
+        "wastewater_kg": {
+          "amount": "7.2",
+          "unit": "kg"
+        },
+        "water_river_m3": {
+          "amount": "0.21",
+          "unit": "m3"
+        }
+      },
+      "region": "Norway",
+      "role": "acetone-trl4",
+      "unit": "kg",
+      "version": "v1"
+    },
+    "d0-elec-no-clean": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-norway-grid"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.025",
+          "unit": "kg"
+        }
+      },
+      "region": "Norway",
+      "role": "elec-supply",
+      "unit": "kWh",
+      "version": "v1"
+    },
+    "naoh-pure": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-table1"
+      ],
+      "inputs": {},
+      "inventory": {},
+      "role": "naoh-pure",
+      "unit": "kg",
+      "version": "v1"
+    },
+    "steam-supply": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-table1"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.210",
+          "unit": "kg"
+        }
+      },
+      "role": "steam-supply",
+      "unit": "kWh",
+      "version": "v1"
+    }
+  }
+}

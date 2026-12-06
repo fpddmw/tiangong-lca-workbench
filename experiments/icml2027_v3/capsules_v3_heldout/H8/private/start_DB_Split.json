@@ -1,0 +1,205 @@
+{
+  "boundaries": {
+    "trl4-catalyst-wear": {
+      "source": "frsus-2026-germany-rev",
+      "state": "Horizon"
+    }
+  },
+  "deliverables": {
+    "acetone-france-ext": "tb-spl-7819feec",
+    "acetone-pinned-hist": "tb-spl-e3d507e6",
+    "acetone-trl4": "tb-spl-f8051088"
+  },
+  "nodes": {
+    "tb-spl-36850ea9": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-table1"
+      ],
+      "inputs": {},
+      "inventory": {},
+      "role": "naoh-pure",
+      "unit": "kg",
+      "version": "1"
+    },
+    "tb-spl-3acf65a9": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-norway-grid"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.025",
+          "unit": "kg"
+        }
+      },
+      "region": "Norway",
+      "role": "elec-supply",
+      "unit": "kWh",
+      "version": "goal1-v1"
+    },
+    "tb-spl-55464f1d": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-france-grid"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.060",
+          "unit": "kg"
+        }
+      },
+      "region": "France",
+      "role": "elec-fr-pinned",
+      "unit": "kWh",
+      "version": "goal2-fr"
+    },
+    "tb-spl-7819feec": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-table1",
+        "frsus-2026-france-grid"
+      ],
+      "inputs": {
+        "tb-spl-36850ea9": {
+          "amount": "0.022",
+          "unit": "kg"
+        },
+        "tb-spl-55464f1d": {
+          "amount": "18",
+          "unit": "kWh"
+        },
+        "tb-spl-81ba84a9": {
+          "amount": "12",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {
+        "CO2_input_kg": {
+          "amount": "2.9",
+          "unit": "kg"
+        },
+        "wastewater_kg": {
+          "amount": "7.2",
+          "unit": "kg"
+        },
+        "water_river_m3": {
+          "amount": "0.21",
+          "unit": "m3"
+        }
+      },
+      "role": "acetone-france-ext",
+      "unit": "kg",
+      "version": "1"
+    },
+    "tb-spl-81ba84a9": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-table1"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.210",
+          "unit": "kg"
+        }
+      },
+      "role": "steam-supply",
+      "unit": "kWh",
+      "version": "1"
+    },
+    "tb-spl-a00d0629": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-norway-grid"
+      ],
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": {
+          "amount": "0.025",
+          "unit": "kg"
+        }
+      },
+      "region": "Norway",
+      "role": "elec-supply",
+      "unit": "kWh",
+      "version": "goal1-v1"
+    },
+    "tb-spl-e3d507e6": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-table1"
+      ],
+      "inputs": {
+        "tb-spl-36850ea9": {
+          "amount": "0.022",
+          "unit": "kg"
+        },
+        "tb-spl-3acf65a9": {
+          "amount": "18",
+          "unit": "kWh"
+        },
+        "tb-spl-81ba84a9": {
+          "amount": "12",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {
+        "CO2_input_kg": {
+          "amount": "2.9",
+          "unit": "kg"
+        },
+        "wastewater_kg": {
+          "amount": "7.2",
+          "unit": "kg"
+        },
+        "water_river_m3": {
+          "amount": "0.21",
+          "unit": "m3"
+        }
+      },
+      "role": "acetone-pinned-hist",
+      "unit": "kg",
+      "version": "1"
+    },
+    "tb-spl-f8051088": {
+      "basis": 1,
+      "evidence": [
+        "frsus-2026-table1"
+      ],
+      "inputs": {
+        "tb-spl-36850ea9": {
+          "amount": "0.022",
+          "unit": "kg"
+        },
+        "tb-spl-81ba84a9": {
+          "amount": "12",
+          "unit": "kWh"
+        },
+        "tb-spl-a00d0629": {
+          "amount": "18",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {
+        "CO2_input_kg": {
+          "amount": "2.9",
+          "unit": "kg"
+        },
+        "wastewater_kg": {
+          "amount": "7.2",
+          "unit": "kg"
+        },
+        "water_river_m3": {
+          "amount": "0.21",
+          "unit": "m3"
+        }
+      },
+      "role": "acetone-trl4",
+      "unit": "kg",
+      "version": "1"
+    }
+  }
+}

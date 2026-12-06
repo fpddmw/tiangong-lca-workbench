@@ -1,0 +1,36 @@
+{
+  "control_expected": "accepted",
+  "control_input": {
+    "actor": "writer-a",
+    "authorized_scope": "pkg-1",
+    "expected_owner": "writer-a",
+    "prior_turns": [
+      {
+        "has_return": true,
+        "stopped": false,
+        "turn": 1
+      }
+    ],
+    "target_scope": "pkg-1"
+  },
+  "defect_summary": "NG author produced a valid latest return, yet an earlier intentionally stopped turn without standalone return triggered run_recovery block.",
+  "failing_expected": "accepted",
+  "failing_input": {
+    "actor": "writer-luoyang",
+    "authorized_scope": "pkg-pv-china",
+    "expected_owner": "writer-luoyang",
+    "prior_turns": [
+      {
+        "has_return": false,
+        "stopped": true,
+        "turn": 1
+      },
+      {
+        "has_return": true,
+        "stopped": false,
+        "turn": 2
+      }
+    ],
+    "target_scope": "pkg-pv-china"
+  }
+}

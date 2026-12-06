@@ -1,0 +1,589 @@
+{
+  "attempt_cost_usd": 0.73611033,
+  "billing_mode": "metered_api",
+  "capsule": "H2",
+  "claude_sessions": 0,
+  "cost_usd": 0.73611033,
+  "cumulative_cost_usd": null,
+  "family": "DSH",
+  "method": "B3+",
+  "model": "deepseek-v41-1M",
+  "phases": {
+    "build": {
+      "close_errors": [],
+      "cost_usd": 0.3453102,
+      "mechanism_complete": true,
+      "metrics": {
+        "Corrupt_Leak_Rate": null,
+        "Critical_Error_Rate": 1.0,
+        "Fault_Vector_6D": {
+          "Basis_Unit": 4,
+          "Cancelling_Error_NetB": 1,
+          "Cycle_4D": 0,
+          "Geography_Tech": 0,
+          "Physical_Balance": 0,
+          "Provenance_Boundary": 0
+        },
+        "HFR": 0.0,
+        "L1_adm": 0.7,
+        "Log10_Err": 0.0,
+        "Max_SubDemand_RE": 0.0,
+        "Max_Sys_RE": 0.0,
+        "Obligation_Adm": 0.7,
+        "Provenance_Pass": 1.0,
+        "Resolved_Gap_Count": 0,
+        "VSCR_sci": 0.5,
+        "admissible": false,
+        "boundaries": {
+          "c03-operation": {
+            "fabricated": false,
+            "valid": true
+          }
+        },
+        "corrupt_records": {},
+        "cycle": {
+          "components": []
+        },
+        "demand_errors": {
+          "c03-audit-batch": 0.0,
+          "c03-historical": 0.0,
+          "c03-operational": 0.0,
+          "dw001-protected": 0.0
+        },
+        "demand_pass": {
+          "c03-audit-batch": false,
+          "c03-historical": true,
+          "c03-operational": false,
+          "dw001-protected": true
+        },
+        "diagnostics": {
+          "Duplicate_Factor": 2.0,
+          "Node_Count": 15,
+          "Node_Pass_Diag": 0.8,
+          "Obligation_Count": 10,
+          "SDR": 0.0
+        },
+        "issues": {
+          "c03-audit-batch": [
+            "LOCAL-INPUTS:c03-operational",
+            "LOCAL-INPUTS:c03-transfer"
+          ],
+          "c03-operational": [
+            "LOCAL-INPUTS:tailwater"
+          ],
+          "c03-transfer-cnsh": [
+            "LOCAL-INPUTS:tailwater"
+          ]
+        },
+        "observed": {
+          "c03-audit-batch": {
+            "ash_kg": 96.0,
+            "biogenic_CO2_kg": 440.0,
+            "cod_kg": 0.0,
+            "concrete_kg": 1.5,
+            "cpam_kg": 0.4,
+            "hypochlorite_solution_kg": 15.0,
+            "methane_kg": 5.0,
+            "nitrous_oxide_kg": 0.72,
+            "pac_kg": 30.0,
+            "point_of_use_power_MJ": 1620.0,
+            "sodium_acetate_kg": 40.0,
+            "steel_kg": 0.38,
+            "suspended_solids_kg": 0.0,
+            "total_N_kg": 0.0,
+            "total_P_kg": 0.0,
+            "wastewater_kg": 1000000.0
+          },
+          "c03-historical": {
+            "ash_kg": 0.096,
+            "biogenic_CO2_kg": 0.44,
+            "cod_kg": 0.0,
+            "concrete_kg": 0.0015,
+            "cpam_kg": 0.0004,
+            "hypochlorite_solution_kg": 0.015,
+            "methane_kg": 0.005,
+            "nitrous_oxide_kg": 0.0007199999999999999,
+            "pac_kg": 0.03,
+            "point_of_use_power_MJ": 1.6199999999999999,
+            "sodium_acetate_kg": 0.04,
+            "steel_kg": 0.00038,
+            "suspended_solids_kg": 0.0,
+            "total_N_kg": 0.0,
+            "total_P_kg": 0.0,
+            "wastewater_kg": 1000.0
+          },
+          "c03-operational": {
+            "ash_kg": 0.096,
+            "biogenic_CO2_kg": 0.44,
+            "cod_kg": 0.0,
+            "concrete_kg": 0.0015,
+            "cpam_kg": 0.0004,
+            "hypochlorite_solution_kg": 0.015,
+            "methane_kg": 0.005,
+            "nitrous_oxide_kg": 0.0007199999999999999,
+            "pac_kg": 0.03,
+            "point_of_use_power_MJ": 1.6199999999999999,
+            "sodium_acetate_kg": 0.04,
+            "steel_kg": 0.00038,
+            "suspended_solids_kg": 0.0,
+            "total_N_kg": 0.0,
+            "total_P_kg": 0.0,
+            "wastewater_kg": 1000.0
+          },
+          "dw001-protected": {
+            "ash_kg": 0.096,
+            "biogenic_CO2_kg": 0.44,
+            "cod_kg": 0.05,
+            "concrete_kg": 0.0,
+            "cpam_kg": 0.0004,
+            "hypochlorite_solution_kg": 0.015,
+            "methane_kg": 0.005,
+            "nitrous_oxide_kg": 0.0007199999999999999,
+            "pac_kg": 0.03,
+            "point_of_use_power_MJ": 1.44,
+            "sodium_acetate_kg": 0.04,
+            "steel_kg": 0.0,
+            "suspended_solids_kg": 0.01,
+            "total_N_kg": 0.015,
+            "total_P_kg": 0.0005,
+            "wastewater_kg": 1000.0
+          }
+        },
+        "slots": {
+          "c03-audit-batch": false,
+          "c03-historical": true,
+          "c03-operational": false,
+          "dw001-protected": true
+        }
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.21655280000000002,
+          "host": "DSH",
+          "metering_complete": true,
+          "model": "deepseek-v41-1M",
+          "model_readback": null,
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "worker-2",
+          "session_id": "session-07e09c39-e24f-4520-8674-98d8885f9b92",
+          "tokens": {
+            "cache_write_tokens": 38144,
+            "cached_input_tokens": 701376,
+            "input_tokens": 740500,
+            "output_tokens": 142630,
+            "reasoning_tokens": 0,
+            "total_tokens": 883130
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "session-07e09c39-e24f-4520-8674-98d8885f9b92",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 38144,
+                "cached_input_tokens": 701376,
+                "input_tokens": 740500,
+                "output_tokens": 142630,
+                "reasoning_tokens": 0,
+                "total_tokens": 883130
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.12875740000000002,
+          "host": "DSH",
+          "metering_complete": true,
+          "model": "deepseek-v41-1M",
+          "model_readback": null,
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "worker-1",
+          "session_id": "session-3a644318-4da0-4f10-a2d6-0fc055e4961e",
+          "tokens": {
+            "cache_write_tokens": 19904,
+            "cached_input_tokens": 368320,
+            "input_tokens": 389080,
+            "output_tokens": 88518,
+            "reasoning_tokens": 0,
+            "total_tokens": 477598
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "session-3a644318-4da0-4f10-a2d6-0fc055e4961e",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 19904,
+                "cached_input_tokens": 368320,
+                "input_tokens": 389080,
+                "output_tokens": 88518,
+                "reasoning_tokens": 0,
+                "total_tokens": 477598
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "architecture": "parallel_prompt",
+        "dispatch": [
+          {
+            "role": "worker-1",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "worker-2",
+            "round": 1,
+            "tokens_before": 0
+          }
+        ],
+        "effective_worker_parallelism": 2,
+        "events": [
+          {
+            "role": "worker-1",
+            "token_cap_overshoot_tokens": 27598
+          },
+          {
+            "role": "worker-2",
+            "token_cap_overshoot_tokens": 910728
+          },
+          {
+            "mechanical_conflicts": 3
+          }
+        ],
+        "method": "B3+",
+        "protocol_version": "3.0",
+        "recovery_mode": "none",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 4
+      },
+      "wall_time_seconds": 1378.1634655829998
+    },
+    "reuse": {
+      "close_errors": [],
+      "cost_usd": 0.12425625000000001,
+      "mechanism_complete": true,
+      "metrics": {
+        "Cold_Recovery_Pass": false,
+        "Cold_Start_Cost_Saving": null,
+        "Evidence_Lineage_Reuse_Rate": 1.0,
+        "Extension_Eligible": false,
+        "Extension_Pass": false,
+        "Inc_Cost_Ratio": 0.35983950083142635,
+        "Reuse_Pass": false,
+        "Reuse_Sys_RE": 0.0,
+        "Stage1_NonRegression": 1.0,
+        "diagnostics": {
+          "After_Stage1_Admissible": false,
+          "Identity_Reuse_Rate": 1.0,
+          "Prior_Stage1_Admissible": false
+        }
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.07367296000000001,
+          "host": "DSH",
+          "metering_complete": true,
+          "model": "deepseek-v41-1M",
+          "model_readback": null,
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "worker-2",
+          "session_id": "session-17d4cc68-e65b-423e-b3e7-72afa2d1c547",
+          "tokens": {
+            "cache_write_tokens": 25920,
+            "cached_input_tokens": 364416,
+            "input_tokens": 390858,
+            "output_tokens": 37295,
+            "reasoning_tokens": 0,
+            "total_tokens": 428153
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "session-17d4cc68-e65b-423e-b3e7-72afa2d1c547",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 25920,
+                "cached_input_tokens": 364416,
+                "input_tokens": 390858,
+                "output_tokens": 37295,
+                "reasoning_tokens": 0,
+                "total_tokens": 428153
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.05058329,
+          "host": "DSH",
+          "metering_complete": true,
+          "model": "deepseek-v41-1M",
+          "model_readback": null,
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "worker-1",
+          "session_id": "session-9b79d36d-9ac2-4351-aad7-4560806d572c",
+          "tokens": {
+            "cache_write_tokens": 24000,
+            "cached_input_tokens": 358144,
+            "input_tokens": 382767,
+            "output_tokens": 17150,
+            "reasoning_tokens": 0,
+            "total_tokens": 399917
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "session-9b79d36d-9ac2-4351-aad7-4560806d572c",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 24000,
+                "cached_input_tokens": 358144,
+                "input_tokens": 382767,
+                "output_tokens": 17150,
+                "reasoning_tokens": 0,
+                "total_tokens": 399917
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "architecture": "parallel_prompt",
+        "dispatch": [
+          {
+            "role": "worker-2",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "worker-1",
+            "round": 1,
+            "tokens_before": 0
+          }
+        ],
+        "effective_worker_parallelism": 2,
+        "events": [
+          {
+            "role": "worker-2",
+            "token_cap_overshoot_tokens": 378070
+          },
+          {
+            "mechanical_conflicts": 1
+          }
+        ],
+        "method": "B3+",
+        "protocol_version": "3.0",
+        "recovery_mode": "none",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 4
+      },
+      "wall_time_seconds": 534.4638194580002
+    },
+    "update": {
+      "close_errors": [],
+      "cost_usd": 0.26654388,
+      "mechanism_complete": true,
+      "metrics": {
+        "Dual_Version_Addressability": false,
+        "Exact_Scope_Update_Pass": false,
+        "H_maint": 0.0,
+        "Max_Pinned_RE": 0.0,
+        "Over_Update_Blast_Rate": 0.0,
+        "Pin_Preservation": 1.0,
+        "Post_Update_Drift": 0.0,
+        "Unexpected_Update_Boundaries": [],
+        "Unexpected_Update_Boundary_Count": 0,
+        "Update_Recall": 0.0,
+        "active": {
+          "c03-audit-batch": false,
+          "c03-operational": false
+        },
+        "diagnostics": {
+          "Explicit_Successor_Lineage": 0.5
+        },
+        "pins": {
+          "c03-historical": true,
+          "dw001-protected": true,
+          "sludge-cooling-extension": true
+        },
+        "starting_demands_admissible": false
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.17887558,
+          "host": "DSH",
+          "metering_complete": true,
+          "model": "deepseek-v41-1M",
+          "model_readback": null,
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "worker-1",
+          "session_id": "session-22fb921d-52f0-4de3-b813-3536d5c12796",
+          "tokens": {
+            "cache_write_tokens": 33152,
+            "cached_input_tokens": 872512,
+            "input_tokens": 906794,
+            "output_tokens": 98676,
+            "reasoning_tokens": 0,
+            "total_tokens": 1005470
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "session-22fb921d-52f0-4de3-b813-3536d5c12796",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 33152,
+                "cached_input_tokens": 872512,
+                "input_tokens": 906794,
+                "output_tokens": 98676,
+                "reasoning_tokens": 0,
+                "total_tokens": 1005470
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0876683,
+          "host": "DSH",
+          "metering_complete": true,
+          "model": "deepseek-v41-1M",
+          "model_readback": null,
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "worker-2",
+          "session_id": "session-2da88ffe-8efd-4322-8fcd-d47e3414062f",
+          "tokens": {
+            "cache_write_tokens": 20736,
+            "cached_input_tokens": 310336,
+            "input_tokens": 331720,
+            "output_tokens": 54701,
+            "reasoning_tokens": 0,
+            "total_tokens": 386421
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "session-2da88ffe-8efd-4322-8fcd-d47e3414062f",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 20736,
+                "cached_input_tokens": 310336,
+                "input_tokens": 331720,
+                "output_tokens": 54701,
+                "reasoning_tokens": 0,
+                "total_tokens": 386421
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "architecture": "parallel_prompt",
+        "dispatch": [
+          {
+            "role": "worker-2",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "worker-1",
+            "round": 1,
+            "tokens_before": 0
+          }
+        ],
+        "effective_worker_parallelism": 2,
+        "events": [
+          {
+            "role": "worker-1",
+            "token_cap_overshoot_tokens": 941891
+          },
+          {
+            "mechanical_conflicts": 1
+          }
+        ],
+        "method": "B3+",
+        "protocol_version": "3.0",
+        "recovery_mode": "none",
+        "token_budget_mode": "dispatch_admission_with_headroom_reservation_soft_single_turn_ceiling",
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 4
+      },
+      "wall_time_seconds": 1151.9216939999997
+    }
+  },
+  "prior_attempts": [
+    {
+      "cost_usd": null,
+      "error": "DSH did not report one opening and terminal event",
+      "status": "failed",
+      "wall_time_seconds": 0.6439503330002481
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 0.0
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 0.0
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 0.0
+    },
+    {
+      "cost_usd": 0.01654645,
+      "error": "DSH step stream idle",
+      "status": "failed",
+      "wall_time_seconds": 354.3556659159999
+    }
+  ],
+  "run_fingerprint": "70c293120efaa43cda841e48af6a6663929b84762432c976424aa7afd51383c8",
+  "seed": 1,
+  "status": "completed",
+  "total_wall_seconds": 3064.5489790409997,
+  "track": "A"
+}

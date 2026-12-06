@@ -1,0 +1,64 @@
+{
+  "attempt_cost_usd": 0.012358,
+  "category": "upstream_downstream_extension",
+  "close_errors": [],
+  "cost_usd": 0.012358,
+  "cumulative_cost_usd": 0.012358,
+  "family": "Codex",
+  "method": "P4_nl_handoff",
+  "metrics": {
+    "Commit_Reconciliation_Pass": true,
+    "Duplicate_Creation": false,
+    "Fail_Closed_Pass": true,
+    "Session_Transfer_Pass": true
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "f19841af6441626e5b0b913d66fb75e3d2e4921bc6da81aa447c27e89026a412",
+  "scenario_id": "ext_02_battery-cathode",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.012358,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "lead-recovery",
+      "session_id": "01a23d0d-f355-71e3-9db6-9a22edccbb06",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 12672,
+        "input_tokens": 15840,
+        "output_tokens": 127,
+        "reasoning_tokens": 0,
+        "total_tokens": 15967
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23d0d-f355-71e3-9db6-9a22edccbb06",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 12672,
+            "input_tokens": 15840,
+            "output_tokens": 127,
+            "reasoning_tokens": 0,
+            "total_tokens": 15967
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 51.89504266699987
+}

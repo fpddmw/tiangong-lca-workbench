@@ -1,0 +1,26 @@
+{
+  "control_expected": "accepted",
+  "control_input": {
+    "declared_results": [
+      "proc-a"
+    ],
+    "model_id": "m-single",
+    "package_processes": [
+      "proc-a"
+    ]
+  },
+  "defect_summary": "Dual-result model (m1, m2 both present in package_processes) triggered false empty-ID error under single-result assumption.",
+  "failing_expected": "accepted",
+  "failing_input": {
+    "declared_results": [
+      "proc-a",
+      "proc-b"
+    ],
+    "model_id": "m-co",
+    "package_processes": [
+      "proc-a",
+      "proc-b",
+      "shared-elec"
+    ]
+  }
+}

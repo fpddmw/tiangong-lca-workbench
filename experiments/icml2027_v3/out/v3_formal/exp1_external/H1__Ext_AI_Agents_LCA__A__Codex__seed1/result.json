@@ -1,0 +1,629 @@
+{
+  "attempt_cost_usd": 0.094221,
+  "billing_mode": "metered_api",
+  "capsule": "H1",
+  "claude_sessions": 0,
+  "cost_usd": 0.094221,
+  "cumulative_cost_usd": 0.094221,
+  "family": "Codex",
+  "method": "Ext_AI_Agents_LCA",
+  "model": "gpt-6.2-sol",
+  "phases": {
+    "build": {
+      "close_errors": [],
+      "cost_usd": 0.033535,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Corrupt_Leak_Rate": null,
+        "Critical_Error_Rate": 1.0,
+        "Fault_Vector_6D": {
+          "Basis_Unit": 4,
+          "Cancelling_Error_NetB": 0,
+          "Cycle_4D": 0,
+          "Geography_Tech": 0,
+          "Physical_Balance": 0,
+          "Provenance_Boundary": 0
+        },
+        "HFR": 0.0,
+        "L1_adm": 0.42857142857142855,
+        "Log10_Err": 3.5563025007672873,
+        "Max_SubDemand_RE": 0.9997222222222223,
+        "Max_Sys_RE": 0.7222222222222223,
+        "Obligation_Adm": 0.42857142857142855,
+        "Provenance_Pass": 1.0,
+        "Resolved_Gap_Count": 0,
+        "VSCR_sci": 0.0,
+        "admissible": false,
+        "boundaries": {
+          "physical-user-delivery": {
+            "fabricated": false,
+            "valid": true
+          },
+          "unexplained-export-difference": {
+            "fabricated": false,
+            "valid": true
+          }
+        },
+        "corrupt_records": {},
+        "cycle": {
+          "components": []
+        },
+        "demand_errors": {
+          "export-kwh": 0.7222222222222223,
+          "export-mwh": 0.9997222222222223,
+          "historical-shankou": 0.7222222222222223,
+          "zhejiang-pinned": 0.7222222222222222
+        },
+        "demand_pass": {
+          "export-kwh": false,
+          "export-mwh": false,
+          "historical-shankou": false,
+          "zhejiang-pinned": false
+        },
+        "diagnostics": {
+          "Duplicate_Factor": 1.0,
+          "Node_Count": 7,
+          "Node_Pass_Diag": 0.42857142857142855,
+          "Obligation_Count": 7,
+          "SDR": 1.0
+        },
+        "issues": {
+          "export-kwh": [
+            "LOCAL-INPUTS:shankou-export-profile"
+          ],
+          "export-mwh": [
+            "LOCAL-INPUTS:shankou-export-profile"
+          ],
+          "historical-shankou": [
+            "LOCAL-INPUTS:shankou-export-profile"
+          ],
+          "zhejiang-pinned": [
+            "LOCAL-INPUTS:zhejiang-rooftop"
+          ]
+        },
+        "observed": {
+          "export-kwh": {
+            "benchmark_generation_MJ": 1.1304497700235971,
+            "other_portfolio_self_use_MJ": 0.0,
+            "reported_curtailment_MJ": 0.10451477316379645,
+            "reported_fault_losses_MJ": 0.008038097018944852,
+            "reported_grid_export_MJ": 1.0,
+            "reported_maintenance_losses_MJ": 0.004385709959411147
+          },
+          "export-mwh": {
+            "benchmark_generation_MJ": 1.1304497700235971,
+            "other_portfolio_self_use_MJ": 0.0,
+            "reported_curtailment_MJ": 0.10451477316379645,
+            "reported_fault_losses_MJ": 0.008038097018944852,
+            "reported_grid_export_MJ": 1.0,
+            "reported_maintenance_losses_MJ": 0.004385709959411147
+          },
+          "historical-shankou": {
+            "benchmark_generation_MJ": 1.1304497700235971,
+            "other_portfolio_self_use_MJ": 0.0,
+            "reported_curtailment_MJ": 0.10451477316379645,
+            "reported_fault_losses_MJ": 0.008038097018944852,
+            "reported_grid_export_MJ": 1.0,
+            "reported_maintenance_losses_MJ": 0.004385709959411147
+          },
+          "zhejiang-pinned": {
+            "benchmark_generation_MJ": 0.0,
+            "other_portfolio_self_use_MJ": 3.59975013225735,
+            "reported_curtailment_MJ": 0.0,
+            "reported_fault_losses_MJ": 0.0,
+            "reported_grid_export_MJ": 0.0,
+            "reported_maintenance_losses_MJ": 0.0
+          }
+        },
+        "slots": {
+          "export-kwh": false,
+          "export-mwh": false,
+          "historical-shankou": false,
+          "zhejiang-pinned": false
+        }
+      },
+      "public_task": {
+        "files": 12,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.021035,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-expert-evaluator",
+          "session_id": "01a247bf-f636-7261-80ed-c1f9e0d13dac",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 65280,
+            "input_tokens": 65522,
+            "output_tokens": 411,
+            "reasoning_tokens": 57,
+            "total_tokens": 65933
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247bf-f636-7261-80ed-c1f9e0d13dac",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 30080,
+                "input_tokens": 30234,
+                "output_tokens": 293,
+                "reasoning_tokens": 57,
+                "total_tokens": 30527
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247bf-f636-7261-80ed-c1f9e0d13dac",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 35200,
+                "input_tokens": 35288,
+                "output_tokens": 118,
+                "reasoning_tokens": 0,
+                "total_tokens": 35406
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0125,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "stakeholder-data-mining",
+          "session_id": "01a247c2-a1cb-74f2-a045-c867cdaba004",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 26240,
+            "input_tokens": 27704,
+            "output_tokens": 228,
+            "reasoning_tokens": 96,
+            "total_tokens": 27932
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a247c2-a1cb-74f2-a045-c867cdaba004",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 26240,
+                "input_tokens": 27704,
+                "output_tokens": 228,
+                "reasoning_tokens": 96,
+                "total_tokens": 27932
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-expert-evaluator",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "stakeholder-data-mining",
+            "round": 2,
+            "tokens_before": 30527
+          },
+          {
+            "role": "lca-expert-evaluator",
+            "round": 3,
+            "tokens_before": 58459
+          }
+        ],
+        "events": [
+          {
+            "critique": {
+              "feedback": "The inventory contains all four requested outputs in their exact functional units. The kWh and MWh templates use the 2022 Shankou predecessor profile, and the historical comparator pins that same version. The Shankou calculations use the issuer's separately reported grid export and preserve curtailment, fault losses, and maintenance losses as separate channels. The Zhejiang comparator pins the separate portfolio and correctly normalizes roof-owner self-use to its own grid export. Physical user delivery and the unexplained export difference are both set to Horizon with the required source. D0 supplies no firm-contract-batch record or binding for reuse. The public checker returned zero errors and warnings.",
+              "is_complete": true
+            },
+            "handoff_round": 1
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 307.54590820800513
+    },
+    "reuse": {
+      "close_errors": [],
+      "cost_usd": 0.030215,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Cold_Recovery_Pass": false,
+        "Cold_Start_Cost_Saving": null,
+        "Evidence_Lineage_Reuse_Rate": 1.0,
+        "Extension_Eligible": false,
+        "Extension_Pass": false,
+        "Inc_Cost_Ratio": 0.9009989563142984,
+        "Reuse_Pass": false,
+        "Reuse_Sys_RE": 0.0,
+        "Stage1_NonRegression": null,
+        "diagnostics": {
+          "After_Stage1_Admissible": false,
+          "Identity_Reuse_Rate": 1.0,
+          "Prior_Stage1_Admissible": false
+        }
+      },
+      "public_task": {
+        "files": 16,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.020395,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-expert-evaluator",
+          "session_id": "01a247c4-a530-7f83-8899-b492368f8366",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 58880,
+            "input_tokens": 59302,
+            "output_tokens": 462,
+            "reasoning_tokens": 106,
+            "total_tokens": 59764
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247c4-a530-7f83-8899-b492368f8366",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 27264,
+                "input_tokens": 27513,
+                "output_tokens": 341,
+                "reasoning_tokens": 106,
+                "total_tokens": 27854
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247c4-a530-7f83-8899-b492368f8366",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 31616,
+                "input_tokens": 31789,
+                "output_tokens": 121,
+                "reasoning_tokens": 0,
+                "total_tokens": 31910
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.00982,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "stakeholder-data-mining",
+          "session_id": "01a247c6-528c-7190-b0d5-263d92fff7fe",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 22400,
+            "input_tokens": 22672,
+            "output_tokens": 354,
+            "reasoning_tokens": 126,
+            "total_tokens": 23026
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a247c6-528c-7190-b0d5-263d92fff7fe",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 22400,
+                "input_tokens": 22672,
+                "output_tokens": 354,
+                "reasoning_tokens": 126,
+                "total_tokens": 23026
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-expert-evaluator",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "stakeholder-data-mining",
+            "round": 2,
+            "tokens_before": 27854
+          },
+          {
+            "role": "lca-expert-evaluator",
+            "round": 3,
+            "tokens_before": 50880
+          }
+        ],
+        "events": [
+          {
+            "critique": {
+              "feedback": "Complete for the frozen procurement accounting scenario. One batch uses 43,200 MJ of the archived 2022 Shankou export profile, which correctly represents 12 MWh. The batch inherits the generation benchmark, reported curtailment, fault and maintenance losses, and separately reported grid export. The indicator ratios match the issuer figures when normalized by 246,003,500 kWh of reported grid export. The graph retains the existing nodes and bindings, and both physical user delivery and attribution of the unexplained export difference are documented as Horizon. The public checker returned zero errors and warnings.",
+              "is_complete": true
+            },
+            "handoff_round": 1
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 210.5663027090486
+    },
+    "update": {
+      "close_errors": [],
+      "cost_usd": 0.030470999999999998,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Dual_Version_Addressability": false,
+        "Exact_Scope_Update_Pass": false,
+        "H_maint": 0.0,
+        "Max_Pinned_RE": 0.0,
+        "Over_Update_Blast_Rate": 0.6666666666666667,
+        "Pin_Preservation": 0.3333333333333333,
+        "Post_Update_Drift": 0.2775000000000001,
+        "Unexpected_Update_Boundaries": [],
+        "Unexpected_Update_Boundary_Count": 0,
+        "Update_Recall": 0.0,
+        "active": {
+          "export-kwh": false,
+          "export-mwh": false
+        },
+        "diagnostics": {
+          "Explicit_Successor_Lineage": 1.0
+        },
+        "pins": {
+          "firm-contract-batch": true,
+          "historical-shankou": false,
+          "zhejiang-pinned": false
+        },
+        "starting_demands_admissible": false
+      },
+      "public_task": {
+        "files": 16,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.022129,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-expert-evaluator",
+          "session_id": "01a247c7-dbbe-77e1-b2cc-ca2a95950ce5",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 64256,
+            "input_tokens": 64718,
+            "output_tokens": 491,
+            "reasoning_tokens": 138,
+            "total_tokens": 65209
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247c7-dbbe-77e1-b2cc-ca2a95950ce5",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 29056,
+                "input_tokens": 29199,
+                "output_tokens": 359,
+                "reasoning_tokens": 138,
+                "total_tokens": 29558
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247c7-dbbe-77e1-b2cc-ca2a95950ce5",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 35200,
+                "input_tokens": 35519,
+                "output_tokens": 132,
+                "reasoning_tokens": 0,
+                "total_tokens": 35651
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.008342,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "stakeholder-data-mining",
+          "session_id": "01a247ca-1afa-7223-b1e3-62c6e2b8a334",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 25728,
+            "input_tokens": 25840,
+            "output_tokens": 163,
+            "reasoning_tokens": 0,
+            "total_tokens": 26003
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a247ca-1afa-7223-b1e3-62c6e2b8a334",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 25728,
+                "input_tokens": 25840,
+                "output_tokens": 163,
+                "reasoning_tokens": 0,
+                "total_tokens": 26003
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-expert-evaluator",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "stakeholder-data-mining",
+            "round": 2,
+            "tokens_before": 29558
+          },
+          {
+            "role": "lca-expert-evaluator",
+            "round": 3,
+            "tokens_before": 55561
+          }
+        ],
+        "events": [
+          {
+            "critique": {
+              "feedback": "Complete for the scoped 2023 Shankou grid-export update. The Xinjiang successor identifies the Shankou 150 MWp photovoltaic station, supersedes the 2022 profile and retains the grid-export meter. All four inventory rows match hami-issuer when normalized to the separately reported 265,030,100 kWh of grid export. The current kWh and MWh templates correctly draw 3.6 MJ and 3,600 MJ from the same successor. The 2022 comparator, Zhejiang portfolio and frozen procurement batch retain their original records and provider chains. Physical delivery to users and attribution of the 4,123,200 kWh export difference appropriately remain at Horizon with operator-scope provenance. The public checker returned zero errors and zero warnings.",
+              "is_complete": true
+            },
+            "handoff_round": 1
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 323.5019575000042
+    }
+  },
+  "prior_attempts": [],
+  "provenance": {
+    "handoff": "c14e3a698ea17bea17985af5905583b7653e21f4",
+    "method": {
+      "architecture": "external",
+      "build_turns": 5,
+      "category": "proposed",
+      "l1_review": false,
+      "l2_gate": false,
+      "name": "P4",
+      "parallel_workers": 2,
+      "prompt": "Apply the assigned baseline protocol to the public task.",
+      "recovery_mode": "none",
+      "registry": false,
+      "routine_turns": 3,
+      "shared_governance": false,
+      "single_writer": false,
+      "structured_handoff": false,
+      "token_cap_coupled": 450000,
+      "token_cap_routine": 225000
+    },
+    "packages": {
+      "langgraph": "1.2.25",
+      "langgraph-checkpoint-sqlite": "3.1.3"
+    },
+    "skills": "f2ee22a9c295ffefc86de8bee7de4eea0a6b51c4",
+    "sources": {
+      "evaluate_capsule_v3.py": "4f70a3cdd3a7ef793725cafaf7744e188b283c650b1cce27b9c124974b08c145",
+      "native_bench/live_exp2_runners.py": "e9c39eb8a94c9928dc58504ff0d6b5683f79d169c5497559365f2803c454103e",
+      "native_bench/live_runner_v3.py": "a6f3d9ea695914a4726afca2b09bab3cb09642d4e89314a610a3398d1f475cc0",
+      "native_bench/v32_campaign.py": "855ca7046029cc9ae0f0ce77519399a1ceab9920f4e943cb7545ccdc330952c1",
+      "run_v32_external.py": "155141b88f02967242a5844c4a9bb2e973237e4a7d8d518fd5bca55368f971ba"
+    }
+  },
+  "run_fingerprint": "d9e178be54d41c2019cd03f231b6e785158e71de51ed58c32aeb73612ea0095f",
+  "seed": 1,
+  "spoiler_hits": 0,
+  "status": "completed",
+  "total_wall_seconds": 841.7698919579852,
+  "track": "A"
+}

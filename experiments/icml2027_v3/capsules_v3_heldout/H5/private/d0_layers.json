@@ -1,0 +1,7 @@
+{
+  "condensed-bundled-power": "trap",
+  "granulate-4n": "clean",
+  "grid-cn": "clean",
+  "legacy-kwh-readout": "corrupt",
+  "other-country-electricity": "mismatch"
+}

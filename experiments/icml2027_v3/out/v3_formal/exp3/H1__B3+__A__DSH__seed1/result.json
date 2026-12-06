@@ -1,0 +1,136 @@
+{
+  "attempt_cost_usd": 0.33870996000000003,
+  "billing_mode": "metered_api",
+  "capsule": "H1",
+  "claude_sessions": 0,
+  "cost_usd": 0.33870996000000003,
+  "cumulative_cost_usd": null,
+  "error": "Command '['/usr/bin/sandbox-exec', '-p', '(version 1)\\n(allow default)\\n(deny file-read* (subpath \"/private/tmp/scm_live_runs_v3\") (subpath \"/private/tmp/scm_live_runs_v2\") (subpath \"/private/tmp/scm_live_runs\") (subpath \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build/trusted\") (subpath \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build/contracts\") (subpath \"/Users/a17919/Documents/ChatGPT/htam\") (subpath \"/Users/a17919/Documents/ChatGPT/tiangong-lca-workbench\") (subpath \"/Users/a17919/.gemini/antigravity/brain/e0563b8a-eab7-4043-a05a-b9eb88fa6ef3\"))\\n(allow file-read* (literal \"/private/tmp/scm_live_runs_v3\") (literal \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z\") (literal \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build\"))\\n(allow file-read* (subpath \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build/public_task\") (subpath \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build/bin\") (subpath \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build/worker-1\"))\\n(deny file-write*)\\n(allow file-write* (subpath \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build/worker-1\") (subpath \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build/worker-1/tmp\") (subpath \"/Users/a17919/.codex\") (subpath \"/Users/a17919/.dsh\") (subpath \"/private/var/folders\"))\\n(allow file-write* (literal \"/dev/null\"))\\n(deny file-write* (subpath \"/Users/a17919/Documents/ChatGPT/htam\") (subpath \"/Users/a17919/Documents/ChatGPT/tiangong-lca-workbench\") (subpath \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build/public_task\") (subpath \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build/bin\") (subpath \"/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build/worker-1/in\"))', '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh', '--profile', 'headless', '--patch', '/private/tmp/scm_live_runs_v3/H1-B3+-20261205T163553879130Z/build/bin/dsh_patch.json', '--json', '--permission-mode', 'danger-full-access', '--approval-policy', 'never', '-']' timed out after 1800 seconds",
+  "family": "DSH",
+  "method": "B3+",
+  "model": "deepseek-v41-1M",
+  "phases": {
+    "build": {
+      "close_errors": [],
+      "cost_usd": 0.33870996000000003,
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.29096145,
+          "host": "DSH",
+          "metering_complete": true,
+          "model": "deepseek-v41-1M",
+          "model_readback": null,
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "worker-1",
+          "session_id": "session-c1242add-1fe1-41b8-9ded-57e0f62564dc",
+          "tokens": {
+            "cache_write_tokens": 32320,
+            "cached_input_tokens": 1173888,
+            "input_tokens": 1207725,
+            "output_tokens": 181503,
+            "reasoning_tokens": 0,
+            "total_tokens": 1389228
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "session-c1242add-1fe1-41b8-9ded-57e0f62564dc",
+              "status": "failed",
+              "tokens": {
+                "cache_write_tokens": 32320,
+                "cached_input_tokens": 1173888,
+                "input_tokens": 1207725,
+                "output_tokens": 181503,
+                "reasoning_tokens": 0,
+                "total_tokens": 1389228
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.04774851000000001,
+          "host": "DSH",
+          "metering_complete": true,
+          "model": "deepseek-v41-1M",
+          "model_readback": null,
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "worker-2",
+          "session_id": "session-73ca3cad-c6ae-4e95-93b4-a9ad39208e66",
+          "tokens": {
+            "cache_write_tokens": 19456,
+            "cached_input_tokens": 207040,
+            "input_tokens": 227013,
+            "output_tokens": 25330,
+            "reasoning_tokens": 0,
+            "total_tokens": 252343
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "session-73ca3cad-c6ae-4e95-93b4-a9ad39208e66",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 19456,
+                "cached_input_tokens": 207040,
+                "input_tokens": 227013,
+                "output_tokens": 25330,
+                "reasoning_tokens": 0,
+                "total_tokens": 252343
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "wall_time_seconds": 1800.0905137500004
+    }
+  },
+  "prior_attempts": [
+    {
+      "cost_usd": null,
+      "error": "DSH did not report one opening and terminal event",
+      "status": "failed",
+      "wall_time_seconds": 0.604207292002684
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 0.0
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 0.0
+    },
+    {
+      "cost_usd": null,
+      "error": "External htam DSH occupancy remained at least two through bounded admission",
+      "status": "deferred",
+      "wall_time_seconds": 0.0
+    },
+    {
+      "cost_usd": 0.0254884,
+      "error": "DSH step stream idle",
+      "status": "failed",
+      "wall_time_seconds": 533.697962459
+    }
+  ],
+  "run_fingerprint": "05dc5c07edde97e208e114523effccfa2781aaf4487488b72a60a633b2f90796",
+  "seed": 1,
+  "status": "failed",
+  "total_wall_seconds": 1800.0905137500004,
+  "track": "A"
+}

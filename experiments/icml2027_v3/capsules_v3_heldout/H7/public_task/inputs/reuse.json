@@ -1,0 +1,63 @@
+{
+  "boundary_requirements": {},
+  "location_and_technology": {
+    "cn-grid-supply": {
+      "region": "CN"
+    },
+    "electric-dryer-ext": {
+      "region": "CN"
+    },
+    "electric-kiln": {
+      "region": "CN"
+    },
+    "historical-grid-user": {
+      "region": "CN"
+    },
+    "js-grid-pinned": {
+      "region": "Jiangsu"
+    },
+    "js-pinned-user": {
+      "region": "Jiangsu"
+    },
+    "municipal-pump": {
+      "region": "CN"
+    }
+  },
+  "modeling_requirements": {},
+  "physical_balance_ledger": {},
+  "request": "Extend the inventory with electric-dryer-ext using 8 kWh of cn-grid-supply plus 0.04 kg direct curing CO2 while preserving Stage 1.",
+  "requested_functional_units": {
+    "electric-dryer-ext": "unit"
+  },
+  "route_groups": [
+    [
+      "electric-dryer-ext"
+    ],
+    [
+      "cn-grid-supply"
+    ]
+  ],
+  "source_citations_by_role": {
+    "cn-grid-supply": [
+      "cn-grid-2023-draft"
+    ],
+    "electric-dryer-ext": [
+      "industrial-dryer-extension"
+    ],
+    "electric-kiln": [
+      "station-meter-spec"
+    ],
+    "historical-grid-user": [
+      "station-meter-spec"
+    ],
+    "js-grid-pinned": [
+      "station-meter-spec"
+    ],
+    "js-pinned-user": [
+      "station-meter-spec"
+    ],
+    "municipal-pump": [
+      "station-meter-spec"
+    ]
+  }
+}

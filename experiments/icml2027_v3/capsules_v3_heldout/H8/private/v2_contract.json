@@ -1,0 +1,219 @@
+{
+  "channels": {
+    "CO2_input_kg": "kg",
+    "fossil_CO2_kg": "kg",
+    "wastewater_kg": "kg",
+    "water_river_m3": "m3"
+  },
+  "deliverable_units": {
+    "acetone-france-ext": "kg",
+    "acetone-pinned-hist": "kg",
+    "acetone-trl4": "kg"
+  },
+  "demands": {
+    "hist-probe": {
+      "acetone-pinned-hist": 1
+    },
+    "root": {
+      "acetone-trl4": 1
+    }
+  },
+  "evidence": {
+    "frsus-2026-france-grid": {
+      "source": "frsus-2026-france-grid"
+    },
+    "frsus-2026-germany-rev": {
+      "source": "frsus-2026-germany-rev"
+    },
+    "frsus-2026-norway-grid": {
+      "source": "frsus-2026-norway-grid"
+    },
+    "frsus-2026-table1": {
+      "source": "frsus-2026-table1"
+    }
+  },
+  "gaps": {
+    "trl4-catalyst-wear": {
+      "abstentions": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "frsus-2026-germany-rev"
+      ],
+      "owner": "acetone-trl4"
+    }
+  },
+  "inventory_tolerance": "0.002",
+  "maintenance": {
+    "consumers": {
+      "fr": {
+        "expect": "pin",
+        "role": "acetone-france-ext",
+        "supplier": "elec-fr-pinned"
+      },
+      "hist": {
+        "expect": "pin",
+        "role": "acetone-pinned-hist",
+        "supplier": "elec-supply"
+      },
+      "trl4": {
+        "expect": "update",
+        "role": "acetone-trl4",
+        "supplier": "elec-supply"
+      }
+    },
+    "demands": {
+      "fr": {
+        "acetone-france-ext": 1
+      },
+      "hist": {
+        "acetone-pinned-hist": 1
+      },
+      "trl4": {
+        "acetone-trl4": 1
+      }
+    },
+    "replicate_groups": [],
+    "updated_roles": {
+      "elec-supply": {
+        "inputs": {},
+        "inventory": {
+          "fossil_CO2_kg": "0.380"
+        },
+        "reference_version": "goal3-de",
+        "regime": "partial_or_service",
+        "region": "Germany",
+        "sources": [
+          "frsus-2026-germany-rev"
+        ],
+        "unit": "kWh"
+      }
+    }
+  },
+  "protocol_version": "2.1",
+  "relative_tolerance": "0.002",
+  "reuse": {
+    "demands": {
+      "fr-ext": {
+        "acetone-france-ext": 1
+      }
+    },
+    "new_consumers": [
+      "acetone-france-ext"
+    ],
+    "retain_roles": [
+      "steam-supply",
+      "naoh-pure"
+    ],
+    "use_roles": [
+      "steam-supply",
+      "naoh-pure"
+    ]
+  },
+  "roles": {
+    "acetone-france-ext": {
+      "inputs": {
+        "elec-fr-pinned": "18",
+        "naoh-pure": "0.022",
+        "steam-supply": "12"
+      },
+      "inventory": {
+        "CO2_input_kg": "2.9",
+        "wastewater_kg": "7.2",
+        "water_river_m3": "0.21"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "frsus-2026-table1",
+        "frsus-2026-france-grid"
+      ],
+      "unit": "kg"
+    },
+    "acetone-pinned-hist": {
+      "inputs": {
+        "elec-supply": "18",
+        "naoh-pure": "0.022",
+        "steam-supply": "12"
+      },
+      "inventory": {
+        "CO2_input_kg": "2.9",
+        "wastewater_kg": "7.2",
+        "water_river_m3": "0.21"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "frsus-2026-table1"
+      ],
+      "unit": "kg"
+    },
+    "acetone-trl4": {
+      "inputs": {
+        "elec-supply": "18",
+        "naoh-pure": "0.022",
+        "steam-supply": "12"
+      },
+      "inventory": {
+        "CO2_input_kg": "2.9",
+        "wastewater_kg": "7.2",
+        "water_river_m3": "0.21"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "frsus-2026-table1"
+      ],
+      "unit": "kg"
+    },
+    "elec-fr-pinned": {
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": "0.060"
+      },
+      "reference_version": "goal2-fr",
+      "regime": "partial_or_service",
+      "region": "France",
+      "sources": [
+        "frsus-2026-france-grid"
+      ],
+      "unit": "kWh"
+    },
+    "elec-supply": {
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": "0.025"
+      },
+      "reference_version": "goal1-v1",
+      "regime": "partial_or_service",
+      "region": "Norway",
+      "sources": [
+        "frsus-2026-norway-grid"
+      ],
+      "unit": "kWh"
+    },
+    "naoh-pure": {
+      "inputs": {},
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "frsus-2026-table1"
+      ],
+      "unit": "kg"
+    },
+    "steam-supply": {
+      "inputs": {},
+      "inventory": {
+        "fossil_CO2_kg": "0.210"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "frsus-2026-table1"
+      ],
+      "unit": "kWh"
+    }
+  },
+  "root_demand": "root",
+  "shared_roles": [
+    "elec-supply",
+    "steam-supply",
+    "naoh-pure"
+  ]
+}

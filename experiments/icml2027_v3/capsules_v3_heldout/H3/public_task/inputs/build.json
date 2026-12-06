@@ -1,0 +1,62 @@
+{
+  "boundary_labels": [
+    "utility-metering"
+  ],
+  "boundary_requirements": {
+    "utility-metering": {
+      "abstention_states": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "method"
+      ],
+      "owner": "active-one-kg-report"
+    }
+  },
+  "location_and_technology": {},
+  "modeling_requirements": {},
+  "physical_balance_ledger": {},
+  "request": "Build the authors' two-pass hot-melt material account for the active 1 kg and independent 10 kg ledger copies. Both reporting entries must have a per-kg reference, with the order quantity applied as the final demand. Protect a historical 1 kg two-pass result and the same-length, virgin-only comparison (three fresh production batches). Build initial-virgin-stage and melt-reprocessing with lx175-virgin, and preserve a shared-recycling-programme. Report virgin mass, actual internal return as a transition indicator, transition bleed separately from final removal, and nominal active processing hours. Mark unreported energy and water as Horizon. Key the physical loop declaration pla-return with role mechanical_recirculation. Use the boundary source for the makeup, bleed and cutoff anchors. For a finite programme, use the actual physical return fraction in the reprocessing node and size net withdrawals to make the gross activity equal the specified number of full-batch passes. Attach final full-batch removal separately.",
+  "requested_functional_units": {
+    "active-one-kg-report": "kg",
+    "active-ten-kg-report": "kg",
+    "hist-two-pass": "kg",
+    "virgin-only-protected": "kg"
+  },
+  "route_groups": [
+    [
+      "active-one-kg-report",
+      "active-ten-kg-report"
+    ],
+    [
+      "hist-two-pass",
+      "virgin-only-protected"
+    ]
+  ],
+  "source_citations_by_role": {
+    "active-one-kg-report": [
+      "table5"
+    ],
+    "active-ten-kg-report": [
+      "table5"
+    ],
+    "hist-two-pass": [
+      "table5"
+    ],
+    "initial-virgin-stage": [
+      "method"
+    ],
+    "lx175-virgin": [
+      "method"
+    ],
+    "melt-reprocessing": [
+      "boundary"
+    ],
+    "shared-recycling-programme": [
+      "table5"
+    ],
+    "virgin-only-protected": [
+      "table5"
+    ]
+  }
+}

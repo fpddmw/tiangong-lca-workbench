@@ -1,0 +1,2 @@
+Farooq and Cooper, Figure 10(c), approximate readings from the published graph in MJ/part. Values report figure precision; they are not the underlying individual run logs.
+{'Measured experimental curves': {'0.10': '0.175', '0.15': '0.128', '0.20': '0.107', '0.25': '0.093', '0.30': '0.084'}, 'Source physics-model curve': {'0.10': '0.060', '0.15': '0.042', '0.20': '0.033', '0.25': '0.027', '0.30': '0.024'}}

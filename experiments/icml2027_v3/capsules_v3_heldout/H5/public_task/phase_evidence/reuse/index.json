@@ -1,0 +1,12 @@
+[
+  {
+    "file": "catalogue.md",
+    "source_id": "catalogue",
+    "source_sha256": "ed80a64e77442441d5e30f986b8ab553191a518559abad2c48961535970f00c7"
+  },
+  {
+    "file": "source-basis-review.md",
+    "source_id": "source-basis-review",
+    "source_sha256": "e0a71e62d0bc31c7022837dba29da65cce80178bf50039f506055ebf0e916e77"
+  }
+]

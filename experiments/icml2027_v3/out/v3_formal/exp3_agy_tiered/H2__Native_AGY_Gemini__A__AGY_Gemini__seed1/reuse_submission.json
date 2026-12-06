@@ -1,0 +1,292 @@
+{
+  "boundaries": {
+    "c03-operation": {
+      "note": "Unmetered internal C03 cooling intake operation (owner: c03-operational) and observed river-water vs. reclaimed-water split are open gaps; no evidence to assign internal cooling loads from total site aggregates.",
+      "source": "route-basis",
+      "state": "Horizon"
+    },
+    "sludge-conveyance": {
+      "note": "Unmetered Phase-I sludge-incinerator cooling conveyance (owner: sludge-cooling-extension) is an open gap; transfer is represented on a nominal same-volume basis before metered losses, and C03 pumping and material factors are not transferable.",
+      "source": "sludge-transfer",
+      "state": "Horizon"
+    }
+  },
+  "deliverables": {
+    "c03-audit-batch": "c03-audit-batch",
+    "c03-historical": "c03-historical",
+    "c03-operational": "c03-operational",
+    "dw001-protected": "dw001-protected",
+    "sludge-cooling-extension": "sludge-cooling-extension"
+  },
+  "nodes": {
+    "c03-audit-batch": {
+      "basis": "1",
+      "evidence": [
+        "route-basis"
+      ],
+      "inputs": {
+        "c03-transfer": {
+          "amount": "1000",
+          "unit": "m3"
+        }
+      },
+      "inventory": {},
+      "role": "c03-audit-batch",
+      "unit": "batch",
+      "version": 1
+    },
+    "c03-historical": {
+      "basis": "1",
+      "evidence": [
+        "c03-prior"
+      ],
+      "inputs": {
+        "c03-transfer": {
+          "amount": "1",
+          "unit": "m3"
+        }
+      },
+      "inventory": {},
+      "role": "c03-historical",
+      "unit": "m3",
+      "version": 1
+    },
+    "c03-operational": {
+      "basis": "1",
+      "evidence": [
+        "c03-prior"
+      ],
+      "inputs": {
+        "c03-transfer": {
+          "amount": "1",
+          "unit": "m3"
+        }
+      },
+      "inventory": {},
+      "role": "c03-operational",
+      "unit": "m3",
+      "version": 1
+    },
+    "c03-transfer": {
+      "basis": "1",
+      "evidence": [
+        "c03-prior"
+      ],
+      "inputs": {
+        "sh-power": {
+          "amount": "0.18",
+          "unit": "MJ"
+        },
+        "tailwater": {
+          "amount": "1",
+          "unit": "m3"
+        }
+      },
+      "inventory": {
+        "concrete_kg": {
+          "amount": "0.0015",
+          "unit": "kg"
+        },
+        "steel_kg": {
+          "amount": "0.00038",
+          "unit": "kg"
+        }
+      },
+      "role": "c03-transfer",
+      "unit": "m3",
+      "version": 1
+    },
+    "collection": {
+      "basis": "1",
+      "evidence": [
+        "collection"
+      ],
+      "inputs": {
+        "sh-power": {
+          "amount": "0.18",
+          "unit": "MJ"
+        },
+        "wastewater": {
+          "amount": "1000",
+          "unit": "kg"
+        }
+      },
+      "inventory": {
+        "methane_kg": {
+          "amount": "0.002",
+          "unit": "kg"
+        }
+      },
+      "region": "CN-SH",
+      "role": "collection",
+      "unit": "m3",
+      "version": 1
+    },
+    "dw001-protected": {
+      "basis": "1",
+      "evidence": [
+        "discharge"
+      ],
+      "inputs": {
+        "tailwater": {
+          "amount": "1",
+          "unit": "m3"
+        }
+      },
+      "inventory": {
+        "cod_kg": {
+          "amount": "0.05",
+          "unit": "kg"
+        },
+        "suspended_solids_kg": {
+          "amount": "0.01",
+          "unit": "kg"
+        },
+        "total_N_kg": {
+          "amount": "0.015",
+          "unit": "kg"
+        },
+        "total_P_kg": {
+          "amount": "0.0005",
+          "unit": "kg"
+        }
+      },
+      "role": "dw001-protected",
+      "unit": "m3",
+      "version": 1
+    },
+    "sh-power": {
+      "basis": "1",
+      "evidence": [
+        "collection"
+      ],
+      "inputs": {},
+      "inventory": {
+        "point_of_use_power_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "region": "CN-SH",
+      "role": "sh-power",
+      "unit": "MJ",
+      "version": 1
+    },
+    "sludge-cooling-extension": {
+      "basis": "1",
+      "evidence": [
+        "sludge-transfer"
+      ],
+      "inputs": {
+        "tailwater": {
+          "amount": "1",
+          "unit": "m3"
+        }
+      },
+      "inventory": {},
+      "role": "sludge-cooling-extension",
+      "unit": "m3",
+      "version": 1
+    },
+    "sludge-incineration": {
+      "basis": "1",
+      "evidence": [
+        "sludge"
+      ],
+      "inputs": {
+        "sh-power": {
+          "amount": "0.15",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {
+        "ash_kg": {
+          "amount": "0.08",
+          "unit": "kg"
+        },
+        "biogenic_CO2_kg": {
+          "amount": "0.2",
+          "unit": "kg"
+        },
+        "nitrous_oxide_kg": {
+          "amount": "0.0001",
+          "unit": "kg"
+        }
+      },
+      "role": "sludge-incineration",
+      "unit": "kg",
+      "version": 1
+    },
+    "tailwater": {
+      "basis": "1",
+      "evidence": [
+        "treatment"
+      ],
+      "inputs": {
+        "collection": {
+          "amount": "1",
+          "unit": "m3"
+        },
+        "sh-power": {
+          "amount": "1.08",
+          "unit": "MJ"
+        },
+        "sludge-incineration": {
+          "amount": "1.2",
+          "unit": "kg"
+        }
+      },
+      "inventory": {
+        "biogenic_CO2_kg": {
+          "amount": "0.2",
+          "unit": "kg"
+        },
+        "cpam_kg": {
+          "amount": "0.0004",
+          "unit": "kg"
+        },
+        "hypochlorite_solution_kg": {
+          "amount": "0.015",
+          "unit": "kg"
+        },
+        "methane_kg": {
+          "amount": "0.003",
+          "unit": "kg"
+        },
+        "nitrous_oxide_kg": {
+          "amount": "0.0006",
+          "unit": "kg"
+        },
+        "pac_kg": {
+          "amount": "0.03",
+          "unit": "kg"
+        },
+        "sodium_acetate_kg": {
+          "amount": "0.04",
+          "unit": "kg"
+        }
+      },
+      "region": "CN-SH",
+      "role": "tailwater",
+      "unit": "m3",
+      "version": 1
+    },
+    "wastewater": {
+      "basis": "1",
+      "evidence": [
+        "collection"
+      ],
+      "inputs": {},
+      "inventory": {
+        "wastewater_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "region": "CN-SH",
+      "role": "wastewater",
+      "unit": "kg",
+      "version": 1
+    }
+  }
+}

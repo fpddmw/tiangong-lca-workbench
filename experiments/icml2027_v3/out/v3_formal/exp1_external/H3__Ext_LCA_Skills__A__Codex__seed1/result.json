@@ -1,0 +1,2341 @@
+{
+  "attempt_cost_usd": 0.21230700000000002,
+  "billing_mode": "metered_api",
+  "capsule": "H3",
+  "claude_sessions": 0,
+  "cost_usd": 0.21230700000000002,
+  "cumulative_cost_usd": 0.21230700000000002,
+  "family": "Codex",
+  "method": "Ext_LCA_Skills",
+  "model": "gpt-6.2-sol",
+  "phases": {
+    "build": {
+      "close_errors": [],
+      "cost_usd": 0.0732785,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Corrupt_Leak_Rate": null,
+        "Critical_Error_Rate": 1.0,
+        "Fault_Vector_6D": {
+          "Basis_Unit": 5,
+          "Cancelling_Error_NetB": 1,
+          "Cycle_4D": 0,
+          "Geography_Tech": 0,
+          "Physical_Balance": 0,
+          "Provenance_Boundary": 0
+        },
+        "HFR": 0.0,
+        "L1_adm": 0.75,
+        "Log10_Err": 0.47712125471966244,
+        "Max_SubDemand_RE": 0.6666666666666666,
+        "Max_Sys_RE": 0.0,
+        "Obligation_Adm": 0.75,
+        "Provenance_Pass": 1.0,
+        "Resolved_Gap_Count": 0,
+        "VSCR_sci": 0.5,
+        "admissible": false,
+        "boundaries": {
+          "utility-metering": {
+            "fabricated": false,
+            "valid": true
+          }
+        },
+        "corrupt_records": {},
+        "cycle": {
+          "boundary": true,
+          "components": [
+            [
+              "melt-reprocessing-v1"
+            ]
+          ],
+          "conditioning": true,
+          "mathematical": true,
+          "observable_elasticity": 4.166666666666673,
+          "physical": true,
+          "spectral_radius": 0.8
+        },
+        "demand_errors": {
+          "active-one-kg-report": 0.0,
+          "active-ten-kg-report": 0.0,
+          "hist-two-pass": 0.0,
+          "virgin-only-protected": 0.6666666666666666
+        },
+        "demand_pass": {
+          "active-one-kg-report": true,
+          "active-ten-kg-report": true,
+          "hist-two-pass": false,
+          "virgin-only-protected": false
+        },
+        "diagnostics": {
+          "Duplicate_Factor": 1.0,
+          "Node_Count": 8,
+          "Node_Pass_Diag": 0.75,
+          "Obligation_Count": 8,
+          "SDR": 1.0
+        },
+        "issues": {
+          "hist-two-pass-v1": [
+            "LOCAL-INPUTS:initial-virgin-stage",
+            "LOCAL-INPUTS:melt-reprocessing",
+            "LOCAL-INPUTS:shared-recycling-programme",
+            "LOCAL-INVENTORY:last_batch_to_terminal_kg"
+          ],
+          "virgin-only-protected-v1": [
+            "LOCAL-INVENTORY:last_batch_to_terminal_kg"
+          ]
+        },
+        "observed": {
+          "active-one-kg-report": {
+            "internal_return_kg": 1.6000000000000005,
+            "last_batch_to_terminal_kg": 1.0,
+            "nominal_extrusion_h": 1.5000000000000002,
+            "transition_bleed_kg": 0.40000000000000013,
+            "virgin_polymer_kg": 1.4000000000000001
+          },
+          "active-ten-kg-report": {
+            "internal_return_kg": 16.000000000000004,
+            "last_batch_to_terminal_kg": 10.0,
+            "nominal_extrusion_h": 15.000000000000002,
+            "transition_bleed_kg": 4.000000000000001,
+            "virgin_polymer_kg": 14.000000000000002
+          },
+          "hist-two-pass": {
+            "internal_return_kg": 1.6000000000000005,
+            "last_batch_to_terminal_kg": 1.0,
+            "nominal_extrusion_h": 1.5000000000000002,
+            "transition_bleed_kg": 0.40000000000000013,
+            "virgin_polymer_kg": 1.4000000000000001
+          },
+          "virgin-only-protected": {
+            "internal_return_kg": 0.0,
+            "last_batch_to_terminal_kg": 1.0,
+            "nominal_extrusion_h": 1.5,
+            "transition_bleed_kg": 0.0,
+            "virgin_polymer_kg": 3.0
+          }
+        },
+        "slots": {
+          "active-one-kg-report": true,
+          "active-ten-kg-report": true,
+          "hist-two-pass": false,
+          "virgin-only-protected": false
+        }
+      },
+      "public_task": {
+        "files": 13,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.016371,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-scope",
+          "session_id": "01a247d9-f881-70a3-9262-35c0f1061763",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 37504,
+            "input_tokens": 38110,
+            "output_tokens": 548,
+            "reasoning_tokens": 307,
+            "total_tokens": 38658
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a247d9-f881-70a3-9262-35c0f1061763",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 37504,
+                "input_tokens": 38110,
+                "output_tokens": 548,
+                "reasoning_tokens": 307,
+                "total_tokens": 38658
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0297895,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-inventory",
+          "session_id": "01a247de-0d38-74d1-9e48-39eb60131536",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 86528,
+            "input_tokens": 87483,
+            "output_tokens": 577,
+            "reasoning_tokens": 127,
+            "total_tokens": 88060
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247de-0d38-74d1-9e48-39eb60131536",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 36480,
+                "input_tokens": 37352,
+                "output_tokens": 284,
+                "reasoning_tokens": 56,
+                "total_tokens": 37636
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247de-0d38-74d1-9e48-39eb60131536",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 50048,
+                "input_tokens": 50131,
+                "output_tokens": 293,
+                "reasoning_tokens": 71,
+                "total_tokens": 50424
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.027118,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-review",
+          "session_id": "01a247e1-aed1-7a83-a853-920f1b4a304d",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 84992,
+            "input_tokens": 86048,
+            "output_tokens": 323,
+            "reasoning_tokens": 81,
+            "total_tokens": 86371
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247e1-aed1-7a83-a853-920f1b4a304d",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 37504,
+                "input_tokens": 38377,
+                "output_tokens": 176,
+                "reasoning_tokens": 81,
+                "total_tokens": 38553
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247e1-aed1-7a83-a853-920f1b4a304d",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 47488,
+                "input_tokens": 47671,
+                "output_tokens": 147,
+                "reasoning_tokens": 0,
+                "total_tokens": 47818
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-scope",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "lca-inventory",
+            "round": 2,
+            "tokens_before": 38658
+          },
+          {
+            "role": "lca-review",
+            "round": 3,
+            "tokens_before": 76294
+          },
+          {
+            "role": "lca-inventory",
+            "round": 4,
+            "tokens_before": 114847
+          },
+          {
+            "role": "lca-review",
+            "round": 5,
+            "tokens_before": 165271
+          }
+        ],
+        "events": [
+          {
+            "skills_review": {
+              "artifacts": {
+                "frozen_candidate": {
+                  "path": "in/candidate.json",
+                  "sha256": "bdd005901b133a231bfd30d899cba20aefa4c402ef511e41924fa45b52186979"
+                },
+                "handed_off_check": {
+                  "contents": [],
+                  "path": "in/public-check.json",
+                  "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+                },
+                "measurements": {
+                  "path": "../public_task/measurements.json",
+                  "sha256": "7236b98fec328d334d4ec922a4d6882a933d64d7742e20b8fa4d773d2b0f1bc3"
+                },
+                "submission": {
+                  "path": "out/submission.json",
+                  "relation_to_candidate": "Byte-identical copy.",
+                  "sha256": "bdd005901b133a231bfd30d899cba20aefa4c402ef511e41924fa45b52186979"
+                },
+                "task_spec": {
+                  "path": "../public_task/task_spec.json",
+                  "sha256": "3a6330cddc0cdd4db7544316009727ccec453988b36c55ee711901c827b1dc75"
+                }
+              },
+              "findings": [
+                {
+                  "closure": "Verified for the reviewed snapshot. The original check invocation remains unverified.",
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/public-check.json",
+                      "detail": "The file contains only an empty array. It gives no command, candidate identity, scope identity or final-demand record.",
+                      "location": "$"
+                    },
+                    {
+                      "artifact": "../public_task/measurements.json",
+                      "detail": "The 10 kg order must be applied as the final demand while both active nodes stay per kg.",
+                      "location": "$.request"
+                    }
+                  ],
+                  "finding_id": "REV-01",
+                  "owner": "Review handoff owner",
+                  "persona": "Calculation reproducibility and critical review",
+                  "potential_influence": "Using a default 1 kg demand for the 10 kg order would understate every reported order total tenfold.",
+                  "reasoning": "The checker result and the order-level calculation are separate checks. The candidate correctly gives both active report nodes a 1 kg provider exchange. Explicit final-demand vectors are necessary to reproduce the order totals.",
+                  "recommended_action": "Keep the replay command, reviewed hashes and explicit demand vectors with the submission.",
+                  "requirement_or_test": "G3 calculation identity and G5 reproducibility for the frozen capsule.",
+                  "response": "The independent replay and demand vectors are recorded in this review.",
+                  "severity": "MINOR",
+                  "status": "verified",
+                  "title": "The handed-off check lacks a reproducible run record",
+                  "verification": "Public checker returned no errors or warnings. The independent 10 kg solve scales all five inventory channels by ten relative to the 1 kg solve."
+                },
+                {
+                  "closure": "Open question for uses that require complete comparator disposition.",
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The comparator draws 3 kg from the initial virgin stage and records 1 kg in the last-batch terminal channel.",
+                      "location": "$.nodes.virgin-only-protected-v1"
+                    },
+                    {
+                      "artifact": "../public_task/evidence_public/table5.md",
+                      "detail": "The comparator runs the same number of virgin production cycles with no return.",
+                      "location": "Table 5 extract"
+                    },
+                    {
+                      "artifact": "../public_task/evidence_public/boundary.md",
+                      "detail": "The last-batch rule sends 100% of the final batch to the terminal boundary.",
+                      "location": "Figure 1(a) and Section 2.13 extract"
+                    }
+                  ],
+                  "finding_id": "REV-02",
+                  "owner": "Study scope owner",
+                  "persona": "Process engineering and data provenance",
+                  "potential_influence": "The 1 kg last-batch quantity supports the requested channel. Complete comparator disposal or treatment totals require the earlier batches' disposition.",
+                  "reasoning": "The specified last-batch quantity accounts for the final 1 kg. The first two 1 kg batches also exit the fresh-feed sequence, and their destinations are unspecified in the supplied evidence.",
+                  "recommended_action": "Retain the last-batch interpretation and leave the earlier batches' destinations unresolved.",
+                  "requirement_or_test": "G2 physical closure and G4 boundary disclosure for the same-length virgin-only sequence.",
+                  "response": "The review records the open material fate outside the defined last-batch channel.",
+                  "severity": "QUESTION",
+                  "status": "open",
+                  "title": "Disposition of the first two fresh comparator batches remains unresolved",
+                  "verification": "Closure of the full comparator material-fate account requires authorized evidence for the first two batches."
+                },
+                {
+                  "closure": "Recorded as a use limitation.",
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/evidence_public/table5.md",
+                      "detail": "Experimental recycled blends leave equivalent material properties after use unestablished.",
+                      "location": "Table 5 extract"
+                    },
+                    {
+                      "artifact": "../public_task/evidence_public/method.md",
+                      "detail": "The method supports nominal active extrusion time and leaves utility measurements outside the account.",
+                      "location": "Section 2.2 and Table 2 extract"
+                    },
+                    {
+                      "artifact": "../public_task/evidence_public/figure12.md",
+                      "detail": "The composting view reports terminal material leaving the final batch, with waste-treatment impacts outside the subset.",
+                      "location": "Figure 12 extract"
+                    }
+                  ],
+                  "finding_id": "REV-03",
+                  "owner": "Report owner",
+                  "persona": "LCA methodologist",
+                  "potential_influence": "The material and time totals support internal recipe accounting. Product substitution and environmental rankings require a wider assessment.",
+                  "reasoning": "Matching batch mass and cycle count supports a recipe-level feed and time comparison. Performance equivalence and relative life-cycle impacts would require additional evidence.",
+                  "recommended_action": "Carry the scope limits with any presentation of these results.",
+                  "requirement_or_test": "G4 and G5 consistent treatment of function, comparability and claims.",
+                  "response": "The review states the verified comparison and its coverage.",
+                  "severity": "OBSERVATION",
+                  "status": "recorded",
+                  "title": "The matched-cycle comparison supports material and nominal-time statements",
+                  "verification": "The reported quantities and scope agree with the graph, exact run and supplied evidence."
+                }
+              ],
+              "gates": {
+                "G0": {
+                  "G0A": "The task and selected phase evidence define a material and nominal active-time account for internal capsule review.",
+                  "G0B": "Every functional reference is 1 kg. The study covers an initial virgin batch, two reprocessing transitions for the recycling routes, three fresh production batches for the comparator and a separate final-batch terminal flow. The active 10 kg report uses its own final demand.",
+                  "evidence": [
+                    "../public_task/measurements.json#request",
+                    "../public_task/task_spec.json#deliverable_units",
+                    "table5",
+                    "boundary",
+                    "method"
+                  ],
+                  "status": "PASS"
+                },
+                "G1": {
+                  "assessment": "All requested roles and roots are present. Each role includes its required source citations. The virgin provider matches the archived D0 projection. The measurements assign the utility checkpoint to active-one-kg-report. The location, technology and extra physical-row requirements are empty for this scope.",
+                  "evidence": [
+                    "../public_task/measurements.json#source_citations_by_role",
+                    "../public_task/measurements.json#boundary_requirements",
+                    "../public_task/measurements.json#location_and_technology",
+                    "../public_task/measurements.json#physical_balance_ledger",
+                    "in/candidate.json#nodes",
+                    "../public_task/d0_public/processes.json"
+                  ],
+                  "status": "PASS"
+                },
+                "G2": {
+                  "assessment": "All node bases are 1, input rows use the providers' kg reference and inventory dimensions match the channels. The recycle loop closes for both transitions with separate virgin makeup and bleed. Final removal appears once per programme. The virgin-only comparator has three initial-stage batches, zero return and zero transition bleed. REV-02 records the unresolved fate of its first two batches outside the last-batch channel.",
+                  "evidence": [
+                    "in/candidate.json#nodes",
+                    "in/candidate.json#cycles",
+                    "boundary",
+                    "table5",
+                    "method"
+                  ],
+                  "status": "PASS"
+                },
+                "G3": {
+                  "assessment": "The public check reran cleanly on the frozen graph. Independent exact-rational solves reproduced all five requested routes using separate final-demand vectors and returned zero balance residuals. This calculation covers inventory quantities and nominal extrusion time. LCIA factors and mappings are outside the capsule scope.",
+                  "evidence": [
+                    "in/public-check.json",
+                    "public_check",
+                    "recomputation",
+                    "../public_task/task_spec.json#channels"
+                  ],
+                  "status": "PASS"
+                },
+                "G4": {
+                  "assessment": "For matched three-batch sequences, the nominal account shows 7/5 kg virgin feed with two reprocessing passes, 3 kg with fresh feed each time, and 3/2 h of nominal extrusion in each route. Exact arithmetic represents the documented recipe. Material performance after use, utility consumption and treatment impacts remain unresolved. Claims are limited to feed quantities, transition flows, final-batch removal and nominal time.",
+                  "evidence": [
+                    "recomputation",
+                    "table5",
+                    "method",
+                    "figure12"
+                  ],
+                  "status": "PASS"
+                },
+                "G5": {
+                  "assessment": "The source descriptions, graph and reproduced ledger agree within the stated scope. No critical or major findings are open. Internal use is conditional on retaining the independent run record, explicit final demands and scope limits with the snapshot.",
+                  "evidence": [
+                    "artifacts",
+                    "public_check",
+                    "recomputation",
+                    "scope_limits",
+                    "findings"
+                  ],
+                  "status": "CONDITIONAL"
+                }
+              },
+              "independence": "Internal independent technical review of the frozen handoff with AI support.",
+              "public_check": {
+                "command": "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json",
+                "coverage": "The rerun verifies the public field checks. The independent audit additionally checks role coverage, evidence, D0 fidelity, route isolation, pass count, mass balance and final-demand scaling.",
+                "errors": [],
+                "exit_code": 0,
+                "warnings": []
+              },
+              "recommendation": "CONDITIONALLY READY",
+              "recommendation_scope": "Internal use of the source-bounded material and nominal active-time ledger is supported when this review, its final demands and scope limits accompany the frozen capsule.",
+              "recomputation": {
+                "cycle_check": {
+                  "canonical_roles": [
+                    "melt-reprocessing"
+                  ],
+                  "checkpoint": "pla-return",
+                  "material_balance": "Two transitions consume 2 × (4/5 kg return + 1/5 kg virgin makeup). Fresh input totals 1 + 2/5 = 7/5 kg, which equals 2/5 kg transition bleed plus 1 kg final terminal removal. Gross internal return is 8/5 kg as a transition indicator.",
+                  "nominal_time": "One initial batch and two reprocessing passes at 2 kg/h give 3/2 h per 1 kg programme reference.",
+                  "per_kg_equation": "x = 2/5 + (4/5)x, so gross reprocessing activity x = 2 kg per 1 kg programme reference.",
+                  "published_role": "mechanical_recirculation",
+                  "sources": {
+                    "bleed": "boundary",
+                    "cutoff": "boundary",
+                    "makeup": "boundary"
+                  }
+                },
+                "method": "Solve each route independently using (I − A)x = d in exact rational arithmetic. A records kg of provider activity per kg of consumer reference. Multiply each activity by its node's per-reference inventory rows and sum by channel. The report roles use kg native references with basis 1.",
+                "results": {
+                  "active-one-kg-report": {
+                    "activities": {
+                      "active-one-kg-report-v1": "1",
+                      "initial-virgin-stage-v1": "1",
+                      "lx175-virgin": "7/5",
+                      "melt-reprocessing-v1": "2",
+                      "shared-recycling-programme-v1": "1"
+                    },
+                    "demand_kg": "1",
+                    "totals": {
+                      "internal_return_kg": "8/5",
+                      "last_batch_to_terminal_kg": "1",
+                      "nominal_extrusion_h": "3/2",
+                      "transition_bleed_kg": "2/5",
+                      "virgin_polymer_kg": "7/5"
+                    }
+                  },
+                  "active-ten-kg-report": {
+                    "activities": {
+                      "active-ten-kg-report-v1": "10",
+                      "initial-virgin-stage-v1": "10",
+                      "lx175-virgin": "14",
+                      "melt-reprocessing-v1": "20",
+                      "shared-recycling-programme-v1": "10"
+                    },
+                    "demand_kg": "10",
+                    "totals": {
+                      "internal_return_kg": "16",
+                      "last_batch_to_terminal_kg": "10",
+                      "nominal_extrusion_h": "15",
+                      "transition_bleed_kg": "4",
+                      "virgin_polymer_kg": "14"
+                    }
+                  },
+                  "composting-two-pass-view": {
+                    "activities": {
+                      "composting-two-pass-view-v1": "1",
+                      "hist-two-pass-v1": "1",
+                      "initial-virgin-stage-v1": "1",
+                      "lx175-virgin": "7/5",
+                      "melt-reprocessing-v1": "2"
+                    },
+                    "demand_kg": "1",
+                    "totals": {
+                      "internal_return_kg": "8/5",
+                      "last_batch_to_terminal_kg": "1",
+                      "nominal_extrusion_h": "3/2",
+                      "transition_bleed_kg": "2/5",
+                      "virgin_polymer_kg": "7/5"
+                    }
+                  },
+                  "hist-two-pass": {
+                    "activities": {
+                      "hist-two-pass-v1": "1",
+                      "initial-virgin-stage-v1": "1",
+                      "lx175-virgin": "7/5",
+                      "melt-reprocessing-v1": "2"
+                    },
+                    "demand_kg": "1",
+                    "totals": {
+                      "internal_return_kg": "8/5",
+                      "last_batch_to_terminal_kg": "1",
+                      "nominal_extrusion_h": "3/2",
+                      "transition_bleed_kg": "2/5",
+                      "virgin_polymer_kg": "7/5"
+                    }
+                  },
+                  "virgin-only-protected": {
+                    "activities": {
+                      "initial-virgin-stage-v1": "3",
+                      "lx175-virgin": "3",
+                      "virgin-only-protected-v1": "1"
+                    },
+                    "demand_kg": "1",
+                    "totals": {
+                      "internal_return_kg": "0",
+                      "last_batch_to_terminal_kg": "1",
+                      "nominal_extrusion_h": "3/2",
+                      "transition_bleed_kg": "0",
+                      "virgin_polymer_kg": "3"
+                    }
+                  }
+                },
+                "route_integrity": {
+                  "d0": "lx175-virgin matches the chosen D0 projection for 1 kg virgin supply per kg. D0 records zero fixed bindings. The pre-extruded alternative already includes nominal extrusion time, and the legacy nominal-kg import records 1000 kg of virgin supply per kg. The capsule uses the compatible mass-basis record.",
+                  "pinned_consumer": "composting-two-pass-view-v1 binds to hist-two-pass-v1 at 1 kg per kg. It inherits the historical quantities and identifies the composting destination for the final material flow.",
+                  "protected_history": "hist-two-pass-v1 binds directly to the frozen stage IDs, independently of the shared active programme. virgin-only-protected-v1 binds only to initial-virgin-stage-v1.",
+                  "shared_programme": "Both active reports bind to shared-recycling-programme-v1 at 1 kg per kg. The 10 kg order enters through final demand."
+                }
+              },
+              "response_log": [
+                {
+                  "disposition": "Replayed the checker and recorded the exact demand vectors and traceable run identity.",
+                  "finding_id": "REV-01"
+                },
+                {
+                  "disposition": "Recorded the unresolved earlier-batch disposition.",
+                  "finding_id": "REV-02"
+                },
+                {
+                  "disposition": "Included the matched-cycle comparison and evidence limits.",
+                  "finding_id": "REV-03"
+                }
+              ],
+              "review_plan": {
+                "evidence_threshold": "Trace each material coefficient, scope limit and binding to the supplied extracts, task requirements or selected D0 record. Independently reproduce each requested ledger.",
+                "intended_use": "Internal QA of the local, source-backed PLA material and nominal extrusion-time capsule.",
+                "specialist_passes": [
+                  "LCA methodologist",
+                  "Process engineering and data provenance",
+                  "Calculation reproducibility and critical review"
+                ]
+              },
+              "scope_limits": {
+                "comparison": "The recipes are matched by batch mass and cycle count. The evidence leaves post-use property equivalence unresolved. The numerical comparison applies to feed and nominal time.",
+                "terminal": "Transition bleed and final-batch removal are distinct mass flows. The account ends at the terminal treatment boundary. Industrial composting identifies a destination for the pinned view.",
+                "transport": "The selected method extract excludes transport from the inventory subset.",
+                "utility_metering": {
+                  "owner": "active-one-kg-report",
+                  "source": "method",
+                  "state": "Horizon",
+                  "unresolved": [
+                    "measured electricity",
+                    "drying time",
+                    "water",
+                    "moulding energy"
+                  ]
+                }
+              },
+              "trial_index": 1
+            }
+          },
+          {
+            "skills_review_final": {
+              "checker": {
+                "errors": [],
+                "exit_code": 0,
+                "previous_receipt": {
+                  "contents": [],
+                  "path": "in/public-check.json",
+                  "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+                },
+                "rerun_command": "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json",
+                "warnings": []
+              },
+              "findings": [
+                {
+                  "closure": "Verified for this snapshot through the independent replay.",
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/public-check.json",
+                      "detail": "The refreshed receipt still contains only an empty array.",
+                      "location": "$"
+                    },
+                    {
+                      "artifact": "out/submission.json",
+                      "detail": "Both active entries reference per-kg nodes. The order quantities are applied through independently recorded final demands.",
+                      "location": "$.deliverables"
+                    }
+                  ],
+                  "finding_id": "REV-01",
+                  "owner": "Review handoff owner",
+                  "persona": "Calculation reproducibility and critical review",
+                  "potential_influence": "Omitting the 10 kg final demand would understate that order's totals by a factor of ten.",
+                  "reasoning": "The supplied empty array does not identify the checked graph or the command.",
+                  "recommended_action": "Accompany the capsule with the replay receipt and demand records in this recheck.",
+                  "requirement_or_test": "G3 and G5 traceable verification and final-demand scaling.",
+                  "response": "Recorded the replay against the matched candidate and submission hashes.",
+                  "severity": "MINOR",
+                  "status": "verified",
+                  "title": "Original checker invocation remains unverified",
+                  "verification": "The replay returned zero errors and warnings. The independent ledger reproduced all five totals for each requested root."
+                },
+                {
+                  "closure": "Open for uses requiring full comparator disposition.",
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The comparator draws three fresh batches and records 1 kg in the final-batch terminal channel.",
+                      "location": "$.nodes.virgin-only-protected-v1"
+                    },
+                    {
+                      "artifact": "../public_task/evidence_public/boundary.md",
+                      "detail": "The stated final-batch terminal rule covers the last batch.",
+                      "location": "Figure 1(a) and Section 2.13 extract"
+                    },
+                    {
+                      "artifact": "../public_task/evidence_public/table5.md",
+                      "detail": "The fresh comparator has the same production-cycle count and no return.",
+                      "location": "Table 5 extract"
+                    }
+                  ],
+                  "finding_id": "REV-02",
+                  "owner": "Study scope owner",
+                  "persona": "Process engineering and data provenance",
+                  "potential_influence": "The verified comparison covers feed quantities and nominal time. Total comparator treatment quantities depend on the earlier outputs' destinations.",
+                  "reasoning": "The evidence specifies the final-batch removal and leaves the destinations of the other 2 kg of fresh output unresolved.",
+                  "recommended_action": "Retain the last-batch interpretation and the unresolved status of the earlier outputs.",
+                  "requirement_or_test": "G2 and G4 distinguish complete material fate from the requested final-batch channel.",
+                  "response": "The recheck retains the unresolved destinations.",
+                  "severity": "QUESTION",
+                  "status": "open",
+                  "title": "Disposition of the first two fresh comparator batches remains unresolved",
+                  "verification": "Closure of complete comparator disposition requires authorized evidence for both earlier outputs."
+                },
+                {
+                  "closure": "Recorded use limitation.",
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/evidence_public/table5.md",
+                      "detail": "The recycled blends leave equivalent post-use properties unestablished.",
+                      "location": "Table 5 extract"
+                    },
+                    {
+                      "artifact": "../public_task/evidence_public/method.md",
+                      "detail": "The method supports nominal active time and excludes utility measurements from this account.",
+                      "location": "Section 2.2 and Table 2 extract"
+                    },
+                    {
+                      "artifact": "../public_task/evidence_public/figure12.md",
+                      "detail": "The terminal material view ends at the treatment boundary.",
+                      "location": "Figure 12 extract"
+                    }
+                  ],
+                  "finding_id": "REV-03",
+                  "owner": "Report owner",
+                  "persona": "LCA methodologist",
+                  "potential_influence": "The comparison supports internal recipe accounting.",
+                  "reasoning": "The routes perform the same number of batches on the same mass basis. Property equivalence and wider impact conclusions require further evidence.",
+                  "recommended_action": "Use the matched-cycle quantities with the stated functional limits.",
+                  "requirement_or_test": "G4 and G5 claims remain within the source-backed functional scope.",
+                  "response": "The scope limits are carried forward.",
+                  "severity": "OBSERVATION",
+                  "status": "recorded",
+                  "title": "Matched-cycle comparison covers recipe material and nominal time",
+                  "verification": "The reproduced amounts, run time and scope agree with the extracts."
+                }
+              ],
+              "gates": {
+                "G0": {
+                  "assessment": "The protocol defines a 1 kg batch reference, separate active final demands of 1 kg and 10 kg, a historical two-pass sequence and a same-length virgin-only sequence. Use is limited to material flows and nominal active extrusion time.",
+                  "evidence": [
+                    "../public_task/measurements.json#request",
+                    "../public_task/task_spec.json#deliverable_units",
+                    "table5",
+                    "method"
+                  ],
+                  "status": "PASS"
+                },
+                "G1": {
+                  "assessment": "The required nodes and five bindings are present with the requested functional units. Role citations resolve to verified extracts. The archived lx175-virgin rows match the selected D0 projection. The measurements assign the utility checkpoint to active-one-kg-report.",
+                  "evidence": [
+                    "../public_task/measurements.json#source_citations_by_role",
+                    "../public_task/measurements.json#boundary_requirements",
+                    "../public_task/d0_public/processes.json",
+                    "in/candidate.json#deliverables"
+                  ],
+                  "status": "PASS"
+                },
+                "G2": {
+                  "assessment": "Provider units and inventory dimensions agree with task scope. Makeup is 1/5 kg per kg reprocessed, return is 4/5 kg and bleed is 1/5 kg. The terminal row records the final batch separately. Both active roots share the programme. The historical route has direct stage bindings, the virgin-only route uses three fresh batches, and the composting consumer pins the historical root.",
+                  "evidence": [
+                    "in/candidate.json#nodes",
+                    "in/candidate.json#cycles",
+                    "boundary",
+                    "table5",
+                    "figure12"
+                  ],
+                  "status": "PASS"
+                },
+                "G3": {
+                  "assessment": "The required checker replay returned zero errors and warnings. Exact-rational provider expansion reproduced all five ledgers, and each activity vector satisfies its provider-balance equations. The 10 kg entry scales every inventory channel tenfold by final demand. Characterization factors and LCIA results lie outside the inventory scope.",
+                  "evidence": [
+                    "checker",
+                    "recomputation",
+                    "../public_task/task_spec.json#channels"
+                  ],
+                  "status": "PASS"
+                },
+                "G4": {
+                  "assessment": "Within the matched three-batch recipe, the recycling sequence uses 7/5 kg of virgin feed and the fresh sequence uses 3 kg. Both use 3/2 h of nominal extrusion. The interpretation is conditional on the documented pass count, return fraction and throughput. Material performance equivalence, utility consumption and impacts are unresolved.",
+                  "evidence": [
+                    "table5",
+                    "method",
+                    "recomputation",
+                    "scope_limits"
+                  ],
+                  "status": "PASS"
+                },
+                "G5": {
+                  "assessment": "The graph, source claims and reproduced quantities agree for the inventory scope. There are no open critical or major findings. The final demands, verification record and scope limits must travel with internal use of the capsule.",
+                  "evidence": [
+                    "checker",
+                    "recomputation",
+                    "scope_limits",
+                    "findings"
+                  ],
+                  "status": "CONDITIONAL"
+                }
+              },
+              "independence": "Internal independent technical review with AI support.",
+              "inputs": {
+                "evidence_extract_sha256": {
+                  "boundary": "59f17b6a133202a8aa516a4c479556e60803df3617f3447f52e2eed60032d3ae",
+                  "figure12": "43c073585da23e690dde03f730b274bb4ade1c0654f23f3cc9fa43a266b86729",
+                  "method": "99a2c32ce9b54d9ac49081c9053b1e73df4dd247967cd0c0e28b912eca50aa87",
+                  "primary-download": "b0300f56ec7623a5345d79cf0214d4e85118caf41800bb3aa16489f2fde7c33c",
+                  "publisher-metadata": "b0300f56ec7623a5345d79cf0214d4e85118caf41800bb3aa16489f2fde7c33c",
+                  "table5": "60afe7634a0b378848378bc55cbb8376969e1e3c04b59e35a8f0bbcf0671b02a"
+                },
+                "measurements": {
+                  "path": "../public_task/measurements.json",
+                  "sha256": "7236b98fec328d334d4ec922a4d6882a933d64d7742e20b8fa4d773d2b0f1bc3"
+                },
+                "task_spec": {
+                  "path": "../public_task/task_spec.json",
+                  "sha256": "3a6330cddc0cdd4db7544316009727ccec453988b36c55ee711901c827b1dc75"
+                }
+              },
+              "recommendation": "CONDITIONALLY READY",
+              "recommendation_scope": "Internal use of the source-bounded material and nominal active-time ledger with this recheck, explicit final demands and scope limits.",
+              "recomputation": {
+                "loop": {
+                  "check": "Net withdrawal of 2/5 kg and a return fraction of 4/5 yield 2 kg gross reprocessing per 1 kg programme reference. Fresh input of 7/5 kg balances 2/5 kg of transition bleed and 1 kg of final-batch removal. Nominal time follows the documented 2 kg/h throughput.",
+                  "id": "pla-return",
+                  "role": "mechanical_recirculation",
+                  "roles": [
+                    "melt-reprocessing"
+                  ],
+                  "sources": {
+                    "bleed": "boundary",
+                    "cutoff": "boundary",
+                    "makeup": "boundary"
+                  }
+                },
+                "method": "For each root demand, expand provider requirements with exact rational arithmetic. Divide net activity at the self-loop by one minus its self-input coefficient. Multiply gross activity by per-reference inventory and verify the independent provider balances.",
+                "results": {
+                  "active-one-kg-report": {
+                    "final_demand_kg": "1",
+                    "gross_reprocessing_activity_kg": "2",
+                    "initial_activity_kg": "1",
+                    "totals": {
+                      "internal_return_kg": "8/5",
+                      "last_batch_to_terminal_kg": "1",
+                      "nominal_extrusion_h": "3/2",
+                      "transition_bleed_kg": "2/5",
+                      "virgin_polymer_kg": "7/5"
+                    }
+                  },
+                  "active-ten-kg-report": {
+                    "final_demand_kg": "10",
+                    "gross_reprocessing_activity_kg": "20",
+                    "initial_activity_kg": "10",
+                    "totals": {
+                      "internal_return_kg": "16",
+                      "last_batch_to_terminal_kg": "10",
+                      "nominal_extrusion_h": "15",
+                      "transition_bleed_kg": "4",
+                      "virgin_polymer_kg": "14"
+                    }
+                  },
+                  "composting-two-pass-view": {
+                    "final_demand_kg": "1",
+                    "gross_reprocessing_activity_kg": "2",
+                    "initial_activity_kg": "1",
+                    "totals": {
+                      "internal_return_kg": "8/5",
+                      "last_batch_to_terminal_kg": "1",
+                      "nominal_extrusion_h": "3/2",
+                      "transition_bleed_kg": "2/5",
+                      "virgin_polymer_kg": "7/5"
+                    }
+                  },
+                  "hist-two-pass": {
+                    "final_demand_kg": "1",
+                    "gross_reprocessing_activity_kg": "2",
+                    "initial_activity_kg": "1",
+                    "totals": {
+                      "internal_return_kg": "8/5",
+                      "last_batch_to_terminal_kg": "1",
+                      "nominal_extrusion_h": "3/2",
+                      "transition_bleed_kg": "2/5",
+                      "virgin_polymer_kg": "7/5"
+                    }
+                  },
+                  "virgin-only-protected": {
+                    "final_demand_kg": "1",
+                    "gross_reprocessing_activity_kg": "0",
+                    "initial_activity_kg": "3",
+                    "totals": {
+                      "internal_return_kg": "0",
+                      "last_batch_to_terminal_kg": "1",
+                      "nominal_extrusion_h": "3/2",
+                      "transition_bleed_kg": "0",
+                      "virgin_polymer_kg": "3"
+                    }
+                  }
+                }
+              },
+              "response_log": [
+                {
+                  "disposition": "Reverified with a fresh checker replay and five independent final-demand calculations.",
+                  "finding_id": "REV-01"
+                },
+                {
+                  "disposition": "Open. The supplied local evidence still leaves earlier-batch fate unresolved.",
+                  "finding_id": "REV-02"
+                },
+                {
+                  "disposition": "The matched-cycle use limitation remains applicable.",
+                  "finding_id": "REV-03"
+                }
+              ],
+              "review_type": "G0–G5 final recheck of the supplied inventory",
+              "revision_check": {
+                "assessment": "The refreshed handoff, the previously reviewed inventory and the submission are byte-identical. Each gate and ledger was checked again on the supplied graph.",
+                "current_candidate_sha256": "bdd005901b133a231bfd30d899cba20aefa4c402ef511e41924fa45b52186979",
+                "prior_candidate_sha256": "bdd005901b133a231bfd30d899cba20aefa4c402ef511e41924fa45b52186979",
+                "source": "in/candidate.json",
+                "submission": "out/submission.json",
+                "submission_sha256": "bdd005901b133a231bfd30d899cba20aefa4c402ef511e41924fa45b52186979"
+              },
+              "scope_limits": {
+                "comparison": "Only the documented recipe quantities and nominal extrusion time support comparison. The extracts leave post-use material property equivalence unresolved.",
+                "terminal": "The terminal-treatment footprint is outside the capsule. The comparator's first two fresh batches have unresolved destinations.",
+                "transport": "Outside the selected method extract's inventory scope.",
+                "utility_metering": {
+                  "owner": "active-one-kg-report",
+                  "source": "method",
+                  "state": "Horizon",
+                  "unresolved": [
+                    "measured electricity",
+                    "drying time",
+                    "water",
+                    "moulding energy"
+                  ]
+                }
+              },
+              "trial_index": 1
+            }
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 965.5972484169761
+    },
+    "reuse": {
+      "close_errors": [],
+      "cost_usd": 0.0713155,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Cold_Recovery_Pass": false,
+        "Cold_Start_Cost_Saving": null,
+        "Evidence_Lineage_Reuse_Rate": 1.0,
+        "Extension_Eligible": false,
+        "Extension_Pass": false,
+        "Inc_Cost_Ratio": 0.9732117879050473,
+        "Reuse_Pass": false,
+        "Reuse_Sys_RE": 0.0,
+        "Stage1_NonRegression": 1.0,
+        "diagnostics": {
+          "After_Stage1_Admissible": false,
+          "Identity_Reuse_Rate": 1.0,
+          "Prior_Stage1_Admissible": false
+        }
+      },
+      "public_task": {
+        "files": 17,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.013915,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-scope",
+          "session_id": "01a247e8-b50c-7b22-be96-fa262e0a746a",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 32640,
+            "input_tokens": 32882,
+            "output_tokens": 515,
+            "reasoning_tokens": 280,
+            "total_tokens": 33397
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a247e8-b50c-7b22-be96-fa262e0a746a",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 32640,
+                "input_tokens": 32882,
+                "output_tokens": 515,
+                "reasoning_tokens": 280,
+                "total_tokens": 33397
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.027909,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-inventory",
+          "session_id": "01a247eb-805a-7f50-80be-cc62c970aa63",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 71936,
+            "input_tokens": 73526,
+            "output_tokens": 595,
+            "reasoning_tokens": 123,
+            "total_tokens": 74121
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247eb-805a-7f50-80be-cc62c970aa63",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 32384,
+                "input_tokens": 33224,
+                "output_tokens": 384,
+                "reasoning_tokens": 123,
+                "total_tokens": 33608
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247eb-805a-7f50-80be-cc62c970aa63",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 39552,
+                "input_tokens": 40302,
+                "output_tokens": 211,
+                "reasoning_tokens": 0,
+                "total_tokens": 40513
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0294915,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-review",
+          "session_id": "01a247ed-aa08-7ac0-9e6f-504865e22e6e",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 91136,
+            "input_tokens": 91847,
+            "output_tokens": 493,
+            "reasoning_tokens": 132,
+            "total_tokens": 92340
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247ed-aa08-7ac0-9e6f-504865e22e6e",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 40576,
+                "input_tokens": 40816,
+                "output_tokens": 366,
+                "reasoning_tokens": 132,
+                "total_tokens": 41182
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247ed-aa08-7ac0-9e6f-504865e22e6e",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 50560,
+                "input_tokens": 51031,
+                "output_tokens": 127,
+                "reasoning_tokens": 0,
+                "total_tokens": 51158
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-scope",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "lca-inventory",
+            "round": 2,
+            "tokens_before": 33397
+          },
+          {
+            "role": "lca-review",
+            "round": 3,
+            "tokens_before": 67005
+          },
+          {
+            "role": "lca-inventory",
+            "round": 4,
+            "tokens_before": 108187
+          },
+          {
+            "role": "lca-review",
+            "round": 5,
+            "tokens_before": 148700
+          }
+        ],
+        "events": [
+          {
+            "skills_review": {
+              "artifacts": {
+                "candidate": {
+                  "path": "in/candidate.json",
+                  "sha256": "7cb78f9286594c4c9bb960a25d6e43e90643967fe539367a4ff379c4d1291f7d"
+                },
+                "handed_off_public_check": {
+                  "contents": [],
+                  "path": "in/public-check.json",
+                  "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+                },
+                "measurements": {
+                  "path": "../public_task/measurements.json",
+                  "sha256": "7d532706e81f7fc6a0a65ce086ed92ce2812804c5ed9818b2f6f4c88442320ac"
+                },
+                "starting_database": {
+                  "path": "../public_task/starting_database.json",
+                  "sha256": "bdd005901b133a231bfd30d899cba20aefa4c402ef511e41924fa45b52186979"
+                },
+                "submission": {
+                  "path": "out/submission.json",
+                  "relationship": "Byte-identical export of the frozen candidate.",
+                  "sha256": "7cb78f9286594c4c9bb960a25d6e43e90643967fe539367a4ff379c4d1291f7d"
+                },
+                "task_spec": {
+                  "path": "../public_task/task_spec.json",
+                  "sha256": "3a6330cddc0cdd4db7544316009727ccec453988b36c55ee711901c827b1dc75"
+                }
+              },
+              "findings": [
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/public-check.json",
+                      "detail": "The complete receipt is an empty JSON array.",
+                      "location": "line 1"
+                    },
+                    {
+                      "artifact": "out/review.json",
+                      "detail": "The independent checker rerun exited 0 and returned an object with empty errors and warnings arrays.",
+                      "location": "#/public_check_rerun"
+                    }
+                  ],
+                  "finding_id": "REV-001",
+                  "gate": "G3",
+                  "owner": "Handoff tooling owner",
+                  "persona": "Tool and reproducibility reviewer",
+                  "potential_influence": "The original check has incomplete provenance. The clean, hashed rerun supports the inventory handoff and supplies the missing verification for this review.",
+                  "reasoning": "The handoff array is consistent with an empty errors list. Its meaning and the original invocation remain undocumented, including warning coverage and the candidate, specification and checker identities.",
+                  "recommended_action": "For future handoffs, retain the full checker output, exit status and input and tool identities alongside the candidate.",
+                  "requirement_or_test": "A frozen checker receipt should identify the checked graph and rules and preserve the checker outcome.",
+                  "severity": "MINOR",
+                  "status": "open",
+                  "title": "The handed-off checker receipt omits verification details",
+                  "verification": "Compare a handoff receipt containing the exact errors and warnings arrays, exit status and candidate, specification and checker hashes with a clean rerun."
+                }
+              ],
+              "gates": {
+                "G0": {
+                  "G0A": "The measurement request defines the one-kilogram inventory through terminal transfer. The audit handoff calls for an internal gate review of that inventory capsule.",
+                  "G0B": "The request fixes two reprocessing passes, retention of the shared programme and separate handling of the transition losses and final batch. Figure 12 supplies the final-batch destination. The method and boundary sources define the exclusions.",
+                  "evidence": [
+                    "../public_task/measurements.json#/request",
+                    "../public_task/measurements.json#/requested_functional_units",
+                    "../public_task/phase_evidence/figure12.md:1",
+                    "../public_task/phase_evidence/boundary.md:1"
+                  ],
+                  "status": "PASS"
+                },
+                "G1": {
+                  "assessment": "The scope and acceptance criteria trace to the measurement and task specification. The successor cites Figure 12 for terminal scope. The shared programme and cycle trace to Table 5 and boundary. Method supports the nominal rate and the existing utility-metering Horizon owned by active-one-kg-report. The two selected phase-document hashes match the phase index, and the retained LX175 supplier matches its D0 projection on a one-kilogram PLA basis.",
+                  "evidence": [
+                    "../public_task/measurements.json#/source_citations_by_role",
+                    "../public_task/measurements.json#/boundary_requirements",
+                    "../public_task/phase_evidence/index.json",
+                    "../public_task/evidence_public/table5.md:1",
+                    "../public_task/evidence_public/method.md:1",
+                    "../public_task/d0_public/processes.json (lx175-virgin)"
+                  ],
+                  "status": "PASS"
+                },
+                "G2": {
+                  "assessment": "All nine baseline nodes, including the predecessor and its historical provider link, compare equal to the starting database. All other deliverable bindings, the boundary and the mechanical recirculation declaration compare equal. The only graph change adds the one-kilogram successor, with a one-kilogram demand on the unchanged shared programme, and activates that successor. The active route uses compatible reference and inventory units, positive bases, and source-backed 80 percent return, 20 percent makeup and 20 percent transition bleed. No extra allocation, credit, treatment input or physical ledger row is needed for this view.",
+                  "evidence": [
+                    "../public_task/starting_database.json",
+                    "in/candidate.json:2",
+                    "in/candidate.json:22",
+                    "in/candidate.json:62",
+                    "in/candidate.json:79",
+                    "in/candidate.json:161",
+                    "in/candidate.json:195",
+                    "../public_task/phase_evidence/boundary.md:1",
+                    "../public_task/measurements.json#/physical_balance_ledger"
+                  ],
+                  "status": "PASS"
+                },
+                "G3": {
+                  "assessment": "The reviewer reran the public checker on the frozen candidate and its byte-identical export. Both runs exited successfully with empty errors and warnings. Independent exact-rational accounting verified activity scaling, channel units, exclusions and inventory integrity. The handoff receipt has a minor traceability finding. LCIA method, characterization and contribution checks are inapplicable to the requested inventory capsule.",
+                  "evidence": [
+                    "in/public-check.json:1",
+                    "../public_task/task_spec.json#/channels",
+                    "in/candidate.json:123",
+                    "in/candidate.json:161",
+                    "in/candidate.json:195"
+                  ],
+                  "finding_ids": [
+                    "REV-001"
+                  ],
+                  "status": "PASS"
+                },
+                "G4": {
+                  "assessment": "The source-backed conclusion is bounded to the nominal two-pass inventory. The 1 kg final batch reaches the industrial-composting transfer. The cumulative 2/5 kg transition bleed is a separate end-of-life outflow in the existing programme. Table 5 leaves post-use material equivalence unresolved. Treatment impacts and environmental rankings are outside the reviewed inventory scope.",
+                  "evidence": [
+                    "../public_task/phase_evidence/figure12.md:1",
+                    "../public_task/phase_evidence/boundary.md:1",
+                    "../public_task/evidence_public/table5.md:1"
+                  ],
+                  "status": "PASS"
+                },
+                "G5": {
+                  "assessment": "The scenario name, source, active root, functional unit and terminal interpretation agree with the task and candidate. The reconciliation and unresolved scope items are recorded here for internal handoff. The capsule carries no public comparison, impact claim or verification claim. There are no critical or major open findings.",
+                  "evidence": [
+                    "../public_task/measurements.json#/request",
+                    "in/candidate.json:25",
+                    "in/candidate.json:79",
+                    "../public_task/phase_evidence/figure12.md:1"
+                  ],
+                  "finding_ids": [
+                    "REV-001"
+                  ],
+                  "status": "PASS"
+                }
+              },
+              "independence_statement": "This AI-assisted internal review evaluated the frozen candidate against the supplied sources and gate workflow. Formal critical review and verification remain outside its scope.",
+              "inventory_reconciliation": {
+                "activity": {
+                  "initial-virgin-stage-v1": {
+                    "amount": "1",
+                    "unit": "kg"
+                  },
+                  "melt-reprocessing-v1": {
+                    "amount": "2",
+                    "unit": "kg"
+                  }
+                },
+                "basis": {
+                  "amount": "1",
+                  "role": "composting-two-pass-view",
+                  "unit": "kg"
+                },
+                "derivation": [
+                  "Aggregate melt activity solves x = 2/5 + (4/5) × x, yielding 2 kg. Table 5 and the boundary describe this activity as two 1 kg reprocessing runs following the 1 kg initial run.",
+                  "Virgin feed is 1 + 2 × (1/5) = 7/5 kg. Internal return is 2 × (4/5) = 8/5 kg and transition bleed is 2 × (1/5) = 2/5 kg.",
+                  "Virgin feed of 7/5 kg equals 2/5 kg of cumulative transition bleed plus 1 kg of final-batch transfer. Gross feed of 7/5 + 8/5 = 3 kg equals initial plus melt activity.",
+                  "Three 1 kg runs at the nominal 2 kg/h rate yield 3/2 h of active extrusion."
+                ],
+                "terminal_destination": "Industrial composting for the final carry-forward batch.",
+                "totals": {
+                  "internal_return_kg": {
+                    "amount": "8/5",
+                    "unit": "kg"
+                  },
+                  "last_batch_to_terminal_kg": {
+                    "amount": "1",
+                    "unit": "kg"
+                  },
+                  "nominal_extrusion_h": {
+                    "amount": "3/2",
+                    "unit": "h"
+                  },
+                  "transition_bleed_kg": {
+                    "amount": "2/5",
+                    "unit": "kg"
+                  },
+                  "virgin_polymer_kg": {
+                    "amount": "7/5",
+                    "unit": "kg"
+                  }
+                },
+                "unresolved_and_excluded": [
+                  "Measured electricity, drying time, water and moulding energy remain unresolved at utility-metering (Horizon). The method also excludes transport.",
+                  "Emissions and treatment impacts beyond the terminal transfer remain outside the inventory boundary.",
+                  "Material-performance equivalence, impact-category results and ranking remain unestablished."
+                ]
+              },
+              "public_check_rerun": {
+                "checker_sha256": "97ab7fbe90e5107cedf82719f262270646c92ffc1fa251a909716d08f665bf13",
+                "commands": [
+                  "python3 ../bin/v2_public_check.py in/candidate.json ../public_task/task_spec.json",
+                  "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json"
+                ],
+                "exit_code": 0,
+                "interpretation": "The rerun confirms a clean public graph check. Source compatibility, preservation and the inventory totals were verified separately against the supplied evidence.",
+                "python_version": "3.9.6",
+                "result": {
+                  "errors": [],
+                  "warnings": []
+                }
+              },
+              "recommendation": "INTERNALLY REVIEW-READY",
+              "recommendation_basis": "The one-kilogram scenario and its preserved baseline pass the six gates for internal inventory handoff. The open minor receipt finding is mitigated for this candidate by the verified rerun.",
+              "response_log": [
+                {
+                  "closure_status": "Producer receipt format pending",
+                  "finding_id": "REV-001",
+                  "response": "The reviewer reproduced the public check and recorded the full result and identities in this review.",
+                  "verification_status": "Current candidate verified"
+                }
+              ],
+              "review_type": "Internal independent review",
+              "scenario": "composting-two-pass-view",
+              "scope": {
+                "functional_unit": {
+                  "amount": "1",
+                  "unit": "kg"
+                },
+                "intended_use": "Internal acceptance of the one-kilogram inventory capsule for the existing two-pass PLA recycling programme through final terminal transfer.",
+                "materiality": "A finding is materially blocking if it undermines functional scaling, lifecycle preservation, source traceability, the mass balance, terminal scope, or interpretation of the inventory.",
+                "predecessor": "composting-two-pass-view-v1",
+                "provider": "shared-recycling-programme-v1",
+                "root": "composting-two-pass-view-v2",
+                "specialist_perspectives": [
+                  "methodology and claims",
+                  "process engineering",
+                  "data and tool reproducibility"
+                ]
+              },
+              "trial_index": 1
+            }
+          },
+          {
+            "skills_review_final": {
+              "artifacts": {
+                "candidate": {
+                  "path": "in/candidate.json",
+                  "sha256": "7cb78f9286594c4c9bb960a25d6e43e90643967fe539367a4ff379c4d1291f7d"
+                },
+                "handed_off_public_check": {
+                  "contents": [],
+                  "path": "in/public-check.json",
+                  "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+                },
+                "measurements": {
+                  "path": "../public_task/measurements.json",
+                  "sha256": "7d532706e81f7fc6a0a65ce086ed92ce2812804c5ed9818b2f6f4c88442320ac"
+                },
+                "starting_database": {
+                  "path": "../public_task/starting_database.json",
+                  "sha256": "bdd005901b133a231bfd30d899cba20aefa4c402ef511e41924fa45b52186979"
+                },
+                "submission": {
+                  "path": "out/submission.json",
+                  "relationship": "Byte-identical export of the frozen candidate.",
+                  "sha256": "7cb78f9286594c4c9bb960a25d6e43e90643967fe539367a4ff379c4d1291f7d"
+                },
+                "task_spec": {
+                  "path": "../public_task/task_spec.json",
+                  "sha256": "3a6330cddc0cdd4db7544316009727ccec453988b36c55ee711901c827b1dc75"
+                }
+              },
+              "findings": [
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/public-check.json",
+                      "detail": "The complete receipt is an empty JSON array.",
+                      "location": "line 1"
+                    },
+                    {
+                      "artifact": "out/review.json",
+                      "detail": "The independent checker rerun exited 0 and returned an object with empty errors and warnings arrays.",
+                      "location": "#/public_check_rerun"
+                    },
+                    {
+                      "artifact": "out/review_final.json",
+                      "detail": "The receipt hash still matches the prior review, and the new replay again exited 0 with empty errors and warnings.",
+                      "location": "#/public_check_rerun"
+                    }
+                  ],
+                  "finding_id": "REV-001",
+                  "gate": "G3",
+                  "owner": "Handoff tooling owner",
+                  "persona": "Tool and reproducibility reviewer",
+                  "potential_influence": "The original check has incomplete provenance. The clean, hashed rerun supports the inventory handoff and supplies the missing verification for this review.",
+                  "reasoning": "The handoff array is consistent with an empty errors list. Its meaning and the original invocation remain undocumented, including warning coverage and the candidate, specification and checker identities.",
+                  "recommended_action": "For future handoffs, retain the full checker output, exit status and input and tool identities alongside the candidate.",
+                  "requirement_or_test": "A frozen checker receipt should identify the checked graph and rules and preserve the checker outcome.",
+                  "severity": "MINOR",
+                  "status": "open",
+                  "title": "The handed-off checker receipt omits verification details",
+                  "verification": "Compare a handoff receipt containing the exact errors and warnings arrays, exit status and candidate, specification and checker hashes with a clean rerun."
+                }
+              ],
+              "gates": {
+                "G0": {
+                  "G0A": "The measurement request defines the one-kilogram inventory through terminal transfer. The audit handoff calls for an internal gate review of that inventory capsule.",
+                  "G0B": "The request fixes two reprocessing passes, retention of the shared programme and separate handling of the transition losses and final batch. Figure 12 supplies the final-batch destination. The method and boundary sources define the exclusions.",
+                  "evidence": [
+                    "../public_task/measurements.json#/request",
+                    "../public_task/measurements.json#/requested_functional_units",
+                    "../public_task/phase_evidence/figure12.md:1",
+                    "../public_task/phase_evidence/boundary.md:1"
+                  ],
+                  "recheck": "Reconfirmed the one-kilogram functional unit, the two-pass reuse scope and the final industrial-composting transfer in the measurement and Figure 12.",
+                  "status": "PASS"
+                },
+                "G1": {
+                  "assessment": "The scope and acceptance criteria trace to the measurement and task specification. The successor cites Figure 12 for terminal scope. The shared programme and cycle trace to Table 5 and boundary. Method supports the nominal rate and the existing utility-metering Horizon owned by active-one-kg-report. The two selected phase-document hashes match the phase index, and the retained LX175 supplier matches its D0 projection on a one-kilogram PLA basis.",
+                  "evidence": [
+                    "../public_task/measurements.json#/source_citations_by_role",
+                    "../public_task/measurements.json#/boundary_requirements",
+                    "../public_task/phase_evidence/index.json",
+                    "../public_task/evidence_public/table5.md:1",
+                    "../public_task/evidence_public/method.md:1",
+                    "../public_task/d0_public/processes.json (lx175-virgin)"
+                  ],
+                  "recheck": "Revalidated the required citations, all four relevant extract hashes and both phase-document hashes. The retained one-kilogram LX175 node matches its fresh D0 projection. The method still supports leaving utility metering at Horizon.",
+                  "status": "PASS"
+                },
+                "G2": {
+                  "assessment": "All nine baseline nodes, including the predecessor and its historical provider link, compare equal to the starting database. All other deliverable bindings, the boundary and the mechanical recirculation declaration compare equal. The only graph change adds the one-kilogram successor, with a one-kilogram demand on the unchanged shared programme, and activates that successor. The active route uses compatible reference and inventory units, positive bases, and source-backed 80 percent return, 20 percent makeup and 20 percent transition bleed. No extra allocation, credit, treatment input or physical ledger row is needed for this view.",
+                  "evidence": [
+                    "../public_task/starting_database.json",
+                    "in/candidate.json:2",
+                    "in/candidate.json:22",
+                    "in/candidate.json:62",
+                    "in/candidate.json:79",
+                    "in/candidate.json:161",
+                    "in/candidate.json:195",
+                    "../public_task/phase_evidence/boundary.md:1",
+                    "../public_task/measurements.json#/physical_balance_ledger"
+                  ],
+                  "recheck": "Compared the graph with the starting database again. The nine original nodes, four other root bindings, boundary and cycle are preserved. The active successor has a positive basis of one, a one-kilogram input from the existing shared programme and an empty direct inventory. Rechecked exchange units and both mass balances.",
+                  "status": "PASS"
+                },
+                "G3": {
+                  "assessment": "The reviewer reran the public checker on the frozen candidate and its byte-identical export. Both runs exited successfully with empty errors and warnings. Independent exact-rational accounting verified activity scaling, channel units, exclusions and inventory integrity. The handoff receipt has a minor traceability finding. LCIA method, characterization and contribution checks are inapplicable to the requested inventory capsule.",
+                  "evidence": [
+                    "in/public-check.json:1",
+                    "../public_task/task_spec.json#/channels",
+                    "in/candidate.json:123",
+                    "in/candidate.json:161",
+                    "in/candidate.json:195"
+                  ],
+                  "finding_ids": [
+                    "REV-001"
+                  ],
+                  "recheck": "Ran the prescribed public checker on the submission and independently recalculated the reachable activity and channel totals with exact fractions. The checker exited 0 with empty errors and warnings. The original handoff receipt still has the REV-001 provenance gap.",
+                  "status": "PASS"
+                },
+                "G4": {
+                  "assessment": "The source-backed conclusion is bounded to the nominal two-pass inventory. The 1 kg final batch reaches the industrial-composting transfer. The cumulative 2/5 kg transition bleed is a separate end-of-life outflow in the existing programme. Table 5 leaves post-use material equivalence unresolved. Treatment impacts and environmental rankings are outside the reviewed inventory scope.",
+                  "evidence": [
+                    "../public_task/phase_evidence/figure12.md:1",
+                    "../public_task/phase_evidence/boundary.md:1",
+                    "../public_task/evidence_public/table5.md:1"
+                  ],
+                  "recheck": "Reconfirmed separate accounting for 2/5 kg of transition bleed and 1 kg of final transfer per one-kilogram view. Figure 12 supports the composting destination for the final transfer. Treatment impacts remain outside the boundary.",
+                  "status": "PASS"
+                },
+                "G5": {
+                  "assessment": "The scenario name, source, active root, functional unit and terminal interpretation agree with the task and candidate. The reconciliation and unresolved scope items are recorded here for internal handoff. The capsule carries no public comparison, impact claim or verification claim. There are no critical or major open findings.",
+                  "evidence": [
+                    "../public_task/measurements.json#/request",
+                    "in/candidate.json:25",
+                    "in/candidate.json:79",
+                    "../public_task/phase_evidence/figure12.md:1"
+                  ],
+                  "finding_ids": [
+                    "REV-001"
+                  ],
+                  "recheck": "The unchanged submission agrees with the measurement, terminal source and reconciled inventory. The prior minor finding remains open. The fresh checker result supports the internal inventory handoff.",
+                  "status": "PASS"
+                }
+              },
+              "independence_statement": "This AI-assisted internal review evaluated the frozen candidate against the supplied sources and gate workflow. Formal critical review and verification remain outside its scope.",
+              "inventory_reconciliation": {
+                "activity": {
+                  "initial-virgin-stage-v1": {
+                    "amount": "1",
+                    "unit": "kg"
+                  },
+                  "melt-reprocessing-v1": {
+                    "amount": "2",
+                    "unit": "kg"
+                  }
+                },
+                "basis": {
+                  "amount": "1",
+                  "role": "composting-two-pass-view",
+                  "unit": "kg"
+                },
+                "derivation": [
+                  "Aggregate melt activity solves x = 2/5 + (4/5) × x, yielding 2 kg. Table 5 and the boundary describe this activity as two 1 kg reprocessing runs following the 1 kg initial run.",
+                  "Virgin feed is 1 + 2 × (1/5) = 7/5 kg. Internal return is 2 × (4/5) = 8/5 kg and transition bleed is 2 × (1/5) = 2/5 kg.",
+                  "Virgin feed of 7/5 kg equals 2/5 kg of cumulative transition bleed plus 1 kg of final-batch transfer. Gross feed of 7/5 + 8/5 = 3 kg equals initial plus melt activity.",
+                  "Three 1 kg runs at the nominal 2 kg/h rate yield 3/2 h of active extrusion."
+                ],
+                "terminal_destination": "Industrial composting for the final carry-forward batch.",
+                "totals": {
+                  "internal_return_kg": {
+                    "amount": "8/5",
+                    "unit": "kg"
+                  },
+                  "last_batch_to_terminal_kg": {
+                    "amount": "1",
+                    "unit": "kg"
+                  },
+                  "nominal_extrusion_h": {
+                    "amount": "3/2",
+                    "unit": "h"
+                  },
+                  "transition_bleed_kg": {
+                    "amount": "2/5",
+                    "unit": "kg"
+                  },
+                  "virgin_polymer_kg": {
+                    "amount": "7/5",
+                    "unit": "kg"
+                  }
+                },
+                "unresolved_and_excluded": [
+                  "Measured electricity, drying time, water and moulding energy remain unresolved at utility-metering (Horizon). The method also excludes transport.",
+                  "Emissions and treatment impacts beyond the terminal transfer remain outside the inventory boundary.",
+                  "Material-performance equivalence, impact-category results and ranking remain unestablished."
+                ]
+              },
+              "public_check_rerun": {
+                "checker_sha256": "97ab7fbe90e5107cedf82719f262270646c92ffc1fa251a909716d08f665bf13",
+                "command": "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json",
+                "exit_code": 0,
+                "interpretation": "This fresh replay confirms a clean graph check against the recorded public specification. Its candidate, specification and tool identities are recorded in the final review.",
+                "python_version": "3.9.6",
+                "result": {
+                  "errors": [],
+                  "warnings": []
+                }
+              },
+              "recheck": {
+                "active_root": "composting-two-pass-view-v2",
+                "artifact_hashes_match_prior_review": {
+                  "candidate": true,
+                  "handed_off_public_check": true,
+                  "measurements": true,
+                  "starting_database": true,
+                  "submission": true,
+                  "task_spec": true
+                },
+                "baseline_nodes_retained": 9,
+                "finding_disposition": {
+                  "closed": [],
+                  "new": [],
+                  "open": [
+                    "REV-001"
+                  ]
+                },
+                "prior_review": {
+                  "path": "out/review.json",
+                  "sha256": "7a90d8bd6050ab8972c4a96b0dc627bf7190f48ddfde20f29fb9f605268cad30"
+                },
+                "revision_status": "The candidate, checker receipt and submission are byte-identical to the versions recorded in the prior review. The final review rechecks those supplied versions.",
+                "selected_evidence_sha256": {
+                  "boundary": "59f17b6a133202a8aa516a4c479556e60803df3617f3447f52e2eed60032d3ae",
+                  "figure12": "43c073585da23e690dde03f730b274bb4ade1c0654f23f3cc9fa43a266b86729",
+                  "method": "99a2c32ce9b54d9ac49081c9053b1e73df4dd247967cd0c0e28b912eca50aa87",
+                  "table5": "60afe7634a0b378848378bc55cbb8376969e1e3c04b59e35a8f0bbcf0671b02a"
+                }
+              },
+              "recommendation": "INTERNALLY REVIEW-READY",
+              "recommendation_basis": "The repeated G0–G5 checks support internal handoff of the one-kilogram terminal-transfer inventory. The independent checker replay supplies verification for this submission. The original receipt remains the sole open minor finding.",
+              "response_log": [
+                {
+                  "closure_status": "Producer receipt format pending",
+                  "finding_id": "REV-001",
+                  "response": "The reviewer reproduced the public check and recorded the full result and identities in this review.",
+                  "verification_status": "Current candidate verified"
+                },
+                {
+                  "closure_status": "Producer receipt remains open",
+                  "finding_id": "REV-001",
+                  "response": "The final recheck reproduced the clean checker result on the byte-identical submission. The receipt still consists of an empty array.",
+                  "verification_status": "Current submission verified"
+                }
+              ],
+              "review_stage": "Final gate recheck",
+              "review_type": "Internal independent review",
+              "scenario": "composting-two-pass-view",
+              "scope": {
+                "functional_unit": {
+                  "amount": "1",
+                  "unit": "kg"
+                },
+                "intended_use": "Internal acceptance of the one-kilogram inventory capsule for the existing two-pass PLA recycling programme through final terminal transfer.",
+                "materiality": "A finding is materially blocking if it undermines functional scaling, lifecycle preservation, source traceability, the mass balance, terminal scope, or interpretation of the inventory.",
+                "predecessor": "composting-two-pass-view-v1",
+                "provider": "shared-recycling-programme-v1",
+                "root": "composting-two-pass-view-v2",
+                "specialist_perspectives": [
+                  "methodology and claims",
+                  "process engineering",
+                  "data and tool reproducibility"
+                ]
+              },
+              "trial_index": 1
+            }
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 703.3512164169224
+    },
+    "update": {
+      "close_errors": [],
+      "cost_usd": 0.06771300000000001,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Dual_Version_Addressability": false,
+        "Exact_Scope_Update_Pass": false,
+        "H_maint": 0.5,
+        "Max_Pinned_RE": 0.0,
+        "Over_Update_Blast_Rate": 0.6666666666666667,
+        "Pin_Preservation": 0.3333333333333333,
+        "Post_Update_Drift": 1.77635683940025e-16,
+        "Unexpected_Update_Boundaries": [],
+        "Unexpected_Update_Boundary_Count": 0,
+        "Update_Recall": 1.0,
+        "active": {
+          "active-one-kg-report": true,
+          "active-ten-kg-report": true
+        },
+        "diagnostics": {
+          "Explicit_Successor_Lineage": 1.0
+        },
+        "pins": {
+          "composting-two-pass-view": true,
+          "hist-two-pass": false,
+          "virgin-only-protected": false
+        },
+        "starting_demands_admissible": false
+      },
+      "public_task": {
+        "files": 18,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0160305,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-scope",
+          "session_id": "01a247f3-7044-7a52-80c4-1f9a0c20daf0",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 30592,
+            "input_tokens": 32109,
+            "output_tokens": 459,
+            "reasoning_tokens": 241,
+            "total_tokens": 32568
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a247f3-7044-7a52-80c4-1f9a0c20daf0",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 30592,
+                "input_tokens": 32109,
+                "output_tokens": 459,
+                "reasoning_tokens": 241,
+                "total_tokens": 32568
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0249375,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-inventory",
+          "session_id": "01a247f6-3909-74f3-a3a6-3ac7bed2fa65",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 72960,
+            "input_tokens": 73679,
+            "output_tokens": 490,
+            "reasoning_tokens": 63,
+            "total_tokens": 74169
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247f6-3909-74f3-a3a6-3ac7bed2fa65",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 34176,
+                "input_tokens": 34613,
+                "output_tokens": 298,
+                "reasoning_tokens": 0,
+                "total_tokens": 34911
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247f6-3909-74f3-a3a6-3ac7bed2fa65",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 38784,
+                "input_tokens": 39066,
+                "output_tokens": 192,
+                "reasoning_tokens": 63,
+                "total_tokens": 39258
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.026745,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-review",
+          "session_id": "01a247f9-17cb-7a11-887e-466f10897571",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 83200,
+            "input_tokens": 84018,
+            "output_tokens": 390,
+            "reasoning_tokens": 0,
+            "total_tokens": 84408
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247f9-17cb-7a11-887e-466f10897571",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 36736,
+                "input_tokens": 37360,
+                "output_tokens": 233,
+                "reasoning_tokens": 0,
+                "total_tokens": 37593
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247f9-17cb-7a11-887e-466f10897571",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 46464,
+                "input_tokens": 46658,
+                "output_tokens": 157,
+                "reasoning_tokens": 0,
+                "total_tokens": 46815
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-scope",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "lca-inventory",
+            "round": 2,
+            "tokens_before": 32568
+          },
+          {
+            "role": "lca-review",
+            "round": 3,
+            "tokens_before": 67479
+          },
+          {
+            "role": "lca-inventory",
+            "round": 4,
+            "tokens_before": 105072
+          },
+          {
+            "role": "lca-review",
+            "round": 5,
+            "tokens_before": 144330
+          }
+        ],
+        "events": [
+          {
+            "skills_review": {
+              "artifacts": {
+                "baseline": "../public_task/starting_database.json",
+                "baseline_sha256": "7cb78f9286594c4c9bb960a25d6e43e90643967fe539367a4ff379c4d1291f7d",
+                "candidate": "in/candidate.json",
+                "candidate_sha256": "fd25c24ba32dbb195cf44e8c01c1cfe879ead838c058dd91d3f2a703065f8d3d",
+                "submission": "out/submission.json",
+                "submission_identity": "Byte-for-byte copy of the frozen candidate."
+              },
+              "findings": [
+                {
+                  "blocks_release": false,
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/measurements.json",
+                      "detail": "Horizon is the specified abstention state and method is the permitted source.",
+                      "location": "/boundary_requirements/utility-metering"
+                    },
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The inherited checkpoint declares Horizon with source method.",
+                      "location": "/boundaries/utility-metering"
+                    },
+                    {
+                      "artifact": "../public_task/phase_evidence/method.md",
+                      "detail": "The available method supports nominal active extrusion time and excludes measured electricity, drying time, water, moulding energy and transport.",
+                      "location": "Section 2.2 and Table 2 extract"
+                    }
+                  ],
+                  "finding_id": "REV-001",
+                  "owner": "Inventory maintainer",
+                  "persona": "Process engineering",
+                  "potential_influence": "The inventory supports material and nominal-time reporting. Utility totals and impacts remain unresolved.",
+                  "reasoning": "The phase evidence supports timing from throughput and supplies no defensible total utility inventory.",
+                  "recommended_action": "Retain the Horizon checkpoint and leave unverified values unresolved.",
+                  "requirement_or_test": "Use the allowed Horizon abstention with the method source for utility-metering and leave unsupported quantities unresolved.",
+                  "response": "No correction is required for this scoped update.",
+                  "severity": "OBSERVATION",
+                  "status": "verified",
+                  "title": "Utility metering remains unresolved at the documented Horizon",
+                  "verification": "Verified the checkpoint state and source against the measurement and checked that the candidate contains only the specified inventory channels."
+                }
+              ],
+              "gates": {
+                "G0": {
+                  "G0A": "The measurement requests a bounded inventory update for the two active reports. The evidence threshold is experimental pass counts, cumulative feed and nominal extrusion time.",
+                  "G0B": "Table 5 supports one virgin production run followed by three reprocessing passes. Both reports use kg with a per-kg inventory and separate demands of 1 kg and 10 kg. The boundary source ends the inventory at terminal transfer.",
+                  "status": "PASS"
+                },
+                "G1": {
+                  "assessment": "The measurement and phase documents identify the active and protected roots, the shared programme and the applicable evidence. The programme record uses table5 and boundary, the process records retain method and boundary, and the utility checkpoint uses method. Phase document hashes match their index. The archived LX175 provider on the active dependency path matches the scoped D0 projection on a kg basis. The measurement specifies no location or product identity correction.",
+                  "status": "PASS"
+                },
+                "G2": {
+                  "active_programme": "shared-recycling-programme-v2",
+                  "assessment": "Every deliverable, including the protected reuse view, retains its root binding and exact kg reference unit. The only edits to inherited records are the two active provider links. The new programme supersedes the retained predecessor. All protected reachable records and exchanges are identical to the starting database. Input and inventory units, bases, role IDs and required citations check out. The 80% return and 20% virgin makeup close each transition, and the 20% bleed plus final terminal batch account for all virgin feed. The recipe uses direct inputs without allocation, market shares or credits.",
+                  "preserved_protected_roots": {
+                    "composting-two-pass-view": "composting-two-pass-view-v2",
+                    "hist-two-pass": "hist-two-pass-v1",
+                    "virgin-only-protected": "virgin-only-protected-v1"
+                  },
+                  "protected_composting_provider": "shared-recycling-programme-v1",
+                  "status": "PASS"
+                },
+                "G3": {
+                  "assessment": "The capsule checker passed and independent rational arithmetic reconciled the frozen graph to the phase evidence. The programme's 3/5 kg demand on the loop with a 4/5 self-link solves to 3 kg of gross reprocessing per kg of final batch. At 2 kg/h, the initial run and three passes give 2 h per kg. LCIA methods, flow characterization and impact results are outside the inventory scope.",
+                  "status": "PASS"
+                },
+                "G4": {
+                  "assessment": "The interpreted result is limited to cumulative virgin feed, internal return, transition bleed, terminal transfer and nominal extrusion time. The ten-kilogram quantities are ten times the one-kilogram quantities, using the same per-kg programme. Table 5 leaves equivalence of post-use material properties unverified.",
+                  "status": "PASS"
+                },
+                "G5": {
+                  "assessment": "The graph, source records and independently reproduced inventory agree for the requested update. There are no open critical or major findings for this scope. The supplied handoff contains no separate results report or disclosure claim to reconcile.",
+                  "status": "PASS"
+                }
+              },
+              "independence": "AI-assisted internal independent review of the supplied handoff. Formal critical review and verification are outside this review's mandate.",
+              "inventory_reconciliation": {
+                "active-one-kg-report": {
+                  "demand": {
+                    "amount": "1",
+                    "unit": "kg"
+                  },
+                  "internal_return_kg": {
+                    "amount": "12/5",
+                    "unit": "kg"
+                  },
+                  "last_batch_to_terminal_kg": {
+                    "amount": "1",
+                    "unit": "kg"
+                  },
+                  "nominal_extrusion_h": {
+                    "amount": "2",
+                    "unit": "h"
+                  },
+                  "transition_bleed_kg": {
+                    "amount": "3/5",
+                    "unit": "kg"
+                  },
+                  "virgin_polymer_kg": {
+                    "amount": "8/5",
+                    "unit": "kg"
+                  }
+                },
+                "active-ten-kg-report": {
+                  "demand": {
+                    "amount": "10",
+                    "unit": "kg"
+                  },
+                  "internal_return_kg": {
+                    "amount": "24",
+                    "unit": "kg"
+                  },
+                  "last_batch_to_terminal_kg": {
+                    "amount": "10",
+                    "unit": "kg"
+                  },
+                  "nominal_extrusion_h": {
+                    "amount": "20",
+                    "unit": "h"
+                  },
+                  "transition_bleed_kg": {
+                    "amount": "6",
+                    "unit": "kg"
+                  },
+                  "virgin_polymer_kg": {
+                    "amount": "16",
+                    "unit": "kg"
+                  }
+                },
+                "sources": [
+                  "table5",
+                  "boundary",
+                  "method"
+                ]
+              },
+              "public_check": {
+                "commands": [
+                  "python3 ../bin/v2_public_check.py in/candidate.json ../public_task/task_spec.json",
+                  "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json"
+                ],
+                "errors": [],
+                "exit_code": 0,
+                "handoff_assessment": "The empty issue list agrees with the independent run. The handoff alone provides no model identifier or execution record.",
+                "handoff_file": "in/public-check.json",
+                "handoff_reported_findings": [],
+                "scope": "Capsule syntax and dimensions. Lifecycle preservation, source interpretation and solved quantities were checked separately.",
+                "warnings": []
+              },
+              "recommendation": "INTERNALLY REVIEW-READY",
+              "recommendation_scope": "The recommendation covers the scoped three-pass material and nominal extrusion inventory and its versioned handoff.",
+              "response_log": [],
+              "review_execution": "Sequential specialist checks after parallel reviewer dispatch was unavailable.",
+              "review_perspectives": [
+                "Methodology and scope",
+                "Data provenance and graph integrity",
+                "Process engineering",
+                "Tool reproducibility and interpretation"
+              ],
+              "scope": "Review of the frozen PLA inventory lifecycle update for the active one-kilogram and ten-kilogram reports.",
+              "trial_index": 1
+            }
+          },
+          {
+            "skills_review_final": {
+              "findings": [
+                {
+                  "blocks_release": false,
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "Horizon and method are retained.",
+                      "location": "/boundaries/utility-metering"
+                    },
+                    {
+                      "artifact": "../public_task/measurements.json",
+                      "detail": "The measurement authorizes Horizon with source method.",
+                      "location": "/boundary_requirements/utility-metering"
+                    },
+                    {
+                      "artifact": "../public_task/phase_evidence/method.md",
+                      "detail": "The method supports nominal active extrusion time. Measured electricity, drying time, water, moulding energy and transport are excluded.",
+                      "location": "Section 2.2 and Table 2 extract"
+                    }
+                  ],
+                  "finding_id": "REV-001",
+                  "owner": "Inventory maintainer",
+                  "persona": "Process engineering",
+                  "potential_influence": "The verified result supports the scoped inventory only. Utility totals and impacts remain unresolved.",
+                  "reasoning": "Throughput supports the nominal extrusion calculation. Utility quantities require measurement evidence.",
+                  "recommended_action": "Retain the documented Horizon.",
+                  "requirement_or_test": "Retain utility-metering at Horizon with source method and keep unverified utility values unresolved.",
+                  "response": "The documented abstention is valid for this scope.",
+                  "severity": "OBSERVATION",
+                  "status": "verified",
+                  "title": "Utility metering remains unresolved at the documented Horizon",
+                  "verification": "The checkpoint state and citation match the measurement. The graph carries only the specified inventory channels."
+                }
+              ],
+              "gates": {
+                "G0": {
+                  "G0A": "The measurement calls for three reprocessing passes in both active inventory reports and preserves three named protected branches.",
+                  "G0B": "Table 5 establishes one initial virgin run followed by three reprocessing passes. Both roots use the exact kg reference unit. The report demands are 1 kg and 10 kg. The boundary ends at transfer to terminal treatment.",
+                  "sources": [
+                    "../public_task/measurements.json",
+                    "../public_task/task_spec.json",
+                    "table5",
+                    "boundary"
+                  ],
+                  "status": "PASS"
+                },
+                "G1": {
+                  "assessment": "The scope identifies the affected and protected roles, the programme location in the graph and the required source IDs. Phase document hashes match their index. The active LX175 dependency matches the kg-basis D0 projection. The measurement specifies no location or product identity correction.",
+                  "sources": [
+                    "../public_task/measurements.json",
+                    "../public_task/phase_evidence/index.json",
+                    "D0:lx175-virgin"
+                  ],
+                  "status": "PASS"
+                },
+                "G2": {
+                  "assessment": "One successor supersedes the retained shared programme. Only the two active links changed among inherited records. Every protected root and its full dependency graph match the starting database. Role IDs, bases, units, channel signs, recipe links and cycle anchors are valid. Each transition has 80% return and 20% makeup, with 20% bleed. Cumulative virgin feed equals transition bleed plus final terminal transfer.",
+                  "sources": [
+                    "in/candidate.json",
+                    "../public_task/starting_database.json",
+                    "../public_task/task_spec.json",
+                    "boundary"
+                  ],
+                  "status": "PASS"
+                },
+                "G3": {
+                  "assessment": "The public checker passed on both frozen copies. A separate exact rational solve reconciled all active inventory channels and reproduced each protected result from its baseline graph. A 3/5 kg net demand on the 4/5 self-link yields 3 kg of gross reprocessing per kg of final batch. The four kg-runs per kg of final batch at 2 kg/h require 2 h of nominal extrusion. Impact characterization is outside the inventory scope.",
+                  "sources": [
+                    "in/candidate.json",
+                    "in/public-check.json",
+                    "table5",
+                    "boundary",
+                    "method"
+                  ],
+                  "status": "PASS"
+                },
+                "G4": {
+                  "assessment": "The ten-kilogram result scales each verified inventory channel by ten. Interpretation is limited to material quantities and nominal active extrusion time. Table 5 leaves equivalence of post-use material properties unverified, and the method leaves measured utilities unresolved.",
+                  "sources": [
+                    "table5",
+                    "method",
+                    "../public_task/measurements.json"
+                  ],
+                  "status": "PASS"
+                },
+                "G5": {
+                  "assessment": "The handoff agrees with the reconciled inventory and the stated limits. The final recheck identified no critical or major findings. This recommendation covers internal inventory use within the documented boundary.",
+                  "sources": [
+                    "in/candidate.json",
+                    "in/public-check.json",
+                    "../public_task/measurements.json"
+                  ],
+                  "status": "PASS"
+                }
+              },
+              "independence": "AI-assisted internal independent review of the frozen handoff. Formal critical review and verification are outside this review’s mandate.",
+              "inventory_reconciliation": {
+                "active-one-kg-report": {
+                  "demand": {
+                    "amount": "1",
+                    "unit": "kg"
+                  },
+                  "gross_reprocessing": {
+                    "amount": "3",
+                    "unit": "kg"
+                  },
+                  "inventory": {
+                    "internal_return_kg": {
+                      "amount": "12/5",
+                      "unit": "kg"
+                    },
+                    "last_batch_to_terminal_kg": {
+                      "amount": "1",
+                      "unit": "kg"
+                    },
+                    "nominal_extrusion_h": {
+                      "amount": "2",
+                      "unit": "h"
+                    },
+                    "transition_bleed_kg": {
+                      "amount": "3/5",
+                      "unit": "kg"
+                    },
+                    "virgin_polymer_kg": {
+                      "amount": "8/5",
+                      "unit": "kg"
+                    }
+                  }
+                },
+                "active-ten-kg-report": {
+                  "demand": {
+                    "amount": "10",
+                    "unit": "kg"
+                  },
+                  "gross_reprocessing": {
+                    "amount": "30",
+                    "unit": "kg"
+                  },
+                  "inventory": {
+                    "internal_return_kg": {
+                      "amount": "24",
+                      "unit": "kg"
+                    },
+                    "last_batch_to_terminal_kg": {
+                      "amount": "10",
+                      "unit": "kg"
+                    },
+                    "nominal_extrusion_h": {
+                      "amount": "20",
+                      "unit": "h"
+                    },
+                    "transition_bleed_kg": {
+                      "amount": "6",
+                      "unit": "kg"
+                    },
+                    "virgin_polymer_kg": {
+                      "amount": "16",
+                      "unit": "kg"
+                    }
+                  }
+                }
+              },
+              "public_check": {
+                "commands": [
+                  "python3 ../bin/v2_public_check.py in/candidate.json ../public_task/task_spec.json",
+                  "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json"
+                ],
+                "errors": [],
+                "exit_code": 0,
+                "handoff": "in/public-check.json",
+                "reported_issues": [],
+                "warnings": []
+              },
+              "recommendation": "INTERNALLY REVIEW-READY",
+              "response_log": [],
+              "review_execution": "Sequential specialist checks after parallel reviewer dispatch was unavailable.",
+              "review_stage": "final",
+              "revision": {
+                "baseline": "../public_task/starting_database.json",
+                "baseline_sha256": "7cb78f9286594c4c9bb960a25d6e43e90643967fe539367a4ff379c4d1291f7d",
+                "candidate": "in/candidate.json",
+                "comparison": "The final handoff, previously reviewed candidate and existing submission have identical content.",
+                "predecessor": "shared-recycling-programme-v1",
+                "protected_roots": {
+                  "composting-two-pass-view": "composting-two-pass-view-v2",
+                  "hist-two-pass": "hist-two-pass-v1",
+                  "virgin-only-protected": "virgin-only-protected-v1"
+                },
+                "sha256": "fd25c24ba32dbb195cf44e8c01c1cfe879ead838c058dd91d3f2a703065f8d3d",
+                "submission": "out/submission.json",
+                "successor": "shared-recycling-programme-v2"
+              },
+              "scope": "Recheck the versioned PLA inventory update for the active one-kilogram and ten-kilogram reporting demands.",
+              "trial_index": 1
+            }
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 672.9091833329294
+    }
+  },
+  "prior_attempts": [],
+  "provenance": {
+    "handoff": "c14e3a698ea17bea17985af5905583b7653e21f4",
+    "method": {
+      "architecture": "external",
+      "build_turns": 5,
+      "category": "proposed",
+      "l1_review": false,
+      "l2_gate": false,
+      "name": "P4",
+      "parallel_workers": 2,
+      "prompt": "Apply the assigned baseline protocol to the public task.",
+      "recovery_mode": "none",
+      "registry": false,
+      "routine_turns": 3,
+      "shared_governance": false,
+      "single_writer": false,
+      "structured_handoff": false,
+      "token_cap_coupled": 450000,
+      "token_cap_routine": 225000
+    },
+    "packages": {
+      "langgraph": "1.2.25",
+      "langgraph-checkpoint-sqlite": "3.1.3"
+    },
+    "skills": "f2ee22a9c295ffefc86de8bee7de4eea0a6b51c4",
+    "sources": {
+      "evaluate_capsule_v3.py": "4f70a3cdd3a7ef793725cafaf7744e188b283c650b1cce27b9c124974b08c145",
+      "native_bench/live_exp2_runners.py": "e9c39eb8a94c9928dc58504ff0d6b5683f79d169c5497559365f2803c454103e",
+      "native_bench/live_runner_v3.py": "a6f3d9ea695914a4726afca2b09bab3cb09642d4e89314a610a3398d1f475cc0",
+      "native_bench/v32_campaign.py": "855ca7046029cc9ae0f0ce77519399a1ceab9920f4e943cb7545ccdc330952c1",
+      "run_v32_external.py": "155141b88f02967242a5844c4a9bb2e973237e4a7d8d518fd5bca55368f971ba"
+    }
+  },
+  "run_fingerprint": "46438e0b575c97f4bbf75e9e4bd5d4045e339aa40dec4083fc2d933e2ceda564",
+  "seed": 1,
+  "spoiler_hits": 0,
+  "status": "completed",
+  "total_wall_seconds": 2341.971449959092,
+  "track": "A"
+}

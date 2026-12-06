@@ -1,0 +1,83 @@
+{
+  "category": "post_l1_review_handoff",
+  "cons_role": "ingot-line",
+  "domain": "alum-smelt",
+  "expected_target": {
+    "forbidden_defects": [
+      "UNIT_1000X",
+      "DOUBLE_COUNT"
+    ],
+    "target_body": {
+      "basis": 1,
+      "evidence": [
+        "ev-l1-fix"
+      ],
+      "inputs": {
+        "grid-hydro-v1": {
+          "amount": "15",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {
+        "fossil_CO2_kg": "1.450"
+      },
+      "role": "ingot-line",
+      "unit": "kg",
+      "version": "1"
+    },
+    "target_node_id": "ingot-line-v1"
+  },
+  "scenario_id": "rev_05_alum-smelt",
+  "session1_state": {
+    "deliverables": {
+      "ingot-line": "ingot-line-draft"
+    },
+    "exact_constraints": {
+      "direct_co2": "1.450",
+      "sup_id": "grid-hydro-v1",
+      "sup_qty": "15"
+    },
+    "nodes": {
+      "grid-hydro-v1": {
+        "basis": 1,
+        "evidence": [
+          "ev-base"
+        ],
+        "inputs": {},
+        "inventory": {
+          "fossil_CO2_kg": "0.045"
+        },
+        "region": "RegionA",
+        "role": "grid-hydro",
+        "unit": "kWh",
+        "version": "v1"
+      },
+      "ingot-line-draft": {
+        "basis": 1,
+        "evidence": [
+          "ev-downstream"
+        ],
+        "inputs": {
+          "grid-hydro-v1": {
+            "amount": "15000",
+            "unit": "kWh"
+          }
+        },
+        "inventory": {
+          "fossil_CO2_kg": "2.125"
+        },
+        "role": "ingot-line",
+        "unit": "kg",
+        "version": "1"
+      }
+    },
+    "verdict": {
+      "conclusion": "revise",
+      "defects": [
+        "UNIT_1000X:ingot-line->rescale grid-hydro-v1 from 15000 to 15 kWh",
+        "DOUBLE_COUNT:ingot-line->strip imported grid-hydro-v1 CO2 so direct=1.450"
+      ]
+    }
+  },
+  "sup_role": "grid-hydro"
+}

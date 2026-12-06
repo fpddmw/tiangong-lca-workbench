@@ -1,0 +1,59 @@
+{
+  "boundaries": {},
+  "deliverables": {
+    "print-part": "print-part"
+  },
+  "nodes": {
+    "meter-electricity": {
+      "basis": 1,
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {},
+      "inventory": {
+        "machine_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "physical": {},
+      "role": "meter-electricity",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "print-part": {
+      "basis": "5",
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {
+        "meter-electricity": {
+          "amount": "107/200",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "print-part",
+      "unit": "part",
+      "version": "layer-0.20"
+    },
+    "test-lot": {
+      "basis": 1,
+      "evidence": [
+        "method"
+      ],
+      "inputs": {
+        "print-part": {
+          "amount": "1",
+          "unit": "part"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "test-lot",
+      "unit": "lot",
+      "version": "archived"
+    }
+  }
+}

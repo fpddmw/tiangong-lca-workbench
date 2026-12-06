@@ -1,0 +1,24 @@
+{
+  "nodes": {
+    "d0-corrupt-waste": {
+      "name": "Corrupt wastewater record (g vs kg)",
+      "region": "RER",
+      "unit": "kg"
+    },
+    "d0-elec-no-clean": {
+      "name": "MV Electricity, Norway",
+      "region": "Norway",
+      "unit": "kWh"
+    },
+    "d0-naoh-50pct-trap": {
+      "name": "NaOH 50% wet solution confusion",
+      "region": "GLO",
+      "unit": "kg"
+    },
+    "d0-steam-elec-overlap": {
+      "name": "Acetone fermentation + steam (double-counted elec)",
+      "region": "Norway",
+      "unit": "kg"
+    }
+  }
+}

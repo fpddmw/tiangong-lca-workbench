@@ -1,0 +1,110 @@
+{
+  "allowed_regions": [
+    "CN-SH"
+  ],
+  "boundary_checkpoints": [
+    "c03-operation",
+    "sludge-conveyance"
+  ],
+  "boundary_states": [
+    "CutOff",
+    "Horizon",
+    "resolved"
+  ],
+  "build_deliverables": [
+    "c03-operational",
+    "c03-audit-batch",
+    "c03-historical",
+    "dw001-protected"
+  ],
+  "channels": {
+    "ash_kg": "kg",
+    "biogenic_CO2_kg": "kg",
+    "cod_kg": "kg",
+    "concrete_kg": "kg",
+    "cpam_kg": "kg",
+    "hypochlorite_solution_kg": "kg",
+    "methane_kg": "kg",
+    "nitrous_oxide_kg": "kg",
+    "pac_kg": "kg",
+    "point_of_use_power_MJ": "MJ",
+    "sodium_acetate_kg": "kg",
+    "steel_kg": "kg",
+    "suspended_solids_kg": "kg",
+    "total_N_kg": "kg",
+    "total_P_kg": "kg",
+    "wastewater_kg": "kg"
+  },
+  "coupling": "coupled",
+  "cycle_checkpoints": [],
+  "deliverable_units": {
+    "c03-audit-batch": "batch",
+    "c03-historical": "m3",
+    "c03-operational": "m3",
+    "dw001-protected": "m3",
+    "sludge-cooling-extension": "m3"
+  },
+  "reuse_deliverables": [
+    "sludge-cooling-extension"
+  ],
+  "role_catalog": {
+    "c03-audit-batch": {
+      "purpose": "C03 audit batch",
+      "unit_dimension": "batch"
+    },
+    "c03-historical": {
+      "purpose": "C03 historical",
+      "unit_dimension": "volume"
+    },
+    "c03-operational": {
+      "purpose": "C03 operational",
+      "unit_dimension": "volume"
+    },
+    "c03-transfer": {
+      "purpose": "C03 transfer",
+      "unit_dimension": "volume"
+    },
+    "collection": {
+      "purpose": "Collection",
+      "unit_dimension": "volume"
+    },
+    "dw001-protected": {
+      "purpose": "Dw001 protected",
+      "unit_dimension": "volume"
+    },
+    "sh-power": {
+      "purpose": "Shanghai point-of-use electricity, output basis MJ",
+      "unit_dimension": "energy"
+    },
+    "sludge-cooling-extension": {
+      "purpose": "Sludge cooling extension",
+      "unit_dimension": "volume"
+    },
+    "sludge-incineration": {
+      "purpose": "Sludge incineration",
+      "unit_dimension": "mass"
+    },
+    "tailwater": {
+      "purpose": "Tailwater",
+      "unit_dimension": "volume"
+    },
+    "wastewater": {
+      "purpose": "Pudong municipal influent at collection",
+      "unit_dimension": "mass"
+    }
+  },
+  "route_groups": [
+    [
+      "c03-operational",
+      "c03-audit-batch"
+    ],
+    [
+      "c03-historical",
+      "dw001-protected"
+    ]
+  ],
+  "schema_version": "2.1",
+  "shared_roles": [
+    "c03-transfer"
+  ]
+}

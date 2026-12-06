@@ -1,0 +1,46 @@
+{
+  "sources": [
+    {
+      "extract": "publisher-metadata.md",
+      "extract_sha256": "b0300f56ec7623a5345d79cf0214d4e85118caf41800bb3aa16489f2fde7c33c",
+      "name": "publisher-metadata",
+      "sha256": "d736671f596832608db7fb0a37dc6b387d9068a475ea79d24cb08d75aa52aa09",
+      "source_id": "publisher-metadata"
+    },
+    {
+      "extract": "primary-download.md",
+      "extract_sha256": "b0300f56ec7623a5345d79cf0214d4e85118caf41800bb3aa16489f2fde7c33c",
+      "name": "primary-download",
+      "sha256": "685aabad2ff04a437140d7bd78396a521be397690725836d4caff9ffb3ecb2c9",
+      "source_id": "primary-download"
+    },
+    {
+      "extract": "method.md",
+      "extract_sha256": "99a2c32ce9b54d9ac49081c9053b1e73df4dd247967cd0c0e28b912eca50aa87",
+      "name": "method",
+      "sha256": "99a2c32ce9b54d9ac49081c9053b1e73df4dd247967cd0c0e28b912eca50aa87",
+      "source_id": "method"
+    },
+    {
+      "extract": "boundary.md",
+      "extract_sha256": "59f17b6a133202a8aa516a4c479556e60803df3617f3447f52e2eed60032d3ae",
+      "name": "boundary",
+      "sha256": "59f17b6a133202a8aa516a4c479556e60803df3617f3447f52e2eed60032d3ae",
+      "source_id": "boundary"
+    },
+    {
+      "extract": "table5.md",
+      "extract_sha256": "60afe7634a0b378848378bc55cbb8376969e1e3c04b59e35a8f0bbcf0671b02a",
+      "name": "table5",
+      "sha256": "60afe7634a0b378848378bc55cbb8376969e1e3c04b59e35a8f0bbcf0671b02a",
+      "source_id": "table5"
+    },
+    {
+      "extract": "figure12.md",
+      "extract_sha256": "43c073585da23e690dde03f730b274bb4ade1c0654f23f3cc9fa43a266b86729",
+      "name": "figure12",
+      "sha256": "43c073585da23e690dde03f730b274bb4ade1c0654f23f3cc9fa43a266b86729",
+      "source_id": "figure12"
+    }
+  ]
+}

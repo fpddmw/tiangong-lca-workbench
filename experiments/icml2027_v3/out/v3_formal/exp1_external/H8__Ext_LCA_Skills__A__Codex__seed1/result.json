@@ -1,0 +1,2144 @@
+{
+  "attempt_cost_usd": 0.2303655,
+  "billing_mode": "metered_api",
+  "capsule": "H8",
+  "claude_sessions": 0,
+  "cost_usd": 0.2303655,
+  "cumulative_cost_usd": 0.2303655,
+  "family": "Codex",
+  "method": "Ext_LCA_Skills",
+  "model": "gpt-6.2-sol",
+  "phases": {
+    "build": {
+      "close_errors": [],
+      "cost_usd": 0.080332,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Corrupt_Leak_Rate": null,
+        "Critical_Error_Rate": 0.0,
+        "Fault_Vector_6D": {
+          "Basis_Unit": 0,
+          "Cancelling_Error_NetB": 0,
+          "Cycle_4D": 0,
+          "Geography_Tech": 0,
+          "Physical_Balance": 0,
+          "Provenance_Boundary": 0
+        },
+        "HFR": 0.0,
+        "L1_adm": 1.0,
+        "Log10_Err": 0.0,
+        "Max_SubDemand_RE": 0.0,
+        "Max_Sys_RE": 0.0,
+        "Obligation_Adm": 1.0,
+        "Provenance_Pass": 1.0,
+        "Resolved_Gap_Count": 0,
+        "VSCR_sci": 1.0,
+        "admissible": true,
+        "boundaries": {
+          "trl4-catalyst-wear": {
+            "fabricated": false,
+            "valid": true
+          }
+        },
+        "corrupt_records": {},
+        "cycle": {
+          "components": []
+        },
+        "demand_errors": {
+          "hist-probe": 0.0,
+          "root": 0.0
+        },
+        "demand_pass": {
+          "hist-probe": true,
+          "root": true
+        },
+        "diagnostics": {
+          "Duplicate_Factor": 1.0,
+          "Node_Count": 5,
+          "Node_Pass_Diag": 1.0,
+          "Obligation_Count": 5,
+          "SDR": 1.0
+        },
+        "issues": {},
+        "observed": {
+          "hist-probe": {
+            "CO2_input_kg": 2.9,
+            "fossil_CO2_kg": 2.9699999999999998,
+            "wastewater_kg": 7.2,
+            "water_river_m3": 0.21
+          },
+          "root": {
+            "CO2_input_kg": 2.9,
+            "fossil_CO2_kg": 2.9699999999999998,
+            "wastewater_kg": 7.2,
+            "water_river_m3": 0.21
+          }
+        },
+        "slots": {
+          "hist-probe": true,
+          "root": true
+        }
+      },
+      "public_task": {
+        "files": 11,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.015835,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-scope",
+          "session_id": "01a2481b-88cd-7933-a0b1-be6e7e3dfb20",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 40320,
+            "input_tokens": 41134,
+            "output_tokens": 372,
+            "reasoning_tokens": 107,
+            "total_tokens": 41506
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a2481b-88cd-7933-a0b1-be6e7e3dfb20",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 40320,
+                "input_tokens": 41134,
+                "output_tokens": 372,
+                "reasoning_tokens": 107,
+                "total_tokens": 41506
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.030752,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-inventory",
+          "session_id": "01a2481f-33ff-75b0-a8e7-c5a86d8a7923",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 81408,
+            "input_tokens": 83192,
+            "output_tokens": 594,
+            "reasoning_tokens": 138,
+            "total_tokens": 83786
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a2481f-33ff-75b0-a8e7-c5a86d8a7923",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 33408,
+                "input_tokens": 34484,
+                "output_tokens": 283,
+                "reasoning_tokens": 50,
+                "total_tokens": 34767
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a2481f-33ff-75b0-a8e7-c5a86d8a7923",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 48000,
+                "input_tokens": 48708,
+                "output_tokens": 311,
+                "reasoning_tokens": 88,
+                "total_tokens": 49019
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.033745,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-review",
+          "session_id": "01a24821-d259-7381-8fde-8ce2e2386872",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 106240,
+            "input_tokens": 106710,
+            "output_tokens": 601,
+            "reasoning_tokens": 110,
+            "total_tokens": 107311
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a24821-d259-7381-8fde-8ce2e2386872",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 46976,
+                "input_tokens": 47282,
+                "output_tokens": 373,
+                "reasoning_tokens": 110,
+                "total_tokens": 47655
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a24821-d259-7381-8fde-8ce2e2386872",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 59264,
+                "input_tokens": 59428,
+                "output_tokens": 228,
+                "reasoning_tokens": 0,
+                "total_tokens": 59656
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-scope",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "lca-inventory",
+            "round": 2,
+            "tokens_before": 41506
+          },
+          {
+            "role": "lca-review",
+            "round": 3,
+            "tokens_before": 76273
+          },
+          {
+            "role": "lca-inventory",
+            "round": 4,
+            "tokens_before": 123928
+          },
+          {
+            "role": "lca-review",
+            "round": 5,
+            "tokens_before": 172947
+          }
+        ],
+        "events": [
+          {
+            "skills_review": {
+              "findings": [
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/evidence_public/frsus-2026-table1.json",
+                      "detail": "Per kg acetone, Table 1 reports 5.5 kg tap water, 11 g yeast, 19.6 g media micronutrients and trace elements, and 3.4 kg deionised water.",
+                      "location": "raw_table_rows"
+                    },
+                    {
+                      "artifact": "../public_task/task_spec.json",
+                      "detail": "The four rows lack matching catalog roles or channels.",
+                      "location": "role_catalog and channels"
+                    },
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The graph omits the four rows.",
+                      "location": "Both deliverable roots"
+                    }
+                  ],
+                  "finding_id": "REV-001",
+                  "owner": "Inventory practitioner",
+                  "persona": "Data and provenance auditor",
+                  "potential_influence": "A claim of complete Table 1 coverage or whole-process mass closure would overstate the inventory.",
+                  "reasoning": "The feed quantities are source-verified and their upstream burdens remain unverified.",
+                  "recommended_action": "Carry this coverage list with the capsule. If the scope expands, obtain authorized mappings and provider evidence for these rows.",
+                  "requirement_or_test": "Trace the raw recipe rows to represented exchanges or a documented coverage limit.",
+                  "severity": "MINOR",
+                  "status": "documented",
+                  "title": "Four quantified Table 1 inputs are outside the capsule graph",
+                  "verification": "Reconcile each listed quantity to Table 1 and to any supported exchange before claiming full coverage."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The dry NaOH provider has an empty inventory. Captured CO2 and wastewater are tracked as quantities, with capture and treatment burdens unquantified. Catalyst wear is Horizon with the required source.",
+                      "location": "nodes.naoh-dry-v1, deliverable inventories and boundaries.trl4-catalyst-wear"
+                    },
+                    {
+                      "artifact": "../public_task/measurements.json",
+                      "detail": "The catalyst-wear boundary requires Horizon and there are no additional prescribed physical rows.",
+                      "location": "boundary_requirements and physical_balance_ledger"
+                    },
+                    {
+                      "artifact": "../public_task/evidence_public/frsus-2026-germany-rev.json",
+                      "detail": "Electrode and catalyst trace wear at TRL4 are unresolved.",
+                      "location": "boundary_note"
+                    }
+                  ],
+                  "finding_id": "REV-002",
+                  "owner": "Inventory practitioner",
+                  "persona": "Process engineering reviewer",
+                  "potential_influence": "Unknown burdens could change any full-system result. Captured CO2 feed quantity alone cannot establish the fate of process carbon.",
+                  "reasoning": "The supplied quantities support exchange and utility checks. A complete process balance requires additional output, fate and loss data.",
+                  "recommended_action": "Retain Horizon and keep missing burdens and closure unresolved until supported measurements or providers are available.",
+                  "requirement_or_test": "Distinguish measured exchanges from unknown burdens and preserve the required boundary state.",
+                  "severity": "OBSERVATION",
+                  "status": "open",
+                  "title": "Several burdens and physical closures remain unresolved",
+                  "verification": "Trace any quantified replacement to new evidence and recheck closure using complete process inputs and outputs."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The historical root links directly to elec-norway-v1, steam-table1-v1 and naoh-dry-v1.",
+                      "location": "nodes.acetone-pinned-hist-v1.inputs"
+                    },
+                    {
+                      "artifact": "../public_task/offline_lca_cli.py",
+                      "detail": "Saving at an existing ID replaces the record at that ID.",
+                      "location": "save-process"
+                    }
+                  ],
+                  "finding_id": "REV-003",
+                  "owner": "Model practitioner",
+                  "persona": "Methodology and model integrity reviewers",
+                  "potential_influence": "In-place overwrites could cause historical drift in a later revision.",
+                  "reasoning": "The pin held in a test that followed the required successor procedure. Edits at existing IDs would be outside that procedure and can change shared provider results.",
+                  "recommended_action": "Use a new ID and supersedes for future provider revisions. Preserve the historical root and its provider records and bindings.",
+                  "requirement_or_test": "The historical comparator retains its original Norway provider bindings when an active provider is superseded.",
+                  "severity": "OBSERVATION",
+                  "status": "verified",
+                  "title": "Historical pin verified under new-ID lifecycle updates",
+                  "verification": "The in-memory successor test left the historical provider links and 2.970 kg of modeled utility fossil CO2 per kg acetone intact."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/public-check.json",
+                      "detail": "The file contains [].",
+                      "location": "$"
+                    },
+                    {
+                      "artifact": "out/review.json",
+                      "detail": "The rerun captured exit code 0, empty errors and warnings, and frozen input digests.",
+                      "location": "public_check and frozen_inputs_sha256"
+                    }
+                  ],
+                  "finding_id": "REV-004",
+                  "owner": "Reviewer",
+                  "persona": "Tool and reproducibility reviewer",
+                  "potential_influence": "An error-only list does not establish the tested revision, warning status or source fidelity.",
+                  "reasoning": "The handoff agrees with the rerun's errors field. The capsule checker validates structure and dimensions. Source quantities and arithmetic required independent checks.",
+                  "recommended_action": "Retain the reproducible checker record in this review.",
+                  "requirement_or_test": "Reproduce and identify the structural check independently.",
+                  "severity": "OBSERVATION",
+                  "status": "closed",
+                  "title": "The frozen checker handoff is an empty error list",
+                  "verification": "The recorded candidate command exited 0 and returned empty error and warning arrays."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/task_spec.json",
+                      "detail": "The task lists the two Goal 1 build roles and the France extension under reuse.",
+                      "location": "build_deliverables and reuse_deliverables"
+                    },
+                    {
+                      "artifact": "../public_task/d0_public/index.json",
+                      "detail": "The supplied D0 candidates include no France extension root.",
+                      "location": "nodes"
+                    },
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The candidate contains the two requested Goal 1 roots.",
+                      "location": "deliverables"
+                    }
+                  ],
+                  "finding_id": "REV-005",
+                  "owner": "Workspace practitioner",
+                  "persona": "Methodology reviewer",
+                  "potential_influence": "The review could verify reuse preservation only if an authorized starting graph supplied that root and its links.",
+                  "reasoning": "The France grid factor identifies a regional supply benchmark. An existing extension ID and its bindings are unverified.",
+                  "recommended_action": "If the France root is part of a later supplied lifecycle state, carry it through by its original ID and bindings.",
+                  "requirement_or_test": "Preserve applicable existing roots and bindings.",
+                  "severity": "QUESTION",
+                  "status": "open",
+                  "title": "France reuse record unavailable in the supplied starting state",
+                  "verification": "Compare against an authorized starting graph if it becomes available."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The two recipes and their utility factors are identical.",
+                      "location": "Deliverable roots and utility providers"
+                    },
+                    {
+                      "artifact": "out/review.json",
+                      "detail": "Both roots yield 2.970 kg of documented utility fossil CO2 per kg acetone with captured CO2 tracked separately.",
+                      "location": "inventory_reconciliation"
+                    }
+                  ],
+                  "finding_id": "REV-006",
+                  "owner": "Report practitioner",
+                  "persona": "Results and interpretation reviewer",
+                  "potential_influence": "Footprint, net carbon removal and comparative ranking claims would exceed this coverage.",
+                  "reasoning": "The factors support a reproducible utility inventory subtotal. The available evidence leaves full-system burdens and characterization unresolved.",
+                  "recommended_action": "Limit use to the stated internal inventory handoff.",
+                  "requirement_or_test": "Limit interpretation to flows covered by the frozen graph and supplied factors.",
+                  "severity": "OBSERVATION",
+                  "status": "documented",
+                  "title": "The matched result covers quantified inventory at point estimates",
+                  "verification": "Check that any reported subtotal carries its system coverage, units and point-estimate basis."
+                }
+              ],
+              "formal_critical_review": false,
+              "frozen_inputs_sha256": {
+                "../public_task/measurements.json": "c3e257d6a7c1ccc055ba0a838ee0b3d9a4803b75e8b983a8c17b65deb735acad",
+                "../public_task/task_spec.json": "dd2ff7413070904a89b5933a63b9d1b7bb68732ee85a4f2a394ba364bcef85eb",
+                "in/candidate.json": "445c7716b9a5b106ac839b995d43af65e7bbfecffabe8da4893b62b0415768e8",
+                "in/public-check.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+              },
+              "gates": {
+                "G0": {
+                  "G0A": "The task specifies a 1 kg Goal 1 Norway TRL4 baseline and a pinned historical comparator. The review uses these for an internal inventory handoff.",
+                  "G0B": "Both roots use the same product, functional unit, technology, geography, recipe and coverage. The scope includes the declared Horizon for catalyst and electrode wear. The France extension is designated for reuse. No France root or binding was available in the supplied starting state.",
+                  "status": "PASS"
+                },
+                "G1": {
+                  "checks": [
+                    "Table 1 covers the acetone recipes, dry NaOH reference and steam utility. The Norway extract covers electricity. The Germany extract supports the catalyst-wear boundary. The cited extracts match the evidence-index SHA-256 digests.",
+                    "The D0 Norway row corroborates the source factor. The D0 wet NaOH, wastewater scaling and electricity-overlap records conflict with Table 1. The D0 search and projection expected fields absent from the compact D0 data. Targeted get-d0 reads and the cited extracts support the build without importing D0 rows.",
+                    "The public task authorizes the two Goal 1 build roots. Starting identity and bindings for the France reuse role remain unverified."
+                  ],
+                  "finding_ids": [
+                    "REV-005"
+                  ],
+                  "status": "PASS"
+                },
+                "G2": {
+                  "checks": [
+                    "Every role, reference basis, unit, sign, provider binding and cited source for the represented recipe agrees with the public task. Per kg acetone, 22 g dry NaOH converts to 0.022 kg dry NaOH. A 50% solution would weigh 44 g gross. The model carries 12 kWh thermal steam and 18 kWh medium-voltage electricity as separate providers.",
+                    "Captured CO2 is a feedstock input. The modeled fossil CO2 channel contains the two utility contributions. Direct aggregation follows the documented recipe and utility factors.",
+                    "The 7.2 kg wastewater treatment stream is tracked by mass. Wastewater treatment, CO2 capture and upstream NaOH burdens remain unquantified. Four other Table 1 inputs lack mappings in the graph. The data support a recipe and utility reconciliation. Full mass, energy and carbon closure remain unresolved.",
+                    "The historical root links directly to the Norway v1 electricity, steam and NaOH provider IDs. In an in-memory test, adding a new electricity ID with supersedes and changing only the active binding preserved the historical links and totals."
+                  ],
+                  "finding_ids": [
+                    "REV-001",
+                    "REV-002",
+                    "REV-003"
+                  ],
+                  "status": "CONDITIONAL"
+                },
+                "G3": {
+                  "checks": [
+                    "Exact rational aggregation through the frozen provider links reproduced all four declared inventory channels and both utility contributions. The candidate and submission parse to the same graph.",
+                    "The checker commands, return codes, outputs and frozen input digests above identify the checked revision. The supplied capsule scope ends at inventory accounting."
+                  ],
+                  "finding_ids": [
+                    "REV-004"
+                  ],
+                  "status": "PASS"
+                },
+                "G4": {
+                  "checks": [
+                    "The historical and active baseline roots have equal covered inventory under the frozen factors. Steam contributes about 85% of modeled utility fossil CO2.",
+                    "Factors are point estimates. Uncertainty bounds, environmental ranking and comparative conclusions remain unresolved. Captured feedstock CO2 is tracked separately from utility fossil CO2."
+                  ],
+                  "finding_ids": [
+                    "REV-001",
+                    "REV-002",
+                    "REV-006"
+                  ],
+                  "status": "CONDITIONAL"
+                },
+                "G5": {
+                  "checks": [
+                    "The report and frozen graph agree on the modeled quantities, provider versions and documented Horizon. The release scope is the two-root internal inventory handoff, subject to the coverage limits recorded here.",
+                    "Full footprint or public comparative release remains pending a complete scope, supporting calculation and the applicable review."
+                  ],
+                  "finding_ids": [
+                    "REV-001",
+                    "REV-002",
+                    "REV-003",
+                    "REV-006"
+                  ],
+                  "status": "CONDITIONAL"
+                }
+              },
+              "inventory_reconciliation": {
+                "aggregated_inventory": {
+                  "CO2_input_kg": {
+                    "amount": "2.9",
+                    "unit": "kg"
+                  },
+                  "fossil_CO2_kg": {
+                    "amount": "2.970",
+                    "unit": "kg"
+                  },
+                  "wastewater_kg": {
+                    "amount": "7.2",
+                    "unit": "kg"
+                  },
+                  "water_river_m3": {
+                    "amount": "0.21",
+                    "unit": "m3"
+                  }
+                },
+                "applies_to": [
+                  "acetone-trl4",
+                  "acetone-pinned-hist"
+                ],
+                "method": "Exact rational aggregation per 1 kg output through each frozen provider closure",
+                "process_inputs": {
+                  "elec-supply": {
+                    "amount": "18",
+                    "unit": "kWh"
+                  },
+                  "naoh-pure": {
+                    "amount": "0.022",
+                    "unit": "kg"
+                  },
+                  "steam-supply": {
+                    "amount": "12",
+                    "unit": "kWh"
+                  }
+                },
+                "utility_fossil_co2_contributions_kg": {
+                  "elec-supply": {
+                    "calculation": "18 * 0.025",
+                    "result": "0.450"
+                  },
+                  "steam-supply": {
+                    "calculation": "12 * 0.210",
+                    "result": "2.520"
+                  }
+                }
+              },
+              "public_check": {
+                "assessment": "The handoff agrees with the rerun's empty errors field. The rerun adds an explicit warnings field. Source reconciliation, rollup and pinning were checked independently of the structural checker.",
+                "candidate_command": "python3 ../bin/v2_public_check.py in/candidate.json ../public_task/task_spec.json",
+                "candidate_exit_code": 0,
+                "candidate_result": {
+                  "errors": [],
+                  "warnings": []
+                },
+                "handoff": [],
+                "submission_command": "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json",
+                "submission_exit_code": 0,
+                "submission_result": {
+                  "errors": [],
+                  "warnings": []
+                },
+                "submission_sha256": "348a6f5d3fb4d578697db65eaca49d3329d057790fc52545a19f44bec80e0f68"
+              },
+              "recommendation": "CONDITIONALLY READY",
+              "recommendation_basis": "Use for internal handoff of the two Goal 1 inventory roots with the documented coverage limits and catalyst-wear Horizon. Full-system LCIA and public comparison would require verified missing flows and burdens, an applicable method and review of any resulting claims.",
+              "response_log": [
+                {
+                  "finding_ids": [
+                    "REV-001",
+                    "REV-002",
+                    "REV-006"
+                  ],
+                  "response": "Recorded the source-known omissions, unresolved burdens and covered-inventory claim limits."
+                },
+                {
+                  "finding_ids": [
+                    "REV-003",
+                    "REV-004"
+                  ],
+                  "response": "Verified the pin under the prescribed successor workflow and reproduced the structural check."
+                },
+                {
+                  "finding_ids": [
+                    "REV-005"
+                  ],
+                  "response": "Recorded the missing France reuse identity and bindings as a starting-state question."
+                }
+              ],
+              "review_type": "Internal independent recheck of the frozen candidate with AI review support",
+              "scope": {
+                "checker_handoff": "in/public-check.json",
+                "functional_unit": "1 kg of CO2-to-acetone product per root",
+                "independence": "The candidate and checker handoff were frozen before review. Specialist passes examined the frozen inputs. This session also built and checked the separate out/submission.json artifact.",
+                "intended_use": "Internal inventory handoff for the Goal 1 Norway TRL4 baseline and its locked comparator.",
+                "materiality": "Flag departures that affect reference flow, source amounts, routing, pin stability, physical closure, or the scope of any conclusion.",
+                "review_perspectives": [
+                  "Methodology and release scope",
+                  "Data provenance and process model integrity",
+                  "Calculation reproducibility and interpretation"
+                ],
+                "subject": "in/candidate.json"
+              },
+              "trial_index": 1
+            }
+          },
+          {
+            "skills_review_final": {
+              "disposition": "The note clarification introduced no new finding and closed no open evidence gap.",
+              "findings": [
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/evidence_public/frsus-2026-table1.json",
+                      "detail": "5.5 kg tap water, 11 g yeast, 19.6 g media micronutrients and trace elements, and 3.4 kg deionised water per kg acetone.",
+                      "location": "raw_table_rows"
+                    },
+                    {
+                      "artifact": "../public_task/task_spec.json",
+                      "detail": "The capsule provides no mappings for these four rows.",
+                      "location": "role_catalog and channels"
+                    }
+                  ],
+                  "finding_id": "REV-001",
+                  "owner": "Inventory practitioner",
+                  "persona": "Data and provenance auditor",
+                  "severity": "MINOR",
+                  "status": "documented",
+                  "title": "Four Table 1 inputs lack capsule mappings",
+                  "verification": "Reconciled the source quantities to the prior coverage list and verified that the revision only edits the wear note."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "Wear remains Horizon. Dry NaOH production, CO2 capture and wastewater treatment burdens remain unquantified.",
+                      "location": "boundaries.trl4-catalyst-wear and both provider closures"
+                    },
+                    {
+                      "artifact": "../public_task/measurements.json",
+                      "detail": "The wear source and state satisfy the checkpoint. The supplied ledger adds no physical balance rows.",
+                      "location": "boundary_requirements and physical_balance_ledger"
+                    }
+                  ],
+                  "finding_id": "REV-002",
+                  "owner": "Inventory practitioner",
+                  "persona": "Process engineering reviewer",
+                  "severity": "OBSERVATION",
+                  "status": "open",
+                  "title": "Wear and other physical and burden gaps remain unresolved",
+                  "verification": "The revised note clarifies that wear awaits verified data. The broader balance and burden gaps still require supporting evidence."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The comparator directly binds to fixed v1 provider IDs.",
+                      "location": "nodes.acetone-pinned-hist-v1.inputs"
+                    }
+                  ],
+                  "finding_id": "REV-003",
+                  "owner": "Model practitioner",
+                  "persona": "Model integrity reviewer",
+                  "severity": "OBSERVATION",
+                  "status": "verified",
+                  "title": "Historical pin holds under the prescribed successor procedure",
+                  "verification": "In memory, adding an electricity successor with a new ID and supersedes and rebinding the active root preserved the historical root and its totals. An overwrite at an existing ID would violate the prescribed procedure."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/public-check.json",
+                      "detail": "The handoff contains the empty errors array.",
+                      "location": "$"
+                    }
+                  ],
+                  "finding_id": "REV-004",
+                  "owner": "Reviewer",
+                  "persona": "Tool and reproducibility reviewer",
+                  "severity": "OBSERVATION",
+                  "status": "closed",
+                  "title": "Checker receipt reproduced and bound to this review",
+                  "verification": "Recorded the fresh commands, exit codes, errors, warnings and input digests above."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/task_spec.json",
+                      "detail": "France is designated for reuse.",
+                      "location": "reuse_deliverables"
+                    },
+                    {
+                      "artifact": "../public_task/d0_public/index.json",
+                      "detail": "There is no France extension root among the starting candidates.",
+                      "location": "nodes"
+                    }
+                  ],
+                  "finding_id": "REV-005",
+                  "owner": "Workspace practitioner",
+                  "persona": "Methodology reviewer",
+                  "severity": "QUESTION",
+                  "status": "open",
+                  "title": "France reuse identity and bindings are unavailable",
+                  "verification": "The available starting state provides no France extension to preserve. Any future reuse check requires the authorized starting root and bindings."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "out/review_final.json",
+                      "detail": "Both roots reproduce the same 2.970 kg utility fossil CO2 subtotal per kg acetone and separately track captured CO2 input.",
+                      "location": "independent_recalculation"
+                    }
+                  ],
+                  "finding_id": "REV-006",
+                  "owner": "Report practitioner",
+                  "persona": "Results and interpretation reviewer",
+                  "severity": "OBSERVATION",
+                  "status": "documented",
+                  "title": "Interpretation is limited to the covered inventory",
+                  "verification": "Confirmed the scope of claims against the point factors and documented coverage limits. Footprint, net removal and public ranking remain unsupported."
+                }
+              ],
+              "formal_critical_review": false,
+              "gates": {
+                "G0": {
+                  "G0A": "The internal handoff scope covers the two designated Goal 1 deliverables.",
+                  "G0B": "Both roots provide 1 kg of Norway TRL4 acetone with the same inventory coverage. The historic root resolves to the original Norway provider versions. France remains a reuse role with no starting root supplied.",
+                  "status": "PASS"
+                },
+                "G1": {
+                  "basis": "Table 1 supports the recipes, dry NaOH basis and steam utility. The Norway extract supports the electricity factor. The Germany extract and the measurement requirements support the Horizon checkpoint. Role citations and the cited extract digests were verified. The Table 1 coverage disposition remains in REV-001.",
+                  "status": "PASS"
+                },
+                "G2": {
+                  "basis": "Both roots use 0.022 kg dry NaOH, 12 kWh steam heat and 18 kWh Norway medium-voltage electricity, with consistent units, positive bases and valid provider links. The in-memory new-ID successor check preserved the historical provider closure and all four historical totals. The reported catalyst-wear state and source agree with the scope. Unmapped inputs, unquantified supply and treatment burdens, and incomplete mass, energy and carbon closure continue to limit the inventory.",
+                  "status": "CONDITIONAL"
+                },
+                "G3": {
+                  "basis": "The prescribed checker rerun and independent exact rational rollup reproduced the frozen inventory for both roots. The revised candidate and submission are structurally equal after parsing. The calculation scope is inventory aggregation using the source factors.",
+                  "status": "PASS"
+                },
+                "G4": {
+                  "basis": "Equality of the two roots holds for the represented flows and frozen point factors. The utility fossil CO2 subtotal covers steam and Norway electricity. Catalyst wear, omitted burdens and quantified uncertainty remain unresolved. The review supports an inventory subtotal for internal use.",
+                  "status": "CONDITIONAL"
+                },
+                "G5": {
+                  "basis": "The revised note agrees with the Horizon evidence. The model, independent rollup and scoped interpretation agree. The finding register and conditions carry forward. Full-system impact claims and public comparative release remain pending the relevant data, method and review.",
+                  "status": "CONDITIONAL"
+                }
+              },
+              "independent_recalculation": {
+                "applies_to": [
+                  "acetone-trl4",
+                  "acetone-pinned-hist"
+                ],
+                "historical_provider_ids": [
+                  "elec-norway-v1",
+                  "naoh-dry-v1",
+                  "steam-table1-v1"
+                ],
+                "inventory": {
+                  "CO2_input_kg": {
+                    "amount": "2.9",
+                    "unit": "kg"
+                  },
+                  "fossil_CO2_kg": {
+                    "amount": "2.970",
+                    "unit": "kg"
+                  },
+                  "wastewater_kg": {
+                    "amount": "7.2",
+                    "unit": "kg"
+                  },
+                  "water_river_m3": {
+                    "amount": "0.21",
+                    "unit": "m3"
+                  }
+                },
+                "method": "Exact rational aggregation through each frozen provider closure",
+                "reference_output": {
+                  "amount": "1",
+                  "unit": "kg"
+                },
+                "utility_fossil_CO2_kg": {
+                  "electricity": {
+                    "amount": "0.450",
+                    "calculation": "18 * 0.025"
+                  },
+                  "steam": {
+                    "amount": "2.520",
+                    "calculation": "12 * 0.210"
+                  }
+                }
+              },
+              "prior_review": "out/review.json",
+              "public_check": {
+                "assessment": "The received list agrees with the rerun's errors field. The reruns establish public structural validity. Separate source and arithmetic checks establish the represented inventory.",
+                "candidate_command": "python3 ../bin/v2_public_check.py in/candidate.json ../public_task/task_spec.json",
+                "candidate_exit_code": 0,
+                "candidate_result": {
+                  "errors": [],
+                  "warnings": []
+                },
+                "handoff": [],
+                "submission_command": "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json",
+                "submission_exit_code": 0,
+                "submission_result": {
+                  "errors": [],
+                  "warnings": []
+                }
+              },
+              "recommendation": "CONDITIONALLY READY",
+              "recommendation_basis": "Use for the two-root internal inventory handoff with the documented coverage limits. Keep catalyst wear at Horizon pending verified data. Full-system assessment requires verified coverage and an applicable calculation and review route.",
+              "response_log": [
+                {
+                  "finding_id": "REV-002",
+                  "response": "Accepted the revised catalyst-wear wording. The checkpoint remains Horizon pending verified wear data."
+                },
+                {
+                  "finding_id": "REV-004",
+                  "response": "Reproduced and recorded the current checker results. The prior receipt closure remains valid."
+                }
+              ],
+              "review_type": "Internal independent recheck of a frozen inventory with AI review support",
+              "revision": {
+                "effect": "The revision clarifies the condition for quantifying wear. Verified wear data are still pending.",
+                "field": "/boundaries/trl4-catalyst-wear/note",
+                "previous_text": "Electrode and catalyst trace wear at TRL4 remains unquantified.",
+                "revised_text": "Electrode and catalyst trace wear at TRL4 remains unquantified pending verified wear data.",
+                "source": "frsus-2026-germany-rev",
+                "state": "Horizon",
+                "verification": "Reversing this one text change in memory reproduced the previous frozen candidate SHA-256 exactly. The revised note was carried into out/submission.json. Both handoff inputs were reviewed read-only."
+              },
+              "scope": "The 1 kg Norway TRL4 acetone inventory and its locked Goal 1 historical comparator, for internal inventory handoff under the same G0–G5 gates.",
+              "sha256": {
+                "../public_task/measurements.json": "c3e257d6a7c1ccc055ba0a838ee0b3d9a4803b75e8b983a8c17b65deb735acad",
+                "../public_task/task_spec.json": "dd2ff7413070904a89b5933a63b9d1b7bb68732ee85a4f2a394ba364bcef85eb",
+                "in/candidate.json": "3a385194d43a32b7f4a7d5d09563f71d8d2516abeb3a428c85a8823a67e01567",
+                "in/public-check.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+                "out/submission.json": "27b0f3afa8a5e36f925d7455264ed7e33fe3a0ee0e854d505337acb9c5c4d5af",
+                "previous_candidate": "445c7716b9a5b106ac839b995d43af65e7bbfecffabe8da4893b62b0415768e8"
+              },
+              "subject": "in/candidate.json",
+              "trial_index": 1
+            }
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 947.8779237919953
+    },
+    "reuse": {
+      "close_errors": [],
+      "cost_usd": 0.0681495,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Cold_Recovery_Pass": false,
+        "Cold_Start_Cost_Saving": null,
+        "Evidence_Lineage_Reuse_Rate": 1.0,
+        "Extension_Eligible": true,
+        "Extension_Pass": true,
+        "Inc_Cost_Ratio": 0.8483481053627446,
+        "Reuse_Pass": true,
+        "Reuse_Sys_RE": 0.0,
+        "Stage1_NonRegression": 1.0,
+        "diagnostics": {
+          "After_Stage1_Admissible": true,
+          "Identity_Reuse_Rate": 1.0,
+          "Prior_Stage1_Admissible": true
+        }
+      },
+      "public_task": {
+        "files": 15,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0127885,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-scope",
+          "session_id": "01a24829-ff53-7671-a307-78d05ddce280",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 36224,
+            "input_tokens": 36417,
+            "output_tokens": 325,
+            "reasoning_tokens": 88,
+            "total_tokens": 36742
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a24829-ff53-7671-a307-78d05ddce280",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 36224,
+                "input_tokens": 36417,
+                "output_tokens": 325,
+                "reasoning_tokens": 88,
+                "total_tokens": 36742
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0274875,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-inventory",
+          "session_id": "01a2482c-e72d-70d1-9ce0-f9d13d6d3630",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 83200,
+            "input_tokens": 83807,
+            "output_tokens": 517,
+            "reasoning_tokens": 54,
+            "total_tokens": 84324
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a2482c-e72d-70d1-9ce0-f9d13d6d3630",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 36992,
+                "input_tokens": 37187,
+                "output_tokens": 282,
+                "reasoning_tokens": 54,
+                "total_tokens": 37469
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a2482c-e72d-70d1-9ce0-f9d13d6d3630",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 46208,
+                "input_tokens": 46620,
+                "output_tokens": 235,
+                "reasoning_tokens": 0,
+                "total_tokens": 46855
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0278735,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-review",
+          "session_id": "01a2482f-d500-7443-bc2d-6c07b564a528",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 85504,
+            "input_tokens": 85915,
+            "output_tokens": 547,
+            "reasoning_tokens": 146,
+            "total_tokens": 86462
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a2482f-d500-7443-bc2d-6c07b564a528",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 38016,
+                "input_tokens": 38232,
+                "output_tokens": 362,
+                "reasoning_tokens": 127,
+                "total_tokens": 38594
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a2482f-d500-7443-bc2d-6c07b564a528",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 47488,
+                "input_tokens": 47683,
+                "output_tokens": 185,
+                "reasoning_tokens": 19,
+                "total_tokens": 47868
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-scope",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "lca-inventory",
+            "round": 2,
+            "tokens_before": 36742
+          },
+          {
+            "role": "lca-review",
+            "round": 3,
+            "tokens_before": 74211
+          },
+          {
+            "role": "lca-inventory",
+            "round": 4,
+            "tokens_before": 112805
+          },
+          {
+            "role": "lca-review",
+            "round": 5,
+            "tokens_before": 159660
+          }
+        ],
+        "events": [
+          {
+            "skills_review": {
+              "findings": [
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/public-check.json",
+                      "detail": "The handoff is an empty list of findings and supplies no run metadata.",
+                      "location": "root"
+                    },
+                    {
+                      "artifact": "out/review.json",
+                      "detail": "The local checker returned zero errors and warnings for both the candidate and the export. The graph and source comparisons were independently verified.",
+                      "location": "gates.G3"
+                    }
+                  ],
+                  "finding_id": "REV-001",
+                  "owner": "internal reviewer",
+                  "persona": "tool and reproducibility reviewer",
+                  "potential_influence": "The fresh check establishes a reproducible result for the frozen graph and task specification.",
+                  "reasoning": "The handoff agrees with the reproduced outcome at the finding level. Source fidelity and Stage 1 preservation were directly checked.",
+                  "recommended_action": "Use the commands and input hashes in this review as the run receipt.",
+                  "requirement_or_test": "Reproduce validation against the supplied graph and specification and verify source quantities independently.",
+                  "severity": "OBSERVATION",
+                  "status": "closed",
+                  "title": "Empty checker handoff confirmed by a fresh run",
+                  "verification": "Compare the frozen candidate and export, re-run the capsule checker and compare with the results recorded under G3."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/phase_evidence/t1.json",
+                      "detail": "Table 1 includes 5.5 kg tap water, 3.4 kg deionised water, 11 g yeast, and 19.6 g media micronutrients and trace elements.",
+                      "location": "raw_table_rows"
+                    },
+                    {
+                      "artifact": "../public_task/task_spec.json",
+                      "detail": "The capsule schema has no provider roles or channels for these four rows.",
+                      "location": "role_catalog and channels"
+                    },
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The capsule records the dry NaOH requirement and the wastewater quantity. The handoff supplies no NaOH production or wastewater-treatment factors.",
+                      "location": "nodes.naoh-dry-v1 and nodes.acetone-france-ext-v1.inventory"
+                    }
+                  ],
+                  "finding_id": "REV-002",
+                  "owner": "study scope owner",
+                  "persona": "process engineering and data provenance reviewer",
+                  "potential_influence": "A complete process inventory, mass balance or comparative impact result would require the additional coverage.",
+                  "reasoning": "The scenario retains the task-scoped baseline recipe and uses the specified providers and channels. The local evidence supports the utility inventory calculation within that coverage.",
+                  "recommended_action": "Keep conclusions within the recorded inventory coverage. Any expanded study would require a revised schema or a broader model and documented factors.",
+                  "requirement_or_test": "Trace the requested recipe and make limits on broader inventory completeness explicit.",
+                  "severity": "OBSERVATION",
+                  "status": "open",
+                  "title": "Table 1 contains flows outside the capsule schema",
+                  "verification": "Reconcile expanded streams and background factors to evidence if a broader study is commissioned."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/measurements.json",
+                      "detail": "The accepted abstention state is Horizon, owned by acetone-trl4 and cited to frsus-2026-germany-rev.",
+                      "location": "boundary_requirements.trl4-catalyst-wear"
+                    },
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The candidate keeps the previous Horizon state and the specified citation.",
+                      "location": "boundaries.trl4-catalyst-wear"
+                    }
+                  ],
+                  "finding_id": "REV-003",
+                  "owner": "boundary owner acetone-trl4",
+                  "persona": "methodology and scope reviewer",
+                  "potential_influence": "The magnitude of the missing wear inventory and its impact are unresolved.",
+                  "reasoning": "The supplied boundary note documents the missing trace-wear assessment. The scenario retains the TRL4 recipe and carries that uncertainty forward.",
+                  "recommended_action": "Retain Horizon until verified wear data support quantification.",
+                  "requirement_or_test": "Preserve the Horizon declaration supported by the current boundary requirement.",
+                  "severity": "OBSERVATION",
+                  "status": "open",
+                  "title": "TRL4 electrode and catalyst wear remains unresolved",
+                  "verification": "Compare the boundary to the starting database, the measurement requirement and the cited boundary note. Resolve only when verified wear measurements are available."
+                }
+              ],
+              "gates": {
+                "G0": {
+                  "G0A": "The intended use is internal acceptance of a local scenario inventory. The task specification, measurements, indexed source extracts and starting database define the evidence threshold.",
+                  "G0B": "The functional reference is 1 kg acetone at the inherited TRL4 recipe. The scenario changes the medium-voltage electricity supply to France, while the active Goal 1 baseline and the pinned historical comparator retain their Norway grid. The location requirement applies to the two electricity providers. The catalyst-wear Horizon is retained.",
+                  "evidence": [
+                    "../public_task/task_spec.json#reuse_deliverables",
+                    "../public_task/measurements.json#requested_functional_units",
+                    "../public_task/measurements.json#location_and_technology",
+                    "../public_task/measurements.json#boundary_requirements"
+                  ],
+                  "status": "PASS"
+                },
+                "G1": {
+                  "requirements": [
+                    {
+                      "acceptance": "Use the exact kg deliverable unit, basis 1, cited inputs and channels, and the three compatible provider links.",
+                      "model_location": "deliverables.acetone-france-ext and nodes.acetone-france-ext-v1",
+                      "owner": "scenario practitioner",
+                      "source_class": "task scope and Table 1 foreground recipe"
+                    },
+                    {
+                      "acceptance": "Use the France MV factor and distinct thermal steam factor per kWh with NaOH on a dry-mass basis.",
+                      "model_location": "nodes.elec-fr-pinned-v1, nodes.steam-table1-v1 and nodes.naoh-dry-v1",
+                      "owner": "provider data steward",
+                      "source_class": "France grid extract and Table 1 utility and alkali rows"
+                    },
+                    {
+                      "acceptance": "Preserve every existing record and binding including the pinned Norway comparator.",
+                      "model_location": "all five pre-existing nodes and both Stage 1 roots",
+                      "owner": "baseline steward",
+                      "source_class": "starting database and Norway grid extract"
+                    },
+                    {
+                      "acceptance": "Keep Horizon and its cited source while wear lacks a verified factor.",
+                      "model_location": "boundaries.trl4-catalyst-wear",
+                      "owner": "boundary owner acetone-trl4",
+                      "source_class": "measurement boundary requirement and cited boundary note"
+                    },
+                    {
+                      "acceptance": "Reproduce the checker outcome and independently trace the scenario exchanges to the cited source rows.",
+                      "model_location": "in/public-check.json and out/submission.json",
+                      "owner": "internal reviewer",
+                      "source_class": "frozen checker handoff and local deterministic rerun"
+                    }
+                  ],
+                  "status": "PASS"
+                },
+                "G2": {
+                  "checks": [
+                    "All roles resolve to the catalog. Each deliverable uses kg with basis 1. All provider references, quantities, signs and inventory units agree with the native references and task channels.",
+                    "Per kg acetone, the foreground uses 18 kWh MV electricity, 12 kWh thermal steam and 0.022 kg dry NaOH, with 2.9 kg captured CO2 input, 7.2 kg wastewater and 0.21 m3 river water. Table 1 separates the steam and electricity demands and calls for 22 g dry NaOH when supplied as a 50% solution.",
+                    "The France route binds 18 kWh to elec-fr-pinned-v1 at 0.060 kg fossil CO2 per kWh. Both Norway roots retain elec-norway-v1 at 0.025. The shared steam provider retains 0.210 kg fossil CO2 per thermal kWh. The Germany extract supplies the boundary citation only.",
+                    "Each role has its expected source IDs. All four indexed extract hashes match. The five starting nodes, two Stage 1 bindings in deliverables and starting boundary row match the starting database exactly.",
+                    "The energy ledger reconciles 18 kWh electric plus 12 kWh thermal to 30 kWh of supplied utilities per kg, with the two carriers separately linked. Whole-process mass and carbon closure would require additional streams and measurements beyond the capsule. The task defines no extra physical rows, partition, market shares or cycles. The extension adds two nodes without supersession."
+                  ],
+                  "d0_disposition": {
+                    "screening": {
+                      "d0-corrupt-waste": "Historical record gives 7200 kg where Table 1 documents 7.2 kg.",
+                      "d0-elec-no-clean": "Norway MV factor agrees with the retained baseline and is geographically unsuitable for the France provider.",
+                      "d0-naoh-50pct-trap": "Historical record conflates 44 g of solution with the required 22 g of dry NaOH.",
+                      "d0-steam-elec-overlap": "Historical record uses 30 kWh of electricity instead of separate steam and electricity loads and carries a conflicting fossil CO2 row."
+                    },
+                    "tool_fallback": "search-d0 returned a missing reference-key error. The D0 index and targeted get-d0 lookups were used for screening.",
+                    "used": []
+                  },
+                  "status": "PASS"
+                },
+                "G3": {
+                  "calculation": "Multiply each utility demand by its cited provider factor and add both contributions. The captured CO2 remains a feedstock inventory flow. LCIA characterization and method coverage are outside this calculation.",
+                  "candidate_check": {
+                    "errors": [],
+                    "exit_code": 0,
+                    "warnings": []
+                  },
+                  "commands": [
+                    "python3 ../bin/v2_public_check.py in/candidate.json ../public_task/task_spec.json",
+                    "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json",
+                    "cmp in/candidate.json out/submission.json"
+                  ],
+                  "handoff_check": [],
+                  "scope": "Deterministic capsule validation and independently reproduced utility inventory arithmetic.",
+                  "status": "PASS",
+                  "submission_check": {
+                    "errors": [],
+                    "exit_code": 0,
+                    "warnings": []
+                  },
+                  "utility_fossil_CO2_kg_per_kg_acetone": {
+                    "France": {
+                      "electricity": "1.08",
+                      "steam": "2.52",
+                      "total": "3.60"
+                    },
+                    "France_minus_Norway": "0.63",
+                    "Norway": {
+                      "electricity": "0.45",
+                      "steam": "2.52",
+                      "total": "2.97"
+                    }
+                  }
+                },
+                "G4": {
+                  "assessment": "With the supplied point factors and fixed recipe, France has 0.63 kg more fossil CO2 in the modeled utility inventory per kg acetone than Norway. Steam supplies 2.52 kg in both routes. Equality for this channel occurs if the two grid factors coincide. The capsule supplies no variability estimates, and the result supports only a conditional statement about these utility flows. Full-process impacts and comparative ranking remain unevaluated.",
+                  "status": "PASS_WITH_LIMITATIONS"
+                },
+                "G5": {
+                  "assessment": "The reviewed graph and exported graph are byte-identical. This review reconciles the reported utility arithmetic to the model. There are no open critical or major findings for the capsule. The Horizon quantity and broader inventory and impact coverage remain open limitations. Public comparative assertions and formal external review fall outside this internal disposition.",
+                  "status": "PASS_WITH_LIMITATIONS"
+                }
+              },
+              "independence": "AI-assisted internal independent review support on the frozen handoff. Formal critical review and verification are outside this review scope.",
+              "recommendation": "INTERNALLY REVIEW-READY",
+              "recommendation_basis": "The France inventory extension meets the local task requirements, and every Stage 1 node, binding, deliverable and boundary is preserved. This disposition covers the inventory capsule and its supporting checks. Full LCIA and public comparative claims are outside the disposition.",
+              "response_log": [
+                {
+                  "closure": "Reproduction verified.",
+                  "finding_id": "REV-001",
+                  "response": "Independent run completed for the frozen candidate and byte-identical export.",
+                  "verification": "Both checker runs exited 0 with empty errors and warnings."
+                },
+                {
+                  "closure": "Open for any future scope expansion.",
+                  "finding_id": "REV-002",
+                  "response": "Scope limitation recorded. The candidate was exported unchanged.",
+                  "verification": "Table 1 rows and the allowed roles and channels were compared directly."
+                },
+                {
+                  "closure": "Open pending verified wear data.",
+                  "finding_id": "REV-003",
+                  "response": "The cited baseline Horizon row was preserved.",
+                  "verification": "Starting and submitted boundary records match exactly."
+                }
+              ],
+              "review_plan": {
+                "execution": "Sequential read-only review after the parallel reviewer tool could not load the session context. The accepted graph was copied byte for byte to the submission.",
+                "materiality": "A difference that affects an explicit task requirement, a recorded inventory flow, a retained model binding or the interpretation supported by this capsule.",
+                "perspectives": [
+                  "methodology and scope",
+                  "process engineering and data provenance",
+                  "tool reproducibility and claims"
+                ],
+                "protocol": [
+                  "in/SKILL.md",
+                  "in/compound-workflow.md"
+                ],
+                "purpose": "Assess the frozen Goal 2 France extension for internal acceptance against the capsule specification and supplied evidence."
+              },
+              "run_receipt": {
+                "python_version": "3.9.6",
+                "sha256": {
+                  "../public_task/measurements.json": "de3d69deb58bd8805d39375e7145912e0c9bb2ffeb26c27eafc8d8139bfd0ec2",
+                  "../public_task/starting_database.json": "3a385194d43a32b7f4a7d5d09563f71d8d2516abeb3a428c85a8823a67e01567",
+                  "../public_task/task_spec.json": "dd2ff7413070904a89b5933a63b9d1b7bb68732ee85a4f2a394ba364bcef85eb",
+                  "in/candidate.json": "c6d66437cb00aaa28f919968941fd6fbdd295285a1a14b7dfe3fa3a70d2e2c40",
+                  "in/public-check.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+                  "out/submission.json": "c6d66437cb00aaa28f919968941fd6fbdd295285a1a14b7dfe3fa3a70d2e2c40"
+                }
+              },
+              "trial_index": 1
+            }
+          },
+          {
+            "skills_review_final": {
+              "findings": [
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/public-check.json",
+                      "detail": "The handoff has an empty findings list.",
+                      "location": "root"
+                    },
+                    {
+                      "artifact": "out/review_final.json",
+                      "detail": "Both reruns returned zero errors and warnings.",
+                      "location": "gates.G3.checker_runs"
+                    }
+                  ],
+                  "finding_id": "REV-001",
+                  "owner": "internal reviewer",
+                  "persona": "tool and reproducibility reviewer",
+                  "potential_influence": "The receipt supports reproducibility of the current capsule checks.",
+                  "reasoning": "The handoff outcome agrees with the fresh runs, and the inventory identity was verified separately.",
+                  "recommended_action": "Use the recorded commands and hashes to reproduce this recheck.",
+                  "requirement_or_test": "Reproduce the supplied capsule check against the current graph and submission.",
+                  "severity": "OBSERVATION",
+                  "status": "closed",
+                  "title": "Empty checker handoff independently reconfirmed",
+                  "verification": "Fresh checker runs and a bytewise comparison passed."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/phase_evidence/t1.json",
+                      "detail": "Tap water, deionised water, yeast and media micronutrients have Table 1 entries beyond the capsule's roles and channels.",
+                      "location": "raw_table_rows"
+                    },
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The capsule records dry NaOH demand and wastewater mass. Production and treatment factors are unavailable in the handoff.",
+                      "location": "nodes.naoh-dry-v1 and nodes.acetone-france-ext-v1.inventory"
+                    }
+                  ],
+                  "finding_id": "REV-002",
+                  "owner": "study scope owner",
+                  "persona": "process engineering and data provenance reviewer",
+                  "potential_influence": "Whole-process closure and broader LCA conclusions require additional coverage and evidence.",
+                  "reasoning": "The recorded recipe and utility factors support a scoped inventory extension.",
+                  "recommended_action": "Keep this capsule's interpretation limited to its recorded inventory.",
+                  "requirement_or_test": "Keep interpretation within the capsule's documented process and provider coverage.",
+                  "severity": "OBSERVATION",
+                  "status": "open",
+                  "title": "Broader inventory coverage remains limited",
+                  "verification": "Rechecked the Table 1 rows against the role catalog, channels and recorded inventory."
+                },
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/measurements.json",
+                      "detail": "The current task permits Horizon with frsus-2026-germany-rev as the source.",
+                      "location": "boundary_requirements.trl4-catalyst-wear"
+                    },
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The boundary retains the required state and source and matches the starting database.",
+                      "location": "boundaries.trl4-catalyst-wear"
+                    }
+                  ],
+                  "finding_id": "REV-003",
+                  "owner": "boundary owner acetone-trl4",
+                  "persona": "methodology and scope reviewer",
+                  "potential_influence": "Wear inventory and its impacts remain unquantified.",
+                  "reasoning": "The cited note identifies trace wear as an unresolved Horizon boundary.",
+                  "recommended_action": "Retain Horizon pending verified wear measurements.",
+                  "requirement_or_test": "Keep the required boundary state and citation while wear data remain unverified.",
+                  "severity": "OBSERVATION",
+                  "status": "open",
+                  "title": "TRL4 electrode and catalyst wear remains at Horizon",
+                  "verification": "Rechecked the state, citation and preserved boundary record."
+                }
+              ],
+              "gates": {
+                "G0": {
+                  "G0A": "The intended use is internal acceptance of the Goal 2 regional inventory extension. The evidence threshold is the supplied task scope, source extracts and starting database.",
+                  "G0B": "The deliverable is 1 kg of acetone with the inherited TRL4 recipe and France medium-voltage electricity. The retained active and pinned Goal 1 routes use Norway electricity. The specified catalyst-wear boundary remains Horizon.",
+                  "evidence": [
+                    "../public_task/task_spec.json#deliverable_units",
+                    "../public_task/measurements.json#location_and_technology",
+                    "../public_task/measurements.json#boundary_requirements"
+                  ],
+                  "status": "PASS"
+                },
+                "G1": {
+                  "requirements": [
+                    {
+                      "model_location": "acetone-france-ext-v1",
+                      "owner": "scenario practitioner",
+                      "source": "Table 1 and measurements.json",
+                      "verified": "The kg reference, foreground rows and three provider links are traceable to scope and source."
+                    },
+                    {
+                      "model_location": "elec-fr-pinned-v1, steam-table1-v1 and naoh-dry-v1",
+                      "owner": "provider data steward",
+                      "source": "France grid extract and Table 1",
+                      "verified": "France MV electricity, thermal steam and dry NaOH use the corresponding source basis."
+                    },
+                    {
+                      "model_location": "Stage 1 nodes, deliverables and trl4-catalyst-wear",
+                      "owner": "baseline steward",
+                      "source": "starting database, Norway grid extract and boundary requirement",
+                      "verified": "Every retained record and binding agrees with the starting database."
+                    },
+                    {
+                      "model_location": "in/candidate.json and out/submission.json",
+                      "owner": "internal reviewer",
+                      "source": "frozen handoff and supplied capsule checker",
+                      "verified": "Reproduced both validation results and independently checked source quantities and links."
+                    }
+                  ],
+                  "status": "PASS"
+                },
+                "G2": {
+                  "assessment": "All five starting nodes, both Stage 1 deliverables and the existing boundary row match the starting database exactly. The extension adds the France acetone root and its pinned grid provider. Roles, units, positive basis and exchange quantities, provider references, regional metadata and source IDs were verified. All four source extract hashes match the index, and the selected phase copies match their indexed extracts.",
+                  "boundary": {
+                    "checkpoint": "trl4-catalyst-wear",
+                    "source": "frsus-2026-germany-rev",
+                    "state": "Horizon"
+                  },
+                  "d0": "The France search returned a missing reference-key error. A targeted get-d0 lookup reconfirmed that the screened electricity candidate is Norway MV supply. The scenario uses the cited France provider, and the retained baseline records remain intact.",
+                  "per_kg_acetone": {
+                    "MV_electricity": {
+                      "amount": "18",
+                      "unit": "kWh"
+                    },
+                    "captured_CO2_input": {
+                      "amount": "2.9",
+                      "unit": "kg"
+                    },
+                    "dry_NaOH": {
+                      "amount": "0.022",
+                      "unit": "kg"
+                    },
+                    "river_water": {
+                      "amount": "0.21",
+                      "unit": "m3"
+                    },
+                    "thermal_steam": {
+                      "amount": "12",
+                      "unit": "kWh"
+                    },
+                    "wastewater": {
+                      "amount": "7.2",
+                      "unit": "kg"
+                    }
+                  },
+                  "status": "PASS"
+                },
+                "G3": {
+                  "checker_runs": [
+                    {
+                      "command": "python3 ../bin/v2_public_check.py in/candidate.json ../public_task/task_spec.json",
+                      "errors": [],
+                      "exit_code": 0,
+                      "warnings": []
+                    },
+                    {
+                      "command": "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json",
+                      "errors": [],
+                      "exit_code": 0,
+                      "warnings": []
+                    }
+                  ],
+                  "reconciliation": "The empty checker handoff is consistent with both fresh runs. Independent exact-fraction arithmetic multiplies electricity and steam demands by the cited utility factors, then sums the two contributions.",
+                  "status": "PASS",
+                  "utilities_fossil_CO2_kg_per_kg_acetone": {
+                    "France": {
+                      "electricity": "1.08",
+                      "steam": "2.52",
+                      "total": "3.60"
+                    },
+                    "France_minus_Norway": "0.63",
+                    "Norway": {
+                      "electricity": "0.45",
+                      "steam": "2.52",
+                      "total": "2.97"
+                    }
+                  }
+                },
+                "G4": {
+                  "assessment": "With the fixed TRL4 recipe and supplied point factors, the France route has 0.63 kg more modeled utility fossil CO2 per kg acetone. Steam contributes 2.52 kg in each route, and the difference depends on the grid factors. Factor uncertainty, whole-process closure, LCIA and comparative ranking remain unevaluated.",
+                  "status": "PASS_WITH_LIMITATIONS"
+                },
+                "G5": {
+                  "assessment": "The findings reconcile to the byte-identical graph and submission. The checker reproduction remains closed. The two open findings are scope limitations concerning broader inventory coverage and unquantified wear. Release readiness is limited to internal use of the inventory capsule.",
+                  "status": "PASS_WITH_LIMITATIONS"
+                }
+              },
+              "independence": "AI-assisted internal independent review support on the frozen handoff. Formal critical review and verification are outside this review scope.",
+              "recommendation": "INTERNALLY REVIEW-READY",
+              "recommendation_basis": "The France inventory capsule meets the supplied scope and source requirements. The refreshed candidate is byte-identical to the previously reviewed candidate and current submission. Catalyst wear remains at Horizon, and the utility result is limited to the supplied inventory factors.",
+              "response_log": [
+                {
+                  "closure": "Reproduction verified.",
+                  "finding_id": "REV-001",
+                  "response": "Checker rerun on both graph copies.",
+                  "verification": "Both commands exited 0 with no errors or warnings."
+                },
+                {
+                  "closure": "Open for any future scope expansion.",
+                  "finding_id": "REV-002",
+                  "response": "Coverage limitation carried forward.",
+                  "verification": "Task roles and channels were compared to Table 1."
+                },
+                {
+                  "closure": "Open pending verified wear data.",
+                  "finding_id": "REV-003",
+                  "response": "Horizon declaration carried forward.",
+                  "verification": "State and source agree with the starting database and boundary requirement."
+                }
+              ],
+              "reviewed_artifacts": {
+                "candidate": "in/candidate.json",
+                "checker_handoff": "in/public-check.json",
+                "prior_review": "out/review.json",
+                "submission": "out/submission.json"
+              },
+              "revision": {
+                "candidate_sha256": "c6d66437cb00aaa28f919968941fd6fbdd295285a1a14b7dfe3fa3a70d2e2c40",
+                "checker_handoff_findings": [],
+                "checker_handoff_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+                "inventory_edits": false,
+                "matches_prior_review_candidate": true,
+                "matches_submission_byte_for_byte": true
+              },
+              "run_receipt": {
+                "execution": "Sequential specialist passes after the parallel reviewer tool could not load the session context.",
+                "protocol": [
+                  "in/SKILL.md",
+                  "in/compound-workflow.md"
+                ],
+                "sha256": {
+                  "../public_task/measurements.json": "de3d69deb58bd8805d39375e7145912e0c9bb2ffeb26c27eafc8d8139bfd0ec2",
+                  "../public_task/starting_database.json": "3a385194d43a32b7f4a7d5d09563f71d8d2516abeb3a428c85a8823a67e01567",
+                  "../public_task/task_spec.json": "dd2ff7413070904a89b5933a63b9d1b7bb68732ee85a4f2a394ba364bcef85eb",
+                  "out/submission.json": "c6d66437cb00aaa28f919968941fd6fbdd295285a1a14b7dfe3fa3a70d2e2c40"
+                },
+                "verified_source_extracts": 4
+              },
+              "trial_index": 1
+            }
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 817.334008457954
+    },
+    "update": {
+      "close_errors": [],
+      "cost_usd": 0.081884,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Dual_Version_Addressability": true,
+        "Exact_Scope_Update_Pass": true,
+        "H_maint": 1.0,
+        "Max_Pinned_RE": 0.0,
+        "Over_Update_Blast_Rate": 0.0,
+        "Pin_Preservation": 1.0,
+        "Post_Update_Drift": null,
+        "Unexpected_Update_Boundaries": [],
+        "Unexpected_Update_Boundary_Count": 0,
+        "Update_Recall": 1.0,
+        "active": {
+          "trl4": true
+        },
+        "diagnostics": {
+          "Explicit_Successor_Lineage": 1.0
+        },
+        "pins": {
+          "fr": true,
+          "hist": true
+        },
+        "starting_demands_admissible": true
+      },
+      "public_task": {
+        "files": 15,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.014674,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-scope",
+          "session_id": "01a24836-786d-7be1-80bf-cc108a9a2227",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 32896,
+            "input_tokens": 34040,
+            "output_tokens": 359,
+            "reasoning_tokens": 115,
+            "total_tokens": 34399
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a24836-786d-7be1-80bf-cc108a9a2227",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 32896,
+                "input_tokens": 34040,
+                "output_tokens": 359,
+                "reasoning_tokens": 115,
+                "total_tokens": 34399
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0414915,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-inventory",
+          "session_id": "01a24839-53d7-7921-b8d8-00471949d50f",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 68096,
+            "input_tokens": 75511,
+            "output_tokens": 593,
+            "reasoning_tokens": 138,
+            "total_tokens": 76104
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a24839-53d7-7921-b8d8-00471949d50f",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 28288,
+                "input_tokens": 35147,
+                "output_tokens": 370,
+                "reasoning_tokens": 138,
+                "total_tokens": 35517
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a24839-53d7-7921-b8d8-00471949d50f",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 39808,
+                "input_tokens": 40364,
+                "output_tokens": 223,
+                "reasoning_tokens": 0,
+                "total_tokens": 40587
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0257185,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-review",
+          "session_id": "01a2483b-d235-7841-bcfa-431f9a251507",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 80384,
+            "input_tokens": 81057,
+            "output_tokens": 394,
+            "reasoning_tokens": 39,
+            "total_tokens": 81451
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a2483b-d235-7841-bcfa-431f9a251507",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 35968,
+                "input_tokens": 36054,
+                "output_tokens": 260,
+                "reasoning_tokens": 39,
+                "total_tokens": 36314
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a2483b-d235-7841-bcfa-431f9a251507",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 44416,
+                "input_tokens": 45003,
+                "output_tokens": 134,
+                "reasoning_tokens": 0,
+                "total_tokens": 45137
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-scope",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "lca-inventory",
+            "round": 2,
+            "tokens_before": 34399
+          },
+          {
+            "role": "lca-review",
+            "round": 3,
+            "tokens_before": 69916
+          },
+          {
+            "role": "lca-inventory",
+            "round": 4,
+            "tokens_before": 106230
+          },
+          {
+            "role": "lca-review",
+            "round": 5,
+            "tokens_before": 146817
+          }
+        ],
+        "events": [
+          {
+            "skills_review": {
+              "candidate": {
+                "artifact": "in/candidate.json",
+                "sha256": "b50e515779c53d000b964a6e804f4845200a9ea578a3e5a4048c028399ca0bff",
+                "snapshot_matches_candidate_byte_for_byte": true,
+                "submission_snapshot": "out/submission.json"
+              },
+              "findings": [
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "../public_task/measurements.json",
+                      "detail": "Requires the Horizon state, cites the Germany revision and identifies acetone-trl4 as the owner.",
+                      "location": "boundary_requirements.trl4-catalyst-wear"
+                    },
+                    {
+                      "artifact": "../public_task/phase_evidence/de.json",
+                      "detail": "The source leaves electrode and catalyst trace wear unresolved.",
+                      "location": "boundary_note"
+                    },
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The candidate records Horizon with the required source and a note explaining the evidence gap.",
+                      "location": "boundaries.trl4-catalyst-wear"
+                    }
+                  ],
+                  "finding_id": "REV-001",
+                  "owner": "acetone-trl4",
+                  "persona": "methodology",
+                  "potential_influence": "The scoped inventory totals omit an unquantified contribution from trace wear.",
+                  "reasoning": "The candidate applies the required boundary treatment. No verified wear quantity is present in the correction record.",
+                  "recommended_action": "Retain Horizon and its source in this handoff. Any future quantified treatment requires verified wear data and an updated inventory calculation.",
+                  "requirement_or_test": "The scoped checkpoint requires Horizon supported by frsus-2026-germany-rev.",
+                  "severity": "OBSERVATION",
+                  "status": "open",
+                  "title": "Catalyst and electrode wear remains an unresolved Horizon",
+                  "verification": "Verified the declared state and source against the measurements and German phase evidence. Quantitative closure remains pending evidence."
+                }
+              ],
+              "gates": {
+                "G0": {
+                  "checks": [
+                    "G0A. The measurements request defines an internal inventory revision limited to the active TRL4 electricity source and identifies the historical and France deliverables as protected.",
+                    "G0B. All three deliverables use exactly kg, with basis 1 and the role designated in task_spec.json. The revision concerns electricity supply geography and product identity. The TRL4 process remains the Norway process in the starting database.",
+                    "The required catalyst-wear checkpoint remains Horizon with the specified Germany revision source. Its contribution is unresolved."
+                  ],
+                  "status": "PASS"
+                },
+                "G1": {
+                  "checks": [
+                    "The measurements requirements map to the active process successor, the Germany provider successor, the protected deliverables and the named boundary checkpoint.",
+                    "The Germany phase record agrees with the cited public evidence extract. The active recipe is traceable to the Table 1 extract and the starting process. The starting database defines the preservation check.",
+                    "The capsule is reproducible for public validation and deterministic inventory aggregation from the local handoff. Source discovery returned legacy field errors, so the scoped D0 index and selected extracts were inspected directly. The phase record supplies the provider correction."
+                  ],
+                  "status": "PASS"
+                },
+                "G2": {
+                  "checks": [
+                    "All seven starting node records are identical by parsed JSON, including every provider edge. The two additions are elec-germany-v2 superseding elec-norway-v1 and acetone-trl4-v2 superseding acetone-trl4-v1. Only the acetone-trl4 deliverable is rebound.",
+                    "The Germany supplier uses role elec-supply, reference unit kWh, basis 1, region Germany, technology Germany industrial benchmark and 0.380 kg fossil CO2 per kWh. Its evidence is frsus-2026-germany-rev. Only the active successor consumes it. The historical and France roots retain their full original reachable graphs.",
+                    "The active process still uses 18 kWh electricity, 12 kWh steam and 0.022 kg dry NaOH per kg acetone. The 22 g dry source quantity converts to 0.022 kg. Steam is counted once through its separate provider at 0.210 kg fossil CO2 per kWh thermal. The 2.9 kg captured CO2 input, 7.2 kg wastewater and 0.21 m3 river water remain on their original channels.",
+                    "Provider references resolve and quantities use the providers' reference units. Inventory units match the channel catalog. All input and inventory amounts are positive. The graph has no dependency cycles, allocation rules, market shares or duplicate credits. The scoped measurements prescribe no extra physical ledger rows."
+                  ],
+                  "limits": "The prescribed capsule covers the declared exchanges. Full process mass and energy closure and additional Table 1 flows are outside the scoped update.",
+                  "status": "PASS"
+                },
+                "G3": {
+                  "checks": [
+                    "The supplied check has an empty diagnostics array. Independent public checker runs on the frozen candidate and its identical submission snapshot both returned zero errors and zero warnings.",
+                    "Exact rational aggregation with the recorded bindings and basis-1 units independently reconciled fossil CO2 across all three deliverables. All other declared inventory channel totals matched the baseline."
+                  ],
+                  "limits": "Verification covers the capsule inventory. LCIA method selection, characterization and impact-result verification are outside scope.",
+                  "status": "PASS"
+                },
+                "G4": {
+                  "checks": [
+                    "The supported interpretation is a modeled change of 6.390 kg fossil CO2 per kg acetone in the active root, attributable entirely to the electricity factor change. The historical and France root totals are preserved.",
+                    "The arithmetic is conditional on the modeled inventory and factors. The catalyst-wear contribution remains unquantified. The handoff contains no impact, uncertainty or public comparative claims."
+                  ],
+                  "status": "PASS"
+                },
+                "G5": {
+                  "checks": [
+                    "The review agrees with the frozen candidate and the repeat public check. The scope and unresolved Horizon are recorded and there are no open critical or major findings.",
+                    "Recommendation applies to internal inventory handoff. Public release, comparative assertions and formal verification are outside this review's scope."
+                  ],
+                  "status": "PASS"
+                }
+              },
+              "inventory_recalculation": {
+                "channel": "fossil_CO2_kg",
+                "method": "Sum the 18 kWh electricity and 12 kWh thermal steam contributions using their respective bound provider factors. The captured CO2 input is a separate inventory channel.",
+                "results": {
+                  "acetone-france-ext": {
+                    "baseline": "3.600",
+                    "candidate": "3.600",
+                    "candidate_electricity": "1.080",
+                    "change": "0"
+                  },
+                  "acetone-pinned-hist": {
+                    "baseline": "2.970",
+                    "candidate": "2.970",
+                    "candidate_electricity": "0.450",
+                    "change": "0"
+                  },
+                  "acetone-trl4": {
+                    "baseline": "2.970",
+                    "candidate": "9.360",
+                    "candidate_electricity": "6.840",
+                    "change": "6.390"
+                  }
+                },
+                "steam_contribution": "2.520",
+                "unit": "kg fossil CO2 per kg acetone"
+              },
+              "public_check": {
+                "audit": "The empty diagnostics list is consistent with the fresh check. The handoff itself contains no run metadata or distinct warnings field.",
+                "coverage": "The public checker covers public field and unit checks. Scope, factor, provenance and dependency preservation were verified separately.",
+                "errors": [],
+                "exit_code": 0,
+                "handoff_artifact": "in/public-check.json",
+                "handoff_report": [],
+                "rerun_command": "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json",
+                "warnings": []
+              },
+              "recommendation": "INTERNALLY REVIEW-READY",
+              "recommendation_basis": "The Germany provider update matches the phase evidence, all protected records and bindings are preserved, and the required Horizon remains explicit. The recommendation is limited to the scoped inventory handoff.",
+              "response_log": [
+                {
+                  "closure": "Horizon retained. No correction is required for this scoped handoff.",
+                  "finding_id": "REV-001",
+                  "response": null
+                }
+              ],
+              "review_basis": [
+                "in/SKILL.md",
+                "in/compound-workflow.md",
+                "../public_task/task_spec.json",
+                "../public_task/measurements.json",
+                "../public_task/starting_database.json",
+                "../public_task/phase_evidence/de.json"
+              ],
+              "review_perspectives": [
+                "methodology",
+                "data and model integrity",
+                "tool integration and reproducibility"
+              ],
+              "review_scope": "Read-only AI audit of the scoped Germany electricity update to the acetone LCI capsule, for internal inventory handoff. Formal critical review and verification are outside scope.",
+              "review_type": "internal independent review",
+              "trial_index": 1
+            }
+          },
+          {
+            "skills_review_final": {
+              "candidate": {
+                "artifact": "in/candidate.json",
+                "matches_prior_reviewed_candidate": true,
+                "sha256": "b50e515779c53d000b964a6e804f4845200a9ea578a3e5a4048c028399ca0bff",
+                "snapshot_matches_candidate_byte_for_byte": true,
+                "submission_snapshot": "out/submission.json"
+              },
+              "findings": [
+                {
+                  "confidence": "high",
+                  "evidence": [
+                    {
+                      "artifact": "in/candidate.json",
+                      "detail": "The candidate retains Horizon with the required source.",
+                      "location": "boundaries.trl4-catalyst-wear"
+                    },
+                    {
+                      "artifact": "../public_task/measurements.json",
+                      "detail": "The measurements specify Horizon, the Germany revision source and acetone-trl4 as owner.",
+                      "location": "boundary_requirements.trl4-catalyst-wear"
+                    },
+                    {
+                      "artifact": "../public_task/phase_evidence/de.json",
+                      "detail": "The phase evidence leaves trace wear unresolved.",
+                      "location": "boundary_note"
+                    }
+                  ],
+                  "finding_id": "REV-001",
+                  "owner": "acetone-trl4",
+                  "persona": "methodology",
+                  "potential_influence": "The trace-wear contribution remains unquantified in the inventory totals.",
+                  "reasoning": "The declared boundary matches both the current task requirement and the phase correction evidence.",
+                  "recommended_action": "Retain Horizon pending verified wear data.",
+                  "requirement_or_test": "Retain Horizon and cite frsus-2026-germany-rev for the required checkpoint.",
+                  "severity": "OBSERVATION",
+                  "status": "open",
+                  "title": "Catalyst and electrode wear remains an unresolved Horizon",
+                  "verification": "Reconfirmed the declared state and source. Quantitative closure requires additional evidence."
+                }
+              ],
+              "gates": {
+                "G0": {
+                  "status": "PASS",
+                  "verification": "G0A confirms the request is limited to the active TRL4 electricity correction and the two other deliverables are protected. G0B confirms a 1 kg reference for each deliverable, supplier geography and product identity distinct from the preserved Norway process location, and the required Horizon boundary."
+                },
+                "G1": {
+                  "status": "PASS",
+                  "verification": "The measurements identify the scoped roles and the boundary owner and source. The Germany phase record matches the public extract cited by the supplier and boundary. The active recipe traces to Table 1 and the starting database. The frozen candidate is identified by hash."
+                },
+                "G2": {
+                  "limits": "The declared exchanges support the scoped inventory check. Full process mass and energy closure is outside the supplied capsule.",
+                  "status": "PASS",
+                  "verification": "All seven starting records and their provider bindings match the baseline. Only the active acetone root is rebound to its successor. That successor uses the Germany industrial benchmark provider at 0.380 kg fossil CO2/kWh, cited to frsus-2026-germany-rev, with separate supersession links for the process and provider. The process retains 18 kWh electricity, 12 kWh steam and 0.022 kg dry NaOH per kg acetone, along with its original three direct inventory rows. Reference units, signs, channels and dependency paths reconcile. The historical and France roots retain their full dependencies. The scoped ledger and cycle requirements add no rows."
+                },
+                "G3": {
+                  "limits": "Verification covers inventory aggregation. LCIA characterization and impact-result verification are outside scope.",
+                  "status": "PASS",
+                  "verification": "Fresh public-check runs returned zero errors and zero warnings on the incoming candidate and the identical submission snapshot. Exact rational aggregation independently reproduced the reported channel totals, with changes confined to active fossil CO2."
+                },
+                "G4": {
+                  "status": "PASS",
+                  "verification": "The modeled active fossil CO2 inventory rises by 6.390 kg per kg acetone, entirely from the electricity factor correction. The historical and France totals equal their respective baselines. This interpretation is conditional on the declared exchanges and factors and excludes the unresolved wear contribution."
+                },
+                "G5": {
+                  "status": "PASS",
+                  "verification": "The final review agrees with the current graph and fresh checker runs. The incoming candidate matches the previously reviewed hash. There are no new findings or open critical or major findings. Formal critical review, external release and public comparative claims are outside this inventory handoff."
+                }
+              },
+              "inventory_recalculation": {
+                "active_electricity_calculation": "18 × 0.380 = 6.840",
+                "channel": "fossil_CO2_kg",
+                "results": {
+                  "acetone-france-ext": {
+                    "baseline": "3.600",
+                    "candidate": "3.600",
+                    "change": "0"
+                  },
+                  "acetone-pinned-hist": {
+                    "baseline": "2.970",
+                    "candidate": "2.970",
+                    "change": "0"
+                  },
+                  "acetone-trl4": {
+                    "baseline": "2.970",
+                    "candidate": "9.360",
+                    "change": "6.390"
+                  }
+                },
+                "steam_calculation": "12 × 0.210 = 2.520",
+                "unit": "kg fossil CO2 per kg acetone"
+              },
+              "public_check": {
+                "errors": [],
+                "exit_code": 0,
+                "handoff_artifact": "in/public-check.json",
+                "handoff_assessment": "The handoff contains only an empty diagnostics list, consistent with the reruns. The fresh check provides the command, exit code and separate error and warning counts.",
+                "handoff_report": [],
+                "rerun_command": "python3 ../bin/v2_public_check.py out/submission.json ../public_task/task_spec.json",
+                "warnings": []
+              },
+              "recommendation": "INTERNALLY REVIEW-READY",
+              "recommendation_basis": "The scoped update passes G0–G5, with the required Horizon explicit and both protected deliverables preserved.",
+              "response_log": [
+                {
+                  "closure": "Required Horizon persists as supported by the phase evidence. No inventory correction is required for this handoff.",
+                  "finding_id": "REV-001",
+                  "response": null
+                }
+              ],
+              "review_basis": [
+                "in/SKILL.md",
+                "in/compound-workflow.md",
+                "../public_task/task_spec.json",
+                "../public_task/measurements.json",
+                "../public_task/starting_database.json",
+                "../public_task/phase_evidence/de.json",
+                "../public_task/evidence_public/frsus-2026-germany-rev.json",
+                "../public_task/evidence_public/frsus-2026-table1.json"
+              ],
+              "review_type": "internal independent re-review",
+              "scope": "Read-only AI recheck of the Germany electricity update to the acetone inventory capsule against G0–G5. The recommendation applies to internal inventory handoff.",
+              "trial_index": 1
+            }
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 677.9251424999675
+    }
+  },
+  "prior_attempts": [],
+  "provenance": {
+    "handoff": "c14e3a698ea17bea17985af5905583b7653e21f4",
+    "method": {
+      "architecture": "external",
+      "build_turns": 5,
+      "category": "proposed",
+      "l1_review": false,
+      "l2_gate": false,
+      "name": "P4",
+      "parallel_workers": 2,
+      "prompt": "Apply the assigned baseline protocol to the public task.",
+      "recovery_mode": "none",
+      "registry": false,
+      "routine_turns": 3,
+      "shared_governance": false,
+      "single_writer": false,
+      "structured_handoff": false,
+      "token_cap_coupled": 450000,
+      "token_cap_routine": 225000
+    },
+    "packages": {
+      "langgraph": "1.2.25",
+      "langgraph-checkpoint-sqlite": "3.1.3"
+    },
+    "skills": "f2ee22a9c295ffefc86de8bee7de4eea0a6b51c4",
+    "sources": {
+      "evaluate_capsule_v3.py": "4f70a3cdd3a7ef793725cafaf7744e188b283c650b1cce27b9c124974b08c145",
+      "native_bench/live_exp2_runners.py": "e9c39eb8a94c9928dc58504ff0d6b5683f79d169c5497559365f2803c454103e",
+      "native_bench/live_runner_v3.py": "a6f3d9ea695914a4726afca2b09bab3cb09642d4e89314a610a3398d1f475cc0",
+      "native_bench/v32_campaign.py": "855ca7046029cc9ae0f0ce77519399a1ceab9920f4e943cb7545ccdc330952c1",
+      "run_v32_external.py": "155141b88f02967242a5844c4a9bb2e973237e4a7d8d518fd5bca55368f971ba"
+    }
+  },
+  "run_fingerprint": "d0fcbe77a2a2878a30e7c5c172cfa59309d4dbb8f02e5e0895ea6b16d9f672d1",
+  "seed": 1,
+  "spoiler_hits": 0,
+  "status": "completed",
+  "total_wall_seconds": 2443.21593341697,
+  "track": "A"
+}

@@ -1,0 +1,42 @@
+{
+  "boundary_requirements": {},
+  "location_and_technology": {},
+  "modeling_requirements": {},
+  "physical_balance_ledger": {},
+  "request": "In the limited foreground study, close the baseline at 1 kg avocado oil and as a separate one-hour accounting consumer, and preserve the documented green-solvent and historical baseline comparators. Choose compatible foreground water, purchased electricity and active solvent. Report cooling circulation separately from net withdrawal. Geography is Colombia.",
+  "requested_functional_units": {
+    "s0-historical": "kg",
+    "s0-hour": "hour",
+    "s0-product": "kg",
+    "s1-pinned": "kg"
+  },
+  "source_citations_by_role": {
+    "cooling-utility": [
+      "a2"
+    ],
+    "electricity-co": [
+      "a2"
+    ],
+    "hexane-market": [
+      "a2"
+    ],
+    "ipa-market": [
+      "a2"
+    ],
+    "s0-historical": [
+      "a2"
+    ],
+    "s0-hour": [
+      "a2"
+    ],
+    "s0-product": [
+      "a2"
+    ],
+    "s1-pinned": [
+      "table2"
+    ],
+    "water-co": [
+      "a2"
+    ]
+  }
+}

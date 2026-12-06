@@ -1,0 +1,199 @@
+{
+  "fixed_bindings": [],
+  "flow_equivalences": {},
+  "flow_properties": {
+    "energy": {
+      "unit_group": "energy"
+    },
+    "mass": {
+      "unit_group": "mass"
+    },
+    "volume": {
+      "unit_group": "volume"
+    }
+  },
+  "flows": {
+    "converted-station-losses": {
+      "description": "Shankou legacy energy-unit import",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    },
+    "grid-export-meter": {
+      "description": "Grid-side actual issuer export account, MJ",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    },
+    "implied-shankou-export": {
+      "description": "Shankou implied remainder after named losses",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    },
+    "zhejiang-roof-use": {
+      "description": "Zhejiang roof-owner self-use service",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    },
+    "zhejiang-rooftop": {
+      "description": "Zhejiang roof-owner portfolio, grid export basis",
+      "flow_property": "energy",
+      "reference_unit": "MJ"
+    }
+  },
+  "processes": {
+    "converted-station-losses": {
+      "biosphere": {
+        "benchmark_generation_MJ": {
+          "amount": "50057028/12300175",
+          "channel": "benchmark_generation_MJ",
+          "unit": "MJ"
+        },
+        "reported_curtailment_MJ": {
+          "amount": "925596/2460035",
+          "channel": "reported_curtailment_MJ",
+          "unit": "MJ"
+        },
+        "reported_fault_losses_MJ": {
+          "amount": "355932/12300175",
+          "channel": "reported_fault_losses_MJ",
+          "unit": "MJ"
+        },
+        "reported_maintenance_losses_MJ": {
+          "amount": "194202/12300175",
+          "channel": "reported_maintenance_losses_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "predecessor-sheet"
+      ],
+      "id": "converted-station-losses",
+      "inputs": {},
+      "name": "Shankou legacy energy-unit import",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "converted-station-losses",
+        "unit": "MJ"
+      }
+    },
+    "grid-export-meter": {
+      "biosphere": {
+        "reported_grid_export_MJ": {
+          "amount": "1",
+          "channel": "reported_grid_export_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "operator-scope"
+      ],
+      "id": "grid-export-meter",
+      "inputs": {},
+      "name": "Grid-side actual issuer export account, MJ",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "grid-export-meter",
+        "unit": "MJ"
+      }
+    },
+    "implied-shankou-export": {
+      "biosphere": {
+        "benchmark_generation_MJ": {
+          "amount": "926982/831091",
+          "channel": "benchmark_generation_MJ",
+          "unit": "MJ"
+        },
+        "reported_curtailment_MJ": {
+          "amount": "257110/2493273",
+          "channel": "reported_curtailment_MJ",
+          "unit": "MJ"
+        },
+        "reported_fault_losses_MJ": {
+          "amount": "19774/2493273",
+          "channel": "reported_fault_losses_MJ",
+          "unit": "MJ"
+        },
+        "reported_maintenance_losses_MJ": {
+          "amount": "10789/2493273",
+          "channel": "reported_maintenance_losses_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "predecessor-sheet"
+      ],
+      "id": "implied-shankou-export",
+      "inputs": {},
+      "name": "Shankou implied remainder after named losses",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "implied-shankou-export",
+        "unit": "MJ"
+      }
+    },
+    "zhejiang-roof-use": {
+      "biosphere": {
+        "other_portfolio_self_use_MJ": {
+          "amount": "1",
+          "channel": "other_portfolio_self_use_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "zhejiang-issuer"
+      ],
+      "id": "zhejiang-roof-use",
+      "inputs": {},
+      "name": "Zhejiang roof-owner self-use service",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "zhejiang-roof-use",
+        "unit": "MJ"
+      }
+    },
+    "zhejiang-rooftop": {
+      "biosphere": {
+        "other_portfolio_self_use_MJ": {
+          "amount": "5382314/1495191",
+          "channel": "other_portfolio_self_use_MJ",
+          "unit": "MJ"
+        }
+      },
+      "evidence": [
+        "zhejiang-issuer"
+      ],
+      "id": "zhejiang-rooftop",
+      "inputs": {},
+      "name": "Zhejiang roof-owner portfolio, grid export basis",
+      "physical": {},
+      "reference": {
+        "amount": "1",
+        "flow": "zhejiang-rooftop",
+        "unit": "MJ"
+      }
+    }
+  },
+  "unit_groups": {
+    "energy": {
+      "units": {
+        "MJ": "1",
+        "kWh": "3.6"
+      }
+    },
+    "mass": {
+      "units": {
+        "g": ".001",
+        "kg": "1"
+      }
+    },
+    "volume": {
+      "units": {
+        "L": ".001",
+        "m3": "1"
+      }
+    }
+  }
+}

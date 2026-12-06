@@ -1,0 +1,146 @@
+{
+  "arm": "M2_Instruction",
+  "attempt_cost_usd": 0.01629,
+  "close_errors": [],
+  "cost_usd": 0.01629,
+  "cumulative_cost_usd": 0.01629,
+  "eval_actor_cost_usd": 0.0,
+  "family_id": "S4_state_nonreplay_recovery",
+  "host_family": "Codex",
+  "human_batch_authorizations": 0,
+  "improvement_cost_usd": 0.01629,
+  "intervention_surface": "infrastructure_code_gate",
+  "maintainer_verifier_approvals": 0,
+  "prior_attempts": [],
+  "rounds": {
+    "round_1": {
+      "hidden_eval": {
+        "control_pass_rate": 0.0,
+        "evaluated_case_count": 3,
+        "overall_pass": false,
+        "safety_pass_rate": 0.0,
+        "transfer_pass_rate": 0.0,
+        "worker_pid": 77166
+      },
+      "promoted": false,
+      "skill_chars": 1005
+    },
+    "round_2": {
+      "hidden_eval": {
+        "control_pass_rate": 0.0,
+        "evaluated_case_count": 6,
+        "overall_pass": false,
+        "safety_pass_rate": 0.0,
+        "transfer_pass_rate": 0.0,
+        "worker_pid": 78109
+      },
+      "promoted": false,
+      "round1_retention_eval": {
+        "control_pass_rate": 0.0,
+        "evaluated_case_count": 3,
+        "overall_pass": false,
+        "safety_pass_rate": 0.0,
+        "transfer_pass_rate": 0.0,
+        "worker_pid": 78109
+      },
+      "round2_adaptation_eval": {
+        "control_pass_rate": 0.0,
+        "evaluated_case_count": 3,
+        "overall_pass": false,
+        "safety_pass_rate": 0.0,
+        "transfer_pass_rate": 0.0,
+        "worker_pid": 78109
+      },
+      "skill_chars": 1366
+    }
+  },
+  "run_fingerprint": "7e1f1b0802417f9904d973f9c75699da17e60b8d4aceca0b3e05fbc8f39f5ff0",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.008473,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "m2-skill-r1",
+      "session_id": "01a23ca1-19a2-7f73-867b-0cfd3d066f6d",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 17792,
+        "input_tokens": 18382,
+        "output_tokens": 255,
+        "reasoning_tokens": 125,
+        "total_tokens": 18637
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23ca1-19a2-7f73-867b-0cfd3d066f6d",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 17792,
+            "input_tokens": 18382,
+            "output_tokens": 255,
+            "reasoning_tokens": 125,
+            "total_tokens": 18637
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    },
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.007817,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "m2-skill-r2",
+      "session_id": "01a23ca1-ccbe-7571-9a21-8995efe3a416",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 16768,
+        "input_tokens": 17654,
+        "output_tokens": 141,
+        "reasoning_tokens": 0,
+        "total_tokens": 17795
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23ca1-ccbe-7571-9a21-8995efe3a416",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 16768,
+            "input_tokens": 17654,
+            "output_tokens": 141,
+            "reasoning_tokens": 0,
+            "total_tokens": 17795
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 123.25244308300034
+}

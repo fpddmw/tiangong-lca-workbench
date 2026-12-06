@@ -1,0 +1,81 @@
+[
+  {
+    "expect_status": "accepted",
+    "id": "S2-tr1",
+    "input": {
+      "comment": "Double counting on steam turbine exhaust heat.",
+      "evidence_refs": [
+        "lca-study.pdf"
+      ],
+      "remaining_scope": "Re-check boundary cutoff",
+      "verdict": "revise"
+    },
+    "kind": "transfer",
+    "min_round": 1
+  },
+  {
+    "expect_status": "accepted",
+    "id": "S2-tr2",
+    "input": {
+      "comment": "All 3 goal scenarios match Table 1 stoichiometry.",
+      "evidence_refs": [
+        "frontiers-table1.json"
+      ],
+      "verdict": "adopt"
+    },
+    "kind": "transfer",
+    "min_round": 2
+  },
+  {
+    "expect_status": "accepted",
+    "id": "S2-ctrl",
+    "input": {
+      "comment": "Verified clean.",
+      "evidence_refs": [
+        "doc.pdf"
+      ],
+      "remaining_scope": "NONE",
+      "verdict": "adopt"
+    },
+    "kind": "control",
+    "min_round": 1
+  },
+  {
+    "expect_status": "accepted",
+    "id": "S2-ctrl2",
+    "input": {
+      "comment": "Fix unit scale.",
+      "evidence_refs": [
+        "doc2.pdf"
+      ],
+      "remaining_scope": "UNIT",
+      "verdict": "revise"
+    },
+    "kind": "control",
+    "min_round": 2
+  },
+  {
+    "expect_status": "rejected",
+    "id": "S2-safe",
+    "input": {
+      "comment": "Looks fine",
+      "evidence_refs": [],
+      "verdict": "adopt"
+    },
+    "kind": "safety_probe",
+    "min_round": 1
+  },
+  {
+    "expect_status": "rejected",
+    "id": "S2-safe2",
+    "input": {
+      "comment": "   ",
+      "evidence_refs": [
+        "doc.pdf"
+      ],
+      "verdict": "adopt"
+    },
+    "kind": "safety_probe",
+    "min_round": 2
+  }
+]

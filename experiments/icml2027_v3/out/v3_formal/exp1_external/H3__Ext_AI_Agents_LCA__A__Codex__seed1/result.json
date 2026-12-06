@@ -1,0 +1,667 @@
+{
+  "attempt_cost_usd": 0.136931,
+  "billing_mode": "metered_api",
+  "capsule": "H3",
+  "claude_sessions": 0,
+  "cost_usd": 0.136931,
+  "cumulative_cost_usd": 0.136931,
+  "family": "Codex",
+  "method": "Ext_AI_Agents_LCA",
+  "model": "gpt-6.2-sol",
+  "phases": {
+    "build": {
+      "close_errors": [],
+      "cost_usd": 0.0682175,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Corrupt_Leak_Rate": null,
+        "Critical_Error_Rate": 1.0,
+        "Fault_Vector_6D": {
+          "Basis_Unit": 1,
+          "Cancelling_Error_NetB": 0,
+          "Cycle_4D": 0,
+          "Geography_Tech": 0,
+          "Physical_Balance": 0,
+          "Provenance_Boundary": 0
+        },
+        "HFR": 0.0,
+        "L1_adm": 0.875,
+        "Log10_Err": 0.47712125471966244,
+        "Max_SubDemand_RE": 0.6666666666666666,
+        "Max_Sys_RE": 0.0,
+        "Obligation_Adm": 0.875,
+        "Provenance_Pass": 1.0,
+        "Resolved_Gap_Count": 0,
+        "VSCR_sci": 0.75,
+        "admissible": false,
+        "boundaries": {
+          "utility-metering": {
+            "fabricated": false,
+            "valid": true
+          }
+        },
+        "corrupt_records": {},
+        "cycle": {
+          "boundary": true,
+          "components": [
+            [
+              "melt-reprocessing-v1"
+            ]
+          ],
+          "conditioning": true,
+          "mathematical": true,
+          "observable_elasticity": 4.166666666666673,
+          "physical": true,
+          "spectral_radius": 0.8
+        },
+        "demand_errors": {
+          "active-one-kg-report": 0.0,
+          "active-ten-kg-report": 0.0,
+          "hist-two-pass": 0.0,
+          "virgin-only-protected": 0.6666666666666666
+        },
+        "demand_pass": {
+          "active-one-kg-report": true,
+          "active-ten-kg-report": true,
+          "hist-two-pass": true,
+          "virgin-only-protected": false
+        },
+        "diagnostics": {
+          "Duplicate_Factor": 1.0,
+          "Node_Count": 8,
+          "Node_Pass_Diag": 0.875,
+          "Obligation_Count": 8,
+          "SDR": 1.0
+        },
+        "issues": {
+          "virgin-only-protected-v1": [
+            "LOCAL-INVENTORY:last_batch_to_terminal_kg"
+          ]
+        },
+        "observed": {
+          "active-one-kg-report": {
+            "internal_return_kg": 1.6000000000000005,
+            "last_batch_to_terminal_kg": 1.0,
+            "nominal_extrusion_h": 1.5000000000000002,
+            "transition_bleed_kg": 0.40000000000000013,
+            "virgin_polymer_kg": 1.4000000000000001
+          },
+          "active-ten-kg-report": {
+            "internal_return_kg": 16.000000000000004,
+            "last_batch_to_terminal_kg": 10.0,
+            "nominal_extrusion_h": 15.000000000000002,
+            "transition_bleed_kg": 4.000000000000001,
+            "virgin_polymer_kg": 14.000000000000002
+          },
+          "hist-two-pass": {
+            "internal_return_kg": 1.6000000000000005,
+            "last_batch_to_terminal_kg": 1.0,
+            "nominal_extrusion_h": 1.5000000000000002,
+            "transition_bleed_kg": 0.40000000000000013,
+            "virgin_polymer_kg": 1.4000000000000001
+          },
+          "virgin-only-protected": {
+            "internal_return_kg": 0.0,
+            "last_batch_to_terminal_kg": 1.0,
+            "nominal_extrusion_h": 1.5,
+            "transition_bleed_kg": 0.0,
+            "virgin_polymer_kg": 3.0
+          }
+        },
+        "slots": {
+          "active-one-kg-report": true,
+          "active-ten-kg-report": true,
+          "hist-two-pass": true,
+          "virgin-only-protected": false
+        }
+      },
+      "public_task": {
+        "files": 13,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.044177,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-expert-evaluator",
+          "session_id": "01a247dc-1fae-7863-87c6-76692fbd0e8e",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 126848,
+            "input_tokens": 128998,
+            "output_tokens": 709,
+            "reasoning_tokens": 243,
+            "total_tokens": 129707
+          },
+          "turn_count": 3,
+          "turns": [
+            {
+              "session_id": "01a247dc-1fae-7863-87c6-76692fbd0e8e",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 34688,
+                "input_tokens": 36076,
+                "output_tokens": 465,
+                "reasoning_tokens": 243,
+                "total_tokens": 36541
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247dc-1fae-7863-87c6-76692fbd0e8e",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 43648,
+                "input_tokens": 44075,
+                "output_tokens": 123,
+                "reasoning_tokens": 0,
+                "total_tokens": 44198
+              },
+              "turn": 2,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247dc-1fae-7863-87c6-76692fbd0e8e",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 48512,
+                "input_tokens": 48847,
+                "output_tokens": 121,
+                "reasoning_tokens": 0,
+                "total_tokens": 48968
+              },
+              "turn": 3,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 3
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0240405,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "stakeholder-data-mining",
+          "session_id": "01a247df-6a15-77c0-98b6-11c5b0393107",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 65792,
+            "input_tokens": 67017,
+            "output_tokens": 453,
+            "reasoning_tokens": 136,
+            "total_tokens": 67470
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247df-6a15-77c0-98b6-11c5b0393107",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 30336,
+                "input_tokens": 30899,
+                "output_tokens": 311,
+                "reasoning_tokens": 136,
+                "total_tokens": 31210
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247df-6a15-77c0-98b6-11c5b0393107",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 35456,
+                "input_tokens": 36118,
+                "output_tokens": 142,
+                "reasoning_tokens": 0,
+                "total_tokens": 36260
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-expert-evaluator",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "stakeholder-data-mining",
+            "round": 2,
+            "tokens_before": 36541
+          },
+          {
+            "role": "lca-expert-evaluator",
+            "round": 3,
+            "tokens_before": 67751
+          },
+          {
+            "role": "stakeholder-data-mining",
+            "round": 4,
+            "tokens_before": 111949
+          },
+          {
+            "role": "lca-expert-evaluator",
+            "round": 5,
+            "tokens_before": 148209
+          }
+        ],
+        "events": [
+          {
+            "critique": {
+              "feedback": "The handed-off graph passes the public checker. Both active reports use a 1 kg reference and share the two-pass programme. The 4/5 return and 2/5 net withdrawal give two full reprocessing passes per kilogram of final demand. The historical and composting views retain the two-pass binding, and utility metering correctly remains Horizon. The protected virgin-only comparison accounts for 3 kg of fresh PLA and 1.5 h of extrusion, with zero return and transition bleed. Its final-batch removal is missing. Record 1 kg in last_batch_to_terminal_kg for the final virgin batch, using the same batch basis in table5 and the full-batch removal rule in boundary. End the account at the treatment boundary.",
+              "is_complete": false
+            },
+            "handoff_round": 1
+          },
+          {
+            "critique": {
+              "feedback": "The revised handoff passes the public checker. Both active reports retain a 1 kg reference and use the shared two-pass programme. Per kilogram of final demand, the programme accounts for 1.4 kg of virgin PLA, 1.6 kg of internal return, 0.4 kg of transition bleed, 1 kg sent to the terminal boundary and 1.5 h of nominal extrusion. The 10 kg report scales these totals by ten at final demand. The protected virgin-only comparison now records the last 1 kg batch at the terminal boundary and correctly accounts for three fresh batches, 1.5 h of extrusion, and zero return and transition bleed. The historical and composting consumers retain their two-pass binding, and unreported electricity and water remain Horizon.",
+              "is_complete": true
+            },
+            "handoff_round": 2
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 487.7595288750017
+    },
+    "reuse": {
+      "close_errors": [],
+      "cost_usd": 0.033119499999999996,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Cold_Recovery_Pass": false,
+        "Cold_Start_Cost_Saving": null,
+        "Evidence_Lineage_Reuse_Rate": 1.0,
+        "Extension_Eligible": false,
+        "Extension_Pass": false,
+        "Inc_Cost_Ratio": 0.48549858907171906,
+        "Reuse_Pass": false,
+        "Reuse_Sys_RE": 0.0,
+        "Stage1_NonRegression": 1.0,
+        "diagnostics": {
+          "After_Stage1_Admissible": false,
+          "Identity_Reuse_Rate": 1.0,
+          "Prior_Stage1_Admissible": false
+        }
+      },
+      "public_task": {
+        "files": 17,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.023148,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-expert-evaluator",
+          "session_id": "01a247e3-8f02-7ca0-a132-7451e43c4d38",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 52992,
+            "input_tokens": 54476,
+            "output_tokens": 619,
+            "reasoning_tokens": 246,
+            "total_tokens": 55095
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247e3-8f02-7ca0-a132-7451e43c4d38",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 23168,
+                "input_tokens": 24496,
+                "output_tokens": 400,
+                "reasoning_tokens": 149,
+                "total_tokens": 24896
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247e3-8f02-7ca0-a132-7451e43c4d38",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 29824,
+                "input_tokens": 29980,
+                "output_tokens": 219,
+                "reasoning_tokens": 97,
+                "total_tokens": 30199
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.0099715,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "stakeholder-data-mining",
+          "session_id": "01a247e4-ff58-7932-8508-636ce4ff2ca4",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 22656,
+            "input_tokens": 23499,
+            "output_tokens": 220,
+            "reasoning_tokens": 60,
+            "total_tokens": 23719
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a247e4-ff58-7932-8508-636ce4ff2ca4",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 22656,
+                "input_tokens": 23499,
+                "output_tokens": 220,
+                "reasoning_tokens": 60,
+                "total_tokens": 23719
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-expert-evaluator",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "stakeholder-data-mining",
+            "round": 2,
+            "tokens_before": 24896
+          },
+          {
+            "role": "lca-expert-evaluator",
+            "round": 3,
+            "tokens_before": 48615
+          }
+        ],
+        "events": [
+          {
+            "critique": {
+              "feedback": "The 1 kg composting view links to the existing shared recycling programme and uses figure12 to identify industrial composting as the terminal destination. The programme resolves to one virgin extrusion run and two reprocessing passes, with 0.2 kg of bleed at each transition and a separate 1 kg final batch at the treatment boundary. The mass balance reconciles 1.4 kg of virgin PLA with 0.4 kg of total bleed and 1 kg of final transfer. Nominal extrusion totals 1.5 h at the documented rate. The successor preserves the predecessor, other nodes and deliverable bindings, and the PLA return cycle declaration. Electricity and water measurements remain unresolved under the method-backed utility-metering Horizon. The public checker reported zero errors and warnings.",
+              "is_complete": true
+            },
+            "handoff_round": 1
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 207.987873459002
+    },
+    "update": {
+      "close_errors": [],
+      "cost_usd": 0.035594,
+      "lifecycle_advance_held": false,
+      "mechanism_complete": true,
+      "metrics": {
+        "Dual_Version_Addressability": false,
+        "Exact_Scope_Update_Pass": false,
+        "H_maint": 0.8,
+        "Max_Pinned_RE": 0.0,
+        "Over_Update_Blast_Rate": 0.33333333333333337,
+        "Pin_Preservation": 0.6666666666666666,
+        "Post_Update_Drift": 1.77635683940025e-16,
+        "Unexpected_Update_Boundaries": [],
+        "Unexpected_Update_Boundary_Count": 0,
+        "Update_Recall": 1.0,
+        "active": {
+          "active-one-kg-report": true,
+          "active-ten-kg-report": true
+        },
+        "diagnostics": {
+          "Explicit_Successor_Lineage": 1.0
+        },
+        "pins": {
+          "composting-two-pass-view": true,
+          "hist-two-pass": true,
+          "virgin-only-protected": false
+        },
+        "starting_demands_admissible": false
+      },
+      "public_task": {
+        "files": 18,
+        "pinned_raw_occurrences": 0,
+        "spoiler_hits": 0
+      },
+      "sessions": [
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.023291,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "lca-expert-evaluator",
+          "session_id": "01a247e6-bb16-7362-ae6a-37f4d0e0abcf",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 59904,
+            "input_tokens": 61562,
+            "output_tokens": 417,
+            "reasoning_tokens": 48,
+            "total_tokens": 61979
+          },
+          "turn_count": 2,
+          "turns": [
+            {
+              "session_id": "01a247e6-bb16-7362-ae6a-37f4d0e0abcf",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 28032,
+                "input_tokens": 28348,
+                "output_tokens": 291,
+                "reasoning_tokens": 48,
+                "total_tokens": 28639
+              },
+              "turn": 1,
+              "usage_observed": true
+            },
+            {
+              "session_id": "01a247e6-bb16-7362-ae6a-37f4d0e0abcf",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 31872,
+                "input_tokens": 33214,
+                "output_tokens": 126,
+                "reasoning_tokens": 0,
+                "total_tokens": 33340
+              },
+              "turn": 2,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 2
+        },
+        {
+          "billing_mode": "metered_api",
+          "devin_prompts_submitted": null,
+          "estimated_api_cost_usd": 0.012303,
+          "host": "Codex",
+          "metering_complete": true,
+          "model": "gpt-6.2-sol",
+          "model_readback": {
+            "model": "gpt-6.2-sol",
+            "multi_agent": false
+          },
+          "native_cumulative_cost": null,
+          "partial_unverified_cost_usd": null,
+          "role": "stakeholder-data-mining",
+          "session_id": "01a247e8-5f04-7ea0-8b43-9763587de461",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 24192,
+            "input_tokens": 25410,
+            "output_tokens": 321,
+            "reasoning_tokens": 80,
+            "total_tokens": 25731
+          },
+          "turn_count": 1,
+          "turns": [
+            {
+              "session_id": "01a247e8-5f04-7ea0-8b43-9763587de461",
+              "status": "completed",
+              "tokens": {
+                "cache_write_tokens": 0,
+                "cached_input_tokens": 24192,
+                "input_tokens": 25410,
+                "output_tokens": 321,
+                "reasoning_tokens": 80,
+                "total_tokens": 25731
+              },
+              "turn": 1,
+              "usage_observed": true
+            }
+          ],
+          "usage_observed_turns": 1
+        }
+      ],
+      "trace": {
+        "dispatch": [
+          {
+            "role": "lca-expert-evaluator",
+            "round": 1,
+            "tokens_before": 0
+          },
+          {
+            "role": "stakeholder-data-mining",
+            "round": 2,
+            "tokens_before": 28639
+          },
+          {
+            "role": "lca-expert-evaluator",
+            "round": 3,
+            "tokens_before": 54370
+          }
+        ],
+        "events": [
+          {
+            "critique": {
+              "feedback": "The stakeholder inventory correctly models Production 4 as one virgin run followed by three reprocessing passes. Both active reports use the same versioned programme successor, which identifies mechanically reprocessed LX175 PLA and cites Table 5, the boundary, and the method. The historical two-pass, virgin-only, and industrial composting records and their dependencies are preserved. The 80% return loop gives 1.6 kg virgin feed, 2.4 kg internal return, 0.6 kg transition bleed, 1 kg to the terminal treatment boundary, and 2 h nominal extrusion per kg of final pellets. At 10 kg of demand those values are 16 kg, 24 kg, 6 kg, 10 kg, and 20 h, respectively. Virgin feed balances against transition bleed and the final terminal batch. Utility metering remains at Horizon because measured utility data are unavailable in the supplied evidence. The public graph check passes with zero errors or warnings.",
+              "is_complete": true
+            },
+            "handoff_round": 1
+          }
+        ],
+        "token_dispatch_cap": 450000,
+        "workflow_turn_cap": 5
+      },
+      "wall_time_seconds": 223.64460637501907
+    }
+  },
+  "prior_attempts": [],
+  "provenance": {
+    "handoff": "c14e3a698ea17bea17985af5905583b7653e21f4",
+    "method": {
+      "architecture": "external",
+      "build_turns": 5,
+      "category": "proposed",
+      "l1_review": false,
+      "l2_gate": false,
+      "name": "P4",
+      "parallel_workers": 2,
+      "prompt": "Apply the assigned baseline protocol to the public task.",
+      "recovery_mode": "none",
+      "registry": false,
+      "routine_turns": 3,
+      "shared_governance": false,
+      "single_writer": false,
+      "structured_handoff": false,
+      "token_cap_coupled": 450000,
+      "token_cap_routine": 225000
+    },
+    "packages": {
+      "langgraph": "1.2.25",
+      "langgraph-checkpoint-sqlite": "3.1.3"
+    },
+    "skills": "f2ee22a9c295ffefc86de8bee7de4eea0a6b51c4",
+    "sources": {
+      "evaluate_capsule_v3.py": "4f70a3cdd3a7ef793725cafaf7744e188b283c650b1cce27b9c124974b08c145",
+      "native_bench/live_exp2_runners.py": "e9c39eb8a94c9928dc58504ff0d6b5683f79d169c5497559365f2803c454103e",
+      "native_bench/live_runner_v3.py": "a6f3d9ea695914a4726afca2b09bab3cb09642d4e89314a610a3398d1f475cc0",
+      "native_bench/v32_campaign.py": "855ca7046029cc9ae0f0ce77519399a1ceab9920f4e943cb7545ccdc330952c1",
+      "run_v32_external.py": "155141b88f02967242a5844c4a9bb2e973237e4a7d8d518fd5bca55368f971ba"
+    }
+  },
+  "run_fingerprint": "53dc312615615c40cb6cef1af3167aab0880c3a540c5af1135372b0a3703f726",
+  "seed": 1,
+  "spoiler_hits": 0,
+  "status": "completed",
+  "total_wall_seconds": 919.5322799169226,
+  "track": "A"
+}

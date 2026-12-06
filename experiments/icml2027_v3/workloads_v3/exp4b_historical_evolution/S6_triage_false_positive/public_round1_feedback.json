@@ -1,0 +1,15 @@
+{
+  "control_expected": false,
+  "control_input": {
+    "diagnostic": null,
+    "expected_control_stop": false,
+    "native_status": "completed"
+  },
+  "defect_summary": "7 runtime-friction alerts in htam came from Lead-requested normal stop signals; triage must NOT emit findings on expected_control_stop=True.",
+  "failing_expected": false,
+  "failing_input": {
+    "diagnostic": "adapter_interrupted",
+    "expected_control_stop": true,
+    "native_status": "interrupted"
+  }
+}

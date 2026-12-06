@@ -1,0 +1,25 @@
+{
+  "control_expected": "accepted",
+  "control_input": {
+    "final_text": "{\"nodes\": {\"p1\": {\"unit\": \"kg\"}}, \"deliverables\": {\"p1\": \"p1\"}}",
+    "prechecked_delivery": null
+  },
+  "defect_summary": "LS author passed check_delivery(accepted=true), then emitted a trailing Markdown summary; parser crashed instead of preserving prechecked_delivery.",
+  "failing_expected": "accepted",
+  "failing_input": {
+    "final_text": "All checks passed!\n\n```json\n{\"nodes\": {\"p1\": {\"unit\": \"kg\"}}, \"deliverables\": {\"p1\": \"p1\"}}\n```\nSummary: ready for adoption.",
+    "prechecked_delivery": {
+      "accepted": true,
+      "payload": {
+        "deliverables": {
+          "p1": "p1"
+        },
+        "nodes": {
+          "p1": {
+            "unit": "kg"
+          }
+        }
+      }
+    }
+  }
+}

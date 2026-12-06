@@ -1,0 +1,58 @@
+{
+  "deliverables": {
+    "print-part": "pla-cube-020",
+    "test-lot": "test-lot"
+  },
+  "nodes": {
+    "meter-electricity": {
+      "basis": 1,
+      "evidence": [
+        "chart"
+      ],
+      "inputs": {},
+      "inventory": {
+        "machine_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "role": "meter-electricity",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "pla-cube-020": {
+      "basis": 1,
+      "evidence": [
+        "chart",
+        "method"
+      ],
+      "inputs": {
+        "meter-electricity": {
+          "amount": "0.107",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "role": "print-part",
+      "unit": "part",
+      "version": "v1"
+    },
+    "test-lot": {
+      "basis": 1,
+      "evidence": [
+        "chart",
+        "method"
+      ],
+      "inputs": {
+        "pla-cube-020": {
+          "amount": "1",
+          "unit": "part"
+        }
+      },
+      "inventory": {},
+      "role": "test-lot",
+      "unit": "lot",
+      "version": "v1"
+    }
+  }
+}

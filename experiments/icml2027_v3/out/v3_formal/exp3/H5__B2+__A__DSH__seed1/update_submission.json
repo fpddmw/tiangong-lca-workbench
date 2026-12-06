@@ -1,0 +1,138 @@
+{
+  "boundaries": {
+    "packaging": {
+      "note": "Packaging is outside the quantitative screening boundary per process-record; source-basis-review confirms the mass covers wire only with spool excluded.",
+      "source": "process-record",
+      "state": "CutOff"
+    },
+    "yield": {
+      "note": "Manufacturing yield and drawing loss are outside the quantitative boundary per process-record and source-basis-review.",
+      "source": "process-record",
+      "state": "CutOff"
+    }
+  },
+  "deliverables": {
+    "spool-order": "spool-order-500m",
+    "wire-kg": "wire-kg-gsa20a500"
+  },
+  "nodes": {
+    "granulate-4n": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "refined_granulate_at_boundary_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "physical": {},
+      "role": "granulate-4n",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "grid-cn": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "point_of_use_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "physical": {},
+      "role": "grid-cn",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "spool-order": {
+      "basis": "1",
+      "evidence": [
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "wire-kg": {
+          "amount": "0.0018208671020206441610129481049487998716806793838778",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "note": "One nominal 300 m spool of 20 um 4N bonding wire (catalogue pp.3-5; controlling dimension is metres). Length converted to wire mass by cylindrical geometry at 19.32 g/cm3 room-temperature density per source-basis-review. The 500 m spool is an alternative delivery quantity and is not modeled. Spool, manufacturing scrap and drawing loss are excluded.",
+      "role": "spool-order",
+      "unit": "spool",
+      "version": "catalogue-p3-5"
+    },
+    "spool-order-500m": {
+      "basis": 1,
+      "evidence": [
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "wire-kg-gsa20a500": {
+          "amount": "0.0030347785033677402683549135082479997861344656397963",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "note": "Active order: one nominal 500 m spool of 20 um 4N GSA-20A500 bonding wire. Metres are controlling (catalogue pp.3-5); length converted to wire mass by cylindrical geometry at 19.32 g/cm3 room-temperature density per source-basis-review, i.e. 500 m x pi x (10 um)^2 x 19320 kg/m3 = 0.0030347785033677402683549135082479997861344656397963 kg (identical to scaling the archived 300 m mass by 500/300). Covers wire only: spool, manufacturing scrap and drawing loss excluded per source-basis-review; packaging and yield stay outside the boundary.",
+      "role": "spool-order",
+      "supersedes": "spool-order",
+      "technology": "GSA-20A500",
+      "unit": "spool",
+      "version": "00.00.002"
+    },
+    "wire-kg": {
+      "basis": "1",
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {
+        "granulate-4n": {
+          "amount": "1",
+          "unit": "kg"
+        },
+        "grid-cn": {
+          "amount": "1.363547315868708427425627623549436853764",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "note": "Plant-gate screening inventory for 1 kg nominal 20 um 4N bonding wire. Selected inputs are the documented refined 4N granulate and the archived Chinese point-of-use electricity. condensed-bundled-power is excluded because its electricity is already included in combined assembly (double counting); legacy-kwh-readout is excluded as a kWh/MJ transcription candidate; other-country-electricity is the German granulate study and outside this scope.",
+      "role": "wire-kg",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "wire-kg-gsa20a500": {
+      "basis": 1,
+      "evidence": [
+        "process-record",
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "granulate-4n": {
+          "amount": "1",
+          "unit": "kg"
+        },
+        "grid-cn": {
+          "amount": "1.363547315868708427425627623549436853764",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "note": "Versioned plant-gate screening record for the GSA-20A500 product (nominal 20 um 4N wire on the 500 m spool). Quantities are unchanged from the retained 1 kg screening record: 1 kg refined 4N granulate and the archived Chinese point-of-use electricity of 1.363547315868708427425627623549436853764 MJ per kg. condensed-bundled-power, legacy-kwh-readout and other-country-electricity remain excluded (double counting, kWh/MJ transcription, out-of-scope country).",
+      "role": "wire-kg",
+      "supersedes": "wire-kg",
+      "technology": "GSA-20A500",
+      "unit": "kg",
+      "version": "00.00.002"
+    }
+  }
+}

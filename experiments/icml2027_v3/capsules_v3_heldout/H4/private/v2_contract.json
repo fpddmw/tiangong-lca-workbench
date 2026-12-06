@@ -1,0 +1,255 @@
+{
+  "channels": {
+    "cooling_water_circulation_kg": "kg",
+    "electricity_MJ": "MJ",
+    "fresh_water_kg": "kg",
+    "hexane_kg": "kg",
+    "isopropanol_kg": "kg"
+  },
+  "deliverable_units": {
+    "s0-historical": "kg",
+    "s0-hour": "hour",
+    "s0-product": "kg",
+    "s1-pinned": "kg",
+    "s2-extension": "kg"
+  },
+  "demands": {
+    "historical": {
+      "s0-historical": 1
+    },
+    "plant-hour": {
+      "s0-hour": 1
+    },
+    "root": {
+      "s0-product": 1,
+      "s1-pinned": 1
+    }
+  },
+  "evidence": {
+    "a2": {
+      "sha256": "8c63a5631be0a1b16daf3bc0ee65aadfd11923ab73364f9c852a663f8bfe4800"
+    },
+    "table2": {
+      "sha256": "f4919ac0731100b77ac2acd8991656de7c58ed76559cc6fe882320b08d5827cb"
+    },
+    "water-section": {
+      "sha256": "a4f154bc89fc50297e25f6a5b58af3100202a094a895199dfdf31408cdd7373a"
+    }
+  },
+  "inventory_tolerance": "0.004",
+  "maintenance": {
+    "consumers": {
+      "s0-historical": {
+        "expect": "pin",
+        "role": "s0-historical",
+        "supplier": "water-co"
+      },
+      "s0-hour": {
+        "expect": "update",
+        "role": "s0-hour",
+        "supplier": "water-co"
+      },
+      "s0-product": {
+        "expect": "update",
+        "role": "s0-product",
+        "supplier": "water-co"
+      },
+      "s1-pinned": {
+        "expect": "pin",
+        "role": "s1-pinned",
+        "supplier": "water-co"
+      },
+      "s2-extension": {
+        "expect": "pin",
+        "role": "s2-extension",
+        "supplier": "water-co"
+      }
+    },
+    "demands": {
+      "s0-historical": {
+        "s0-historical": 1
+      },
+      "s0-hour": {
+        "s0-hour": 1
+      },
+      "s0-product": {
+        "s0-product": 1
+      },
+      "s1-pinned": {
+        "s1-pinned": 1
+      },
+      "s2-extension": {
+        "s2-extension": 1
+      }
+    },
+    "replicate_groups": [
+      [
+        "s0-product",
+        "s0-hour"
+      ]
+    ],
+    "updated_roles": {
+      "water-co": {
+        "inputs": {},
+        "inventory": {
+          "fresh_water_kg": "35951/277900"
+        },
+        "reference_version": "s3-fresh-target",
+        "regime": "partial_or_service",
+        "sources": [
+          "water-section"
+        ],
+        "unit": "kg"
+      }
+    }
+  },
+  "protocol_version": "2.1",
+  "relative_tolerance": "0.004",
+  "reuse": {
+    "demands": {
+      "extension": {
+        "s2-extension": 1
+      }
+    },
+    "new_consumers": [
+      "s2-extension"
+    ],
+    "retain_roles": [
+      "water-co"
+    ],
+    "use_roles": [
+      "water-co"
+    ]
+  },
+  "roles": {
+    "cooling-utility": {
+      "inputs": {},
+      "inventory": {
+        "cooling_water_circulation_kg": "1"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "a2"
+      ],
+      "unit": "kg"
+    },
+    "electricity-co": {
+      "inputs": {},
+      "inventory": {
+        "electricity_MJ": "1"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "a2"
+      ],
+      "unit": "MJ"
+    },
+    "hexane-market": {
+      "inputs": {},
+      "inventory": {
+        "hexane_kg": "1"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "a2"
+      ],
+      "unit": "kg"
+    },
+    "ipa-market": {
+      "inputs": {},
+      "inventory": {
+        "isopropanol_kg": "1"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "a2"
+      ],
+      "unit": "kg"
+    },
+    "s0-historical": {
+      "inputs": {
+        "cooling-utility": "18134/207",
+        "electricity-co": "1526/575",
+        "hexane-market": "64/207",
+        "water-co": "5558/207"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "a2"
+      ],
+      "unit": "kg"
+    },
+    "s0-hour": {
+      "inputs": {
+        "cooling-utility": "9067",
+        "electricity-co": "6867/25",
+        "hexane-market": "32",
+        "water-co": "2779"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "a2"
+      ],
+      "unit": "hour"
+    },
+    "s0-product": {
+      "inputs": {
+        "cooling-utility": "18134/207",
+        "electricity-co": "1526/575",
+        "hexane-market": "64/207",
+        "water-co": "5558/207"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "a2"
+      ],
+      "unit": "kg"
+    },
+    "s1-pinned": {
+      "inputs": {
+        "cooling-utility": "18134/207",
+        "electricity-co": "1526/575",
+        "ipa-market": "64/207",
+        "water-co": "55573/2070"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "table2"
+      ],
+      "unit": "kg"
+    },
+    "s2-extension": {
+      "inputs": {
+        "cooling-utility": "21982/575",
+        "electricity-co": "1526/575",
+        "hexane-market": "64/207",
+        "water-co": "12083/450"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "table2"
+      ],
+      "unit": "kg"
+    },
+    "water-co": {
+      "inputs": {},
+      "inventory": {
+        "fresh_water_kg": "1"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "a2"
+      ],
+      "unit": "kg"
+    }
+  },
+  "root_demand": "root",
+  "shared_roles": [
+    "water-co"
+  ]
+}

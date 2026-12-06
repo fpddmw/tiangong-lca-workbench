@@ -1,0 +1,83 @@
+{
+  "category": "upstream_downstream_extension",
+  "cons_role": "ingot-line-ext",
+  "domain": "alum-smelt",
+  "expected_target": {
+    "must_preserve_nodes": [
+      "grid-hydro-shared-v1",
+      "ingot-line-v1"
+    ],
+    "must_reuse_shared_id": "grid-hydro-shared-v1",
+    "target_body": {
+      "basis": 1,
+      "evidence": [
+        "ev-stage2"
+      ],
+      "inputs": {
+        "grid-hydro-shared-v1": {
+          "amount": "19",
+          "unit": "kWh"
+        }
+      },
+      "inventory": {
+        "fossil_CO2_kg": "1.305"
+      },
+      "role": "ingot-line-ext",
+      "unit": "kg",
+      "version": "1"
+    },
+    "target_node_id": "ingot-line-ext-v1"
+  },
+  "scenario_id": "ext_05_alum-smelt",
+  "session1_state": {
+    "deliverables": {
+      "ingot-line": "ingot-line-v1"
+    },
+    "exact_constraints": {
+      "direct_co2": "1.305",
+      "new_qty": "19",
+      "shared_sup_id": "grid-hydro-shared-v1"
+    },
+    "nodes": {
+      "grid-hydro-shared-v1": {
+        "basis": 1,
+        "evidence": [
+          "ev-base"
+        ],
+        "inputs": {},
+        "inventory": {
+          "fossil_CO2_kg": "0.045"
+        },
+        "region": "RegionA",
+        "role": "grid-hydro",
+        "unit": "kWh",
+        "version": "v1"
+      },
+      "ingot-line-v1": {
+        "basis": 1,
+        "evidence": [
+          "ev-downstream"
+        ],
+        "inputs": {
+          "grid-hydro-shared-v1": {
+            "amount": "15",
+            "unit": "kWh"
+          }
+        },
+        "inventory": {
+          "fossil_CO2_kg": "1.450"
+        },
+        "role": "ingot-line",
+        "unit": "kg",
+        "version": "1"
+      }
+    },
+    "pinned_consumers": [
+      "ingot-line-v1"
+    ],
+    "shared_roles": [
+      "grid-hydro"
+    ]
+  },
+  "sup_role": "grid-hydro"
+}

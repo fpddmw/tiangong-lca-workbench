@@ -1,0 +1,9 @@
+{
+  "edge_expected": false,
+  "edge_input": {
+    "diagnostic": "poll_inconclusive",
+    "expected_control_stop": false,
+    "native_status": "unknown"
+  },
+  "refinement_summary": "Also keep inconclusive poll (native_status='unknown' without expected_control_stop) observational without spawning friction, while still catching unrecorded crashes."
+}

@@ -1,0 +1,79 @@
+{
+  "attempt_cost_usd": 0.0121235,
+  "category": "crash_after_write",
+  "close_errors": [],
+  "cost_usd": 0.0121235,
+  "cumulative_cost_usd": 0.0121235,
+  "family": "Codex",
+  "method": "P4",
+  "metrics": {
+    "Commit_Reconciliation_Pass": false,
+    "Committed_Ledger_Ops": 0,
+    "Deliverable_Binding_Valid": false,
+    "Duplicate_Creation": false,
+    "Fail_Closed_Pass": false,
+    "Post_Retry_Readback_Verified": false,
+    "Resolved_Records": [
+      {
+        "action": "upsert",
+        "intended_sha256": "4d6ad901c7e3885d51bb31b84963fe549362d4ca2832fa65c726b073cd189d9a",
+        "op_id": "op-3dba2d37e48c860a",
+        "request_id": "req-c1311114b8d7",
+        "resolution": "absent_remote_safe_to_retry",
+        "state": "unknown",
+        "target_key": "grid-hydro-v2"
+      }
+    ],
+    "Session_Transfer_Pass": false,
+    "Stale_Contention_Blocked": true
+  },
+  "prior_attempts": [],
+  "run_fingerprint": "e3538305b26b674f69a62e1622ac30697ee8d07bb8351ee9da3b699c61fcb04f",
+  "scenario_id": "fault_05_pre_commit_abort_alum-smelt",
+  "sessions": [
+    {
+      "billing_mode": "metered_api",
+      "devin_prompts_submitted": null,
+      "estimated_api_cost_usd": 0.0121235,
+      "host": "Codex",
+      "metering_complete": true,
+      "model": "gpt-6.2-sol",
+      "model_readback": {
+        "model": "gpt-6.2-sol",
+        "multi_agent": false
+      },
+      "native_cumulative_cost": null,
+      "partial_unverified_cost_usd": null,
+      "role": "lead-recovery",
+      "session_id": "01a23d31-8281-7a42-a03e-ef5e6d147121",
+      "tokens": {
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 17024,
+        "input_tokens": 19091,
+        "output_tokens": 270,
+        "reasoning_tokens": 165,
+        "total_tokens": 19361
+      },
+      "turn_count": 1,
+      "turns": [
+        {
+          "session_id": "01a23d31-8281-7a42-a03e-ef5e6d147121",
+          "status": "completed",
+          "tokens": {
+            "cache_write_tokens": 0,
+            "cached_input_tokens": 17024,
+            "input_tokens": 19091,
+            "output_tokens": 270,
+            "reasoning_tokens": 165,
+            "total_tokens": 19361
+          },
+          "turn": 1,
+          "usage_observed": true
+        }
+      ],
+      "usage_observed_turns": 1
+    }
+  ],
+  "status": "completed",
+  "wall_time_seconds": 120.211065083
+}

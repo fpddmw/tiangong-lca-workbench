@@ -1,0 +1,15 @@
+{
+  "edge_expected": "accepted",
+  "edge_input": {
+    "comment": "Voltage loss boundary needs explicit Horizon tag.",
+    "evidence_refs": [
+      "grid-2023.json"
+    ],
+    "remaining_scope": [
+      "Horizon check",
+      "Province pin"
+    ],
+    "verdict": "revise"
+  },
+  "refinement_summary": "Confirm free-text/scalar remaining_scope passes WITHOUT relaxing rejection of reviews lacking evidence_refs or substantive comments."
+}

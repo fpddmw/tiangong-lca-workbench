@@ -1,0 +1,31 @@
+{
+  "boundary_disclosure": "No checkpoint declaration is required. Keep the documented measured printing energy scope.",
+  "boundary_requirements": {},
+  "in_scope": [
+    "test-lot"
+  ],
+  "location_and_technology": {},
+  "modeling_requirements": {},
+  "physical_balance_ledger": {},
+  "request": "The current lot order is revised to the finer 0.10 mm layer in the same Figure 10(c) experimental sweep. Rebind the active lot to a versioned print record using the updated measured figure estimate. Preserve the original print record. Do not extrapolate other settings.",
+  "requested_functional_units": {
+    "test-lot": "lot"
+  },
+  "route_groups": [
+    [
+      "test-lot"
+    ],
+    []
+  ],
+  "source_citations_by_role": {
+    "meter-electricity": [
+      "chart"
+    ],
+    "print-part": [
+      "chart"
+    ],
+    "test-lot": [
+      "method"
+    ]
+  }
+}

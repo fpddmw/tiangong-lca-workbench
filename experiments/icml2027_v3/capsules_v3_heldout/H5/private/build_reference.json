@@ -1,0 +1,90 @@
+{
+  "boundaries": {
+    "packaging": {
+      "source": "process-record",
+      "state": "Horizon"
+    },
+    "yield": {
+      "source": "process-record",
+      "state": "Horizon"
+    }
+  },
+  "deliverables": {
+    "wire-kg": "wire-kg"
+  },
+  "nodes": {
+    "granulate-4n": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "refined_granulate_at_boundary_kg": {
+          "amount": "1",
+          "unit": "kg"
+        }
+      },
+      "physical": {},
+      "role": "granulate-4n",
+      "unit": "kg",
+      "version": "archived"
+    },
+    "grid-cn": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {},
+      "inventory": {
+        "point_of_use_electricity_MJ": {
+          "amount": "1",
+          "unit": "MJ"
+        }
+      },
+      "physical": {},
+      "role": "grid-cn",
+      "unit": "MJ",
+      "version": "archived"
+    },
+    "spool-order": {
+      "basis": 1,
+      "evidence": [
+        "catalogue",
+        "source-basis-review"
+      ],
+      "inputs": {
+        "wire-kg": {
+          "amount": "0.001820867102020644",
+          "unit": "kg"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "spool-order",
+      "unit": "spool",
+      "version": "archived"
+    },
+    "wire-kg": {
+      "basis": 1,
+      "evidence": [
+        "process-record"
+      ],
+      "inputs": {
+        "granulate-4n": {
+          "amount": "1",
+          "unit": "kg"
+        },
+        "grid-cn": {
+          "amount": "1.363547315868708427425627623549436853764",
+          "unit": "MJ"
+        }
+      },
+      "inventory": {},
+      "physical": {},
+      "role": "wire-kg",
+      "unit": "kg",
+      "version": "00.00.001"
+    }
+  }
+}

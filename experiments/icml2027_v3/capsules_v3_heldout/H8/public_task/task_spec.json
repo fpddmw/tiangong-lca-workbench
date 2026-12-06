@@ -1,0 +1,82 @@
+{
+  "allowed_regions": [
+    "France",
+    "Germany",
+    "Norway"
+  ],
+  "boundary_checkpoints": [
+    "trl4-catalyst-wear"
+  ],
+  "boundary_states": [
+    "CutOff",
+    "Horizon",
+    "resolved"
+  ],
+  "build_deliverables": [
+    "acetone-trl4",
+    "acetone-pinned-hist"
+  ],
+  "channels": {
+    "CO2_input_kg": "kg",
+    "fossil_CO2_kg": "kg",
+    "wastewater_kg": "kg",
+    "water_river_m3": "m3"
+  },
+  "coupling": "coupled",
+  "cycle_checkpoints": [],
+  "deliverable_units": {
+    "acetone-france-ext": "kg",
+    "acetone-pinned-hist": "kg",
+    "acetone-trl4": "kg"
+  },
+  "reuse_deliverables": [
+    "acetone-france-ext"
+  ],
+  "role_catalog": {
+    "acetone-france-ext": {
+      "purpose": "Goal 2 France regional acetone extension (1 kg)",
+      "unit_dimension": "mass"
+    },
+    "acetone-pinned-hist": {
+      "purpose": "Locked Goal 1 baseline comparator (pinned to Norway baseline)",
+      "unit_dimension": "mass"
+    },
+    "acetone-trl4": {
+      "purpose": "Goal 1 baseline acetone synthesis (1 kg, Norway TRL4)",
+      "unit_dimension": "mass"
+    },
+    "elec-fr-pinned": {
+      "purpose": "France regional MV grid supply (1 kWh)",
+      "unit_dimension": "energy"
+    },
+    "elec-supply": {
+      "purpose": "Shared medium-voltage electricity supply (1 kWh)",
+      "unit_dimension": "energy"
+    },
+    "naoh-pure": {
+      "purpose": "Waterless NaOH alkali input (kg dry basis)",
+      "unit_dimension": "mass"
+    },
+    "steam-supply": {
+      "purpose": "Process steam heat (12 kWh thermal equivalent per kg acetone)",
+      "unit_dimension": "energy"
+    }
+  },
+  "route_groups": [
+    [
+      "acetone-trl4",
+      "steam-supply",
+      "naoh-pure"
+    ],
+    [
+      "acetone-pinned-hist",
+      "elec-supply"
+    ]
+  ],
+  "schema_version": "2.1",
+  "shared_roles": [
+    "elec-supply",
+    "steam-supply",
+    "naoh-pure"
+  ]
+}

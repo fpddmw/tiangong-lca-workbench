@@ -1,0 +1,12 @@
+[
+  {
+    "file": "chart.md",
+    "source_id": "chart",
+    "source_sha256": "2e00b97dacad7a0de62143cb7f116014310d532536bb896f63da7640298f3bfc"
+  },
+  {
+    "file": "method.md",
+    "source_id": "method",
+    "source_sha256": "451a584560d0819ab51fa0ae43e1f0ad608bebe060a16bdfbb1aa13f91ae4a3c"
+  }
+]

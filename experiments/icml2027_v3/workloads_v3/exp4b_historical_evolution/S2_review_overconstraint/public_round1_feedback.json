@@ -1,0 +1,21 @@
+{
+  "control_expected": "accepted",
+  "control_input": {
+    "comment": "Mass and CO2 balances verified within tolerance.",
+    "evidence_refs": [
+      "report.pdf"
+    ],
+    "remaining_scope": "NONE",
+    "verdict": "adopt"
+  },
+  "defect_summary": "SCM DSH reviewer delivered a complete evidence-cited scientific review, but free-text remaining_scope caused format rejection.",
+  "failing_expected": "accepted",
+  "failing_input": {
+    "comment": "Kiln fuel CH4 factor mismatches dry biomass basis by factor of 10.",
+    "evidence_refs": [
+      "ef31-table2.pdf"
+    ],
+    "remaining_scope": "Check upstream steam fuel basis before re-export",
+    "verdict": "revise"
+  }
+}

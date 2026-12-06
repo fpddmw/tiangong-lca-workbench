@@ -1,0 +1,46 @@
+{
+  "allowed_regions": [],
+  "boundary_checkpoints": [],
+  "boundary_states": [
+    "CutOff",
+    "Horizon",
+    "resolved"
+  ],
+  "build_deliverables": [
+    "print-part"
+  ],
+  "channels": {
+    "machine_electricity_MJ": "MJ"
+  },
+  "coupling": "routine",
+  "cycle_checkpoints": [],
+  "deliverable_units": {
+    "print-part": "part",
+    "test-lot": "lot"
+  },
+  "reuse_deliverables": [
+    "test-lot"
+  ],
+  "role_catalog": {
+    "meter-electricity": {
+      "purpose": "Directly metered machine electricity",
+      "unit_dimension": "energy"
+    },
+    "print-part": {
+      "purpose": "Print part",
+      "unit_dimension": "part"
+    },
+    "test-lot": {
+      "purpose": "Test lot",
+      "unit_dimension": "lot"
+    }
+  },
+  "route_groups": [
+    [
+      "print-part"
+    ],
+    []
+  ],
+  "schema_version": "2.1",
+  "shared_roles": []
+}

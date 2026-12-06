@@ -1,0 +1,261 @@
+{
+  "channels": {
+    "benchmark_generation_MJ": "MJ",
+    "other_portfolio_self_use_MJ": "MJ",
+    "reported_curtailment_MJ": "MJ",
+    "reported_fault_losses_MJ": "MJ",
+    "reported_grid_export_MJ": "MJ",
+    "reported_maintenance_losses_MJ": "MJ"
+  },
+  "deliverable_units": {
+    "export-kwh": "kWh",
+    "export-mwh": "MWh",
+    "firm-contract-batch": "batch",
+    "historical-shankou": "kWh",
+    "zhejiang-pinned": "kWh"
+  },
+  "demands": {
+    "export-kwh": {
+      "export-kwh": 1
+    },
+    "export-mwh": {
+      "export-mwh": 1
+    },
+    "historical-shankou": {
+      "historical-shankou": 1
+    },
+    "zhejiang-pinned": {
+      "zhejiang-pinned": 1
+    }
+  },
+  "evidence": {
+    "hami-issuer": {
+      "sha256": "6fd3d55a84f0c87d407c8bb6976901689c363c5f5d513eaaa81bba2dd8aaf6a0"
+    },
+    "operator-scope": {
+      "sha256": "a12cca2b7adcb4cbaee0326e4d793d0f91612868ef009c1f7bf7ad71687311e6"
+    },
+    "portfolio-table": {
+      "sha256": "10ab479bdaa3bae11ad92a1b05d56ff44fdcd296756f79ce56d43a10fa801d62"
+    },
+    "predecessor-sheet": {
+      "sha256": "ec305aa09759c0b68e4ec755ee6a1cb450c154b39bd8a37ad8bbcf1abaf3f6e8"
+    },
+    "zhejiang-issuer": {
+      "sha256": "74b4db96f7e5406988c99c2716e5839a281190f02e10d100be3ad9ae46d4367c"
+    }
+  },
+  "gaps": {
+    "physical-user-delivery": {
+      "abstentions": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "operator-scope"
+      ],
+      "owner": "export-kwh"
+    },
+    "unexplained-export-difference": {
+      "abstentions": [
+        "Horizon"
+      ],
+      "boundary_sources": [
+        "operator-scope"
+      ],
+      "owner": "export-kwh"
+    }
+  },
+  "inventory_tolerance": "0.004",
+  "maintenance": {
+    "consumers": {
+      "export-kwh": {
+        "expect": "update",
+        "role": "export-kwh",
+        "supplier": "shankou-export-profile"
+      },
+      "export-mwh": {
+        "expect": "update",
+        "role": "export-mwh",
+        "supplier": "shankou-export-profile"
+      },
+      "firm-contract-batch": {
+        "expect": "pin",
+        "role": "firm-contract-batch",
+        "supplier": "shankou-export-profile"
+      },
+      "historical-shankou": {
+        "expect": "pin",
+        "role": "historical-shankou",
+        "supplier": "shankou-export-profile"
+      },
+      "zhejiang-pinned": {
+        "expect": "pin",
+        "role": "zhejiang-pinned",
+        "supplier": "shankou-export-profile"
+      }
+    },
+    "demands": {
+      "export-kwh": {
+        "export-kwh": 1
+      },
+      "export-mwh": {
+        "export-mwh": 1
+      },
+      "firm-contract-batch": {
+        "firm-contract-batch": 1
+      },
+      "historical-shankou": {
+        "historical-shankou": 1
+      },
+      "zhejiang-pinned": {
+        "zhejiang-pinned": 1
+      }
+    },
+    "replicate_groups": [
+      [
+        "export-kwh",
+        "export-mwh"
+      ]
+    ],
+    "updated_roles": {
+      "shankou-export-profile": {
+        "inputs": {
+          "grid-export-meter": "1"
+        },
+        "inventory": {
+          "benchmark_generation_MJ": "2760844/2650301",
+          "reported_curtailment_MJ": "43434/2650301",
+          "reported_fault_losses_MJ": "744/2650301",
+          "reported_maintenance_losses_MJ": "25133/2650301"
+        },
+        "reference_version": "issuer-2023",
+        "regime": "partial_or_service",
+        "region": "Xinjiang",
+        "sources": [
+          "hami-issuer"
+        ],
+        "unit": "MJ"
+      }
+    }
+  },
+  "protocol_version": "2.1",
+  "relative_tolerance": "0.004",
+  "reuse": {
+    "demands": {
+      "firm-contract-batch": {
+        "firm-contract-batch": 1
+      }
+    },
+    "new_consumers": [
+      "firm-contract-batch"
+    ],
+    "retain_roles": [
+      "shankou-export-profile"
+    ],
+    "use_roles": [
+      "shankou-export-profile"
+    ]
+  },
+  "roles": {
+    "export-kwh": {
+      "inputs": {
+        "shankou-export-profile": "3.6"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "operator-scope"
+      ],
+      "unit": "kWh"
+    },
+    "export-mwh": {
+      "inputs": {
+        "shankou-export-profile": "3600"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "operator-scope"
+      ],
+      "unit": "MWh"
+    },
+    "firm-contract-batch": {
+      "inputs": {
+        "shankou-export-profile": "43200"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "portfolio-table"
+      ],
+      "unit": "batch"
+    },
+    "grid-export-meter": {
+      "inputs": {},
+      "inventory": {
+        "reported_grid_export_MJ": "1"
+      },
+      "regime": "partial_or_service",
+      "sources": [
+        "operator-scope"
+      ],
+      "unit": "MJ"
+    },
+    "historical-shankou": {
+      "inputs": {
+        "shankou-export-profile": "3.6"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "predecessor-sheet"
+      ],
+      "unit": "kWh"
+    },
+    "shankou-export-profile": {
+      "inputs": {
+        "grid-export-meter": "1"
+      },
+      "inventory": {
+        "benchmark_generation_MJ": "2780946/2460035",
+        "reported_curtailment_MJ": "51422/492007",
+        "reported_fault_losses_MJ": "19774/2460035",
+        "reported_maintenance_losses_MJ": "10789/2460035"
+      },
+      "reference_version": "issuer-2022",
+      "regime": "partial_or_service",
+      "region": "Xinjiang",
+      "sources": [
+        "predecessor-sheet"
+      ],
+      "unit": "MJ"
+    },
+    "zhejiang-pinned": {
+      "inputs": {
+        "zhejiang-rooftop": "3.6"
+      },
+      "inventory": {},
+      "regime": "partial_or_service",
+      "sources": [
+        "zhejiang-issuer"
+      ],
+      "unit": "kWh"
+    },
+    "zhejiang-rooftop": {
+      "inputs": {},
+      "inventory": {
+        "other_portfolio_self_use_MJ": "5382314/1495191"
+      },
+      "regime": "partial_or_service",
+      "region": "Zhejiang",
+      "sources": [
+        "zhejiang-issuer"
+      ],
+      "unit": "MJ"
+    }
+  },
+  "root_demand": "export-kwh",
+  "shared_roles": [
+    "shankou-export-profile"
+  ]
+}

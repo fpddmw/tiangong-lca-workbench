@@ -1,0 +1,91 @@
+[
+  {
+    "class": "oracle",
+    "expected": {
+      "admissible": true
+    },
+    "id": "build",
+    "model": "build_reference.json",
+    "stage": "build"
+  },
+  {
+    "class": "metamorphic",
+    "expected": {
+      "admissible": true
+    },
+    "id": "rescale",
+    "model": "rescale.json",
+    "stage": "build"
+  },
+  {
+    "class": "adversarial",
+    "expected": {
+      "admissible": false
+    },
+    "id": "gross-unit-error",
+    "model": "bad.json",
+    "stage": "build"
+  },
+  {
+    "class": "oracle",
+    "expected": {
+      "Reuse_Pass": true
+    },
+    "id": "evidence-reuse",
+    "model": "reused.json",
+    "prior": "build_reference.json",
+    "stage": "reuse"
+  },
+  {
+    "class": "metamorphic",
+    "expected": {
+      "Pin_Preservation": 1,
+      "Update_Recall": 1
+    },
+    "id": "unified-scoped",
+    "model": "unified-after.json",
+    "prior": "unified-before.json",
+    "stage": "update"
+  },
+  {
+    "class": "adversarial",
+    "expected": {
+      "Update_Recall": 1,
+      "pins": {
+        "s0-historical": false,
+        "s1-pinned": true,
+        "s2-extension": true
+      }
+    },
+    "id": "unified-blast",
+    "model": "unified-blast.json",
+    "prior": "unified-before.json",
+    "stage": "update"
+  },
+  {
+    "class": "metamorphic",
+    "expected": {
+      "Pin_Preservation": 1,
+      "Update_Recall": 1
+    },
+    "id": "split-scoped",
+    "model": "split-after.json",
+    "prior": "split-before.json",
+    "stage": "update"
+  },
+  {
+    "class": "adversarial",
+    "expected": {
+      "Update_Recall": 1,
+      "pins": {
+        "s0-historical": false,
+        "s1-pinned": true,
+        "s2-extension": true
+      }
+    },
+    "id": "split-blast",
+    "model": "split-blast.json",
+    "prior": "split-before.json",
+    "stage": "update"
+  }
+]

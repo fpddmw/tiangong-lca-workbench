@@ -1,0 +1,19 @@
+{
+  "coupling": "coupled",
+  "cycle_evidence": "S3 is a simulated net water target, not a measured feedback system.",
+  "domain": "avocado oil utility inventory",
+  "license": "CC BY 4.0",
+  "origin": "external",
+  "persistent_source": "https://doi.org/10.3390/environments13100527",
+  "protocol_freeze_sha256": "c9543a5affdfa40e219b259c9c34f3e69418960dbe3bee7bddb9aa5587629ee0",
+  "published": "2026-09-24",
+  "scope_key": "e26e42c713753a6afc90b9ad81fbfe9b64dce27d246fbb66072e0bd29f900cf9",
+  "selected_utc": "2026-12-03T06:36:04.951474+00:00",
+  "source_sha256": [
+    "c16d46b99c28fa49b60c8f1e3c520ff81e76391c27b36efac61ad50975b94213",
+    "8c63a5631be0a1b16daf3bc0ee65aadfd11923ab73364f9c852a663f8bfe4800",
+    "cdfbb8182e452307e8e6a794aca007fa4ff45b12367c6b6c17b69a8ec62d7607",
+    "f4919ac0731100b77ac2acd8991656de7c58ed76559cc6fe882320b08d5827cb",
+    "a4f154bc89fc50297e25f6a5b58af3100202a094a895199dfdf31408cdd7373a"
+  ]
+}

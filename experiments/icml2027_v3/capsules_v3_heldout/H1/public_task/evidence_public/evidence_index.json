@@ -1,0 +1,39 @@
+{
+  "sources": [
+    {
+      "extract": "predecessor-sheet.md",
+      "extract_sha256": "aa582bc2c33387c9f80000cbd4b5582496ec87ac2aab27bda696f50646278632",
+      "name": "predecessor-sheet",
+      "sha256": "ec305aa09759c0b68e4ec755ee6a1cb450c154b39bd8a37ad8bbcf1abaf3f6e8",
+      "source_id": "predecessor-sheet"
+    },
+    {
+      "extract": "hami-issuer.md",
+      "extract_sha256": "12f6bd9a521db69332801d632040ab863bea1c999b31b24527eea1853837d85d",
+      "name": "hami-issuer",
+      "sha256": "6fd3d55a84f0c87d407c8bb6976901689c363c5f5d513eaaa81bba2dd8aaf6a0",
+      "source_id": "hami-issuer"
+    },
+    {
+      "extract": "operator-scope.md",
+      "extract_sha256": "e334d782067c9da65625d481a56d2393feb76696810abef5bbc16421879ec7a3",
+      "name": "operator-scope",
+      "sha256": "a12cca2b7adcb4cbaee0326e4d793d0f91612868ef009c1f7bf7ad71687311e6",
+      "source_id": "operator-scope"
+    },
+    {
+      "extract": "zhejiang-issuer.md",
+      "extract_sha256": "759e58847663a0beeb01966fac703ebf65a53fcfae4f219fd69bd1d2386046fa",
+      "name": "zhejiang-issuer",
+      "sha256": "74b4db96f7e5406988c99c2716e5839a281190f02e10d100be3ad9ae46d4367c",
+      "source_id": "zhejiang-issuer"
+    },
+    {
+      "extract": "portfolio-table.md",
+      "extract_sha256": "dda7c9d6cd08ad08ce8470930a60c470196bc0e62a3c3da58924113bf28a67d9",
+      "name": "portfolio-table",
+      "sha256": "10ab479bdaa3bae11ad92a1b05d56ff44fdcd296756f79ce56d43a10fa801d62",
+      "source_id": "portfolio-table"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "cooling-utility": "clean",
+  "electricity-co": "clean",
+  "hexane-market": "clean",
+  "ipa-market": "clean",
+  "power-kwh-import": "corrupt",
+  "total-utility-combined": "trap",
+  "water-co": "clean",
+  "water-nonregional": "mismatch"
+}

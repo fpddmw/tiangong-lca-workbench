@@ -1,0 +1,25 @@
+{
+  "sources": [
+    {
+      "extract": "chart.md",
+      "extract_sha256": "8356bd7566d54560872d65bb85e8f5ad23d894eca4f6d7761f76f111b8265c53",
+      "name": "chart",
+      "sha256": "2e00b97dacad7a0de62143cb7f116014310d532536bb896f63da7640298f3bfc",
+      "source_id": "chart"
+    },
+    {
+      "extract": "method.md",
+      "extract_sha256": "a8d532297f38d2d0b1db7b38d465bf39ef0bbaf81ed3eafafdaf65cb6668b375",
+      "name": "method",
+      "sha256": "451a584560d0819ab51fa0ae43e1f0ad608bebe060a16bdfbb1aa13f91ae4a3c",
+      "source_id": "method"
+    },
+    {
+      "extract": "repository.md",
+      "extract_sha256": "6d63161ac529d3c8b1434f6a8036fca2217ee72fcfad98bfc2cfef4a57993105",
+      "name": "repository",
+      "sha256": "a5527112b27869035659fba9cba3b34388bd3a3430166236d94aca194267903e",
+      "source_id": "repository"
+    }
+  ]
+}

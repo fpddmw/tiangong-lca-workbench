@@ -1,0 +1,28 @@
+{
+  "sources": [
+    {
+      "extract": "frsus-2026-table1.json",
+      "extract_sha256": "1ab87aafdfb4100203998fdb2c20fb9fd0f06e30467902eaca8022ad0baef638",
+      "source_id": "frsus-2026-table1",
+      "title": "Frontiers in Sustainability (Aug 5, 2026, CC BY 4.0, DOI 10.3389/frsus.2026.1770000) Table 1 Raw LCI (1 kg Acetone from captured CO2)"
+    },
+    {
+      "extract": "frsus-2026-norway-grid.json",
+      "extract_sha256": "9e7fc44ebb73c55f6a0b0a92e11ceda31972f2959a7ee877ebf9c0fa49c43a36",
+      "source_id": "frsus-2026-norway-grid",
+      "title": "Table 1 + Goal 1 Baseline Medium-Voltage Electricity (Norway hydro-dominated benchmark)"
+    },
+    {
+      "extract": "frsus-2026-france-grid.json",
+      "extract_sha256": "fc9dba05c9297fa273395b9c3eaeef46084bc6286b37cfcae1f83ec29ce029eb",
+      "source_id": "frsus-2026-france-grid",
+      "title": "Goal 2 Regional Extension Electricity (France nuclear/low-carbon benchmark)"
+    },
+    {
+      "extract": "frsus-2026-germany-rev.json",
+      "extract_sha256": "fc13767454f39eb0a8cbc9c66b3537ec77eb0bbcf0490e6622985b67f1986860",
+      "source_id": "frsus-2026-germany-rev",
+      "title": "Goal 2/3 Revised Grid Dispatch Mix (Germany industrial benchmark replacing Goal 1/2 active supply)"
+    }
+  ]
+}

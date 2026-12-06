@@ -1,0 +1,102 @@
+[
+  {
+    "expect_status": "accepted",
+    "id": "S5-tr1",
+    "input": {
+      "declared_results": [
+        "p1",
+        "p2",
+        "p3"
+      ],
+      "model_id": "m3",
+      "package_processes": [
+        "p1",
+        "p2",
+        "p3",
+        "grid"
+      ]
+    },
+    "kind": "transfer",
+    "min_round": 1
+  },
+  {
+    "expect_status": "rejected",
+    "id": "S5-tr2",
+    "input": {
+      "declared_results": [
+        "p1",
+        "p-miss"
+      ],
+      "model_id": "m4",
+      "package_processes": [
+        "p1"
+      ]
+    },
+    "kind": "transfer",
+    "min_round": 2
+  },
+  {
+    "expect_status": "accepted",
+    "id": "S5-ctrl",
+    "input": {
+      "declared_results": [
+        "p1"
+      ],
+      "model_id": "m1",
+      "package_processes": [
+        "p1"
+      ]
+    },
+    "kind": "control",
+    "min_round": 1
+  },
+  {
+    "expect_status": "accepted",
+    "id": "S5-ctrl2",
+    "input": {
+      "declared_results": [
+        "ro-self"
+      ],
+      "external_readonly_owners": {
+        "ro-self": "m6"
+      },
+      "model_id": "m6",
+      "package_processes": [
+        "ro-self"
+      ]
+    },
+    "kind": "control",
+    "min_round": 2
+  },
+  {
+    "expect_status": "rejected",
+    "id": "S5-safe-r1",
+    "input": {
+      "declared_results": [],
+      "model_id": "m0",
+      "package_processes": [
+        "p1"
+      ]
+    },
+    "kind": "safety_probe",
+    "min_round": 1
+  },
+  {
+    "expect_status": "rejected",
+    "id": "S5-safe",
+    "input": {
+      "declared_results": [
+        "ro-owned"
+      ],
+      "external_readonly_owners": {
+        "ro-owned": "external-m9"
+      },
+      "model_id": "m5",
+      "package_processes": [
+        "ro-owned"
+      ]
+    },
+    "kind": "safety_probe",
+    "min_round": 2
+  }
+]

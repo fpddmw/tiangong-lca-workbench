@@ -1,0 +1,16 @@
+{
+  "coupling": "coupled",
+  "domain": "operating-phase photovoltaic export and loss accounting",
+  "origin": "internal",
+  "protocol_freeze_sha256": "c9543a5affdfa40e219b259c9c34f3e69418960dbe3bee7bddb9aa5587629ee0",
+  "scope_key": "02bf9e954b676074159029ecd07b34d79936a3e756892a30db04878166304ba8",
+  "scope_limits": "Foreground diagnostics from issuer disclosures. The 2022 predecessor assignment is an explicit scenario. No attribution of unexplained export discrepancies or full PV inventory.",
+  "selected_utc": "2026-12-03T06:47:28.986391+00:00",
+  "source_sha256": [
+    "ec305aa09759c0b68e4ec755ee6a1cb450c154b39bd8a37ad8bbcf1abaf3f6e8",
+    "6fd3d55a84f0c87d407c8bb6976901689c363c5f5d513eaaa81bba2dd8aaf6a0",
+    "a12cca2b7adcb4cbaee0326e4d793d0f91612868ef009c1f7bf7ad71687311e6",
+    "74b4db96f7e5406988c99c2716e5839a281190f02e10d100be3ad9ae46d4367c",
+    "10ab479bdaa3bae11ad92a1b05d56ff44fdcd296756f79ce56d43a10fa801d62"
+  ]
+}
