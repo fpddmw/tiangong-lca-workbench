@@ -292,19 +292,15 @@ def normalize_item(raw: dict[str, Any]) -> dict[str, Any]:
         "external_id": raw.get("external_id") or None,
     }
     raw_mode = raw.get("work_mode")
-    if raw_mode is not None and (not isinstance(raw_mode, str) or raw_mode.strip()):
-        from work_modes import normalize_work_mode
-
-        mode = normalize_work_mode(raw_mode, allow_board_gates=True)
-        if mode is not None:
-            item["work_mode"] = mode
+    if isinstance(raw_mode, str) and raw_mode.strip():
+        item["work_mode"] = raw_mode.strip()
+    elif raw_mode is not None:
+        item["work_mode"] = str(raw_mode)
     raw_stage = raw.get("release_stage")
-    if raw_stage is not None and (not isinstance(raw_stage, str) or raw_stage.strip()):
-        from work_modes import normalize_release_stage
-
-        stage = normalize_release_stage(raw_stage)
-        if stage is not None:
-            item["release_stage"] = stage
+    if isinstance(raw_stage, str) and raw_stage.strip():
+        item["release_stage"] = raw_stage.strip()
+    elif raw_stage is not None:
+        item["release_stage"] = str(raw_stage)
     return item
 
 

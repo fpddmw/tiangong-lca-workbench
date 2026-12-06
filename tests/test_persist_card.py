@@ -16,6 +16,7 @@ if str(BIN_DIR) not in sys.path:
 
 import check_package_closure as gate
 import execution_lease
+import ledger
 import persist_card
 
 
@@ -115,8 +116,26 @@ class PersistCardTests(unittest.TestCase):
                 },
             }
         }
-        (run_dir / f"source_{self.source_uuid}.json").write_text(json.dumps(sdoc), encoding="utf-8")
-        (run_dir / f"process_{self.proc_uuid}.json").write_text(json.dumps(pdoc), encoding="utf-8")
+        source_path = run_dir / f"source_{self.source_uuid}.json"
+        proc_path = run_dir / f"process_{self.proc_uuid}.json"
+        source_path.write_text(json.dumps(sdoc), encoding="utf-8")
+        proc_path.write_text(json.dumps(pdoc), encoding="utf-8")
+        cand_sha = ledger.compute_candidate_sha256([source_path, proc_path])
+        rev = ledger.create_review(
+            self.root,
+            unit_id=demand_id,
+            candidate_sha256=cand_sha,
+            artifacts=[{"path": str(source_path)}, {"path": str(proc_path)}],
+            question="Fixture delivery_ready review",
+        )
+        ledger.update_review(
+            self.root,
+            rev["review_id"],
+            status="completed",
+            verdict="pass",
+            blocking_count=0,
+            pool_id="fixture-reviewer",
+        )
         ref_docs = run_dir / "reference-documents.json"
         ref_docs.write_text(
             json.dumps(

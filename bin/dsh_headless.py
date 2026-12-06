@@ -49,9 +49,23 @@ def _code(error, fallback):
     return value if isinstance(value, str) and NATIVE_CODE.fullmatch(value) else fallback
 
 
+def _classify_dsh_error(error):
+    if not isinstance(error, dict):
+        return None
+    code = str(error.get('code') or '').strip()
+    if code in ('LLM_SSE_JSON_PARSE_ERROR', 'SSE_JSON_DECODE'):
+        return 'sse_json_decode'
+    if code in ('TIMEOUT', 'LLM_STREAM_IDLE_TIMEOUT', 'ETIMEDOUT'):
+        return 'timeout'
+    if code in ('ECONNRESET', 'ECONNREFUSED', 'NETWORK_ERROR'):
+        return 'network'
+    if code in ('RATE_LIMIT', '429'):
+        return 'rate_limited'
+    return code.lower() if code else None
+
+
 def transport_diagnostic(error, timings, turn):
-    from dsh_auto_resume import classify
-    kind = classify(error)
+    kind = _classify_dsh_error(error)
     if not kind:
         return None
     diagnostic = {'kind': kind, 'source': 'original_native_terminal', 'phase': 'unobserved'}
@@ -319,10 +333,9 @@ class DeepSeekAdapter:
         if self.auth_available:
             tools.append('refresh_editor_identity')
         if self.controlled.cli_available:
-            tools.append('tiangong_cli')
+            tools.extend(('tiangong_cli', 'persist_card'))
         sse = self.config['host'].get('sse_diagnostic_origin')
-        from dsh_capacity import is_pilot_provider
-        pilot = is_pilot_provider(self.root, selection['provider'])
+        pilot = selection['provider'] in ('tiangong-cluster', 'deepseek')
         diagnostic_directory = self.config.get('diagnostic_directory')
         sse_diagnostics = ({'origin': sse, 'directory': diagnostic_directory, 'minimal': pilot, 'timings': pilot}
                            if (sse or pilot) and diagnostic_directory else {'metadataOnly': True})
@@ -342,11 +355,7 @@ class DeepSeekAdapter:
             {'id': 'htam-write-policy', 'name': str(MODULE.parent / 'dsh/policy.mjs'),
              'config': {'moduleEntry': self.config['host'].get('module_entry', self.binary),
                         'writeRoots': self.write_roots, 'mode': self.mode,
-                        'workspaceRoot': str(self.cwd), 'additionalWritableRoots': self.write_roots}},
-            {'id':'htam-task-context','name':str(MODULE.parent / 'dsh/context.mjs'),
-             'inject':['systemPrompt','agents','goals'],'config':{'workspaceRoot':str(self.root),'python':sys.executable,
-                 'snapshotEntry':str(MODULE.with_name('harness_context_hook.py')),
-                 'requestId':self.config.get('task_request_id'),'runId':self.config.get('task_run_id')}}]},
+                        'workspaceRoot': str(self.cwd), 'additionalWritableRoots': self.write_roots}}]},
             {'insert': [{'id': 'htam-native-tool-profile', 'name': str(MODULE),
                          'inject': ['tools', 'goals', 'agents', 'sandboxPolicy'], 'config': {'allow': tools, 'writeRoots': self.write_roots, 'controlFd': self.control_fd,
                          'modelCapacity': self.config.get('_dsh_capacity') is not None,
@@ -357,6 +366,7 @@ class DeepSeekAdapter:
                                             'recentTimeoutUntilMs': self.config.get('recent_timeout_until_ms', 0),
                                             'automaticProbe': self.config.get('automatic_recovery_probe', False)},
                          'tiangongCliTool': CONTROLLED_TOOLS['tiangong_cli'],
+                         'persistCardTool': CONTROLLED_TOOLS['persist_card'],
                          'reviewRequestTool': CONTROLLED_TOOLS['request_review'],
                          'sseDiagnostics': sse_diagnostics}}]},
         ]
@@ -398,7 +408,6 @@ class DeepSeekAdapter:
         return self._apply_route(result, self._query(native))
 
     def _verified_progress(self, started, turn, call_turns, call_ends, file_effects, proposed_reviews):
-        from dsh_auto_resume import verified_progress
         work = self.config.get('program_work_home')
         changes = {}
         if work:
@@ -424,10 +433,7 @@ class DeepSeekAdapter:
                         local.append({'kind':'artifact', 'path':str(path), 'sha256':after})
             except OSError:
                 continue
-        lease = self.config.get('_execution_lease')
-        if not lease or not started:
-            return local
-        return local + verified_progress(self.root, lease.path.parent, lease.value, started, proposed_reviews.get(turn, set()))
+        return local
 
     def execute(self, text, observe, guard, *, previous=None, boundary=None, requested_session_id=None):
         if not self.binary or not self.node or not self.home.is_dir():
@@ -630,12 +636,10 @@ class DeepSeekAdapter:
                         permits[ident] = time.monotonic()
                         model_seen = True
                         reply = {'accepted': True, 'permit': ident}
-                    elif kind=='goal_budget':
-                        from harness_tasks import read_run
-                        source = read_run(self.root,budget['original_run_id']) if budget else None
-                        reply = {'accepted':bool(source and self.native and self.native['id']==budget['session_id']
-                            and self.config['role']=='executor' and turn is None and not source['stop_requested']
-                            and not wait_cancelled(ident) and json.loads(event.get('text') or 'null')==budget)}
+                    elif kind == 'goal_budget':
+                        reply = {'accepted': bool(self.native and self.config.get('role') == 'executor'
+                            and turn is None and not wait_cancelled(ident)
+                            and json.loads(event.get('text') or 'null') == budget)}
                     else:
                         reply = self.controlled.dispatch(kind, event.get('text'), guard=guard,
                                                          cancelled=lambda: wait_cancelled(ident))
@@ -814,9 +818,8 @@ class DeepSeekAdapter:
                            or calls[call]=='bash' and shell.get(call)==0
                            or (call_turns[call],calls[call]) in control_activity]
         first_action = min((call_ends[call]-started for call in native_activity),default=None)
-        from dsh_auto_resume import classify
         progress = self._verified_progress(turn_started_at, turn, call_turns, call_ends, file_effects, proposed_reviews) \
-            if status == 'failed' and classify(result.get('native_error')) else []
+            if status == 'failed' and _classify_dsh_error(result.get('native_error')) else []
         result['turn_activity'] = {'tool_calls':len(calls), 'tool_results':len(tool_results),
             'native_terminal_at':terminal_at,
             'ending_turn_tool_calls':sum(t == turn for t in call_turns.values()),
@@ -831,21 +834,7 @@ class DeepSeekAdapter:
         return result
 
     def _original_control_disconnect(self, native):
-        from harness_tasks import read_run
-        lease = self.config.get('_execution_lease')
-        directory = lease.path.parent if lease else self.config.get('_native_run_directory')
-        if not directory or not self.config.get('task_run_id'):
-            return False
-        try:
-            directory = Path(directory)
-            archived = json.loads((directory/'control-disconnected.json').read_bytes())
-            binding = json.loads((directory/'execution.json').read_bytes())
-            run = read_run(self.root, self.config['task_run_id'])
-            return (not run['stop_requested'] and run['native_identity'] == native
-                    and archived == {'run_id':run['id'], 'request_id':run['request_id'],
-                        'sessionId':native['id'], 'turn':int(native['turn_id']), 'pid':binding['child']['pid']})
-        except (OSError, ValueError, KeyError, TypeError):
-            return False
+        return False
 
     def readresult(self, native, *, boundary=None):
         with (boundary or nullcontext)():

@@ -12,7 +12,6 @@ import workspace_files as entry
 from codex_host import CodexHost, HostError, ISOLATED_FEATURES, rpc_pages, safe_diagnostic
 from collaboration_tools import CONTROLLED_TOOLS, ControlledTools, editor_preflight
 from harness_hosts import NativeStartRejected
-from production_review import mcp_inventory
 
 from agent_base import (
     CapabilityUnavailable, RuntimeError,
@@ -20,6 +19,13 @@ from agent_base import (
     native_cli_environment, native_duration, native_start_boundary,
     observed_usage, scope_workspace_writes,
 )
+
+
+def mcp_inventory(host, thread_id=None):
+    params = {'detail': 'toolsAndAuthOnly'}
+    if thread_id:
+        params['threadId'] = thread_id
+    return [server for page in rpc_pages(host.call, 'mcpServerStatus/list', params) for server in page]
 
 
 class CodexAdapter:
@@ -143,7 +149,7 @@ class CodexAdapter:
         config['features'].update(shell_tool=True, unified_exec=True, code_mode_host=True, view_image=True)
         if self.config.get('programmatic'):
             config['features'].update(skill_search=True, skip_host_skill_discovery=False,
-                                      goals=self.config.get('role') == 'executor',hooks=True)
+                                      goals=self.config.get('role') == 'executor', hooks=False)
             if self.config.get('effort'):
                 config['model_reasoning_effort'] = self.config['effort']
         params = {'cwd': self.cwd, 'model': self.config['model'],
@@ -343,16 +349,20 @@ class CodexAdapter:
             return {'native_identity': native, 'native_status': 'unknown', 'result': None,
                     'reason': 'Original turn not found in its native thread.'}
 
-        from workspace_queries.discovery import observed_commands, observed_failures
         params = {'threadId': native['id'], 'turnId': native['turn_id'], 'limit': 100, 'sortDirection': 'asc'}
         final, latest_message = None, None
         commands, failures = [], []
         for page in rpc_pages(call, 'thread/items/list', params):
             items = [row.get('item', row) for row in page]
-            commands.extend(observed_commands(self.root, items))
-            failures.extend(observed_failures(items))
             for item in items:
-                if item.get('type') == 'agentMessage':
+                kind = item.get('type')
+                if kind == 'commandExecution':
+                    commands.append({'id': item.get('id'), 'command': item.get('command'), 'exit_code': item.get('exitCode')})
+                    if item.get('status') == 'failed' or (isinstance(item.get('exitCode'), int) and item.get('exitCode') != 0):
+                        failures.append({'id': item.get('id'), 'type': kind, 'exit_code': item.get('exitCode')})
+                elif kind in ('toolCall', 'dynamicToolCall') and item.get('status') == 'failed':
+                    failures.append({'id': item.get('id'), 'type': kind, 'tool': item.get('tool') or item.get('name')})
+                elif kind == 'agentMessage':
                     latest_message = item
                     if item.get('phase') in ('final', 'final_answer'):
                         final = item

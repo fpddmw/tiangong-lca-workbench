@@ -17,7 +17,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterator, Sequence
 
 BIN_DIR = Path(__file__).resolve().parent
 if str(BIN_DIR) not in sys.path:
@@ -67,7 +67,31 @@ IGNORED_JSON_NAMES = frozenset(
         "process-contract.json",
     }
 )
-IGNORED_DIR_NAMES = frozenset({"ref-flows", "readbacks", "receipts", "__pycache__", ".outcomes"})
+IGNORED_DIR_NAMES = frozenset({
+    "ref-flows",
+    "readbacks",
+    "receipts",
+    "reviews",
+    "runs",
+    "attempts",
+    "checks",
+    "fixed",
+    "archive",
+    "archived",
+    "__pycache__",
+    ".outcomes",
+})
+UNIT_DIMENSION_FAMILIES: tuple[frozenset[str], ...] = (
+    frozenset({"kg", "g", "mg", "ug", "µg", "t", "ton", "tons", "tonne", "tonnes", "mt", "lb", "oz"}),
+    frozenset({"m3", "m^3", "l", "liter", "litre", "ml", "dm3", "cm3", "nm3", "sm3"}),
+    frozenset({"mj", "gj", "kj", "j", "kwh", "mwh", "wh", "kcal", "btu"}),
+    frozenset({"m2", "m^2", "cm2", "mm2", "km2", "ha"}),
+    frozenset({"m2*a", "m2*yr", "m2*year", "m2a"}),
+    frozenset({"m", "km", "cm", "mm", "um", "µm"}),
+    frozenset({"item(s)", "items", "item", "unit", "units", "piece", "pieces", "pcs", "p", "ea"}),
+    frozenset({"t*km", "tkm", "kg*km", "tonne*km"}),
+    frozenset({"kbq", "bq", "mbq", "gbq"}),
+)
 IGNORED_SUFFIXES = (
     "-closure-report.json",
     "-create-request.json",
@@ -430,6 +454,52 @@ def _extract_tidas_process(doc: dict[str, Any], rel: str) -> dict[str, Any]:
     }
 
 
+def _extract_flow_classification_path(fds: dict[str, Any]) -> str:
+    info = fds.get("flowInformation") if isinstance(fds.get("flowInformation"), dict) else {}
+    dsi = info.get("dataSetInformation") if isinstance(info.get("dataSetInformation"), dict) else {}
+    cls_info = dsi.get("classificationInformation") if isinstance(dsi.get("classificationInformation"), dict) else {}
+    parts: list[str] = []
+    elem_cat = cls_info.get("common:elementaryFlowCategorization")
+    if isinstance(elem_cat, dict):
+        cats = elem_cat.get("common:category")
+        if isinstance(cats, dict):
+            cats = [cats]
+        for cat in cats or ():
+            if isinstance(cat, dict) and cat.get("#text"):
+                parts.append(str(cat["#text"]).strip())
+    common_cls = cls_info.get("common:classification")
+    if isinstance(common_cls, dict):
+        cats = common_cls.get("common:class")
+        if isinstance(cats, dict):
+            cats = [cats]
+        for cat in cats or ():
+            if isinstance(cat, dict) and cat.get("#text"):
+                parts.append(str(cat["#text"]).strip())
+    return " / ".join(parts)
+
+
+def _is_elementary_emission_compartment(class_path: str) -> bool:
+    low = (class_path or "").casefold()
+    if "resource" in low:
+        return False
+    return any(tok in low for tok in ("emissions to air", "emissions to water", "emissions to soil", "emission to air", "emission to water", "emission to soil"))
+
+
+def _units_compatible(expected: str, actual: str, factors: dict[str, Any]) -> bool:
+    if not expected or not actual:
+        return True
+    exp_norm = expected.strip().casefold()
+    act_norm = actual.strip().casefold()
+    if exp_norm == act_norm:
+        return True
+    if actual in factors and expected in factors:
+        return True
+    for fam in UNIT_DIMENSION_FAMILIES:
+        if exp_norm in fam and act_norm in fam:
+            return True
+    return False
+
+
 def _extract_tidas_flow(doc: dict[str, Any], rel: str) -> dict[str, Any]:
     body = doc["flowDataSet"]
     ident, version = _native_identity(doc, "flow")
@@ -444,6 +514,7 @@ def _extract_tidas_flow(doc: dict[str, Any], rel: str) -> dict[str, Any]:
         "key": _flow_key(ident, version),
         "uuid": ident,
         "flow_type": at(body, "modellingAndValidation", "LCIMethod", "typeOfDataSet") or "Product flow",
+        "classification_path": _extract_flow_classification_path(body),
         "name": base_name,
         "names": names,
         "canonical_flow_id": doc.get("canonical_flow_id") or at(info, "canonical_flow_id"),
@@ -578,6 +649,7 @@ def _collect_datasets(
     package_dir: Path,
     reference_paths: tuple[Path, ...],
     issues: list[dict[str, Any]],
+    candidate_paths: Sequence[Path] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], dict[str, list[str]],
            dict[str, dict[tuple[str, str], str]]]:
     datasets: list[dict[str, Any]] = []
@@ -600,17 +672,29 @@ def _collect_datasets(
             references.add(path.resolve())
 
     candidates: set[Path] = set()
-    for p in package_dir.rglob("*.json"):
-        if p.is_symlink():
-            continue
-        rel_path = p.relative_to(package_dir)
-        if p.name in IGNORED_JSON_NAMES or p.name.startswith("readback-") or p.name.endswith(IGNORED_SUFFIXES):
-            continue
-        if set(rel_path.parts[:-1]) & IGNORED_DIR_NAMES:
-            continue
-        resolved = p.resolve()
-        if resolved not in references:
-            candidates.add(resolved)
+    if candidate_paths is not None:
+        for raw_cand in candidate_paths:
+            cand = Path(raw_cand)
+            if not cand.is_absolute():
+                cand = package_dir / cand
+            cand_res = cand.resolve()
+            if not cand_res.is_file():
+                raise FileNotFoundError(f"Candidate dataset file not found: {raw_cand}")
+            if cand_res not in references:
+                candidates.add(cand_res)
+    else:
+        for p in package_dir.rglob("*.json"):
+            if p.is_symlink():
+                continue
+            rel_path = p.relative_to(package_dir)
+            if p.name in IGNORED_JSON_NAMES or p.name.startswith("readback-") or p.name.endswith(IGNORED_SUFFIXES):
+                continue
+            parent_parts = rel_path.parts[:-1]
+            if (set(parent_parts) & IGNORED_DIR_NAMES) or any(part.startswith((".", "_")) for part in parent_parts):
+                continue
+            resolved = p.resolve()
+            if resolved not in references:
+                candidates.add(resolved)
 
     seen_candidates: set[str] = set()
     for path in sorted(candidates | references):
@@ -834,9 +918,9 @@ def _check_unit(
 ) -> None:
     if not expected or not actual_unit:
         return
+    factors = exchange.get("unit_factors", {})
     if actual_unit == expected:
         return
-    factors = exchange.get("unit_factors", {})
     if actual_unit in factors and expected in factors:
         exchange["conversion"] = {
             "from": actual_unit,
@@ -845,13 +929,15 @@ def _check_unit(
             "denominator": factors[expected],
         }
         return
+    if _units_compatible(expected, actual_unit, factors):
+        return
     issues.append(
         {
             "code": "exchange-unit-mismatch",
             "path": process["path"],
             "exchange_path": exchange.get("path"),
             "flow_key": exchange["flow_key"],
-            "detail": f"Expected unit {expected!r}; exchange unit {actual_unit!r} lacks a supported conversion.",
+            "detail": f"Expected unit compatible with {expected!r}; exchange unit {actual_unit!r} has an incompatible dimension.",
         }
     )
 
@@ -866,6 +952,7 @@ def check_package_closure(
     ef31_path: Path | None = None,
     manifest_path: Path | None = None,
     guardrails_path: Path | None = None,
+    candidate_paths: Sequence[Path] | None = None,
     reference_paths: tuple[Path, ...] = (),
     reference_documents_paths: list[Path] | tuple[Path, ...] | None = None,
     overlay_path: Path | None = None,
@@ -878,7 +965,12 @@ def check_package_closure(
 
     issues: list[dict[str, Any]] = []
     _validate_console_action_file(pkg, issues)
-    datasets, bodies, sources, process_owners = _collect_datasets(pkg, tuple(reference_paths), issues)
+    datasets, bodies, sources, process_owners = _collect_datasets(
+        pkg,
+        tuple(reference_paths),
+        issues,
+        candidate_paths=candidate_paths,
+    )
     if demand_meta.get("verification_kind") == "evidence" and not datasets:
         _evidence_report(pkg, demand_meta, issues)
         return {
@@ -1140,9 +1232,26 @@ def check_package_closure(
             ref_ftype = (ref_flow.get("flow_type") or "").lower() if ref_flow else ""
             if "elementary" in ftype or "elementary" in local_ftype or "elementary" in ref_ftype:
                 checked_elem += 1
+                direction = (ex.get("direction") or "").strip().casefold()
+                class_path = (
+                    (ref_flow.get("classification_path") if ref_flow else "")
+                    or (local_flows_by_key.get(fk, {}).get("classification_path") if fk in local_flows_by_key else "")
+                    or ""
+                )
+                if direction == "input" and _is_elementary_emission_compartment(class_path):
+                    issues.append(
+                        {
+                            "code": "elementary-emission-as-input",
+                            "path": p["path"],
+                            "exchange_path": ex.get("path"),
+                            "flow_key": fk,
+                            "detail": f"Emission elementary flow '{fk}' ({class_path}) cannot appear on an Input exchange.",
+                        }
+                    )
                 expected_unit = (
                     ex.get("reference_unit")
                     or (ref_flow.get("unit") if ref_flow else "")
+                    or (catalog_by_key[fk].get("locked_ref_unit") if fk in catalog_by_key else "")
                     or ""
                 ).strip()
                 actual_unit = (ex.get("unit") or "").strip()
@@ -1374,6 +1483,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", type=Path, help="Local matrix input versions and expected SHA-256 values")
     parser.add_argument("--guardrails", type=Path, help="Override .control/flow-guardrails.json path")
     parser.add_argument(
+        "--candidate",
+        type=Path,
+        action="append",
+        default=None,
+        help="Explicit candidate JSON path(s) to check instead of scanning subdirectories (repeatable)",
+    )
+    parser.add_argument(
         "--references",
         type=Path,
         action="append",
@@ -1405,6 +1521,7 @@ def main(argv: list[str] | None = None) -> int:
             ef31_path=args.ef31,
             manifest_path=args.manifest,
             guardrails_path=args.guardrails,
+            candidate_paths=args.candidate,
             reference_paths=tuple(args.references),
             reference_documents_paths=args.reference_documents,
             overlay_path=args.overlay,

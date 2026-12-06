@@ -3,9 +3,9 @@
 > [!NOTE]
 > **文档说明与适用范围**
 >
-> - **文档状态**：v1 多角色 Harness 兼容参考（专项宿主）。
-> - **适用范围**：仅在通过 `bin/harness.py work-dispatch` 显式选用 Devin / SWE-2 本地 ACP worker 时查阅。
-> - **关联文档**：多角色宿主的通用队列与恢复机制见 [原生运行与原尝试恢复](production-host.md)。
+> - **文档状态**：多池并发兼容参考（专项宿主）。
+> - **适用范围**：通过 `bin/worker.py dispatch --pool devin-pro`（或 `--pool auto`）选用 Devin / SWE-2.1 本地 ACP worker 时查阅。
+> - **关联文档**：通用算力池路由与红线见 [工作台 README](../../README.md)。
 
 负责人从原 `harness.py work-dispatch` 为一个原请求选择配置；原任务、完整范围、合同、成果、独审和返回继续由同一harness保管。CLI 路径以所选宿主配置和本机安装为准。适配器接受标准 SWE-2 的 high、medium、max，以及标准 SWE-2.1 Max 的精确 ID `swe-2-1-max`。各配置使用本地 ACP，不使用 Flash、Ultrafast 或替代模型。账户资格以当次正式CLI为准，不把目录或配置当登录证明。
 
@@ -23,7 +23,7 @@ devin models list --format json
 
 Devin 默认最多按作者 6 席、独审 6 席（合计 12 席）各自先进先出，并支持在本机 `.control/runtime.local.json` 中通过可选整型字段 `"devin_max_concurrency"`（范围 `1..12` 或 `null`）收紧总并发与单类上限。**个人 Devin Pro 账号实用建议**：`devin models list --format json` 中 `SWE-2.1`（含 `swe-2-1-max`）归属于 `"cost_tier": "Free"`；在部分个人 Devin Pro 账号实测中，免费档位存在短突发与滚动限流（曾观测到 `-32010` `Reached free model rate limit` 后约 35–36 分钟冷却的账号行为，具体窗口以当次 CLI 返回为准），高并发或由 Devin 兼跑独审极易撞限。建议在 `.control/runtime.local.json` 中配置 `"devin_max_concurrency": 2`，派工优先选用 `.control/profiles/devin-swe21-dsh.json`（Devin 作者写 + DSH `high` 只读独审），把溢出卡分流至 DSH；单条链路因限流冷却时，可先推进其他独立链路或在可推进事项处理完后单次等待恢复，避免高频重试。原派工、原 Session 继续和独审都在启动 ACP 前取席；作者在受控 `review_result` 等意见时让席，意见交回模型前由同一运行排队重新取作者席。用 `.venv/bin/python bin/harness.py work-capacity --host devin` 看本机当前上限、占用、排队和等审中的原运行。切换前已启动的运行按原执行租约计入，原进程自然结束。
 
-原 SWE-2 作者需要配 DSH 独审时，可选同目录的 `devin-swe2-dsh.json`。Devin 作者使用 Devin 席，DSH 独审进入[独审容量池](production-host.md#dsh共享容量)。在 DSH 的 `tiangong-cluster` 上，独审与作者各最多 5 席，两者合计最多 8 席。负责人可为本次任务使用更窄的配置。全局 `.control/runtime.json` 的DSH绑定保持原选定值。
+原 SWE-2 作者需要配 DSH 独审时，可选同目录的 `devin-swe2-dsh.json`（或通过 `worker.py dispatch --review-pool auto` 自动走 `grant_api` > `subscription` 独审池，并在配额耗尽或限流时自动容错切换）。Devin 作者占 `devin-pro` 的 OS `flock` 槽位（默认上限 `devin_max_concurrency` = 2），全局 `.control/runtime.local.json` 的配置保持生效。
 
 新宿主不能冒充原DSH Session。为已有业务选择Devin时，主审先读原完整成果、当前范围和有效决定，再通过原 `work-request` 为明确未完成工作登记同任务的新委派并选择本配置；把仍在途、已停止或未知尝试先沿原run查清。原DSH请求和返回保留；不要把带DSH前驱Session的continuation链交给Devin。Devin内的恢复只用精确原run：
 

@@ -1,6 +1,6 @@
 # 数据审查与修订方法
 
-> **Open Workbench 单兵 / Agent 路径**：开放贡献者与单兵执行 Agent 请先按 [`../../WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md) 与 `bin/demand.py` 在 `workspace/runs/<demand_id>/` 开展研发与过门禁，再按本目录读科学独审、静态/在线校验与有序保存读回规范；文中出现的 `roles/`、`harness.py work-*` 仅面向本仓历史多角色维护场景。
+> **Open Workbench 单兵 / Agent 路径**：开放贡献者与单兵执行 Agent 请先按 [`../../README.md`](../../README.md) 与 `bin/demand.py` / `bin/worker.py` 在 `workspace/runs/<demand_id>/` 开展研发与过门禁，再按本目录读科学独审、静态/在线校验与有序保存读回规范。
 
 作者根据原 brief、完整候选、来源及实际工具报告决定研究、制作和修订顺序，在原 Session 中自主推进。以下文档说明科学检查与真实操作，不定义阶段状态机、返回格式或节点跳转。
 

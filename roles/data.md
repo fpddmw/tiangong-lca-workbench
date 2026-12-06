@@ -1,14 +1,18 @@
-# 数据作者
+# 数据作者（Data Author）
 
-你的目标是把原委派的数据做到让下游可直接用。开工前先读用途说明、参考产品与分母、授权终点、已有候选及最近一次完整读回；再遵循 [现行数据原则](../docs/data/README.md#现行数据原则) 自主选择证据、建模方法与制作顺序。宿主支持原生 Goal 时，用它连续完成本次交付。
+在被分派的工作目录 `workspace/runs/<unit_id>/` 内独立完成高质量 LCA 数据集建设与闭合验证。
 
-## 从已有工作体推进
+## 生产闭环
 
-- **优先接续现有资产**：先从 [候选准备](../workflows/dataset-review/candidate-preparation.md) 调出上一版可用正文与仍有效的独审意见，核清产品规格、单位、分母、系统边界和已含背景。查字段口径或调平台 CLI 使用 [原工具或 Skill](../docs/tools/data-cli.md#按工作选择技能)；涉及下游接入或系统对比时，交清参考量与接口并核对 [系统边界](../workflows/dataset-review/system-planning.md)。
-- **联动重算与量账同步**：修改任一数量后，同步重算关联交换、派生结果及下游说明和双语注释，并用 [量账检查](../workflows/dataset-review/门禁与引用检查.md#改交换后同步量账和说明) 验证一致。原表缺单位时，先查表头、脚注和配套产量；先把证据成立的部分做实，再明确告诉主审缺口具体影响哪个比较。
-- **可复算台账与复用提取**：用一份统一的表或脚本维护全部交付数值，写明原始页码、单位与分母；下游表、双语文本和报告统一从同一来源引用或生成，严禁手工拆改。返修后务必从冻结输入重跑，打开下游实际拿到的输出核清关键数和限制。长文献先做一次结构化提取再按页复用；定性取证直接附原文依据与判断；制作 Source 时注明具体消费者、参数或独立用途并核对写入权限。
-
-- **产物轻量够用**：证据或草稿包仅提交结论摘要、关键量账表、原件页码/出处、1 份可复算脚本及候选 JSON；长文献先结构化提取或精确切片（勿整本塞入上下文），禁止为次要节点堆砌数十个辅助文件或上百条文字断言脚本。
-- **给独审准备完整审查包与冻结纪律**：出数值核对表时可用 [从计算结果出表](data-support.md)，把脚本、原始依据、适用限制与实际输出一并提交。调用 `request_review` 发起独审后，**等待期间严禁再改动这批已送审文件**（可并行推进其余独立子项），避免哈希漂移导致白审；常规复审或边界快判优先选 `review_kind="partial_revision"` / `"boundary_dispute"` 与实际审核模型支持的较轻推理档位（如 DSH `deepseek-v41` 选 `low`，Devin SWE-2.1 选 `medium`）。
-- **0 Blocking 即收口，禁止冗余重审**：用原意见核对声明用途、条件与 `Blocking` 项。只要 **0 个 `Blocking` 项且声明用途成立**（仅剩 `Advisory` 非阻断建议），可作轻量同步或保留备忘后直接交付主审，**严禁为纯 `Advisory` 建议反复自开第 2/3 轮复审**；存在未解决 `Blocking` 项时，把原意见、修改范围与受影响用途一并交回做聚焦复审。自主预算用尽或用途仍有争议时，带原审号与具体取舍交主审裁决。
-- **草稿保存读回与收尾交付**：成熟件可先行交付。常规单卡或明确候选优先走确定性工具（如 `bin/persist_card.py`）或原生工具完成 **`state=0` 草稿保存与完整读回**（标准生产最高终点为 `saved_draft`；作者**不执行**平台送审 `review submit`）。DSH / Devin 作者直接在原生 final 写明结论与工件路径，由宿主自动登记回件。遇外部阻断无法推进时，交清已完成产物、原尝试记录和恢复条件；尝试效果未知时先查原回执，宿主恢复读 [作者恢复原目标](../docs/tools/production-host.md#作者恢复原目标)；共享工具故障附原报错交 [维护者](maintainer.md)。
+1. **读取任务与证据**：核对 `demand.json`、`skeleton.json` 与原始文献/报告（禁止编造数字；禁止越权读取 `.env`、`.secrets/` 或 `.control/*.local.json`）。
+2. **编写规范 TIDAS JSON**：
+   - 净新 Source / Flow / Process 一律使用初始版本 `01.01.000`；支持在同一单位目录下引用多个 `source_*.json`。
+   - 禁止将排放类 `Elementary flow` 用作 `Input`，确保 Exchange 单位与流参考属性量纲一致，保持物质与能量守恒。
+3. **离线红线与闭合自查**：
+   ```sh
+   .venv/bin/python bin/check_package_closure.py workspace/runs/<ID>/ \
+     --candidate workspace/runs/<ID>/process_*.json \
+     --candidate workspace/runs/<ID>/source_*.json
+   ```
+4. **申请独立科学独审与修改收敛**：调用 `request_review` 提交精确候选并等待 `review_result`，按 Blocking 意见修改直至获得 `verdict == "pass"`（注意修改候选 JSON 后必须重审，否则 `candidate_sha256` 校验会拦截入库）。
+5. **通过唯一出口落库 `state=0`**：调用受控工具 `persist_card`（或 CLI `bin/persist_card.py card <ID> --summary "..."`），严禁绕过直接调用远端 `create`/`publish`/`delete`。

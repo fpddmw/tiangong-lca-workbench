@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
+from datetime import datetime, timezone
+import inspect
 import json
 import os
 import subprocess
@@ -11,7 +13,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterator, Sequence
 from urllib.parse import urlsplit
 
 BIN_DIR = Path(__file__).resolve().parent
@@ -24,9 +26,9 @@ from dataset_checks.content_hygiene import (  # noqa: E402
     CANONICAL_INITIAL_VERSION,
     check_source_citation_waf_warnings,
 )
-from demand import _load_dotenv  # noqa: E402
 from env_run import load_accounts_config, read_env  # noqa: E402
-from execution_lease import ExecutionBusy, FileLock  # noqa: E402
+from execution_lease import ExecutionBusy, FileLock, atomic_json  # noqa: E402
+import ledger  # noqa: E402
 
 SCHEMA = "tiangong-lca-workbench.persist-card.v1"
 NON_CANDIDATE_TOKENS = (
@@ -89,9 +91,12 @@ def _read_env_map(root: Path) -> dict[str, str]:
     env_path = root / ".env"
     if env_path.is_file():
         try:
-            return read_env(env_path)
+            values = read_env(env_path)
+            for key, value in values.items():
+                os.environ.setdefault(key, value)
+            return values
         except ValueError:
-            _load_dotenv(env_path)
+            pass
     return {}
 
 
@@ -316,23 +321,53 @@ def discover_process_candidates(run_dir: Path) -> list[Path]:
     return with_wrapper or cands
 
 
-def discover_card_datasets(run_dir: Path) -> dict[str, Path | None]:
-    def _pick(prefix: str, *, required: bool) -> Path | None:
+def discover_card_datasets(
+    run_dir: Path,
+    *,
+    process_path: Path | None = None,
+    source_paths: Sequence[Path] | None = None,
+    flow_path: Path | None = None,
+) -> dict[str, Any]:
+    def _pick_many(prefix: str, *, min_count: int = 1, max_count: int | None = None) -> list[Path]:
         cands = [
             p
             for p in sorted(run_dir.glob(f"{prefix}_*.json"))
             if "-" in p.stem and not any(tok in p.name.lower() for tok in NON_CANDIDATE_TOKENS)
         ]
-        if required and len(cands) != 1:
-            raise PersistCardError(f"Expected exactly 1 {prefix}_<uuid>.json in {run_dir}, found {len(cands)}: {cands}")
-        if not required and len(cands) > 1:
-            raise PersistCardError(f"Expected at most 1 {prefix}_<uuid>.json in {run_dir}, found {len(cands)}: {cands}")
-        return cands[0] if cands else None
+        if len(cands) < min_count:
+            raise PersistCardError(f"Expected at least {min_count} {prefix}_<uuid>.json in {run_dir}, found {len(cands)}: {cands}")
+        if max_count is not None and len(cands) > max_count:
+            raise PersistCardError(f"Expected at most {max_count} {prefix}_<uuid>.json in {run_dir}, found {len(cands)}: {cands}")
+        return cands
+
+    if source_paths:
+        sources = [Path(p).resolve() for p in source_paths]
+        for sp in sources:
+            if not sp.is_file():
+                raise PersistCardError(f"Explicit source file not found: {sp}")
+    else:
+        sources = _pick_many("source", min_count=1, max_count=None)
+
+    if flow_path is not None:
+        flow_sel: Path | None = Path(flow_path).resolve()
+        if not flow_sel.is_file():
+            raise PersistCardError(f"Explicit flow file not found: {flow_sel}")
+    else:
+        flows = _pick_many("flow", min_count=0, max_count=1)
+        flow_sel = flows[0] if flows else None
+
+    if process_path is not None:
+        proc_sel = Path(process_path).resolve()
+        if not proc_sel.is_file():
+            raise PersistCardError(f"Explicit process file not found: {proc_sel}")
+    else:
+        proc_sel = _pick_many("process", min_count=1, max_count=1)[0]
 
     return {
-        "source": _pick("source", required=True),
-        "flow": _pick("flow", required=False),
-        "process": _pick("process", required=True),
+        "source": sources[0],
+        "sources": sources,
+        "flow": flow_sel,
+        "process": proc_sel,
     }
 
 
@@ -422,6 +457,34 @@ class CardPersister:
         finally:
             self._remote_lock_depth -= 1
             lock.__exit__(None, None, None)
+
+    @contextmanager
+    def _persist_sink_env(self) -> Iterator[None]:
+        prev = os.environ.get("TIANGONG_PERSIST_SINK")
+        os.environ["TIANGONG_PERSIST_SINK"] = "1"
+        try:
+            yield
+        finally:
+            if prev is None:
+                os.environ.pop("TIANGONG_PERSIST_SINK", None)
+            else:
+                os.environ["TIANGONG_PERSIST_SINK"] = prev
+
+    def _unknown_write_path(self, kind: str, uid: str, version: str) -> Path:
+        return self.root / ".control" / "unknown-writes" / f"{kind}-{uid.lower()}-{version}.json"
+
+    def _record_audit_override(self, *, demand_id: str, candidate_sha256: str, override_reason: str) -> None:
+        audit_path = self.root / ".control" / "audit-overrides.jsonl"
+        audit_path.parent.mkdir(parents=True, exist_ok=True)
+        entry = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "demand_id": demand_id,
+            "candidate_sha256": candidate_sha256,
+            "caller": ledger.passive_caller_tag(),
+            "override_reason": override_reason,
+        }
+        with audit_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
     def _exec(self, cmd: list[str]) -> subprocess.CompletedProcess[str]:
         return self._runner(cmd, capture_output=True, text=True, cwd=str(self.root), check=False)
@@ -696,65 +759,114 @@ class CardPersister:
         rcpt_dir: Path,
         rb_dir: Path,
         dry_run_only: bool,
+        file_prefix: str | None = None,
     ) -> dict[str, Any]:
-        rb_path = (rb_dir / f"{kind}-readback.json").resolve()
-        meta_path = (rcpt_dir / f"{kind}-get-meta.json").resolve()
-        req_path = (rcpt_dir / f"{kind}-create-request.json").resolve()
-        dry_path = (rcpt_dir / f"{kind}-create-dryrun.json").resolve()
-        create_rcpt_path = (rcpt_dir / f"{kind}-create-receipt.json").resolve()
+        stem = file_prefix or kind
+        rb_path = (rb_dir / f"{stem}-readback.json").resolve()
+        meta_path = (rcpt_dir / f"{stem}-get-meta.json").resolve()
+        req_path = (rcpt_dir / f"{stem}-create-request.json").resolve()
+        dry_path = (rcpt_dir / f"{stem}-create-dryrun.json").resolve()
+        create_rcpt_path = (rcpt_dir / f"{stem}-create-receipt.json").resolve()
+        fuse_path = self._unknown_write_path(kind, uid, version)
+        target_lock_dir = self.root / ".control" / "target-locks"
 
-        # 1. Check if identical state=0 dataset already exists remotely (idempotent reuse)
-        r_chk = self.run_cli_readonly_with_retry(
-            "dataset", kind, "get", "--id", uid, "--version", version, "--output", str(rb_path), "--force", "--json"
-        )
-        chk_doc = _parse_json_maybe(r_chk.stdout)
-        if r_chk.returncode == 0 and chk_doc:
-            subj = ((chk_doc.get("data") or {}).get("subject") or {})
-            if subj.get("stateCode") == 0 and subj.get("owner") == self.expected_actor and rb_path.is_file():
-                existing = json.loads(rb_path.read_text(encoding="utf-8"))
-                if existing == content:
-                    meta_path.write_text(r_chk.stdout, encoding="utf-8")
-                    return {"uuid": uid, "version": version, "stateCode": 0, "reused": True, "readback_path": str(rb_path)}
+        with FileLock(self.root, ["dataset-target", self.expected_env, kind, uid.lower(), version], directory=target_lock_dir):
+            # 0. Check single-UUID unknown-write fuse before attempting read/write
+            if fuse_path.is_file():
+                r_fuse_chk = self.run_cli_readonly_with_retry(
+                    "dataset", kind, "get", "--id", uid, "--version", version, "--output", str(rb_path), "--force", "--json"
+                )
+                fuse_doc = _parse_json_maybe(r_fuse_chk.stdout)
+                if r_fuse_chk.returncode == 0 and fuse_doc:
+                    subj = ((fuse_doc.get("data") or {}).get("subject") or {})
+                    if subj.get("stateCode") == 0 and subj.get("owner") == self.expected_actor and rb_path.is_file():
+                        existing = json.loads(rb_path.read_text(encoding="utf-8"))
+                        if existing == content:
+                            fuse_path.unlink(missing_ok=True)
+                            meta_path.write_text(r_fuse_chk.stdout, encoding="utf-8")
+                            return {"uuid": uid, "version": version, "stateCode": 0, "reused": True, "readback_path": str(rb_path)}
+                    raise PersistWriteUnknownError(
+                        f"Single-UUID unknown-write fuse active at {fuse_path} and remote state does not match exact intent; "
+                        f"reconcile {kind}/{uid}@{version} manually before continuing."
+                    )
+                err_code, _, _ = _extract_error_code_and_outcome(r_fuse_chk)
+                if err_code in ("NOT_FOUND", "DATASET_NOT_FOUND", "OBJECT_NOT_FOUND"):
+                    fuse_path.unlink(missing_ok=True)
+                else:
+                    raise PersistWriteUnknownError(
+                        f"Single-UUID unknown-write fuse active at {fuse_path}; readback failed ({err_code or r_fuse_chk.returncode}); "
+                        f"other UUIDs remain unblocked."
+                    )
 
-        req_payload = {
-            "expectedActor": self.expected_actor,
-            "expectedEnvironment": self.expected_env,
-            "id": uid,
-            "version": version,
-            "requestId": f"persist-card-{demand_id}-{kind}-create-v1",
-            "content": content,
-        }
-        req_path.write_text(json.dumps(req_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            # 1. Check if identical state=0 dataset already exists remotely (idempotent reuse)
+            r_chk = self.run_cli_readonly_with_retry(
+                "dataset", kind, "get", "--id", uid, "--version", version, "--output", str(rb_path), "--force", "--json"
+            )
+            chk_doc = _parse_json_maybe(r_chk.stdout)
+            if r_chk.returncode == 0 and chk_doc:
+                subj = ((chk_doc.get("data") or {}).get("subject") or {})
+                if subj.get("stateCode") == 0 and subj.get("owner") == self.expected_actor and rb_path.is_file():
+                    existing = json.loads(rb_path.read_text(encoding="utf-8"))
+                    if existing == content:
+                        meta_path.write_text(r_chk.stdout, encoding="utf-8")
+                        return {"uuid": uid, "version": version, "stateCode": 0, "reused": True, "readback_path": str(rb_path)}
 
-        r_dry = self.run_cli_readonly_with_retry(
-            "dataset", kind, "create", "--input", str(req_path), "--dry-run", "--json"
-        )
-        dry_path.write_text(r_dry.stdout, encoding="utf-8")
-        if r_dry.returncode != 0:
-            raise PersistCardError(f"{demand_id} {kind} create --dry-run failed: {r_dry.stdout}\n{r_dry.stderr}")
+            req_payload = {
+                "expectedActor": self.expected_actor,
+                "expectedEnvironment": self.expected_env,
+                "id": uid,
+                "version": version,
+                "requestId": f"persist-card-{demand_id}-{stem}-create-v1",
+                "content": content,
+            }
+            req_path.write_text(json.dumps(req_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-        if dry_run_only:
-            return {"uuid": uid, "version": version, "stateCode": None, "reused": False, "dry_run_passed": True}
+            r_dry = self.run_cli_readonly_with_retry(
+                "dataset", kind, "create", "--input", str(req_path), "--dry-run", "--json"
+            )
+            dry_path.write_text(r_dry.stdout, encoding="utf-8")
+            if r_dry.returncode != 0:
+                raise PersistCardError(f"{demand_id} {kind} create --dry-run failed: {r_dry.stdout}\n{r_dry.stderr}")
 
-        r_create = self.run_cli_create_with_pre_dispatch_retry("dataset", kind, "create", "--input", str(req_path), "--json")
-        create_rcpt_path.write_text(r_create.stdout, encoding="utf-8")
-        if r_create.returncode != 0:
-            raise PersistCardError(f"{demand_id} {kind} create failed: {r_create.stdout}\n{r_create.stderr}")
-        create_doc = _parse_json_maybe(r_create.stdout)
-        if not create_doc or create_doc.get("data", {}).get("readback", {}).get("contentMatchesIntent") is not True:
-            raise PersistCardError(f"{demand_id} {kind} create readback contentMatchesIntent != True: {r_create.stdout}")
+            if dry_run_only:
+                return {"uuid": uid, "version": version, "stateCode": None, "reused": False, "dry_run_passed": True}
 
-        r_get = self.run_cli_readonly_with_retry(
-            "dataset", kind, "get", "--id", uid, "--version", version, "--output", str(rb_path), "--force", "--json"
-        )
-        meta_path.write_text(r_get.stdout, encoding="utf-8")
-        if r_get.returncode != 0:
-            raise PersistCardError(f"{demand_id} {kind} readback get failed: {r_get.stdout}\n{r_get.stderr}")
-        get_doc = _parse_json_maybe(r_get.stdout)
-        subj = ((get_doc or {}).get("data") or {}).get("subject") or {}
-        if subj.get("id") != uid or subj.get("version") != version or subj.get("stateCode") != 0 or subj.get("owner") != self.expected_actor:
-            raise PersistCardError(f"{demand_id} {kind} readback metadata mismatch: {subj}")
-        return {"uuid": uid, "version": version, "stateCode": 0, "reused": False, "readback_path": str(rb_path)}
+            try:
+                with self._persist_sink_env():
+                    r_create = self.run_cli_create_with_pre_dispatch_retry("dataset", kind, "create", "--input", str(req_path), "--json")
+            except PersistWriteUnknownError as exc:
+                atomic_json(
+                    fuse_path,
+                    {
+                        "schema": "tiangong-lca-workbench.unknown-write.v1",
+                        "demand_id": demand_id,
+                        "kind": kind,
+                        "uuid": uid.lower(),
+                        "version": version,
+                        "request_id": req_payload["requestId"],
+                        "recorded_at": datetime.now(timezone.utc).isoformat(),
+                        "detail": str(exc),
+                    },
+                )
+                raise
+            create_rcpt_path.write_text(r_create.stdout, encoding="utf-8")
+            if r_create.returncode != 0:
+                raise PersistCardError(f"{demand_id} {kind} create failed: {r_create.stdout}\n{r_create.stderr}")
+            create_doc = _parse_json_maybe(r_create.stdout)
+            if not create_doc or create_doc.get("data", {}).get("readback", {}).get("contentMatchesIntent") is not True:
+                raise PersistCardError(f"{demand_id} {kind} create readback contentMatchesIntent != True: {r_create.stdout}")
+
+            r_get = self.run_cli_readonly_with_retry(
+                "dataset", kind, "get", "--id", uid, "--version", version, "--output", str(rb_path), "--force", "--json"
+            )
+            meta_path.write_text(r_get.stdout, encoding="utf-8")
+            if r_get.returncode != 0:
+                raise PersistCardError(f"{demand_id} {kind} readback get failed: {r_get.stdout}\n{r_get.stderr}")
+            get_doc = _parse_json_maybe(r_get.stdout)
+            subj = ((get_doc or {}).get("data") or {}).get("subject") or {}
+            if subj.get("id") != uid or subj.get("version") != version or subj.get("stateCode") != 0 or subj.get("owner") != self.expected_actor:
+                raise PersistCardError(f"{demand_id} {kind} readback metadata mismatch: {subj}")
+            return {"uuid": uid, "version": version, "stateCode": 0, "reused": False, "readback_path": str(rb_path)}
 
     def _append_telemetry_args(
         self,
@@ -799,6 +911,13 @@ class CardPersister:
         demand_id: str,
         summary: str,
         *,
+        run_dir: Path | None = None,
+        process_path: Path | None = None,
+        source_paths: Sequence[Path] | None = None,
+        flow_path: Path | None = None,
+        review_id: str | None = None,
+        require_review: bool = True,
+        skip_board_close: bool = False,
         reference_documents: Path | None = None,
         overlay: Path | None = None,
         allow_revision: bool = False,
@@ -814,55 +933,99 @@ class CardPersister:
         override_reason: str | None = None,
     ) -> dict[str, Any]:
         override_clean = self._validate_package_override(allow_package_override, override_reason)
-        run_dir = (self.root / "workspace" / "runs" / demand_id).resolve()
-        if not (run_dir / "demand.json").is_file():
-            raise PersistCardError(f"Missing {run_dir / 'demand.json'}")
-        demand_meta = json.loads((run_dir / "demand.json").read_text(encoding="utf-8"))
+        if override_reason and not override_clean:
+            override_clean = str(override_reason).strip() or None
+        resolved_run_dir = (
+            Path(run_dir).resolve()
+            if run_dir is not None
+            else (self.root / "workspace" / "runs" / demand_id).resolve()
+        )
+        demand_meta: dict[str, Any] = {}
+        if (resolved_run_dir / "demand.json").is_file():
+            demand_meta = json.loads((resolved_run_dir / "demand.json").read_text(encoding="utf-8"))
+        elif not skip_board_close:
+            raise PersistCardError(f"Missing {resolved_run_dir / 'demand.json'}")
 
-        paths = discover_card_datasets(run_dir)
-        src_path = paths["source"]
-        flow_path = paths["flow"]
-        prc_path = paths["process"]
-        assert src_path is not None and prc_path is not None
+        paths = discover_card_datasets(
+            resolved_run_dir,
+            process_path=process_path,
+            source_paths=source_paths,
+            flow_path=flow_path,
+        )
+        src_paths: list[Path] = paths["sources"]
+        resolved_flow_path: Path | None = paths["flow"]
+        prc_path: Path = paths["process"]
 
-        sdata = json.loads(src_path.read_text(encoding="utf-8"))
+        src_items: list[tuple[Path, dict[str, Any], str, str]] = []
+        waf_warnings: list[dict[str, Any]] = []
+        for sp in src_paths:
+            sdata = json.loads(sp.read_text(encoding="utf-8"))
+            suid, sver = _extract_dataset_identity(sdata, "source")
+            if not suid:
+                raise PersistCardError(f"{demand_id}: missing UUID in source dataset {sp}")
+            if not allow_revision and sver != CANONICAL_INITIAL_VERSION:
+                raise PersistCardError(f"{demand_id}: net-new source version must be {CANONICAL_INITIAL_VERSION} (got {sver} in {sp.name})")
+            warns = check_source_citation_waf_warnings(sdata, str(sp))
+            waf_warnings.extend(warns)
+            if warns and strict_waf:
+                raise PersistCardError(f"{demand_id}: strict-waf rejected sourceCitation: {warns[0]['detail']}")
+            src_items.append((sp, sdata, suid, sver))
+
         pdata = json.loads(prc_path.read_text(encoding="utf-8"))
-        fdata = json.loads(flow_path.read_text(encoding="utf-8")) if flow_path is not None else None
-
-        suid, sver = _extract_dataset_identity(sdata, "source")
+        fdata = json.loads(resolved_flow_path.read_text(encoding="utf-8")) if resolved_flow_path is not None else None
         puid, pver = _extract_dataset_identity(pdata, "process")
         fuid, fver = _extract_dataset_identity(fdata, "flow") if fdata is not None else ("", "")
 
-        if not suid or not puid or (fdata is not None and not fuid):
+        if not puid or (fdata is not None and not fuid):
             raise PersistCardError(f"{demand_id}: missing UUID in candidate dataset(s)")
         if not allow_revision:
-            if sver != CANONICAL_INITIAL_VERSION or pver != CANONICAL_INITIAL_VERSION or (fdata is not None and fver != CANONICAL_INITIAL_VERSION):
+            if pver != CANONICAL_INITIAL_VERSION or (fdata is not None and fver != CANONICAL_INITIAL_VERSION):
                 raise PersistCardError(
-                    f"{demand_id}: net-new version must be {CANONICAL_INITIAL_VERSION} (got source={sver}, process={pver}, flow={fver or '-'})"
+                    f"{demand_id}: net-new version must be {CANONICAL_INITIAL_VERSION} (got process={pver}, flow={fver or '-'})"
                 )
 
-        waf_warnings = check_source_citation_waf_warnings(sdata, str(src_path))
-        if waf_warnings and strict_waf:
-            raise PersistCardError(f"{demand_id}: strict-waf rejected sourceCitation: {waf_warnings[0]['detail']}")
+        candidate_files = [prc_path, *src_paths, *([resolved_flow_path] if resolved_flow_path is not None else [])]
+        candidate_sha256 = ledger.compute_candidate_sha256(candidate_files)
 
-        ref_docs = _resolve_reference_documents(self.root, run_dir, reference_documents)
+        verified_review = ledger.verify_pass_review(
+            self.root,
+            unit_id=demand_id,
+            candidate_sha256=candidate_sha256,
+            review_id=review_id,
+        )
+        if verified_review is None and not dry_run_only:
+            if override_clean:
+                self._record_audit_override(
+                    demand_id=demand_id,
+                    candidate_sha256=candidate_sha256,
+                    override_reason=override_clean,
+                )
+            elif require_review:
+                raise PersistCardError(
+                    f"{demand_id}: missing matching independent PASS review for candidate_sha256={candidate_sha256[:12]} "
+                    f"(run scientific review first, or pass --override-reason for Lead override)."
+                )
+
+        ref_docs = _resolve_reference_documents(self.root, resolved_run_dir, reference_documents)
         closure = check_package_closure(
-            run_dir,
+            resolved_run_dir,
+            candidate_paths=candidate_files,
             reference_documents_paths=[ref_docs] if ref_docs is not None else None,
             overlay_path=overlay,
         )
         if not closure["ok"]:
             raise PersistCardError(f"{demand_id} offline check_package_closure failed: {json.dumps(closure['issues'], ensure_ascii=False)}")
 
-        rb_dir = run_dir / "readbacks"
-        rcpt_dir = run_dir / "receipts"
+        rb_dir = resolved_run_dir / "readbacks"
+        rcpt_dir = resolved_run_dir / "receipts"
         rb_dir.mkdir(parents=True, exist_ok=True)
         rcpt_dir.mkdir(parents=True, exist_ok=True)
 
-        pending_missing = {("sources", suid)}
+        pending_missing = {("sources", uid) for _, _, uid, _ in src_items}
         if fuid:
             pending_missing.add(("flows", fuid))
 
+        src_results: list[dict[str, Any]] = []
         with self._remote_persist_lock():
             self._preflight_online_references(
                 demand_id=demand_id,
@@ -872,16 +1035,21 @@ class CardPersister:
                 ref_docs=ref_docs,
             )
 
-            src_res = self._persist_one_dataset(
-                demand_id=demand_id,
-                kind="source",
-                uid=suid,
-                version=sver,
-                content=sdata,
-                rcpt_dir=rcpt_dir,
-                rb_dir=rb_dir,
-                dry_run_only=dry_run_only,
-            )
+            multi_src = len(src_items) > 1
+            for _, sdata, suid, sver in src_items:
+                src_results.append(
+                    self._persist_one_dataset(
+                        demand_id=demand_id,
+                        kind="source",
+                        uid=suid,
+                        version=sver,
+                        content=sdata,
+                        rcpt_dir=rcpt_dir,
+                        rb_dir=rb_dir,
+                        dry_run_only=dry_run_only,
+                        file_prefix=f"source-{suid[:8]}" if multi_src else "source",
+                    )
+                )
 
             flow_res = None
             if fdata is not None:
@@ -933,7 +1101,9 @@ class CardPersister:
                     "schema": SCHEMA,
                     "demand_id": demand_id,
                     "disposition": "dry_run_only",
-                    "source": src_res,
+                    "candidate_sha256": candidate_sha256,
+                    "source": src_results[0],
+                    "sources": src_results,
                     "flow": flow_res,
                     "waf_warnings": waf_warnings,
                 }
@@ -1021,53 +1191,71 @@ class CardPersister:
         counts = refs_obj.get("counts") or {}
         refs_ok = (counts.get("by_status") or {}).get("ok", counts.get("checked", 0))
         refs_total = counts.get("references", refs_ok)
+        src_desc = ", ".join(f"{r['uuid']}@{r['version']}" for r in src_results)
         full_summary = (
-            f"{summary.strip()} Persisted state=0 Source {suid}@{sver}"
+            f"{summary.strip()} Persisted state=0 Source {src_desc}"
             f"{f', Flow {fuid}@{fver}' if fuid else ''} & Process {puid}@{pver}; "
             f"readback stateCode=0 verified; closure & online schema/business/references "
             f"({refs_ok}/{refs_total} ok, 0 blockers), review submit --dry-run passed."
         )
-        close_cmd = [
-            "close",
-            demand_id,
-            "--status",
-            "draft_for_review",
-            "--reason-code",
-            "draft_saved:ready-for-submit",
-            "--result-ref",
-            f"{puid}@{pver}",
-            "--summary",
-            full_summary,
-        ]
-        if self.assignee:
-            close_cmd.extend(["--assignee", self.assignee])
-        self._append_telemetry_args(
-            close_cmd,
-            human_minutes=human_minutes,
-            human_interventions=human_interventions,
-            review_rounds=review_rounds,
-            first_pass=first_pass,
-            host_profile=host_profile,
-            blocker_category=blocker_category,
-            allow_package_override=allow_package_override,
-            override_reason=override_clean,
-        )
-        rc_close = self.run_demand_close_with_retry(close_cmd)
-        if rc_close.returncode != 0:
-            raise PersistCardError(f"{demand_id} demand.py close failed: {rc_close.stdout}\n{rc_close.stderr}")
-        close_doc = _parse_json_maybe(rc_close.stdout)
-        if not close_doc or not (close_doc.get("outcome") or {}).get("board_confirmed"):
-            raise PersistCardError(f"{demand_id} board close unconfirmed: {rc_close.stdout}")
+        close_doc: dict[str, Any] = {}
+        delivery_dir = resolved_run_dir
+        if not skip_board_close:
+            close_cmd = [
+                "close",
+                demand_id,
+                "--status",
+                "draft_for_review",
+                "--reason-code",
+                "draft_saved:ready-for-submit",
+                "--result-ref",
+                f"{puid}@{pver}",
+                "--summary",
+                full_summary,
+            ]
+            if self.assignee:
+                close_cmd.extend(["--assignee", self.assignee])
+            self._append_telemetry_args(
+                close_cmd,
+                human_minutes=human_minutes,
+                human_interventions=human_interventions,
+                review_rounds=review_rounds,
+                first_pass=first_pass,
+                host_profile=host_profile,
+                blocker_category=blocker_category,
+                allow_package_override=allow_package_override,
+                override_reason=override_clean,
+            )
+            rc_close = self.run_demand_close_with_retry(close_cmd)
+            if rc_close.returncode != 0:
+                raise PersistCardError(f"{demand_id} demand.py close failed: {rc_close.stdout}\n{rc_close.stderr}")
+            close_doc = _parse_json_maybe(rc_close.stdout) or {}
+            if not (close_doc.get("outcome") or {}).get("board_confirmed"):
+                raise PersistCardError(f"{demand_id} board close unconfirmed: {rc_close.stdout}")
+            if close_doc.get("archived_to"):
+                delivery_dir = self.root / close_doc["archived_to"]
 
-        delivery_rel = close_doc.get("archived_to") or f"workspace/runs/{demand_id}"
-        delivery_dir = self.root / delivery_rel
+        ledger.mark_unit_persisted(
+            self.root,
+            demand_id,
+            result_ref=f"{puid}@{pver}",
+            candidate_sha256=candidate_sha256,
+            pass_review_id=verified_review["review_id"] if verified_review else None,
+        )
+
+        primary_src = src_results[0]
         record = {
             "schema": SCHEMA,
             "demand_id": demand_id,
             "disposition": "draft_for_review",
-            "source_uuid": suid,
-            "source_version": sver,
-            "source_reused": src_res["reused"],
+            "stateCode": 0,
+            "candidate_sha256": candidate_sha256,
+            "review_id": verified_review["review_id"] if verified_review else None,
+            "override_reason": override_clean,
+            "source_uuid": primary_src["uuid"],
+            "source_version": primary_src["version"],
+            "source_reused": primary_src["reused"],
+            "sources": src_results,
             "flow_uuid": fuid or None,
             "flow_version": fver or None,
             "process_uuid": puid,
@@ -1078,14 +1266,16 @@ class CardPersister:
             "online_blockers": counts.get("blockers", 0),
             "review_submit_dryrun_digest": ((sub_doc.get("data") or {}).get("request") or {}).get("bodyDigest"),
             "feishu_status": (close_doc.get("demand") or {}).get("status"),
-            "result_ref": (close_doc.get("demand") or {}).get("result_ref"),
+            "result_ref": (close_doc.get("demand") or {}).get("result_ref") or f"{puid}@{pver}",
             "archived_to": close_doc.get("archived_to"),
             "telemetry": (close_doc.get("outcome") or {}).get("telemetry"),
             "waf_warnings": waf_warnings,
+            "verified_at": datetime.now(timezone.utc).isoformat(),
         }
-        (delivery_dir / "remote-persistence-summary.json").write_text(
-            json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
+        (delivery_dir / "receipts").mkdir(parents=True, exist_ok=True)
+        summary_json = json.dumps(record, ensure_ascii=False, indent=2) + "\n"
+        (delivery_dir / "remote-persistence-summary.json").write_text(summary_json, encoding="utf-8")
+        (delivery_dir / "receipts" / "persist-card-summary.json").write_text(summary_json, encoding="utf-8")
         return record
 
     def close_nonbuild_card(
@@ -1224,6 +1414,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_card.add_argument("--status", default="blocked")
     p_card.add_argument("--reason-code")
     p_card.add_argument("--result-ref")
+    p_card.add_argument("--run-dir", type=Path)
+    p_card.add_argument("--process", type=Path, help="Explicit Process JSON candidate path")
+    p_card.add_argument("--source", type=Path, action="append", help="Explicit Source JSON candidate path (repeatable)")
+    p_card.add_argument("--flow", type=Path, help="Explicit Flow JSON candidate path")
+    p_card.add_argument("--review-id", help="Explicit PASS review ID in workbench ledger")
+    p_card.add_argument("--skip-board-close", action="store_true")
     p_card.add_argument("--reference-documents", type=Path)
     p_card.add_argument("--overlay", type=Path)
     p_card.add_argument("--allow-revision", action="store_true")
@@ -1263,6 +1459,12 @@ def main(argv: list[str] | None = None) -> int:
                 res = persister.persist_buildable_card(
                     args.demand_id,
                     args.summary,
+                    run_dir=args.run_dir,
+                    process_path=args.process,
+                    source_paths=args.source,
+                    flow_path=args.flow,
+                    review_id=args.review_id,
+                    skip_board_close=args.skip_board_close,
                     reference_documents=args.reference_documents,
                     overlay=args.overlay,
                     allow_revision=args.allow_revision,

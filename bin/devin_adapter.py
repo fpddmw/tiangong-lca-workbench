@@ -124,19 +124,33 @@ class DevinAdapter:
         config_path = self.directory / 'devin-config.json'
         # This invocation-specific user config cannot change Desktop/other projects.
         # Search uses the sandboxed terminal; native search cannot bypass client FS.
-        private = [str(self.root / name) for name in ('.env', '.control', '.secrets', '.codex', '.claude', '.devin')]
+        private = [str(self.root / name) for name in ('.env', '.secrets', '.codex', '.claude', '.devin')]
+        control_dir = self.root / '.control'
+        if control_dir.is_dir():
+            public_control = {'policy.json', 'flow-guardrails.json', 'reference-indexes', 'README.md'}
+            for child in sorted(control_dir.iterdir()):
+                if child.name not in public_control:
+                    private.append(str(child))
+        for must_deny in (
+            '.control/accounts.json', '.control/accounts.local.json',
+            '.control/runtime.json', '.control/runtime.local.json',
+            '.control/worker-pools.local.json', '.control/workbench.sqlite',
+            '.control/workbench.sqlite-wal', '.control/workbench.sqlite-shm',
+            '.control/installed-profiles', '.control/pool-slots',
+            '.control/unknown-writes', '.control/target-locks',
+        ):
+            p_deny = str(self.root / must_deny)
+            if p_deny not in private:
+                private.append(p_deny)
         native_config = {'agent': {'model': self.config['model'], 'subagent_model': self.config['model']},
             'subagents_enabled': False, 'auto_update': False, 'permission_mode': 'normal',
             'permissions': {'deny': ['grep', 'glob', 'fetch', 'run_subagent', 'read_subagent',
                 *['Read(' + path + ')' for path in private]], 'allow': [], 'ask': []},
             'read_config_from': {key: key == 'agents_standard' for key in
                 ('agents_standard', 'cursor', 'windsurf', 'claude', 'copilot', 'codex', 'kiro', 'opencode', 'zed')}}
-        if executing:
+        if executing and self.config.get('task_request_id') and self.config.get('task_run_id'):
             self.env.update(HTAM_DEVIN_ROOT=str(self.root), HTAM_DEVIN_REQUEST=self.config['task_request_id'],
                             HTAM_DEVIN_RUN=self.config['task_run_id'])
-            hook = shlex.join([sys.executable, str(Path(__file__).with_name('devin_context_hook.py'))])
-            native_config['hooks'] = {event: [{'hooks': [{'type': 'command', 'command': hook, 'timeout': 2}]}]
-                for event in ('SessionStart', 'UserPromptSubmit', 'PostToolUse', 'PostCompaction')}
         atomic_json(config_path, native_config)
         command = [self.config['host']['binary'], '--config', str(config_path),
             '--permission-mode', 'normal', 'acp', '--model', self.config['model']]

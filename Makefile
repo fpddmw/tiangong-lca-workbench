@@ -1,15 +1,12 @@
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 REPOSITORY_WORKERS ?= 4
-PUBLIC_TESTS := test_repository test_setup_local test_demand test_efficiency_report test_lead_flexibility test_central_packages test_package_closure test_flow_registry_and_dag test_flow_tool test_check_upstream_updates test_harness_tasks test_context_hook test_agent_review test_review_revision test_harness_decisions test_env_run test_write_authority test_delivery_evidence test_identity_preflight test_persist_card test_worker_loop_and_lanes test_work_modes
+PUBLIC_TESTS := test_repository test_setup_local test_demand test_package_closure test_flow_registry_and_dag test_flow_tool test_lca_gate test_env_run test_utilities_launch test_persist_card test_redlines_and_sandbox test_pools_and_failover test_openai_responses_adapter test_host_agnostic_workflow
 
-.PHONY: check check-updates inventory test test-harness skills doctor demand
+.PHONY: check inventory test test-harness skills doctor demand
 
 check:
 	$(PYTHON) bin/repository.py check --workers $(REPOSITORY_WORKERS)
 	$(MAKE) skills test PYTHON="$(PYTHON)"
-
-check-updates:
-	$(PYTHON) bin/check_upstream_updates.py
 
 inventory:
 	$(PYTHON) bin/repository.py files --workers $(REPOSITORY_WORKERS)

@@ -15,7 +15,7 @@ import uuid
 
 from agent_base import CapabilityUnavailable
 from safe_diagnostics import safe_text, safe_value
-from production_review import scientific_path
+from workspace_files import scientific_path
 
 
 class ACPError(CapabilityUnavailable):

@@ -31,7 +31,9 @@ CONTROL_STATE = {
     "accounts.json", "runtime.json", "host.json", "config.json", "swe-2-dsh-review.json",
     "dsh-recovery.json", "dsh-recovery.stderr", "dsh-recovery-wakeup", "backups",
     "board-open", "execution-locks", "hook-cache", "devin-observer", "production", "installed-profiles",
-    "concurrency-locks",
+    "concurrency-locks", "pool-slots", "unknown-writes", "target-locks",
+    "workbench.sqlite", "workbench.sqlite-wal", "workbench.sqlite-shm",
+    "audit-overrides.jsonl", "findings.jsonl",
 }
 CONTROL_STATE.update(host + "-capacity" + suffix for host in ("dsh", "devin")
                      for suffix in (".json", "-observed.json", ".pending", ".lock"))
@@ -46,7 +48,7 @@ LOCAL_PARTS = {
 SKILL_ENV_TEMPLATE = ".agents/skills/document-granular-decompose/assets/config.example.env"
 LOCAL_ROOTS = {"tmp", "work"}
 LOCAL_FILES = {".runtime.initialize.json", "runtime-installation.json", "runtime-installation.local.json"}
-PRIVATE_FILE_NAMES = {"harness.sqlite", "state.db", "state.sqlite", "state.sqlite3", "session.json", "sessions.json", "private-session.json", "credentials.json", "oauth.json", "auth.json",
+PRIVATE_FILE_NAMES = {"harness.sqlite", "workbench.sqlite", "state.db", "state.sqlite", "state.sqlite3", "session.json", "sessions.json", "private-session.json", "credentials.json", "oauth.json", "auth.json",
                       "connections.local.json", "worker-local-connection.json"}
 NATIVE_SUFFIX = re.compile(r"(?:\.(?:sqlite3?|db)-(?:shm|wal|journal)|\.(?:pid|log|stdout|stderr)|\.session\.json)$", re.IGNORECASE)
 TOKEN_PATTERNS = (

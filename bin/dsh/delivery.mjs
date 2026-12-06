@@ -97,3 +97,14 @@ export async function installFindingReport(ctx, moduleEntry, channel) {
     presentCall:()=>({card:'generic',title:'Report shared tool problem',kind:'read'}),
   }))
 }
+
+export async function installPersistCard(ctx, moduleEntry, channel, declaration) {
+  const require = createRequire(realpathSync(moduleEntry))
+  const {defineTool} = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-tools')))
+  ctx.tools.register(defineTool({
+    name:'persist_card', description:declaration.description, parameters:nativeParameters(declaration),
+    output:{schema:{type:'string'},render:(_args,value)=>[{type:'text',text:value}]},
+    async execute(args,exec) { return JSON.stringify(await channel.request('persist_card',JSON.stringify(args),exec.signal)) },
+    presentCall:()=>({card:'generic',title:'Persist verified card draft',kind:'read'}),
+  }))
+}

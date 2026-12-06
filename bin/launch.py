@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select the installed tool and role environment; native tools own their commands."""
+"""Select the installed tool and role environment; native tools enforce hard redlines."""
 import argparse
 import hashlib
 import json
@@ -7,6 +7,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+from cli_guard import enforce_launcher_redlines
 from env_run import load_runtime_config, read_env, role_env, tool_environment, tool_cwd
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -86,8 +88,8 @@ def main():
     caller_cwd = Path.cwd().resolve()
     argv = normalize_cli_path_args(argv, caller_cwd=caller_cwd)
     if args.surface == 'cli':
-        from delivery_evidence import authorize_review_launcher
-        authorize_review_launcher(argv)
+        allow_persist = os.environ.get('TIANGONG_PERSIST_SINK') == '1'
+        enforce_launcher_redlines(argv, allow_state0_persist=allow_persist)
     spec, command, env, cwd = prepare_tool(ROOT, args.role, args.surface)
     if args.surface == 'foundry':
         manifest = ROOT / spec['manifest']
@@ -96,9 +98,6 @@ def main():
         command += ['runtime', 'exec', '--manifest', str(manifest), '--manifest-sha256', spec['manifest_sha256'],
                     '--cache-dir', str(ROOT / spec['cache']), '--entry', 'foundry',
                     '--cwd', str(ROOT / spec['foundry_workspace']), '--']
-    if args.surface == 'cli':
-        from delivery_evidence import execute_native
-        raise SystemExit(execute_native(ROOT,command,argv,env=env,cwd=cwd))
     raise SystemExit(subprocess.call(command + argv, env=env, cwd=cwd))
 
 

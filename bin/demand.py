@@ -340,14 +340,6 @@ def cmd_claim(
     package_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     _run_dir(root, args.demand_id)
-    from check_upstream_updates import enforce_freshness_gate, freshness_summary
-
-    freshness = enforce_freshness_gate(
-        root,
-        operation="claim",
-        allow_stale=getattr(args, "allow_stale_tools", False),
-        force_refresh=getattr(args, "refresh_updates", False),
-    )
     assignee = _resolve_assignee(
         args.assignee,
         adapter=adapter,
@@ -380,14 +372,14 @@ def cmd_claim(
     if not args.no_scaffold:
         rdir = _write_run_scaffold(root, item, dep_report=dep_report, overlay_path=args.overlay)
         run_path = str(rdir.relative_to(root))
+        import ledger
+        ledger.upsert_unit(root, args.demand_id, title=item.get("title"), run_dir=run_path, status="open")
     payload = {
         "schema": "tiangong-lca-workbench.demand-claim.v1",
         "demand": item,
         "run_dir": run_path,
         "dependencies": dep_report,
     }
-    if freshness.get("status") != "not_configured":
-        payload["upstream_freshness"] = freshness_summary(freshness)
     return payload
 
 

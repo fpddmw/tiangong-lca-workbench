@@ -87,36 +87,29 @@ def _is_package_managed(fields: dict[str, Any]) -> bool:
 
 
 def _extract_work_mode_cell(fields: dict[str, Any]) -> str | None:
-    from work_modes import extract_explicit_work_mode
-
     for column in ("工作模式", "建议工作模式", "work_mode"):
         value = _unwrap_cell(fields.get(column))
         if isinstance(value, str) and value.strip():
-            norm = extract_explicit_work_mode({"work_mode": value}, strict=False, allow_board_gates=True)
-            if norm is not None:
-                return norm
+            return value.strip()
     return None
 
 
 def _extract_release_stage_cell(fields: dict[str, Any]) -> str | None:
-    from work_modes import normalize_release_stage
-
     for column in ("建议执行波次", "release_stage"):
         value = _unwrap_cell(fields.get(column))
         if isinstance(value, str) and value.strip():
-            norm = normalize_release_stage(value)
-            if norm is not None:
-                return norm
+            return value.strip()
     return None
 
 
 def _non_atomic_mode(fields: dict[str, Any]) -> str | None:
-    from work_modes import is_atomic_runnable_mode
-
     mode = _extract_work_mode_cell(fields)
-    if not is_atomic_runnable_mode(mode):
-        return mode
-    return None
+    if not mode:
+        return None
+    low = mode.strip().lower()
+    if low in ("atomic_card", "atomic", "single_card", "single-card", "原子单卡", "单卡", "单卡流水线"):
+        return None
+    return mode
 
 
 def _mode_conflict_error(mode: str) -> str:

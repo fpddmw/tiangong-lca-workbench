@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Shared primitives for native host adapters and the runtime dispatcher.
-
-Leaf layer: no bin-internal imports at module level. Ledger, package and
-host-specific helpers stay lazy inside their single call site.
-"""
+"""Shared primitives for native host adapters and the worker runner."""
 import contextlib
 from datetime import datetime, timezone
 import json
@@ -14,8 +10,10 @@ import workspace_files as entry
 
 digest = entry.sha256
 
-PARENT_IDENTITY_ENV = ('CODEX_THREAD_ID', 'CODEX_TURN_ID', 'CLAUDE_SESSION_ID',
-                       'DSH_SESSION_ID', 'DSH_SHELL', 'DSH_PROFILE', 'DSH_PROFILE_DIR')
+PARENT_IDENTITY_ENV = (
+    'CODEX_THREAD_ID', 'CODEX_TURN_ID', 'CLAUDE_SESSION_ID',
+    'DSH_SESSION_ID', 'DSH_SHELL', 'DSH_PROFILE', 'DSH_PROFILE_DIR',
+)
 
 
 class RuntimeError(entry.ProductionError):
@@ -37,20 +35,13 @@ def now():
 
 
 def child_environment():
-    """A child must not authenticate management writes as its parent actor.
-
-    Credential/provider/tool settings are otherwise inherited byte for byte.
-    Actual child identity is supplied by its native runtime or observed receipt;
-    this function never invents or exports a claimed replacement identity.
-    """
+    """Clear parent host identity variables while preserving tool/auth settings."""
     return {key: value for key, value in os.environ.items() if key not in PARENT_IDENTITY_ENV}
 
 
 def native_cli_environment(root, config):
     from env_run import cli_state_home
     env = child_environment()
-    from delivery_evidence import context_environment
-    env.update(context_environment(root,config.get('_execution_lease')))
     if config.get('role') == 'executor' and config.get('profile') == 'native-workspace':
         env['XDG_STATE_HOME'] = str(cli_state_home(root))
     return env
@@ -85,21 +76,19 @@ def native_model_name(value):
 
 
 def program_original_path(root, cwd, value, *, allow_directory=False):
-    """Resolve a return against its actual working directory and original workspace."""
-    from production_review import scientific_path
     if not isinstance(value, str) or not value.strip():
         raise ValueError('Identify a saved original file path.')
     supplied = Path(value)
     if not supplied.is_absolute():
         relative = supplied
-        supplied = cwd / relative
+        supplied = Path(cwd) / relative
         if not supplied.exists() and not supplied.is_symlink():
-            supplied = root / relative
+            supplied = Path(root) / relative
     try:
         canonical = Path(os.path.realpath(supplied, strict=True))
     except FileNotFoundError as exc:
         raise ValueError('Identify the actual saved original path for ' + value) from exc
-    return str(scientific_path(root, canonical, must_exist=not allow_directory))
+    return str(entry.scientific_path(root, canonical, must_exist=not allow_directory))
 
 
 def read_receipt(root, ref):
@@ -125,7 +114,6 @@ def same_actor(left, right):
 
 @contextlib.contextmanager
 def native_start_boundary(guard, boundary, *, ready_thread=None):
-    """Only rejection before the adapter sends or spawns the native action is certain."""
     from harness_hosts import NativeStartRejected
     with contextlib.ExitStack() as stack:
         try:
@@ -150,34 +138,24 @@ def configure_workspace_sandbox(root, config):
     config['native_policy'] = {**policy, 'writable_roots': [str(entry.safe_path(root, item, must_exist=False)) for item in roots]}
 
 
-def scope_workspace_writes(root, config, *, original, work, receipt):
-    """Use explicit filesystem permission, independently of the brief's location."""
+def scope_workspace_writes(root, config, *, original=None, work=None, receipt=None):
     policy = config['native_policy']
     if policy['sandbox'] == 'read-only':
         return config
     selected = list(policy['writable_roots'])
     if config.get('role') == 'executor':
-        if work and not any(work.is_relative_to(path) for path in selected):
-            # Control receipts can live beside the central brief. Author output
-            # belongs inside the already granted runs area, including on resume.
+        if work:
             runs = Path(root) / 'workspace' / 'runs'
-            anchors = [runs] if any(runs.is_relative_to(path) for path in selected) else [
-                Path(path) for path in selected if Path(path).is_relative_to(runs)]
-            if len(anchors) == 1:
-                key = digest(str(work.relative_to(root)).encode())
-                directory = anchors[0] / ('program-' + key[:24])
-                if directory.resolve() != directory or not directory.is_relative_to(runs):
-                    raise CapabilityUnavailable('The assigned artifact directory resolves outside its original location.')
-                config = {**config, 'program_work_home': str(directory)}
-                # Native adapters prepare their declared directories before launch.
-                selected.append(str(directory))
+            work_path = Path(work).resolve()
+            if work_path.is_relative_to(runs) and str(work_path) not in selected:
+                selected.append(str(work_path))
         from env_run import cli_write_directories
         selected.extend(map(str, cli_write_directories(root)))
     return {**config, 'native_policy': {**policy, 'writable_roots': sorted(set(selected))}}
 
 
 def production_skill(root, name):
-    directory = (root / '.agents' / 'skills').resolve(strict=True)
+    directory = (Path(root) / '.agents' / 'skills').resolve(strict=True)
     path = (directory / name / 'SKILL.md').resolve(strict=True)
     if not path.is_file() or not path.is_relative_to(directory):
         raise CapabilityUnavailable('Selected installed Skill resolves outside the original Skill directory.')

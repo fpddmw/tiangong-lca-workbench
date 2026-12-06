@@ -1,40 +1,21 @@
-"""One parameterized, host-owned public launcher call; no shell or retry."""
+"""Parameterized sandboxed TianGong CLI launcher for worker tools."""
 import hashlib
-from contextlib import closing, nullcontext
 import json
 import os
 from pathlib import Path
 import signal
-import sqlite3
 import subprocess
 import sys
 import time
 import uuid
 
 from agent_base import StopRequested, child_environment
+from cli_guard import enforce_launcher_redlines, operation_effect
 from execution_lease import atomic_json
 from safe_diagnostics import safe_text
 
 
-def _prepare_board_read(reader, root, request_id):
-    from demand_adapters.base import DemandError
-    from demand_adapters.package_board import FeishuPackageBoard, open_package_board
-    from task_ledger.central_binding import binding
-
-    try:
-        row = reader.execute("SELECT task_id FROM work_requests WHERE id=?", (request_id,)).fetchone()
-        item = binding(reader, row[0]) if row else None
-        if not item:
-            return
-        board, _ = open_package_board(root)
-        if isinstance(board, FeishuPackageBoard) and board.id == item["board_id"]:
-            board.adapter.refresh_user_for_record(board.tables["packages"], item["record_id"])
-    except (DemandError, OSError, ValueError, KeyError, TypeError, sqlite3.Error, subprocess.TimeoutExpired):
-        # The sandboxed write fence still performs the authoritative live read.
-        return
-
-
-def execute(root, args, *, guard, cancelled, lease=None, writable_roots=(), network_access=False, boundary=None, review_submission=False):
+def execute(root, args, *, guard, cancelled, lease=None, writable_roots=(), network_access=False):
     if not isinstance(args, dict) or set(args) != {'role', 'surface', 'argv'}:
         raise ValueError('Provide exactly role, surface and argv; no environment, cwd or executable override.')
     role, surface, argv = args['role'], args['surface'], args['argv']
@@ -43,12 +24,8 @@ def execute(root, args, *, guard, cancelled, lease=None, writable_roots=(), netw
         raise ValueError('Use editor/cli, research/cli or research/ai with the original role account.')
     if not isinstance(argv, list) or not argv or any(not isinstance(a, str) or '\0' in a for a in argv):
         raise ValueError('argv must contain public CLI arguments as strings, without an executable.')
-    from delivery_evidence import authorize_review_launcher, formal_review_write, operation, operation_effect
-    from dataset_checks.write_authority import exact_action
-    command_name=operation(argv)
-    review_write = surface == 'cli' and formal_review_write(argv)
     if surface == 'cli':
-        authorize_review_launcher(argv, managed_boundary=bool(review_submission and boundary and role == 'editor'))
+        enforce_launcher_redlines(argv, allow_state0_persist=False)
     root = Path(root).resolve()
     python, launcher = sys.executable, root / 'bin/launch.py'
     if not python or not Path(python).is_file() or not launcher.is_file():
@@ -69,96 +46,83 @@ def execute(root, args, *, guard, cancelled, lease=None, writable_roots=(), netw
     home.mkdir(parents=True, mode=0o700)
     command = [python, str(launcher), '--role', role, surface, '--', *argv]
     environment = child_environment()
-    scratch = home / 'tmp'; scratch.mkdir()
+    scratch = home / 'tmp'
+    scratch.mkdir()
     environment.update(TMPDIR=str(scratch), PYTHONDONTWRITEBYTECODE='1')
-    from delivery_evidence import context_environment
-    environment.update(context_environment(root, lease))
-    cwd = root
-    if review_write:
-        # The batch controller owns the only write boundary. The general
-        # launcher rejects formal writes before reading role credentials.
-        from launch import normalize_cli_path_args, prepare_tool
-        _, native, environment, cwd = prepare_tool(root, role, surface)
-        environment.update(TMPDIR=str(scratch), PYTHONDONTWRITEBYTECODE='1')
-        command = [*native, *normalize_cli_path_args(argv, caller_cwd=root)]
+    environment.pop('TIANGONG_PERSIST_SINK', None)
 
-    # Only this fixed launcher reads the selected role's private configuration.
-    # Preserve the host's actual write/network grants, including the original
-    # run's native operation archive; arbitrary --output cannot enlarge them.
     writes = {home.resolve(), *(Path(p).resolve() for p in writable_roots)}
-    if lease: writes.add(lease.path.parent / 'delivery')
-    if (role, surface) == ('editor', 'cli') and command_name=='dataset model result-group':
-        # Only this installed command creates recovery files here before save.
-        journal = Path.home().resolve() / '.local/state/tiangong-lca/model-result-groups'
-        if journal.resolve() != journal:
-            raise ValueError('Model result-group journal must remain at its original local state path.')
-        writes.add(journal)
-    if review_write:
-        journal = Path.home().resolve() / '.local/state/tiangong-lca/review-operations'
-        if journal.resolve() != journal:
-            raise ValueError('The review journal must retain its original local state path')
-        writes.add(journal)
-    policy = '\n'.join(['(version 1)', '(allow default)', '(deny file-write*)',
+    policy = '\n'.join([
+        '(version 1)', '(allow default)', '(deny file-write*)',
         '(allow file-write* (literal "/dev/null"))',
-        '(allow file-write* '+ ' '.join('(subpath '+json.dumps(str(p),ensure_ascii=False)+')' for p in sorted(writes)) + ')',
-        '' if network_access else '(deny network*)'])
-    record = {'schema': 'htam.controlled-tiangong-cli.v1', 'role': role, 'surface': surface,
-              'argv': argv, 'cwd': str(root), 'started_at_unix': time.time(), 'phase': 'launch_intent',
-              'run_id': lease.value['run_id'] if lease else None}
-    # The public call's potential effect is visible even when its response
-    # is cut short. The native receipt remains the evidence of actual effect.
-    if surface == 'cli' and command_name:
-        record['invocation_effect'] = operation_effect(argv)
+        '(allow file-write* ' + ' '.join('(subpath ' + json.dumps(str(p), ensure_ascii=False) + ')' for p in sorted(writes)) + ')',
+        '' if network_access else '(deny network*)',
+    ])
+    record = {
+        'schema': 'htam.controlled-tiangong-cli.v1',
+        'role': role,
+        'surface': surface,
+        'argv': argv,
+        'cwd': str(root),
+        'started_at_unix': time.time(),
+        'phase': 'launch_intent',
+        'run_id': lease.value['run_id'] if lease else None,
+    }
+    effect = operation_effect(argv) if surface == 'cli' else None
+    if effect:
+        record['invocation_effect'] = effect
     atomic_json(home / 'record.json', record)
     outputs = {name: home / (name + '.bin') for name in ('stdout', 'stderr')}
-    ledger = nullcontext()
-    if lease and role=='editor' and surface=='cli' and exact_action(argv) and (root/'.control/harness.sqlite').is_file():
-        from harness_tasks import _connect
-        ledger=closing(_connect(root,True,timeout=1))
-    with ledger as reader, open(outputs['stdout'], 'xb') as out, open(outputs['stderr'], 'xb') as err:
-        if reader is not None:
-            # Keep the WAL sidecars open for the restricted launcher. It
-            # independently reads current decisions just before native start.
-            reader.execute('SELECT name FROM sqlite_schema LIMIT 1').fetchone()
-            if network_access:
-                check()
-                _prepare_board_read(reader, root, lease.value['request_id'])
-        os.chmod(outputs['stdout'], 0o600); os.chmod(outputs['stderr'], 0o600)
+    with open(outputs['stdout'], 'xb') as out, open(outputs['stderr'], 'xb') as err:
+        os.chmod(outputs['stdout'], 0o600)
+        os.chmod(outputs['stderr'], 0o600)
         check()
-        if lease: lease.tool_intent(key)
+        if lease:
+            lease.tool_intent(key)
         try:
-            with boundary() if boundary else nullcontext():
-                process = subprocess.Popen(['/usr/bin/sandbox-exec', '-p', policy, *command], cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
-                    stdout=out, stderr=err, start_new_session=True, close_fds=True)
+            process = subprocess.Popen(
+                ['/usr/bin/sandbox-exec', '-p', policy, *command],
+                cwd=root,
+                env=environment,
+                stdin=subprocess.DEVNULL,
+                stdout=out,
+                stderr=err,
+                start_new_session=True,
+                close_fds=True,
+            )
         except OSError:
-            if lease: lease.tool_not_started(key)
+            if lease:
+                lease.tool_not_started(key)
             record.update(phase='not_started', finished_at_unix=time.time())
             atomic_json(home / 'record.json', record)
             raise
-        if lease: lease.tool_spawned(key, process)
+        if lease:
+            lease.tool_spawned(key, process)
         phase = 'interrupted'
         try:
             while True:
                 check()
                 try:
-                    process.wait(timeout=.2)
+                    process.wait(timeout=0.2)
                     phase = 'completed'
                     break
                 except subprocess.TimeoutExpired:
                     continue
         finally:
-            # Signal only this retained live handle's process group. Started
-            # operation effects remain unknown on interruption; never replay.
             if process.poll() is None:
-                try: os.killpg(process.pid, signal.SIGTERM)
-                except ProcessLookupError: pass
-                try: process.wait(timeout=2)
+                try:
+                    os.killpg(process.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+                try:
+                    process.wait(timeout=2)
                 except subprocess.TimeoutExpired:
-                    try: os.killpg(process.pid, signal.SIGKILL)
-                    except ProcessLookupError: pass
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
                     process.wait(timeout=2)
             record.update(phase=phase, exit_code=process.returncode, finished_at_unix=time.time())
-            if phase == 'interrupted': record['data_effect'] = 'unknown; inspect original CLI attempt, no automatic replay'
             atomic_json(home / 'record.json', record)
 
     def ref(path):
@@ -170,7 +134,8 @@ def execute(root, args, *, guard, cancelled, lease=None, writable_roots=(), netw
         result['invocation_effect'] = record['invocation_effect']
     for name, path in outputs.items():
         limit = 120000 if name == 'stdout' else 30000
-        with path.open('rb') as stream: raw = stream.read(limit)
+        with path.open('rb') as stream:
+            raw = stream.read(limit)
         result[name] = safe_text(raw.decode('utf-8', errors='replace'))
         result[name + '_ref'] = ref(path)
         result[name + '_bytes'] = path.stat().st_size

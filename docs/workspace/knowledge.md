@@ -1,7 +1,7 @@
 # 方法与经验原件
 
 > [!NOTE]
-> **文档状态**：活跃主线 ｜ **目标读者**：执行 Agent 与仓库维护者 ｜ **适用范围**：任务经验留存、单次任务宪章（`TASK_CHARTER.md`）建档、运行中摩擦记录（`FRICTION_LOG.md`）与防重踩避坑凝练 ｜ **关联入口**：[材料保管](materials.md#placement)、[开源避坑索引](pitfalls.md)、[任务宪章模板](templates/task-charter.md)、[摩擦记录模板](templates/friction-log.md)、[现行开发原则](../data/principles.md)、[演进蓝图](evolution-roadmap.md)
+> **文档状态**：活跃主线 ｜ **目标读者**：执行 Agent 与仓库维护者 ｜ **适用范围**：任务经验留存、单次任务宪章（`TASK_CHARTER.md`）建档、运行中摩擦记录（`FRICTION_LOG.md`）与防重踩避坑凝练 ｜ **关联入口**：[材料保管](materials.md#placement)、[开源避坑索引](pitfalls.md)、[任务宪章模板](templates/task-charter.md)、[摩擦记录模板](templates/friction-log.md)、[现行开发原则](../data/principles.md)、[架构与职责](architecture.md)
 
 Agent 按当前问题选择并读取完整方法、案例和证据，判断其适用性。维护者根据实际反馈修订共享方法。查询提供文件位置、原登记和实际使用记录，不抽取正文、推导推荐资格或给任务注入必读上下文。
 
@@ -23,7 +23,7 @@ Agent 按当前问题选择并读取完整方法、案例和证据，判断其�
 
 ### 1. 触发与留档时机
 
-- **开工前**：当用户指令包含超出 [单兵协议](../../WORKER_PROTOCOL.md) / [天工数据开发默认原则](../data/principles.md) 默认约定的裁决偏好、自治/范围边界、特定红线清单或本机多引擎协作协议，且进入实际执行时，Agent 动手前须先在 `workspace/runs/<task_id>/TASK_CHARTER.md` 按 [任务宪章模板](templates/task-charter.md) 落盘。未走 `demand.py claim` 的专项或批处理任务，自建 `workspace/runs/<TOPIC>-YYYYMMDD/` 目录并将本单产物锚定其下；纯只读讨论或方案审阅不创建。
+- **开工前**：当用户指令包含超出 [工作台 README](../../README.md) / [天工数据开发默认原则](../data/principles.md) 默认约定的裁决偏好、自治/范围边界、特定红线清单或本机多引擎协作协议，且进入实际执行时，Agent 动手前须先在 `workspace/runs/<task_id>/TASK_CHARTER.md` 按 [任务宪章模板](templates/task-charter.md) 落盘。未走 `demand.py claim` 的专项或批处理任务，自建 `workspace/runs/<TOPIC>-YYYYMMDD/` 目录并将本单产物锚定其下；纯只读讨论或方案审阅不创建。
 - **结单前**：在 `TASK_CHARTER.md` 末尾补写 3–8 行 `Post-Run Notes`（记录最顺手条款、边缘微调、工具或协作降级实录及凝练建议）。
 
 ### 2. 四类归属判定矩阵（留 `run` vs 凝练到哪）
@@ -33,7 +33,7 @@ Agent 按当前问题选择并读取完整方法、案例和证据，判断其�
 | **A. 任务绑定约束**（`task-only`：特定交付包表号/条数、特定 UUID 红线、一次性只读/禁建锁） | `workspace/runs/<task_id>/TASK_CHARTER.md` 第一节 | **永不凝练**（防止一次性限制误泛化） | 随任务归档至 `workspace/archive/` |
 | **B. 通用数据与科学裁决偏好**（`candidate:data-principle`：如物性/换算自主定档与备查表、同义合并 vs 物性差异独立、拆流边界） | `TASK_CHARTER.md` 2.1 节 | 跨 **≥ 2–3 次**同类任务复现且无反例，经用户确认后 | 修订入 [天工数据开发默认原则](../data/principles.md)（并按需绑定 [.control/policy.json](../../.control/policy.json)），或按 `.github/ISSUE_TEMPLATE/needs-principle.yml` 上报 |
 | **C. 客观可机检的硬门禁**（`candidate:gate-rule`：如字段唯一性、前驱 DAG 闭环、禁并入泛化槽） | `TASK_CHARTER.md` 2.2 节与本单验收脚本 | 经一次实盘确认属普适结构/科学硬缺陷后 | 固化进 [数据规则](../data/rules.md) 与 `bin/` 确定性门禁及 `tests/` |
-| **D. 个人交互习惯与本机多引擎协作协议**（`candidate:local-workflow`：特定宿主/多模型并行分工、中文总报偏好、自治风格） | `TASK_CHARTER.md` 2.3 节 | 跑稳并经用户确认后 | 仅沉淀到本机/个人配置层（宿主个人 Rule/Skill 或 `.gitignore` 本机偏好）；**严禁写入开源通用协议或门禁输出**（守 [演进蓝图](evolution-roadmap.md)） |
+| **D. 个人交互习惯与本机多引擎协作协议**（`candidate:local-workflow`：特定宿主/多模型并行分工、中文总报偏好、自治风格） | `TASK_CHARTER.md` 2.3 节 | 跑稳并经用户确认后 | 仅沉淀到本机/个人配置层（宿主个人 Rule/Skill 或 `.gitignore` 本机偏好）；**严禁写入开源通用协议或门禁输出**（守 [架构与职责](architecture.md)） |
 
 ### 3. 不定期凝练流程
 

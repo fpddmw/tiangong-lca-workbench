@@ -1,30 +1,10 @@
-# 材料与历史入口
+# 工作台导航（Navigation）
 
-[打开现行说明](docs/workspace/materials.md)。
-
-<a id="retrieval"></a>
-[Retrieval](docs/workspace/materials.md#retrieval)
-
-<a id="placement"></a>
-[Placement](docs/workspace/materials.md#placement)
-
-<a id="project-and-package-entries"></a>
-[Project and package entries](docs/workspace/materials.md#project-and-package-entries)
-
-<a id="historical-pointers"></a>
-[Historical pointers](docs/workspace/materials.md#historical-pointers)
-
-<a id="finish-extend-or-relate-an-operation"></a>
-[Finish, extend or relate an operation](docs/workspace/materials.md#finish-extend-or-relate-an-operation)
-
-<a id="relocation"></a>
-[Relocation](docs/workspace/materials.md#relocation)
-
-<a id="retention-and-cleanup-events"></a>
-[Retention and cleanup events](docs/workspace/materials.md#retention-and-cleanup-events)
-
-<a id="navigation-and-versioning"></a>
-[Navigation and versioning](docs/workspace/materials.md#navigation-and-versioning)
-
-<a id="topic-delivery-views"></a>
-[跨包查找主题资料](docs/workspace/materials.md#topic-delivery-views)
+- **最高红线与入口**：[`AGENTS.md`](AGENTS.md) · [`README.md`](README.md)
+- **岗位职责**：[`roles/README.md`](roles/README.md)（[总主](roles/global-main.md) / [主审 Lead](roles/task-lead.md) / [数据作者](roles/data.md) / [独立独审](roles/reviewer.md) / [维护者](roles/maintainer.md)）
+- **核心引擎与工具说明**：[`LOCAL_TOOLS.md`](LOCAL_TOOLS.md) · [`docs/tools/README.md`](docs/tools/README.md)
+- **数据科学与质量规范**：[`docs/data/README.md`](docs/data/README.md) · [`docs/data/rules.md`](docs/data/rules.md) · [`docs/data/mass-balance-checklist.md`](docs/data/mass-balance-checklist.md) · [`docs/data/authority.md`](docs/data/authority.md)
+- **协同 Skills**：
+  - [`workbench-package-lead`](.agents/skills/workbench-package-lead/SKILL.md)
+  - [`workbench-card-runner`](.agents/skills/workbench-card-runner/SKILL.md)
+  - [`workbench-coordinator`](.agents/skills/workbench-coordinator/SKILL.md)

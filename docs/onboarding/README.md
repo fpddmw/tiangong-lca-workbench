@@ -24,6 +24,6 @@
 
 - **6 条复制即用启动提示词**：[`prompts.md`](prompts.md)
 - **人员与任务分派计划模板（Implementation Plan）**：[`templates/implementation-plan-template.md`](templates/implementation-plan-template.md)
-- **单兵标准作业协议（SSOT）**：[`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md)
+- **单兵与五条红线入口**：[`README.md`](../../README.md)
 - **多岗位 Harness 协作入口**：[`workflows/business-flow/README.md`](../../workflows/business-flow/README.md)
 - **环境安装指南**：[`installation/README.md`](../../installation/README.md)

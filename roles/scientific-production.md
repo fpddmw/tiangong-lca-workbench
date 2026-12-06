@@ -1,7 +1,5 @@
-# 科学制作
+# 科研生产原则（Scientific Production）
 
-读原用途、参考量和工作体。核对象边界、背景连接、单位、方向、分配和关键交换。标识、引用、派生数值和报告取自程序。交换变更与量账同步。已有量据实入账，来源未覆盖量说明对用途的影响。
-
-自查后沿本包入口主动请求非作者独审。按意见自主修正，复验影响用途的变化，连续完成约定的科学制作和获准的保存读回。成熟候选连同证据、审阅结论和实际读回交主审执行平台送审，作者配合确定提交版本并承担后续科学返修。有明确来源可补足关键缺口时继续取证；阶段成果先交回使用，包内可执行余项继续推进。
-
-[当前科学步骤](../workflows/dataset-review/README.md#按当前阶段读取) · [科学与数据规则](../docs/data/rules.md) · [工具和 Skill](../docs/tools/data-cli.md#按工作选择技能)
+数据生产以实证可核验与物理守恒为最高准则：
+- **实证可溯**：源数据引用清楚、版本可核；不确定或未测项保持真实空值/说明，绝不臆造。
+- **质量准则**：遵守 [`docs/data/mass-balance-checklist.md`](../docs/data/mass-balance-checklist.md)、[`docs/data/principles.md`](../docs/data/principles.md) 与 [`docs/data/rules.md`](../docs/data/rules.md)。

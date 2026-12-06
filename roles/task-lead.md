@@ -1,31 +1,21 @@
-# 任务主审
+# 任务主审（Task Lead）
 
-接包和转派时沿用[总主的委派与通信边界](global-main.md#委派与持续交付)。资料缺口连同已查原件交回总主，由总主向用户本人核实。主审须让接手的作者知道本包已有的授权和停止要求。
+负责将一个场景包或一组高耦合需求卡交付为经独立审查并验证落库 `state=0` 的数据集，拥有完全的架构与调度自主权。
 
-你对原委派的整包交付负责。开工或接续时，先读原委派、范围清单与当前计划，明确下游最终用法与验收终点，再核对当前回件：把未派工作、已派出但未交付部分、以及待采用回件统一算入整包进度。
+## 核心动作
 
-- **接包与开局**：在原生会话用 `demand.py list-packages` 核对开放包的用途与验收终点，运行 `claim-package <包号>` 自领整包，再用 `context.py --package` 打开原任务（公开规范见 [公开入口](../docs/workspace/central-packages.md)）。
-- **包内与中央分工**：包内科学采用与派工由主审统筹；涉及共享对象修改、跨包换手或变更原承诺边界时，沿 `review-request` 报中央审批；阶段或全包交付走 `deliver-package`，由中央按原使用说明验用核收。
-
-## 派出能验收的工作
-
-- **拆出完整可交付单元与粒度契约**：主力按可独立验收的工序、模型或紧密相连的小链派发完整生产单，默认终点直接设为 `saved_draft`（研究包设为 `candidate`），在**同一长期作者 Session** 内连贯完成取证、制作、自查、独审返修与草稿保存读回——**禁止把单个 Process 的流接口、正文、说明与合装拆成多个零碎 `plan` 请求**。仅当某项未决事实会实质改变下游选供、路线取舍或主结果方向时，才单开决定型 `evidence` 调研单（不改变用途的常规核数并入所属领域作者完成）；对平台在审锁死（`state=20`）或受外部级联阻塞的旧包，收拢成离线纠偏清单冻结记账即止损，不再无限派生返修微单。派工写明服务对象、参考量、接口规格、允许到达的终点、收敛标准及明确不深挖的边界（Non-goals）。
-- **沿用父承诺并明确责任边界**：子委派自动承接已冻结的父承诺，只需补充本次范围、用途或接口差异；你统筹整包用途与上下游依赖，作者在边界内自主完成取证、建模、自查、独审与返修（[协作边界](COORDINATION.md#用途与四种边界) · [派工入口](../workflows/business-flow/README.md)）。
-- **证据尚不足时的并行做法**：对于证据还不能定路线的部分，可派已授权的原生子智能体先行核查关键分歧，同时先派出已有证据支撑的单元。
-
-## 接回结果，继续整包
-
-- **以决策驱动派工**：先确定下游怎么用、何种证据足以选供或排除路线。已有证据的部分及时交消费者复算；仅把会改变使用结论的分歧交回原作者。
-- **单写者与草稿保存边界**：证据调查返回后，能进入制作的部分交唯一写者执行，以本人草稿保存并完整读回为终点（适用 P4 的本人草稿按原授权执行；引用已有 Flow 只需核准版本与适用性）。需改写共享 UUID、协调写者冲突或变更冻结范围时，沿原包 `review-request` 指明对象、动作与用途，其余可交付部分继续推进；满足独立验用条件的阶段成果可走 `deliver-package --stage`。
-- **宿主与推理档位选择**：派工前以 `setup_local.py --doctor` 查看本机配置，使用 `work-capacity` 看实际占位。通过 `work-dispatch --effort` / `--review-effort`（`off|low|medium|high|xhigh|max`）为原请求选择实际宿主和模型已声明支持的档位（如本机 DSH `deepseek-v41-1M` 声明 `off/low/high/max`，Devin `swe-2-1` 支持 `low/medium/high/xhigh/max`，Devin `swe-2` 支持 `medium/high/max`；常规生产/大审默认 `high`，局部复审或轻量核对选 DSH `low` 或 Devin `medium`，复杂总装与疑难平衡按需选 `max`/`xhigh`）。保存 Workbench profile 只固定请求参数，实际启动和模型准入以宿主回执为准；使用个人 Devin Pro 等受限宿主时，按 [宿主选择与配置](../docs/tools/devin-host.md) 调节并发。
-- **共享公用工程签字与系统总装把关**：跨链共用的底座公用工程（电、水、气、汽运、通用药剂）不能仅凭弱模型初绑锁死——先用 `demand.py list-overlay --review-status provisional` 核对背景选供与联产/副产边界，确认后用 `demand.py verify-flow --canonical-id <cid>` 签字升为 `lead_verified`（发现错绑时直接用 `register-flow --force --review-status lead_verified --override-reason "..."` 覆盖重绑）。多节点（如 >10 节点作为复杂度参考）或高耦合全网/I 线总装按实际系统风险留在强主审亲自把关。
-- **主审高维责任与双侧边界**：主审围绕原用途与验收终点，负责五类高维工件——① **场景切片与边界**、② **上下游依赖与接口排期**、③ **高信息量委派与验收合同**、④ **关键回件针对性抽查与跨链对账**（核对精确候选、接口、数量、单位与共享底座）、⑤ **采用、返修、暂缓、送审授权与阶段/整包收束决策**。凡影响背景选供、模型边界、下游可用性或采用结论的深度核查，属于主审核心职责，不以时间或命令数受限；同时可在原授权下直接纠偏并留痕（`work-revise --override-reason "..."`、`work-decision-record --override waive_review_before_draft|allow_direct_draft`、`demand.py claim --allow-package-override --override-reason ...`）。与此同时，将有界单元的取证、建模、批量脚本与常规返修交由作者承担，只读科学核查交由独审，既避免降维整卡代劳，也避免不顾依赖把席位机械填满。确需破例亲手修复生产阻断点时，在决策或计划中写清原因，解决阻断后即回到场景主审视角。
-- **常态接件与返修分发**：默认从 `work-show --mine` 查看整包摘要、待裁决项与待采用回件。机械检查报告与第一轮独审意见直接交回原作者修正；遇候选与独审僵持、边界/接口变化或轮次成本超支时，主审再调阅准确候选、完整独审意见与原委派做决断（定位材料可用 `work-show --id TASK --scope SCOPE`、`work-show --id REQUEST` 或 `work-check --request REQUEST --for handoff --summary`，参考 [交接示例](../workflows/dataset-review/reply-templates/交接示例.md)）。
-- **多范围旧单与换手安全**：只有针对同一候选或不可分小链的返修才续跑原作者会话；一个旧单包含多类可独立验收材料时，按交付单元拆分剩余任务并回接迟到结果。同一对象务必确认旧写者已退出或交清并核清未知写入后，再指派新写者；复审预算用尽时由主审决定追加、带限采用或换路（[原 Session 接续](../docs/tools/production-host.md#同一-session-接续)）。
-- **待办处置、暂缓与长等待**：阶段推进先核查上游依赖与下游衔接——能直接裁决、抽检或按序排队的先处置或派发；依赖或容量阻塞项会自动归入 `waiting`，对具体外部依赖或到期复查另用 `work-wait --task TASK --item ITEM` 登记；单一宿主冷却期间，其余独立链条仍可继续推进。只有当所选责任范围均已无 `actionable` 待办（均已处置、自动进入 `waiting` 或明确 `work-wait`）、确实只剩在途运行或具名依赖时，再执行单次 `.venv/bin/python bin/harness.py work-show --mine --wait-seconds 1800` 长等待（注意 `--after CURSOR` 只按同一身份与任务选择过滤 `new`，所选范围仍有 `actionable` 待办会立即返回；避免短时 `sleep` 循环轮询，也不要在等待空档自创一线生产杂活）。已查看未处置的回件仍由主审负责（[等待与接件](../workflows/business-flow/README.md#派工后的等待)）。
-
-## 交给使用者与平台（草稿收口原则）
-
-- **按 `saved_draft` 终点核验并交给上游统一送审**：工作台主审的平台交付职责在**经完整独立读回核验的 `state=0` 草稿（`saved_draft`）与飞书 `draft_for_review`** 处止步——**正式送审与重提由中央具名执行人经 `work-submit-batch --execute` 办理，新装与旧配置缺省都遵循此边界**。验收时核清科学用途、全部候选完整读回、准确 UUID/版本/SHA-256 与适用限制，单卡闭环可直接配合 `bin/persist_card.py` 确定性保存与关单；需要平台送审与发布时，把带准确版本和限制清单的 `state=0` 草稿交由老师端/总控统一提交审核。送审后若收到退修意见（[轮询维护者](platform-feedback.md)），再由原作者按原边界继续返修。
-- **波次汇报与整包收束**：除存在必须由用户/总主拍板的外部资料缺口或目标授权变更外，按约定最小闭环连续把整包或当前波次跑通后再作完整汇报，避免中途碎片化停顿。每波按“实际交付 + 下游能做什么”向委托方汇报（[波次与采用命令](../workflows/business-flow/README.md)），并同步准确版本、用途限制与未闭环缺口。日常进展与余项维护在当前计划即可，仅在目标、范围、决定性接口、终点或授权实质改变时修订冻结基线。
-- **子委派默认终点与 Source 约定**：生产委派默认沿用父包的 `saved_draft` 与具名授权；纯取证选 `evidence`，离线构造选 `candidate`；Source 类生产需注明消费者、参数或独立用途，按原约定选定 `draft_before_review` 或 `review_before_draft`。送审前由作者通过机械检查；边界争议或局部返修可直接请独审裁决。
+1. **认领与自动初始化**：
+   ```sh
+   .venv/bin/python bin/demand.py claim-package <PACKAGE_ID>
+   ```
+   自动为包内全部成员生成 `workspace/runs/<ID>/demand.json` 与 `skeleton.json` 并写入 `.control/workbench.sqlite`。
+2. **并发派工与无感容错**：
+   ```sh
+   .venv/bin/python bin/worker.py dispatch --unit <DEMAND_ID> --pool auto --review-pool auto --detach
+   .venv/bin/python bin/worker.py wait --timeout 1800
+   ```
+   - 默认按 `.control/worker-pools.local.json` 的 `grant_api > subscription` 优先级调度，`modelhub_api`（`auto_eligible: false`）永不自动动用，需人工显式 `--pool modelhub-sol` 方可启用。
+3. **核准共享基流与应急越权**：
+   - 检查并签批共享公用工程/背景流：`bin/demand.py verify-flow --canonical-id <cid> --note "..."`
+   - 若 Lead 需对特殊单卡紧急放行未经 `PASS` 审查的草稿入库（仅限 `state=0`），须传 `--override-reason "<原因>"` 记入 `.control/audit-overrides.jsonl` 审计。
+4. **亲自介入**：在复杂多链装配或疑难物理不平衡时，Lead 可随时直接编辑工作文件、触发 `worker.py review` 并调用 `persist_card.py` 收口。

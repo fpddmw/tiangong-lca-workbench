@@ -6,7 +6,7 @@
 > - **文档状态**：活跃主线（本仓库关于上游依赖边界与缺陷归属的唯一权威规范 / SSOT，对应 [`.control/policy.json`](../../.control/policy.json) 的 `engineering_delivery`）。
 > - **目标读者**：工作台维护者（[`roles/maintainer.md`](../../roles/maintainer.md)）、修改 `bin/` 门禁或工具链的 Agent、排查 CLI / SDK / Skill / 平台异常的贡献者。
 > - **内容定位**：界定本工作台与天工上游通用工具的职责分界、缺陷/需求归属判定原则（本仓优先、通用才上提）、上游版本巡检与官方更新回验流程，以及脱敏英文 Issue 提报与工程授权边界。
-> - **关联契约**：[演进蓝图与修改守则](../workspace/evolution-roadmap.md) ｜ [权限与恢复](../../AGENTS.md#权限和恢复) ｜ 更新日期：`2026-11-27`
+> - **关联契约**：[架构与职责](../workspace/architecture.md) ｜ [权限与恢复](../../AGENTS.md#权限和恢复) ｜ 更新日期：`2026-12-05`
 
 ---
 
@@ -40,7 +40,7 @@
 | :--- | :--- | :--- | :--- |
 | `@tiangong-lca/cli`（`tiangong-lca/cli`） | 天工数据读写、校验、模型重算、送审与审核查询公共 CLI | `bin/launch.py`、`bin/env_run.py`（见 [`data-cli.md`](data-cli.md)） | 本机版本登记在 `.control/runtime.local.json`，升级只采用官方发行版 |
 | `@tiangong-lca/tidas-sdk`（`tiangong-lca/tidas-sdks`） | TIDAS Schema、类型与通用校验/构造库（随 CLI 捆绑或按需引用） | 随 `@tiangong-lca/cli` 间接调用 | 不向上游强推单仓业务级校验规则 |
-| `tiangong-lca/agent-skills`（`.agents/skills/` + `skills-lock.json`） | 通用 LCA / TIDAS 原子工作流技能包 | `bin/check_skill_lock.py` 校验哈希，Agent 只读引用 | **严禁原地私改锁定文件**；本仓自研编排 Skills 放在 `.agents/skills/workbench-*`（升级上游时务必保留，不纳入 `skills-lock.json`），单卡/整包详细说明见 [`docs/onboarding/README.md`](../onboarding/README.md) 与 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md) |
+| `tiangong-lca/agent-skills`（`.agents/skills/` + `skills-lock.json`） | 通用 LCA / TIDAS 原子工作流技能包 | `bin/check_skill_lock.py` 校验哈希，Agent 只读引用 | **严禁原地私改锁定文件**；本仓自研编排 Skills 放在 `.agents/skills/workbench-*`（升级上游时务必保留，不纳入 `skills-lock.json`），单卡/整包详细说明见 [`docs/onboarding/README.md`](../onboarding/README.md) 与 [`README.md`](../../README.md) |
 | `tiangong-lca/platform` 与 `tiangong-lca/database` | 门户 Web UI、审核审批状态机、持久化与 RPC 契约 | 通过官方 CLI 或平台界面交互 | 仅报告可复现的平台/契约缺陷；全库批量治理不在本工作台范围内 |
 | `tiangong-ai`（`tiangong-ai-cli`） | 文献/报告检索与非结构化文档解析 | `bin/launch.py --role research ai` / 取证 Skill | 缺凭据时显式降级，不阻塞公开取证与离线建模 |
 | 外部 Agent 宿主（Codex / Claude / DSH / Devin） | 本机执行宿主（非天工上游） | `bin/native_hosts/` 与本机配置 | 宿主接入问题先修本仓本地接口，不在天工上游 Issue 授权范围内 |
@@ -108,6 +108,6 @@ make check-updates
 .venv/bin/python bin/context.py --policy-key engineering_delivery
 ```
 
-- **本仓基础设施维护**：`bin/`、`tests/`、Hook、宿主适配与门禁脚本由[`roles/maintainer.md`](../../roles/maintainer.md)直接复现、修复、单测并回验（改动前须核对[演进蓝图与修改守则](../workspace/evolution-roadmap.md)）。
+- **本仓基础设施维护**：`bin/`、`tests/`、宿主适配与门禁脚本由[`roles/maintainer.md`](../../roles/maintainer.md)直接复现、修复、单测并回验（改动前须核对[架构与职责](../workspace/architecture.md)）。
 - **具名跨仓工程委派**：仅当用户另行明确委派具体上游仓库与范围时，按[`roles/engineering.md`](../../roles/engineering.md)与[`workflows/workspace/engineering-repair/README.md`](../../workflows/workspace/engineering-repair/README.md)执行。
 - **历史溯源说明**：本工作台自私有 `data-workspace` 拆分开源后，早期（2026-09～2026-10）的 v1 工程台账（`ENG-*`、旧授权原件及旧工程索引）保留在私有归档仓供溯源，不再作为本仓库的运行依赖。

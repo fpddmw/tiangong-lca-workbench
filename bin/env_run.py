@@ -36,8 +36,6 @@ def cli_write_directories(root):
 def role_env(role,values,root=None):
  root=Path(root) if root is not None else ROOT
  keep=('PATH','HOME','USER','LOGNAME','TMPDIR','LANG','LC_ALL','TERM','SSL_CERT_FILE','SSL_CERT_DIR')
- keep+=('HTAM_DELIVERY_ROOT','HTAM_DELIVERY_RUN_ID','HTAM_DELIVERY_REQUEST_ID','HTAM_DELIVERY_RUN_HOME',
-        'HTAM_DSH_CAPACITY_ROOT','HTAM_DSH_CAPACITY_RUN_ID')
  out={k:v for k,v in os.environ.items() if k in keep}
  out['XDG_STATE_HOME']=str(cli_state_home(root))
  public=('TIANGONG_LCA_API_BASE_URL','TIANGONG_LCA_REGION','TIANGONG_LCA_SUPABASE_PUBLISHABLE_KEY','TIANGONG_LCA_OAUTH_CLIENT_ID','TIANGONG_LCA_OAUTH_REDIRECT_URI')
@@ -105,6 +103,9 @@ def load_runtime_config(root):
   raise ValueError('Missing local runtime config: copy .control/runtime.template.json to .control/runtime.local.json (or .control/runtime.json)')
  data=json.loads(path.read_text(encoding='utf-8'))
  if not isinstance(data,dict):raise ValueError('Local runtime config must be an object')
+ for cap_key in ('devin_max_concurrency', 'tiangong_cluster_max_concurrency'):
+  if cap_key in data and (type(data[cap_key]) is not int or data[cap_key] < 1):
+   raise ValueError(f'{cap_key} must be a positive integer')
  pins=Path(root)/'installation/toolchain.json'
  if pins.is_file():
   tools=json.loads(pins.read_text(encoding='utf-8'))
@@ -143,8 +144,6 @@ def tool_environment(root,env):
   paths.append(str((root/spec['node']).parent))
  for key,variable in (('cli','TIANGONG_LCA_CLI_COMMAND'),('ai_cli','TIANGONG_AI_CLI_BIN')):
   if spec.get(key):selected[variable]=str(root/spec[key])
- if selected.get('HTAM_DELIVERY_ROOT')==str(root) and selected.get('HTAM_DELIVERY_RUN_ID'):
-  selected['TIANGONG_LCA_CLI_COMMAND']=str(Path(__file__).with_name('native_cli_capture.py'))
  selected['PATH']=os.pathsep.join([*paths,env.get('PATH','')])
  return selected
 
@@ -192,8 +191,8 @@ def check_public_cli_command(root, argv):
   if not selected or Path(argv[offset-1]).resolve()!=(root/selected).resolve():
    return
   cli_args=argv[offset:]
- from delivery_evidence import authorize_review_launcher
- authorize_review_launcher(cli_args)
+ from cli_guard import enforce_launcher_redlines
+ enforce_launcher_redlines(cli_args,allow_state0_persist=(os.environ.get('TIANGONG_PERSIST_SINK')=='1'))
 
 
 def main():
@@ -216,9 +215,6 @@ def main():
   with tempfile.TemporaryDirectory(prefix='tiangong-local-skill-') as home:
    env['HOME']=home
    env['XDG_STATE_HOME']=str(Path(home)/'state')
-   if direct:
-    from delivery_evidence import execute_native
-    raise SystemExit(execute_native(ROOT,argv[:2],argv[2:],env=env,cwd=cwd))
    raise SystemExit(subprocess.call(argv,env=env,cwd=cwd))
  envfile=ROOT/'.env'
  try:
@@ -234,9 +230,6 @@ def main():
  argv,env,cwd=skill_cli_environment(ROOT,argv,env,explicit_cwd=a.cwd)
  if a.cwd and cwd==ROOT:
   cwd=tool_cwd(ROOT,a.cwd)
- if direct:
-  from delivery_evidence import execute_native
-  raise SystemExit(execute_native(ROOT,argv[:2],argv[2:],env=env,cwd=cwd))
  raise SystemExit(subprocess.call(argv,env=env,cwd=cwd))
 if __name__=='__main__':
  try:main()

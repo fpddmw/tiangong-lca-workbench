@@ -1,7 +1,6 @@
-# 平台送审后的意见汇总
+# 平台与工具问题反馈（Platform Feedback）
 
-用户指定的轮询维护者定期读取获准查看的平台审核记录，将新增、变更和撤回的意见按原工作包汇总给相应主审。汇总附审核号、对象及送审版本、意见原文入口，写明本次能确认的变化。读取不全时标明缺口，后续沿同一审核续查。
-
-主审在送审时保留本方提交回执，随后继续整包工作。日常意见跟踪与汇总归轮询维护者。汇总供主审了解本包变化；确有具体返修、答复或重提任务时，由相应负责人按原委派和授权接手。制作期间的科学独审由独审直接向作者反馈，作者自行修订。
-
-[平台意见处理](../workflows/business-flow/native-review.md#处理平台意见)
+若工具或 TianGong CLI 运行期报错影响多个任务：
+1. 在独立报告文件中记录完整错误码、对象 UUID 与复现步骤（脱敏，绝不粘贴 Token）。
+2. Worker 可通过受控工具 `report_finding` 追加记录至 `.control/findings.jsonl`，随后继续推进其余不依赖该问题的本地任务。
+3. 通用 CLI/SDK 缺陷按 [`docs/tools/engineering-dependencies.md`](../docs/tools/engineering-dependencies.md) 规范向对应上游仓提交脱敏 Issue。

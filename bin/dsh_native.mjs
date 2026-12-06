@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { bindOriginalGoalControl, controlChannel } from './dsh_goal.mjs'
 import { safeError, safeText } from './safe_diagnostics.mjs'
 import { installSseDiagnostics } from './dsh_sse_diagnostics.mjs'
-import { installIdentityRefresh, installReviewRequest, installReviewResult, installLocalCheck, installFindingReport, installTiangongCli } from './dsh/delivery.mjs'
+import { installIdentityRefresh, installPersistCard, installReviewRequest, installReviewResult, installLocalCheck, installFindingReport, installTiangongCli } from './dsh/delivery.mjs'
 
 export function limitTimeoutRetries(ctx, {provider, recentTimeoutUntilMs = 0, automaticProbe = false}, now = Date.now) {
   const attempts = new WeakMap()
@@ -88,6 +88,7 @@ export function apply(ctx, config) {
     return Promise.all([
       ...(config.sseDiagnostics ? [installSseDiagnostics(ctx, config.moduleEntry, config.sseDiagnostics)] : []),
       ...(allow.includes('tiangong_cli') ? [installTiangongCli(ctx, config.moduleEntry, channel, config.tiangongCliTool)] : []),
+      ...(allow.includes('persist_card') ? [installPersistCard(ctx, config.moduleEntry, channel, config.persistCardTool)] : []),
       ...(allow.includes('local_check') ? [installLocalCheck(ctx, config.moduleEntry, channel)] : []),
       ...(allow.includes('request_review') ? [installReviewRequest(ctx, config.moduleEntry, channel, config.reviewRequestTool)] : []),
       ...(allow.includes('review_result') ? [installReviewResult(ctx, config.moduleEntry, channel)] : []),

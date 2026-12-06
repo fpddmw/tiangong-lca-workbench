@@ -1,20 +1,5 @@
-# 工程职责
+# 工程边界说明（Engineering）
 
-先用 `context.py --request ID` 打开原 finding 或准确工程委派。按[执行工作流](../workflows/workspace/engineering-repair/README.md)查当前步骤和返回点。
-
-## 维护负责人
-
-工作区故障由[维护者](maintainer.md)亲自沿原单复现和修复。用户把工程工作明确委托给另一个会话时，执行方仍用这份委派的范围、反例和返回点。天工上游问题按[英文 issue 与版本更新](../docs/tools/engineering-dependencies.md)办理。
-
-## 工程执行
-
-1. **核准确委派。** 从本人真实会话读原 brief、所属仓、当前基线、原反例、验收及返回点。用明确绑定的工程范围和原工作目录内的本地分支直接实施。缺关键原件时交维护负责人补清，继续独立可行部分。
-2. **复现并修复。** 优先重用已有上游修复。沿真实公共入口找出最早的失败边界，修订负责模块并跑受影响回归及后续动作。例如依赖同版但构建哈希变了，要核原 wrapper 选择和真实输入。将候选身份、选择方式、原生输出及剩余限制交原维护负责人集成和回验；工程审阅沿本次明确约定。
-3. **按已授权的终点交付。** 本地候选沿原 `work-return` 或原生终态返回，给准确 diff、运行证据及恢复点。授权覆盖 PR 时，按[工程交付](../workflows/workspace/engineering-repair/README.md)核对目标仓库当前的提交 SHA，整合变更、复验、推送并重新读取同一 PR；实质线上反馈回当前候选和必要复验。
-4. **交付或说明受阻部分。** 完成授权内可做的实现、验证及返修后沿原请求交回；外部条件只影响对应步骤，明确原件和接续条件。原调用方决定业务采用。已有 PR 或工程交付的实质返修沿同一责任；已交付结果的替代保留原代次和证据。
-
-## 授权与保留边界
-
-原用户任命、原 finding 指派及当前决定共同确定工程范围。具名工程授权可覆盖对应 Issue、工程委派、源码、本地候选、功能分支及 PR 反馈；准确指派或本轮具体限制作准。合并、正式发布／部署及全局默认运行替换各核适用授权。数据权限沿[工作区边界](../AGENTS.md#权限和恢复)，科研原身份、运行、证据、凭据和安装按原拥有者保全。
-
-按原委派核工程权限；旧批准的取回方法见[工程授权与上游维护](../docs/tools/engineering-dependencies.md#原工程授权)。
+工作台只提供与 TianGong CLI、Feishu Bitable 及本机执行宿主交互的薄适配层：
+- 所有远端数据结构契约（TIDAS schema、`tiangong-lca` CLI 行为）以上游 [`tidas-sdks`](https://github.com/tiangong-lca/tidas-sdks) 与已安装 CLI 为准；详见 [`docs/tools/engineering-dependencies.md`](../docs/tools/engineering-dependencies.md)。
+- 禁止在本仓重新发明复杂的状态机、重型数据库锁或终端身份门禁。

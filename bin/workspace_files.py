@@ -1,6 +1,6 @@
-"""Filesystem primitives shared by native adapters; no production control loop."""
+"""Filesystem primitives shared by native adapters and redline gates."""
 import hashlib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -15,6 +15,13 @@ PRIVATE_CONTROL_PARTS = frozenset({
     '.control', '.secret', '.secrets', '.private', '.state',
     '.foundry', '.runtime', '.claude', '.codex', '.toolchain',
 })
+PUBLIC_CONTROL_RELPATHS = frozenset({
+    '.control/policy.json',
+    '.control/flow-guardrails.json',
+})
+PUBLIC_CONTROL_PREFIXES = (
+    '.control/reference-indexes/',
+)
 
 
 class ProductionError(ValueError):
@@ -38,6 +45,15 @@ def is_credential_path(path):
             or is_credential_filename(path.name))
 
 
+def is_public_control_path(rel_path):
+    """True only for tracked, non-secret guardrail/reference files under .control/."""
+    rel = PurePosixPath(str(rel_path).replace('\\', '/')).as_posix()
+    while rel.startswith('./'):
+        rel = rel[2:]
+    rel = rel.lstrip('/')
+    return rel in PUBLIC_CONTROL_RELPATHS or any(rel.startswith(prefix) for prefix in PUBLIC_CONTROL_PREFIXES)
+
+
 def safe_path(root, value, *, must_exist=True):
     """Resolve a workspace location and check its actual filesystem boundary."""
     root = Path(root).resolve(strict=True)
@@ -48,6 +64,20 @@ def safe_path(root, value, *, must_exist=True):
         raise ProductionError("Resolved path must stay inside this workspace.")
     if must_exist and not path.is_file():
         raise ProductionError("The exact original file is missing or is not a regular file.")
+    return path
+
+
+def scientific_path(root, value, *, must_exist=True):
+    """Resolve a non-secret workspace path, allowing public .control policy/reference files."""
+    root_path = Path(root).resolve(strict=True)
+    path = safe_path(root_path, value, must_exist=False)
+    if must_exist and not path.is_file():
+        raise ProductionError('The exact original file is unavailable.')
+    rel = path.relative_to(root_path)
+    if is_credential_path(rel):
+        raise ProductionError('Cannot access credential or session storage.')
+    if not is_public_control_path(rel) and any(part in PRIVATE_CONTROL_PARTS for part in rel.parts):
+        raise ProductionError('Cannot access private control or native state storage.')
     return path
 
 

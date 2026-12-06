@@ -2,7 +2,7 @@
 
 **现行领取入口**见[整包自领与中央核收](central-packages.md)。下文保留迁移时的具名指派方案。
 
-**2026-11-26 迁移基线。** 目标是天工维护者从中央看板分发大型工作包，本机最高业务岗位为任务主审，中央能从另一台机器验用成果。按用户委派，由独立会话实施，维护者核对结果，分两份代码 PR 供审阅。生产试点由中央另行指定包、承接者和授权范围。开放单卡生产继续沿 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md) 与 `draft_for_review` 主线运行；有中央预指派的大型工作包可按需采用 [三表整包入口](central-packages.md) 协同。[原方案固定版本](https://github.com/changmillet/tiangong-lca-workbench/blob/5effd2ecb43108ec359595ecda3e2dbd703c43fd/docs/workspace/2026-11-25-workbench-migration.md) · [当前 PR #1](https://github.com/changmillet/tiangong-lca-workbench/pull/1)
+**2026-11-26 迁移基线。** 目标是天工维护者从中央看板分发大型工作包，本机最高业务岗位为任务主审，中央能从另一台机器验用成果。按用户委派，由独立会话实施，维护者核对结果，分两份代码 PR 供审阅。生产试点由中央另行指定包、承接者和授权范围。开放单卡生产继续沿 [`README.md`](../../README.md) 与 `draft_for_review` 主线运行；有中央预指派的大型工作包可按需采用 [三表整包入口](central-packages.md) 协同。[原方案固定版本](https://github.com/changmillet/tiangong-lca-workbench/blob/5effd2ecb43108ec359595ecda3e2dbd703c43fd/docs/workspace/2026-11-25-workbench-migration.md) · [当前 PR #1](https://github.com/changmillet/tiangong-lca-workbench/pull/1)
 
 ## 本次修订依据
 

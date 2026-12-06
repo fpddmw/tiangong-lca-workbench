@@ -196,10 +196,7 @@ def _check_runtime(root):
     if not path.is_file():
         return {'status': 'missing', 'path': rel, 'hint': 'Copy .control/runtime.template.json to .control/runtime.local.json'}
     try:
-        from dsh_capacity import CLUSTER_CAP_CONFIG, DEVIN_CAP_CONFIG, cluster_limits, devin_limits
         spec, _ = load_runtime_config(root)
-        cluster_limits(spec.get(CLUSTER_CAP_CONFIG))
-        devin_limits(spec.get(DEVIN_CAP_CONFIG))
     except (OSError, ValueError) as exc:
         return {'status': 'invalid', 'path': rel, 'error': str(exc)}
     checks = {}
@@ -297,63 +294,34 @@ def _check_skills(root):
 
 
 def _check_workers(root):
-    from agent_runtime import load_config, capability
-    from harness_hosts import installed_program
-    import dsh_capacity as capacity
-    from dsh_recovery_host import service_status
+    import pools
     hosts, issues = {}, []
     try:
-        default = installed_program(root)
-        profiles = {'default':default['path']} if default else {}
-        for alternative in sorted((root/'.control/profiles').glob('*.json')):
-            profiles[alternative.stem] = str(alternative)
-        for name,path in profiles.items():
-            info = hosts[name] = {'path':str(Path(path).relative_to(root))}
-            try:
-                cfg = load_config(root,path,'executor')
-                registered = json.loads(Path(path).read_bytes()).get('roles',{})
-                reviewer = (capability(load_config(root,path,'scientific_reviewer'))
-                            if 'scientific_reviewer' in registered else None)
-            except (OSError,ValueError,TypeError,KeyError,RuntimeError) as exc:
-                info['issue'] = f'Profile could not be loaded ({type(exc).__name__})'
-                if name == 'default':
-                    issues.append(info['issue'])
-                continue
-            facts = capability(cfg)
-            info.update({k:facts[k] for k in ('host','adapter','enabled','executable_found')})
-            info['reviewer'] = {k:reviewer[k] for k in ('host','profile','enabled','executable_found')} if reviewer else None
-            if not all(role['enabled'] and role['executable_found'] for role in (info,reviewer) if role):
-                info['issue'] = 'Configured executor or reviewer is unavailable'
-                if name == 'default':
-                    issues.append(info['issue'])
-            if name == 'default' and info['adapter'] == 'dsh-headless':
-                provider = cfg['provider']['dsh_provider']
-                queue = capacity._queue(root)
-                info.update(provider=provider,queue_policy=queue.get('policy'),
-                            route_limits=capacity.route_limits(root,queue).get(provider,capacity.LIMITS),
-                            recovery=service_status(root,provider))
-                if not capacity.policy_ready(queue) or info['recovery'] != 'running':
-                    issues.append(f'{name}: check work-capacity and activate the recovery service for this workspace')
-                if provider == capacity.CLUSTER:
-                    pinned = queue.get('pilot_provider') == provider and queue.get('policy') in capacity.PROVIDER_LIMITS
-                    info['capacity_binding'] = 'persisted_route_policy' if pinned else 'current_code_only'
-                    if not pinned:
-                        if queue.get('pending_cluster_policy'):
-                            info['capacity_binding'] = 'awaiting_verified_empty_queue'
-                        issues.append(f"{name}: {info['capacity_binding']}; pin the queue protocol in a verified empty window for migration")
-                    if (root/'.control/harness.sqlite').is_file():
-                        view = capacity.snapshot(root)
-                        route = view['provider_capacity'][provider]
-                        used = route['occupied']
-                        info['occupied'] = used
-                        info['observation_status'] = view.get('observation_status', 'observed')
-                        if used is None:
-                            issues.append(f"{name}: {view['reason']}")
-                        elif any(used[k] > route['limits'][k] for k in route['limits']):
-                            issues.append(f'{name}: current route occupancy is over its ceiling')
-    except (OSError,ValueError,TypeError,KeyError,RuntimeError,subprocess.SubprocessError) as exc:
-        issues.append(f'Unable to verify the configured runtime ({type(exc).__name__})')
-    return {'profiles':hosts,'issues':issues,'status':'incomplete' if issues else 'configured' if 'default' in hosts else 'not_selected'}
+        snap = pools.snapshot(root)
+        if snap.get('status') == 'configured':
+            for group in snap.get('pools') or ():
+                for entry in group.get('entries') or ():
+                    eid = entry['id']
+                    hosts[eid] = {
+                        'tier': entry['tier'],
+                        'auto_eligible': entry.get('auto_eligible', True),
+                        'host_adapter': entry.get('host_adapter'),
+                        'model': entry.get('model'),
+                        'ready_roles': entry.get('ready_roles', []),
+                        'max_concurrency': entry.get('max_concurrency'),
+                        'occupied_slots': entry.get('occupied_slots', 0),
+                    }
+                    if not entry.get('ready_roles') and entry.get('auto_eligible', True):
+                        msg = f"Pool {eid} has no ready roles ({entry.get('role_errors')})"
+                        hosts[eid]['issue'] = msg
+            ready_any = any(bool(v.get('ready_roles')) for v in hosts.values())
+            return {'pools': hosts, 'issues': issues if ready_any else ['No ready worker pool configured'],
+                    'status': 'configured' if ready_any else 'incomplete'}
+        from harness_hosts import ADAPTERS
+        return {'pools': hosts, 'adapters': sorted(ADAPTERS), 'issues': issues, 'status': 'not_configured'}
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
+        issues.append(f'Unable to verify configured worker pools ({type(exc).__name__}: {exc})')
+    return {'pools': hosts, 'issues': issues, 'status': 'incomplete'}
 
 
 CORE_FLOW_LOCK_TABLES = (
@@ -420,7 +388,7 @@ def _check_references(root):
     }
 
 
-def doctor(root, *, check_upstream=True, refresh_upstream=False):
+def doctor(root, *, check_upstream=False, refresh_upstream=False):
     root = Path(root).resolve()
     env_info = _check_env(root)
     runtime_info = _check_runtime(root)
@@ -428,12 +396,7 @@ def doctor(root, *, check_upstream=True, refresh_upstream=False):
     skills_info = _check_skills(root)
     workers = _check_workers(root)
     references_info = _check_references(root)
-    if check_upstream:
-        from check_upstream_updates import check_cached_freshness
-
-        upstream_info = check_cached_freshness(root, force_refresh=refresh_upstream)
-    else:
-        upstream_info = {'status': 'skipped_by_flag', 'blocking_updates': [], 'advisory_updates': []}
+    upstream_info = {'status': 'disabled_in_unshackled_harness', 'blocking_updates': [], 'advisory_updates': []}
     research_tools = env_info.get('research_tools') or {}
     research_ok = True
     if research_tools:
@@ -447,7 +410,6 @@ def doctor(root, *, check_upstream=True, refresh_upstream=False):
         and skills_info.get('status') == 'lock_verified'
         and research_ok
         and not workers['issues']
-        and not upstream_info.get('blocking_updates')
     )
     return {
         'schema': 'data-workspace.local-doctor.v1',

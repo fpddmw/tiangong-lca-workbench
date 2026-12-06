@@ -24,7 +24,9 @@ runtime-installation.local.json
 .npm/
 .pnpm-store/
 /tmp/
+workbench.sqlite
 harness.sqlite
+harness.legacy-*.sqlite*
 state.sqlite
 state.sqlite3
 state.db
@@ -82,6 +84,11 @@ state.db
 /.control/production/
 /.control/installed-profiles/
 /.control/concurrency-locks/
+/.control/pool-slots/
+/.control/unknown-writes/
+/.control/target-locks/
+/.control/audit-overrides.jsonl
+/.control/findings.jsonl
 
 # Operational inputs, originals, receipts and caches for individual packages.
 /work/

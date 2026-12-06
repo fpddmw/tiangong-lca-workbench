@@ -66,6 +66,17 @@ CONTROLLED_TOOLS = {
     'refresh_editor_identity': {
         'description': 'Ask the original trusted launcher to check and refresh its existing TianGong editor login through the official CLI. No account switching, credentials access or data writes. Use after expiry or a sandbox refresh error; continue local work if unavailable.',
         'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False}},
+    'persist_card': {
+        'description': 'Verify closure gates + matching independent PASS review hash, persist verified state=0 Source/Flow/Process drafts with readback, validate online references, run review submit --dry-run, and close the demand card as draft_for_review.',
+        'inputSchema': {'type': 'object',
+                        'properties': {
+                            'demand_id': {'type': 'string'},
+                            'summary': {'type': 'string'},
+                            'review_id': {'type': 'string'},
+                            'reference_documents': {'type': 'string'},
+                            'skip_board_close': {'type': 'boolean'},
+                        },
+                        'required': ['demand_id', 'summary'], 'additionalProperties': False}},
 }
 
 REVIEW_METHODS = {'request_review': 'request_review', 'review_result': 'result',
@@ -206,6 +217,7 @@ class ControlledTools:
         kinds = []
         if self.cli_available:
             kinds.append('tiangong_cli')
+            kinds.append('persist_card')
         if self.check_available:
             kinds.append('local_check')
         if self.review_service:
@@ -231,6 +243,28 @@ class ControlledTools:
             except (ValueError, TypeError, OSError) as exc:
                 from safe_diagnostics import safe_text
                 diagnostic = {'error': safe_text(exc), 'scope': 'this CLI call only; no automatic retry'}
+        elif kind == 'persist_card' and self.cli_available:
+            from persist_card import CardPersister, PersistCardError
+            try:
+                args = json.loads(text or '{}')
+                if not isinstance(args, dict) or not args.get('demand_id') or not args.get('summary'):
+                    raise ValueError('persist_card requires demand_id and summary.')
+                persister = CardPersister(self.root)
+                ref_docs = Path(args['reference_documents']) if args.get('reference_documents') else None
+                diagnostic = persister.persist_buildable_card(
+                    str(args['demand_id']),
+                    str(args['summary']),
+                    review_id=args.get('review_id'),
+                    reference_documents=ref_docs,
+                    skip_board_close=bool(args.get('skip_board_close', False)),
+                    require_review=True,
+                    allow_package_override=False,
+                    override_reason=None,
+                )
+                accepted = True
+            except (ValueError, TypeError, OSError, PersistCardError) as exc:
+                from safe_diagnostics import safe_text
+                diagnostic = {'error': safe_text(exc), 'tool': 'persist_card'}
         elif kind == 'local_check' and self.check_available:
             from local_check import execute
             try:

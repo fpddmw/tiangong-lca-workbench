@@ -67,4 +67,4 @@ python3 bin/launch.py --role research foundry doctor --workspace "$PWD/work" --j
 - 运行 `make check PYTHON=.venv/bin/python` 验证仓库忽略/凭据规则、Skills 哈希与可移植单元测试。
 - 外部文献 PDF/DOCX、需求列表与任务归档统一放置在 [`workspace/`](../workspace/README.md)的运行与资料子目录，用法见 [`docs/workspace/demand-board.md`](../docs/workspace/demand-board.md)。
 
-矩阵核验所用 EF 3.1 保护索引已随 Git 仓打包至 [`.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz`](../.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz)；离线检查会自动按 [共享策略](../.control/policy.json) 中的 SHA-256 核对文件内容，无需手动放置本机副本。可选的完整 EF 3.1 源数据包可放在 `workspace/references/ef31-protection/` 或 `.control/runtime.local.json`。安装与接续 DSH、Devin 宿主的入口见[生产宿主](../docs/tools/production-host.md)。
+矩阵核验所用 EF 3.1 保护索引已随 Git 仓打包至 [`.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz`](../.control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz)；离线检查会自动按 [共享策略](../.control/policy.json) 中的 SHA-256 核对文件内容，无需手动放置本机副本。可选的完整 EF 3.1 源数据包可放在 `workspace/references/ef31-protection/` 或 `.control/runtime.local.json`。多算力池与宿主接入入口见 [工作台 README](../README.md)。

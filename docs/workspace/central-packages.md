@@ -6,7 +6,7 @@
 
 ## 首次接入
 
-使用本机宿主协作时，在领包派出第一位作者前查看 `bin/setup_local.py --doctor` 的 `workers`。它读已选宿主、路由容量和本目录恢复服务的实际状态。新机器按[生产宿主安装与验证](../tools/production-host.md#dsh-运输自动恢复)采用容量策略和启用服务，再从原请求试用。独立单卡贡献者可以继续沿自己的工具入口工作。
+使用本机宿主协作时，在领包派出第一位作者前查看 `bin/setup_local.py --doctor` 与 `bin/worker.py pools --json`，确认已选算力池、本地槽位上限及 TianGong CLI 认证可用，再直接认领整包与并发派工。独立单卡贡献者可以继续沿 `bin/demand.py claim` 工作。
 
 1. 用 Python 3.12 在独立克隆中重建 `.venv`，运行 `.venv/bin/python bin/setup_local.py --init`。在 `.control/runtime.local.json` 设稳定的 `workbench_host_id`，或在权限为 `0600` 的 `.env` 设 `WORKBENCH_HOST_ID`。同一台机器续用同一个值。旧配置可回退到当前系统主机名。
 2. 飞书 Base 一次配置 `central_board.board_id`、`board_url`、`layout: native`。Packages、Demands 和 Reviews 可以使用三张表，在 `tables` 指定各自 ID；共用一张表时省略 `tables`，每行只填所属类型的业务 ID。原需求卡和工作包分组继续作成员来源。多账号机器可通过 `FEISHU_LARK_CLI_PROFILE` 选择已有的登录身份。

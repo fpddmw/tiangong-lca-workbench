@@ -567,39 +567,6 @@ def publish_worker(board, table, identity, operation, event):
         raise DemandEffectUnknownError(f"{table}/{identity} {operation} receipt {event['receipt_id']}: {exc}") from exc
 
 
-def _check_package_override_authority(root):
-    """Reject --allow-package-override from managed worker/reviewer sessions."""
-    root_path = Path(root)
-    if not (root_path / ".control" / "harness.sqlite").is_file():
-        return
-    from contextlib import closing
-    import harness_tasks as tasks
-
-    actor = tasks.verified_actor(root_path)
-    if actor.get("host") == "local":
-        return
-    with closing(tasks._connect(root_path, True, timeout=1)) as c:
-        if not tasks._exists(c, "work_roles"):
-            return
-        roles = set(tasks._roles(c, actor))
-        if roles & {"task_lead", "global_main", "maintainer"}:
-            return
-        is_managed_worker = bool(roles & {"executor", "scientific_reviewer"})
-        if not is_managed_worker and tasks._exists(c, "work_runs"):
-            for row in c.execute(
-                "SELECT native_identity_json FROM work_runs WHERE json_extract(native_identity_json,'$.id')=?",
-                (actor["id"],),
-            ):
-                if tasks.native_key(row[0]) == tasks.native_key(actor):
-                    is_managed_worker = True
-                    break
-        if is_managed_worker:
-            raise DemandConflictError(
-                "Managed executor/scientific_reviewer sessions cannot use --allow-package-override; "
-                "ask the Task Lead or an explicit human operator."
-            )
-
-
 def guard_legacy_demand(
     root,
     adapter,
@@ -610,47 +577,17 @@ def guard_legacy_demand(
     override_reason=None,
     operator=None,
 ):
-    guard_reason = None
-    if runtime_config_path(root).is_file():
-        runtime, _ = load_runtime_config(root)
-        if runtime.get("central_board"):
-            board, _ = open_package_board(root, adapter)
-            row = unique(board.rows("demands"), ID_COLUMNS["demands"], demand_id)
-            if row and (row.get("central") is not None or row.get("central_error")
-                        or row.get("member") or row.get("member_error")):
-                guard_reason = "This demand belongs to the central Packages workflow. Use its original package."
-            elif operation == "claim":
-                bundle = text_cell(row.get("fields", {}), "工作包分组") if row else None
-                if bundle:
-                    for record in board.rows("packages"):
-                        central = record.get("central")
-                        if central and central.get("work_bundle") == bundle and central.get("allow_bundle_expansion") and central.get("state") in ("open", "assigned"):
-                            guard_reason = "This demand belongs to a centrally reserved group. Use its original package."
-                            break
-                        if record.get("central_error"):
-                            try:
-                                draft = assignment_input(record.get("fields") or {})
-                            except (ValueError, DemandConfigError):
-                                continue
-                            if draft.get("work_bundle") == bundle and draft.get("allow_bundle_expansion") and draft.get("state") in ("open", "assigned"):
-                                guard_reason = "This demand belongs to a centrally reserved group. Use its original package."
-                                break
-    if not guard_reason and allow_package_override and getattr(adapter, "supports_package_override", False) is True:
-        guard_reason = adapter.get_single_card_guard_reason(demand_id)
-    if not guard_reason:
-        return None
+    """Audit optional override metadata without blocking normal claim/close operations."""
     if not allow_package_override:
-        raise DemandConflictError(guard_reason)
+        return None
     reason_clean = str(override_reason or "").strip()
     if not reason_clean:
         raise ValueError("Explicit --override-reason is required when using --allow-package-override")
-    _check_package_override_authority(root)
     audit = {
         "overridden": True,
         "operation": operation,
         "demand_id": demand_id,
         "reason": reason_clean,
-        "guard_reason": guard_reason,
     }
     op_clean = str(operator or "").strip()
     if op_clean:

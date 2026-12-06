@@ -30,7 +30,7 @@ tiangong-lca auth status --json
 1. 把工作目录切到 `tiangong-lca-workbench` 根目录。
 2. 打开 [`prompts.md`](prompts.md) 中的 **提示词 1A（单卡自动开跑）**，把 `<你的学号或英文代号>` 替换成你自己的标识，直接发给 Agent。
 
-Agent 会自动加载 [`workbench-card-runner`](../../.agents/skills/workbench-card-runner/SKILL.md) Skill，并按 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md) 带动你走完单卡全流程：
+Agent 会自动加载 [`workbench-card-runner`](../../.agents/skills/workbench-card-runner/SKILL.md) Skill，并按 [`README.md`](../../README.md) 带动你走完单卡全流程：
 
 ```text
 pull 查看待办卡 -> check-deps 查依赖 -> claim 领卡建目录
