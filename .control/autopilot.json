@@ -1,0 +1,16 @@
+{
+  "schema": "tiangong-lca-workbench.autopilot.v1",
+  "global_emergency_stop": false,
+  "emergency_stop_file": ".control/EMERGENCY_STOP",
+  "per_card_limits": {
+    "max_rounds": 3,
+    "timeout_seconds": 1800
+  },
+  "local_breaker": {
+    "window_size": 10,
+    "min_first_pass_rate": 0.4,
+    "max_audit_failure_rate": 0.2,
+    "consecutive_failure_limit": 3,
+    "cooldown_seconds": 1800
+  }
+}

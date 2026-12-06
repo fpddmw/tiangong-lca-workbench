@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tiangong.earth/schemas/tiangong-lca-workbench/evidence-anchors.schema.json",
+  "title": "Evidence anchors",
+  "type": "object",
+  "required": ["schema", "demand_id", "updated_at", "anchors"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "tiangong-lca-workbench.evidence-anchors.v1"},
+    "demand_id": {"type": "string", "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9._-]+$"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "fallback_note": {"type": "string", "pattern": "evidence-notes\\.md.*sources/|sources/.*evidence-notes\\.md"},
+    "anchors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_relpath", "source_sha256", "page", "table_header", "denominator_quote", "boundary_quote", "conversion_chain"],
+        "properties": {
+          "source_relpath": {"type": "string", "minLength": 1},
+          "source_sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
+          "page": {"oneOf": [{"type": "integer", "minimum": 1}, {"type": "string", "minLength": 1}]},
+          "table_header": {"type": "string", "minLength": 1},
+          "denominator_quote": {"type": "string", "minLength": 1},
+          "boundary_quote": {"type": "string", "minLength": 1},
+          "conversion_chain": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]},
+          "fallback_note": {"type": "string", "pattern": "evidence-notes\\.md.*sources/|sources/.*evidence-notes\\.md"}
+        }
+      }
+    }
+  }
+}

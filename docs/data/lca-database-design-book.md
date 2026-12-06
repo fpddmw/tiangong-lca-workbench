@@ -414,7 +414,7 @@ Model 派生的 Process 从原单元过程、模型连接和目标量修订后�
 | 草稿、送审、公开版本与模型派生组 | [数据生命周期](dataset-lifecycle.md) |
 | 送审节点与合法转移 | [数据评审](../../workflows/dataset-review/README.md) |
 | 单写者与真实交接 | [岗位协作](../../roles/COORDINATION.md) |
-| 材料位置与原件保管 | [工作区导航](../../NAVIGATION.md) |
+| 材料位置与原件保管 | [工作区导航](../workspace/materials.md) |
 
 九条历史验证提供原件、版本、报告差异及节点覆盖证据。局部 accepted、有限质量审查和历史保存成功各保留原含义，不能直接升级为当前完整 PASS 或线上资格。该验证不证明本稿四类职责、定期反馈或规模协作已经运行有效。
 

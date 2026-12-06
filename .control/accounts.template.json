@@ -1,16 +1,32 @@
 {
-  "note": "Copy to .control/accounts.local.json (or .control/accounts.json, both gitignored) and fill your own TianGong project_ref and user_id values.",
+  "note": "Copy to .control/accounts.local.json (or .control/accounts.json, both gitignored) and fill your own TianGong project_ref, user_id and session bindings.",
   "project_ref": "<supabase-project-ref>",
-  "editor": {
-    "user_id": "<your-editor-user-uuid>",
-    "browser_profile": "",
-    "browser_id": "",
-    "session_env": "DATA_EDITOR_SESSION_FILE"
+  "accounts": {
+    "author_bot": {
+      "user_id": "<your-author-user-uuid>",
+      "session_env": "DATA_AUTHOR_SESSION_FILE"
+    },
+    "readonly_viewer": {
+      "user_id": "<your-readonly-user-uuid-optional>",
+      "session_env": "DATA_READONLY_SESSION_FILE"
+    },
+    "flow_steward": {
+      "user_id": "<your-flow-reviewer-user-uuid-optional>",
+      "session_env": "DATA_FLOW_REVIEWER_SESSION_FILE"
+    },
+    "submit_operator": {
+      "user_id": "<your-submitter-user-uuid-optional>",
+      "session_env": "DATA_SUBMITTER_SESSION_FILE"
+    }
   },
-  "manager": {
-    "user_id": "<your-manager-user-uuid-optional>",
-    "browser_profile": "",
-    "browser_id": "",
-    "session_env": "DATA_MANAGER_SESSION_FILE"
+  "role_bindings": {
+    "author": "author_bot",
+    "editor": "author_bot",
+    "reviewer": "readonly_viewer",
+    "auditor": "readonly_viewer",
+    "arbiter_planner": "readonly_viewer",
+    "flow_reviewer": "flow_steward",
+    "batch_submitter": "submit_operator",
+    "manager": "submit_operator"
   }
 }

@@ -1,10 +1,18 @@
 {
   "responsibilities": {
+    "onboarding": "roles/onboarding.md",
+    "author": "roles/data.md",
     "global_main": "roles/global-main.md",
     "task_lead": "roles/task-lead.md",
     "worker": "roles/data.md",
     "reviewer": "roles/reviewer.md",
-    "maintainer": "roles/maintainer.md"
+    "auditor": "roles/auditor.md",
+    "arbiter_planner": "roles/arbiter-planner.md",
+    "flow_reviewer": "roles/flow-reviewer.md",
+    "batch_submitter": "roles/batch-submitter.md",
+    "console_operator": "roles/console-operator.md",
+    "maintainer": "roles/maintainer.md",
+    "platform_feedback": "roles/platform-feedback.md"
   },
   "actual_assignments": "Original work_tasks/work_requests and native run records",
   "central_package": "docs/workspace/central-packages.md",

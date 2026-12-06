@@ -1,11 +1,21 @@
 # 科学数据规则
 
+> [!NOTE]
+> **文档状态**：活跃主线 ｜ **目标读者**：数据作者、独审与涉写角色 ｜ **适用范围**：科学数据制作及入库判断 ｜ **关联入口**：[角色索引](../../roles/README.md)、[权限和恢复](authority.md)
+
 从原 brief 的用途、参考量和当前工作体开始。涉及候选研制、科学资格或数据动作时，直接读[现行数据原则与授权](README.md#现行数据原则)原文（也可用 `python3 bin/context.py --principles` 查询），并核具名范围和例外。
+
+## 制作与保护底线
+
+- [参考数据包保护](reference-packages.md)对应 `policy.reference_data_protection`；EF 3.1、基本流与 LCIA 因子保持只读，不因一般草稿授权解除保护。
+- [质量守恒清单](mass-balance-checklist.md)对应 `policy.authoring_guardrails`。净新建数据集初始版本为 `01.01.000`，禁止 `00.*`；`en` 字段禁止中文，`generalComment` 不超过 500 字，四段名与 `composeFlowName` 检查须通过。修改数量同步重算量账与双语说明。
+- [废弃物分类与末端处置方法](waste-treatment-methodology.md)对应 `policy.waste_treatment_methodology`：危废硬隔离，按五大处置族及实际边界选用方法；“一般混合工业废物”只能在明确限定边界内兜底。
+- 生产按 `Source -> Flow -> 读回 -> register-flow -> Process -> 读回 -> 在线校验` 核查依赖和回执，并经确定性门禁及绑定 `snapshot_sha256` 的异构只读独审。完整读回的 `state=0` 草稿交后续审计和独立送审作业；作者不借协调身份越权送审或发布。
 
 ## 先确定正文、功能基准和依赖
 
 1. 按[底稿选择](../../workflows/dataset-review/candidate-preparation.md#choose-the-current-working-body)对照适用线上正文、最后完整读回和已接受未保存的候选。以有据且与本次用途相符的工作体承接，保留原版本和已审覆盖。
-2. 确定参考产品及来源分母，核规格、参考属性、单位、有效方向、内部循环和分配。Flow 按物理含义、规格、单位及用途选复用或研制。补产品／废物 Flow 属性时给出有据转换并保留原参考属性。基本流引用核物质、单位、介质及 Worker 有效方向，实际修订沿[具名权限](../../AGENTS.md#权限和恢复)。
+2. 确定参考产品及来源分母，核规格、参考属性、单位、有效方向、内部循环和分配。Flow 按物理含义、规格、单位及用途选复用或研制。补产品／废物 Flow 属性时给出有据转换并保留原参考属性。基本流引用核物质、单位、介质及 Worker 有效方向，实际修订沿[具名权限](authority.md)。
 3. 本轮只补影响约定用途的差额。共享供方和递归背景按[系统规划](../../workflows/dataset-review/system-planning.md#shared-product-boundary)分清可复用接口与本批前景。
 
 ## 按对象现状选择状态路线
@@ -45,4 +55,4 @@
 
 - 先用[门禁与引用检查](../../workflows/dataset-review/门禁与引用检查.md)检查同一候选，再将用途、参考基准、关键交换、适用组分、模型连接、原件和报告交[科学独审](../../workflows/dataset-review/科学独审.md)。已有效的原报告与审阅随绑定复用，实质变化后复核受影响部分。
 - 计算可解性、覆盖、背景与 CF、科学用途和发布资格各取实际证据。原 Calculator 按[固定输入方法](../../roles/calculator.md)接续。平台数据动作按原账号、对象、动作和写责核实际授权；`auth identity-receipt` 取真实项目、账号和角色。公开可见范围为 state 100–199，editor 按适用权限诊断自有 state 0。具名删除排除和历史只读例外回到原任务的授权记录核对。
-- Foundry Task 沿其公共合同及原尝试推进。固定草稿修订使用适用[官方 Skill 与 CLI](../tools/data-cli.md#按工作选择技能)，按[保存与读回](../../workflows/dataset-review/保存与读回.md)核预检、保存和完整原生正文。主审接手成熟候选的[实际送审](../../workflows/dataset-review/送审准备与实际送审.md)，核提交状态、review ID、成员关系和正文差异；作者配合科学返修。阶段成果交回后，主审继续落实原目标的剩余交付。
+- Foundry Task 沿其公共合同及原尝试推进。固定草稿修订使用适用[官方 Skill 与 CLI](../tools/data-cli.md#按工作选择技能)，按[保存与读回](../../workflows/dataset-review/保存与读回.md)核预检、保存和完整原生正文。主审将成熟草稿交[批量送审角色](../../roles/batch-submitter.md)，由其按[实际送审方法](../../workflows/dataset-review/送审准备与实际送审.md)核提交状态、review ID、成员关系和正文差异；作者配合科学返修。阶段成果交回后，主审继续落实原目标的剩余交付。
