@@ -364,9 +364,14 @@ def claim(root, board, config, package_id, brief_path):
             if published["state"] == "open":
                 raise DemandConflictError(f"Package held by {expected['id']} on {assignment['machine']}")
             raise DemandConflictError("Central assignment names a different native lead or machine")
-        ack = worker_event(root, board, ident, assignment, "claim",
-                           {"lead": assignment["lead"], "machine": assignment["machine"]})
-        publish_worker(board, "packages", package_id, "claim", ack)
+        holder = {"lead": assignment["lead"], "machine": assignment["machine"]}
+        ack = board.observed("packages", package_id, "claim")
+        claim_facts = {"board_id": board.id, "package_id": package_id, "operation": "claim",
+                       "assignment_revision": assignment["assignment_revision"], **holder}
+        if (not isinstance(ack, dict) or not ack.get("receipt_id")
+                or any(ack.get(key) != value for key, value in claim_facts.items())):
+            ack = worker_event(root, board, ident, assignment, "claim", holder)
+            publish_worker(board, "packages", package_id, "claim", ack)
         if offer:
             accept_local_offer(root, ident, actor, offer)
         task = _register(root, board, actor, row, assignment, ack, brief, config)

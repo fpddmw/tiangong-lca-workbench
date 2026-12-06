@@ -27,8 +27,9 @@ from dataset_checks.content_hygiene import (  # noqa: E402
     check_source_citation_waf_warnings,
 )
 from demand import _load_dotenv  # noqa: E402
+from demand_archive import demand_path  # noqa: E402
 from env_run import load_accounts_config, read_env, resolve_role_account  # noqa: E402
-from execution_lease import ExecutionBusy, FileLock  # noqa: E402
+from execution_lease import ExecutionBusy, FileLock, atomic_json  # noqa: E402
 from work_modes import is_package_managed_item  # noqa: E402
 from workbench_safety.snapshot_gate import verify_review_snapshot_binding, SnapshotGateError  # noqa: E402
 from workbench_safety.write_journal import (  # noqa: E402
@@ -89,6 +90,33 @@ class PersistWriteUnknownError(PersistReconcileRequiredError):
     """Remote write outcome is unknown; NEVER replay automatically."""
 
 
+def _persist_delivery_dir(root: Path, run_dir: Path, close_doc: dict | None = None) -> Path:
+    outcome = (close_doc or {}).get("outcome") or {}
+    reported = outcome.get("delivery_dir") or (close_doc or {}).get("archived_to")
+    if reported:
+        directory = demand_path(root, root / reported)
+        if directory.is_dir():
+            return directory
+    if run_dir.is_dir():
+        return run_dir
+
+    archive = root / "workspace/archive"
+    cards = [archive / bucket / run_dir.name for bucket in ("draft-saved", "completed", "abandoned")]
+    candidates = [path for card in cards for path in (card, *sorted((card / "runs").glob("*")))]
+    receipt_id = outcome.get("receipt_id")
+    if receipt_id:
+        for path in candidates:
+            receipt = path / ".outcomes" / f"{receipt_id}.json"
+            if receipt.is_file():
+                return demand_path(root, path)
+    journaled = [path for path in candidates if (path / "receipts/persist-journal.json").is_file()]
+    if len(journaled) == 1:
+        return demand_path(root, journaled[0])
+    if close_doc is not None:
+        raise PersistCardError(f"{run_dir.name} confirmed close has no unambiguous persistence directory")
+    return run_dir
+
+
 def _journaled_persistence(method):
     @wraps(method)
     def guarded(self, demand_id, *args, **kwargs):
@@ -100,13 +128,7 @@ def _journaled_persistence(method):
             return method(self, demand_id, *args, **kwargs)
         except Exception as exc:
             # close may already have archived the run before its response failed.
-            journal_dir = run_dir
-            if not run_dir.exists():
-                for category in ("draft-saved", "completed", "abandoned"):
-                    candidate = self.root / "workspace/archive" / category / demand_id
-                    if (candidate / "receipts/persist-journal.json").is_file():
-                        journal_dir = candidate
-                        break
+            journal_dir = _persist_delivery_dir(self.root, run_dir)
             doc = load_journal(journal_dir)
             events = doc.get("history", [])[start:]
             latest = {e["step"]: e for e in events}
@@ -689,6 +711,7 @@ class CardPersister:
 
         last_err = ""
         refreshed_flows = False
+        pending_flows = {uid for table, uid in pending_missing if table == "flows"}
         for attempt in range(attempts):
             out_path.unlink(missing_ok=True)
             res = self.run_cli(*cmd)
@@ -735,6 +758,19 @@ class CardPersister:
                 frn_issues = frn.get("issues") or []
                 frn_status = frn.get("status")
                 if frn.get("issue_count", 0) != 0 or (frn_status and frn_status != "passed"):
+                    unresolved = [entry for entry in frn.get("coverage") or [] if entry.get("status") == "unresolved"]
+                    if (
+                        pending_flows
+                        and frn_status in (None, "", "passed", "unresolved")
+                        and (frn_issues or unresolved)
+                        and all(
+                            issue.get("code") == "flow_reference_evidence_unavailable"
+                            and str((issue.get("params") or {}).get("uuid") or "").lower() in pending_flows
+                            for issue in frn_issues
+                        )
+                        and all(str(entry.get("uuid") or "").lower() in pending_flows for entry in unresolved)
+                    ):
+                        return val
                     if (
                         not refreshed_flows
                         and ref_docs is not None
@@ -1140,7 +1176,7 @@ class CardPersister:
             if refs_obj.get("status") != "passed_remote_verification" or (refs_obj.get("counts") or {}).get("blockers", 0) != 0:
                 raise PersistCardError(f"{demand_id} online reference check failed: {refs_obj}")
             frn_status = (val_body.get("flow_reference_names") or {}).get("status")
-            if frn_status and frn_status != "passed":
+            if frn_status != "passed":
                 raise PersistCardError(f"{demand_id} flow_reference_names check failed: {val_body.get('flow_reference_names')}")
             record_step(run_dir, "online_validate", "succeeded")
 
@@ -1212,11 +1248,6 @@ class CardPersister:
         if not close_doc or not (close_doc.get("outcome") or {}).get("board_confirmed"):
             raise PersistCardError(f"{demand_id} board close unconfirmed: {rc_close.stdout}")
 
-        delivery_rel = close_doc.get("archived_to") or f"workspace/runs/{demand_id}"
-        delivery_dir = self.root / delivery_rel
-        if run_dir.exists() and run_dir != delivery_dir:
-            record_step(run_dir, "board_close", "succeeded")
-        record_step(delivery_dir, "board_close", "succeeded")
         record = {
             "schema": SCHEMA,
             "demand_id": demand_id,
@@ -1239,9 +1270,27 @@ class CardPersister:
             "telemetry": (close_doc.get("outcome") or {}).get("telemetry"),
             "waf_warnings": waf_warnings,
         }
-        (delivery_dir / "remote-persistence-summary.json").write_text(
-            json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
+        # Share the archive lock with demand.py so the delivery directory cannot
+        # move between resolution and the final journal and summary writes.
+        close_locks = demand_path(self.root, self.root / "workspace/.demand-close/locks")
+        close_lock = FileLock(self.root, ["demand-close", demand_id], directory=close_locks)
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                close_lock.__enter__()
+                break
+            except ExecutionBusy:
+                if time.monotonic() >= deadline:
+                    raise
+                self._sleep(0.05)
+        try:
+            delivery_dir = _persist_delivery_dir(self.root, run_dir, close_doc)
+            if delivery_dir != run_dir:
+                record["archived_to"] = str(delivery_dir.relative_to(self.root))
+            atomic_json(delivery_dir / "remote-persistence-summary.json", record)
+            record_step(delivery_dir, "board_close", "succeeded")
+        finally:
+            close_lock.__exit__(None, None, None)
         return record
 
     def close_nonbuild_card(

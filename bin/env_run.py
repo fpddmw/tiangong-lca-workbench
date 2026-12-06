@@ -29,10 +29,30 @@ def resolve_role_account(accounts_cfg,role):
  return {'account_name':name,'user_id':account.get('user_id'),'session_env':account.get('session_env') or default}
 
 def cli_state_home(root):
- home=Path(root).resolve()/'.harness-local/cli-state'
- if home.resolve()!=home or not home.resolve().is_relative_to(Path(root).resolve()):
-  raise ValueError('CLI state directory must remain in the original workspace')
- return home
+    root = Path(root).resolve()
+    home = root / '.harness-local/cli-state'
+    if home.resolve() != home:
+        raise ValueError('CLI state directory must remain in the original workspace')
+
+    cwd = Path.cwd().resolve()
+    candidates = [home]
+    if cwd.is_relative_to(root):
+        candidates.append(cwd / '.cli-state')
+    candidates.append(Path(tempfile.gettempdir()).resolve() / 'tiangong-lca-cli-state')
+    for candidate in candidates:
+        if candidate.resolve() != candidate:
+            raise ValueError('CLI state directory must not be a symlink')
+        try:
+            candidate.mkdir(mode=0o700, parents=True, exist_ok=True)
+            # A pre-existing directory can be read-only under the sandbox even
+            # when mkdir(exist_ok=True) and ordinary permissions suggest otherwise.
+            with tempfile.TemporaryFile(dir=candidate):
+                pass
+        except OSError:
+            if candidate == candidates[-1]:
+                raise
+        else:
+            return candidate
 
 def read_env(path):
  info=path.lstat()
@@ -121,20 +141,29 @@ def role_env(role,values,root=None):
  # No process receives all roles, inherited tokens or unrelated service credentials.
  return out
 
-def tool_cwd(root,explicit_cwd=None):
- root=Path(root).resolve()
- requested=explicit_cwd if explicit_cwd is not None else os.environ.get('WORKBENCH_TOOL_CWD')
- if requested:
-  raw=Path(requested)
-  cwd=(raw if raw.is_absolute() else root/raw).resolve()
- else:
-  cwd=(root/'work').resolve()
- if not cwd.is_relative_to(root):
-  raise ValueError('Tool execution directory must remain in the workspace')
- cwd.mkdir(parents=True,exist_ok=True)
- if (cwd/'.env').exists() or (cwd/'.env').is_symlink():
-  raise ValueError('Tool work directory must not contain a nested .env')
- return cwd
+def tool_cwd(root, explicit_cwd=None):
+    root = Path(root).resolve()
+    caller_cwd = Path.cwd().resolve()
+    requested = explicit_cwd if explicit_cwd is not None else os.environ.get('WORKBENCH_TOOL_CWD')
+    runs = (root / 'workspace/runs').resolve()
+    if requested:
+        raw = Path(requested)
+        cwd = (raw if raw.is_absolute() else root / raw).resolve()
+    elif caller_cwd.is_relative_to(runs):
+        cwd = caller_cwd
+    else:
+        cwd = (root / 'work').resolve()
+    if not cwd.is_relative_to(root):
+        raise ValueError('Tool execution directory must remain in the workspace')
+    try:
+        cwd.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        if requested or not caller_cwd.is_relative_to(root):
+            raise
+        cwd = caller_cwd
+    if (cwd / '.env').exists() or (cwd / '.env').is_symlink():
+        raise ValueError('Tool work directory must not contain a nested .env')
+    return cwd
 
 def runtime_config_path(root):
  root=Path(root).resolve()

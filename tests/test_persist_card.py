@@ -154,6 +154,83 @@ class PersistCardTests(unittest.TestCase):
         )
         return run_dir
 
+    def _companion_flow_case(self, *, unavailable_uuid):
+        run = self._write_card("COMPANION")
+        documents = json.loads((run / "reference-documents.json").read_text())["documents"]
+        (run / f"flow_{self.ext_flow_uuid}.json").write_text(json.dumps(documents[0]))
+        calls = []
+        saved = {}
+
+        def runner(cmd, **kwargs):
+            calls.append(cmd)
+            if "close" in cmd:
+                archive = self.root / "workspace/archive/draft-saved/COMPANION"
+                archive.parent.mkdir(parents=True)
+                run.rename(archive)
+                return _cp(stdout=json.dumps({
+                    "outcome": {"board_confirmed": True, "delivery_dir": str(archive.relative_to(self.root))}
+                }))
+            if "review" in cmd:
+                return _cp(stdout=json.dumps({"outcome": "preview_completed"}))
+            kind, verb = cmd[cmd.index("dataset") + 1:cmd.index("dataset") + 3]
+            if verb == "validate":
+                output = Path(cmd[cmd.index("--output") + 1])
+                preflight = "preflight" in output.name
+                flow_names = {"status": "passed", "issue_count": 0}
+                if preflight:
+                    flow_names = {
+                        "status": "unresolved",
+                        "issue_count": 1,
+                        "issues": [{
+                            "code": "flow_reference_evidence_unavailable", "params": {"uuid": unavailable_uuid}
+                        }],
+                        "coverage": [{"uuid": unavailable_uuid, "status": "unresolved"}],
+                    }
+                val = {
+                    "local": {"issue_count": 0},
+                    "references": {"status": "passed_remote_verification", "blockers": []},
+                    "flow_reference_names": flow_names,
+                }
+                output.write_text(json.dumps(val))
+                return _cp(stdout=json.dumps({
+                    "outcome": "validation_incomplete" if preflight else "validation_passed"
+                }), returncode=int(preflight))
+            if verb == "get":
+                if kind not in saved:
+                    return _cp(stdout=json.dumps({"error": {"code": "DATASET_NOT_FOUND"}}), returncode=1)
+                body = saved[kind]
+                Path(cmd[cmd.index("--output") + 1]).write_text(json.dumps(body["content"]))
+                return _cp(stdout=json.dumps({"data": {"subject": {
+                    "id": body["id"], "version": body["version"], "stateCode": 0, "owner": self.actor
+                }}}))
+            if verb == "create":
+                if "--dry-run" in cmd:
+                    return _cp(stdout=json.dumps({"outcome": "preview_completed"}))
+                saved[kind] = json.loads(Path(cmd[cmd.index("--input") + 1]).read_text())
+                return _cp(stdout=json.dumps({"data": {"readback": {"contentMatchesIntent": True}}}))
+            if verb == "list-references":
+                return _cp(stdout=json.dumps({"data": {"references": []}}))
+            self.fail(f"Unexpected CLI call: {cmd}")
+
+        return persist_card.CardPersister(self.root, runner=runner), calls, saved
+
+    def test_preflight_allows_only_missing_evidence_for_companion_flow(self):
+        persister, _, saved = self._companion_flow_case(unavailable_uuid=self.ext_flow_uuid.upper())
+        with patch("persist_card.check_package_closure", return_value={"ok": True, "issues": []}):
+            result = persister.persist_buildable_card("COMPANION", "Companion Flow")
+        self.assertEqual(result["flow_uuid"], self.ext_flow_uuid)
+        self.assertEqual(list(saved), ["source", "flow", "process"])
+        archived = self.root / result["archived_to"]
+        self.assertEqual(persist_card.load_journal(archived)["steps"]["board_close"]["status"], "succeeded")
+
+    def test_preflight_blocks_external_flow_before_any_create(self):
+        persister, calls, saved = self._companion_flow_case(unavailable_uuid="99999999-aaaa-4aaa-8aaa-999999999999")
+        with patch("persist_card.check_package_closure", return_value={"ok": True, "issues": []}):
+            with self.assertRaisesRegex(persist_card.PersistCardError, "flow_reference_names preflight"):
+                persister.persist_buildable_card("COMPANION", "External missing evidence")
+        self.assertFalse(any("create" in cmd for cmd in calls))
+        self.assertEqual(saved, {})
+
     def test_auth_retry_and_whoami_fallback_and_version_outdated_preflight_blocks_before_create(self):
         self._write_card("CARD-01")
         calls: list[list[str]] = []
@@ -211,6 +288,12 @@ class PersistCardTests(unittest.TestCase):
 
     def test_end_to_end_idempotent_source_reuse_sha502_non_retry_and_telemetry_close(self):
         run_dir = self._write_card("CARD-02")
+        archive = self.root / "workspace/archive/draft-saved/CARD-02"
+        close_lock = execution_lease.FileLock(
+            self.root, ["demand-close", "CARD-02"], directory=self.root / "workspace/.demand-close/locks"
+        )
+        self.addCleanup(close_lock.__exit__, None, None, None)
+        close_waits = []
         sdoc = json.loads((run_dir / f"source_{self.source_uuid}.json").read_text(encoding="utf-8"))
         pdoc = json.loads((run_dir / f"process_{self.proc_uuid}.json").read_text(encoding="utf-8"))
         # Include "502" inside a digest string to prove we NEVER substring-match "502" on stdout!
@@ -308,20 +391,31 @@ class PersistCardTests(unittest.TestCase):
                 self.assertIn("1", cmd)
                 self.assertIn("--first-pass", cmd)
                 self.assertIn("true", cmd)
-                arch = self.root / "workspace" / "archive" / "draft-saved" / "CARD-02"
-                arch.mkdir(parents=True, exist_ok=True)
+                close_lock.__enter__()
                 return _cp(
                     stdout=json.dumps(
                         {
-                            "outcome": {"board_confirmed": True, "telemetry": {"human_minutes": 12.5, "first_pass": True}},
+                            "outcome": {
+                                "board_confirmed": True,
+                                "delivery_dir": str(run_dir.relative_to(self.root)),
+                                "telemetry": {"human_minutes": 12.5, "first_pass": True},
+                            },
                             "demand": {"status": "draft_for_review", "result_ref": f"{self.proc_uuid}@01.01.000"},
-                            "archived_to": "workspace/archive/draft-saved/CARD-02",
+                            "archived_to": None,
                         }
                     )
                 )
             raise AssertionError(f"Unexpected call: {cmd}")
 
-        persister = persist_card.CardPersister(self.root, runner=fake_runner, sleep_fn=lambda _s: None)
+        def finish_archive(delay):
+            close_waits.append(delay)
+            self.assertIsNotNone(close_lock.fd)
+            self.assertFalse((run_dir / "remote-persistence-summary.json").exists())
+            archive.parent.mkdir(parents=True)
+            run_dir.rename(archive)
+            close_lock.__exit__(None, None, None)
+
+        persister = persist_card.CardPersister(self.root, runner=fake_runner, sleep_fn=finish_archive)
         with patch("persist_card.check_package_closure", return_value={"ok": True, "issues": []}):
             rec = persister.persist_buildable_card(
                 "CARD-02",
@@ -335,7 +429,10 @@ class PersistCardTests(unittest.TestCase):
         self.assertTrue(rec["source_reused"])
         self.assertFalse(rec["process_reused"])
         self.assertEqual(rec["online_refs_ok"], 2)
-        self.assertTrue((self.root / "workspace/archive/draft-saved/CARD-02/remote-persistence-summary.json").is_file())
+        self.assertEqual(len(close_waits), 1)
+        self.assertFalse(run_dir.exists())
+        self.assertEqual(json.loads((archive / "remote-persistence-summary.json").read_text()), rec)
+        self.assertEqual(persist_card.load_journal(archive)["steps"]["board_close"]["status"], "succeeded")
         # Ensure source create was NEVER called because source was reused, and validate ran only twice (preflight + post)
         self.assertFalse(any("source create" in " ".join(c) for c in calls))
         self.assertEqual(sum("process validate" in " ".join(c) for c in calls), 2)
@@ -662,7 +759,8 @@ class PersistCardTests(unittest.TestCase):
                 self.assertIn("--override-reason", cmd)
                 self.assertIn("Mid-run reassignment", cmd)
                 arch = self.root / "workspace" / "archive" / "draft-saved" / "CARD-05"
-                arch.mkdir(parents=True, exist_ok=True)
+                arch.parent.mkdir(parents=True, exist_ok=True)
+                (self.root / "workspace/runs/CARD-05").rename(arch)
                 return _cp(
                     stdout=json.dumps(
                         {
@@ -701,10 +799,11 @@ class PersistCardTests(unittest.TestCase):
                 return _cp(stdout=json.dumps(err_doc), returncode=1)
             raise AssertionError(f"Must never reach create when preflight fails: {cmd}")
 
+        self._write_card("CARD-05-EXHAUSTED")
         p_fail = persist_card.CardPersister(self.root, runner=fake_preflight_always_service_fail, sleep_fn=lambda _s: None)
         with patch("persist_card.check_package_closure", return_value={"ok": True, "issues": []}):
             with self.assertRaisesRegex(persist_card.PersistCardError, "preflight validate did not return structured JSON"):
-                p_fail.persist_buildable_card("CARD-05", "Always fails preflight")
+                p_fail.persist_buildable_card("CARD-05-EXHAUSTED", "Always fails preflight")
         self.assertFalse(any("create" in c for c in seen_exhausted))
 
     def test_create_retries_pre_dispatch_reference_check_failed_bounded_only_when_no_mutation_dispatched(self) -> None:
@@ -866,7 +965,8 @@ class PersistCardTests(unittest.TestCase):
                 return _cp(stdout=json.dumps({"outcome": "preview_completed", "data": {"request": {"bodyDigest": "ok123"}}}))
             if "close" in cmd:
                 arch = self.root / "workspace" / "archive" / "draft-saved" / "CARD-06"
-                arch.mkdir(parents=True, exist_ok=True)
+                arch.parent.mkdir(parents=True, exist_ok=True)
+                (self.root / "workspace/runs/CARD-06").rename(arch)
                 return _cp(
                     stdout=json.dumps(
                         {
@@ -885,7 +985,8 @@ class PersistCardTests(unittest.TestCase):
         self.assertEqual(create_calls, 3)
         self.assertEqual(sleeps, [5.0, 10.0])
         self.assertEqual(rec["disposition"], "draft_for_review")
-        receipt = json.loads((run_dir / "receipts" / "process-create-receipt.json").read_text(encoding="utf-8"))
+        archive = self.root / rec["archived_to"]
+        receipt = json.loads((archive / "receipts" / "process-create-receipt.json").read_text(encoding="utf-8"))
         self.assertTrue(receipt["data"]["readback"]["contentMatchesIntent"])
 
         # Persistent PROCESS_FLOW_NAME_EVIDENCE_LOOKUP_FAILED exhausts at 5 attempts with 5/10/15/20s backoff.

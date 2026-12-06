@@ -435,6 +435,23 @@ class CentralPackagesTests(unittest.TestCase):
         work = context["current"]["work"]
         self.assertEqual(work["central_package"]["package_id"], "PKG-01")
 
+    def test_claim_reuses_observed_receipt_without_local_worker_event(self):
+        assignment = json.loads(self.central.read_bytes())["packages"][0]["central"]
+        recorded = {"board_id": assignment["board_id"], "package_id": assignment["package_id"],
+                    "assignment_revision": assignment["assignment_revision"], "operation": "claim",
+                    "lead": assignment["lead"], "machine": assignment["machine"],
+                    "receipt_id": "original-claim", "recorded_at": "2026-11-26T08:10:00+00:00",
+                    "client_token": "original-client-token"}
+        board = FilePackageBoard(self.config, self.root, self.board)
+        board.publish("packages", "PKG-01", "claim", recorded)
+        with (patch("central_packages.worker_event", side_effect=AssertionError("new claim receipt")),
+              patch.object(FilePackageBoard, "publish", side_effect=AssertionError("duplicate board write"))):
+            first = self.local_cli("claim-package", "PKG-01", "--brief", str(self.brief))
+            again = self.local_cli("claim-package", "PKG-01", "--brief", str(self.brief))
+        self.assertEqual(first["receipt"], recorded)
+        self.assertEqual(again["receipt"], recorded)
+        self.assertEqual(first["task"]["id"], again["task"]["id"])
+
     def test_lost_claim_and_delivery_responses_only_reconcile_board_action(self):
         publish = FilePackageBoard.publish
         attempts = []

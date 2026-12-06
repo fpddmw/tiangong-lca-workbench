@@ -189,4 +189,25 @@ class SkillCliEnvironmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'selected digest'):
             installed_program(self.root)
 
+
+    def test_tool_paths_fall_back_when_the_repository_root_is_read_only(self):
+        work = self.root / 'workspace/runs/CARD/work'
+        work.mkdir(parents=True)
+        regular_mkdir = Path.mkdir
+
+        def restricted_mkdir(path, *args, **kwargs):
+            if path in (self.root / 'work', self.root / '.harness-local/cli-state'):
+                raise PermissionError('Read-only repository root')
+            return regular_mkdir(path, *args, **kwargs)
+
+        with patch.object(Path, 'cwd', return_value=work), patch.dict(os.environ, {}, clear=True), \
+             patch.object(Path, 'mkdir', autospec=True, side_effect=restricted_mkdir):
+            self.assertEqual(env_run.tool_cwd(self.root), work)
+            self.assertEqual(env_run.cli_state_home(self.root), work / '.cli-state')
+            with self.assertRaises(PermissionError):
+                env_run.tool_cwd(self.root, 'work')
+            (work / '.env').touch()
+            with self.assertRaisesRegex(ValueError, 'nested .env'):
+                env_run.tool_cwd(self.root)
+
 if __name__=='__main__': unittest.main()
