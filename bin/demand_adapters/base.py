@@ -291,6 +291,9 @@ def normalize_item(raw: dict[str, Any]) -> dict[str, Any]:
         "updated_at": raw.get("updated_at") or None,
         "external_id": raw.get("external_id") or None,
     }
+    for field in ("package_id", "central_package_id", "coordination_json", "member_json"):
+        if field in raw:
+            item[field] = raw[field]
     raw_mode = raw.get("work_mode")
     if raw_mode is not None and (not isinstance(raw_mode, str) or raw_mode.strip()):
         from work_modes import normalize_work_mode

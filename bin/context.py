@@ -1,63 +1,18 @@
 #!/usr/bin/env python3
-"""Query original workspace records and source files without generating instructions."""
+"""Read the current policy, principles and workspace route catalogue."""
 import argparse
-import collections
-from datetime import date
-import importlib
-import sqlite3
 import json
-import shlex
 import re
-import subprocess
 import sys
 from pathlib import Path
+from execution_lease import atomic_json
 import workspace_files as files
 
 ROOT = Path(__file__).resolve().parent.parent
-ROLES = ("coordinator", "data", "calculator")  # Native/legacy execution roles stay stable.
-BUSINESS_ROLES = {
-    "todo": "coordinator", "plan": "coordinator",
-    "data-editor": "data", "review-feedback": "coordinator",
-}
-ORG_ROLES = ("global_main", "task_lead", "executor", "maintainer")
-ALL_ROLES = (*ROLES, *BUSINESS_ROLES)
-MAX_INPUT_BYTES = 4 * 1024 * 1024
-ROUTE_KINDS = ("system", "production", "knowledge", "history", "operations")
 
 
 class ContextError(ValueError):
     pass
-
-
-def read_json(path, label):
-    try:
-        if not path.is_file():
-            raise ContextError(f"Expected a regular file: {label}.")
-        value = json.loads(path.read_bytes())
-        if not isinstance(value, dict):
-            raise ContextError(f"Invalid object: {label}.")
-        return value
-    except (OSError, ValueError) as exc:
-        raise ContextError(f"Cannot read valid {label}; context is blocked.") from exc
-
-
-def verified_bytes(root, ref, label):
-    try:
-        expected = ref["sha256"]
-        if not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected):
-            raise ContextError("Invalid digest.")
-        path = Path(ref["path"])
-        path = (root / path).resolve(strict=True) if not path.is_absolute() else path.resolve(strict=True)
-        if not path.is_relative_to((root / "archive").resolve()):
-            raise ContextError("Evidence must resolve inside this archive.")
-        if not path.is_file() or path.stat().st_size > MAX_INPUT_BYTES:
-            raise ContextError("Invalid evidence file or size.")
-        payload = path.read_bytes()
-        if files.sha256(payload) != expected:
-            raise ContextError("Digest mismatch.")
-        return payload, {"path": str(path.relative_to(root)), "sha256": expected}
-    except (KeyError, OSError, TypeError, ValueError) as exc:
-        raise ContextError(f"Missing, changed or invalid source: {label}; select new evidence explicitly.") from exc
 
 
 def parse(payload, fmt, label):
@@ -77,12 +32,6 @@ def parse(payload, fmt, label):
         raise ContextError("Unsupported format.")
     except (UnicodeError, ValueError) as exc:
         raise ContextError(f"Invalid structured source: {label}.") from exc
-
-
-def pick(obj, fields):
-    if not isinstance(obj, dict):
-        raise ContextError("Expected an object in the verified owner source.")
-    return {field: obj[field] for field in fields if field in obj}
 
 
 def principles_projection(root, policy):
@@ -137,12 +86,6 @@ def source_ref(root, value, label, expected=None, max_bytes=None):
     return payload, {"path": value, "sha256": digest}
 
 
-def bound_ref(root, ref, label, max_bytes=None):
-    if not isinstance(ref, dict) or not isinstance(ref.get("sha256"), str):
-        raise ContextError(f"Invalid bound reference: {label}.")
-    return source_ref(root, ref.get("path"), label, ref["sha256"], max_bytes=max_bytes)
-
-
 def policy_value(policy, key):
     if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*", key):
         raise ContextError("Policy key must be a dot-separated object key or list index.")
@@ -174,38 +117,13 @@ def route_matches_query(route, terms):
                if re.fullmatch(r"[0-9]+", term) else term in text for term in terms)
 
 
-def workspace_module(name):
-    # Import the actual workspace reader when invoked by file path.
-    directory = str(Path(__file__).resolve().parent)
-    if directory not in sys.path:
-        sys.path.insert(0, directory)
-    return importlib.import_module(name)
-
-
-def build_daily_context(root, *, role=None, task=None, request=None, query=None, limit=10, offset=0,detail=False):
-    current = workspace_module('harness_snapshot').read(root, task_id=task, request_id=request,
-                                                       limit=limit, offset=offset,detail=detail)
-    result = {'schema': 'data-workspace.daily-context.v1', 'workspace': str(root.resolve()),
-              'role': role, 'current': current,
-              'entry': str(root.resolve() / 'AGENTS.md')}
-    if query:
-        discovery = workspace_module('workspace_queries.discovery')
-        result['capabilities'] = discovery.capabilities(root, query=query, limit=limit, offset=offset)
-        result['assets'] = discovery.assets(root, query=query, limit=limit, offset=offset)
-    return result
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--role', help='Optional reader label; grants no role or operation permission.')
-    parser.add_argument('--task')
-    parser.add_argument('--package', help='Open the original local task by its stable central package ID.')
-    parser.add_argument('--request')
     parser.add_argument('--query')
     parser.add_argument('--limit', type=int, default=10)
     parser.add_argument('--offset', type=int, default=0)
-    parser.add_argument('--detail',action='store_true')
     parser.add_argument('--output')
     parser.add_argument('--json', action='store_true', help='Output is always JSON original-record data.')
     mode = parser.add_mutually_exclusive_group()
@@ -213,9 +131,7 @@ def main(argv=None):
     mode.add_argument('--policy-key')
     mode.add_argument('--routes', action='store_true')
     mode.add_argument('--scope')
-    mode.add_argument('--asset')
-    mode.add_argument('--method')
-    parser.add_argument('--asset-version')
+    mode.add_argument('--package', help='Read the current central package and member receipts')
     parser.add_argument('--include-history', action='store_true')
     args = parser.parse_args(argv)
     root = args.root.resolve()
@@ -227,7 +143,18 @@ def main(argv=None):
             policy = parse(raw, 'json', 'current policy')
             value = ({'data_principles': principles_projection(root, policy), 'source': source} if args.principles
                      else selected_policy(policy, args.policy_key, {'policy': source}))
-        elif args.routes or args.scope:
+        elif args.package:
+            from central_packages import show_package
+            from demand_adapters.base import DemandError
+            from demand_adapters.package_board import open_package_board
+            from demand_archive import validate_demand_id
+            validate_demand_id(args.package)
+            try:
+                board, config = open_package_board(root)
+                value = show_package(board, config, args.package)
+            except DemandError as exc:
+                raise ContextError(str(exc)) from exc
+        else:
             raw, source = source_ref(root, '.control/agent.json', 'route catalogue')
             routes = parse(raw, 'json', 'route catalogue')['routes']
             selected = [r for r in routes if r['id'] == args.scope] if args.scope else [
@@ -238,30 +165,20 @@ def main(argv=None):
             value = {'source': source, 'routes': selected[args.offset:args.offset + args.limit],
                      'total': len(selected), 'offset': args.offset,
                      'next_offset': args.offset + args.limit if args.offset + args.limit < len(selected) else None}
-        elif args.asset:
-            value = workspace_module('workspace_queries.discovery').assets(root, asset_id=args.asset,
-                task_id=args.task,version=args.asset_version, limit=args.limit, offset=args.offset)
-        elif args.method:
-            value = workspace_module('workspace_queries.historical_methods').discover(root, method_id=args.method,
-                limit=args.limit, offset=args.offset)
-        else:
-            if args.package:
-                if args.task or args.request:
-                    raise ValueError('Select the original --package, --task or --request.')
-                from env_run import load_runtime_config
-                from central_packages import task_id
-                runtime, _ = load_runtime_config(root)
-                board = runtime.get('central_board')
-                if not isinstance(board, dict) or not isinstance(board.get('board_id'), str) or not board['board_id'].strip():
-                    raise ValueError('Configure central_board.board_id in local runtime before using --package.')
-                args.task = task_id(board['board_id'], args.package)
-            value = build_daily_context(root, role=args.role, task=args.task, request=args.request,
-                                        query=args.query, limit=args.limit, offset=args.offset,detail=args.detail)
+            if not (args.routes or args.scope):
+                value.update(schema='data-workspace.daily-context.v1', workspace=str(root),
+                             role=args.role, entry=str(root / 'AGENTS.md'))
         if args.output:
-            value=workspace_module('harness_snapshot').export(root,args.output,value)
+            relative = relative_path(args.output, 'context output')
+            output = root / relative
+            if (output.resolve() != output or not output.is_relative_to(root / 'workspace')
+                    or output.suffix != '.json'):
+                raise ContextError('Context output must be a regular JSON path under workspace/.')
+            atomic_json(output, value)
+            value = {'output': str(output), 'sha256': files.sha256(output.read_bytes())}
         print(json.dumps(value, ensure_ascii=False, indent=2))
         return 0
-    except (ValueError, KeyError, TypeError, OSError, UnicodeError, sqlite3.Error) as exc:
+    except (ValueError, KeyError, TypeError, OSError, UnicodeError) as exc:
         print(json.dumps({'status': 'unavailable', 'error': str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 1
 

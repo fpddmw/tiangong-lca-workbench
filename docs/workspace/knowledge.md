@@ -7,9 +7,9 @@ Agent 按当前问题选择并读取完整方法、案例和证据，判断其�
 
 开工前或工具报错时速查[开源避坑索引](pitfalls.md)；本机特定问题查本地 `workspace/references/local-pitfalls.md`。共享行为和规则随 Git 交付，本机账号绑定、工具路径、增量流台账及任务账本留在忽略层。周期性规则凝练用[周度规则提案](templates/weekly-rule-proposal.md)，先区分科学口径与工程方法，再交负责人确认；不得将单次任务的偏好直接写成全局规则。
 
-`python3 bin/context.py --task TASK_ID --query "问题"` 查询原任务及工具、资产入口。`--scope ID` 读取明确的原路线，`--asset ID --asset-version VERSION` 查原登记版本，`--method guidance:quantity-basis` 返回当前方法文件位置。已有准确路径时直接读原件。原历史目录缺失只影响依赖它的查证。
+`python3 bin/context.py --routes --query "问题"` 查询工具与方法入口。`--scope ID` 读取准确路线。已有准确路径时直接读原件。
 
-有复用价值的观察直接写在原返回或原方法文件中，说明问题、证据与用途限制；不要求 method_uses、remaining_branches 或生命周期表单。`harness_knowledge.py discover --task TASK_ID` 可查已有原文关系索引，记录按原样保留，索引不会成为准入或采用门槛。
+有复用价值的观察直接写在原回件或原方法文件，保留问题、证据与用途限制。用 `bin/context.py --routes --query TERM` 查询当前方法入口。
 
 <a id="原案例"></a>
 ## 复用检查方法

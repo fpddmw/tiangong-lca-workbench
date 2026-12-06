@@ -31,7 +31,7 @@
   --id UUID --version EXACT_VERSION --output /ABS/CONTACT.json --json
 ```
 
-普通 Skill 无需另交安装资格文件。安装信息在 `.control/runtime.json`，Skill 文件来源在 `skills-lock.json`。`--without-project-env` 适用于公开网页取证和本地检查，在独立 HOME 和工单目录中运行；需账号的服务继续使用原 session。旧任务账本保留在 `.harness-local/cli-state`；当前原生写入账本位于 `~/.local/state/tiangong-lca/dataset-operations` 和 `review-operations`，宿主仅为 executor 开放这些准确目录，不扩大到凭据目录。受控 `tiangong_cli` 以 editor 调用 `dataset model result-group` 时，另开放同级 `model-result-groups` 给正式 CLI 写入及读回成组保存的恢复文件。原 Foundry Task 继续使用自己的 manifest、runtime、attempt 和公共动作，`launch.py foundry` 保有原绑定。DSH Session／Goal 不因本次 CLI 升级重建。
+普通 Skill 使用当前本机配置。CLI 路径来自 `.control/runtime.local.json` 或工具链绑定，Skill 文件来源见 `skills-lock.json`。`--without-project-env` 在隔离 HOME 和工单目录中执行公开取证或本地检查。CLI 会话状态默认在 `.harness-local/cli-state`，写入账本沿原 CLI 和账号核查。Foundry 原 Task 沿自身 manifest、runtime 和 attempt 接续。
 
 ## 从原件自主制作与修订
 
@@ -66,7 +66,7 @@ Model 本地生成用 `dataset model build-resulting-process`，按原请求读�
 
 读回保存到新的证据文件；确需更新已有快照时显式用`get --output /ABS/FILE.json --force --json`。当前CLI遇已有输出文件会返回exit 1、`status:partial`和`OUTPUT_UNAVAILABLE`，stdout仍可包含新鲜远端正文，磁盘文件却保持旧内容。核退出码、完整warnings及本次实际输出后再采用文件；管道末端成功或旧路径存在都不证明读回已落盘。修改过正文属于新的明确保存动作，保留此前成功requestId及操作回执。
 
-受harness管理的原run通过可信launcher或普通Skill子进程调用CLI时，共用`delivery_evidence.py`留完整输入、stdout/stderr及本次新输出，原`delivery/operation-*/record.json`由宿主自动关联。普通CLI不要求run上下文，原退出结果不因归档/索引故障改变；原run重读可补关联，也可用`work-return --artifact /ABS/record.json`或准确候选/回执文件。没有lca-gate外壳的原生完整报告同样可用；stdout明确截短时读其完整输出原件，不从预览判通过。自动归档不扩大worker的管理库权限，不授予远端写入。
+单卡执行时保留准确候选、机器报告、独审快照和原生读回。常规 CLI 调用使用原退出码与原输出。草稿写入回执和恢复状态由 `persist_card.py` 保存在运行目录，并随卡归档。
 
 主审负责获准送审和回执核实。送审后的平台意见由用户指定的[轮询维护者](../../roles/platform-feedback.md)定期汇总给各主审。用 `review list --role submitter` 查本人记录，用 `review get --id` 查已知审核号。0.4.4 用 `review opinions` 按审核号或准确数据集版本读取账号可见意见，见[命令和可见范围](review-preflight.md)。
 

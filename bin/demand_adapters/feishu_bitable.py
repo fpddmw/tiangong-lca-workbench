@@ -34,7 +34,7 @@ KEY_TO_ZH = {k: zh for k, zh in FEISHU_COLUMNS}
 ZH_TO_KEY = {zh: k for k, zh in FEISHU_COLUMNS}
 ZH_TO_KEY["交付形态"] = "deliverable_type"
 PACKAGE_MANAGED_ERROR = "This demand belongs to the central Packages workflow. Use its original package."
-SCENARIO_MODE_ERROR = "This demand is assigned to work_mode=scenario_package. Claim it through the central Packages workflow."
+SCENARIO_MODE_ERROR = "This demand is assigned to work_mode=scenario_package. Coordinate it with the Task Lead."
 CLAIM_CONFIRM_SECONDS = 1.0
 TOKEN_REFRESH_LEAD_SECONDS = 5 * 60
 TOKEN_REJECTED_CODES = frozenset({99991663, 99991665})
@@ -110,19 +110,21 @@ def _extract_release_stage_cell(fields: dict[str, Any]) -> str | None:
     return None
 
 
-def _non_atomic_mode(fields: dict[str, Any]) -> str | None:
-    from work_modes import is_atomic_runnable_mode
-
-    mode = _extract_work_mode_cell(fields)
-    if not is_atomic_runnable_mode(mode):
-        return mode
-    return None
-
-
 def _mode_conflict_error(mode: str) -> str:
     if mode == "scenario_package":
         return SCENARIO_MODE_ERROR
     return f"This demand is gated by work_mode={mode} and excluded from single-card claim."
+
+
+def _single_card_guard_reason(fields: dict[str, Any], item: dict[str, Any]) -> str | None:
+    from work_modes import extract_explicit_work_mode, is_atomic_runnable_mode, is_package_managed_item
+
+    if _is_package_managed(fields) or is_package_managed_item(item):
+        return PACKAGE_MANAGED_ERROR
+    mode = extract_explicit_work_mode(item, strict=False, allow_board_gates=True)
+    if not is_atomic_runnable_mode(mode):
+        return _mode_conflict_error(mode)
+    return None
 
 
 def _record_page(response: dict[str, Any], transport: str) -> dict[str, Any]:
@@ -444,6 +446,10 @@ class FeishuBitableAdapter(DemandAdapter):
             if key == "status" and not val:
                 val = "open"
             mapped[key] = val
+        for column, key in (("中央调度包号", "central_package_id"), ("承接包号", "package_id"),
+                            ("coordination_json", "coordination_json"), ("member_json", "member_json")):
+            if column in fields:
+                mapped[key] = _unwrap_cell(fields[column])
         # Form-created records leave status unset until triaged.
         if not mapped.get("status"):
             mapped["status"] = "open"
@@ -693,11 +699,9 @@ class FeishuBitableAdapter(DemandAdapter):
             raise DemandEffectUnknownError(f"Feishu write has no independent readback: {exc}") from exc
         if cas_operation == "claim":
             if not allow_package_override:
-                if _is_package_managed(observed_fields):
-                    raise DemandConflictError(PACKAGE_MANAGED_ERROR)
-                gated_mode = _non_atomic_mode(observed_fields)
-                if gated_mode is not None:
-                    raise DemandConflictError(_mode_conflict_error(gated_mode))
+                guard_reason = _single_card_guard_reason(observed_fields, observed)
+                if guard_reason:
+                    raise DemandConflictError(guard_reason)
             actual_status = observed.get("status")
             actual_assignee = (observed.get("assignee") or "").strip()
             actual_claimed_at = observed.get("claimed_at")
@@ -744,9 +748,11 @@ class FeishuBitableAdapter(DemandAdapter):
         results: list[dict[str, Any]] = []
         records = self._demand_records() if _records is None else _records
         for record_id, fields in records:
-            if not include_package_managed and (_is_package_managed(fields) or _non_atomic_mode(fields) is not None):
+            if not include_package_managed and _is_package_managed(fields):
                 continue
             item = self._fields_dict_to_item(record_id, fields)
+            if not include_package_managed and _single_card_guard_reason(fields, item):
+                continue
             eff = item["status"] if include_expired else effective_status(item, now)
             if eff != item["status"]:
                 item = {**item, "status": "open", "expired_previous_assignee": item.get("assignee")}
@@ -790,22 +796,15 @@ class FeishuBitableAdapter(DemandAdapter):
         return matches[0]
 
     def get_single_card_guard_reason(self, demand_id: str) -> str | None:
-        _, fields = self._get_demand_record(demand_id)
-        if _is_package_managed(fields):
-            return PACKAGE_MANAGED_ERROR
-        gated_mode = _non_atomic_mode(fields)
-        if gated_mode is not None:
-            return _mode_conflict_error(gated_mode)
-        return None
+        item, fields = self._get_demand_record(demand_id)
+        return _single_card_guard_reason(fields, item)
 
     def _get_unmanaged_demand(self, demand_id: str, *, allow_package_override: bool = False) -> dict[str, Any]:
         item, fields = self._get_demand_record(demand_id)
         if not allow_package_override:
-            if _is_package_managed(fields):
-                raise DemandConflictError(PACKAGE_MANAGED_ERROR)
-            gated_mode = _non_atomic_mode(fields)
-            if gated_mode is not None:
-                raise DemandConflictError(_mode_conflict_error(gated_mode))
+            reason = _single_card_guard_reason(fields, item)
+            if reason:
+                raise DemandConflictError(reason)
         return item
 
     def claim_demand(
@@ -821,7 +820,10 @@ class FeishuBitableAdapter(DemandAdapter):
             raise ValueError("assignee must not be empty")
         expected_assignee = assignee.strip()
         item = self._get_unmanaged_demand(demand_id, allow_package_override=allow_package_override)
-        assert_claimable(item, expected_assignee, utc_now(), force=force)
+        now = utc_now()
+        assert_claimable(item, expected_assignee, now, force=force)
+        if not force and effective_status(item, now) == "claimed" and item["assignee"] == expected_assignee:
+            return item
         if self._get_unmanaged_demand(demand_id, allow_package_override=allow_package_override) != item:
             raise DemandConflictError(f"{demand_id} changed before claim; read the current card before retrying")
         now = utc_now()

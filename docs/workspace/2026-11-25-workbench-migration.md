@@ -32,21 +32,21 @@ Workbench `main@c3e73594` 已有飞书双传输、Flow-Lock v2 和产业链分�
 
 | 改动入口 | 实现与验收 |
 |---|---|
-| `.gitignore`、`bin/repository.py`、`bin/check_skill_lock.py`、`Makefile` | 恢复与 `skills-lock.json` 哈希相符的下载 Skill 的 `requirements.lock`。忽略本机凭据、会话及执行现场，仓库扫描覆盖同类目录。保留快速检查，新增 `make test-harness` 自动发现完整测试。干净检出使用 Python 3.12，跑 `make check`、完整测试、文档链接检查及 `setup_local.py --doctor` 的锁验证。公开文档清理私有地址及失效入口；修改数据准入正文时同步契约哈希并走 `context.py --policy-key data_admission`。 |
+| `.gitignore`、`bin/repository.py`、`bin/check_skill_lock.py`、`Makefile` | 恢复与 `skills-lock.json` 哈希相符的下载 Skill 的 `requirements.lock`。忽略本机凭据、会话及执行现场，仓库扫描覆盖同类目录。保留快速检查和完整测试发现。干净检出使用 Python 3.12，跑 `make check`、完整测试、文档链接检查及 `setup_local.py --doctor` 的锁验证。公开文档清理私有地址及失效入口；修改数据准入正文时同步契约哈希并走 `context.py --policy-key data_admission`。 |
 | `bin/demand.py`、`bin/demand_adapters/{base,file_adapter,feishu_bitable}.py`、`schemas/outcome.schema.json` | 修 `close` 的归档和部分失败恢复。保留原交付目录及字节，新状态引用原件；按同一原回执识别重试，追加不同的事实。落盘前核实卡号和目的路径。分别模拟本地已归档但看板未确认、看板已更新但本地未记完，重跑只补缺的一侧。用正常领取、送审、发布、重复结单比对原件哈希和回执数量。 |
 | `bin/check_package_closure.py`、`bin/dataset_checks/{projection,references}.py`、`bin/setup_local.py` | 按准确版本识别 Process、Flow、Model 和 Resulting Process。优先读原文及准确引用，从 Flow、流属性和单位组核类型、参考单位及有依据的换算；列出未解析的对象和路径。区分包内候选与只读参考。对适用的矩阵交付，按本地清单校验 Flow-Lock v2、EF 3.1 和问题供方目录的版本与哈希。缺依据时报告该检查未完成。证据型交付按委派验收。以五份原件、合法组合、基本流、确实错配的单位、受保护对象的修改与合法引用分别验。 |
-| `bin/env_run.py`、`bin/harness_hook.py`、`.codex/hooks.example.json`、飞书适配器 | Hook 用项目解释器和现有本地配置解析入口。Open API 与 `lark-cli` 按各自传输契约编码单选字段，隔离测试断言实际发出的请求体和独立读回。模拟并发人工更新，确认一次状态回写只改其负责的列。后端、真实失败与待查效果可见。 |
+| 启动环境与飞书适配器 | Open API 与 `lark-cli` 按各自契约编码单选字段。隔离测试核实际请求和独立读回，并确认状态回写只改操作负责的列。 |
 
 代码 PR 给出修前反例、修后同一入口和应当成功的对照。可共享的最小夹具进仓，私有生产正文在原现场只读复验；公开结论写明样本、动作、预期和实得。
 
 ### 第三份 PR · 中央派发到本机交付
 
-工作端用 `claim-package` 领取原任务，按需 `expand-package` 接入细卡、`heartbeat-package` 记录活动、`review-request` 提请中央决定，并用 `sync --package` 读回。中央维护者在受控表填写业务字段，`assign-package` 记录准确委派，直接在 Reviews 批复或用 `review-decide` 绑定获准的新版计划。用 `deliver-package --stage` 交回已完成成果并附未决项，阶段核收保留在原任务；完成全部范围后交回整包。沿用 `result_ref` 指向有访问权限的交付说明，关联、回执标识、时间与版次由程序记录。普通回件和包内返修沿原账本流转。同步以同看板、同包、同一批复及其版本识别重复投递，旧版本不能覆盖新决定。
+原迁移计划采用中央委派、精确持有人和独立核收。当前场景协作沿[整包协调](central-packages.md)接续，保留原授权和阶段回执。
 
 1. **领包和交付。** 扩展 `bin/demand.py` 的公共入口、`file` / `feishu` 适配器、对应 schema、环境模板和 CSV 模板。以已有 27 列需求表为基础。接入的细卡和新子项以独立读回的承接回执确认，涉及已有 UUID 的写入仍依中央唯一写者及天工原授权。以“看板标识＋稳定包号”绑定唯一任务；认领完成但本机未登记时补登记，批量部分成功时保留已取得的成员并报告余项。承担所有权或中央批复的字段和权限不可用时，由中央维护者亲自登记。开发只用文件看板和离线飞书适配器。
-2. **身份与恢复。** 在 `bin/harness_tasks.py` 的任务登记、`bin/harness_snapshot.py`、`bin/agent_runtime.py`、`bin/context.py`、`.control/roles.json` 修本机初始化与接续。本机保管真正的主审身份，中央委派绑定其可验证的外部来源，历史任务保留原委托人。复核所有从 sponsor 推断权限的调用者。对中央包，`bin/harness_wave.py`、`bin/task_ledger/role_intake.py` 把中央事项指回原卡，恢复时定位原任务与回件。主审在本机无法凭发起人身份核收自己的包。
+2. **身份与恢复。** 主审保留原身份、中央委派、原回件和原授权，独立核收沿有权人完成。
 3. **批复与授权。** 中央负责的分配、批复及核收字段由中央身份写；工作端凭各自身份交付及请求。通过飞书权限或中央代录将两类动作实际隔开。同步器从受控来源读批复，核原包、原决策者和基线版次，保存原文并幂等记入 `work_decisions`。旧版批复留档，发生冲突的决定回原卡，成功写入和停止意图继续生效。新增数据写权限或解除停止由原有权人决定。
-4. **宿主与引导。** 在 `bin/harness_hosts.py`、`bin/run_worker.py` 和现有 `*.local.json` 模板上验证同一配置选择链。新目录重建虚拟环境，通过本机受保护入口绑定账号；按原授权验证 DSH、Devin 的可执行路径、容量和作者可写范围，独审保持只读。更新 `AGENTS.md`、岗位目录、主审职责、看板文档、架构与业务流程，使真实开工入口直接指向中央委派。工程维护仍沿原维护单。
+4. **宿主与引导。** 重建虚拟环境，按原授权验证本机账号、隔离工作目录及只读独审。
 
 **离线协作验收。** 从公共 CLI 跑完“指定主审领包 → 原任务派两支作者 → 独审返回 → 原作者返修 → 主审采用交回 → 中央核收”。同时验六个反例：重复领卡只产生一个任务；错机器及换手后的旧持有人无权接写；主审恢复后能看到已读但待处置的意见；中央批复迟到且另一分支仍可交付；用户停止后排队写入不启动；看板超时重试只补看板，平台效果未知时查原尝试。另以混合草稿、已送审对象及证据的包核对中央结果与逐件回执。代码 PR 以英文交代职责变化、验证层次及尚待实测的边界。
 

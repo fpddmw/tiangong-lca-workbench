@@ -81,8 +81,6 @@ def role_env(role,values,root=None):
  if role not in ROLES:raise ValueError(f'Unknown workbench role: {role}')
  root=Path(root) if root is not None else ROOT
  keep=('PATH','HOME','USER','LOGNAME','TMPDIR','LANG','LC_ALL','TERM','SSL_CERT_FILE','SSL_CERT_DIR')
- keep+=('HTAM_DELIVERY_ROOT','HTAM_DELIVERY_RUN_ID','HTAM_DELIVERY_REQUEST_ID','HTAM_DELIVERY_RUN_HOME',
-        'HTAM_DSH_CAPACITY_ROOT','HTAM_DSH_CAPACITY_RUN_ID')
  out={k:v for k,v in os.environ.items() if k in keep}
  out['XDG_STATE_HOME']=str(cli_state_home(root))
  public=('TIANGONG_LCA_API_BASE_URL','TIANGONG_LCA_REGION','TIANGONG_LCA_SUPABASE_PUBLISHABLE_KEY','TIANGONG_LCA_OAUTH_CLIENT_ID','TIANGONG_LCA_OAUTH_REDIRECT_URI')
@@ -214,8 +212,6 @@ def tool_environment(root,env):
   paths.append(str((root/spec['node']).parent))
  for key,variable in (('cli','TIANGONG_LCA_CLI_COMMAND'),('ai_cli','TIANGONG_AI_CLI_BIN')):
   if spec.get(key):selected[variable]=str(root/spec[key])
- if selected.get('HTAM_DELIVERY_ROOT')==str(root) and selected.get('HTAM_DELIVERY_RUN_ID'):
-  selected['TIANGONG_LCA_CLI_COMMAND']=str(Path(__file__).with_name('native_cli_capture.py'))
  selected['PATH']=os.pathsep.join([*paths,env.get('PATH','')])
  return selected
 
@@ -243,7 +239,7 @@ def skill_cli_environment(root,argv,env,explicit_cwd=None):
  return [interpreter,str(script),*argv[2:]],selected,tool_cwd(root,explicit_cwd)
 
 def check_public_cli_command(root, argv, role='editor'):
- """Apply the managed review boundary to direct and pinned native CLI invocations."""
+ """Apply the role CLI guard to direct and pinned native CLI invocations."""
  if not argv:
   return
  executable=Path(argv[0])
@@ -263,9 +259,7 @@ def check_public_cli_command(root, argv, role='editor'):
   if not selected or Path(argv[offset-1]).resolve()!=(root/selected).resolve():
    return
   cli_args=argv[offset:]
- from delivery_evidence import authorize_review_launcher
  from launch import enforce_role_cli_guard
- authorize_review_launcher(cli_args)
  enforce_role_cli_guard(role,cli_args)
 
 
@@ -282,16 +276,12 @@ def main():
  if a.without_project_env:
   if a.role!='research' or a.check or not argv:
    raise ValueError('--without-project-env requires a research command')
-  direct=Path(argv[0]).name=='tiangong-lca'
   argv,env,cwd=skill_cli_environment(ROOT,argv,role_env('research',{}),explicit_cwd=a.cwd)
   if cwd==ROOT:
    cwd=tool_cwd(ROOT,a.cwd)
   with tempfile.TemporaryDirectory(prefix='tiangong-local-skill-') as home:
    env['HOME']=home
    env['XDG_STATE_HOME']=str(Path(home)/'state')
-   if direct:
-    from delivery_evidence import execute_native
-    raise SystemExit(execute_native(ROOT,argv[:2],argv[2:],env=env,cwd=cwd))
    raise SystemExit(subprocess.call(argv,env=env,cwd=cwd))
  envfile=ROOT/'.env'
  try:
@@ -303,13 +293,9 @@ def main():
  env=role_env(a.role,values)
  if a.check:print(json.dumps({'role':a.role,'injected_fields':sorted(set(env)-set(os.environ)),'secret_values':'never printed'}));return
  if not argv:raise ValueError('An explicit argv command is required')
- direct=bool(argv and Path(argv[0]).name=='tiangong-lca')
  argv,env,cwd=skill_cli_environment(ROOT,argv,env,explicit_cwd=a.cwd)
  if a.cwd and cwd==ROOT:
   cwd=tool_cwd(ROOT,a.cwd)
- if direct:
-  from delivery_evidence import execute_native
-  raise SystemExit(execute_native(ROOT,argv[:2],argv[2:],env=env,cwd=cwd))
  raise SystemExit(subprocess.call(argv,env=env,cwd=cwd))
 if __name__=='__main__':
  try:main()

@@ -4,7 +4,7 @@
 
 ## 现有整包的接续
 
-使用 `bin/demand.py list-packages` 核对开放包与已有持有人，`claim-package <包号>` 自领后，用 `bin/context.py --package <包号>` 打开原委派。具体合同见[整包自领与核收](../../docs/workspace/central-packages.md)。包内派工和科学采用由主审统筹；共享对象变更、跨包换手和原承诺范围变化沿 `review-request` 交中央有权负责人。阶段或整包成果通过 `deliver-package` 交回独立核收。
+从受控看板核对开放范围与已有持有人，定位原委派和共享接口。包内派工和采用由主审统筹。跨包变更与原承诺变化由中央负责人在原委派中批准。阶段或整包成果按[整包协调与核收](../../docs/workspace/central-packages.md)交回。
 
 ## 派出完整的生产单元
 
@@ -16,6 +16,6 @@
 
 ## 宿主与容量
 
-派工前用 `bin/setup_local.py --doctor` 核本机能力，`work-capacity` 核实际占位。通过 `work-dispatch --effort` 与 `--review-effort` 选择该宿主和模型实际支持的推理档位，启动准入以宿主回执为准。模型与并发配置按[宿主说明](../../docs/tools/production-host.md)和[Devin 配置](../../docs/tools/devin-host.md)核实，避免把某台机器的档位写成通用规则。
+派工前用 `bin/setup_local.py --doctor` 核本机配置。模型、角色和本机席位见 `.control/pools.json`，实际运行按[宿主说明](../../docs/tools/production-host.md)检查原 attempt。
 
 将单元交唯一作者，把只读独审交不同模型家族的独立会话。依赖尚未就绪时先处理其他独立单元，不为填满容量越过边界。回件进入[复核与返修](review-and-rework.md)。

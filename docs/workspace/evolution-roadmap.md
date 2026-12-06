@@ -16,7 +16,7 @@
 ### 双轨并存策略（长期保留，鼓励整包自领）
 
 本工作台明确**长期并存两条正交协作轨道**，通过 `bin/demand.py` 边界隔离、互不破坏：
-1. **整包自领模式（Package Mode · 推荐主方式）**：面向完整消费场景与产业链模块攻坚。由中央在飞书三表（`Packages` / `Demands` / `Reviews`）发包，任务主审自领整包并在本机通过 `central_packages.py` + `bin/harness.py`（`.control/harness.sqlite`）+ `roles/` + 多宿主容量/自愈适配器组织多作者并行施工、独立只读复核、阶段交付与跨机核收。**整包编排器与多宿主适配器是本仓规模化生产的正式一等能力，而非待删除的过渡遗产。**
+1. **整包自领模式（Package Mode · 推荐主方式）**：面向完整消费场景与产业链模块攻坚。由中央在飞书三表（`Packages` / `Demands` / `Reviews`）发包，任务主审自领整包并在本机通过 `central_packages.py` + `roles/` + `agent_execution` 执行池组织多作者并行施工、独立只读复核、阶段交付与跨机核收。**整包看板客户端与执行池共同支撑规模化生产。**
 2. **单卡单兵模式（Single-Card Mode · 轻量补充）**：面向认领 1–3 张独立补洞卡片或无多 Agent 宿主的外部贡献者与无人值守单卡循环，沿 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md) 走 8 步闭环，并由适配器自动拦截已被整包管辖的卡片。
 
 ### 两阶段演进路径
@@ -56,8 +56,8 @@
    - 当前攻坚期内，新增或重构 Process 默认落入作者账号 `state = 0` 草稿并回写看板 `draft_for_review`（或按整包提交阶段/整包交付），待基座与下游衔接人工核稳后统一批量送审；待基座定型并对更广范围外部账号开放时，再切换为按单或按包 `review submit`。
 
 2. **实事 2｜精准清理“已退役旧胶水”，明确保留整包编排器与多模型适配器**
-   - 整包自领协同（`bin/central_packages.py`、`bin/central_publication.py`、`bin/harness.py`、`bin/harness_tasks.py`、`.control/harness.sqlite`、`roles/`）以及跨模型无头宿主适配器与容量自愈层（`bin/dsh_*`、`bin/codex_*`、`bin/devin_*`、`bin/native_hosts/`）均为**现役多机整包生产核心组件，严禁误删**。
-   - 代码清理仅针对**已确认完全退役的历史遗留**（如旧 Desktop relay、旧 mailbox/handoff 兼容壳、无调用方的失效工具脚本），清理前须显式盘点整包与单卡全量调用链并跑通 `make check` 与 `make test-harness`。同时在 `README.md` 与文档导航中清晰分层，让外部单卡贡献者不必阅读整包底层模块也能快速上手。
+   - 整包自领协同（`bin/central_packages.py`、`roles/`）保留飞书看板与回执契约。执行与容量由 `bin/agent_execution/`、`bin/workbench_ops/` 与 `.control/pools.json` 提供。
+   - 代码清理仅针对**已确认完全退役的历史遗留**（如旧 Desktop relay、旧 mailbox/handoff 兼容壳、无调用方的失效工具脚本），清理前须显式盘点整包与单卡全量调用链并跑通 `make check` 与完整 unittest 发现。同时在 `README.md` 与文档导航中清晰分层，让外部单卡贡献者不必阅读整包底层模块也能快速上手。
 
 3. **实事 3｜按需补齐单卡无人值守外层循环（`bin/worker_loop.py`，待实现）并加固多机整包协作**
    - **整包侧**：持续加固跨机并发防撞、飞书按需精确查询（消除全表扫描放大）、跨机模型网关配额拆分与本机故障自愈。
@@ -76,7 +76,7 @@
 
 | 阶段 | 当前定位与工程基线 | 进入下一阶段的硬性量化门槛（全部满足才切换） |
 | --- | --- | --- |
-| **Stage 0（现在）** 多机试产与契约加固 | 飞书三表整包自领（主力）+ 单卡 8 步闭环（补充）+ 预发布 `state=100` 标准 Flow 基座（+ 本机 `overlay` 过渡） | 1. 稳定跑通多机整包首波交付与跨机独立核收（零单写者冲突、零自领死锁、整包/单卡严格隔离）；<br>2. 清理已确认退役的历史胶水并保持整包编排器与多宿主回归全绿；<br>3. 连续稳定交付 **15–20 条 Wave 1 / 整包真实单元**（单卡无人值守侧按需补齐 `bin/worker_loop.py`），做到零串目录、零并发撞单，且一次通过率 **≥ 70%**。 |
+| **Stage 0（现在）** 多机试产与契约加固 | 飞书三表整包自领（主力）+ 单卡 8 步闭环（补充）+ 预发布 `state=100` 标准 Flow 基座（+ 本机 `overlay` 过渡） | 1. 稳定跑通多机整包首波交付与跨机独立核收（零单写者冲突、零自领死锁、整包/单卡严格隔离）；<br>2. 清理已确认退役的历史胶水并保持整包看板与执行池回归全绿；<br>3. 连续稳定交付 **15–20 条 Wave 1 / 整包真实单元**（单卡无人值守侧按需补齐 `bin/worker_loop.py`），做到零串目录、零并发撞单，且一次通过率 **≥ 70%**。 |
 | **Stage 1（形态 A：开放协作工坊）** 3–10 人、多机 10–30 并发 Agent 攻坚基座与长尾 | 飞书三表整包与需求看板 + 公开 `st=100` Flow 基座 + GitHub Issues（`needs-console` / `needs-principle` / 踩坑反馈）+ 持续沉淀代码门禁 | **以下 4 条必须同时满足，才立项开发形态 B 平台 API**：<br>1. 累计跑通 **≥ 100 条**真实入库数据，且规则库连续 **2 周**无新增 P0 门禁规则（契约真正收敛）；<br>2. 飞书成为真实瓶颈（并发冲突率 **> 5%**、API 限流影响主路径，或外部合作者持续受阻于飞书账号与权限）；<br>3. 至少 **3 名**非内部核心团队的外部研究者仅凭仓库文档独立跑通整包或单卡全流程；<br>4. 中央人工复核/分流明显成为吞吐瓶颈，确需平台级自动分流与批量审阅。 |
 | **Stage 2（形态 B：平台 API 协同工作台）** 面向全球的开放数据任务市场 | 实现 [`console_adapter.py`](../../bin/demand_adapters/console_adapter.py) + 平台在线 Flow API + 门禁合入 `tiangong-lca` CLI；核心单卡薄壳收敛并保留可选本机整包编排能力 | 持续维护模板协议、最新门禁规则同步与 CLI 插件兼容性（后端直接按 Stage 1 定型的 `schemas/*.json` 照图施工）。 |
 
@@ -89,11 +89,11 @@
 - **改动前先核四项契约与双轨边界**：修改需求状态机、整包协议、流依赖检查或校验结果结构前，必须先核对 [`bin/demand_adapters/base.py`](../../bin/demand_adapters/base.py)、[`bin/central_packages.py`](../../bin/central_packages.py)、[`bin/flow_registry.py`](../../bin/flow_registry.py)、[`bin/check_package_closure.py`](../../bin/check_package_closure.py) 及 `schemas/`，确保整包与单卡两侧均向后兼容。
 - **把踩坑沉成测试，不只是加文档**：发现新的 TIDAS 结构陷阱、质量守恒漏洞或并发竞态时，优先补进确定性校验代码与 `tests/` 单元测试，并核对 [规则红线](../data/rules.md)、[质量守恒清单](../data/mass-balance-checklist.md) 与 [生命周期契约](../data/dataset-lifecycle.md)。
 - **严格保持开源与本机/私有隔离**：任何 `.env`、会话文件、私有文献原件、本机运行现场（`workspace/runs/`、`workspace/sources/`）与个人工作台状态不得被纳入代码逻辑或 Git 追踪。
-- **清理前核清整包调用链**：重构或清理 `bin/harness*`、`bin/dsh*`、`bin/codex*`、`bin/devin*` 前，务必显式盘点整包编排器与多模型无头适配器的调用链，严禁破坏现役整包生产链路。
+- **清理前核清整包调用链**：调整看板客户端或执行池前，盘点两条生产链的调用与原回执，保持角色和交付合同兼容。
 
 ### 明确禁止（Don't）
 - **禁止在未达 Stage 1 全部 4 条门槛前提前大改架构或重造平台 API**。
-- **禁止以“瘦身”为名删除现役整包编排器（`central_packages.py` / `harness.py` / `task_ledger/`）或跨模型无头适配器**。
+- **保留现役整包看板客户端与执行池入口**。
 - **禁止新增飞书 Flow 增量副表**（当前统一走“核心标准 Flow 预发布至 `state=100` + 本机 `overlay` + 未来平台 API”路线）。
 - **禁止把特定看板或特定模型/宿主的私货耦合进通用协议或确定性门禁输出**。
 - **禁止将单仓业务口径或启发式规则强推至上游通用 CLI / SDK / Skills 仓库**，亦禁止私自修改已锁定的 `.agents/skills/` 文件绕过上游真实 Bug。

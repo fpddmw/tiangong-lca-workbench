@@ -119,7 +119,7 @@ flowchart TD
    - **防耦合组劈裂**：多机按互斥的静态分组/泳道分片认领；批量认领前先只读检查，若同一强连通组（`scc_id`）已有部分被其他机器认领，整组跳过。
    - **全库共享 vs 包内协同**：全库共用的基础公用工程与公共 `Flow` 通过 `flow_reviewer` 专道审定固化为 `state=100` 及 Git 规则统一管理；本地共享决策单仅负责本包内部的边界拆分与局部协同。
    - **罕见换机处理**：普通原子卡租约过期后直接重领；极少数依赖共享决策的耦合包若需中途换机，将简明决策摘要附于对应卡片备注即可。
-   - **既有整包编排代码处置**：`harness.py`、`task_ledger/`、`dsh_*`、`devin_*`、`native_hosts/` 保留代码，退出主路径。
+   - **场景包接续**：原委派和共享决策继续由任务主审保管。
 
 ---
 
@@ -397,7 +397,6 @@ workspace/runs/<id>/
 | `persist_card.py` | 修复 S1–S8 后保留，演进为统一 `state=0` 写入管道 |
 | `demand.py` + 飞书适配器、`lane_router.py`、`concurrency_guard.py` | 保留并聚焦为“原子单表 + 互斥分片/防劈裂认领”调度底座 |
 | `worker_loop.py` / `antigravity_workflow.py` | 复用同一薄内核 `run_attempt` 与 `SUMMARY` 契约 |
-| `harness.py`、`task_ledger/`、`dsh_*`、`devin_*`、`native_hosts/` | 保留代码，退出主路径 |
 
 ---
 
@@ -407,7 +406,7 @@ workspace/runs/<id>/
 
 | 模块 | 实施内容 | 验收标准 |
 | --- | --- | --- |
-| **模块 A：安全底座与 Role 账号体系** | 修复写入底座 S1–S8；落地 H5、H7、H8（本地 SHA-256 校验）、H9（轮次超时 + 局部/全局熔断 + 急停）；升级 `.control/accounts.local.json`、`env_run.py`、`launch.py` 支持 **Role → TianGong 账号映射**；修订 `policy.json` | 每条 L0 至少有一项隔离单测由红变绿；Role 隔离测试通过；`make check` 与 `make test-harness` 全绿 |
+| **模块 A：安全底座与 Role 账号体系** | 修复写入底座 S1–S8；落地 H5、H7、H8（本地 SHA-256 校验）、H9（轮次超时 + 局部/全局熔断 + 急停）；升级 `.control/accounts.local.json`、`env_run.py`、`launch.py` 支持 **Role → TianGong 账号映射**；修订 `policy.json` | 每条 L0 至少有一项隔离单测由红变绿；Role 隔离测试通过；`make check` 与测试发现全绿 |
 | **模块 B：上下文分层与目录规范** | 根 `AGENTS.md` 压至 ≤ 2,000 字节极简路由；数据红线收口 `docs/data/`；统一 `roles/` 体系并拆分重写长角色页；按 `GLOSSARY-FORMAT.md` 重写 `GLOSSARY.md`；补齐交接模板与 Schema；清理所有旧跳转存根；整理 `bin/` 入口薄壳与内部包结构；在 `bin/repository.py check` 上线 H10 五项结构门禁 | `make check`、`roles/maintainer/scripts/check_links.py` 与全部结构门禁全绿 |
 | **模块 C：薄执行内核与多引擎池** | 实现 `bin/agent_execution/`（`run_attempt`、多引擎 `codex/gemini/dsh`、`attempts/<n>/` 隔离、原子 `status.json`、`prepare/field-map` 投影、`--review-first` 双模式与 `SUMMARY.json` + `results.md`）；接入多算力池路由；实现绿灯直通 `state=0` 写入管道；补受控白名单只读 PDF 下载器；完成金标正/负样本标定 | 金标正样本通过率 ≥ 85% 且负样本拦截 Recall ≥ 90%；试点一次通过率 ≥ 70%；零串目录、零撞单 |
 | **模块 D：本地打包、调度与下游异步作业** | 实现本机调度守护进程（止于 `state=0`）与本机打包器/共享决策单（飞书单表防劈裂认领）；实现事后异步审计员与按泳道/池局部熔断；上线独立定时 **`flow_reviewer` 专道**、**`batch_submit` 批送审**（DAG 拓扑序 + `state=20` 水位背压）与**退回同步作业**；实现存量 2,722 条预分流器 | 模拟并发认领零耦合组劈裂；`Flow` 专道与 `batch_submit` 端到端集成测试通过；生产端零 `0→20` 越权调用 |

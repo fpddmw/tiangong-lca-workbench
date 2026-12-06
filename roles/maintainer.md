@@ -10,7 +10,7 @@
 
 **谁接业务工作。** 科学数值、用途和采用由作者、独审和主审判断。送审后的平台意见交[平台反馈维护者](platform-feedback.md)。给其他工程 Session 派工、跨聊天联系或临时检查主审思路，按用户当次委派执行。恢复时沿原 Session 和尝试核实效果，保留原写者、凭据、停工决定及已成功的操作。[原生运行与恢复](../docs/tools/production-host.md) · [数据操作权限](../docs/data/authority.md)
 
-日常巡检包括天工 LCA、SDK、Skills、平台和天工 AI 的版本（`make check-updates`）及已有故障。遇到上游问题、判定归属或要更新工具时读[上游工具边界、归属判定与版本回验](../docs/tools/engineering-dependencies.md)。调整共享入口或岗位定义时读[工作区维护](WORKSPACE-MAINTENANCE.md)。
+计划更新工具时核已安装版本和官方发行说明。遇到上游问题、判定归属或要更新工具时读[上游工具边界与版本回验](../docs/tools/engineering-dependencies.md)。调整共享入口或岗位定义时读[工作区维护](WORKSPACE-MAINTENANCE.md)。
 
 修改岗位文字时读[岗位说明的编辑要求](AGENTS.md)，更换共享文档入口时读[文档迁移说明](../docs/AGENTS.md)，用[全库链接检查](maintainer/scripts/check_links.py)核对来自未改文件和冻结原件的引用；再从正式目录及 Git 导出的入口各走一次。
 

@@ -3,7 +3,7 @@
 
 Formalizes the two orthogonal parallel collaboration tracks:
 - `atomic_card`: Bounded single-card pipeline (Track A / demand-batch-loop).
-- `scenario_package`: Coupled multi-unit scenario assembly & shared backbones (Track B / central Packages + harness).
+- `scenario_package`: Coupled multi-unit scenario assembly and shared backbones coordinated by the Task Lead.
 """
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ WORK_MODES: dict[str, dict[str, Any]] = {
                     "disallowed_tools": [
                         "remote_dataset_write",
                         "review_submit",
-                        "harness_work_dispatch",
+                        "cross_card_dispatch",
                     ],
                 },
                 "atomic_reviewer": {
@@ -139,19 +139,18 @@ WORK_MODES: dict[str, dict[str, Any]] = {
             "cross-chain conservation reconciliation, and staged adoption."
         ),
         "harness": {
-            "name": "central_package_harness",
+            "name": "task_lead_coordination",
             "entrypoints": [
-                "bin/demand.py claim-package",
-                "bin/harness.py",
-                "bin/run_worker.py",
-                "bin/demand.py deliver-package",
+                "roles/task-lead.md",
+                "docs/workspace/central-packages.md",
+                "bin/check_package_closure.py",
             ],
-            "state_store": ".control/harness.sqlite",
-            "run_isolation": "Managed package run workspace + native Session lease per request",
-            "delivery_ceiling": "state=0 readback-verified drafts (saved_draft) handed off to central review operator",
+            "state_store": "Original brief, scope, evidence and package handoff records",
+            "run_isolation": "Separate work directory per package member and explicit shared dependencies",
+            "delivery_ceiling": "state=0 readback-verified drafts handed off to downstream review",
         },
         "prompt_injection": {
-            "surface": "bin/agent_runtime.py + bin/harness_snapshot.py + roles/{global-main,task-lead,data,reviewer}.md",
+            "surface": "roles/{global-main,task-lead,data,reviewer}.md",
             "mode_guard": (
                 "Operate inside explicit package boundaries and scope commitments; verify cross-chain interfaces "
                 "and shared utility/flow provenance; keep lead/author delivery ceiling at saved_draft (state=0)."
@@ -163,10 +162,10 @@ WORK_MODES: dict[str, dict[str, Any]] = {
         },
         "agent_registry": {
             "roles": {
-                "global_main": {"sandbox_policy": "coordinator-ledger", "scope": "cross-package coverage and investment"},
-                "task_lead": {"sandbox_policy": "package-lead-ledger", "scope": "slicing, dispatch, cross-chain checks, adoption"},
-                "executor": {"sandbox_policy": "native-workspace", "allowed_tools": ["tiangong_cli", "local_check", "request_review", "review_result", "report_finding", "refresh_editor_identity"]},
-                "scientific_reviewer": {"sandbox_policy": "read-only-evidence", "allowed_tools": ["local_check", "report_finding"]},
+                "global_main": {"sandbox_policy": "coordination records", "scope": "cross-package coverage and investment"},
+                "task_lead": {"sandbox_policy": "scoped package work", "scope": "slicing, dispatch, cross-chain checks, adoption"},
+                "executor": {"sandbox_policy": "native-workspace", "allowed_tools": ["tiangong_cli", "local_check", "review_handoff", "identity_receipt"]},
+                "scientific_reviewer": {"sandbox_policy": "read-only-evidence", "allowed_tools": ["local_check", "review_verdict"]},
                 "maintainer": {"sandbox_policy": "shared-infra", "scope": "board/runtime findings"},
             },
         },
@@ -284,7 +283,7 @@ def classify_demand_mode(
             "work_mode": SCENARIO_PACKAGE,
             "source": "package_managed",
             "reason_code": "mode:package-managed",
-            "reason": "Card is managed by central Packages orchestration.",
+            "reason": "Card is reserved for its scenario package.",
         }
 
     explicit = extract_explicit_work_mode(item, strict=False, allow_board_gates=True)

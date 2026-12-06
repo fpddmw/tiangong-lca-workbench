@@ -43,40 +43,13 @@
 | `tiangong-lca/agent-skills`（`.agents/skills/` + `skills-lock.json`） | 通用 LCA / TIDAS 原子工作流技能包 | `bin/check_skill_lock.py` 校验哈希，Agent 只读引用 | **严禁原地私改锁定文件**；本仓自研编排 Skills 放在 `.agents/skills/workbench-*`（升级上游时务必保留，不纳入 `skills-lock.json`），单卡/整包详细说明见 [`docs/onboarding/README.md`](../onboarding/README.md) 与 [`WORKER_PROTOCOL.md`](../../WORKER_PROTOCOL.md) |
 | `tiangong-lca/platform` 与 `tiangong-lca/database` | 门户 Web UI、审核审批状态机、持久化与 RPC 契约 | 通过官方 CLI 或平台界面交互 | 仅报告可复现的平台/契约缺陷；全库批量治理不在本工作台范围内 |
 | `tiangong-ai`（`tiangong-ai-cli`） | 文献/报告检索与非结构化文档解析 | `bin/launch.py --role research ai` / 取证 Skill | 缺凭据时显式降级，不阻塞公开取证与离线建模 |
-| 外部 Agent 宿主（Codex / Claude / DSH / Devin） | 本机执行宿主（非天工上游） | `bin/native_hosts/` 与本机配置 | 宿主接入问题先修本仓本地接口，不在天工上游 Issue 授权范围内 |
+| 外部 Agent 宿主（Codex、Gemini、DSH 等） | 本机执行宿主 | `agent_execution` 与 `.control/pools.json` | 按本机配置复现，通用天工工具缺陷沿上游维护边界处理 |
 
 ---
 
 ## 三、版本监测、官方更新接入与回验
 
-### 何时检查
-
-- 日常环境巡检（`.venv/bin/python bin/setup_local.py --doctor` / `make doctor`）时自动触发（复用 24 小时缓存）；
-- 开工领卡、领包或发包（`demand.py claim` / `claim-package` / `publish-package`，不含 `--abort-staged`）前自动门禁（复用 24 小时缓存）；
-- 排查疑似上游工具缺陷、打算提报 Issue 前；
-- 计划将本机 `@tiangong-lca/cli` 或 `.agents/skills/` 同步至远端最新发行版前。
-
-### 只读版本检查与 24h 缓存门禁（零静默覆盖）
-
-本仓库通过只读检查脚本对比本机与远端最新版本，**绝不静默覆盖**已绑定的 CLI 或已锁定的 `.agents/skills/` 文件：
-
-```sh
-make check-updates
-# 使用 24 小时本机缓存（仅当阻断性更新存在时返回退出码 10）：
-.venv/bin/python bin/check_upstream_updates.py --cached --blocking-only --fail-on-update
-# 或写入本机报告（.harness-local/upstream-updates/latest.{json,md}）：
-.venv/bin/python bin/check_upstream_updates.py --write-report .harness-local/upstream-updates/latest.json
-# 可选：在 macOS 上安装每日 09:00 只读提醒（LaunchAgent）：
-.venv/bin/python bin/check_upstream_updates.py --install-launchd
-```
-
-- **24 小时本地缓存与退避**：自动检查复用 `.harness-local/upstream-updates/latest.json`（默认 TTL 24 小时，可通过环境变量 `WORKBENCH_UPSTREAM_CHECK_TTL_SECONDS` 或 `--ttl-seconds` 调整）；网络检查失败时采用 15 分钟重试退避；本机 `skills-lock.json`、CLI 绑定或 `installation/*/package.json` 发生变更时自动使缓存失效。
-- **门禁阻断与降噪口径**：
-  - `demand.py claim`、`claim-package`、`publish-package`（`--abort-staged` 除外）以及 `setup_local.py --doctor` 仅在存在**可行动更新**（`@tiangong-lca/cli` / `@tiangong-ai/cli` 有新版、本机版本低于 `installation/*/package.json` 锁定下限、`agent-skills` 在锁定路径内有实质改动、或本机 `.agents/skills/` 与 `skills-lock.json` 校验不一致）时阻断；
-  - 仅修改仓库 CI/文档等非锁定 Skill 路径的 `agent-skills` 上游提交自动标为 `non_skill_commits_only`，不阻断开工；
-  - 随 CLI 打包分发的传递依赖 `@tiangong-lca/tidas-sdk` 仅记入 `advisory_updates` 提示，不单独阻断；
-  - 断网或远端检查超时在门禁侧 fail-open 降级为 `check_failed_warning` 放行，但**本机 `skills-lock.json` 文件篡改/缺失**或**本机 CLI 落后于 `installation/*/package.json`**在离线状态下仍会立即阻断。
-- **常用参数**：升级 CLI/Skills 后可通过 `--refresh-updates` 强制刷新 24h 缓存；仅在明确知晓风险需带旧工具应急作业时，在 `claim` / `claim-package` / `publish-package` 传入 `--allow-stale-tools` 显式放行；纯离线快速自检可在 `setup_local.py --doctor` 传入 `--no-upstream-check`。
+核对工具缺陷或计划升级时，对照 `installation/toolchain.json`、包锁和 `skills-lock.json` 查当前绑定，并阅读对应官方发行说明。`make doctor` 检查本机配置，`make check` 验仓库与 Skill 完整性。
 
 ### 升级与回验闭环
 

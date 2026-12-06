@@ -16,7 +16,6 @@ BIN = ROOT / "bin"
 if str(BIN) not in sys.path:
     sys.path.insert(0, str(BIN))
 
-import harness_tasks  # noqa: E402
 import lane_router  # noqa: E402
 import work_modes  # noqa: E402
 import worker_loop  # noqa: E402
@@ -273,26 +272,13 @@ class WorkModesIntegrationTests(unittest.TestCase):
             with self.assertRaisesRegex(DemandConflictError, "scenario_package"):
                 adapter.claim_demand("SC-01", "alice")
 
-    def test_feishu_package_override_enforces_authority_and_forwards_release_and_close(self):
+    def test_feishu_package_override_requires_reason_and_forwards_release_and_close(self):
         import contextlib
         import demand as demand_cli
-        import harness as harness_cli
         from demand_adapters.base import DemandConflictError
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            ctrl = root / ".control"
-            ctrl.mkdir(parents=True)
-            notes = root / "workspace" / "notes"
-            notes.mkdir(parents=True)
-            auth = notes / "auth.md"
-            auth.write_text("Authorize roles", encoding="utf-8")
-
-            with patch.dict(os.environ, {"CODEX_THREAD_ID": "lead-thread"}, clear=False):
-                harness_cli.main(["--root", str(root), "work-init", "--authorization", str(auth), "--role", "task_lead"])
-            with patch.dict(os.environ, {"CODEX_THREAD_ID": "exec-thread"}, clear=False):
-                harness_cli.main(["--root", str(root), "work-enroll", "--authorization", str(auth), "--role", "executor"])
-
             records = [
                 (
                     "rec_sc",
@@ -357,18 +343,6 @@ class WorkModesIntegrationTests(unittest.TestCase):
                 rc_no_reason, _, err_no_reason = run_cli("release", "SC-01", "--allow-package-override")
                 self.assertEqual(rc_no_reason, 1)
                 self.assertIn("--override-reason", err_no_reason)
-
-                # Managed executor thread is still rejected even with --allow-package-override.
-                rc_worker, _, err_worker = run_cli(
-                    "release",
-                    "SC-01",
-                    "--allow-package-override",
-                    "--override-reason",
-                    "Worker bypass attempt",
-                    extra_env={"CODEX_THREAD_ID": "exec-thread"},
-                )
-                self.assertEqual(rc_worker, 1)
-                self.assertIn("Managed executor/scientific_reviewer", err_worker)
 
                 # Authorized operator release succeeds with package_override audit.
                 rc_rel, out_rel, err_rel = run_cli(
@@ -487,16 +461,6 @@ class WorkModesIntegrationTests(unittest.TestCase):
         self.assertEqual(plan["work_mode"], work_modes.ATOMIC_CARD)
         self.assertEqual([row["demand_id"] for row in plan["green_auto"]], ["G-01"])
         self.assertEqual([row["demand_id"] for row in plan["yellow_lead"]], ["S-SCC-1", "S-SCC-2"])
-
-    def test_harness_tasks_work_dispatch_accepts_off_effort(self):
-        import argparse
-
-        parser = argparse.ArgumentParser()
-        sub = parser.add_subparsers(dest="cmd", required=True)
-        harness_tasks.add_parsers(sub)
-        parsed = parser.parse_args(["work-dispatch", "--request", "REQ-1", "--effort", "off", "--review-effort", "off"])
-        self.assertEqual(parsed.effort, "off")
-        self.assertEqual(parsed.review_effort, "off")
 
     def test_distinct_track_prompts_and_convergence_wording(self):
         rendered_atomic = worker_loop.render_locked_prompt(

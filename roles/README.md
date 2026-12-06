@@ -26,6 +26,6 @@
 | `task_lead` | [任务主审](task-lead.md) | 规划场景、派工、采用与整包交付 |
 | `platform_feedback` | [平台反馈](platform-feedback.md) | 读取平台意见并交原作者或主审接续 |
 
-协调角色必读[权限和恢复](../docs/data/authority.md)及[协作说明](COORDINATION.md)；涉及科学采用还须读[科学数据规则](../docs/data/rules.md)。账号保持只读，实际数据写入分别交具名作者或下游角色。现有整包流程从[整包自领与核收](../docs/workspace/central-packages.md)与[双轨工作模式](../docs/workspace/work-modes.md)接续；单卡与本地包单元共用作者入口。配置键 `worker` 兼容指向 `author`。
+协调角色必读[权限和恢复](../docs/data/authority.md)及[协作说明](COORDINATION.md)；涉及科学采用还须读[科学数据规则](../docs/data/rules.md)。账号保持只读，实际数据写入分别交具名作者或下游角色。现有整包流程从[整包协调与核收](../docs/workspace/central-packages.md)与[双轨工作模式](../docs/workspace/work-modes.md)接续；单卡与本地包单元共用作者入口。配置键 `worker` 兼容指向 `author`。
 
 专项支持按需读[科学制作](scientific-production.md)、[取证](data-support.md)、[计算](calculator.md)或[工程执行](engineering.md)。交接格式见[结构化交接](../docs/workspace/handoff-contracts.md)，普通文字示例见[交接示例](../workflows/dataset-review/reply-templates/交接示例.md)。修改岗位页先读[岗位说明写法](AGENTS.md)。

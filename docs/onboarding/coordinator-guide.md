@@ -40,16 +40,12 @@
 
 ## 3. 用真实遥测跑出效率账本
 
-在试跑期，鼓励执行者在 `bin/demand.py close` 时记录可选耗时与质量参数（`--human-minutes`、`--human-interventions`、`--review-rounds`、`--first-pass`、`--blocker-category`）。一周结束后，运行只读汇总报告：
+在试跑期，鼓励执行者在 `bin/demand.py close` 时记录可选耗时与质量参数（`--human-minutes`、`--human-interventions`、`--review-rounds`、`--first-pass`、`--blocker-category`）。一周结束后，把运行、审计、人工后台批次和规则提案汇成输入，用 `workbench_quality weekly-report` 输出实际计数。
 
 ```sh
-.venv/bin/python bin/efficiency_report.py --markdown
-.venv/bin/python bin/efficiency_report.py --target-demands 1000 --workdays 10 --markdown
+PYTHONPATH=bin .venv/bin/python -m workbench_quality weekly-report --help
 ```
 
-该脚本会自动输出：
-- 按执行人拆分：完成数、阻断数、平均/中位 Wall 时长、平均人工介入分钟数、平均人工干预次数、一次通过率；
-- 主要阻断原因分布（`blocker_category` / `reason_code`）；
-- 基于实测日均吞吐推算的目标排期（如 10 人 × 100 条所需天数与建议人员级别配比）。
+从关单遥测另核各人的实际投入、一次通过率和阻断原因，按实测日均吞吐计算人员与排期。
 
 把输出直接填入 [`templates/implementation-plan-template.md`](templates/implementation-plan-template.md)，即可用于评审汇报。

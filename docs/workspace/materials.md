@@ -5,7 +5,7 @@
 <a id="retrieval"></a>
 ## 找一份原件
 
-先查具体指名的委派、候选、来源或回执。用 `bin/context.py --task ID`、`--request ID`、`--query TERM` 或 `--scope ID` 定位。索引缺项时，从已知包目录和出处用 `rg` 查找，必要时用 `rg --no-ignore-vcs` 查未入 Git 的科学材料。凭据和原生数据库单独保管。本机旧资产目录的可用情况见历史说明（v1 历史路径：`../../.control/HISTORY.md`）。如果取到的是 LFS 指针，按取回说明（v1 历史路径：`versioning.md#本机准确取回-lfs-原件`）拉取所需对象。要查历史交接，用 `bin/harness.py history`；当前接续走[原任务](../../workflows/business-flow/README.md)。
+先定位具名委派、候选、来源或回执。用 `bin/context.py --routes --query TERM` 或 `--scope ID` 查现行入口，从原包目录与出处用 `rg` 查找原件。凭据与原生数据库独立保管。历史交接从原包及回执继续，现行接续沿[原任务](../../workflows/business-flow/README.md)。
 
 <a id="placement"></a>
 ## 保存到哪里

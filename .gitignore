@@ -13,6 +13,7 @@ __pycache__/
 *.py[cod]
 .runtime/
 .harness-local/
+.cli-state/
 .runtime.initialize.json
 runtime-installation.json
 runtime-installation.local.json

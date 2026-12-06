@@ -7,7 +7,6 @@ import os
 import re
 import shutil
 import stat
-import subprocess
 import sys
 from pathlib import Path
 
@@ -17,7 +16,8 @@ if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
 from demand_adapters.base import DemandConfigError, validate_operator_handle  # noqa: E402
-from env_run import accounts_config_path, load_runtime_config, read_env, role_env, runtime_config_path, resolve_role_account  # noqa: E402
+from env_run import accounts_config_path, load_accounts_config, load_runtime_config, read_env, role_env, runtime_config_path, resolve_role_account  # noqa: E402
+from agent_execution.pools import load_pools_config  # noqa: E402
 import lca_gate  # noqa: E402
 
 
@@ -121,17 +121,31 @@ def _check_env(root):
     except (OSError, ValueError) as exc:
         return {'status': 'invalid', 'path': '.env', 'error': str(exc)}
     nonempty = {k for k, v in values.items() if isinstance(v, str) and v.strip()}
-    roles = []
+    roles = set()
     if 'DATA_EDITOR_SESSION_FILE' in nonempty and 'TIANGONG_LCA_API_BASE_URL' in nonempty:
-        roles.append('editor')
+        roles.add('editor')
     if 'DATA_MANAGER_SESSION_FILE' in nonempty and 'TIANGONG_LCA_API_BASE_URL' in nonempty:
-        roles.append('manager')
+        roles.add('manager')
+    if 'TIANGONG_LCA_API_BASE_URL' in nonempty:
+        try:
+            accounts, _ = load_accounts_config(root)
+            bindings = accounts.get('role_bindings') if isinstance(accounts, dict) else None
+            for role in bindings if isinstance(bindings, dict) else ():
+                try:
+                    account = resolve_role_account(accounts, role)
+                except ValueError:
+                    continue
+                key = account['session_env']
+                if isinstance(key, str) and key in nonempty and not _is_placeholder(account['user_id']):
+                    roles.add(role)
+        except (OSError, ValueError):
+            pass  # _check_accounts reports missing or invalid bindings.
     if 'CONN' in nonempty:
-        roles.append('database-read')
+        roles.add('database-read')
     if {'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET'} <= nonempty:
-        roles.append('storage-read')
+        roles.add('storage-read')
     if any(k.startswith(('TIANGONG_LCA_KB_SEARCH_', 'TIANGONG_LCA_UNSTRUCTURED_', 'TIANGONG_AI_', 'TIANGONG_SCI_', 'TIANGONG_REPORT_', 'DIFY_', 'UNSTRUCTURED_')) for k in nonempty):
-        roles.append('research')
+        roles.add('research')
     research_tools = {}
     research_warnings = []
     if 'research' in roles:
@@ -196,10 +210,7 @@ def _check_runtime(root):
     if not path.is_file():
         return {'status': 'missing', 'path': rel, 'hint': 'Copy .control/runtime.template.json to .control/runtime.local.json'}
     try:
-        from dsh_capacity import CLUSTER_CAP_CONFIG, DEVIN_CAP_CONFIG, cluster_limits, devin_limits
         spec, _ = load_runtime_config(root)
-        cluster_limits(spec.get(CLUSTER_CAP_CONFIG))
-        devin_limits(spec.get(DEVIN_CAP_CONFIG))
     except (OSError, ValueError) as exc:
         return {'status': 'invalid', 'path': rel, 'error': str(exc)}
     checks = {}
@@ -269,6 +280,19 @@ def _check_accounts(root):
     if not isinstance(data, dict):
         return {'status': 'invalid', 'path': rel, 'error': 'Accounts config must be an object'}
     project_ref = data.get('project_ref')
+    if 'accounts' in data or 'role_bindings' in data:
+        bindings = data.get('role_bindings')
+        if not isinstance(data.get('accounts'), dict) or not isinstance(bindings, dict):
+            return {'status': 'invalid', 'path': rel, 'error': 'Accounts config requires accounts and role_bindings objects'}
+        for role in bindings:
+            try:
+                account = resolve_role_account(data, role)
+            except ValueError as exc:
+                issues.append(str(exc))
+                continue
+            session_env = account['session_env']
+            if not isinstance(session_env, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', session_env):
+                issues.append(f'Invalid session environment binding for role {role}')
     editor_id = None
     for role in ('author', 'editor'):
         try:
@@ -308,64 +332,16 @@ def _check_skills(root):
     return result
 
 
-def _check_workers(root):
-    from agent_runtime import load_config, capability
-    from harness_hosts import installed_program
-    import dsh_capacity as capacity
-    from dsh_recovery_host import service_status
-    hosts, issues = {}, []
+def _check_pools(root):
+    path = root / '.control/pools.json'
+    rel = path.relative_to(root).as_posix()
+    if not path.is_file():
+        return {'status': 'missing', 'path': rel, 'issues': ['Restore the shared pools configuration']}
     try:
-        default = installed_program(root)
-        profiles = {'default':default['path']} if default else {}
-        for alternative in sorted((root/'.control/profiles').glob('*.json')):
-            profiles[alternative.stem] = str(alternative)
-        for name,path in profiles.items():
-            info = hosts[name] = {'path':str(Path(path).relative_to(root))}
-            try:
-                cfg = load_config(root,path,'executor')
-                registered = json.loads(Path(path).read_bytes()).get('roles',{})
-                reviewer = (capability(load_config(root,path,'scientific_reviewer'))
-                            if 'scientific_reviewer' in registered else None)
-            except (OSError,ValueError,TypeError,KeyError,RuntimeError) as exc:
-                info['issue'] = f'Profile could not be loaded ({type(exc).__name__})'
-                if name == 'default':
-                    issues.append(info['issue'])
-                continue
-            facts = capability(cfg)
-            info.update({k:facts[k] for k in ('host','adapter','enabled','executable_found')})
-            info['reviewer'] = {k:reviewer[k] for k in ('host','profile','enabled','executable_found')} if reviewer else None
-            if not all(role['enabled'] and role['executable_found'] for role in (info,reviewer) if role):
-                info['issue'] = 'Configured executor or reviewer is unavailable'
-                if name == 'default':
-                    issues.append(info['issue'])
-            if name == 'default' and info['adapter'] == 'dsh-headless':
-                provider = cfg['provider']['dsh_provider']
-                queue = capacity._queue(root)
-                info.update(provider=provider,queue_policy=queue.get('policy'),
-                            route_limits=capacity.route_limits(root,queue).get(provider,capacity.LIMITS),
-                            recovery=service_status(root,provider))
-                if not capacity.policy_ready(queue) or info['recovery'] != 'running':
-                    issues.append(f'{name}: check work-capacity and activate the recovery service for this workspace')
-                if provider == capacity.CLUSTER:
-                    pinned = queue.get('pilot_provider') == provider and queue.get('policy') in capacity.PROVIDER_LIMITS
-                    info['capacity_binding'] = 'persisted_route_policy' if pinned else 'current_code_only'
-                    if not pinned:
-                        if queue.get('pending_cluster_policy'):
-                            info['capacity_binding'] = 'awaiting_verified_empty_queue'
-                        issues.append(f"{name}: {info['capacity_binding']}; pin the queue protocol in a verified empty window for migration")
-                    if (root/'.control/harness.sqlite').is_file():
-                        view = capacity.snapshot(root)
-                        route = view['provider_capacity'][provider]
-                        used = route['occupied']
-                        info['occupied'] = used
-                        info['observation_status'] = view.get('observation_status', 'observed')
-                        if used is None:
-                            issues.append(f"{name}: {view['reason']}")
-                        elif any(used[k] > route['limits'][k] for k in route['limits']):
-                            issues.append(f'{name}: current route occupancy is over its ceiling')
-    except (OSError,ValueError,TypeError,KeyError,RuntimeError,subprocess.SubprocessError) as exc:
-        issues.append(f'Unable to verify the configured runtime ({type(exc).__name__})')
-    return {'profiles':hosts,'issues':issues,'status':'incomplete' if issues else 'configured' if 'default' in hosts else 'not_selected'}
+        pools = load_pools_config(root)['pools']
+    except (OSError, ValueError, TypeError) as exc:
+        return {'status': 'invalid', 'path': rel, 'issues': [str(exc)]}
+    return {'status': 'ready', 'path': rel, 'pools': sorted(pools), 'issues': []}
 
 
 CORE_FLOW_LOCK_TABLES = (
@@ -432,20 +408,14 @@ def _check_references(root):
     }
 
 
-def doctor(root, *, check_upstream=True, refresh_upstream=False):
+def doctor(root):
     root = Path(root).resolve()
     env_info = _check_env(root)
     runtime_info = _check_runtime(root)
     accounts_info = _check_accounts(root)
     skills_info = _check_skills(root)
-    workers = _check_workers(root)
+    pools = _check_pools(root)
     references_info = _check_references(root)
-    if check_upstream:
-        from check_upstream_updates import check_cached_freshness
-
-        upstream_info = check_cached_freshness(root, force_refresh=refresh_upstream)
-    else:
-        upstream_info = {'status': 'skipped_by_flag', 'blocking_updates': [], 'advisory_updates': []}
     research_tools = env_info.get('research_tools') or {}
     research_ok = True
     if research_tools:
@@ -458,8 +428,7 @@ def doctor(root, *, check_upstream=True, refresh_upstream=False):
         and accounts_info['status'] == 'ready'
         and skills_info.get('status') == 'lock_verified'
         and research_ok
-        and not workers['issues']
-        and not upstream_info.get('blocking_updates')
+        and pools['status'] == 'ready'
     )
     return {
         'schema': 'data-workspace.local-doctor.v1',
@@ -468,9 +437,8 @@ def doctor(root, *, check_upstream=True, refresh_upstream=False):
         'runtime': runtime_info,
         'accounts': accounts_info,
         'skills': skills_info,
-        'workers': workers,
+        'pools': pools,
         'references': references_info,
-        'upstream_updates': upstream_info,
     }
 
 
@@ -480,8 +448,6 @@ def main(argv=None):
     parser.add_argument('--init', action='store_true', help='Create missing local config files from templates')
     parser.add_argument('--assignee', help='Set canonical lowercase operator handle (DEMAND_ASSIGNEE) in .env during --init')
     parser.add_argument('--doctor', action='store_true', help='Inspect local config readiness (default)')
-    parser.add_argument('--refresh-updates', action='store_true', help='Force-refresh the 24h upstream CLI/Skill freshness cache')
-    parser.add_argument('--no-upstream-check', action='store_true', help='Skip cached upstream CLI/Skill freshness verification')
     args = parser.parse_args(argv)
     if args.assignee and not args.init:
         print(json.dumps({'error': 'DemandConfigError', 'message': '--assignee must be used together with --init'}, ensure_ascii=False), file=sys.stderr)
@@ -495,11 +461,7 @@ def main(argv=None):
             print(json.dumps({'error': type(exc).__name__, 'message': str(exc)}, ensure_ascii=False), file=sys.stderr)
             return 1
     if args.doctor or not args.init:
-        payload['doctor'] = doctor(
-            root,
-            check_upstream=not args.no_upstream_check,
-            refresh_upstream=args.refresh_updates,
-        )
+        payload['doctor'] = doctor(root)
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     if 'doctor' in payload and not payload['doctor']['ok']:
         return 1

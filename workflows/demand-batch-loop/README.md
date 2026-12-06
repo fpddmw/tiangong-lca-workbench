@@ -109,7 +109,7 @@ Author 与只读 Reviewer 提示词已版本化锁定在 [`prompts/`](prompts/) 
 
 1. 每日下班前 Coordinator 运行效率统计（自动包含 `wall_minutes` 与 `first_pass_rate`）：
    ```sh
-   .venv/bin/python bin/efficiency_report.py --markdown
+   PYTHONPATH=bin .venv/bin/python -m workbench_quality weekly-report --help
    ```
 2. 扫描待交接 Console 预检包（输出 Phase 1 只读预检清单；写入 `state=100` 仍严格保留人工 `PENDING -> APPROVE` 闸门）：
    ```sh

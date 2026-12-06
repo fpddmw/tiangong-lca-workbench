@@ -34,19 +34,19 @@
 ### 提示词 2A：按飞书需求组织新场景包并调度交付
 
 ```text
-请加载 skill `workbench-package-lead` 并参考 `roles/task-lead.md`，作为当前场景包的 Task Lead 开展工作（包/任务目标：`<填 package_id 或场景描述>`）：
-1. 先用 `.venv/bin/python bin/setup_local.py --doctor`、`bin/demand.py list-packages` 与 `bin/harness.py work-show --mine` 检查当前状态，在原有工作目录继续，不另开平行分叉。
-2. 直接以飞书需求表里的需求行作为场景交付边界依据：若同一包内混杂了多个不相关场景，给出清晰的分 Stage 或拆包方案并通过 `update-plan-doc` / `review-request` 记录，不要盲从旧库分组。
-3. 保持主审的高维技术决策视野，重点交付五类工件：**场景边界与阶段计划、上下游依赖与接口顺序、高信息量委派合同、关键回件针对性抽查与跨链对账（含共享底座签字与耦合总装把关）、以及采用/返修/暂缓/送审/收束决定**。把有界单元的取证、建模与常规返修通过 `bin/harness.py work-dispatch` 委派给作者、只读科学核查交给独审（使用个人 Devin Pro 等受限宿主时按 `docs/tools/devin-host.md` 控制并发、搭配 DSH 独审，不因单点限流停掉可独立推进的其他链条）。避免降维替 worker 整卡手搓，也避免不看依赖盲目把席位塞满；只有当可推进事项已处置（或用 `work-wait` 登记暂缓）、确实只剩在途 worker 或具名外部依赖时，才用单次 `bin/harness.py work-show --mine --wait-seconds 1800` 长等待，不要短睡轮询。
+请阅读 `roles/task-lead.md`，作为当前场景包的 Task Lead 开展工作（包/任务目标：`<填 package_id 或场景描述>`）：
+1. 运行 `bin/setup_local.py --doctor`，然后打开原委派和当前计划，在原目录核已有持有人、共享接口和待办。
+2. 用飞书需求行和原委派确定场景交付边界，记录拆片和共享依赖。范围改动交原授权人确认。
+3. 交付场景边界、接口顺序、委派合同、关键抽查和采用决定。给每个单元指派唯一作者，安排不同模型家族的只读审阅。按当前结果处理可推进事项，记录等待条件。
 4. 若遇本地 Flow-Lock CSV 缺失个别新/尾 Flow，直接采用在线 TianGong CLI（`dataset flow get` / `dataset process validate`）核验并记录证据，不卡死已完成的 Process 交付。
-5. 过门禁并完成写后读回后，用 `bin/demand.py deliver-package` 提交交付并更新任务状态。
+5. 过门禁并完整读回后，按原委派交回准确版本、用途限制和回执。
 ```
 
 ### 提示词 2B：收敛已有在途包并推回飞书 / 交付池
 
 ```text
-请加载 skill `workbench-package-lead`，针对当前在途场景包 `<package_id>` 执行收敛收口：
-1. 用 `bin/harness.py work-show --mine` 查看各子卡片、依赖关系与作者/独审回件，核实真实差额并对关键回件做必要的跨链抽查；逐项决定是采用收口、带限采用（获具名授权后送审）、退回作者做针对性修改、用 `work-wait` 暂缓外部依赖，还是阶段性交付。有界单元的剩余建模与常规返修委派/续派给作者完成，确需破例由主审亲自修阻断点时写明依据并避免整卡代劳；当所选范围无 `actionable` 待办并需等待在途 worker 时，再用单次 `work-show --mine --wait-seconds 1800`。
+请按 `roles/task-lead.md`，针对当前在途场景包 `<package_id>` 执行收敛收口：
+1. 查当前计划、候选与独审原件，确认采用、针对性返修、阶段交付与外部等待条件。
 2. 对已完成主体建模但被离线 Flow-Lock CSV 缺行拦住的卡片，改用在线 `tiangong-lca` CLI 完成 Flow 核验、Process 校验及写后读回，把已完成的 Process 先交付闭环。
 3. 对确实无法闭环的卡片明确标出 `blocked` 及缺口清单，形成清晰可回写飞书看板的收敛总结后提交交付。
 ```
@@ -58,17 +58,17 @@
 ### 提示词 3A：飞书需求池切分与日常巡检
 
 ```text
-请加载 skill `workbench-coordinator` 并参考 `roles/global-main.md`，完成今日需求池整理与进度巡检：
+请按 `docs/onboarding/coordinator-guide.md` 并参考 `roles/global-main.md`，完成今日需求池整理与进度巡检：
 1. 若我有新导出的飞书表格 `<csv_path>`，先检查字段并用 `bin/demand.py import-feishu-csv --csv <csv_path>` 合入；否则直接跑 `bin/demand.py summary` 与 `pull`。
 2. 帮我把待办卡片按“单卡可直接做（长尾 / ecoinvent 缺失项）”与“需耦合上下游成包（高频场景簇）”归类列出，标出依赖未清的阻塞卡。
-3. 汇总 `bin/demand.py list-packages` 与 `bin/harness.py work-list` 的在途包阻塞点，给出今天需要主审或人手介入的最多 3 条具体动作，不干预在途包内部细节执行。
+3. 从原包当前计划汇总在途阻塞点，列出需要主审或人员介入的具体动作。
 ```
 
 ### 提示词 3B：输出试跑效率统计与 Implementation Plan 测算表
 
 ```text
-请加载 skill `workbench-coordinator`，读取归档关单数据并生成本轮试跑报告与分派测算：
-1. 运行 `.venv/bin/python bin/efficiency_report.py --target-demands 1000 --workdays 10 --markdown`（如有额外过滤参数我会补充）。
+请按 `docs/onboarding/coordinator-guide.md`，读取归档关单数据并生成本轮试跑报告与分派测算：
+1. 读取归档关单遥测，用 `workbench_quality weekly-report` 汇总运行和审计计数，按实测吞吐计算排期。
 2. 把每人的完成数、阻断分布、平均/中位 Wall 耗时、平均人工投入分钟数、平均人工干预次数及一次通过率整理成表格。
 3. 按 `docs/onboarding/templates/implementation-plan-template.md` 的结构帮我填入实测数据，推算“10 个人 × 每人 100 条（含 ecoinvent 缺失项）”场景下的真实所需天数、合理人员层级配比与主要提效建议。
 ```

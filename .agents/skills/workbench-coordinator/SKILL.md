@@ -30,7 +30,7 @@ Keep high-frequency core gaps, long-tail demands, and ecoinvent comparison gaps 
 
 Choose the lightest track that preserves modeling boundary closure:
 - **Single-Card Track (`workbench-card-runner`)**: Best for standalone Unit Processes, ecoinvent gap fills, and onboarding students (low setup overhead, immediate per-card telemetry).
-- **Package Track (`workbench-package-lead`)**: Best for tightly coupled multi-process scenarios requiring shared intermediate Flows and cross-card matrix closure (`bin/demand.py publish-package` / `assign-package`).
+- **Package Track (`workbench-package-lead`)**: Best for tightly coupled multi-process scenarios requiring shared intermediate Flows and cross-card matrix closure (publish on the original Packages board and verify with `bin/demand.py list-packages`).
 
 ## 3. Monitor Active Packages & Central Reviews
 
@@ -38,8 +38,8 @@ Inspect active packages and task states without micromanaging inner author turns
 
 ```sh
 .venv/bin/python bin/demand.py list-packages
-.venv/bin/python bin/harness.py work-list
-.venv/bin/python bin/harness.py work-show <task_id>
+.venv/bin/python bin/demand.py show-package <package_id>
+.venv/bin/python bin/demand.py sync --package <package_id>
 ```
 
 Handle incoming scope/plan approvals via central board commands:
@@ -51,11 +51,4 @@ Handle incoming scope/plan approvals via central board commands:
 
 ## 4. Measure Pilot Throughput & Project Staffing Plans
 
-Aggregate archived close outcomes and telemetry across contributors with the read-only efficiency report CLI:
-
-```sh
-.venv/bin/python bin/efficiency_report.py --markdown
-.venv/bin/python bin/efficiency_report.py --target-demands 1000 --workdays 10 --markdown
-```
-
-Use `--json` for machine-readable output or `--assignee <id>` to inspect a single student's pilot metrics (completed count, blocker breakdown, wall/human minutes, interventions, review rounds, first-pass rate). Feed these measured averages directly into `docs/onboarding/templates/implementation-plan-template.md` when preparing staffing proposals (e.g. 10-person × 100-item long-tail + ecoinvent backlog rollout).
+Aggregate demand outcomes from `bin/demand.py summary` and archived close telemetry under `workspace/archive/`. Use the recorded completed count, blockers, human minutes, interventions, review rounds, and first-pass outcomes for each contributor. Feed these measured averages directly into `docs/onboarding/templates/implementation-plan-template.md` when preparing staffing proposals (e.g. 10-person × 100-item long-tail + ecoinvent backlog rollout).

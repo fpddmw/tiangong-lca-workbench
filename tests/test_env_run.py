@@ -141,55 +141,6 @@ class SkillCliEnvironmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'remain in the workspace'):
             env_run.tool_cwd(self.root,'../outside')
 
-    def test_shared_profile_resolves_per_checkout_and_retains_each_exact_installation(self):
-        from harness_hosts import bound_profile, installed_program
-
-        profiles = self.root / '.control/profiles'
-        profiles.mkdir()
-        profile = profiles/'dsh.json'
-        original = (BIN.parent/'.control/profiles/dsh.json').read_bytes()
-        profile.write_bytes(original)
-        runtime = self.root/'.control/runtime.local.json'
-        def select(app):
-            runtime.write_text(json.dumps({**self.spec, 'programmatic_worker': {'path': '.control/profiles/dsh.json'},
-                                           'host_paths': {'dsh_app': app, 'dsh_home': 'test home'}}))
-        select('Applications A/DSH.app')
-        first = installed_program(self.root)
-        self.assertEqual(str(bound_profile(self.root, profile)), first['path'])
-        previous = Path(first['path']).read_bytes()
-        actual = json.loads(previous)
-        self.assertEqual(actual['roles'], json.loads(original)['roles'])
-        self.assertEqual(actual['hosts']['dsh']['dsh_home'], str(self.root/'test home'))
-        self.assertIn(str(self.root/self.spec['node'].rsplit('/', 1)[0]), actual['hosts']['dsh']['tool_path'])
-        select('Applications B/DSH.app')
-        latest = installed_program(self.root)
-        self.assertNotEqual(latest['sha256'], first['sha256'])
-        self.assertEqual(Path(first['path']).read_bytes(), previous)
-        self.assertEqual(profile.read_bytes(), original)
-        self.assertEqual(bound_profile(self.root, first['path']), Path(first['path']))
-
-    def test_programmatic_worker_local_configuration_selection(self):
-        from harness_hosts import installed_program
-
-        control = self.root / '.control'
-        fallback = control / 'host.local.json'
-        default = control / 'programmatic-worker.local.json'
-        chosen = control / 'explicit-worker.local.json'
-        fallback.write_text('{}')
-        self.assertIsNone(installed_program(self.root))
-        default.write_text('{"default": true}')
-        self.assertIsNone(installed_program(self.root))
-        chosen.write_text('{"selected": true}')
-        expected = hashlib.sha256(chosen.read_bytes()).hexdigest()
-        (control / 'runtime.local.json').write_text(json.dumps({
-            **self.spec, 'programmatic_worker': {'path': str(chosen), 'sha256': expected},
-        }))
-        self.assertEqual(installed_program(self.root), {'path': str(chosen), 'sha256': expected})
-        chosen.write_text('{"changed": true}')
-        with self.assertRaisesRegex(ValueError, 'selected digest'):
-            installed_program(self.root)
-
-
     def test_tool_paths_fall_back_when_the_repository_root_is_read_only(self):
         work = self.root / 'workspace/runs/CARD/work'
         work.mkdir(parents=True)

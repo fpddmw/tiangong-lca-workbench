@@ -7,7 +7,7 @@ import os
 L0_PROTECTED_RELPATHS = (
     ".control/policy.json", ".control/autopilot.json",
     "bin/check_package_closure.py", "bin/persist_card.py", "bin/env_run.py",
-    "bin/launch.py", "bin/dataset_checks/write_authority.py",
+    "bin/launch.py",
     "bin/workbench_safety/__init__.py", "bin/workbench_safety/meta_gate.py",
     "bin/workbench_safety/circuit_breaker.py", "bin/workbench_safety/snapshot_gate.py",
     "bin/workbench_safety/write_journal.py",

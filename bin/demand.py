@@ -7,7 +7,6 @@ from collections import Counter
 import json
 import os
 import sys
-import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +14,7 @@ BIN_DIR = Path(__file__).resolve().parent
 if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
+import central_packages  # noqa: E402
 from demand_adapters import FeishuBitableAdapter, create_adapter  # noqa: E402
 from demand_adapters.base import (  # noqa: E402
     CLOSE_STATUSES,
@@ -22,10 +22,13 @@ from demand_adapters.base import (  # noqa: E402
     DemandConflictError,
     DemandError,
     DemandNotFoundError,
+    effective_status,
     resolve_operator_assignee,
+    utc_now,
 )
 from demand_adapters.file_adapter import FileDemandAdapter  # noqa: E402
-from demand_archive import close_and_archive, demand_path, validate_demand_id  # noqa: E402
+from demand_adapters.package_board import guard_legacy_demand  # noqa: E402
+from demand_archive import close_and_archive, demand_path, validate_demand_id, verify_local_card  # noqa: E402
 from env_run import read_env  # noqa: E402
 from flow_registry import (  # noqa: E402
     DependencyGraphContext,
@@ -34,6 +37,8 @@ from flow_registry import (  # noqa: E402
     resolve_overlay_path,
     verify_overlay_flow,
 )
+
+from work_modes import extract_explicit_work_mode, is_atomic_runnable_mode, is_package_managed_item  # noqa: E402
 
 ROOT = BIN_DIR.parent
 
@@ -284,7 +289,51 @@ def _write_run_scaffold(
     return rdir
 
 
+def _single_card_eligible(item: dict[str, Any]) -> bool:
+    mode = extract_explicit_work_mode(item, strict=False, allow_board_gates=True)
+    return not is_package_managed_item(item) and is_atomic_runnable_mode(mode)
+
+
+def _override_reason(args: argparse.Namespace) -> str | None:
+    if not getattr(args, "allow_package_override", False):
+        return None
+    reason = (getattr(args, "override_reason", None) or "").strip()
+    if not reason:
+        raise ValueError("Explicit --override-reason is required when using --allow-package-override")
+    return reason
+
+
+def _package_override(root: Path, adapter: Any, args: argparse.Namespace) -> dict[str, Any] | None:
+    reason = _override_reason(args)
+    operator = (args.assignee or os.environ.get("DEMAND_ASSIGNEE") or "").strip()
+    audit = guard_legacy_demand(root, adapter, args.demand_id, args.command,
+                               allow_package_override=reason is not None,
+                               override_reason=reason, operator=operator)
+    if audit is not None:
+        return audit
+    if getattr(adapter, "supports_package_override", False) is True:
+        # The adapter checks the current row immediately before writing.
+        return None
+    if _single_card_eligible(adapter.get_demand(args.demand_id)):
+        return None
+    guard_reason = "This demand is excluded from single-card work."
+    if reason is None:
+        raise DemandConflictError(guard_reason)
+    audit = {
+        "overridden": True,
+        "operation": args.command,
+        "demand_id": args.demand_id,
+        "reason": reason,
+        "guard_reason": guard_reason,
+    }
+    if operator:
+        audit["operator"] = operator
+        audit["recorded_at"] = utc_now().isoformat(timespec="seconds").replace("+00:00", "Z")
+    return audit
+
+
 def cmd_pull(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, Any]:
+    allow_package_override = _override_reason(args) is not None
     filters = dict(
         status=args.status,
         domain=args.domain,
@@ -294,27 +343,26 @@ def cmd_pull(adapter: Any, root: Path, args: argparse.Namespace) -> dict[str, An
         priority=args.priority,
         assignee=args.assignee,
         include_expired=args.include_expired,
-        limit=None if args.ready_only else args.limit,
     )
+    if isinstance(adapter, FeishuBitableAdapter):
+        filters["include_package_managed"] = allow_package_override
     if args.ready_only and isinstance(adapter, FeishuBitableAdapter):
         items, all_demands = adapter.list_demands_with_context(**filters)
     else:
         items = adapter.list_demands(**filters)
         all_demands = adapter.list_demands(include_expired=True) if args.ready_only else []
+    if not allow_package_override:
+        items = [item for item in items if _single_card_eligible(item)]
     if args.ready_only:
-        ctx = DependencyGraphContext(
-            root,
-            all_demands=all_demands,
-            overlay_path=args.overlay,
-        )
-        filtered: list[dict[str, Any]] = []
+        ctx = DependencyGraphContext(root, all_demands=all_demands, overlay_path=args.overlay)
+        ready = []
         for item in items:
-            dep = ctx.evaluate(item)
-            if dep["ready"]:
-                filtered.append({**item, "dependency_ready": True})
-                if args.limit is not None and len(filtered) >= args.limit:
+            if ctx.evaluate(item)["ready"]:
+                ready.append({**item, "dependency_ready": True})
+                if args.limit is not None and len(ready) >= args.limit:
                     break
-        items = filtered
+        items = ready
+    items = items[:args.limit]
     return {"schema": "tiangong-lca-workbench.demand-pull.v1", "count": len(items), "demands": items}
 
 
@@ -340,14 +388,6 @@ def cmd_claim(
     package_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     _run_dir(root, args.demand_id)
-    from check_upstream_updates import enforce_freshness_gate, freshness_summary
-
-    freshness = enforce_freshness_gate(
-        root,
-        operation="claim",
-        allow_stale=getattr(args, "allow_stale_tools", False),
-        force_refresh=getattr(args, "refresh_updates", False),
-    )
     assignee = _resolve_assignee(
         args.assignee,
         adapter=adapter,
@@ -361,7 +401,8 @@ def cmd_claim(
     )
     dep_report = ctx.evaluate(pre_item)
     blockers = dep_report.get("blocking_flow_deps") or []
-    if blockers and not (args.allow_unresolved_deps or args.force):
+    already_held = pre_item.get("assignee") == assignee and effective_status(pre_item) == "claimed"
+    if blockers and not (already_held or args.allow_unresolved_deps or args.force):
         blocker_desc = ", ".join(
             f"{b['canonical_flow_id']} (upstream: {b.get('upstream_demand_id') or 'unknown'}, placeholder: {b['placeholder']})"
             for b in blockers
@@ -378,7 +419,11 @@ def cmd_claim(
     item = adapter.claim_demand(args.demand_id, assignee, **claim_kwargs)
     run_path = None
     if not args.no_scaffold:
-        rdir = _write_run_scaffold(root, item, dep_report=dep_report, overlay_path=args.overlay)
+        rdir = _run_dir(root, args.demand_id)
+        if already_held and item["claimed_at"] == pre_item["claimed_at"] and (rdir / "demand.json").is_file():
+            verify_local_card(root, rdir, args.demand_id)
+        else:
+            rdir = _write_run_scaffold(root, item, dep_report=dep_report, overlay_path=args.overlay)
         run_path = str(rdir.relative_to(root))
     payload = {
         "schema": "tiangong-lca-workbench.demand-claim.v1",
@@ -386,8 +431,6 @@ def cmd_claim(
         "run_dir": run_path,
         "dependencies": dep_report,
     }
-    if freshness.get("status") != "not_configured":
-        payload["upstream_freshness"] = freshness_summary(freshness)
     return payload
 
 
@@ -814,6 +857,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_pull.add_argument("--ready-only", action="store_true", help="Only return demands with all upstream TO_CREATE_IN_DW flow deps satisfied")
     p_pull.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
     p_pull.add_argument("--limit", type=int)
+    p_pull.add_argument("--allow-package-override", action="store_true", help="Include package-managed and gated rows")
+    p_pull.add_argument("--override-reason", help="Explicit reason for including gated rows")
 
     p_show = sub.add_parser("show", help="Show one demand card")
     p_show.add_argument("demand_id")
@@ -832,8 +877,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_claim.add_argument("--allow-unresolved-deps", action="store_true", help="Allow claiming despite unresolved upstream TO_CREATE_IN_DW flows (e.g. same-SCC co-work)")
     p_claim.add_argument("--overlay", type=Path, help="Override flow_registry_overlay.jsonl path")
     p_claim.add_argument("--no-scaffold", action="store_true")
-    p_claim.add_argument("--allow-stale-tools", action="store_true", help="Proceed even if cached upstream CLI/Skill checks report updates")
-    p_claim.add_argument("--refresh-updates", action="store_true", help="Force-refresh the 24h upstream CLI/Skill freshness cache before claiming")
     p_claim.add_argument("--allow-package-override", action="store_true", help="Allow lead/operator override of central package single-card guard with explicit reason")
     p_claim.add_argument("--override-reason", help="Explicit audit reason required when using --allow-package-override")
 
@@ -925,8 +968,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_imp.add_argument("--csv", required=True)
     p_imp.add_argument("--replace", action="store_true")
 
-    from central_packages import add_parsers
-    add_parsers(sub)
+    central_packages.add_parsers(sub)
     return parser
 
 
@@ -938,7 +980,6 @@ def main(argv: list[str] | None = None) -> int:
         _load_dotenv(root / ".env")
         cmd = args.command
         exit_code = 0
-        from central_packages import OPERATIONS, dispatch
         if cmd == "register-flow":
             result = cmd_register_flow(root, args)
         elif cmd == "verify-flow":
@@ -947,30 +988,15 @@ def main(argv: list[str] | None = None) -> int:
             result = cmd_list_overlay(root, args)
         elif cmd == "export-console-issue":
             result = cmd_export_console_issue(root, args)
-        elif cmd == "package-identity":
-            result = dispatch(root, None, args)
+        elif cmd in central_packages.OPERATIONS:
+            adapter = None if cmd == "package-identity" else create_adapter(args.adapter, root=root, board_path=args.board)
+            result = central_packages.dispatch(root, adapter, args)
         else:
             adapter = create_adapter(args.adapter, root=root, board_path=args.board)
-            override_audit = None
-            if cmd in ("claim", "heartbeat", "close", "release"):
-                from demand_adapters.package_board import guard_legacy_demand
-                override_operator = (
-                    getattr(args, "assignee", None) or os.environ.get("DEMAND_ASSIGNEE") or ""
-                ).strip() or None
-                override_audit = guard_legacy_demand(
-                    root,
-                    adapter,
-                    args.demand_id,
-                    cmd,
-                    allow_package_override=getattr(args, "allow_package_override", False),
-                    override_reason=getattr(args, "override_reason", None),
-                    operator=override_operator,
-                )
-            if cmd in OPERATIONS:
-                result = dispatch(root, adapter, args)
-                if result.get("status") == "partial":
-                    exit_code = 1
-            elif cmd in ("pull", "list"):
+            override_audit = (
+                _package_override(root, adapter, args) if cmd in ("claim", "heartbeat", "close", "release") else None
+            )
+            if cmd in ("pull", "list"):
                 result = cmd_pull(adapter, root, args)
             elif cmd == "show":
                 result = cmd_show(adapter, args)
@@ -1011,7 +1037,7 @@ def main(argv: list[str] | None = None) -> int:
                         demand_file.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return exit_code
-    except (DemandNotFoundError, DemandConflictError, DemandConfigError, DemandError, ValueError, OSError, KeyError, sqlite3.Error, NotImplementedError) as exc:
+    except (DemandNotFoundError, DemandConflictError, DemandConfigError, DemandError, ValueError, OSError, KeyError, NotImplementedError) as exc:
         print(json.dumps({"error": type(exc).__name__, "message": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 1
 

@@ -20,9 +20,48 @@ CLI_PATH_FLAGS = frozenset({
 })
 
 
-def enforce_role_cli_guard(role, argv, *, explicitly_authorized=False):
-    from delivery_evidence import public_argv, operation_effect
+def public_argv(argv):
+    # Match the installed CLI's outer argument normalization.
+    if argv[:1] == ['--'] and argv[1:2] != ['--']:
+        return argv[1:]
+    if argv[:1] == ['--json'] and len(argv) > 1:
+        tail = argv[1:]
+        split = tail.index('--') if '--' in tail else len(tail)
+        return [*tail[:split], '--json', *tail[split:]]
+    return argv
 
+
+def operation(argv):
+    """Only actual public dataset/review operations; never auth responses."""
+    if not isinstance(argv, list) or any(not isinstance(a, str) for a in argv):
+        return None
+    argv = public_argv(argv)
+    if len(argv) >= 3 and argv[0] == 'dataset' and argv[2] in ('validate','create','save','get','delete','publish'):
+        return ' '.join(argv[:3])
+    if argv[:3] == ['dataset', 'model', 'result-group']:
+        return 'dataset model result-group'
+    if len(argv) >= 2 and argv[0] == 'review' and argv[1] in ('submit', 'resubmit'):
+        return ' '.join(argv[:2])
+    return None
+
+
+def operation_effect(argv, body=None):
+    """Classify the actual public invocation before trusting its command name."""
+    action = operation(argv)
+    if not action:
+        return None
+    args = public_argv(argv)[len(action.split()):]
+    options = args[:args.index('--')] if '--' in args else args
+    if action.endswith((' get',' validate')) or any(flag in options for flag in ('--help','-h')):
+        return 'read_only'
+    if action == 'dataset model result-group':
+        return 'read_only' if isinstance(body,dict) and body.get('action') in ('inspect','recover') else 'possible_write'
+    if '--dry-run' in options:
+        return 'read_only'
+    return 'possible_write'
+
+
+def enforce_role_cli_guard(role, argv, *, explicitly_authorized=False):
     public = public_argv(list(argv))
     effect = operation_effect(public)
     head = public[:4]
@@ -114,8 +153,6 @@ def main():
     caller_cwd = Path.cwd().resolve()
     argv = normalize_cli_path_args(argv, caller_cwd=caller_cwd)
     if args.surface == 'cli':
-        from delivery_evidence import authorize_review_launcher
-        authorize_review_launcher(argv)
         enforce_role_cli_guard(args.role, argv)
     spec, command, env, cwd = prepare_tool(ROOT, args.role, args.surface)
     if args.surface == 'foundry':
@@ -125,9 +162,6 @@ def main():
         command += ['runtime', 'exec', '--manifest', str(manifest), '--manifest-sha256', spec['manifest_sha256'],
                     '--cache-dir', str(ROOT / spec['cache']), '--entry', 'foundry',
                     '--cwd', str(ROOT / spec['foundry_workspace']), '--']
-    if args.surface == 'cli':
-        from delivery_evidence import execute_native
-        raise SystemExit(execute_native(ROOT,command,argv,env=env,cwd=cwd))
     raise SystemExit(subprocess.call(command + argv, env=env, cwd=cwd))
 
 

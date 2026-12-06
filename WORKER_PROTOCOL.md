@@ -2,7 +2,7 @@
 
 本协议面向所有开源贡献者与自动化执行 Agent：只需按本页 8 步闭环从看板接单、研发数据、过门禁、写回并循环领下一单。
 
-> **双轨定位说明**：本协议与 `bin/demand.py` + `bin/check_package_closure.py` + `workspace/runs/<demand_id>/` 是**单卡单兵轨道**的唯一标准作业线（配套自动 Skill：[`.agents/skills/workbench-card-runner/SKILL.md`](.agents/skills/workbench-card-runner/SKILL.md) 与新手指南 [`docs/onboarding/student-quickstart.md`](docs/onboarding/student-quickstart.md)）。需协同多作者与独立科学独审的复杂多工序**场景整包**，走 [`docs/workspace/central-packages.md`](docs/workspace/central-packages.md) + [`roles/`](roles/README.md) + `bin/harness.py` 主审轨道。
+> 单卡流程沿本协议、`bin/demand.py`、`bin/check_package_closure.py` 与 `workspace/runs/<demand_id>/` 执行。复杂多工序场景由[任务主审](roles/task-lead.md)按[整包协调与核收](docs/workspace/central-packages.md)衔接。新贡献者可从[快速入门](docs/onboarding/student-quickstart.md)开始。
 
 ---
 
@@ -18,9 +18,8 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + readback) -> research 
    ```sh
    .venv/bin/python bin/setup_local.py --init --assignee <your_handle>   # 首次初始化写入 .env (0600) 唯一人名标识 DEMAND_ASSIGNEE
    .venv/bin/python bin/setup_local.py --doctor
-   .venv/bin/python bin/check_upstream_updates.py   # 可选：跳过 24h 缓存，直接只读核对远端 CLI/SDK/Skills（或 make check-updates）
    ```
-   确认 `"ok": true`、`env.demand_assignee.status == "ready"`、`upstream_updates.blocking_updates` 为空且 `research_tools` 四项就绪（`setup_local.py --doctor` 默认复用 `.harness-local/upstream-updates/latest.json` 24h 缓存，升级后可加 `--refresh-updates`，离线跳过可加 `--no-upstream-check`）。
+   确认 `"ok": true`、`env.demand_assignee.status == "ready"`，并按需检查 `research_tools` 的服务就绪状态。
 
 2. **拉取上游依赖已就绪的待办任务（`--ready-only`）**
    ```sh
@@ -33,7 +32,6 @@ setup_local --doctor -> pull --ready-only -> claim (DAG + readback) -> research 
    ```sh
    .venv/bin/python bin/demand.py claim <demand_id> --lease-hours 24   # 自动绑定 .env 的 DEMAND_ASSIGNEE；如需区分批次可用 --assignee <handle>/<tag>
    ```
-   - 认领前会自动核对本机 `skills-lock.json` 与基于 24h 本地缓存的远端 CLI/Skills 一致性（仅锁定 Skill 路径变动或 CLI 版本落后阻断；仅非 Skill 提交或传递依赖 `@tiangong-lca/tidas-sdk` 不阻断）。遇阻断时先升级并加 `--refresh-updates`，应急显式跳过可加 `--allow-stale-tools`。
    - 若上游存在尚未注册的净新流，默认拒绝认领以防重复造流（同一强连通环 `SCC` 显式协同可加 `--allow-unresolved-deps`）。
    - 飞书后端写前复读原行，写后核对持有人并在稳定间隔后再次确认。检测到其他持有人就报告冲突。服务端更新没有原子版本条件，最后一次读回后的覆盖仍有可能。
    - 认领成功后现场自动生成于 `.gitignore` 下的 `workspace/runs/<demand_id>/`（含 `demand.json`、已合并终版锁库与增量回流的 `skeleton.json` 及 `README.md`）。

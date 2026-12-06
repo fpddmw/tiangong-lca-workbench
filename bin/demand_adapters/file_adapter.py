@@ -142,6 +142,8 @@ class FileDemandAdapter(DemandAdapter):
             item = normalize_item(board["demands"][idx])
             now = utc_now()
             assert_claimable(item, assignee, now, force=force)
+            if not force and effective_status(item, now) == "claimed" and item["assignee"] == assignee:
+                return dict(item)
             now_str = format_utc(now)
             item["status"] = "claimed"
             item["assignee"] = assignee

@@ -22,4 +22,4 @@ TianGong 每次会话只注入当前 Role 对应的单一账号。`author` 使�
 
 常规分工不应造成管理死锁。有权主审可对低级错绑、跨链卡滞或需求重划介入，沿原委派记录理由和对象；现有工具及场景入口见[主审复核与返修](../../roles/task-lead/review-and-rework.md)。这些介入不解除 EF 3.1 保护、版本底线、异构只读独审、凭据隔离、单写者、读回与未知写入禁重放等红线。共享公用工程须经主审 `lead_verified` 确认，复杂耦合系统由主审把关；等待条件见[收束与交接](../../roles/task-lead/closure-and-handoff.md)。
 
-超出授权边界的原则问题用[原则裁决模板](../../.github/ISSUE_TEMPLATE/needs-principle.yml)提交；现库旧流批量改指或清理用[后台操作模板](../../.github/ISSUE_TEMPLATE/needs-console.yml)提交。写回前先核原尝试，用户叫停后按原授权恢复。工程修改须先读[演进蓝图](../workspace/evolution-roadmap.md)，仅清理已确认退役的胶水，保留现役整包编排器与多宿主适配器；归属判断和版本巡检沿[上游维护边界](../tools/engineering-dependencies.md)。
+超出授权边界的原则问题用[原则裁决模板](../../.github/ISSUE_TEMPLATE/needs-principle.yml)提交；现库旧流批量改指或清理用[后台操作模板](../../.github/ISSUE_TEMPLATE/needs-console.yml)提交。写回前先核原尝试，用户叫停后按原授权恢复。工程修改须先读[演进蓝图](../workspace/evolution-roadmap.md)，核对现役单卡链、执行池和场景包隔离契约；归属判断和版本巡检沿[上游维护边界](../tools/engineering-dependencies.md)。
