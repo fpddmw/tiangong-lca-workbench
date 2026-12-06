@@ -1,18 +1,33 @@
+#!/usr/bin/env python3
 """Deterministic bilingual hygiene and canonical dataset version checks."""
 from __future__ import annotations
 
+import argparse
+import json
+from pathlib import Path
 import re
+import sys
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+CLI_SCHEMA = "tiangong-lca-workbench.content-hygiene.v1"
 CANONICAL_INITIAL_VERSION = "01.01.000"
+IN_PLACE_WARNING_CODES: frozenset[str] = frozenset(
+    {
+        "forbidden-dataset-version",
+        "non-canonical-initial-version",
+        "sentinel-timestamp",
+    }
+)
 VERSION_RE = re.compile(r"^(\d{2})\.(\d{2})\.(\d{3})$")
 CJK_IDEOGRAPH_RE = re.compile(r"[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]")
 CJK_FULLWIDTH_PUNCT_RE = re.compile(
     r"[\u3001-\u3003\u3008-\u3011\u3014-\u3015\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65]"
 )
 UNTRANSLATED_EN_BOILERPLATE_RE = re.compile(
-    r"\b(?:production\s+mix|consumption\s+mix|at\s+(?:the\s+)?plant|at\s+regional\s+storage"
+    r"\b(?:production\s+mix|consumption\s+mix|at\s+(?:the\s+)?plant"
+    r"|at\s+regional\s+(?:storage|storehouse)"
+    r"|from\s+virgin|from\s+recycled|unspecified"
     r"|to\s+consumers?|to\s+waste\s+(?:incineration|treatment|landfill)"
     r"|unit\s+process,\s*single\s+operation|system\s+process|market\s+for"
     r"|treatment\s+of|source-specific\s+production|technology\s+mix)\b",
@@ -40,7 +55,23 @@ ROOT_TO_ADMIN_KEYS: dict[str, str] = {
     "lifeCycleModelDataSet": "lifeCycleModelDataSet",
     "sourceDataSet": "sourceDataSet",
     "contactDataSet": "contactDataSet",
+    "unitGroupDataSet": "unitGroupDataSet",
+    "flowPropertyDataSet": "flowPropertyDataSet",
+    "LCIAMethodDataSet": "LCIAMethodDataSet",
 }
+
+ROOT_TO_DATASET_TYPE: dict[str, str] = {
+    "processDataSet": "process",
+    "flowDataSet": "flow",
+    "lifeCycleModelDataSet": "lifecyclemodel",
+    "sourceDataSet": "source",
+    "contactDataSet": "contact",
+    "unitGroupDataSet": "unitgroup",
+    "flowPropertyDataSet": "flowproperty",
+    "LCIAMethodDataSet": "lciamethod",
+}
+DATASET_TYPE_TO_ROOT: dict[str, str] = {v: k for k, v in ROOT_TO_DATASET_TYPE.items()}
+SUPPORTED_DATASET_TYPES: tuple[str, ...] = tuple(DATASET_TYPE_TO_ROOT.keys())
 
 EXCHANGE_COMMENT_MAX_CHARS = 500
 FLOW_GENERAL_COMMENT_MAX_CHARS = 5000
@@ -1010,7 +1041,7 @@ def _is_redundant_name_flow_property(lang: str, text: str) -> bool:
     )
 
 
-def _check_global_ref_short_descriptions(
+def _walk_global_ref_short_descriptions(
     node: Any,
     pointer: str,
     path: str,
@@ -1018,7 +1049,7 @@ def _check_global_ref_short_descriptions(
 ) -> None:
     if isinstance(node, list):
         for idx, item in enumerate(node):
-            _check_global_ref_short_descriptions(item, f"{pointer}/{idx}", path, issues)
+            _walk_global_ref_short_descriptions(item, f"{pointer}/{idx}", path, issues)
         return
     if not isinstance(node, dict):
         return
@@ -1041,7 +1072,36 @@ def _check_global_ref_short_descriptions(
             )
     for key, child in node.items():
         escaped = str(key).replace("~", "~0").replace("/", "~1")
-        _check_global_ref_short_descriptions(child, f"{pointer}/{escaped}", path, issues)
+        _walk_global_ref_short_descriptions(child, f"{pointer}/{escaped}", path, issues)
+
+
+def check_global_ref_short_descriptions(
+    node: Any,
+    path_or_pointer: str = "",
+    path: str | None = None,
+    issues: list[dict[str, Any]] | None = None,
+    *,
+    pointer: str | None = None,
+) -> list[dict[str, Any]]:
+    """Verify every GlobalReference (`@refObjectId` + `@type`) provides bilingual ('en' and 'zh') shortDescription.
+
+    Supports both public calls and legacy 4-argument calls:
+      - ``check_global_ref_short_descriptions(raw, "dataset.json")`` -> ``list[dict[str, Any]]``
+      - ``check_global_ref_short_descriptions(body, "dataset.json", pointer="/processDataSet")``
+      - ``check_global_ref_short_descriptions(body, "/processDataSet", "dataset.json", issues_out)``
+    """
+    if path is not None:
+        effective_pointer = pointer if pointer is not None else path_or_pointer
+        effective_path = path
+    else:
+        effective_pointer = "" if pointer is None else pointer
+        effective_path = path_or_pointer
+    target_issues = issues if issues is not None else []
+    _walk_global_ref_short_descriptions(node, effective_pointer, effective_path, target_issues)
+    return target_issues
+
+
+_check_global_ref_short_descriptions = check_global_ref_short_descriptions
 
 
 def _check_flow_classification_methodology(
@@ -1177,14 +1237,14 @@ def check_flow_methodology_and_bilingual(
             "warnings": [],
         }
 
-    for iss in check_native_dataset_hygiene(raw, path):
-        if mode == "in_place_update" and iss.get("code") in (
-            "forbidden-dataset-version",
-            "non-canonical-initial-version",
-        ):
-            warnings.append(iss)
-        else:
-            issues.append(iss)
+    issues.extend(
+        check_native_dataset_hygiene(
+            raw,
+            path,
+            mode=mode,
+            warnings=warnings,
+        )
+    )
 
     mv = body.get("modellingAndValidation")
     mv_dict = mv if isinstance(mv, dict) else {}
@@ -1485,7 +1545,7 @@ def check_flow_methodology_and_bilingual(
             }
         )
 
-    _check_global_ref_short_descriptions(body, "/flowDataSet", path, issues)
+    check_global_ref_short_descriptions(body, "/flowDataSet", path, issues)
 
     return {"issues": issues, "warnings": warnings}
 
@@ -1495,8 +1555,30 @@ def check_native_dataset_hygiene(
     path: str,
     *,
     local_flow_keys: set[str] | frozenset[str] = frozenset(),
+    mode: str = "authoring",
+    check_global_ref_bilingual: bool = False,
+    warnings: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    """Run deterministic version and bilingual hygiene checks on one native candidate dataset."""
+    """Run deterministic version and bilingual hygiene checks on one native candidate dataset.
+
+    Args:
+        raw: TIDAS dataset JSON object (process, flow, source, contact, unitgroup,
+            flowproperty, lifecyclemodel, or lciamethod).
+        path: Display file path for diagnostics.
+        local_flow_keys: Optional ``uuid@version`` keys for flows built locally in the same package.
+        mode: ``"authoring"`` (default; strict initial version and timestamp checks) or
+            ``"in_place_update"`` (downgrades pre-existing legacy dataset version and
+            sentinel-timestamp findings to warnings).
+        check_global_ref_bilingual: When ``True``, verify every GlobalReference
+            ``common:shortDescription`` includes both ``en`` and ``zh``.
+        warnings: Optional list populated with downgraded warnings when ``mode="in_place_update"``.
+
+    Returns:
+        List of blocking issue dicts.
+    """
+    if mode not in ("authoring", "in_place_update"):
+        raise ValueError(f"Unsupported mode: {mode!r}")
+
     root_key, body = _find_dataset_root(raw)
     if not root_key or body is None:
         return []
@@ -1523,6 +1605,19 @@ def check_native_dataset_hygiene(
     )
     issues.extend(_check_flow_property_semantics(root_key, body, path))
     issues.extend(_check_exchange_comments(root_key, body, path))
+    if check_global_ref_bilingual:
+        check_global_ref_short_descriptions(body, f"/{root_key}", path, issues)
+
+    if mode == "in_place_update":
+        blocking: list[dict[str, Any]] = []
+        for iss in issues:
+            if iss.get("code") in IN_PLACE_WARNING_CODES:
+                if warnings is not None:
+                    warnings.append({**iss, "severity": "warning"})
+            else:
+                blocking.append(iss)
+        return blocking
+
     return issues
 
 
@@ -1559,3 +1654,292 @@ def check_source_citation_waf_warnings(raw: dict[str, Any], path: str) -> list[d
             )
             break
     return warnings
+
+
+def _unwrap_dataset_payload(raw: Any) -> dict[str, Any] | None:
+    """Return the TIDAS dataset payload dict, unwrapping common CLI/DB row envelopes when present."""
+    if not isinstance(raw, dict):
+        return None
+    root_key, _ = _find_dataset_root(raw)
+    if root_key is not None:
+        return raw
+    envelope = raw.get("data") if isinstance(raw.get("data"), dict) else raw
+    for key in ("json_ordered", "jsonOrdered", "json", "payload"):
+        candidate = envelope.get(key)
+        if isinstance(candidate, dict) and _find_dataset_root(candidate)[0] is not None:
+            return candidate
+    return None
+
+
+def _load_input_documents(file_path: Path) -> list[tuple[str, Any]]:
+    """Load one or more JSON objects from a ``.json`` or ``.jsonl`` file."""
+    text = file_path.read_text(encoding="utf-8")
+    if file_path.suffix.lower() == ".jsonl":
+        docs: list[tuple[str, Any]] = []
+        for line_no, raw_line in enumerate(text.splitlines(), 1):
+            line = raw_line.strip()
+            if not line:
+                continue
+            docs.append((f"{file_path}:{line_no}", json.loads(line)))
+        return docs
+
+    parsed = json.loads(text)
+    if isinstance(parsed, list):
+        return [(f"{file_path}[{idx}]", item) for idx, item in enumerate(parsed)]
+    if isinstance(parsed, dict) and _find_dataset_root(parsed)[0] is None:
+        for list_key in ("rows", "documents"):
+            if isinstance(parsed.get(list_key), list):
+                return [(f"{file_path}[{idx}]", item) for idx, item in enumerate(parsed[list_key])]
+    return [(str(file_path), parsed)]
+
+
+def run_cli_checks(
+    input_path: Path,
+    *,
+    dataset_type: str = "auto",
+    mode: str = "authoring",
+    check_global_refs: bool = False,
+) -> dict[str, Any]:
+    """Run content hygiene checks across a dataset file or directory and return a structured report."""
+    if mode not in ("authoring", "in_place_update"):
+        raise ValueError(f"Unsupported mode: {mode!r}")
+    if dataset_type != "auto" and dataset_type not in DATASET_TYPE_TO_ROOT:
+        raise ValueError(f"Unsupported dataset_type: {dataset_type!r}")
+
+    all_issues: list[dict[str, Any]] = []
+    all_warnings: list[dict[str, Any]] = []
+    file_reports: list[dict[str, Any]] = []
+    checked_files: set[str] = set()
+    datasets_checked = 0
+
+    if not input_path.exists():
+        missing_issue = {
+            "code": "input-not-found",
+            "path": str(input_path),
+            "detail": f"Input path does not exist: {input_path}",
+        }
+        all_issues.append(missing_issue)
+        return {
+            "schema": CLI_SCHEMA,
+            "ok": False,
+            "mode": mode,
+            "dataset_type": dataset_type,
+            "check_global_refs": check_global_refs,
+            "input": str(input_path),
+            "summary": {
+                "files_checked": 0,
+                "datasets_checked": 0,
+                "issue_count": len(all_issues),
+                "warning_count": 0,
+            },
+            "files": [],
+            "issues": all_issues,
+            "warnings": all_warnings,
+        }
+
+    is_single_file = input_path.is_file()
+    candidate_files = (
+        [input_path]
+        if is_single_file
+        else sorted(
+            p
+            for p in input_path.rglob("*")
+            if p.is_file() and p.suffix.lower() in (".json", ".jsonl")
+        )
+    )
+
+    for file_path in candidate_files:
+        try:
+            docs = _load_input_documents(file_path)
+        except (OSError, UnicodeError, ValueError) as exc:
+            err_issue = {
+                "code": "invalid-json",
+                "path": str(file_path),
+                "detail": f"Failed to read/parse JSON: {exc}",
+            }
+            all_issues.append(err_issue)
+            file_reports.append(
+                {
+                    "path": str(file_path),
+                    "dataset_type": None,
+                    "ok": False,
+                    "issues": [err_issue],
+                    "warnings": [],
+                }
+            )
+            checked_files.add(str(file_path))
+            continue
+
+        for display_path, raw_doc in docs:
+            unwrapped = _unwrap_dataset_payload(raw_doc)
+            if unwrapped is None:
+                if is_single_file:
+                    err_issue = {
+                        "code": "unrecognized-dataset-root",
+                        "path": display_path,
+                        "detail": (
+                            "JSON object does not contain a recognized TIDAS dataset root "
+                            f"({', '.join(ROOT_TO_ADMIN_KEYS)})."
+                        ),
+                    }
+                    all_issues.append(err_issue)
+                    file_reports.append(
+                        {
+                            "path": display_path,
+                            "dataset_type": None,
+                            "ok": False,
+                            "issues": [err_issue],
+                            "warnings": [],
+                        }
+                    )
+                    checked_files.add(str(file_path))
+                continue
+
+            root_key, _ = _find_dataset_root(unwrapped)
+            detected_type = ROOT_TO_DATASET_TYPE[root_key] if root_key else "unknown"
+            if dataset_type != "auto" and detected_type != dataset_type:
+                if is_single_file:
+                    err_issue = {
+                        "code": "dataset-type-mismatch",
+                        "path": display_path,
+                        "expected_dataset_type": dataset_type,
+                        "detected_dataset_type": detected_type,
+                        "detail": (
+                            f"Expected dataset type {dataset_type!r} but detected {detected_type!r}."
+                        ),
+                    }
+                    all_issues.append(err_issue)
+                    file_reports.append(
+                        {
+                            "path": display_path,
+                            "dataset_type": detected_type,
+                            "ok": False,
+                            "issues": [err_issue],
+                            "warnings": [],
+                        }
+                    )
+                    checked_files.add(str(file_path))
+                continue
+
+            file_warnings: list[dict[str, Any]] = []
+            file_issues = check_native_dataset_hygiene(
+                unwrapped,
+                display_path,
+                mode=mode,
+                check_global_ref_bilingual=check_global_refs,
+                warnings=file_warnings,
+            )
+            if detected_type == "source":
+                file_warnings.extend(check_source_citation_waf_warnings(unwrapped, display_path))
+
+            datasets_checked += 1
+            checked_files.add(str(file_path))
+            all_issues.extend(file_issues)
+            all_warnings.extend(file_warnings)
+            file_reports.append(
+                {
+                    "path": display_path,
+                    "dataset_type": detected_type,
+                    "ok": not file_issues,
+                    "issues": file_issues,
+                    "warnings": file_warnings,
+                }
+            )
+
+    if datasets_checked == 0 and not all_issues:
+        all_issues.append(
+            {
+                "code": "no-datasets-found",
+                "path": str(input_path),
+                "detail": (
+                    f"No matching TIDAS datasets (dataset_type={dataset_type!r}) found under {input_path}."
+                ),
+            }
+        )
+
+    return {
+        "schema": CLI_SCHEMA,
+        "ok": not all_issues,
+        "mode": mode,
+        "dataset_type": dataset_type,
+        "check_global_refs": check_global_refs,
+        "input": str(input_path),
+        "summary": {
+            "files_checked": len(checked_files),
+            "datasets_checked": datasets_checked,
+            "issue_count": len(all_issues),
+            "warning_count": len(all_warnings),
+        },
+        "files": file_reports,
+        "issues": all_issues,
+        "warnings": all_warnings,
+    }
+
+
+def _format_text_report(report: dict[str, Any]) -> str:
+    summary = report["summary"]
+    status = "OK" if report["ok"] else "FAILED"
+    lines = [
+        (
+            f"[{status}] mode={report['mode']} dataset_type={report['dataset_type']} "
+            f"files={summary['files_checked']} datasets={summary['datasets_checked']} "
+            f"issues={summary['issue_count']} warnings={summary['warning_count']}"
+        )
+    ]
+    for iss in report["issues"]:
+        loc = f" ({iss['json_path']})" if iss.get("json_path") else ""
+        lines.append(f"  ERROR [{iss.get('code')}] {iss.get('path')}{loc}: {iss.get('detail')}")
+    for warn in report["warnings"]:
+        loc = f" ({warn['json_path']})" if warn.get("json_path") else ""
+        lines.append(f"  WARN  [{warn.get('code')}] {warn.get('path')}{loc}: {warn.get('detail')}")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Run deterministic TIDAS dataset version and bilingual content hygiene checks."
+    )
+    parser.add_argument(
+        "--input",
+        required=True,
+        type=Path,
+        help="Path to a TIDAS dataset JSON/JSONL file or a directory of dataset JSON files.",
+    )
+    parser.add_argument(
+        "--dataset-type",
+        choices=("auto", *SUPPORTED_DATASET_TYPES),
+        default="auto",
+        help="Expected TIDAS dataset type (default: auto).",
+    )
+    parser.add_argument(
+        "--mode",
+        choices=("authoring", "in_place_update"),
+        default="authoring",
+        help="Validation mode: authoring (strict) or in_place_update (downgrade legacy version/sentinel timestamp to warnings).",
+    )
+    parser.add_argument(
+        "--check-global-refs",
+        action="store_true",
+        help="Also verify every GlobalReference common:shortDescription includes both 'en' and 'zh'.",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit structured JSON report to stdout.",
+    )
+    args = parser.parse_args(argv)
+    report = run_cli_checks(
+        args.input,
+        dataset_type=args.dataset_type,
+        mode=args.mode,
+        check_global_refs=args.check_global_refs,
+    )
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(_format_text_report(report))
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -10,5 +10,6 @@
 | 保存、读回、送审 | 保存后从平台重新读取同一对象，核对写入效果。送审是把选定版本交平台受理，审核号可用于后续查意见。 |
 | 维护 board、原维护单 | board 是工作区里记录共享故障和回验的地方。用 `.venv/bin/python bin/harness.py work-maintenance` 找到原维护单，打开报障人的失败回执、维护者的修复和后续回验。 |
 | Session、attempt | Session 是宿主的会话，一次原生操作或尝试有自己的记录。接手时可沿原尝试查明中断前已发生的效果。 |
+| 双语 LCA 与地理术语表 | 机器可读的英中地理代码、锁定 ILCD/TIDAS 管理性 `shortDescription` 与标准流属性/路线/混合词典，详见 [`docs/data/bilingual-glossary.md`](docs/data/bilingual-glossary.md)。 |
 
 接手工作从[岗位职责](roles/README.md)和原委派开始。早期架构用词背景见 [docs/workspace/architecture.md](docs/workspace/architecture.md)（v1 历史草案：`research/terminology-20261007.md`）。
