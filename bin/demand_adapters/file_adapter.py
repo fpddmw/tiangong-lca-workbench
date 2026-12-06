@@ -32,6 +32,8 @@ from .base import (
 class FileDemandAdapter(DemandAdapter):
     """Store demands in a local JSON file protected by flock and atomic replaces."""
 
+    supports_package_override = True
+
     def __init__(self, board_path: str | Path) -> None:
         self.board_path = Path(board_path)
 
@@ -200,6 +202,15 @@ class FileDemandAdapter(DemandAdapter):
             board["demands"][idx] = item
             return dict(item)
 
+    def is_package_managed_demand(self, demand_id: str) -> bool:
+        with self._locked_board(write=False) as board:
+            try:
+                idx = self._find_index(board, demand_id)
+            except DemandNotFoundError:
+                return False
+            raw = board["demands"][idx]
+            return bool(raw.get("package_id") or raw.get("central_package_id"))
+
     def close_demand(
         self,
         demand_id: str,
@@ -212,6 +223,7 @@ class FileDemandAdapter(DemandAdapter):
         review_id: str | None = None,
         expected: dict[str, Any] | None = None,
         closed_at: str | None = None,
+        allow_package_override: bool = False,
     ) -> dict[str, Any]:
         updates = close_fields(
             status, closed_at=closed_at or format_utc(), assignee=assignee,
@@ -220,8 +232,12 @@ class FileDemandAdapter(DemandAdapter):
         )
         with self._locked_board(write=True) as board:
             idx = self._find_index(board, demand_id)
-            item = normalize_item(board["demands"][idx])
-            assert_close_holder(item, assignee, status=status, result_ref=result_ref)
+            raw = board["demands"][idx]
+            item = normalize_item(raw)
+            is_pkg = bool(allow_package_override or raw.get("package_id") or raw.get("central_package_id"))
+            assert_close_holder(
+                item, assignee, status=status, result_ref=result_ref, allow_unassigned_package_member=is_pkg
+            )
             if expected is not None and close_snapshot(item) != expected:
                 raise DemandConflictError(f"{demand_id} changed before close")
             board["demands"][idx].update(updates)

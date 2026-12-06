@@ -20,7 +20,7 @@ from demand_adapters.package_board import (
     publish_worker,
     workbench_host_id,
 )
-from demand_adapters.package_fields import supplement_input, text_cell
+from demand_adapters.package_fields import encode_columns, json_cell, number_cell, supplement_input, text_cell
 from demand_archive import fingerprint, validate_demand_id
 from execution_lease import FileLock
 import ledger
@@ -29,6 +29,7 @@ from workspace_files import scientific_path, sha256_file
 OPERATIONS = (
     "list-packages",
     "package-identity",
+    "bind-package-demands",
     "claim-package",
     "expand-package",
     "heartbeat-package",
@@ -94,7 +95,12 @@ def published_package(board: Any, row: dict[str, Any], config: dict[str, Any]) -
     principals = list(config.get("central_principals") or [])
     if isinstance(board, FeishuPackageBoard) and board.native and (row.get("central") or {}).get("state") == "open":
         principals = [*principals, board.publication_source]
-    return trusted_record(row, "Packages", principals)
+    assignment = trusted_record(row, "Packages", principals)
+    closed = assignment.get("bundle_expansion_close")
+    if isinstance(closed, dict) and isinstance(closed.get("assignment"), dict):
+        if not config.get("central_principals") or closed.get("decided_by") in config.get("central_principals", []):
+            return closed["assignment"]
+    return assignment
 
 
 def claim_key(assignment: dict[str, Any]) -> str:
@@ -200,22 +206,41 @@ def _collect_package_members(board: Any, package_id: str, assignment: dict[str, 
         did = str(row.get(ID_COLUMNS["demands"]) or text_cell(fields, ID_COLUMNS["demands"]) or "").strip()
         if not did:
             continue
-        norm = normalize_item(
-            {
-                "demand_id": did,
-                "title": text_cell(fields, "标题") or did,
-                "domain": text_cell(fields, "领域") or "",
-                "priority": text_cell(fields, "优先级") or "",
-                "status": text_cell(fields, "状态") or "open",
-                "target_type": text_cell(fields, "对象类型") or "process",
-                "target_ref": text_cell(fields, "目标UUID@版本") or "",
-                "canonical_flow_id": text_cell(fields, "规范流ID") or "",
-                "build_wave": text_cell(fields, "建议执行波次") or "",
-                "work_bundle": text_cell(fields, "工作包分组") or "",
-                "scope_summary": text_cell(fields, "范围说明") or "",
-                "external_id": row.get("record_id") or did,
-            }
-        )
+        adapter = getattr(board, "adapter", None)
+        if adapter is not None and hasattr(adapter, "_fields_dict_to_item"):
+            norm = adapter._fields_dict_to_item(row.get("record_id"), fields)
+        else:
+            edges_raw = fields.get("需求边数")
+            try:
+                edges_val = int(edges_raw) if edges_raw not in (None, "") else None
+            except (TypeError, ValueError):
+                edges_val = None
+            hints_raw = text_cell(fields, "文献/数据来源线索") or ""
+            hints = [h.strip() for h in hints_raw.splitlines() if h.strip()] if hints_raw else []
+            norm = normalize_item(
+                {
+                    "demand_id": did,
+                    "title": text_cell(fields, "标题") or did,
+                    "domain": text_cell(fields, "领域") or "",
+                    "priority": text_cell(fields, "优先级") or "",
+                    "status": text_cell(fields, "状态") or "open",
+                    "target_type": text_cell(fields, "对象类型") or "process",
+                    "target_ref": text_cell(fields, "目标UUID@版本") or "",
+                    "demand_edges": edges_val,
+                    "canonical_flow_id": text_cell(fields, "规范流ID") or "",
+                    "build_wave": text_cell(fields, "建议执行波次") or "",
+                    "closure_status": text_cell(fields, "闭环分类") or "",
+                    "deliverable_type": text_cell(fields, "交付形态") or "",
+                    "work_bundle": text_cell(fields, "工作包分组") or "",
+                    "flow_status": text_cell(fields, "流就绪状态") or "",
+                    "scc_id": text_cell(fields, "强连通簇SCC") or "",
+                    "topo_level": text_cell(fields, "拓扑层级") or "",
+                    "scope_summary": text_cell(fields, "范围说明") or "",
+                    "acceptance_criteria": text_cell(fields, "验收标准") or "",
+                    "source_hints": hints,
+                    "external_id": row.get("record_id") or did,
+                }
+            )
         coord = row.get("central") or {}
         member_meta = row.get("member") or {}
         in_pkg = (
@@ -432,6 +457,53 @@ def publish_guidance(root: Path, board: Any, config: dict[str, Any], package_id:
     return {"status": "published", "guidance": value}
 
 
+def bind_demands(root: Path, board: Any, config: dict[str, Any], package_id: str, demands: list[str], principal: str | None = None) -> dict[str, Any]:
+    """Bind selected demands to an existing package assignment cleanly without terminal identity locks."""
+    root = Path(root).resolve()
+    ident = task_id(board.id, package_id)
+    selected_ids = list(dict.fromkeys(demands))
+    for did in selected_ids:
+        validate_demand_id(did)
+    with FileLock(root, ["package-work", ident]):
+        _, assignment = assigned_package(board, config, package_id, allow_open=True)
+        outside = sorted(set(selected_ids) - set(assignment.get("required_scope") or []))
+        if outside and assignment.get("allow_bundle_expansion") is False:
+            raise DemandConflictError("Demands outside required_scope while allow_bundle_expansion is False: " + ", ".join(outside))
+        rows = {
+            str(r.get(ID_COLUMNS["demands"]) or text_cell(r.get("fields") or {}, ID_COLUMNS["demands"]) or "").strip(): r
+            for r in board.rows("demands", identities=selected_ids)
+        }
+        signer = principal or assignment.get("decided_by") or _caller_identity(root)["id"]
+        bound: list[dict[str, Any]] = []
+        for did in selected_ids:
+            row = rows.get(did)
+            if row is None or not row.get("record_id"):
+                raise DemandConflictError(f"Demands row not found for {did}")
+            coord = {
+                "board_id": board.id,
+                "package_id": package_id,
+                "assignment_revision": assignment["assignment_revision"],
+                "demand_id": did,
+                "decided_by": signer,
+            }
+            if hasattr(board, "adapter") and hasattr(board.adapter, "patch_fields") and hasattr(board, "tables"):
+                is_lark = getattr(board.adapter, "_resolve_transport", lambda: "")() == "lark-cli"
+                cols = encode_columns(
+                    {
+                        "中央调度包号": package_id,
+                        "分配版次": assignment["assignment_revision"],
+                        "coordination_json": json_cell(coord),
+                    },
+                    lark_shortcut=is_lark,
+                )
+                board.adapter.patch_fields(board.tables["demands"], row["record_id"], cols)
+            else:
+                publish_worker(board, "demands", did, "member", {"package_id": package_id, "demand_id": did, "decided_by": signer})
+            ledger.upsert_unit(root, did, task_id=ident, run_dir=f"workspace/runs/{did}", status="open")
+            bound.append({"demand_id": did, "record_id": row["record_id"], "status": "bound", "coordination": coord})
+    return {"status": "bound", "package_id": package_id, "assignment_revision": assignment["assignment_revision"], "members": bound}
+
+
 def list_packages(root: Path, adapter: Any = None) -> dict[str, Any]:
     board, config = open_package_board(root, adapter)
     result = []
@@ -460,6 +532,10 @@ def list_packages(root: Path, adapter: Any = None) -> dict[str, Any]:
 def add_parsers(sub: Any) -> None:
     sub.add_parser("list-packages", help="List published whole packages and their current holders")
     sub.add_parser("package-identity", help="Show passive caller tag and configured Workbench machine ID")
+    bind_cli = sub.add_parser("bind-package-demands", help="Bind explicitly selected demands to a package assignment")
+    bind_cli.add_argument("package_id")
+    bind_cli.add_argument("--demand", action="append", required=True, metavar="ID")
+    bind_cli.add_argument("--as-principal")
     claim_cli = sub.add_parser("claim-package", help="Claim an open whole package and scaffold all member units")
     claim_cli.add_argument("package_id")
     claim_cli.add_argument("--brief", type=Path)
@@ -518,6 +594,8 @@ def dispatch(root: Path, adapter: Any, args: Any) -> dict[str, Any]:
         return list_packages(root, adapter)
     validate_demand_id(args.package_id)
     ident = args.package_id
+    if args.command == "bind-package-demands":
+        return bind_demands(root, board, config, ident, list(args.demand), principal=getattr(args, "as_principal", None))
     if args.command == "claim-package":
         return claim(root, board, config, ident, getattr(args, "brief", None))
     if args.command == "expand-package":

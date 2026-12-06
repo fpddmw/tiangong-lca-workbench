@@ -782,6 +782,13 @@ class FeishuBitableAdapter(DemandAdapter):
             raise DemandNotFoundError(f"Demand not found: {demand_id}")
         return matches[0]
 
+    def is_package_managed_demand(self, demand_id: str) -> bool:
+        try:
+            _, fields = self._get_demand_record(demand_id)
+        except DemandNotFoundError:
+            return False
+        return _is_package_managed(fields) or _non_atomic_mode(fields) is not None
+
     def get_single_card_guard_reason(self, demand_id: str) -> str | None:
         _, fields = self._get_demand_record(demand_id)
         if _is_package_managed(fields):
@@ -889,7 +896,10 @@ class FeishuBitableAdapter(DemandAdapter):
         allow_package_override: bool = False,
     ) -> dict[str, Any]:
         item = self._get_unmanaged_demand(demand_id, allow_package_override=allow_package_override)
-        assert_close_holder(item, assignee, status=status, result_ref=result_ref)
+        assert_close_holder(
+            item, assignee, status=status, result_ref=result_ref,
+            allow_unassigned_package_member=bool(allow_package_override),
+        )
         if expected is not None and close_snapshot(item) != expected:
             raise DemandConflictError(f"{demand_id} changed before close")
         updates = close_fields(

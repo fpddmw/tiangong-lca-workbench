@@ -136,10 +136,35 @@ class HostAgnosticWorkflowTests(unittest.TestCase):
                 "lead": {"host": "antigravity", "kind": "caller", "id": "agy-123"},
                 "purpose": "Package test for Antigravity Lead",
                 "required_scope": ["HOST-M1", "HOST-M2"],
+                "bundle_expansion_close": {
+                    "decided_by": "central_main",
+                    "reason": "Sealed after Wave 1",
+                    "assignment": {
+                        "decided_by": "central_main",
+                        "package_id": "PKG-AGY",
+                        "board_id": "board_fixture",
+                        "assignment_revision": 1,
+                        "state": "assigned",
+                        "lead": {"host": "antigravity", "kind": "caller", "id": "agy-123"},
+                        "purpose": "Package test for Antigravity Lead",
+                        "required_scope": ["HOST-M1", "HOST-M2"],
+                    },
+                },
             },
         }
         demand_rows = [
-            {"record_id": "rec-d1", "需求ID": "HOST-M1", "fields": {"标题": "Member 1"}},
+            {
+                "record_id": "rec-d1",
+                "需求ID": "HOST-M1",
+                "fields": {
+                    "标题": "Member 1",
+                    "对象类型": "flow",
+                    "闭环分类": "TO_BUILD",
+                    "交付形态": "Flow + Process",
+                    "验收标准": "Complete balance",
+                    "文献/数据来源线索": "Report A\nReport B",
+                },
+            },
             {"record_id": "rec-d2", "需求ID": "HOST-M2", "fields": {"标题": "Member 2"}},
         ]
         board = FakeBoard(pkg_row, demand_rows)
@@ -154,10 +179,65 @@ class HostAgnosticWorkflowTests(unittest.TestCase):
 
         self.assertEqual(res["status"], "claimed")
         self.assertEqual(res["scaffolded_units"], ["HOST-M1", "HOST-M2"])
-        self.assertTrue((self.root / "workspace" / "runs" / "HOST-M1" / "demand.json").is_file())
+        m1_doc = json.loads((self.root / "workspace" / "runs" / "HOST-M1" / "demand.json").read_text(encoding="utf-8"))
+        self.assertEqual(m1_doc["deliverable_type"], "Flow + Process")
+        self.assertEqual(m1_doc["closure_status"], "TO_BUILD")
+        self.assertEqual(m1_doc["acceptance_criteria"], "Complete balance")
+        self.assertEqual(m1_doc["source_hints"], ["Report A", "Report B"])
         self.assertTrue((self.root / "workspace" / "runs" / "HOST-M2" / "demand.json").is_file())
         units = {u["unit_id"]: u for u in ledger.list_units(self.root, task_id=res["task_id"])}
         self.assertEqual(set(units.keys()), {"HOST-M1", "HOST-M2"})
+
+        # Package-managed open member card (assignee=None) closes cleanly to draft_for_review, while still blocking cross-owner closes & unassigned single cards!
+        board_file = self.root / "workspace" / "inbox" / "demands.json"
+        board_doc = json.loads(board_file.read_text(encoding="utf-8"))
+        board_doc["demands"].append(
+            {
+                "demand_id": "HOST-M1",
+                "title": "Member 1",
+                "domain": "chemicals",
+                "priority": "P1",
+                "status": "open",
+                "target_type": "flow",
+                "target_ref": "",
+                "package_id": "PKG-AGY",
+            }
+        )
+        board_file.write_text(json.dumps(board_doc), encoding="utf-8")
+
+        close_buf = io.StringIO()
+        with redirect_stdout(close_buf):
+            rc_close = demand.main(
+                [
+                    "--root", str(self.root),
+                    "--adapter", "file",
+                    "close", "HOST-M1",
+                    "--status", "draft_for_review",
+                    "--result-ref", "11111111-1111-4111-8111-111111111111@01.01.000",
+                    "--assignee", "alice",
+                    "--summary", "Package member draft saved",
+                ]
+            )
+        self.assertEqual(rc_close, 0)
+        self.assertEqual(json.loads(close_buf.getvalue())["demand"]["status"], "draft_for_review")
+
+        # Ordinary non-package open single card still rejects unassigned close.
+        err_buf = io.StringIO()
+        from contextlib import redirect_stderr
+        with redirect_stderr(err_buf):
+            rc_bad = demand.main(
+                [
+                    "--root", str(self.root),
+                    "--adapter", "file",
+                    "close", "HOST-U1",
+                    "--status", "draft_for_review",
+                    "--result-ref", "22222222-2222-4222-8222-222222222222@01.01.000",
+                    "--assignee", "alice",
+                    "--summary", "Should fail for unclaimed single card",
+                ]
+            )
+        self.assertEqual(rc_bad, 1)
+        self.assertEqual(json.loads(err_buf.getvalue())["error"], "DemandConflictError")
 
 
 if __name__ == "__main__":

@@ -39,6 +39,10 @@ class CodexAdapter:
 
     @staticmethod
     def configure(root, config):
+        if 'codex_home' in config['host']:
+            home = config['host']['codex_home']
+            if not isinstance(home, str) or not home.strip() or '\x00' in home:
+                raise RuntimeError('Codex codex_home must name a non-empty directory path.')
         if not isinstance(config['provider'].get('codex_model_provider'), str):
             raise CapabilityUnavailable('Codex provider needs its existing native model-provider configuration identifier.')
         if config.get('profile') == 'read-only-evidence':
@@ -69,6 +73,8 @@ class CodexAdapter:
         self.native_policy = config.get('native_policy', {})
         self._guard = lambda: None
         self.env = native_cli_environment(root, config)
+        if codex_home := config['host'].get('codex_home'):
+            self.env['CODEX_HOME'] = str(Path(codex_home).expanduser().resolve())
         from local_check import available
         self.controlled = ControlledTools(root, self.cwd, env=self.env,
             write_roots=self.native_policy.get('writable_roots', []),

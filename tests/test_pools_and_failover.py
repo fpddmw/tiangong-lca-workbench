@@ -255,6 +255,54 @@ class PoolsAndFailoverTests(unittest.TestCase):
         self.assertEqual(woke["completed"][0]["run_id"], live_run["run_id"])
         self.assertEqual(woke["completed"][0]["error_code"], "worker_process_died")
 
+    def test_codex_home_isolation_and_status_poll_advisory(self) -> None:
+        from contextlib import redirect_stdout
+        import io
+        from codex_adapter import CodexAdapter
+
+        isolated_home = self.root / ".codex-sub-isolated"
+        cfg = {
+            "role": "executor",
+            "profile": "native-workspace",
+            "model": "gpt-6.2-sol",
+            "provider_id": "p",
+            "host_id": "codex",
+            "host": {
+                "adapter": "codex-app-server",
+                "enabled": True,
+                "binary": sys.executable,
+                "codex_home": str(isolated_home),
+            },
+            "provider": {"codex_model_provider": "openai"},
+            "native_policy": {"sandbox": "workspace-write", "writable_roots": [], "network_access": False},
+        }
+        with patch("codex_adapter.CodexHost", return_value=unittest.mock.MagicMock()):
+            adapter = CodexAdapter(self.root, cfg)
+        self.assertEqual(adapter.env["CODEX_HOME"], str(isolated_home.resolve()))
+
+        # Idle status never emits anti-polling advisory.
+        buf_idle = io.StringIO()
+        with redirect_stdout(buf_idle):
+            worker.main(["--root", str(self.root), "status", "--json"])
+        self.assertNotIn("advisory", json.loads(buf_idle.getvalue()))
+
+        # Back-to-back status calls within 120s while active run exists emit advisory on 2nd call.
+        sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(2)"])
+        self.addCleanup(lambda: (sleeper.kill(), sleeper.wait()) if sleeper.poll() is None else None)
+        ledger.create_run(self.root, unit_id="POLL-01", role="author", status="running", pid=sleeper.pid)
+
+        buf1 = io.StringIO()
+        with redirect_stdout(buf1):
+            worker.main(["--root", str(self.root), "status", "--json"])
+        self.assertNotIn("advisory", json.loads(buf1.getvalue()))
+
+        buf2 = io.StringIO()
+        with redirect_stdout(buf2):
+            worker.main(["--root", str(self.root), "status", "--json"])
+        res2 = json.loads(buf2.getvalue())
+        self.assertIn("advisory", res2)
+        self.assertIn("worker.py wait --timeout 1800", res2["advisory"])
+
 
 if __name__ == "__main__":
     unittest.main()

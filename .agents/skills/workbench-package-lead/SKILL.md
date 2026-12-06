@@ -7,6 +7,10 @@ description: Orchestrate multi-process LCA scenario packages in tiangong-lca-wor
 
 Orchestrate a coupled LCA package end-to-end without host or workflow lock-in (`AGENTS.md`, `roles/task-lead.md`).
 
+**Two Lead Discipline Rules**:
+- Delegate unit evidence gathering, dataset authoring, and routine review fixes to Workers (`bin/worker.py dispatch`); NEVER modify tracked repo source files (`bin/`, `tests/`) or hand-author entire routine cards as Lead.
+- Workers typically take **20–40 minutes** per card. Once active batches are dispatched and no immediate cross-chain decision remains, block with `bin/worker.py wait --timeout 1800` instead of polling `status` every minute.
+
 ## 1. Preflight & Claim Package
 
 ```sh

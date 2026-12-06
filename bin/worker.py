@@ -181,13 +181,45 @@ def execute_reviewer_with_failover(
 def _default_author_prompt(root: Path, unit_id: str, run_dir: Path) -> str:
     rel_dir = run_dir.relative_to(root) if run_dir.is_relative_to(root) else run_dir
     return (
-        f'Author deliverable unit `{unit_id}` inside `{rel_dir}/`.\n'
+        f'Author deliverable unit `{unit_id}` strictly inside `{rel_dir}/` (NEVER modify tracked repo code in `bin/`, `tests/`, or `AGENTS.md`).\n'
         f'1. Read `{rel_dir}/demand.json` and `{rel_dir}/skeleton.json` (if present) plus referenced sources.\n'
         f'2. Produce valid canonical TIDAS JSON candidates (`source_<uuid>.json` [1+], optional `flow_<uuid>.json`, `process_<uuid>.json`) with initial version `01.01.000` inside `{rel_dir}/`.\n'
         f'3. Check offline closure with `local_check`: `.venv/bin/python bin/check_package_closure.py {rel_dir}`.\n'
         f'4. Call `request_review` + `review_result` for independent scientific review and resolve all blocking findings.\n'
         f'5. Once independent review returns `verdict: "pass"`, call `persist_card` to persist verified state=0 draft(s) with readback & close the card cleanly.'
     )
+
+
+def _status_poll_advisory(root: Path, active_count: int) -> str | None:
+    """Emit a gentle anti-polling reminder if active runs exist and status is polled <120s apart."""
+    marker = Path(root).resolve() / '.control' / 'pool-slots' / '_last_status_poll.json'
+    if active_count <= 0:
+        try:
+            marker.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return None
+    now = time.time()
+    prev_ts: float | None = None
+    try:
+        if marker.is_file():
+            doc = json.loads(marker.read_text(encoding='utf-8'))
+            if isinstance(doc, dict) and isinstance(doc.get('ts'), (int, float)):
+                prev_ts = float(doc['ts'])
+    except (OSError, ValueError):
+        prev_ts = None
+    try:
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(json.dumps({'ts': now}) + '\n', encoding='utf-8')
+    except OSError:
+        pass
+    if prev_ts is not None and (now - prev_ts) < 120.0:
+        return (
+            '检测到高频轮询 status：单个 Worker 完成取证+建模+独审通常需 20–40 分钟，'
+            '短频查询会大量消耗主审上下文 Token。请直接运行 `.venv/bin/python bin/worker.py wait --timeout 1800` '
+            '阻塞等待（任一在途 Worker 结束会立即唤醒返回）。'
+        )
+    return None
 
 
 def execute_author_with_failover(
@@ -566,7 +598,9 @@ def main(argv: list[str] | None = None) -> int:
                 statuses=('queued', 'running') if args.active else None,
             )
             units = ledger.list_units(root, task_id=args.task)
-            out = {'units': units, 'runs': runs}
+            active_cnt = sum(1 for r in runs if r.get('status') in ('queued', 'running'))
+            advisory = _status_poll_advisory(root, active_cnt)
+            out = {'units': units, 'runs': runs, **({'advisory': advisory} if advisory else {})}
     elif args.cmd == 'wait':
         out = wait_for_runs(root, unit_id=args.unit, task_id=args.task, timeout_seconds=args.timeout, poll_interval=args.poll_interval)
     elif args.cmd == 'stop':

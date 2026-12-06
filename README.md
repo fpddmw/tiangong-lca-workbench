@@ -2,6 +2,8 @@
 
 面向 TianGong LCA 数据生产与校验的轻量化多智能体协同工作台：Harness 只守 5 条不可逆物理/平台红线，其余调度、并发、宿主选择与协作方式完全自由。
 
+> **零门槛快速开跑**：如果你不熟悉 Agent 或命令行，只需在仓库根目录打开任意 Coding Agent（Antigravity / Codex / Claude Code / DSH）并问一句 **「我们该怎么做？」**（详见 [上手提示词库](docs/onboarding/prompts.md)），Agent 会自动体检环境、引导补齐登录/算力池并一键询问你选“单卡”还是“场景包”开干。
+
 ## 一、核心原则
 
 1. **宿主平等与零身份枷锁**：`AGENTS.md`、`.control/workbench.sqlite` 与全部 CLI 不绑定终端身份；Antigravity、Codex、Devin、DSH 或终端人工作业拥有完全同等权责。

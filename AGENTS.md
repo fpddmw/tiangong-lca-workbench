@@ -2,6 +2,19 @@
 
 **定位**：低摩擦、高自由度、宿主无关的多智能体 LCA 数据生产与校验工作台。任何终端与宿主（Antigravity、Codex、Devin、DSH、Claude Code 或人工 CLI）均可平等编排、认领与交接。
 
+## 零门槛启动（当用户问“我们该怎么做？” / “怎么开始？”时）
+
+不要让不熟悉 Agent 的用户翻文档或拼命令。当前会话 Agent 应主动完成以下 4 步并一轮确认：
+1. **自动只读摸底**：运行 `.venv/bin/python bin/setup_local.py --doctor`、`tiangong-lca auth status --json`（或 `.venv/bin/python bin/launch.py --role editor cli auth status --json`）、`.venv/bin/python bin/worker.py pools --json`、`.venv/bin/python bin/demand.py summary` 与 `.venv/bin/python bin/demand.py list-packages`（**未得用户确认前绝不占坑，绝不覆写已有 `.control/*.local.json`**）。
+2. **缺啥一句讲清怎么补**：缺 `.env` / 人名代号引导跑一次 `.venv/bin/python bin/setup_local.py --init --assignee <英文小写代号>`；未登录天工 CLI 直接给出登录命令停下等人登录；未配本地池则引导基于 [`.control/worker-pools.example.json`](.control/worker-pools.example.json) 生成 `.control/worker-pools.local.json`。
+3. **一轮人话确认三件事**：用简洁中文汇总可用算力池与待办卡片/整包，问清：① **走“单卡模式”（1 张卡快速闭环）还是“场景包模式”（认领 1 个 `PKG-*` 包，当前会话担任主审调度）**？② **具体选哪张卡 / 哪个包**？③ **算力池按默认 `auto`（免费赠金独审 + 订阅池优先，绝不自动动用按量付费 `modelhub_api`）是否同意**？
+4. **确认后按职责自动跑通**：用户同意后，在同一原生会话内直接认领并按对应角色推进到底；只读自检、异常跨池切换全部自动兜底，只在确实需要人拍板或登录时停下来提问。
+
+## 主审（Task Lead）两条工作纪律
+
+1. **只抓高维裁决，禁手搓单卡、禁私改仓库代码**：主审专注拆包排程、共享底座流签批（`demand.py verify-flow`）、跨链配平与疑难死结裁决；单卡取证、JSON 制作与常规返修一律 `bin/worker.py dispatch` 派给 Worker；遇 `bin/` 工具问题报给用户或维护者，**严禁擅自修改受追踪源码与规则文档**。
+2. **禁 1 分钟短频轮询（必须长阻塞等待）**：单个 Worker 完成取证+建模+独审通常需 **20–40 分钟**。派完当前可并行批次且无其他立即可办决策后，**必须**直接运行 `.venv/bin/python bin/worker.py wait --timeout 1800` 挂起监听（任一在途 Worker 完成/失败会立即唤醒返回），严禁 `sleep 60` 或高频刷 `worker.py status` 浪费主审上下文。
+
 <a id="权限和恢复"></a>
 
 ## 唯一 5 条不可逾越物理与平台红线
@@ -14,7 +27,7 @@
 
 ## 标准入口与四条核心命令
 
-- 岗位职责与分工见 [roles/README.md](roles/README.md)，完整说明见 [README.md](README.md)。
+- 岗位与上手： [roles/README.md](roles/README.md) · [README.md](README.md) · [上手提示词库](docs/onboarding/prompts.md)
 - 本地体检：`.venv/bin/python bin/setup_local.py --doctor`
 - 看板认领与关闭：`.venv/bin/python bin/demand.py ...`
 - 多池并发派工与等待：`.venv/bin/python bin/worker.py dispatch|review|pools|status|wait`

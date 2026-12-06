@@ -1,0 +1,33 @@
+{
+  "schema": "data-workspace.agent-runtime-config.v1",
+  "version": "openai-responses-grant-reviewer-v1",
+  "programmatic": true,
+  "hosts": {
+    "responses": {
+      "adapter": "openai-responses",
+      "enabled": true,
+      "api_key_env": "OPENAI_GRANT_API_KEY",
+      "max_steps": 80,
+      "timeout_seconds": 180
+    }
+  },
+  "providers": {
+    "openai-grant": {
+      "selection": "explicit-responses-api"
+    }
+  },
+  "roles": {
+    "scientific_reviewer": {
+      "host": "responses",
+      "provider": "openai-grant",
+      "model": "gpt-5.4",
+      "effort": "high",
+      "profile": "read-only-evidence",
+      "native_policy": {
+        "sandbox": "read-only",
+        "network_access": false,
+        "writable_roots": []
+      }
+    }
+  }
+}

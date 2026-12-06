@@ -102,13 +102,29 @@ def fingerprint(value):
 
 
 def demand_path(root, path):
-    if path.resolve() != path or not path.is_relative_to(root):
+    from workspace_files import safe_path
+
+    root = Path(root)
+    path = Path(path)
+    if not path.is_absolute():
+        path = root / path
+    resolved = safe_path(root, path, must_exist=False)
+    canonical_root = root.resolve()
+    if path.is_relative_to(root):
+        expected = canonical_root / path.relative_to(root)
+    elif path.is_relative_to(canonical_root):
+        expected = path
+    else:
+        relative = resolved.relative_to(canonical_root)
+        alias = path.parents[len(relative.parts) - 1] if relative.parts else path
+        expected = canonical_root / path.relative_to(alias) if alias.resolve() == canonical_root else None
+    if expected != resolved:
         raise DemandConflictError(f"Unsafe demand path: {path}")
-    return path
+    return resolved
 
 
 def validate_demand_id(demand_id):
-    if demand_id in (".", "..") or not re.fullmatch(r"[A-Za-z0-9._-]+", demand_id):
+    if not isinstance(demand_id, str) or demand_id in (".", "..") or not re.fullmatch(r"[A-Za-z0-9._-]+", demand_id):
         raise ValueError("Demand ID must be a single safe path component")
 
 
@@ -147,7 +163,19 @@ def close_and_archive(adapter, root, args, *, assignee, package_override: dict[s
         item = adapter.get_demand(demand_id)
         if item["demand_id"] != demand_id:
             raise DemandConflictError("Board returned a different demand ID")
-        assert_close_holder(item, assignee)
+        import ledger
+        unit_row = ledger.get_unit(root, demand_id) if ledger.db_path(root).is_file() else None
+        pkg_member = package_override is not None or bool(unit_row and unit_row.get("task_id"))
+        if not pkg_member:
+            marker = root / "workspace/runs" / demand_id / "demand.json"
+            if marker.is_file():
+                try:
+                    d_doc = json.loads(marker.read_text(encoding="utf-8"))
+                    if isinstance(d_doc, dict) and (d_doc.get("package_id") or d_doc.get("central_package_id")):
+                        pkg_member = True
+                except (OSError, ValueError):
+                    pass
+        assert_close_holder(item, assignee, allow_unassigned_package_member=pkg_member)
         board = fingerprint(adapter.board_identity())
         supplied_id = args.receipt_id
         basis = ["source-receipt", supplied_id] if supplied_id else ["facts", request, bucket]
@@ -168,7 +196,10 @@ def close_and_archive(adapter, root, args, *, assignee, package_override: dict[s
             if attempt["outcome"].get("board_confirmed"):
                 return item, attempt["outcome"]
         else:
-            assert_close_holder(item, assignee, status=args.status, result_ref=args.result_ref)
+            assert_close_holder(
+                item, assignee, status=args.status, result_ref=args.result_ref,
+                allow_unassigned_package_member=pkg_member,
+            )
             for pending in card_journal.glob("*.json"):
                 if not json.loads(demand_path(root, pending).read_text())["outcome"].get("board_confirmed"):
                     raise DemandConflictError(f"Resolve the original close attempt first: {pending.stem}")
@@ -253,7 +284,7 @@ def close_and_archive(adapter, root, args, *, assignee, package_override: dict[s
                 if close_snapshot(item) != attempt["before"]:
                     raise DemandConflictError(f"Board changed during close attempt {key}; inspect its original readback")
                 close_kwargs = dict(request)
-                if package_override is not None and getattr(adapter, "supports_package_override", False) is True:
+                if (package_override is not None or pkg_member) and getattr(adapter, "supports_package_override", False) is True:
                     close_kwargs["allow_package_override"] = True
                 adapter.close_demand(
                     demand_id, expected=attempt["before"], closed_at=outcome["closed_at"],

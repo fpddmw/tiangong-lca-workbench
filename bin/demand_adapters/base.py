@@ -327,8 +327,14 @@ def assert_claimable(item: dict[str, Any], assignee: str, now: datetime, *, forc
         raise DemandConflictError(f"{demand_id} has terminal status '{status}'; use --force to override")
 
 
-def assert_close_holder(item, assignee, *, status=None, result_ref=None):
-    if not assignee or item.get("assignee") != assignee:
+def assert_close_holder(item, assignee, *, status=None, result_ref=None, allow_unassigned_package_member=False):
+    if not assignee or not str(assignee).strip():
+        raise DemandConflictError(f"Only the recorded holder can close {item['demand_id']}")
+    holder = (item.get("assignee") or "").strip()
+    if holder:
+        if holder != str(assignee).strip():
+            raise DemandConflictError(f"Only the recorded holder can close {item['demand_id']}")
+    elif not allow_unassigned_package_member:
         raise DemandConflictError(f"Only the recorded holder can close {item['demand_id']}")
     if status == "draft_for_review":
         if item["status"] in ("submitted", "published"):

@@ -1,74 +1,86 @@
-# 6 条复制即用 Agent 启动提示词（Prompt Library）
+# 复制即用 Agent 启动提示词库（Prompt Library）
 
-把下面对应角色的提示词直接复制发给工作在 `tiangong-lca-workbench` 根目录的 Coding Agent。除尖括号 `<...>` 占位符外，无需自己补充长篇背景规则——仓库内的 `AGENTS.md` 与 `.agents/skills/workbench-*` 会自动接管规范约束。
+把下面提示词直接复制发给工作在 `tiangong-lca-workbench` 根目录的任意 Coding Agent（Antigravity、Codex、Claude Code、DSH、Devin 均可）。除 `<...>` 占位符外无需补充长篇规则——[`AGENTS.md`](../../AGENTS.md) 与 `.agents/skills/workbench-*` 会自动接管 5 条红线。
+
+---
+
+## 零、傻瓜式一键起步（推荐不熟悉 Agent 的新同学直接用）
+
+### 提示词 0：直接问“我们该怎么做？”（全宿主通用，自动体检 + 引导注册 + 选单卡/整包开干）
+
+```text
+我刚开始使用 tiangong-lca-workbench，还不熟悉流程，请先阅读 AGENTS.md 与 README.md，帮我一站式体检环境并用通俗中文带我开跑：
+1. 先只读检查本机环境，依次运行：
+   - `.venv/bin/python bin/setup_local.py --doctor`
+   - `.venv/bin/python bin/launch.py --role editor cli auth status --json`
+   - `.venv/bin/python bin/worker.py pools --json`
+   - `.venv/bin/python bin/demand.py summary`
+   - `.venv/bin/python bin/demand.py list-packages`
+   （注意：在向我确认前，绝不擅自占坑领卡，也不要覆盖我已有的 `.control/*.local.json`。）
+2. 如果发现缺少配置或未登录（例如缺 `.env`、`DEMAND_ASSIGNEE`、TianGong CLI 未登录、或没有 `.control/worker-pools.local.json`），先用人话一步步指导我补齐（例如帮我跑一次 `setup_local.py --init --assignee <代号>` 或告诉我该执行哪条 `auth login` 命令）。
+3. 环境就绪后，用简洁中文把当前可用算力池与飞书待办汇总给我，并一次性向我确认两件事：
+   - 本次走「单卡模式（选 1 张卡直接做完落草稿）」还是「场景包模式（领 1 个 `PKG-*` 包，由你作为主审并行调度多 Worker 完成）」？附上你最推荐的目标 ID；
+   - 算力池是否按默认 `auto` 路由（优先使用免费赠金独审 + 订阅池，自动排除按量付费池 `modelhub_api`）？
+4. 等我确认后，你就在当前同一个对话里按对应职责直接开干；途中只在确实需要我登录、做科学取舍或破例确认时停下来问我，完成后用大白话告诉我结果。
+```
 
 ---
 
 ## 一、零基础新同学 / 单卡贡献者
 
-### 提示词 1A：首次领卡并自动跑通单卡闭环
+### 提示词 1A：认领 1 张单卡并自动跑通 `state=0` 闭环
 
 ```text
-请加载 skill `workbench-card-runner` 并阅读 `WORKER_PROTOCOL.md`，作为单卡贡献者（规范人名代号：`<你的英文小写代号>`）按以下步骤执行：
-1. 先运行 `.venv/bin/python bin/setup_local.py --doctor` 与 `tiangong-lca auth status --json` 检查环境：确认 `env.demand_assignee.status == "ready"`（若缺失可先引导我跑一次 `bin/setup_local.py --init --assignee <你的英文小写代号>`）；若未登录 CLI 请立刻停下告诉我该在终端执行什么命令，不要猜凭据。
-2. 用 `bin/demand.py pull --status open` 查看当前待办卡片（优先选依赖已满足、边界清晰的卡片），向我简要确认 1 张准备领的 `<demand_id>` 或直接领取优先级最高且无上游阻断的那张卡。
-3. 使用 `bin/demand.py claim <demand_id>` 初始化运行目录 `workspace/runs/<demand_id>/`（自动绑定 `.env` 里的 `DEMAND_ASSIGNEE`，不要自造机器名/工号）。
-4. 检索证据与现有 Flow/Process，按 TIDAS 规范编写数据集；净新增 Flow/Process 版本严格锁定 `01.01.000`，缺实证的年产量等字段保持 `[]` 不编造。
-5. 远程写入前先检查 `tiangong-lca auth doctor-auth --json`，写入后必须做精确读回核对，并跑便携离线门禁 `bin/check_package_closure.py workspace/runs/<demand_id>/` 与在线 `dataset process validate`（若本地可选 Flow-Lock CSV 缺新流/长尾条目，改用在线 CLI 核验 Flow UUID，不要因此卡死）。
-6. 完成后用 `bin/demand.py close <demand_id> --status draft_for_review ...`（或已正式送审则 `--status submitted`，自动沿用 `DEMAND_ASSIGNEE`）关单；如果这是试跑计效任务，请在 close 时帮我统计并传入 `--human-minutes`、`--human-interventions`、`--review-rounds`、`--first-pass` 参数，然后汇报结果并询问是否继续领下一张卡。
+请加载 skill `workbench-card-runner` 并遵守 AGENTS.md，作为单卡贡献者按以下步骤完成 1 张卡：
+1. 先只读检查 `.venv/bin/python bin/setup_local.py --doctor` 与 `auth status`；未登录时停下告诉我命令。
+2. 用 `.venv/bin/python bin/demand.py pull --status open` 查看待办卡片，向我确认或领取 1 张依赖就绪的卡片（`demand.py claim <demand_id>`）生成 `workspace/runs/<demand_id>/`。
+3. 检索文献与现有 Flow/Process，构造规范 TIDAS JSON（净新版本锁定 `01.01.000`，支持多份 `source_<uuid>.json`，缺实证的年产量等字段留 `[]` 不编造）。
+4. 运行 `.venv/bin/python bin/check_package_closure.py workspace/runs/<demand_id>/` 通过离线物理与闭合门禁，再调独立只读审查（`.venv/bin/python bin/worker.py review --unit <demand_id> --artifacts ... --question "Ready for state=0 persistence?" --wait`）。
+5. 审查 `verdict == "pass"` 后，直接调 `.venv/bin/python bin/persist_card.py card <demand_id> --summary "..."` 完成写前校验、唯一 `state=0` 落库、完整读回核验与飞书 `draft_for_review` 关单（严禁绕过 `persist_card.py` 直接 `publish` / `delete` / 正式 `submit`）。
 ```
 
 ### 提示词 1B：断点续跑未完成的需求卡
 
 ```text
 请加载 skill `workbench-card-runner`，接续我已经领取但尚未关单的任务 `<demand_id>`：
-1. 先只读检查 `workspace/runs/<demand_id>/` 现有产物和 `bin/demand.py show <demand_id>` 状态；不要新建运行目录，也不要对状态未知的远程写入盲目重放 `create`。
-2. 如有已生成的 dataset，先通过 `tiangong-lca dataset process get` / `validate` 对齐最新远端与本地状态。
-3. 补齐剩余校验或读回缺口后执行 `bin/demand.py close <demand_id>` 规范收尾，并汇报实际变更、读回结果与下一步建议。
+1. 先只读检查 `workspace/runs/<demand_id>/` 现有产物、`.control/unknown-writes/` 熔断状态（若有未知写冻结请先在线 `dataset <kind> get` 核对后再解封）及 `bin/demand.py show <demand_id>`；绝不盲目重放未知写入，也不要重开新目录。
+2. 补齐门禁/独立只读审查后，通过 `.venv/bin/python bin/persist_card.py card <demand_id> --summary "..."` 完成写后读回与关单，并汇报结果。
 ```
 
 ---
 
 ## 二、场景主审（Task Lead）
 
-### 提示词 2A：按飞书需求组织新场景包并调度交付
+### 提示词 2A：认领场景包并多池并发调度交付
 
 ```text
-请加载 skill `workbench-package-lead` 并参考 `roles/task-lead.md`，作为当前场景包的 Task Lead 开展工作（包/任务目标：`<填 package_id 或场景描述>`）：
-1. 先用 `.venv/bin/python bin/setup_local.py --doctor`、`bin/demand.py list-packages` 与 `bin/harness.py work-show --mine` 检查当前状态，在原有工作目录继续，不另开平行分叉。
-2. 直接以飞书需求表里的需求行作为场景交付边界依据：若同一包内混杂了多个不相关场景，给出清晰的分 Stage 或拆包方案并通过 `update-plan-doc` / `review-request` 记录，不要盲从旧库分组。
-3. 保持主审的高维技术决策视野，重点交付五类工件：**场景边界与阶段计划、上下游依赖与接口顺序、高信息量委派合同、关键回件针对性抽查与跨链对账（含共享底座签字与耦合总装把关）、以及采用/返修/暂缓/送审/收束决定**。把有界单元的取证、建模与常规返修通过 `bin/harness.py work-dispatch` 委派给作者、只读科学核查交给独审（使用个人 Devin Pro 等受限宿主时按 `docs/tools/devin-host.md` 控制并发、搭配 DSH 独审，不因单点限流停掉可独立推进的其他链条）。避免降维替 worker 整卡手搓，也避免不看依赖盲目把席位塞满；只有当可推进事项已处置（或用 `work-wait` 登记暂缓）、确实只剩在途 worker 或具名外部依赖时，才用单次 `bin/harness.py work-show --mine --wait-seconds 1800` 长等待，不要短睡轮询。
-4. 若遇本地 Flow-Lock CSV 缺失个别新/尾 Flow，直接采用在线 TianGong CLI（`dataset flow get` / `dataset process validate`）核验并记录证据，不卡死已完成的 Process 交付。
-5. 过门禁并完成写后读回后，用 `bin/demand.py deliver-package` 提交交付并更新任务状态。
+请加载 skill `workbench-package-lead` 并严格遵守 roles/task-lead.md 与 AGENTS.md，作为当前场景包的 Task Lead 开展工作（目标：`<填 package_id 或场景描述>`）：
+1. 先只读检查 `.venv/bin/python bin/setup_local.py --doctor`、`.venv/bin/python bin/worker.py pools --json`、`.venv/bin/python bin/demand.py list-packages` 与 `.venv/bin/python bin/worker.py status`，在原工作目录接续。
+2. 运行 `.venv/bin/python bin/demand.py claim-package <PACKAGE_ID>` 认领并自动初始化所有成员单元。
+3. 严守主审两条纪律：
+   - 【禁代劳、禁改代码】你负责拆包排程、共享底座流核准（`demand.py verify-flow`）、跨链配平与疑难裁决；常规单卡取证、JSON 制作与独审返修一律通过 `.venv/bin/python bin/worker.py dispatch --unit <ID> --pool auto --review-pool auto --detach` 交给 Worker，严禁修改 `bin/`/`tests/` 代码或整卡代写。
+   - 【禁高频轮询】Worker 单卡闭环通常需 20–40 分钟；派完当前可并行批次且无其他立即可办决策后，直接用 `.venv/bin/python bin/worker.py wait --timeout 1800` 阻塞挂起等待完成事件，禁止每分钟刷 `status` 或 `sleep` 空转。
+4. 对审查通过的成员使用 `.venv/bin/python bin/persist_card.py card <ID> --summary "..."`（或由 Author 工具内完成）落库 `state=0` 并同步飞书 `draft_for_review`，完成后向我汇报已落库 UUID 清单、阻断项与下一步建议。
 ```
 
-### 提示词 2B：收敛已有在途包并推回飞书 / 交付池
+### 提示词 2B：收敛已有在途场景包
 
 ```text
-请加载 skill `workbench-package-lead`，针对当前在途场景包 `<package_id>` 执行收敛收口：
-1. 用 `bin/harness.py work-show --mine` 查看各子卡片、依赖关系与作者/独审回件，核实真实差额并对关键回件做必要的跨链抽查；逐项决定是采用收口、带限采用（获具名授权后送审）、退回作者做针对性修改、用 `work-wait` 暂缓外部依赖，还是阶段性交付。有界单元的剩余建模与常规返修委派/续派给作者完成，确需破例由主审亲自修阻断点时写明依据并避免整卡代劳；当所选范围无 `actionable` 待办并需等待在途 worker 时，再用单次 `work-show --mine --wait-seconds 1800`。
-2. 对已完成主体建模但被离线 Flow-Lock CSV 缺行拦住的卡片，改用在线 `tiangong-lca` CLI 完成 Flow 核验、Process 校验及写后读回，把已完成的 Process 先交付闭环。
-3. 对确实无法闭环的卡片明确标出 `blocked` 及缺口清单，形成清晰可回写飞书看板的收敛总结后提交交付。
+请加载 skill `workbench-package-lead` 并遵守 roles/task-lead.md，收敛在途场景包 `<PACKAGE_ID>`：
+1. 先查 `.venv/bin/python bin/worker.py status --task <task_id>`（或 `--active`）与 `workspace/runs/` 各单元产出及独审意见。
+2. 对尚需修改的单元续派 Author Worker，需要阻塞等待时走 `worker.py wait --timeout 1800`，避免频繁刷 `status` 消耗上下文。
+3. 对已过 `PASS` 独审与离线门禁的单元直接走 `.venv/bin/python bin/persist_card.py card <ID> --summary "..."` 落库 `state=0` 与关单，阻塞项明确列出缺口清单后向我汇报。
 ```
 
 ---
 
-## 三、团队协调人 / 试跑负责人（Coordinator）
+## 三、团队协调人（Coordinator）
 
-### 提示词 3A：飞书需求池切分与日常巡检
-
-```text
-请加载 skill `workbench-coordinator` 并参考 `roles/global-main.md`，完成今日需求池整理与进度巡检：
-1. 若我有新导出的飞书表格 `<csv_path>`，先检查字段并用 `bin/demand.py import-feishu-csv --csv <csv_path>` 合入；否则直接跑 `bin/demand.py summary` 与 `pull`。
-2. 帮我把待办卡片按“单卡可直接做（长尾 / ecoinvent 缺失项）”与“需耦合上下游成包（高频场景簇）”归类列出，标出依赖未清的阻塞卡。
-3. 汇总 `bin/demand.py list-packages` 与 `bin/harness.py work-list` 的在途包阻塞点，给出今天需要主审或人手介入的最多 3 条具体动作，不干预在途包内部细节执行。
-```
-
-### 提示词 3B：输出试跑效率统计与 Implementation Plan 测算表
+### 提示词 3A：飞书需求池切分、预绑定与日常巡检
 
 ```text
-请加载 skill `workbench-coordinator`，读取归档关单数据并生成本轮试跑报告与分派测算：
-1. 运行 `.venv/bin/python bin/efficiency_report.py --target-demands 1000 --workdays 10 --markdown`（如有额外过滤参数我会补充）。
-2. 把每人的完成数、阻断分布、平均/中位 Wall 耗时、平均人工投入分钟数、平均人工干预次数及一次通过率整理成表格。
-3. 按 `docs/onboarding/templates/implementation-plan-template.md` 的结构帮我填入实测数据，推算“10 个人 × 每人 100 条（含 ecoinvent 缺失项）”场景下的真实所需天数、合理人员层级配比与主要提效建议。
+请加载 skill `workbench-coordinator` 并参考 roles/global-main.md，完成今日需求池整理与进度巡检：
+1. 若有新导出的飞书表格 `<csv_path>`，先运行 `bin/demand.py import-feishu-csv --csv <csv_path>` 合入；否则运行 `bin/demand.py summary`、`bin/demand.py pull` 与 `bin/demand.py list-packages`。
+2. 帮我区分「单卡可独立闭环」与「需按场景包强耦合调度」的需求行；需预绑新成员到已有包时使用 `.venv/bin/python bin/demand.py bind-package-demands <PKG> --demand <ID1> --demand <ID2>`。
+3. 汇总 `.venv/bin/python bin/worker.py pools --json` 与 `.venv/bin/python bin/worker.py status` 的在途进度与阻塞点，给出今天需要人工或 Lead 拍板的最多 3 条关键动作。
 ```

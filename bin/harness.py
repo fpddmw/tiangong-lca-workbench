@@ -74,20 +74,31 @@ def main(argv: list[str] | None = None) -> int:
         out = pools.snapshot(root)
     elif args.cmd == 'work-list':
         ledger.reconcile_dead_runs(root)
-        out = {'units': ledger.list_units(root, task_id=args.task), 'runs': ledger.list_runs(root, task_id=args.task)}
+        runs = ledger.list_runs(root, task_id=args.task)
+        active_cnt = sum(1 for r in runs if r.get('status') in ('queued', 'running'))
+        advisory = worker._status_poll_advisory(root, active_cnt)
+        out = {
+            'units': ledger.list_units(root, task_id=args.task),
+            'runs': runs,
+            **({'advisory': advisory} if advisory else {}),
+        }
     elif args.cmd == 'work-packages':
         import central_packages
         out = central_packages.list_packages(root)
     elif args.cmd == 'work-show':
         if args.wait_seconds and args.wait_seconds > 0:
             wait_res = worker.wait_for_runs(root, task_id=args.task_id, timeout_seconds=args.wait_seconds)
+            advisory = None
         else:
             ledger.reconcile_dead_runs(root)
             wait_res = None
+            active_cnt = len(ledger.list_runs(root, task_id=args.task_id, statuses=('queued', 'running')))
+            advisory = worker._status_poll_advisory(root, active_cnt)
         out = {
             'units': ledger.list_units(root, task_id=args.task_id),
             'runs': ledger.list_runs(root, task_id=args.task_id),
             **({'wait': wait_res} if wait_res is not None else {}),
+            **({'advisory': advisory} if advisory else {}),
         }
     elif args.cmd == 'work-request':
         out = ledger.upsert_unit(
