@@ -1,17 +1,19 @@
-# TianGong LCA Workbench (`tiangong-lca-workbench`)
+# TianGong LCA Workbench
 
-这里是面向研究员、任务主审与自动化代理（Agent）的开放天工生命周期评价（TIDAS）数据生产与多机协作工作台。开源仓仅保留可复用的规则、Skills、门禁、宿主配置与看板接口；所有任务执行现场、原始文献、凭据与本机归档全部留在 `.gitignore` 的本机层。
+面向研究员与 Agent 的 TIDAS 数据生产和多机协作工作台，支持单卡生产与整包协作。共享规则和工具随 Git 交付，任务现场、原始文献与凭据留在本机。
 
-<a id="当前最高原则"></a><a id="从原任务开始"></a>
-- **双轨并存、鼓励整包自领（Package Mode 推荐，Single-Card Mode 保留）。**
-  - **整包自领（推荐主方式）**：中央在飞书三表看板发布用途、范围和验收终点，任务主审用 `bin/demand.py list-packages` 选包、`claim-package <包号>` 自领，在本机 `.control/harness.sqlite` 与 [`roles/README.md`](roles/README.md) 体系下统筹调研、多作者并行派工、只读独审、采用及阶段/整包交回，中央从原包独立核收或退回。持有人由领取入口记录，受管写入经写围栏实时核对包归属与共享对象写责，数据写入沿天工原授权。[整包入口](docs/workspace/central-packages.md)
-  - **单卡单兵闭环（轻量补充）**：不启用整包多 Agent 编排的个人研究员或单会话 Agent 从 [`WORKER_PROTOCOL.md`](WORKER_PROTOCOL.md) 起步，经 `python3 bin/demand.py` 对接外部 Demand 看板：`pull --status open --ready-only` 拉取依赖已就绪卡片 → `claim`（DAG 前置门禁 + 飞书写前复读与写后核验 + 整包管辖拦截）并在 `workspace/runs/<demand-id>/` 初始化现场与 `skeleton.json` → 在隔离目录 `bin/env_run.py research --without-project-env --cwd workspace/runs/<id>` 取证并遵守 [`docs/data/mass-balance-checklist.md`](docs/data/mass-balance-checklist.md) → 运行 `python3 bin/check_package_closure.py`、静态/双语/初始版本（`01.01.000`）与 `composeFlowName` 检查及独立科学独审 → 按 **`Source -> Flow -> 读回 -> register-flow -> Process -> 读回 -> 在线校验`** 顺序落库 `state=0` → 若影响现库旧流边则 `export-console-issue` 提交 `needs-console` Issue → `close` 回写并归档至 `.gitignore` 的 `workspace/archive/{draft-saved,completed,abandoned}/`。
-- **共享行为随 Git 交付，隐私与本机层严格隔离。** 业务规则、宿主与模型路线（`.control/profiles/`）、权限边界、Hook、锁定 Skills（`.agents/skills/`，由 `bin/check_skill_lock.py` 校验哈希）与回归用例随 Git 交付；本机凭据（`.env` `0600`）、账号绑定（`.control/accounts.local.json`）、工具链路径（`.control/runtime.local.json`）、原始 PDF/DOCX（`workspace/sources/`）、本机参考包与增量流台账（`workspace/references/`、`flow_registry_overlay.jsonl`）、队列与本机任务账本（`.control/harness.sqlite*`）均留在 `.gitignore` 本机层。
-- **任务宪章先落 `run`、定期按归属凝练（含运行摩擦防重踩）。** 开工前或遇工具报错时速查 [开源避坑索引](docs/workspace/pitfalls.md)（本机坑查 `workspace/references/local-pitfalls.md`）；当用户指令包含本次任务特有的决策偏好、自治/范围边界或本机多引擎协作协议并进入实际执行时，**动手前须先**在 `workspace/runs/<task_id>/TASK_CHARTER.md`（未走 `claim` 的专项/批处理任务自建 `<TOPIC>-YYYYMMDD` 目录并将本单相对路径产物锚定其下；纯只读审阅不建）按 [任务宪章模板](docs/workspace/templates/task-charter.md) 落盘，结单前补写 Post-Run Notes；运行中遇重试 ≥ 2 次绕过、被迫换路线降级或边缘案例形成新判断时实时追加同目录 `FRICTION_LOG.md`（[摩擦模板](docs/workspace/templates/friction-log.md)）。**严禁在单次任务中顺手改写全局规则或将本机多引擎协作协议写入开源通用协议**。不定期复盘时合并按 [四类归属与 L1–L4 防重踩漏斗](docs/workspace/knowledge.md#friction-pitfalls) 凝练并淘汰已根治条目（参见 [四类归属矩阵](docs/workspace/knowledge.md#task-charter)）。
-- **入库硬边界（先于一般写入授权）。** 数据库仅接纳并保留已声明研究边界内、具备可核对物料与能源实物输入输出的单元过程数据（中国地域须有实际依据，禁止海外数据假闭合 `CN`；**来自开放/合法学术文献或公开技术报告、具备透明可核对实物清单且不涉及 ELCD/欧洲受限聚合或收费/版权受限商业数据库的海外国别/`GLO` 单元过程数据，在如实声明真实地域的前提下可保留或合规维护**），并须满足来源限制。缺乏透明实物投入清单、仅报告单指标（如仅 GHG）分阶段/汇总结果的文献（无论是否中国数据），以及 ELCD 等欧洲受限聚合背景和可能收费/版权受限商业库，一律放 [workspace/references/](workspace/references/README.md) 仅限本地对照，禁入天工。改名、换 UUID、改中国地域或单元过程/LCI 标签均不能绕过；写前核 [入库硬边界](docs/data/rules.md#database-admission) 与 `policy.data_admission`。
-- **单 UUID 最新活跃版本主线与五项守则。** 研制、修订、缺口统计与 2.0 基线按 UUID 仅跟进唯一最新活跃主线（`policy.data_lifecycle`）；严禁将未过科学复核与门禁的 `state=0` 后继草稿盲推为 `100` 覆盖公开旧版，遵守 [参考数据包保护](docs/data/reference-packages.md)（`policy.reference_data_protection`）、[`docs/data/mass-balance-checklist.md`](docs/data/mass-balance-checklist.md)（`policy.authoring_guardrails`，`en` 字段禁止中文、`generalComment <= 500` 字、净新建数据集初始版本为 `01.01.000`）及 [废弃物分类与末端处置方法学](docs/data/waste-treatment-methodology.md)（`policy.waste_treatment_methodology`，含危废硬隔离、五大处置族与限定边界“一般混合工业废物”兜底口径）。
-- **红线硬拦截，流程可介入（Hard Redlines, Flexible Intervention）。** 代码层**严防死守**不可逆物理红线（EF 3.1 保护、`01.01.000` 禁 `00.*`、写后读回、未知写禁重放、凭据隔离、`target_lock`、只读科学独审与未授权删库/改基本流），但**绝不把常规管理分工写成死锁**；强主审与授权负责人在发现低级错绑、跨链卡滞或需求重划时，可通过 `demand.py verify-flow`、`register-flow --force --override-reason`、`demand.py claim --allow-package-override --override-reason`、`harness.py work-revise --override-reason` 与 `work-decision-record --override` 直接介入并自动留痕。跨前景链共用的底座公用工程（电、水、气、汽运、通用药剂）需经强主审签字确认（`lead_verified`），复杂耦合系统总装由强主审亲自把关。主审保有以必要时间做场景规划、关键回件针对性抽查、跨链对账与决定推进/送审/返修/收束的高维自由度，同时把独立单元生产交作者、只读核验交独审——既不降维整卡代劳，也不违背依赖机械填席；确需破例亲自动手修阻断点时须写明原因，仅在可推进事项处置或 `work-wait` 暂缓完毕、只剩具名依赖时使用 `work-show --mine --wait-seconds 1800`。
+**未先从 `roles/README.md` 定位角色并读完必读文档前，不执行任何修改或远端写入。**
 
-<a id="权限和恢复"></a>
-- **操作与恢复。** 操作平台前核对账号、对象、动作和授权，写后读回；效果未知时查原尝试，用户叫停后依原授权恢复。遇到超出边界的原则裁决或现库旧流批迁改问题，按 `.github/ISSUE_TEMPLATE/` 上报维护者。详见 [权限与恢复](docs/data/authority.md) 与 [现行开发原则](docs/data/principles.md)。
-- **维护与上游边界。** 本工作台基础设施（`bin/`、`tests/`、Hook 与校验脚本）由 [维护者](roles/maintainer.md) 直接复现、修复并回验；**任何修改本仓架构、看板接口、门禁或清理旧代码前，须先核对 [工作台演进蓝图与修改守则](docs/workspace/evolution-roadmap.md)**（双轨并存与鼓励整包自领原则、四项不可推翻契约、Stage 0→1→2 量化门槛、仅清理已退役旧胶水并保留整包编排器与多模型适配器）。**本仓优先、通用才上提**：团队/生产线特定口径与门禁均在本仓解决；仅当问题通过 [归属判定三问](docs/tools/engineering-dependencies.md#归属判定三问) 时才向天工上游通用仓（`cli`、`tidas-sdks`、`agent-skills`、`platform` 等）提脱敏英文 GitHub Issue，日常版本监测运行 `make check-updates`，未经用户另行具名委派不发起上游实现或 PR，详情见 [上游工具边界与维护](docs/tools/engineering-dependencies.md)。
+| 工作 | 入口 |
+| --- | --- |
+| 选择职责与交接对象 | [统一角色索引](roles/README.md) |
+| 初始化本机 | [onboarding](roles/onboarding.md) |
+| 制作与返修数据 | [author](roles/data.md) |
+| 独立复核与事后审计 | [reviewer](roles/reviewer.md) · [auditor](roles/auditor.md) |
+| 规划与分歧裁决 | [arbiter_planner](roles/arbiter-planner.md) |
+| Flow 审核与批量送审 | [flow_reviewer](roles/flow-reviewer.md) · [batch_submitter](roles/batch-submitter.md) |
+| 人工后台清理 | [console_operator](roles/console-operator.md) |
+| 协调整包 | [总主](roles/global-main.md) · [任务主审](roles/task-lead.md) |
+| 维护公共设施 | [maintainer](roles/maintainer.md) |
+
+数据工作依据[科学数据规则](docs/data/rules.md)与[权限和恢复](docs/data/authority.md)。术语见 [GLOSSARY.md](GLOSSARY.md)；工程修改先读[演进蓝图](docs/workspace/evolution-roadmap.md)，由[维护者](roles/maintainer.md)复现与回验。

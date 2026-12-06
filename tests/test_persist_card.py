@@ -1039,6 +1039,7 @@ class PersistCardTests(unittest.TestCase):
 
             p_fast = persist_card.CardPersister(
                 self.root,
+                lock_mode="actor",
                 runner=fake_never_called,
                 sleep_fn=lambda _s: None,
                 remote_lock_timeout_seconds=0.0,
@@ -1084,6 +1085,7 @@ class PersistCardTests(unittest.TestCase):
 
             p_wait = persist_card.CardPersister(
                 self.root,
+                lock_mode="actor",
                 runner=fake_dryrun,
                 sleep_fn=fake_sleep_release,
                 monotonic_fn=lambda: clock[0],
@@ -1149,6 +1151,7 @@ class PersistCardTests(unittest.TestCase):
             try:
                 p = persist_card.CardPersister(
                     self.root,
+                    lock_mode="actor",
                     runner=make_thread_runner(),
                     remote_lock_timeout_seconds=10.0,
                     remote_lock_poll_seconds=0.01,

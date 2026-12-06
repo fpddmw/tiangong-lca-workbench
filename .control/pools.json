@@ -1,0 +1,30 @@
+{
+  "schema": "tiangong-lca-workbench.pools.v1",
+  "pools": {
+    "codex-sub": {
+      "engine": "codex", "family": "openai", "allowed_roles": ["author", "arbiter_planner", "screen"],
+      "slots": 2, "default_model": "gpt-6.1-sol", "reasoning_effort": "medium",
+      "rpm": null, "tpm": null, "monthly_budget_usd": null, "cooldown_seconds": 1800
+    },
+    "gemini-ag": {
+      "engine": "gemini", "family": "google", "allowed_roles": ["author", "reviewer", "auditor", "arbiter_planner", "flow_reviewer", "screen"],
+      "slots": 8, "default_model": "gemini-2.5-pro", "reasoning_effort": null,
+      "rpm": null, "tpm": null, "monthly_budget_usd": null, "cooldown_seconds": 1800
+    },
+    "dsh-pool": {
+      "engine": "dsh", "family": "deepseek", "allowed_roles": ["author", "reviewer", "auditor", "arbiter_planner", "flow_reviewer", "screen"],
+      "slots": 1, "default_model": "deepseek-chat", "reasoning_effort": null,
+      "rpm": null, "tpm": null, "monthly_budget_usd": null, "cooldown_seconds": 1800
+    },
+    "codex-grant": {
+      "engine": "codex", "family": "openai", "allowed_roles": ["author", "reviewer", "auditor", "arbiter_planner", "screen"],
+      "slots": 1, "default_model": "gpt-6.1-sol", "reasoning_effort": "medium",
+      "rpm": null, "tpm": null, "monthly_budget_usd": 200, "cooldown_seconds": 1800
+    },
+    "openai-batch": {
+      "engine": "openai-batch", "family": "openai", "allowed_roles": ["screen"],
+      "slots": 1, "default_model": "gpt-6.1-sol", "reasoning_effort": null,
+      "rpm": null, "tpm": null, "monthly_budget_usd": 200, "budget_group": "codex-grant", "asynchronous": true
+    }
+  }
+}

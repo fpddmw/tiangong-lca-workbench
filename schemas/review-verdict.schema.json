@@ -56,6 +56,11 @@
     "recommended_reason_code": {
       "type": ["string", "null"]
     },
+    "snapshot_sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"},
+    "reviewer_model": {"type": "string"},
+    "reviewer_family": {"type": "string"},
+    "author_model": {"type": "string"},
+    "author_family": {"type": "string"},
     "summary": {
       "type": "string",
       "minLength": 1

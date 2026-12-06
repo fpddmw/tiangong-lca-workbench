@@ -52,6 +52,169 @@ class RepositoryTests(unittest.TestCase):
         if indexed:
             self.git("add", repository.REVIEWED_FILES_PATH)
 
+    def structural_issues(self):
+        return [(item["path"], item["code"]) for item in self.invoke("check")[1]["issues"]]
+
+    def bin_manifest(self, documented=(), legacy=()):
+        return self.write(repository.BIN_ENTRYPOINTS_PATH, json.dumps({
+            "documented_entrypoints": list(documented), "legacy_baseline": list(legacy),
+        }))
+
+    def test_h10_root_budget_counts_utf8_bytes_at_the_exact_boundary(self):
+        self.write("AGENTS.md", "中" * 666 + "ab")
+        self.assertEqual(self.structural_issues(), [])
+        self.write("AGENTS.md", "中" * 667)
+        self.assertEqual(self.structural_issues(), [("AGENTS.md", "root-agent-budget")])
+
+    def test_h10_budgets_only_apply_to_selected_files(self):
+        self.write(".gitignore", "AGENTS.md\nroles/ignored.md\n")
+        self.write("AGENTS.md", "x" * 2001)
+        self.write("roles/ignored.md", "x" * 6501)
+        self.assertEqual(self.structural_issues(), [])
+
+    def test_h10_role_budget_includes_tracked_and_new_entry_pages_and_nested_readmes(self):
+        self.git("init", "--quiet")
+        self.write("roles/author.md", "x" * 6500)
+        self.git("add", "roles/author.md")
+        self.write("roles/auditor.md", "中" * 2167)
+        self.write("roles/task-lead/README.md", "x" * 6501)
+        self.write("roles/task-lead/scenario.md", "x" * 7000)
+        for name in ("README.md", "AGENTS.md", "COORDINATION.md", "WORKSPACE-MAINTENANCE.md"):
+            self.write("roles/" + name, "x" * 7000)
+        self.assertEqual(self.structural_issues(), [
+            ("roles/auditor.md", "role-page-budget"),
+            ("roles/task-lead/README.md", "role-page-budget"),
+        ])
+        self.write("roles/author.md", "x" * 6501)
+        self.assertIn(("roles/author.md", "role-page-budget"), self.structural_issues())
+
+    def test_h10_bin_manifest_is_opt_in_for_legacy_synthetic_roots(self):
+        for name in ("new_helper.py", "launcher.py", "tool.mjs", "hook.ps1"):
+            self.write("bin/" + name, "# synthetic public source\n")
+        self.assertEqual(self.structural_issues(), [])
+        self.bin_manifest(documented=("bin/launcher.py", "bin/tool.mjs"), legacy=("bin/hook.ps1",))
+        self.assertEqual(self.structural_issues(), [("bin/new_helper.py", "undocumented-bin-entry")])
+
+    def test_h10_bin_manifest_covers_each_code_suffix_but_not_internal_packages(self):
+        self.bin_manifest(documented=("bin/public.py",), legacy=("bin/old.py",))
+        for name in ("public.py", "old.py", "new.py", "new.mjs", "new.ps1", "notes.txt", "internal/helper.py"):
+            self.write("bin/" + name, "# source\n")
+        self.assertEqual(self.structural_issues(), [
+            ("bin/new.mjs", "undocumented-bin-entry"),
+            ("bin/new.ps1", "undocumented-bin-entry"),
+            ("bin/new.py", "undocumented-bin-entry"),
+        ])
+
+    def test_h10_present_but_ignored_manifest_still_enables_bin_check(self):
+        self.write(".gitignore", ".control/bin-entrypoints.json\nbin/new.py\n")
+        self.bin_manifest()
+        self.write("bin/new.py", "# new internal implementation in the wrong place\n")
+        self.assertEqual(self.structural_issues(), [("bin/new.py", "undocumented-bin-entry")])
+
+    def test_h10_malformed_manifest_fails_instead_of_silently_disabling_check(self):
+        for value in ("{", "[]", '{"documented_entrypoints": [], "legacy_baseline": "*"}',
+                      '{"documented_entrypoints": ["bin/internal/helper.py"], "legacy_baseline": []}'):
+            with self.subTest(value=value):
+                self.write(repository.BIN_ENTRYPOINTS_PATH, value)
+                self.assertEqual(self.structural_issues(), [
+                    (repository.BIN_ENTRYPOINTS_PATH, "undocumented-bin-entry")])
+
+    def test_h10_redirect_stubs_are_rejected_at_all_entry_locations(self):
+        for name, body in {
+            "OLD.md": "# 旧入口\n\n已迁至 [规则](docs/rules.md)。\n",
+            "roles/old.md": "# Old guide\n\nThis page moved to [guide](new.md).\n",
+            "roles/deep/old.md": "# 路由\n\n- [入口](../new.md)\n- [方法](../../method.md)\n",
+            "REFERENCE.md": "# 旧入口\n\n[现行说明][guide]\n\n[guide]: docs/rules.md\n",
+            "HTML.md": '<h1>Old</h1>\n<a href="guide.md">Guide</a>\n',
+        }.items():
+            self.write(name, body)
+        self.assertEqual(self.structural_issues(), [
+            ("HTML.md", "no-new-stub"), ("OLD.md", "no-new-stub"),
+            ("REFERENCE.md", "no-new-stub"), ("roles/deep/old.md", "no-new-stub"),
+            ("roles/old.md", "no-new-stub"),
+        ])
+
+    def test_h10_real_short_guides_meta_guides_and_historical_pages_are_retained(self):
+        self.write("roles/AGENTS.md", "# 岗位编辑\n\n说明输入、责任与接手人，修改入口后核对配置。\n")
+        self.write("roles/WORKSPACE-MAINTENANCE.md", "# 维护\n\n先复现原故障，再交使用者回验。\n")
+        self.write("ROUTING.md", "# 入口\n\n这里支持两种工作方式，先按委派确定职责。\n\n[角色](roles/AGENTS.md)\n")
+        self.write("CHANGELOG.md", "# 历史\n\nMoved to [guide](new.md).\n")
+        self.write("roles/archive/old.md", "# 历史\n\n已迁至 [入口](new.md)。\n")
+        self.write("docs/old.md", "# 文档跳转不属本条检查范围\n\n[入口](new.md)\n")
+        self.assertEqual(self.structural_issues(), [])
+
+    def test_h10_role_links_support_common_local_navigation_forms(self):
+        self.write("roles/author guide.md", "# Author\n实质内容。\n")
+        self.write("roles/with(parens).md", "# Guide\n实质内容。\n")
+        self.write("roles/README.md", "# 角色\n选择岗位后读取必读文档。\n[作者](<author guide.md> \"作者\")\n")
+        self.write("AGENTS.md", '''# Router
+Start from the original assignment before choosing a role.
+[roles](roles/README.md#any-anchor)
+[author](roles/author%20guide.md)
+[parentheses](roles/with(parens).md)
+[with [nested] label](roles/README.md)
+[root](/roles/README.md)
+[reference][role guide]
+![image](roles/README.md)
+<a href="roles/README.md">Roles</a>
+[remote](https://example.test/absent.md)
+[mail](mailto:owner@example.test)
+[self](#a-heading)
+[role guide]: roles/README.md
+`[inline example](missing.md)`
+<!-- [comment example](missing-comment.md) -->
+~~~markdown
+[example](also-missing.md)
+~~~
+''')
+        self.assertEqual(self.structural_issues(), [])
+
+    def test_h10_missing_role_links_in_both_routing_pages_are_reported(self):
+        self.write("AGENTS.md", "# Entry\nChoose a role first.\n[missing](roles/no.md)\n")
+        self.write("roles/README.md", '# Roles\nRead the assigned guide.\n<a href="no.md">Missing</a>\n')
+        self.assertEqual(self.structural_issues(), [
+            ("AGENTS.md", "role-target-missing"), ("roles/README.md", "role-target-missing")])
+
+    def test_h10_role_targets_must_be_files_inside_root_and_include_reference_images(self):
+        (self.root / "directory").mkdir()
+        targets = ("directory", "../outside.md", "missing%20guide.md", "file:///missing/guide.md")
+        for target in targets:
+            with self.subTest(target=target):
+                self.write("AGENTS.md", f"# Entry\nChoose a role first.\n![guide][target]\n\n[target]: {target}\n")
+                self.assertEqual(self.structural_issues(), [("AGENTS.md", "role-target-missing")])
+
+    def test_h10_roles_configuration_checks_all_guide_targets(self):
+        self.write("roles/author.md", "# Author\nRead the assignment and evidence.\n")
+        self.write(".control/roles.json", json.dumps({"responsibilities": {"author": "roles/author.md"}}))
+        self.assertEqual(self.structural_issues(), [])
+        for value in ({"responsibilities": {"author": "roles/missing.md"}},
+                      {"responsibilities": {"author": "https://example.test/role.md"}},
+                      {"responsibilities": {"author": "roles/author.md"}, "entry": "missing.md"},
+                      {"responsibilities": []}):
+            with self.subTest(value=value):
+                self.write(".control/roles.json", json.dumps(value))
+                self.assertEqual(self.structural_issues(), [(".control/roles.json", "role-target-missing")])
+
+    def test_h10_tracked_deletions_have_no_bytes_but_incoming_links_still_fail(self):
+        self.git("init", "--quiet")
+        target = self.write("roles/old.md", "# Old guide\nRead original evidence.\n")
+        self.git("add", "roles/old.md")
+        target.unlink()
+        self.write("AGENTS.md", "# Entry\nChoose a role first.\n[old](roles/old.md)\n")
+        self.assertEqual(self.structural_issues(), [("AGENTS.md", "role-target-missing")])
+
+    def test_h10_serial_and_parallel_checks_return_identical_diagnostics(self):
+        self.write("AGENTS.md", "x" * 2001)
+        self.write("roles/new.md", "# 旧入口\n已迁至 [新入口](new.md)。\n")
+        self.bin_manifest()
+        self.write("bin/new.py", "# new implementation\n")
+        serial = self.invoke("check")[1]
+        completed = subprocess.run(
+            [sys.executable, "-B", str(Path(repository.__file__)), "check", "--workers", "2", "--root", str(self.root)],
+            capture_output=True, text=True, env=repository.git_environment())
+        self.assertEqual(completed.returncode, 1, completed.stderr)
+        self.assertEqual(serial, json.loads(completed.stdout))
+
     def test_shared_inputs_and_future_profiles_are_visible_to_git_and_inventory(self):
         self.git("init", "--quiet")
         self.write(".gitignore", (Path(repository.__file__).parents[1] / ".gitignore").read_bytes())
@@ -565,6 +728,65 @@ class RepositoryTests(unittest.TestCase):
             env=repository.git_environment())
         self.assertEqual(json.loads(completed.stdout)["files"], ["nested/child.txt", "root.txt"])
         self.assertFalse((self.root / ".git").exists())
+
+
+class HandoffSchemaTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from jsonschema import Draft202012Validator, FormatChecker
+        cls.validators = {}
+        for name in ("summary", "parked-gap-report", "console-handoff"):
+            schema = json.loads((Path(repository.__file__).parents[1] / "schemas" / (name + ".schema.json")).read_text())
+            Draft202012Validator.check_schema(schema)
+            cls.validators[name] = Draft202012Validator(schema, format_checker=FormatChecker())
+
+    def test_summary_preserves_three_check_states_and_requires_complete_metadata(self):
+        validator = self.validators["summary"]
+        summary = {"schema": "tiangong-lca-workbench.summary.v1", "demand_id": "D-1", "status": "reviewing",
+                   "checks": {"closure": "pass", "scientific_review": "fail", "readback": "not_run"},
+                   "snapshot_sha256": "a" * 64, "attempts": 1, "updated_at": "2026-12-06T12:00:00+08:00"}
+        self.assertTrue(validator.is_valid(summary))
+        for key in summary:
+            with self.subTest(missing=key):
+                self.assertFalse(validator.is_valid({k: v for k, v in summary.items() if k != key}))
+        for value in ("PASS", True, None, "skipped"):
+            with self.subTest(check=value):
+                self.assertFalse(validator.is_valid({**summary, "checks": {"closure": value}}))
+        for update in ({"checks": {}}, {"attempts": -1}, {"attempts": 1.5}, {"snapshot_sha256": "wrong"},
+                       {"status": "published"}, {"updated_at": "not-a-timestamp"}):
+            with self.subTest(update=update):
+                self.assertFalse(validator.is_valid({**summary, **update}))
+        self.assertTrue(validator.is_valid({**summary, "status": "authoring", "snapshot_sha256": None}))
+        self.assertFalse(validator.is_valid({**summary, "status": "draft_for_review", "snapshot_sha256": None}))
+
+    def test_parked_and_deferred_reports_require_evidence_and_requeue_conditions(self):
+        validator = self.validators["parked-gap-report"]
+        report = {"demand_id": "D-2", "gap_type": "inventory_evidence", "checked_sources": ["公开报告第 4 表：缺产量"],
+                  "missing_evidence": ["单位化所需的真实产量"], "requeue_condition": "取得同边界产量或获准的新来源"}
+        for status in ("parked_gap", "deferred"):
+            self.assertTrue(validator.is_valid({**report, "status": status}))
+        for key in report:
+            with self.subTest(missing=key):
+                self.assertFalse(validator.is_valid({k: v for k, v in report.items() if k != key}))
+        for update in ({"missing_evidence": []}, {"checked_sources": "unstructured"}, {"requeue_condition": ""}):
+            self.assertFalse(validator.is_valid({**report, **update}))
+
+    def test_console_envelope_retains_attempt_receipts_and_cannot_complete_without_success(self):
+        validator = self.validators["console-handoff"]
+        handoff = {"handoff_id": "H-1", "demand_id": "D-3", "action_type": "repoint",
+                   "target": {"type": "flow", "id": "flow-1", "version": "01.01.000"},
+                   "receipts": [], "status": "pending_approval"}
+        self.assertTrue(validator.is_valid(handoff))
+        for key in handoff:
+            self.assertFalse(validator.is_valid({k: v for k, v in handoff.items() if k != key}))
+        self.assertFalse(validator.is_valid({**handoff, "status": "completed"}))
+        failed = {"attempt_id": "a-1", "status": "failed", "receipt_ref": "receipts/a-1.json"}
+        succeeded = {"attempt_id": "a-2", "status": "succeeded", "receipt_ref": "receipts/a-2.json"}
+        self.assertTrue(validator.is_valid({**handoff, "status": "pending_reconcile", "receipts": [
+            {**failed, "status": "pending_reconcile"}]}))
+        self.assertFalse(validator.is_valid({**handoff, "status": "completed", "receipts": [failed]}))
+        self.assertTrue(validator.is_valid({**handoff, "status": "completed", "receipts": [failed, succeeded]}))
+        self.assertFalse(validator.is_valid({**handoff, "target": {"id": "no-version"}}))
 
 
 if __name__ == "__main__":

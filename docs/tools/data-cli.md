@@ -76,7 +76,7 @@ Model 本地生成用 `dataset model build-resulting-process`，按原请求读�
 
 已装 `tiangong-kb-sci-search`、`tiangong-kb-report-search`、`academic-paper-download`、`document-granular-decompose`。用 `bin/env_run.py research` 调用其脚本；SCI／Report wrapper 通过已绑定 `TIANGONG_AI_CLI_BIN` 使用 0.0.64，不临时下载旧版。论文下载按 Skill 的独立 Python runtime 使用。项目未配置 SCI、Report、Unstructured 服务凭据时，在线调用是明确的外部边界；可继续公开来源研究、已下载材料和本地处理。
 
-Flow 治理、生命周期、语言专项、删除、发布等继续读对应已装 Skill 及 [实际授权](../../AGENTS.md#权限和恢复)。历史工具说明见 原绑定记录（v1 历史路径：`legacy-local-tools.md`）；Utilities 见 [专用入口](utilities.md)。历史回执只证明当时结果，当前命令以当前帮助和实际运行结果为准。
+Flow 治理、生命周期、语言专项、删除、发布等继续读对应已装 Skill 及 [实际授权](../data/authority.md)。历史工具说明见 原绑定记录（v1 历史路径：`legacy-local-tools.md`）；Utilities 见 [专用入口](utilities.md)。历史回执只证明当时结果，当前命令以当前帮助和实际运行结果为准。
 
 ## 按工作选择技能
 

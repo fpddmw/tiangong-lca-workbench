@@ -6,7 +6,7 @@
 > - **文档状态**：活跃主线（本仓库关于上游依赖边界与缺陷归属的唯一权威规范 / SSOT，对应 [`.control/policy.json`](../../.control/policy.json) 的 `engineering_delivery`）。
 > - **目标读者**：工作台维护者（[`roles/maintainer.md`](../../roles/maintainer.md)）、修改 `bin/` 门禁或工具链的 Agent、排查 CLI / SDK / Skill / 平台异常的贡献者。
 > - **内容定位**：界定本工作台与天工上游通用工具的职责分界、缺陷/需求归属判定原则（本仓优先、通用才上提）、上游版本巡检与官方更新回验流程，以及脱敏英文 Issue 提报与工程授权边界。
-> - **关联契约**：[演进蓝图与修改守则](../workspace/evolution-roadmap.md) ｜ [权限与恢复](../../AGENTS.md#权限和恢复) ｜ 更新日期：`2026-11-27`
+> - **关联契约**：[演进蓝图与修改守则](../workspace/evolution-roadmap.md) ｜ [权限与恢复](../data/authority.md) ｜ 更新日期：`2026-11-27`
 
 ---
 

@@ -10,6 +10,7 @@ from bisect import bisect_left
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
+from html.parser import HTMLParser
 import hashlib
 import json
 import os
@@ -18,6 +19,7 @@ import re
 import stat
 import subprocess
 import tempfile
+from urllib.parse import unquote, urlsplit
 
 from workspace_files import is_credential_filename
 
@@ -27,11 +29,14 @@ SCAN_CHUNK_BYTES = 1024 * 1024
 SCAN_OVERLAP_BYTES = 64 * 1024
 REVIEWED_FILES_PATH = "docs/workspace/reviewed-files.json"
 REVIEWED_FILES_SCHEMA = "tiangong-lca-workbench.reviewed-files.v1"
+BIN_ENTRYPOINTS_PATH = ".control/bin-entrypoints.json"
+ROLE_BUDGET_EXEMPTIONS = {"README.md", "AGENTS.md", "COORDINATION.md", "WORKSPACE-MAINTENANCE.md"}
+BIN_CODE_SUFFIXES = {".py", ".mjs", ".ps1"}
 CONTROL_STATE = {
     "accounts.json", "runtime.json", "host.json", "config.json", "swe-2-dsh-review.json",
     "dsh-recovery.json", "dsh-recovery.stderr", "dsh-recovery-wakeup", "backups",
     "board-open", "execution-locks", "hook-cache", "devin-observer", "production", "installed-profiles",
-    "concurrency-locks",
+    "concurrency-locks", "EMERGENCY_STOP",
 }
 CONTROL_STATE.update(host + "-capacity" + suffix for host in ("dsh", "devin")
                      for suffix in (".json", "-observed.json", ".pending", ".lock"))
@@ -479,10 +484,209 @@ def inspect_worker_candidate(relative):
     return inspect_candidate(relative, *_WORKER_STATE)
 
 
+def structural_bytes(root, relative):
+    """Read bounded public structural inputs without following material aliases."""
+    if forbidden_path(relative):
+        return None
+    try:
+        info, problem = candidate_stat(root, relative)
+        if problem or info.st_size > MAX_FILE_BYTES:
+            return None
+        descriptor = os.open(root / relative, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        with os.fdopen(descriptor, "rb") as candidate:
+            opened = os.fstat(candidate.fileno())
+            if (opened.st_dev, opened.st_ino) != (info.st_dev, info.st_ino):
+                return None
+            data = candidate.read(MAX_FILE_BYTES + 1)
+            finished = os.fstat(candidate.fileno())
+            if (len(data) != opened.st_size or len(data) > MAX_FILE_BYTES
+                    or (finished.st_size, finished.st_mtime_ns) != (opened.st_size, opened.st_mtime_ns)):
+                return None
+            return data
+    except (OSError, RuntimeError):
+        return None  # The ordinary candidate inspection reports unavailable files.
+
+
+def markdown_prose(body):
+    """Omit code examples before checking navigation and redirect-only pages."""
+    lines = []
+    fence = None
+    for line in body.splitlines():
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        if fence:
+            if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
+                    and not marker[2].strip()):
+                fence = None
+        elif marker:
+            fence = marker[1]
+        else:
+            lines.append(line)
+    prose = re.sub(r"<!--.*?-->", "", "\n".join(lines), flags=re.DOTALL)
+    return re.sub(r"(`+).*?\1", "", prose, flags=re.DOTALL)
+
+
+INLINE_LINK = re.compile(
+    r"!?\[(?:[^\[\]\n]|\[[^\]\n]*\])*\]\(\s*"
+    r"(?:<([^>\n]+)>|((?:\\.|[^\s()\\]|\([^()\n]*\))+))"
+    r"\s*(?:[\"'][^\n]*?[\"']\s*)?\)")
+REFERENCE_LINK = re.compile(r"^ {0,3}\[([^\]\n]+)\]:\s*(?:<([^>\n]+)>|(\S+)).*$", re.MULTILINE)
+
+
+class NavigationLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        self.links.extend(value for name, value in attrs if name in {"href", "src"} and value)
+
+
+def markdown_destinations(prose):
+    """Collect inline, reference, image and HTML destinations using stdlib only."""
+    links = [match[1] or match[2] for match in INLINE_LINK.finditer(prose)]
+    references = {" ".join(match[1].split()).casefold(): match[2] or match[3]
+                  for match in REFERENCE_LINK.finditer(prose)}
+    without_definitions = REFERENCE_LINK.sub("", prose)
+    for match in re.finditer(r"\[([^\]\n]+)\](?:\[([^\]\n]*)\])?", without_definitions):
+        label = " ".join((match[2] or match[1]).split()).casefold()
+        if label in references:
+            links.append(references[label])
+    html = NavigationLinks()
+    html.feed(prose)
+    return sorted(set(links + html.links))
+
+
+def pure_redirect_stub(body):
+    prose = markdown_prose(body)
+    prose = re.sub(r"<h[1-6]\b[^>]*>.*?</h[1-6]>", "", prose, flags=re.IGNORECASE)
+    redirect = re.compile(r"已迁至|已迁移至|moved\s+to|redirect(?:ed)?\s+to", re.IGNORECASE)
+    if not markdown_destinations(prose) and not redirect.search(prose):
+        return False
+    prose = REFERENCE_LINK.sub("", prose)
+    for line in prose.splitlines():
+        if re.match(r"^\s*#{1,6}\s", line):
+            continue
+        if redirect.search(line):
+            continue
+        remainder = INLINE_LINK.sub("", line)
+        remainder = re.sub(r"\[[^\]]+\](?:\[[^\]]*\])?", "", remainder)
+        remainder = re.sub(r"<a\b[^>]*>.*?</a>", "", remainder, flags=re.IGNORECASE)
+        remainder = re.sub(r"<[^>]*>", "", remainder)
+        if remainder.strip(" \t>*_-.|·:：。![]()0123456789"):
+            return False
+    return True
+
+
+def inspect_structure(root, selected):
+    """H10 applies to current public candidates; manifests opt in bin policing."""
+    issues = []
+    paths = set(selected)
+    # An ignored manifest still opts this root in; legacy synthetic roots do not.
+    has_bin_manifest = BIN_ENTRYPOINTS_PATH in selected or os.path.lexists(root / BIN_ENTRYPOINTS_PATH)
+    if has_bin_manifest:
+        paths.add(BIN_ENTRYPOINTS_PATH)
+
+    def issue(relative, code):
+        issues.append({"path": relative, "code": code})
+
+    def target_exists(source, destination):
+        try:
+            parts = urlsplit(destination)
+            if parts.scheme not in {"", "file"} or parts.netloc not in {"", "localhost"}:
+                return True  # Remote URLs are outside this local structural check.
+            path = unquote(parts.path)
+            if parts.scheme == "file" and path.startswith("/"):
+                target = Path(path)
+            elif path.startswith("/") and Path(path).is_relative_to(root):
+                target = Path(path)
+            else:
+                target = root / path.lstrip("/") if path.startswith("/") else (root / source).parent / path
+            if not path:
+                target = root / source
+            target = target.resolve()
+            return target.is_relative_to(root) and target.is_file()
+        except (OSError, RuntimeError, ValueError):
+            return False
+
+    for relative in sorted(paths):
+        path = PurePosixPath(relative)
+        role_entry = (path.parts[0] == "roles" and path.suffix == ".md"
+                      and ((len(path.parts) == 2 and path.name not in ROLE_BUDGET_EXEMPTIONS)
+                           or (len(path.parts) == 3 and path.name == "README.md")))
+        stub_candidate = (path.suffix == ".md" and (len(path.parts) == 1 or path.parts[0] == "roles")
+                          and not re.search(r"archive|changelog", relative, re.IGNORECASE))
+        if not (relative in {"AGENTS.md", "roles/README.md", ".control/roles.json", BIN_ENTRYPOINTS_PATH}
+                or role_entry or stub_candidate):
+            continue
+        if relative == "AGENTS.md" or role_entry:
+            try:
+                info, problem = candidate_stat(root, relative)
+                if not problem:
+                    if relative == "AGENTS.md" and info.st_size > 2000:
+                        issue(relative, "root-agent-budget")
+                    if role_entry and info.st_size > 6500:
+                        issue(relative, "role-page-budget")
+            except (OSError, RuntimeError):
+                pass  # Ordinary candidate inspection reports inaccessible files.
+        data = structural_bytes(root, relative)
+        if data is None:
+            if relative == BIN_ENTRYPOINTS_PATH:
+                issue(relative, "undocumented-bin-entry")
+            continue
+        body = data.decode("utf-8", errors="replace")
+        if stub_candidate and pure_redirect_stub(body):
+            issue(relative, "no-new-stub")
+        if relative in {"AGENTS.md", "roles/README.md"}:
+            if any(not target_exists(relative, link) for link in markdown_destinations(markdown_prose(body))):
+                issue(relative, "role-target-missing")
+        if relative == ".control/roles.json":
+            try:
+                roles = json.loads(body)
+                guides = list(roles["responsibilities"].values())
+                guides.extend(roles[key] for key in ("entry", "central_package") if key in roles)
+                if any(not isinstance(guide, str) or not guide.strip()
+                       or urlsplit(guide).scheme or urlsplit(guide).netloc
+                       or not target_exists("AGENTS.md", guide) for guide in guides):
+                    raise ValueError("Invalid role target")
+            except (ValueError, TypeError, KeyError, AttributeError):
+                issue(relative, "role-target-missing")
+        if relative == BIN_ENTRYPOINTS_PATH:
+            try:
+                manifest = json.loads(body)
+                entries = []
+                for key in ("documented_entrypoints", "legacy_baseline"):
+                    values = manifest[key]
+                    if not isinstance(values, list):
+                        raise ValueError("Invalid entry list")
+                    for value in values:
+                        if (not isinstance(value, str) or len(PurePosixPath(value).parts) != 2
+                                or PurePosixPath(value).parts[0] != "bin"
+                                or PurePosixPath(value).as_posix() != value
+                                or PurePosixPath(value).suffix not in BIN_CODE_SUFFIXES):
+                            raise ValueError("Invalid entry path")
+                    entries.extend(values)
+                allowed = set(entries)
+                code_paths = set(selected)
+                directory = root / "bin"
+                if not directory.is_symlink() and directory.is_dir():
+                    code_paths.update("bin/" + child.name for child in directory.iterdir() if child.is_file())
+                for candidate in sorted(code_paths):
+                    code = PurePosixPath(candidate)
+                    if (len(code.parts) == 2 and code.parts[0] == "bin"
+                            and code.suffix in BIN_CODE_SUFFIXES and candidate not in allowed):
+                        issue(candidate, "undocumented-bin-entry")
+            except (ValueError, TypeError, KeyError):
+                issue(relative, "undocumented-bin-entry")
+    return issues
+
+
 def inspect(root, include_files=False, workers=1):
     if not 1 <= workers <= 8:
         raise InspectionError("Worker count must be between 1 and 8")
     candidates, tracked, ignored_tracked, mode, lfs = enumerate_candidates(root)
+    # Tracked deletions have no candidate bytes. Keep them in tracked_count, and
+    # still detect any navigation pointing to the removed files through H10.
+    candidates = [relative for relative in candidates if os.path.lexists(root / relative)]
     selected = set(candidates) - ignored_tracked
     issues = []
     counts = Counter(category(relative) for relative in candidates)
@@ -509,6 +713,7 @@ def inspect(root, include_files=False, workers=1):
         except (OSError, RuntimeError) as error:
             raise InspectionError("Parallel working-tree inspection could not complete") from error
 
+    issues.extend(inspect_structure(root, selected))
     result = {
         "schema": "data-workspace.repository-check.v1",
         "ok": not issues,

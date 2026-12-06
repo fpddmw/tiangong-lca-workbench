@@ -559,7 +559,8 @@ class WorkerLoopTests(unittest.TestCase):
                         "schema": "tiangong-lca-workbench.outcome.v1",
                         "demand_id": demand_id,
                         "status": "draft_for_review",
-                        "closed_at": "2026-12-01T00:05:00Z",
+                        "closed_at": datetime.now(timezone.utc).isoformat(),
+                        "board_confirmed": True,
                         "summary": "Mocked complete unit process",
                     }
                 ),
