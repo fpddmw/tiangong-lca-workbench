@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -88,6 +89,45 @@ INTERNAL_TRACKING_LEAK_RE = re.compile(
     r"|^\s*拆分依据：",
     re.IGNORECASE,
 )
+PROCESS_PIPELINE_ARTIFACT_RE = re.compile(
+    r"\[tg_io_(?:kind|uom)_tag="
+    r"|TIDAS_IMPORT_GAP_V1|tidasimport:conversionGap"
+    r"|\bNo\s+quantitative\s+values\s+in\s+(?:allowed\s+)?primary\s+cluster\b"
+    r"|主(?:集群|簇)中无定量(?:数值|值)"
+    r"|\bBalance\s+review\s+outcome\s*\(P\d+\):"
+    r"|平衡审查结果[（(]P\d+[)）][：:]",
+    re.IGNORECASE,
+)
+FUNCTIONAL_UNIT_DUP_OF_EN_RE = re.compile(r"\bof(?:\s+of)+\b", re.IGNORECASE)
+FUNCTIONAL_UNIT_GENERIC_ZH_RE = re.compile(r"^\s*\d+(?:\.\d+)?\s*单位\s+")
+UNIT_PROCESS_EXCLUDING_DOWNSTREAM_RE = re.compile(
+    r"\b(?:excluding|excludes|without)\s+(?:downstream|subsequent|further)\b"
+    r"|\bup\s+to\s+(?:slab|billet|bloom|crude\s+steel|hot\s+metal|clinker)\b"
+    r"|不包含(?:后续|下游)|不含(?:后续|下游)|仅(?:至|到)(?:板坯|钢坯|粗钢|熟料)",
+    re.IGNORECASE,
+)
+DOWNSTREAM_CHAIN_INCLUSION_RE = re.compile(
+    r"\b(?:followed\s+by|then)\s+(?:hot\s+rolling|cold\s+rolling|slitting|coating|galvanizing|plating|finishing)\b"
+    r"|(?:随后|再|然后).{0,12}(?:热轧|冷轧|分条|涂覆|镀锌|电镀|精整)",
+    re.IGNORECASE,
+)
+CARBON_FUEL_OR_REDUCTANT_BASENAME_RE = re.compile(
+    r"\b(?:metallurgical\s+coke|coke\s+oven\s+gas|blast\s+furnace\s+gas|coking\s+coal"
+    r"|anthracite|bituminous\s+coal|hard\s+coal|steam\s+coal|thermal\s+coal|lignite"
+    r"|pulverized\s+coal|raw\s+coal|natural\s+gas|liquefied\s+natural\s+gas|diesel(?:\s+fuel)?|fuel\s+oil"
+    r"|heavy\s+fuel\s+oil|light\s+fuel\s+oil|gasoline|petrol|kerosene|liquefied\s+petroleum\s+gas"
+    r"|lpg|coal\s+gas|producer\s+gas|fuel\s+coal)\b"
+    r"|冶金焦|焦炭|焦炉煤气|高炉煤气|无烟煤|烟煤|褐煤|动力煤|原煤|喷吹煤|天然气|液化天然气|柴油|燃料油|重油|汽油|煤油|液化石油气",
+    re.IGNORECASE,
+)
+NON_COMBUSTION_CARBON_EXEMPT_RE = re.compile(
+    r"\b(?:feedstock|non[- ]combustion|carbon\s+capture|carbon\s+sequestration|raw\s+material\s+only"
+    r"|no\s+direct\s+combustion|upstream\s+only|coking\s+yield|carbon\s+content\s+retained"
+    r"|coal\s+washing|coal\s+preparation|purification|liquefaction|compression|pipeline\s+transmission)\b"
+    r"|作(?:为)?原料|非燃烧|碳捕集|碳封存|碳固定|不直接燃烧|无直接燃烧|仅作原料|不含燃烧|洗煤|选煤|净化|液化|压缩|管道输送|配气",
+    re.IGNORECASE,
+)
+CO2_OUTPUT_FLOW_RE = re.compile(r"\bcarbon\s+dioxide\b|\bco2\b|二氧化碳", re.IGNORECASE)
 REDUNDANT_NAME_FLOW_PROPERTIES_EN_RE = re.compile(
     r"^(?:mass|volume|area|length|net\s+calorific\s+value|gross\s+calorific\s+value"
     r"|calorific\s+value|energy|item\s+count|number\s+of\s+items?|goods\s+transport"
@@ -1550,6 +1590,202 @@ def check_flow_methodology_and_bilingual(
     return {"issues": issues, "warnings": warnings}
 
 
+def _all_lang_texts(val: Any) -> str:
+    return " ".join(text for _, _, text in _iter_lang_entries(val, ""))
+
+
+def _check_process_narrative_and_qref(
+    root_key: str,
+    body: dict[str, Any],
+    path: str,
+) -> list[dict[str, Any]]:
+    """Enforce unit-boundary narrative consistency, QRef hygiene, and zero pipeline leaks."""
+    if root_key not in ("processDataSet", "lifeCycleModelDataSet"):
+        return []
+
+    info_key = "processInformation" if root_key == "processDataSet" else "lifeCycleModelInformation"
+    info = body.get(info_key)
+    info_dict = info if isinstance(info, dict) else {}
+    dsi = info_dict.get("dataSetInformation")
+    dsi_dict = dsi if isinstance(dsi, dict) else {}
+    qref = info_dict.get("quantitativeReference")
+    qref_dict = qref if isinstance(qref, dict) else {}
+    tech = info_dict.get("technology")
+    tech_dict = tech if isinstance(tech, dict) else {}
+
+    mv = body.get("modellingAndValidation")
+    mv_dict = mv if isinstance(mv, dict) else {}
+    dstr = mv_dict.get("dataSourcesTreatmentAndRepresentativeness")
+    dstr_dict = dstr if isinstance(dstr, dict) else {}
+    lci = mv_dict.get("LCIMethodAndAllocation")
+    lci_dict = lci if isinstance(lci, dict) else {}
+
+    adm = body.get("administrativeInformation")
+    adm_dict = adm if isinstance(adm, dict) else {}
+    cg = adm_dict.get("common:commissionerAndGoal")
+    cg_dict = cg if isinstance(cg, dict) else {}
+
+    issues: list[dict[str, Any]] = []
+
+    # Rule A: internal-pipeline-artifact-leak (never scan external flow shortDescriptions)
+    scan_targets: list[tuple[str, Any]] = [
+        (f"/{root_key}/{info_key}/dataSetInformation/common:generalComment", dsi_dict.get("common:generalComment")),
+        (f"/{root_key}/{info_key}/technology/technologyDescriptionAndIncludedProcesses", tech_dict.get("technologyDescriptionAndIncludedProcesses")),
+        (f"/{root_key}/{info_key}/technology/technologicalApplicability", tech_dict.get("technologicalApplicability")),
+        (f"/{root_key}/{info_key}/quantitativeReference/functionalUnitOrOther", qref_dict.get("functionalUnitOrOther")),
+        (f"/{root_key}/modellingAndValidation/dataSourcesTreatmentAndRepresentativeness/dataCutOffAndCompletenessPrinciples", dstr_dict.get("dataCutOffAndCompletenessPrinciples")),
+        (f"/{root_key}/modellingAndValidation/dataSourcesTreatmentAndRepresentativeness/dataTreatmentAndExtrapolationsPrinciples", dstr_dict.get("dataTreatmentAndExtrapolationsPrinciples")),
+        (f"/{root_key}/modellingAndValidation/dataSourcesTreatmentAndRepresentativeness/dataSelectionAndCombinationPrinciples", dstr_dict.get("dataSelectionAndCombinationPrinciples")),
+        (f"/{root_key}/modellingAndValidation/dataSourcesTreatmentAndRepresentativeness/useAdviceForDataSet", dstr_dict.get("useAdviceForDataSet")),
+        (f"/{root_key}/administrativeInformation/common:commissionerAndGoal/common:intendedApplications", cg_dict.get("common:intendedApplications")),
+    ]
+    if root_key == "processDataSet":
+        ex_obj = body.get("exchanges")
+        exs_raw = ex_obj.get("exchange") if isinstance(ex_obj, dict) else None
+        for idx, ex in enumerate(_as_list(exs_raw)):
+            if not isinstance(ex, dict):
+                continue
+            ex_ptr = (
+                f"/processDataSet/exchanges/exchange/{idx}/generalComment"
+                if isinstance(exs_raw, list)
+                else "/processDataSet/exchanges/exchange/generalComment"
+            )
+            scan_targets.append((ex_ptr, ex.get("generalComment")))
+
+    seen_artifacts: set[tuple[str, str]] = set()
+    for base_ptr, val in scan_targets:
+        for jpath, lang, text in _iter_lang_entries(val, base_ptr):
+            if PROCESS_PIPELINE_ARTIFACT_RE.search(text):
+                dedupe_key = (jpath, lang.strip().lower())
+                if dedupe_key in seen_artifacts:
+                    continue
+                seen_artifacts.add(dedupe_key)
+                issues.append(
+                    {
+                        "code": "internal-pipeline-artifact-leak",
+                        "path": path,
+                        "json_path": jpath,
+                        "language": lang,
+                        "detail": (
+                            f"Dataset narrative at {jpath} contains internal pipeline marker "
+                            f"or placeholder text: {text[:120]!r}"
+                        ),
+                    }
+                )
+
+    # Rule B: functional-unit-template-defect & functional-unit-language-mismatch
+    fu_val = qref_dict.get("functionalUnitOrOther")
+    fu_ptr = f"/{root_key}/{info_key}/quantitativeReference/functionalUnitOrOther"
+    for jpath, lang, text in _iter_lang_entries(fu_val, fu_ptr):
+        lang_norm = lang.strip().lower()
+        if lang_norm == "en" and FUNCTIONAL_UNIT_DUP_OF_EN_RE.search(text):
+            issues.append(
+                {
+                    "code": "functional-unit-template-defect",
+                    "path": path,
+                    "json_path": jpath,
+                    "language": lang,
+                    "detail": (
+                        "English functionalUnitOrOther contains duplicated 'of of' template text: "
+                        f"{text[:120]!r}"
+                    ),
+                }
+            )
+        elif lang_norm == "zh" and FUNCTIONAL_UNIT_GENERIC_ZH_RE.search(text):
+            issues.append(
+                {
+                    "code": "functional-unit-template-defect",
+                    "path": path,
+                    "json_path": jpath,
+                    "language": lang,
+                    "detail": (
+                        "Chinese functionalUnitOrOther uses unnormalized '1 单位 ...' template placeholder: "
+                        f"{text[:120]!r}"
+                    ),
+                }
+            )
+
+    fu_langs = _collect_lang_text_map(fu_val)
+    name_obj = dsi_dict.get("name")
+    bn_langs = _collect_lang_text_map(name_obj.get("baseName")) if isinstance(name_obj, dict) else {}
+    if fu_langs and "en" in bn_langs and "zh" in bn_langs:
+        missing_fu = [lang for lang in ("en", "zh") if lang not in fu_langs]
+        if missing_fu:
+            issues.append(
+                {
+                    "code": "functional-unit-language-mismatch",
+                    "path": path,
+                    "json_path": fu_ptr,
+                    "missing_languages": missing_fu,
+                    "detail": (
+                        "functionalUnitOrOther must include both 'en' and 'zh' when baseName is "
+                        f"bilingual (missing: {', '.join(missing_fu)})."
+                    ),
+                }
+            )
+
+    if root_key != "processDataSet":
+        return issues
+
+    # Rule C: technology-chain-prefix-leak (unit generalComment prepended with parent-chain prefix)
+    gc_map = _collect_lang_text_map(dsi_dict.get("common:generalComment"))
+    tech_ptr = "/processDataSet/processInformation/technology/technologyDescriptionAndIncludedProcesses"
+    tech_map = _collect_lang_text_map(tech_dict.get("technologyDescriptionAndIncludedProcesses"))
+    for lang, min_gc, anchor_len, min_prefix, seps in (
+        ("en", 40, 60, 25, ("; ", ";")),
+        ("zh", 20, 30, 12, ("；", ";")),
+    ):
+        gc_norm = " ".join(gc_map.get(lang, "").split())
+        tech_norm = " ".join(tech_map.get(lang, "").split())
+        if len(gc_norm) >= min_gc and tech_norm:
+            anchor = gc_norm[:min(anchor_len, len(gc_norm))]
+            pos = tech_norm.find(anchor)
+            if pos > 0:
+                prefix = tech_norm[:pos]
+                if any(sep in prefix for sep in seps) and len(prefix.strip(" ;；")) >= min_prefix:
+                    issues.append(
+                        {
+                            "code": "technology-chain-prefix-leak",
+                            "path": path,
+                            "json_path": tech_ptr,
+                            "language": lang,
+                            "detail": (
+                                f"technologyDescriptionAndIncludedProcesses ({lang}) prepends a "
+                                "multi-clause parent-chain prefix before this unit's generalComment: "
+                                f"{prefix.strip(' ;；')[:120]!r}"
+                            ),
+                        }
+                    )
+
+    # Rule D: unit-process-scope-contradiction
+    tds = str(lci_dict.get("typeOfDataSet") or "").strip()
+    if tds == "Unit process, single operation":
+        int_map = _collect_lang_text_map(cg_dict.get("common:intendedApplications"))
+        for lang in ("en", "zh"):
+            boundary_decl = f"{gc_map.get(lang, '')}\n{int_map.get(lang, '')}"
+            tech_text = tech_map.get(lang, "")
+            first_clause = re.split(r"[;；]", tech_text, maxsplit=1)[0] if tech_text else ""
+            if (
+                UNIT_PROCESS_EXCLUDING_DOWNSTREAM_RE.search(boundary_decl)
+                and DOWNSTREAM_CHAIN_INCLUSION_RE.search(first_clause)
+            ):
+                issues.append(
+                    {
+                        "code": "unit-process-scope-contradiction",
+                        "path": path,
+                        "json_path": tech_ptr,
+                        "language": lang,
+                        "detail": (
+                            f"Unit process ({lang}) excludes downstream operations in generalComment/"
+                            "intendedApplications, yet technologyDescriptionAndIncludedProcesses opens "
+                            f"with downstream chain steps: {first_clause[:120]!r}"
+                        ),
+                    }
+                )
+
+    return issues
+
+
 def check_native_dataset_hygiene(
     raw: dict[str, Any],
     path: str,
@@ -1605,6 +1841,7 @@ def check_native_dataset_hygiene(
     )
     issues.extend(_check_flow_property_semantics(root_key, body, path))
     issues.extend(_check_exchange_comments(root_key, body, path))
+    issues.extend(_check_process_narrative_and_qref(root_key, body, path))
     if check_global_ref_bilingual:
         check_global_ref_short_descriptions(body, f"/{root_key}", path, issues)
 
@@ -1619,6 +1856,94 @@ def check_native_dataset_hygiene(
         return blocking
 
     return issues
+
+
+def check_process_balance_warnings(raw: dict[str, Any], path: str) -> list[dict[str, Any]]:
+    """Warn when a Process consumes fossil fuel or carbon reductants without direct CO2 output."""
+    root_key, body = _find_dataset_root(raw)
+    if root_key != "processDataSet" or not isinstance(body, dict):
+        return []
+
+    pi = body.get("processInformation")
+    pi_dict = pi if isinstance(pi, dict) else {}
+    dsi = pi_dict.get("dataSetInformation")
+    dsi_dict = dsi if isinstance(dsi, dict) else {}
+    qref = pi_dict.get("quantitativeReference")
+    qref_dict = qref if isinstance(qref, dict) else {}
+    tech = pi_dict.get("technology")
+    tech_dict = tech if isinstance(tech, dict) else {}
+
+    qref_ids = {
+        str(x).strip()
+        for x in _as_list(qref_dict.get("referenceToReferenceFlow"))
+        if x is not None and str(x).strip()
+    }
+    name_obj = dsi_dict.get("name")
+    base_name_text = _all_lang_texts(name_obj.get("baseName")) if isinstance(name_obj, dict) else ""
+    if base_name_text and CARBON_FUEL_OR_REDUCTANT_BASENAME_RE.search(base_name_text):
+        return []
+
+    ex_obj = body.get("exchanges")
+    exs = _as_list(ex_obj.get("exchange") if isinstance(ex_obj, dict) else None)
+
+    fuel_inputs: list[str] = []
+    seen_fuels: set[str] = set()
+    has_co2_output = False
+    for ex in exs:
+        if not isinstance(ex, dict):
+            continue
+        iid = str(ex.get("@dataSetInternalID") or "").strip()
+        direction = str(ex.get("exchangeDirection") or "").strip().lower()
+        try:
+            amt = float(str(ex.get("meanAmount")))
+        except (TypeError, ValueError):
+            amt = 0.0
+        if not math.isfinite(amt) or amt <= 0:
+            continue
+
+        ref = ex.get("referenceToFlowDataSet")
+        sd = ref.get("common:shortDescription") if isinstance(ref, dict) else None
+        if direction == "output":
+            if CO2_OUTPUT_FLOW_RE.search(_all_lang_texts(sd)):
+                has_co2_output = True
+        elif direction == "input" and iid not in qref_ids:
+            for _, _, text in _iter_lang_entries(sd, ""):
+                first_seg = re.split(r"[;；]", text, maxsplit=1)[0].strip()
+                if first_seg and CARBON_FUEL_OR_REDUCTANT_BASENAME_RE.search(first_seg):
+                    norm = first_seg.casefold()
+                    if norm not in seen_fuels:
+                        seen_fuels.add(norm)
+                        fuel_inputs.append(first_seg)
+
+    if not fuel_inputs or has_co2_output:
+        return []
+
+    prose = " ".join(
+        part
+        for part in (
+            base_name_text,
+            _all_lang_texts(dsi_dict.get("common:generalComment")),
+            _all_lang_texts(tech_dict.get("technologyDescriptionAndIncludedProcesses")),
+        )
+        if part
+    )
+    if NON_COMBUSTION_CARBON_EXEMPT_RE.search(prose):
+        return []
+
+    return [
+        {
+            "code": "carbon-reductant-without-direct-co2",
+            "path": path,
+            "json_path": "/processDataSet/exchanges/exchange",
+            "fuel_inputs": fuel_inputs,
+            "detail": (
+                "Process consumes fossil fuel or carbon reductant input(s) "
+                f"({', '.join(fuel_inputs[:3])}) with no positive direct CO2 output exchange; "
+                "verify whether direct combustion/reduction CO2 emissions are missing or document "
+                "non-combustion feedstock retention explicitly."
+            ),
+        }
+    ]
 
 
 def check_source_citation_waf_warnings(raw: dict[str, Any], path: str) -> list[dict[str, Any]]:

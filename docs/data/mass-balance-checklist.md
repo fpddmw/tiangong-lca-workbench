@@ -75,3 +75,7 @@
      - `name.flowProperties`：对齐 `tidas_flows.yaml`，**仅在确有定量规格属性（如浓度、纯度、热值，例 `85 wt% H3PO4`、`9.6 MJ/kg net calorific value`）时填写**；无额外定量规格时**必须省略该字段**，严禁填成复述参考流属性/单位的冗余文本（如 `Mass basis (kg)` / `质量计量（kg）`）或空数组 `[]`；
      - `common:synonyms`：设为**推荐项（warning）**，缺失仅报告警不阻断；一旦填写须中英双语齐备并满足双语洁净要求；
      - **零污染与全引用双语**：`baseName` 禁用分号（`;`/`；`），禁止残留 `common:name`/`common:shortName`、`1900-*` 哨兵时间戳、内部追踪号/导入标记（`Draft MINT-`/`WB-*`/`MAP-*`/`tg_io_*`/`tidasimport:conversionGap`），且所有 `GlobalReferenceType.common:shortDescription`、`common:generalComment`、`classification.@name="CPC"` 及 `dataEntryBy` 录入人须完整双语对齐。
+8. **Process 单元边界文本自洽、QRef 洁净与碳还原 `CO2` 守恒自查**（`bin/dataset_checks/content_hygiene.py` + `bin/check_package_closure.py`）：
+   - **单元边界文本不越界**：`technologyDescriptionAndIncludedProcesses` 仅描述本单元工序的输入、工艺转化与参考产品出口（整条摇篮到大门路线及下游加工假设归 `LifecycleModel`，严禁把母链总路线前缀拼入本单元 `common:generalComment` 之前，亦不得与 `common:intendedApplications` 声明的“不包含下游/仅至中间品”边界自相矛盾）；
+   - **`functionalUnitOrOther` 模板洁净与双语对称**：禁止英文 `"of of"` 重复拼写、禁止中文 `"1 单位 <最终成品名>"` 占位模板；当 `baseName` 双语填写时，`functionalUnitOrOther` 须同步给出准确的物理单位与对应参考产品中英文描述；
+   - **零流水线残留与碳还原/燃烧直接 `CO2` 守恒自查**：Process/Model 正文与交换注释严禁残留 `[tg_io_kind_tag=...]`、`[tg_io_uom_tag=...]`、`No quantitative values in primary cluster`、`Balance review outcome (P1)` 等内部流水线占位标记；存在化石燃料或含碳还原剂（焦炭、煤、天然气、柴油等）非参考投入时须核对直接 `CO2` 排放或在正文中显式说明非燃烧原料留存（`check_package_closure.py` 触发 `carbon-reductant-without-direct-co2` 告警）。

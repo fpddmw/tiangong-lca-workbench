@@ -650,15 +650,22 @@ while EFFECTIVE_MAX_WAVES <= 0 or wave_idx < EFFECTIVE_MAX_WAVES:
         elif manifest_items:
             per_card_results: list[dict] = []
             persist_errors_in_wave = False
+            build_attempted = 0
+            build_succeeded = 0
+            quota_recorded_in_persist = False
+            last_persist_error = ""
             for mitem in manifest_items:
                 mdid = str(mitem["demand_id"])
+                is_build = str(mitem.get("mode", "build")) == "build"
+                if is_build:
+                    build_attempted += 1
                 card_args = ["--root", str(ROOT)]
                 if ADAPTER:
                     card_args.extend(["--adapter", ADAPTER])
                 if BOARD:
                     card_args.extend(["--board", BOARD])
                 card_args.extend(["card", mdid, "--mode", str(mitem.get("mode", "build")), "--summary", str(mitem["summary"])])
-                if mitem.get("mode", "build") == "build":
+                if is_build:
                     if mitem.get("reference_documents"):
                         card_args.extend(["--reference-documents", str(mitem["reference_documents"])])
                     if mitem.get("overlay"):
@@ -682,24 +689,53 @@ while EFFECTIVE_MAX_WAVES <= 0 or wave_idx < EFFECTIVE_MAX_WAVES:
                 try:
                     c_res = _run_py("bin/persist_card.py", *card_args)
                     closed_ids.add(mdid)
+                    if is_build:
+                        build_succeeded += 1
                     per_card_results.append(c_res)
                 except Exception as card_exc:
                     persist_errors_in_wave = True
                     err_txt = str(card_exc)
+                    last_persist_error = err_txt[:200]
                     per_card_results.append({"demand_id": mdid, "disposition": "persist_error", "error": err_txt[:400]})
                     _append_escalation({"wave": wave_idx, "lane": LANE, "demand_id": mdid, "reason": "persist_card_error", "error": err_txt[:400]})
-                    rec_args = ["--root", str(ROOT), "--account-key", ACCOUNT_KEY, "record-outcome", "--reason", err_txt[:200]]
-                    if "429" in err_txt or "RESOURCE_EXHAUSTED" in err_txt:
-                        rec_args.append("--quota-exhausted")
-                    _run_py("bin/concurrency_guard.py", *rec_args, check=False)
-                    if not _has_local_outcome(mdid):
+                    is_quota = "429" in err_txt or "RESOURCE_EXHAUSTED" in err_txt
+                    if is_quota:
+                        _run_py(
+                            "bin/concurrency_guard.py",
+                            "--root",
+                            str(ROOT),
+                            "--account-key",
+                            ACCOUNT_KEY,
+                            "record-outcome",
+                            "--reason",
+                            err_txt[:200],
+                            "--quota-exhausted",
+                            check=False,
+                        )
+                        quota_recorded_in_persist = True
+                    is_unknown_write = "PersistWriteUnknownError" in err_txt or "WRITE_OUTCOME_UNKNOWN" in err_txt
+                    if not _has_local_outcome(mdid) and not is_unknown_write:
                         _run_py("bin/demand.py", *_demand_base_args(), "release", mdid, check=False)
                     log(f"Persist error on {mdid} (isolated from siblings): {err_txt[:200]}")
 
             (wave_dir / "persist-manifest.results.json").write_text(
                 json.dumps(per_card_results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
-            if not agent_errors_in_wave and not persist_errors_in_wave:
+            all_builds_failed = build_attempted > 0 and build_succeeded == 0
+            all_persists_failed = len(closed_ids) == 0 and persist_errors_in_wave
+            if (all_builds_failed or all_persists_failed) and not quota_recorded_in_persist:
+                _run_py(
+                    "bin/concurrency_guard.py",
+                    "--root",
+                    str(ROOT),
+                    "--account-key",
+                    ACCOUNT_KEY,
+                    "record-outcome",
+                    "--reason",
+                    f"wave_persist_failed:{last_persist_error[:160]}",
+                    check=False,
+                )
+            elif not agent_errors_in_wave and len(closed_ids) > 0:
                 _run_py("bin/concurrency_guard.py", "--root", str(ROOT), "--account-key", ACCOUNT_KEY, "record-outcome", "--ok")
             wave_summaries.append({"wave": wave_idx, "count": len(closed_ids), "results": per_card_results})
             log(f"Wave {wave_idx} persisted & closed {len(closed_ids)}/{len(manifest_items)} cards.")

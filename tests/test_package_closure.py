@@ -16,7 +16,10 @@ if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
 import check_package_closure as gate
-from dataset_checks.content_hygiene import check_native_dataset_hygiene
+from dataset_checks.content_hygiene import (
+    check_native_dataset_hygiene,
+    check_process_balance_warnings,
+)
 
 CATALOG_ROWS = [
     {
@@ -2363,6 +2366,460 @@ class PackageClosureTests(unittest.TestCase):
         self.assertIn("invalid-console-action-json", codes)
         warning_codes = {w["code"] for w in rep["warnings"]}
         self.assertIn("source-citation-waf-chars", warning_codes)
+
+    def test_process_boundary_narrative_pipeline_leaks_and_co2_warning(self):
+        broken_doc = {
+            "processDataSet": {
+                "processInformation": {
+                    "dataSetInformation": {
+                        "common:UUID": "01aefc25-2cd3-4255-9300-e99827acd513",
+                        "name": {
+                            "baseName": [
+                                {"@xml:lang": "en", "#text": "Alloy steel slab production (BF-BOF route)"},
+                                {"@xml:lang": "zh", "#text": "合金钢板坯生产（BF-BOF路线）"},
+                            ],
+                            "treatmentStandardsRoutes": [
+                                {"@xml:lang": "en", "#text": "Integrated BF-BOF steelmaking + continuous casting"},
+                                {"@xml:lang": "zh", "#text": "一体化BF-BOF炼钢+连铸"},
+                            ],
+                            "mixAndLocationTypes": [
+                                {"@xml:lang": "en", "#text": "Production mix, at plant"},
+                                {"@xml:lang": "zh", "#text": "生产混合，在工厂"},
+                            ],
+                        },
+                        "common:generalComment": [
+                            {
+                                "@xml:lang": "en",
+                                "#text": (
+                                    "Upstream integrated ironmaking and steelmaking producing cast slab for "
+                                    "subsequent rolling. Includes BF hot metal, BOF crude steel, and casting."
+                                ),
+                            },
+                            {
+                                "@xml:lang": "zh",
+                                "#text": "上游一体化炼铁与炼钢工艺，生产连铸板坯用于后续轧制。",
+                            },
+                        ],
+                    },
+                    "quantitativeReference": {
+                        "@type": "Reference flow(s)",
+                        "referenceToReferenceFlow": "1",
+                        "functionalUnitOrOther": [
+                            {"@xml:lang": "en", "#text": "1 kg of of of steel slab (alloy steel), as-cast"},
+                            {
+                                "@xml:lang": "zh",
+                                "#text": "1 单位 除冷轧外未经进一步加工的宽度小于600毫米的合金钢平板轧材",
+                            },
+                        ],
+                    },
+                    "technology": {
+                        "technologyDescriptionAndIncludedProcesses": [
+                            {
+                                "@xml:lang": "en",
+                                "#text": (
+                                    "Cradle-to-gate route producing alloy steel flat-rolled product not further "
+                                    "worked than cold-rolled (strip width <600 mm) via BF, BOF, casting, then "
+                                    "hot rolling to strip followed by cold rolling and slitting to <600 mm.; "
+                                    "Upstream integrated ironmaking and steelmaking producing cast slab for "
+                                    "subsequent rolling. Includes BF hot metal, BOF crude steel, and casting."
+                                ),
+                            },
+                            {
+                                "@xml:lang": "zh",
+                                "#text": (
+                                    "从摇篮到工厂大门的路线：通过BF、BOF、连铸，随后热轧成带钢，再冷轧并分条至<600 mm。；"
+                                    "上游一体化炼铁与炼钢工艺，生产连铸板坯用于后续轧制。"
+                                ),
+                            },
+                        ]
+                    },
+                },
+                "modellingAndValidation": {
+                    "LCIMethodAndAllocation": {"typeOfDataSet": "Unit process, single operation"},
+                    "dataSourcesTreatmentAndRepresentativeness": {
+                        "dataTreatmentAndExtrapolationsPrinciples": [
+                            {
+                                "@xml:lang": "en",
+                                "#text": "Balance review outcome (P1): status=check, exchange_count=2.",
+                            },
+                            {
+                                "@xml:lang": "zh",
+                                "#text": "平衡审查结果（P1）：状态=check，exchange_count=2。",
+                            },
+                        ]
+                    },
+                },
+                "administrativeInformation": {
+                    "publicationAndOwnership": {"common:dataSetVersion": "01.01.000"},
+                    "common:commissionerAndGoal": {
+                        "common:intendedApplications": [
+                            {
+                                "@xml:lang": "en",
+                                "#text": "Product system up to slab, excluding downstream reheating and rolling steps.",
+                            },
+                            {
+                                "@xml:lang": "zh",
+                                "#text": "用于板坯阶段评价，不包含后续加热与轧制工序。",
+                            },
+                        ]
+                    },
+                },
+                "exchanges": {
+                    "exchange": [
+                        {
+                            "@dataSetInternalID": "1",
+                            "exchangeDirection": "Output",
+                            "meanAmount": "1",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": "85dabc2a-0536-4c6d-9e44-d7541b093b13",
+                                "@version": "01.01.000",
+                                "common:shortDescription": [
+                                    {"@xml:lang": "en", "#text": "Steel slab"},
+                                    {"@xml:lang": "zh", "#text": "钢坯"},
+                                ],
+                            },
+                            "generalComment": [
+                                {
+                                    "@xml:lang": "en",
+                                    "#text": "Reference product output. [tg_io_kind_tag=product] [tg_io_uom_tag=kg]",
+                                },
+                                {
+                                    "@xml:lang": "zh",
+                                    "#text": "参考产品输出。[tg_io_kind_tag=product] [tg_io_uom_tag=kg]",
+                                },
+                            ],
+                        },
+                        {
+                            "@dataSetInternalID": "2",
+                            "exchangeDirection": "Input",
+                            "meanAmount": "0.35",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": "a94c42b1-7fa9-42f3-a9d1-1e7353e8490d",
+                                "@version": "01.01.001",
+                                "common:shortDescription": [
+                                    {"@xml:lang": "en", "#text": "metallurgical coke; coking; at plant"},
+                                    {"@xml:lang": "zh", "#text": "冶金焦; 炼焦; 在工厂"},
+                                ],
+                            },
+                            "generalComment": [
+                                {
+                                    "@xml:lang": "en",
+                                    "#text": "No quantitative values in primary cluster; amount set to null.",
+                                },
+                                {
+                                    "@xml:lang": "zh",
+                                    "#text": "主集群中无定量数值；用量设为 null。",
+                                },
+                            ],
+                        },
+                    ]
+                },
+            }
+        }
+        broken_codes = {i["code"] for i in check_native_dataset_hygiene(broken_doc, "broken.json")}
+        self.assertTrue(
+            {
+                "internal-pipeline-artifact-leak",
+                "functional-unit-template-defect",
+                "technology-chain-prefix-leak",
+                "unit-process-scope-contradiction",
+            }.issubset(broken_codes),
+            broken_codes,
+        )
+        broken_warns = {w["code"] for w in check_process_balance_warnings(broken_doc, "broken.json")}
+        self.assertIn("carbon-reductant-without-direct-co2", broken_warns)
+
+        # Bilingual baseName + monolingual functionalUnitOrOther must trigger functional-unit-language-mismatch
+        fu_lang_doc = json.loads(json.dumps(broken_doc))
+        fu_lang_doc["processDataSet"]["processInformation"]["quantitativeReference"]["functionalUnitOrOther"] = [
+            {"@xml:lang": "en", "#text": "1 kg continuous-cast steel slab"}
+        ]
+        fu_lang_codes = {i["code"] for i in check_native_dataset_hygiene(fu_lang_doc, "fu_lang.json")}
+        self.assertIn("functional-unit-language-mismatch", fu_lang_codes)
+
+        # Clean / repaired bcd0db4d@01.01.001-style Process with direct CO2 must pass with zero issues & warnings
+        clean_doc = {
+            "processDataSet": {
+                "processInformation": {
+                    "dataSetInformation": {
+                        "common:UUID": "bcd0db4d-f636-427c-ba28-6ba43cb3eeca",
+                        "name": {
+                            "baseName": [
+                                {"@xml:lang": "en", "#text": "Secondary metallurgy and continuous casting"},
+                                {"@xml:lang": "zh", "#text": "二次冶金与连铸"},
+                            ],
+                            "treatmentStandardsRoutes": [
+                                {"@xml:lang": "en", "#text": "Ladle treatment and casting to slab"},
+                                {"@xml:lang": "zh", "#text": "钢包精炼与连铸成板坯"},
+                            ],
+                            "mixAndLocationTypes": [
+                                {"@xml:lang": "en", "#text": "Production mix, at plant"},
+                                {"@xml:lang": "zh", "#text": "生产混合，在工厂"},
+                            ],
+                        },
+                        "common:generalComment": [
+                            {
+                                "@xml:lang": "en",
+                                "#text": "Gate-to-gate secondary metallurgy and continuous casting to slab.",
+                            },
+                            {
+                                "@xml:lang": "zh",
+                                "#text": "门到门二次冶金与连铸钢坯单元过程。",
+                            },
+                        ],
+                    },
+                    "quantitativeReference": {
+                        "@type": "Reference flow(s)",
+                        "referenceToReferenceFlow": "1",
+                        "functionalUnitOrOther": [
+                            {"@xml:lang": "en", "#text": "1 kg continuous-cast steel slab"},
+                            {"@xml:lang": "zh", "#text": "1 千克连铸钢坯"},
+                        ],
+                    },
+                    "technology": {
+                        "technologyDescriptionAndIncludedProcesses": [
+                            {
+                                "@xml:lang": "en",
+                                "#text": (
+                                    "Gate-to-gate secondary metallurgy and continuous casting of liquid steel into "
+                                    "slab. Upstream ironmaking and BOF steelmaking and downstream hot/cold rolling "
+                                    "and finishing are outside this unit process and are not inventoried here."
+                                ),
+                            },
+                            {
+                                "@xml:lang": "zh",
+                                "#text": (
+                                    "门到门二次冶金与连铸：将液态粗钢连铸为钢坯。上游炼铁与转炉炼钢、下游热轧/"
+                                    "冷轧与精整均不在本单元过程内，此处不列。"
+                                ),
+                            },
+                        ]
+                    },
+                },
+                "modellingAndValidation": {
+                    "LCIMethodAndAllocation": {"typeOfDataSet": "Unit process, single operation"},
+                },
+                "administrativeInformation": {
+                    "publicationAndOwnership": {"common:dataSetVersion": "01.01.000"},
+                    "common:commissionerAndGoal": {
+                        "common:intendedApplications": [
+                            {
+                                "@xml:lang": "en",
+                                "#text": "Intended for unit-process slab casting, excluding downstream rolling.",
+                            },
+                            {
+                                "@xml:lang": "zh",
+                                "#text": "用于连铸钢坯单元过程建模，不包含下游轧制。",
+                            },
+                        ]
+                    },
+                },
+                "exchanges": {
+                    "exchange": [
+                        {
+                            "@dataSetInternalID": "1",
+                            "exchangeDirection": "Output",
+                            "meanAmount": "1",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": "85dabc2a-0536-4c6d-9e44-d7541b093b13",
+                                "@version": "01.01.000",
+                                "common:shortDescription": [
+                                    {"@xml:lang": "en", "#text": "Steel slab"},
+                                    {"@xml:lang": "zh", "#text": "钢坯"},
+                                ],
+                            },
+                        },
+                        {
+                            "@dataSetInternalID": "2",
+                            "exchangeDirection": "Input",
+                            "meanAmount": "0.35",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": "a94c42b1-7fa9-42f3-a9d1-1e7353e8490d",
+                                "@version": "01.01.001",
+                                "common:shortDescription": [
+                                    {"@xml:lang": "en", "#text": "metallurgical coke; coking; at plant"},
+                                    {"@xml:lang": "zh", "#text": "冶金焦; 炼焦; 在工厂"},
+                                ],
+                            },
+                        },
+                        {
+                            "@dataSetInternalID": "3",
+                            "exchangeDirection": "Output",
+                            "meanAmount": "1.1",
+                            "referenceToFlowDataSet": {
+                                "@type": "flow data set",
+                                "@refObjectId": "08a91e70-3ddc-11dd-923d-0050c2490048",
+                                "@version": "03.00.004",
+                                "common:shortDescription": [
+                                    {"@xml:lang": "en", "#text": "carbon dioxide (fossil)"},
+                                    {"@xml:lang": "zh", "#text": "二氧化碳（化石源）"},
+                                ],
+                            },
+                        },
+                    ]
+                },
+            }
+        }
+        self.assertEqual(check_native_dataset_hygiene(clean_doc, "clean.json"), [])
+        self.assertEqual(check_process_balance_warnings(clean_doc, "clean.json"), [])
+
+        # Exemption guards for advisory CO2 warning
+        purchased_heat_doc = json.loads(json.dumps(clean_doc))
+        purchased_heat_doc["processDataSet"]["exchanges"]["exchange"] = [
+            purchased_heat_doc["processDataSet"]["exchanges"]["exchange"][0],
+            {
+                "@dataSetInternalID": "2",
+                "exchangeDirection": "Input",
+                "meanAmount": "2.5",
+                "referenceToFlowDataSet": {
+                    "@type": "flow data set",
+                    "@refObjectId": "99999999-9999-4999-8999-999999999991",
+                    "@version": "01.01.000",
+                    "common:shortDescription": [
+                        {"@xml:lang": "en", "#text": "Heat; Industrial heat generation, natural gas fuel"},
+                        {"@xml:lang": "zh", "#text": "热力; 天然气燃料工业供热"},
+                    ],
+                },
+            },
+        ]
+        self.assertEqual(check_process_balance_warnings(purchased_heat_doc, "heat.json"), [])
+
+        coal_wash_doc = json.loads(json.dumps(clean_doc))
+        coal_wash_doc["processDataSet"]["processInformation"]["dataSetInformation"]["common:generalComment"] = [
+            {"@xml:lang": "en", "#text": "Raw coal washing and physical separation; no combustion."},
+            {"@xml:lang": "zh", "#text": "原煤洗选与物理分选，不含燃烧过程。"},
+        ]
+        coal_wash_doc["processDataSet"]["exchanges"]["exchange"] = [
+            coal_wash_doc["processDataSet"]["exchanges"]["exchange"][0],
+            {
+                "@dataSetInternalID": "2",
+                "exchangeDirection": "Input",
+                "meanAmount": "1.2",
+                "referenceToFlowDataSet": {
+                    "@type": "flow data set",
+                    "@refObjectId": "99999999-9999-4999-8999-999999999992",
+                    "@version": "01.01.000",
+                    "common:shortDescription": [
+                        {"@xml:lang": "en", "#text": "raw coal; Run-of-mine coal, unwashed"},
+                        {"@xml:lang": "zh", "#text": "原煤; 未洗选原煤"},
+                    ],
+                },
+            },
+        ]
+        self.assertEqual(check_process_balance_warnings(coal_wash_doc, "wash.json"), [])
+
+        ng_supply_doc = json.loads(json.dumps(clean_doc))
+        ng_supply_doc["processDataSet"]["processInformation"]["dataSetInformation"]["name"]["baseName"] = [
+            {"@xml:lang": "en", "#text": "Natural gas"},
+            {"@xml:lang": "zh", "#text": "天然气"},
+        ]
+        ng_supply_doc["processDataSet"]["exchanges"]["exchange"] = [
+            ng_supply_doc["processDataSet"]["exchanges"]["exchange"][0],
+            {
+                "@dataSetInternalID": "2",
+                "exchangeDirection": "Input",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                    "@type": "flow data set",
+                    "@refObjectId": "99999999-9999-4999-8999-999999999993",
+                    "@version": "01.01.000",
+                    "common:shortDescription": [
+                        {"@xml:lang": "en", "#text": "Natural gas, gaseous; pipeline supply"},
+                        {"@xml:lang": "zh", "#text": "天然气，气态; 管道供应"},
+                    ],
+                },
+            },
+        ]
+        self.assertEqual(check_process_balance_warnings(ng_supply_doc, "ng.json"), [])
+
+        # End-to-end check_package_closure integration
+        pkg = self.root / "narrative_closure_pkg"
+        pkg.mkdir(parents=True)
+        mass_fp_uuid = "93a60a56-a3c8-11da-a746-0800200b9a66"
+        slab_uuid = "85dabc2a-0536-4c6d-9e44-d7541b093b13"
+        coke_uuid = "a94c42b1-7fa9-42f3-a9d1-1e7353e8490d"
+        (pkg / "flow_slab.json").write_text(
+            json.dumps(self._tidas_flow_doc(slab_uuid, mass_fp_uuid, "Steel slab")),
+            encoding="utf-8",
+        )
+        ref_docs = self.refs / "coke_ref.json"
+        ref_docs.write_text(
+            json.dumps(
+                {
+                    "documents": [
+                        self._tidas_flow_doc(
+                            coke_uuid,
+                            mass_fp_uuid,
+                            "metallurgical coke",
+                            ver="01.01.001",
+                        )
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        # Clean process with metallurgical coke input and no CO2 -> ok=True + advisory warning
+        e2e_warn_proc = json.loads(json.dumps(clean_doc))
+        e2e_warn_proc["processDataSet"]["exchanges"]["exchange"] = [
+            {
+                "@dataSetInternalID": "1",
+                "exchangeDirection": "Output",
+                "meanAmount": "1",
+                "unit": "kg",
+                "referenceToFlowDataSet": {
+                    "@type": "flow data set",
+                    "@refObjectId": slab_uuid,
+                    "@version": "01.01.000",
+                    "common:shortDescription": [
+                        {"@xml:lang": "en", "#text": "Steel slab"},
+                        {"@xml:lang": "zh", "#text": "工业测试流"},
+                    ],
+                },
+            },
+            {
+                "@dataSetInternalID": "2",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.35",
+                "unit": "kg",
+                "referenceToFlowDataSet": {
+                    "@type": "flow data set",
+                    "@refObjectId": coke_uuid,
+                    "@version": "01.01.001",
+                    "common:shortDescription": [
+                        {"@xml:lang": "en", "#text": "metallurgical coke"},
+                        {"@xml:lang": "zh", "#text": "工业测试流"},
+                    ],
+                },
+            },
+        ]
+        (pkg / "proc.json").write_text(json.dumps(e2e_warn_proc, ensure_ascii=False), encoding="utf-8")
+        rep_warn = gate.check_package_closure(
+            pkg,
+            reference_documents_paths=[ref_docs],
+            overlay_path=self.refs / "empty_overlay.jsonl",
+        )
+        self.assertTrue(rep_warn["ok"], rep_warn["issues"])
+        self.assertIn("carbon-reductant-without-direct-co2", {w["code"] for w in rep_warn["warnings"]})
+
+        # Same process with technology-chain-prefix-leak -> ok=False + blocking issue
+        e2e_bad_proc = json.loads(json.dumps(e2e_warn_proc))
+        e2e_bad_proc["processDataSet"]["processInformation"]["technology"]["technologyDescriptionAndIncludedProcesses"][0]["#text"] = (
+            "Cradle-to-gate route producing strip <600 mm via BF, BOF, casting, hot rolling and cold rolling.; "
+            + e2e_bad_proc["processDataSet"]["processInformation"]["dataSetInformation"]["common:generalComment"][0]["#text"]
+        )
+        (pkg / "proc.json").write_text(json.dumps(e2e_bad_proc, ensure_ascii=False), encoding="utf-8")
+        rep_bad = gate.check_package_closure(
+            pkg,
+            reference_documents_paths=[ref_docs],
+            overlay_path=self.refs / "empty_overlay.jsonl",
+        )
+        self.assertFalse(rep_bad["ok"])
+        self.assertIn("technology-chain-prefix-leak", {i["code"] for i in rep_bad["issues"]})
 
 
 if __name__ == "__main__":

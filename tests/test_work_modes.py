@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -271,6 +272,145 @@ class WorkModesIntegrationTests(unittest.TestCase):
 
             with self.assertRaisesRegex(DemandConflictError, "scenario_package"):
                 adapter.claim_demand("SC-01", "alice")
+
+    def test_feishu_package_override_enforces_authority_and_forwards_release_and_close(self):
+        import contextlib
+        import demand as demand_cli
+        import harness as harness_cli
+        from demand_adapters.base import DemandConflictError
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ctrl = root / ".control"
+            ctrl.mkdir(parents=True)
+            notes = root / "workspace" / "notes"
+            notes.mkdir(parents=True)
+            auth = notes / "auth.md"
+            auth.write_text("Authorize roles", encoding="utf-8")
+
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "lead-thread"}, clear=False):
+                harness_cli.main(["--root", str(root), "work-init", "--authorization", str(auth), "--role", "task_lead"])
+            with patch.dict(os.environ, {"CODEX_THREAD_ID": "exec-thread"}, clear=False):
+                harness_cli.main(["--root", str(root), "work-enroll", "--authorization", str(auth), "--role", "executor"])
+
+            records = [
+                (
+                    "rec_sc",
+                    {
+                        "需求ID": "SC-01",
+                        "标题": "Coupled scenario unit",
+                        "领域": "chem",
+                        "优先级": "P0",
+                        "状态": "claimed",
+                        "认领人": "huimin",
+                        "认领时间": "2026-12-03T10:00:00Z",
+                        "租约到期": "2026-12-04T10:00:00Z",
+                        "对象类型": "process",
+                        "工作模式": "scenario_package",
+                    },
+                )
+            ]
+            adapter = FeishuBitableAdapter(
+                app_id="id", app_secret="sec", app_token="app", table_id="tbl", transport="api"
+            )
+
+            def fake_raw(_table_id: str, *, demand_id: str | None = None):
+                return records
+
+            def fake_patch(_table_id: str, record_id: str, fields: dict):
+                for rid, row_fields in records:
+                    if rid == record_id:
+                        row_fields.update(fields)
+                        return
+                raise AssertionError(f"Unknown record_id: {record_id}")
+
+            clean_env = {
+                k: v
+                for k, v in os.environ.items()
+                if k not in ("CODEX_THREAD_ID", "CLAUDE_SESSION_ID", "DSH_SESSION_ID", "DSH_SHELL")
+            }
+
+            def run_cli(*argv: str, extra_env: dict | None = None) -> tuple[int, str, str]:
+                out_buf, err_buf = io.StringIO(), io.StringIO()
+                env = {**clean_env, "DEMAND_ASSIGNEE": "huimin", **(extra_env or {})}
+                with patch.dict(os.environ, env, clear=True), \
+                     contextlib.redirect_stdout(out_buf), \
+                     contextlib.redirect_stderr(err_buf):
+                    rc = demand_cli.main(["--root", str(root), *argv])
+                return rc, out_buf.getvalue(), err_buf.getvalue()
+
+            with patch.object(adapter, "raw_records", side_effect=fake_raw), \
+                 patch.object(adapter, "patch_fields", side_effect=fake_patch), \
+                 patch.object(demand_cli, "create_adapter", return_value=adapter):
+                # Default release & close without override remain strictly blocked.
+                with self.assertRaisesRegex(DemandConflictError, "scenario_package"):
+                    adapter.release_demand("SC-01", "huimin")
+                with self.assertRaisesRegex(DemandConflictError, "scenario_package"):
+                    adapter.close_demand(
+                        "SC-01",
+                        "draft_for_review",
+                        assignee="huimin",
+                        result_ref="11111111-1111-4111-8111-111111111111@01.01.000",
+                    )
+
+                # Missing --override-reason fails cleanly.
+                rc_no_reason, _, err_no_reason = run_cli("release", "SC-01", "--allow-package-override")
+                self.assertEqual(rc_no_reason, 1)
+                self.assertIn("--override-reason", err_no_reason)
+
+                # Managed executor thread is still rejected even with --allow-package-override.
+                rc_worker, _, err_worker = run_cli(
+                    "release",
+                    "SC-01",
+                    "--allow-package-override",
+                    "--override-reason",
+                    "Worker bypass attempt",
+                    extra_env={"CODEX_THREAD_ID": "exec-thread"},
+                )
+                self.assertEqual(rc_worker, 1)
+                self.assertIn("Managed executor/scientific_reviewer", err_worker)
+
+                # Authorized operator release succeeds with package_override audit.
+                rc_rel, out_rel, err_rel = run_cli(
+                    "release",
+                    "SC-01",
+                    "--allow-package-override",
+                    "--override-reason",
+                    "Release back to package",
+                )
+                self.assertEqual(rc_rel, 0, err_rel)
+                rel_doc = json.loads(out_rel)
+                self.assertEqual(rel_doc["demand"]["status"], "open")
+                self.assertEqual(rel_doc["package_override"]["operation"], "release")
+                self.assertEqual(rel_doc["package_override"]["guard_reason"], SCENARIO_MODE_ERROR)
+
+                # Re-claim row in simulated board, then verify close with override archives OUTCOME.json.
+                records[0][1].update({"状态": "claimed", "认领人": "huimin"})
+                (root / "workspace" / "runs" / "SC-01").mkdir(parents=True, exist_ok=True)
+                rc_close, out_close, err_close = run_cli(
+                    "close",
+                    "SC-01",
+                    "--status",
+                    "draft_for_review",
+                    "--reason-code",
+                    "draft_saved:ready-for-submit",
+                    "--result-ref",
+                    "11111111-1111-4111-8111-111111111111@01.01.000",
+                    "--summary",
+                    "Reviewed draft saved",
+                    "--allow-package-override",
+                    "--override-reason",
+                    "Closeout after mid-run reassignment",
+                )
+                self.assertEqual(rc_close, 0, err_close)
+                close_doc = json.loads(out_close)
+                self.assertEqual(close_doc["demand"]["status"], "draft_for_review")
+                self.assertEqual(close_doc["package_override"]["operation"], "close")
+                outcome = json.loads(
+                    (root / "workspace" / "archive" / "draft-saved" / "SC-01" / "OUTCOME.json").read_text(encoding="utf-8")
+                )
+                self.assertEqual(outcome["package_override"]["reason"], "Closeout after mid-run reassignment")
+                self.assertEqual(outcome["package_override"]["operator"], "huimin")
 
     def test_lane_router_escalates_explicit_scenario_mode_and_multi_node_scc(self):
         items = [

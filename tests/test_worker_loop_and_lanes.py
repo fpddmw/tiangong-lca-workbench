@@ -773,6 +773,9 @@ class WorkerLoopTests(unittest.TestCase):
         self.assertIn("wave-{LANE}-{PARITY}-{conv_tag}-{RUN_TS}-w{wave_idx}", src)
         self.assertIn('MAX_WAVES = int(args.get("max_waves", 0))', src)
         self.assertIn("EFFECTIVE_MAX_WAVES", src)
+        self.assertIn("all_builds_failed", src)
+        self.assertIn("wave_persist_failed", src)
+        self.assertIn("PersistWriteUnknownError", src)
 
         verdict_schema = json.loads((ROOT / "schemas" / "review-verdict.schema.json").read_text(encoding="utf-8"))
         valid_verdict = {
