@@ -21,10 +21,19 @@ if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
 from agent_base import CapabilityUnavailable, scope_workspace_writes  # noqa: E402
+from execution_lease import ExecutionBusy, FileLock, matches as pid_matches, process_identity  # noqa: E402
 import harness_hosts  # noqa: E402
 import ledger  # noqa: E402
 import pools  # noqa: E402
 from review_service import ReviewService  # noqa: E402
+
+
+def _validate_effort(effort: str | None) -> str | None:
+    if effort is None:
+        return None
+    if effort not in harness_hosts.EFFORT_LEVELS:
+        raise ValueError(f'Unsupported effort level {effort!r}; expected one of {harness_hosts.EFFORT_LEVELS}.')
+    return effort
 
 
 def _build_role_config(
@@ -73,8 +82,16 @@ def _failure_code_from_result(result: dict[str, Any]) -> str:
 
 
 def _unit_has_remote_side_effect(root: Path, unit_id: str, run_dir: Path) -> bool:
-    if (run_dir / 'receipts' / 'persist-card-summary.json').is_file():
-        return True
+    candidate_dirs = [
+        run_dir,
+        *(root / 'workspace' / 'archive' / bucket / unit_id for bucket in ('draft-saved', 'completed', 'abandoned')),
+    ]
+    for d in candidate_dirs:
+        rcpt_dir = d / 'receipts'
+        if (rcpt_dir / 'persist-card-summary.json').is_file():
+            return True
+        if rcpt_dir.is_dir() and any(rcpt_dir.glob('*-create-receipt.json')):
+            return True
     unknown_dir = root / '.control' / 'unknown-writes'
     if unknown_dir.is_dir():
         for p in unknown_dir.glob('*.json'):
@@ -100,10 +117,15 @@ def execute_reviewer_with_failover(
 ) -> dict[str, Any]:
     """Run independent read-only review, failing over transparently across eligible pools."""
     root = Path(root).resolve()
+    _validate_effort(effort)
     candidates = pools.select_candidates(root, 'scientific_reviewer', pool)
     attempts: list[dict[str, Any]] = []
+    tried_pools: set[str] = set()
     for cand in candidates:
         pid = cand['id']
+        if pid in tried_pools:
+            continue
+        tried_pools.add(pid)
         rev_run = ledger.create_run(
             root,
             unit_id=unit_id,
@@ -236,98 +258,104 @@ def execute_author_with_failover(
 ) -> dict[str, Any]:
     """Run an Author turn in foreground, failing over pre-mutation if a pool fails cleanly."""
     root = Path(root).resolve()
+    _validate_effort(effort)
     candidates = pools.select_candidates(root, 'executor', pool)
     attempts: list[dict[str, Any]] = []
-    ledger.upsert_unit(root, unit_id, run_dir=run_dir.relative_to(root) if run_dir.is_relative_to(root) else str(run_dir))
+    tried_pools: set[str] = set()
+    with FileLock(root, ['unit-author', unit_id], directory=root / '.control' / 'target-locks'):
+        ledger.upsert_unit(root, unit_id, run_dir=run_dir.relative_to(root) if run_dir.is_relative_to(root) else str(run_dir))
 
-    for cand in candidates:
-        pid = cand['id']
-        ledger.update_run(
-            root,
-            run_id,
-            pool_id=pid,
-            host=cand.get('target_host'),
-            model=cand.get('model'),
-            status='running',
-            attempts=attempts,
-        )
-        try:
-            with pools.acquire_pool_slot(root, pid, int(cand['max_concurrency'])):
-                cfg = _build_role_config(
-                    root,
-                    cand,
-                    'executor',
-                    run_dir=run_dir,
-                    effort=effort,
-                    diagnostic_directory=run_dir / f'diag-{run_id}',
-                )
-                adapter = adapter_factory(root, cfg)
-                adapter.review_service = ReviewService(
-                    root,
-                    unit_id=unit_id,
-                    author_run_id=run_id,
-                    run_dir=run_dir,
-                    review_pool=review_pool,
-                )
-                try:
-                    raw = adapter.execute(prompt, lambda *_: None, lambda: None)
-                finally:
-                    adapter.close()
-        except pools.PoolBusy as exc:
-            attempts.append({'pool_id': pid, 'status': 'failed', 'error_code': 'PoolBusy', 'detail': str(exc)})
-            continue
-        except harness_hosts.NativeStartRejected as exc:
-            code = getattr(exc, 'category', None) or (exc.observation or {}).get('category') or 'not_started'
-            attempts.append({'pool_id': pid, 'status': 'failed', 'error_code': code, 'detail': str(exc)})
-            continue
-        except CapabilityUnavailable as exc:
-            attempts.append({'pool_id': pid, 'status': 'failed', 'error_code': 'CapabilityUnavailable', 'detail': str(exc)})
-            continue
-        except Exception as exc:
-            attempts.append({'pool_id': pid, 'status': 'failed', 'error_code': type(exc).__name__, 'detail': str(exc)})
-            if _unit_has_remote_side_effect(root, unit_id, run_dir):
-                break
-            continue
-
-        if raw.get('native_status') == 'completed':
-            attempts.append({'pool_id': pid, 'status': 'completed'})
-            summary_path = run_dir / f'author-result-{run_id}.json'
-            summary_path.parent.mkdir(parents=True, exist_ok=True)
-            summary_path.write_text(json.dumps({
-                'run_id': run_id,
-                'unit_id': unit_id,
-                'pool_id': pid,
-                'native_identity': raw.get('native_identity'),
-                'result': raw.get('result'),
-                'finished_at': datetime.now(timezone.utc).isoformat(),
-            }, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        for cand in candidates:
+            pid = cand['id']
+            if pid in tried_pools:
+                continue
+            tried_pools.add(pid)
             ledger.update_run(
                 root,
                 run_id,
                 pool_id=pid,
-                status='succeeded',
-                native_id=json.dumps(raw.get('native_identity'), ensure_ascii=False) if raw.get('native_identity') else None,
-                summary_path=str(summary_path.relative_to(root) if summary_path.is_relative_to(root) else summary_path),
+                host=cand.get('target_host'),
+                model=cand.get('model'),
+                status='running',
                 attempts=attempts,
             )
-            return ledger.get_run(root, run_id) or {}
+            try:
+                with pools.acquire_pool_slot(root, pid, int(cand['max_concurrency'])):
+                    cfg = _build_role_config(
+                        root,
+                        cand,
+                        'executor',
+                        run_dir=run_dir,
+                        effort=effort,
+                        diagnostic_directory=run_dir / f'diag-{run_id}',
+                    )
+                    adapter = adapter_factory(root, cfg)
+                    adapter.review_service = ReviewService(
+                        root,
+                        unit_id=unit_id,
+                        author_run_id=run_id,
+                        run_dir=run_dir,
+                        review_pool=review_pool,
+                    )
+                    try:
+                        raw = adapter.execute(prompt, lambda *_: None, lambda: None)
+                    finally:
+                        adapter.close()
+            except pools.PoolBusy as exc:
+                attempts.append({'pool_id': pid, 'status': 'failed', 'error_code': 'PoolBusy', 'detail': str(exc)})
+                continue
+            except harness_hosts.NativeStartRejected as exc:
+                code = getattr(exc, 'category', None) or (exc.observation or {}).get('category') or 'not_started'
+                attempts.append({'pool_id': pid, 'status': 'failed', 'error_code': code, 'detail': str(exc)})
+                continue
+            except CapabilityUnavailable as exc:
+                attempts.append({'pool_id': pid, 'status': 'failed', 'error_code': 'CapabilityUnavailable', 'detail': str(exc)})
+                continue
+            except Exception as exc:
+                attempts.append({'pool_id': pid, 'status': 'failed', 'error_code': type(exc).__name__, 'detail': str(exc)})
+                if _unit_has_remote_side_effect(root, unit_id, run_dir):
+                    break
+                continue
 
-        fail_code = _failure_code_from_result(raw)
-        attempts.append({'pool_id': pid, 'status': 'failed', 'error_code': fail_code})
-        if _unit_has_remote_side_effect(root, unit_id, run_dir):
-            break
+            if raw.get('native_status') == 'completed':
+                attempts.append({'pool_id': pid, 'status': 'completed'})
+                summary_path = run_dir / f'author-result-{run_id}.json'
+                summary_path.parent.mkdir(parents=True, exist_ok=True)
+                summary_path.write_text(json.dumps({
+                    'run_id': run_id,
+                    'unit_id': unit_id,
+                    'pool_id': pid,
+                    'native_identity': raw.get('native_identity'),
+                    'result': raw.get('result'),
+                    'finished_at': datetime.now(timezone.utc).isoformat(),
+                }, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+                ledger.update_run(
+                    root,
+                    run_id,
+                    pool_id=pid,
+                    status='succeeded',
+                    native_id=json.dumps(raw.get('native_identity'), ensure_ascii=False) if raw.get('native_identity') else None,
+                    summary_path=str(summary_path.relative_to(root) if summary_path.is_relative_to(root) else summary_path),
+                    attempts=attempts,
+                )
+                return ledger.get_run(root, run_id) or {}
 
-    last_code = attempts[-1]['error_code'] if attempts else 'dispatch_failed'
-    last_detail = attempts[-1].get('detail') or f'All candidate pools failed ({len(attempts)} attempt(s)).' if attempts else 'No candidate pool available.'
-    ledger.update_run(
-        root,
-        run_id,
-        status='failed',
-        error_code=last_code,
-        error_message=last_detail,
-        attempts=attempts,
-    )
-    return ledger.get_run(root, run_id) or {}
+            fail_code = _failure_code_from_result(raw)
+            attempts.append({'pool_id': pid, 'status': 'failed', 'error_code': fail_code})
+            if _unit_has_remote_side_effect(root, unit_id, run_dir):
+                break
+
+        last_code = attempts[-1]['error_code'] if attempts else 'dispatch_failed'
+        last_detail = attempts[-1].get('detail') or f'All candidate pools failed ({len(attempts)} attempt(s)).' if attempts else 'No candidate pool available.'
+        ledger.update_run(
+            root,
+            run_id,
+            status='failed',
+            error_code=last_code,
+            error_message=last_detail,
+            attempts=attempts,
+        )
+        return ledger.get_run(root, run_id) or {}
 
 
 def dispatch_worker(
@@ -343,82 +371,124 @@ def dispatch_worker(
     detach: bool = False,
 ) -> dict[str, Any]:
     root = Path(root).resolve()
+    _validate_effort(effort)
     resolved_dir = Path(run_dir).resolve() if run_dir is not None else (root / 'workspace' / 'runs' / unit_id).resolve()
     resolved_dir.mkdir(parents=True, exist_ok=True)
     # Fail fast if pool selector is invalid or has 0 eligible entries before creating background process.
     candidates = pools.select_candidates(root, 'executor', pool)
     first = candidates[0]
-    ledger.upsert_unit(
-        root,
-        unit_id,
-        task_id=task_id,
-        run_dir=str(resolved_dir.relative_to(root)) if resolved_dir.is_relative_to(root) else str(resolved_dir),
-    )
     prompt_text = prompt.strip() if prompt and prompt.strip() else _default_author_prompt(root, unit_id, resolved_dir)
     run_id = f'run-{uuid.uuid4().hex[:12]}'
     log_path = resolved_dir / 'logs' / f'{run_id}.log'
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    ledger.create_run(
-        root,
-        run_id=run_id,
-        unit_id=unit_id,
-        task_id=task_id,
-        role='author',
-        pool_id=first['id'],
-        host=first.get('target_host'),
-        model=first.get('model'),
-        status='queued',
-        log_path=str(log_path.relative_to(root)) if log_path.is_relative_to(root) else str(log_path),
-    )
 
-    if not detach:
-        ledger.update_run(root, run_id, pid=os.getpid())
-        return execute_author_with_failover(
+    with FileLock(root, ['unit-dispatch', unit_id], directory=root / '.control' / 'target-locks'):
+        ledger.reconcile_dead_runs(root)
+        active_authors = ledger.list_runs(root, unit_id=unit_id, role='author', statuses=('queued', 'running'))
+        if active_authors:
+            raise ExecutionBusy(
+                f"Unit '{unit_id}' already has an active author run ({active_authors[0]['run_id']}); "
+                'wait for completion or stop it before dispatching another author.'
+            )
+        ledger.upsert_unit(
             root,
-            run_id=run_id,
-            unit_id=unit_id,
-            run_dir=resolved_dir,
-            prompt=prompt_text,
-            pool=pool,
-            review_pool=review_pool,
-            effort=effort,
+            unit_id,
+            task_id=task_id,
+            run_dir=str(resolved_dir.relative_to(root)) if resolved_dir.is_relative_to(root) else str(resolved_dir),
         )
+        log_rel = str(log_path.relative_to(root)) if log_path.is_relative_to(root) else str(log_path)
 
-    prompt_file = resolved_dir / 'logs' / f'{run_id}.prompt.txt'
-    prompt_file.write_text(prompt_text, encoding='utf-8')
-    cmd = [
-        sys.executable,
-        str(Path(__file__).resolve()),
-        '--root',
-        str(root),
-        '_run-entry',
-        '--run-id',
-        run_id,
-        '--unit',
-        unit_id,
-        '--run-dir',
-        str(resolved_dir),
-        '--pool',
-        pool,
-        '--review-pool',
-        review_pool,
-        '--prompt-file',
-        str(prompt_file),
-    ]
-    if effort:
-        cmd.extend(['--effort', effort])
-    with log_path.open('wb') as log_fd:
-        proc = subprocess.Popen(
-            cmd,
-            cwd=str(root),
-            stdin=subprocess.DEVNULL,
-            stdout=log_fd,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-            close_fds=True,
-        )
-    ledger.update_run(root, run_id, pid=proc.pid, status='running')
-    return ledger.get_run(root, run_id) or {}
+        if not detach:
+            ledger.create_run(
+                root,
+                run_id=run_id,
+                unit_id=unit_id,
+                task_id=task_id,
+                role='author',
+                pool_id=first['id'],
+                host=first.get('target_host'),
+                model=first.get('model'),
+                status='running',
+                pid=os.getpid(),
+                pid_identity=process_identity(os.getpid()),
+                log_path=log_rel,
+            )
+            exec_fn = lambda: execute_author_with_failover(
+                root,
+                run_id=run_id,
+                unit_id=unit_id,
+                run_dir=resolved_dir,
+                prompt=prompt_text,
+                pool=pool,
+                review_pool=review_pool,
+                effort=effort,
+            )
+        else:
+            prompt_file = resolved_dir / 'logs' / f'{run_id}.prompt.txt'
+            prompt_file.write_text(prompt_text, encoding='utf-8')
+            cmd = [
+                sys.executable,
+                str(Path(__file__).resolve()),
+                '--root',
+                str(root),
+                '_run-entry',
+                '--run-id',
+                run_id,
+                '--unit',
+                unit_id,
+                '--run-dir',
+                str(resolved_dir),
+                '--pool',
+                pool,
+                '--review-pool',
+                review_pool,
+                '--prompt-file',
+                str(prompt_file),
+            ]
+            if effort:
+                cmd.extend(['--effort', effort])
+            try:
+                with log_path.open('wb') as log_fd:
+                    proc = subprocess.Popen(
+                        cmd,
+                        cwd=str(root),
+                        stdin=subprocess.DEVNULL,
+                        stdout=log_fd,
+                        stderr=subprocess.STDOUT,
+                        start_new_session=True,
+                        close_fds=True,
+                    )
+            except Exception as exc:
+                ledger.create_run(
+                    root,
+                    run_id=run_id,
+                    unit_id=unit_id,
+                    task_id=task_id,
+                    role='author',
+                    pool_id=first['id'],
+                    host=first.get('target_host'),
+                    model=first.get('model'),
+                    status='failed',
+                    log_path=log_rel,
+                )
+                ledger.update_run(root, run_id, status='failed', error_code='spawn_failed', error_message=str(exc))
+                raise
+            proc_ident = process_identity(proc.pid)
+            return ledger.upsert_launched_run(
+                root,
+                run_id=run_id,
+                unit_id=unit_id,
+                task_id=task_id,
+                role='author',
+                pool_id=first['id'],
+                host=first.get('target_host'),
+                model=first.get('model'),
+                pid=proc.pid,
+                pid_identity=proc_ident,
+                log_path=log_rel,
+            )
+
+    return exec_fn()
 
 
 def wait_for_runs(
@@ -475,8 +545,20 @@ def stop_run(root: Path, run_id: str) -> dict[str, Any]:
     run = ledger.get_run(root, run_id)
     if run is None:
         raise ValueError(f'Unknown run_id: {run_id}')
+    if run.get('status') not in ('queued', 'running'):
+        return run
     pid = run.get('pid')
-    if isinstance(pid, int) and pid > 0 and pid != os.getpid():
+    pid_ident = run.get('pid_identity')
+    safe_to_signal = (
+        isinstance(pid, int)
+        and pid > 0
+        and pid != os.getpid()
+        and isinstance(pid_ident, dict)
+        and bool(pid_ident.get('start'))
+        and bool(pid_ident.get('boot'))
+        and pid_matches(pid_ident) is True
+    )
+    if safe_to_signal:
         for sig in (signal.SIGTERM, signal.SIGKILL):
             try:
                 os.killpg(pid, sig)
@@ -584,7 +666,7 @@ def main(argv: list[str] | None = None) -> int:
                 'reference_documents': args.reference_documents or [],
                 'dry_run': args.dry_run,
             },
-            wait=args.wait,
+            wait=True,
         )
     elif args.cmd == 'status':
         ledger.reconcile_dead_runs(root)
@@ -612,6 +694,14 @@ def main(argv: list[str] | None = None) -> int:
         else:
             raise ValueError('Specify --run-id or --unit.')
     elif args.cmd == '_run-entry':
+        ledger.upsert_launched_run(
+            root,
+            run_id=args.run_id,
+            unit_id=args.unit,
+            role='author',
+            pid=os.getpid(),
+            pid_identity=process_identity(os.getpid()),
+        )
         prompt_text = args.prompt_file.read_text(encoding='utf-8')
         out = execute_author_with_failover(
             root,

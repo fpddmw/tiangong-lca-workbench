@@ -856,6 +856,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_close.add_argument("--reason-code")
     p_close.add_argument("--result-ref")
     p_close.add_argument("--review-id")
+    p_close.add_argument("--run-dir", type=Path, help="Optional source run directory override")
     p_close.add_argument("--receipt-id", help="Original receipt ID for this close fact")
     p_close.add_argument("--no-archive", action="store_true")
     p_close.add_argument("--archive-blocked", action="store_true")

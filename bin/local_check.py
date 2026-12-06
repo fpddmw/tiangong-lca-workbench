@@ -74,7 +74,13 @@ def execute(root, cwd, argv, *, writable_roots=(), env=None, timeout=60, guard=l
         private_names = (CREDENTIAL_FILES | CREDENTIAL_PARTS | PRIVATE_CONTROL_PARTS | {'.git', '.config', '.dsh'}) - {'.toolchain'}
         names = '|'.join(re.escape(name) for name in sorted(private_names))
         private_pattern = (r'/(' + names + r'|\.env[^/]*|\.codex[^/]*|[^/]*\.(pem|key|p12|pfx))(/|$)')
-        policy_lines.append('(deny file-read* (regex #"' + private_pattern + '"))')
+        exec_literals = sorted({str(Path(binary)), str(Path(binary).resolve())})
+        policy_lines.extend([
+            '(deny process-fork)',
+            '(deny process-exec)',
+            '(allow process-exec ' + ' '.join('(literal ' + json.dumps(p) + ')' for p in exec_literals) + ')',
+            '(deny file-read* (regex #"' + private_pattern + '"))',
+        ])
 
     # In macOS Seatbelt, later file-read* rules override earlier deny rules for exact public files.
     if public_control_literals:

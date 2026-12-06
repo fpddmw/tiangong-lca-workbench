@@ -425,6 +425,27 @@ def register_overlay_flow(
                     f"(by {existing.get('origin_demand_id')}); pass --force to replace with '{fk_norm}'."
                 )
             entry["previous_flow_key"] = existing.get("flow_key")
+        elif existing and not force:
+            if existing.get("origin_demand_id") and existing.get("origin_demand_id") != demand_clean:
+                raise ValueError(
+                    f"Overlay conflict for '{cid}': already registered under origin_demand_id "
+                    f"'{existing.get('origin_demand_id')}'; pass --force --override-reason to reassign."
+                )
+            if existing.get("ref_unit") and existing.get("ref_unit") != unit_clean:
+                raise ValueError(
+                    f"Overlay conflict for '{cid}': ref_unit {unit_clean!r} differs from registered {existing.get('ref_unit')!r}; "
+                    "pass --force --override-reason to update."
+                )
+            if existing.get("flow_type") and existing.get("flow_type") != entry["flow_type"]:
+                raise ValueError(
+                    f"Overlay conflict for '{cid}': flow_type {entry['flow_type']!r} differs from registered {existing.get('flow_type')!r}; "
+                    "pass --force --override-reason to update."
+                )
+            if existing.get("review_status") == "lead_verified" and review_clean != "lead_verified":
+                entry["review_status"] = "lead_verified"
+                for k in ("verified_by", "verified_at", "verification_note", "registered_by"):
+                    if existing.get(k):
+                        entry[k] = existing[k]
         if isinstance(override_reason, str) and override_reason.strip():
             entry["override_reason"] = override_reason.strip()
         by_cid[cid] = entry

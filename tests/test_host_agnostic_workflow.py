@@ -16,6 +16,8 @@ BIN_DIR = ROOT / "bin"
 if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
+from demand_adapters.base import DemandConflictError  # noqa: E402
+from demand_adapters.package_board import FeishuPackageBoard  # noqa: E402
 import central_packages  # noqa: E402
 import demand  # noqa: E402
 import harness  # noqa: E402
@@ -238,6 +240,222 @@ class HostAgnosticWorkflowTests(unittest.TestCase):
             )
         self.assertEqual(rc_bad, 1)
         self.assertEqual(json.loads(err_buf.getvalue())["error"], "DemandConflictError")
+
+    def test_central_packages_native_columns_idempotent_receipts_and_scoping(self) -> None:
+        import types
+
+        # 1. worker_event idempotently reuses exact receipt_id & recorded_at on retry.
+        pkg_row = {
+            "record_id": "rec-pkg-native",
+            "package_id": "PKG-NAT",
+            "fields": {},
+            "central": {
+                "decided_by": "ou_central",
+                "package_id": "PKG-NAT",
+                "board_id": "board_fixture",
+                "assignment_revision": 2,
+                "state": "assigned",
+                "required_scope": ["D-01", "D-02"],
+                "allow_bundle_expansion": False,
+                "work_bundle": "wb-1",
+                "brief_sha256": "deadbeef" * 8,
+            },
+        }
+        demand_rows = [
+            {
+                "record_id": "rec-d1",
+                "需求ID": "D-01",
+                "fields": {"需求ID": "D-01", "标题": "Unit 1", "目标UUID@版本": "11111111-1111-4111-8111-111111111111@01.01.000", "状态": "open"},
+                "central": None,
+                "member": None,
+            },
+            {
+                "record_id": "rec-d2",
+                "需求ID": "D-02",
+                "fields": {"需求ID": "D-02", "标题": "Unit 2", "状态": "open"},
+                "central": None,
+                "member": None,
+            },
+            {
+                "record_id": "rec-other",
+                "需求ID": "D-OTHER",
+                "fields": {"需求ID": "D-OTHER", "标题": "Unrelated bundle card", "工作包分组": "wb-1", "状态": "open"},
+                "central": None,
+                "member": None,
+            },
+        ]
+
+        class FakeAdapter:
+            def __init__(self):
+                self.patched: list[tuple[str, str, dict]] = []
+
+            def _resolve_transport(self):
+                return "api"
+
+            def patch_fields(self, table_id, record_id, cols):
+                self.patched.append((table_id, record_id, cols))
+                for r in demand_rows:
+                    if r["record_id"] == record_id:
+                        r["fields"].update(cols)
+                        if "coordination_json" in cols:
+                            r["central"] = json.loads(cols["coordination_json"])
+
+        fake_adapter = FakeAdapter()
+        board = FeishuPackageBoard.__new__(FeishuPackageBoard)
+        board.id = "board_fixture"
+        board.source = "feishu:board_fixture"
+        board.native = True
+        board.tables = {"packages": "tbl_p", "demands": "tbl_d", "reviews": "tbl_r"}
+        board.adapter = fake_adapter
+        board.authority = "protected-fields"
+        board.publication_source = "native-board"
+        board.claim_ack_column = "claim_ack_json"
+        board.rows = lambda table, identities=None: (  # type: ignore[assignment]
+            [pkg_row]
+            if table == "packages"
+            else [r for r in demand_rows if identities is None or r["需求ID"] in identities]
+        )
+        cfg = {"central_principals": ["ou_central"]}
+        ident = central_packages.task_id(board.id, "PKG-NAT")
+        ev1 = central_packages.worker_event(self.root, board, ident, pkg_row["central"], "heartbeat", {"observed_at": "2026-12-05T00:00:00+00:00"})
+        ev2 = central_packages.worker_event(self.root, board, ident, pkg_row["central"], "heartbeat", {"observed_at": "2026-12-05T00:00:00+00:00"})
+        self.assertEqual(ev1, ev2)
+        self.assertIn("client_token", ev1)
+
+        # 2. claim-package checks brief sha256 BEFORE reserving open package, and does NOT over-pull D-OTHER.
+        bad_brief = self.root / "workspace" / "inbox" / "bad-brief.md"
+        bad_brief.write_text("wrong content\n", encoding="utf-8")
+        with patch("central_packages.publish_worker"):
+            with self.assertRaisesRegex(DemandConflictError, "brief sha256"):
+                central_packages.claim(self.root, board, cfg, "PKG-NAT", bad_brief)
+            members = central_packages._collect_package_members(board, "PKG-NAT", pkg_row["central"])
+        self.assertEqual([m["demand_id"] for m in members], ["D-01", "D-02"])
+
+        # 3. bind-package-demands writes native 调度人 & 共享对象UUID and reads back cleanly.
+        res_bind = central_packages.bind_demands(self.root, board, cfg, "PKG-NAT", ["D-01", "D-02"], principal="ou_central")
+        self.assertEqual(len(res_bind["members"]), 2)
+        first_patch = fake_adapter.patched[0][2]
+        self.assertEqual(first_patch["调度人"], [{"id": "ou_central"}])
+        self.assertEqual(first_patch["共享对象UUID"], "11111111-1111-4111-8111-111111111111")
+
+        # 4. expand-package enforces allow_bundle_expansion=False, and stage delivery / review-request carry required fields.
+        with self.assertRaisesRegex(DemandConflictError, "allow_bundle_expansion disabled"):
+            central_packages.expand(self.root, board, cfg, "PKG-NAT", types.SimpleNamespace(demand=["D-OTHER"], new=None))
+
+        ev_file = self.root / "workspace" / "inbox" / "stage.md"
+        ev_file.write_text("Stage delivery evidence.\n", encoding="utf-8")
+        published_events: list[tuple] = []
+        with patch("central_packages.publish_worker", side_effect=lambda *a: published_events.append(a)):
+            stage_res = central_packages.submit_package_event(
+                self.root,
+                board,
+                cfg,
+                "PKG-NAT",
+                types.SimpleNamespace(
+                    result_ref="https://example.invalid/stage",
+                    evidence=ev_file,
+                    summary="Stage 1",
+                    stage=True,
+                    remaining_scope=["D-02"],
+                    pending_dependency=["Waiting S2"],
+                ),
+                kind="stage_delivery",
+            )
+            req_res = central_packages.submit_package_event(
+                self.root,
+                board,
+                cfg,
+                "PKG-NAT",
+                types.SimpleNamespace(
+                    review_id="REV-PKG-01",
+                    question="Approve expansion?",
+                    basis_ref="https://example.invalid/basis",
+                    proposed_plan=None,
+                    proposed_plan_ref=None,
+                    plan_revision=2,
+                ),
+                kind="request",
+            )
+        self.assertEqual(stage_res["receipt"]["remaining_scope"], ["D-02"])
+        self.assertEqual(stage_res["receipt"]["pending_dependencies"], ["Waiting S2"])
+        self.assertEqual(req_res["receipt"]["plan_revision"], 2)
+
+        # 5. bundle_expansion_close overrides old inner allow_bundle_expansion=True and blocks expand-package.
+        closed_pkg_row = {
+            "record_id": "rec-pkg-closed",
+            "package_id": "PKG-CLOSED",
+            "fields": {},
+            "central": {
+                "decided_by": "ou_central",
+                "package_id": "PKG-CLOSED",
+                "board_id": "board_fixture",
+                "assignment_revision": 1,
+                "state": "assigned",
+                "allow_bundle_expansion": True,
+                "required_scope": ["D-01"],
+                "bundle_expansion_close": {
+                    "decided_by": "ou_central",
+                    "assignment": {
+                        "decided_by": "ou_central",
+                        "package_id": "PKG-CLOSED",
+                        "board_id": "board_fixture",
+                        "assignment_revision": 1,
+                        "state": "assigned",
+                        "allow_bundle_expansion": True,
+                        "required_scope": ["D-01"],
+                    },
+                },
+            },
+        }
+        board_closed = FakeBoard(closed_pkg_row, demand_rows)
+        with self.assertRaisesRegex(DemandConflictError, "allow_bundle_expansion disabled"):
+            central_packages.expand(self.root, board_closed, cfg, "PKG-CLOSED", types.SimpleNamespace(demand=["D-OTHER"], new=None))
+
+        # 6. Two machines claiming an open package: loser fails BEFORE publish_worker ACK, same machine re-claims idempotently!
+        open_pkg_row = {
+            "record_id": "rec-pkg-open",
+            "package_id": "PKG-OPEN",
+            "fields": {},
+            "central": {
+                "decided_by": "ou_central",
+                "package_id": "PKG-OPEN",
+                "board_id": "board_fixture",
+                "assignment_revision": 1,
+                "state": "open",
+                "required_scope": ["D-01"],
+            },
+        }
+        open_board = FakeBoard(open_pkg_row, demand_rows)
+        key_open = central_packages.claim_key(open_pkg_row["central"])
+        open_board.reservations[key_open] = {
+            "package_id": "PKG-OPEN",
+            "board_id": "board_fixture",
+            "assignment_revision": 1,
+            "lead": {"host": "codex", "kind": "caller", "id": "other-lead"},
+            "machine": "other-machine",
+        }
+        with patch("central_packages.publish_worker") as mock_pub:
+            with patch("central_packages.workbench_host_id", return_value="local-machine"):
+                with self.assertRaisesRegex(DemandConflictError, "another machine/holder"):
+                    central_packages.claim(self.root, open_board, cfg, "PKG-OPEN", None)
+            mock_pub.assert_not_called()
+
+        # Same machine across different caller window/host succeeds cleanly!
+        open_board.reservations[key_open]["machine"] = "local-machine"
+        with (
+            patch.dict(os.environ, {"ANTIGRAVITY_CONVERSATION_ID": "new-agy-window"}, clear=True),
+            patch("central_packages.workbench_host_id", return_value="local-machine"),
+            patch("central_packages.publish_worker"),
+        ):
+            res_reclaim = central_packages.claim(self.root, open_board, cfg, "PKG-OPEN", None)
+        self.assertEqual(res_reclaim["status"], "claimed")
+
+        # 7. bind-package-demands blocks already-claimed single cards even when allow_bundle_expansion is True.
+        pkg_row["central"]["allow_bundle_expansion"] = True
+        demand_rows[2]["fields"]["状态"] = "claimed"
+        demand_rows[2]["fields"]["认领人"] = "bob"
+        with self.assertRaisesRegex(DemandConflictError, "status 'claimed'"):
+            central_packages.bind_demands(self.root, board, cfg, "PKG-NAT", ["D-OTHER"], principal="ou_central")
 
 
 if __name__ == "__main__":

@@ -315,7 +315,14 @@ class FeishuPackageBoard:
             if machine and machine.get("publication_state") in ("staging", "aborted") and not draft["state"]:
                 return None
             if machine and isinstance(machine.get("bundle_expansion_close"), dict) and draft.get("allow_bundle_expansion") is False:
-                return machine
+                closed_assign = machine["bundle_expansion_close"].get("assignment")
+                native_ok = (
+                    not isinstance(machine.get("native_input"), dict)
+                    or {**draft, "allow_bundle_expansion": machine["native_input"].get("allow_bundle_expansion")}
+                    == machine["native_input"]
+                )
+                if isinstance(closed_assign, dict) and native_ok:
+                    return machine
             if machine and draft == machine.get("native_input"):
                 return machine
             if not machine and draft["state"] == "open":
@@ -483,7 +490,7 @@ class FeishuPackageBoard:
             elif table == "demands" and event.get("origin") == "bundle_attachment":
                 if (match["record_id"] != event.get("source_record_id")
                         or (text_cell(match["fields"], "状态") or "open") != "open" or match["fields"].get("认领人")
-                        or text_cell(match["fields"], "工作包分组") != event["work_bundle"]
+                        or text_cell(match["fields"], "工作包分组") != event.get("work_bundle")
                         or (text_cell(match["fields"], "目标UUID@版本") or None) != event.get("target_ref")
                         or ("canonical_flow_id" in event and text_cell(match["fields"], "规范流ID") != event["canonical_flow_id"])):
                     raise DemandConflictError("The demand became occupied before attachment")

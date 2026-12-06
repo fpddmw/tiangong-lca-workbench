@@ -164,6 +164,7 @@ class FeishuBitableAdapter(DemandAdapter):
     """Read and mutate demands backed by a Feishu Bitable (多维表格) table."""
 
     supports_package_override = True
+    requires_verified_readback = True
 
     def __init__(
         self,
@@ -765,6 +766,32 @@ class FeishuBitableAdapter(DemandAdapter):
     def list_demands_with_context(self, **filters: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         records = self._demand_records()
         return self.list_demands(_records=records, **filters), self.list_demands(_records=records, include_expired=True)
+
+    def get_demand_package_meta(self, demand_id: str) -> dict[str, Any]:
+        """Return raw Feishu package coordination metadata for live close verification."""
+        _item, fields = self._get_demand_record(demand_id)
+        pkg_id = ""
+        rev = None
+        for col in ("中央调度包号", "承接包号"):
+            val = _unwrap_cell(fields.get(col))
+            if isinstance(val, str) and val.strip():
+                pkg_id = val.strip()
+                break
+        if isinstance(fields.get("分配版次"), (int, float)):
+            rev = int(fields["分配版次"])
+        for jcol in ("coordination_json", "member_json"):
+            raw = _unwrap_cell(fields.get(jcol))
+            if isinstance(raw, str) and raw.strip():
+                try:
+                    parsed = json.loads(raw)
+                except ValueError:
+                    continue
+                if isinstance(parsed, dict):
+                    if not pkg_id and isinstance(parsed.get("package_id"), str):
+                        pkg_id = parsed["package_id"].strip()
+                    if rev is None and isinstance(parsed.get("assignment_revision"), int):
+                        rev = parsed["assignment_revision"]
+        return {"package_id": pkg_id or None, "assignment_revision": rev}
 
     def get_demand(self, demand_id: str) -> dict[str, Any]:
         return self._get_demand_record(demand_id)[0]

@@ -231,6 +231,10 @@ class ReviewService:
             raise ValueError('request_review requires a review question.')
         review_kind = str(args.get('review_kind') or 'delivery_ready').strip()
         effort = args.get('effort')
+        if effort is not None:
+            import harness_hosts
+            if not isinstance(effort, str) or effort not in harness_hosts.EFFORT_LEVELS:
+                raise ValueError(f'Unsupported effort level {effort!r}; expected one of {harness_hosts.EFFORT_LEVELS}.')
         ref_docs_arg = args.get('reference_documents') or []
         dry_run = bool(args.get('dry_run', False))
         requested_pool = str(args.get('review_pool') or self.review_pool or 'auto').strip()
