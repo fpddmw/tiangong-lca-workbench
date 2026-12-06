@@ -13,6 +13,7 @@
 | 文档 | 状态 | 核心用途与适用范围 |
 | :--- | :--- | :--- |
 | [当前本地工具接口](data-cli.md) | 活跃主线 | CLI / Skills / 取证研究的公共调用入口（`bin/launch.py`、`bin/env_run.py`）与输出/读回边界 |
+| [bin 顶层入口登记](bin-entrypoints.md) | 活跃主线 | 公开 CLI、现有脚本基线与 H10 目录门禁 |
 | [上游工具边界、归属判定与维护回验](engineering-dependencies.md) | 活跃主线（SSOT） | **本仓优先、通用才上提**归属判定三问、上游依赖矩阵、每日版本检查（`make check-updates`）与英文 Issue 提报规则 |
 | [候选初始化](candidate-initialization.md) | 活跃主线 | 新建或修订本地 TIDAS 候选数据集时的 UUID / 版本身份与离线合同校验 |
 | [送审预检能力现状](review-preflight.md) | 活跃主线 | 平台送审预检（`review submit/resubmit --dry-run`）、审核意见读取（`review opinions`）与原请求恢复边界 |

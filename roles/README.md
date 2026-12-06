@@ -1,27 +1,31 @@
-# 角色入口与职责分工
+# 统一角色索引
 
-> **双轨协作提示**：
-> - **整包自领模式（`scenario_package`，推荐主方式）**：承担完整工作包的多机协同与本机多 Agent 编排，请直接从下表找到对应岗位入口，并配合 [整包自领与核收](../docs/workspace/central-packages.md) 与 [双轨工作模式总览](../docs/workspace/work-modes.md) 开展工作。
-> - **单卡单兵模式（`atomic_card`，轻量补充）**：仅认领独立单元卡片、走确定性单卡流水线的个人贡献者或自动循环，可直接从根目录 [`WORKER_PROTOCOL.md`](../WORKER_PROTOCOL.md)、[多机泳道手册](../workflows/demand-batch-loop/README.md) 与 `bin/demand.py` 起步，无需阅读全部多岗位协作流程。
+从原委派确定本次职责、输入和交付终点，再读对应岗位的必读文档。一个人可以承担多项职责；每次会话只使用当前角色对应的 TianGong 账号与权限。角色名和岗位说明本身不授予远端写权限。
 
-## 数据交付与平台反馈
+## 生产与下游角色
 
-主审从[整包自领入口](../docs/workspace/central-packages.md)打开原包。主审对本机整包负责，中央维护者从原卡独立核收。
+下表全部角色先读[科学数据规则](../docs/data/rules.md)与[权限和恢复](../docs/data/authority.md)，再读岗位页列出的具体方法。数据生产在完整读回的 `state=0` 草稿处结束；Flow 审核、批量送审和人工后台清理独立接手。
 
-| 原委派交给你的工作 | 从哪里开始 | 结果交给谁 |
+| Role ID | 岗位入口与必读方法 | 交付与接手人 |
 | --- | --- | --- |
-| 决定数据库这版该覆盖什么 | [总主](global-main.md)读建设目标、现库覆盖和外部需求 | 向主审明确预期用途和验收终点，向用户说明投入取舍 |
-| 把整个工作包交付给使用者 | [任务主审](task-lead.md)读原范围、当前计划和已有返回 | 安排余项，对采用版本和用途负责，按授权送审，向总主或委托方交付 |
-| 制作或修订数据 | [作者](data.md)读原委派、[现行原则](../docs/data/README.md#现行数据原则)及候选原件 | 找独审、处理意见，把可使用的成果和限制交主审 |
-| 判断一个候选能支持哪些结论 | [科学独审](reviewer.md)打开冻结稿、来源和作者的问题 | 把有依据的科学意见直接交作者 |
-| 汇总平台送审后的新意见 | [用户指定的轮询维护者](platform-feedback.md)沿审核号读取平台原文 | 按对象及送审版本汇总给原包主审 |
+| `onboarding` | [初始化向导](onboarding.md) · [安装说明](../installation/README.md) | 将环境体检、账号身份和缺项交使用者 |
+| `author` | [数据作者](data.md) · [单卡协议](../WORKER_PROTOCOL.md) | 将冻结候选交独审，将完整读回的草稿及限制交后续审计 |
+| `reviewer` | [科学独审](reviewer.md) · [独审方法](../workflows/dataset-review/科学独审.md) | 将绑定快照的裁决交原作者 |
+| `auditor` | [事后审计员](auditor.md) | 将抽检结果和返修依据交调度方及送审角色 |
+| `arbiter_planner` | [规划与仲裁](arbiter-planner.md) | 将共享决策或停放结论交作者和主审 |
+| `flow_reviewer` | [Flow 专道审核](flow-reviewer.md) | 将复用 UUID 或审核回执交作者与消费者 |
+| `batch_submitter` | [批量送审](batch-submitter.md) | 将受理单号与逐件状态交平台反馈角色 |
+| `console_operator` | [人工后台操作](console-operator.md) | 将获批批次的逐件回执交原请求人 |
+| `maintainer` | [共享设施维护](maintainer.md) · [演进蓝图](../docs/workspace/evolution-roadmap.md) | 将修复与验证依据交报障方回验 |
 
-## 共享基础设施维护
+## 协调与支持角色
 
-| 原委派交给你的工作 | 从哪里开始 | 结果交给谁 |
+| Role ID | 岗位入口 | 职责边界 |
 | --- | --- | --- |
-| 修多个包共用的工具或工作区入口 | [共享设施维护者](maintainer.md)从[架构与职责](../docs/workspace/architecture.md)与 `.control/README.md` 找到公共入口 | 沿原维护单或工单交回修复与验证依据，由遇到故障的一方回验 |
+| `global_main` | [总主](global-main.md) | 明确建设用途、范围与投入取舍 |
+| `task_lead` | [任务主审](task-lead.md) | 规划场景、派工、采用与整包交付 |
+| `platform_feedback` | [平台反馈](platform-feedback.md) | 读取平台意见并交原作者或主审接续 |
 
-专门任务按需取[科学制作](scientific-production.md)、[取证](data-support.md)、[计算](calculator.md)或[工程执行](engineering.md)的方法。交接可直接用普通文字。需要参考时看[三个交接例子](../workflows/dataset-review/reply-templates/交接示例.md)。修改职责时把接手人和实际入口写在对应岗位页，跨岗位的共同约定在[协作说明](COORDINATION.md)维护。
+协调角色必读[权限和恢复](../docs/data/authority.md)及[协作说明](COORDINATION.md)；涉及科学采用还须读[科学数据规则](../docs/data/rules.md)。账号保持只读，实际数据写入分别交具名作者或下游角色。现有整包流程从[整包自领与核收](../docs/workspace/central-packages.md)与[双轨工作模式](../docs/workspace/work-modes.md)接续；单卡与本地包单元共用作者入口。配置键 `worker` 兼容指向 `author`。
 
-修改职责时读[岗位说明的写法](AGENTS.md)。运行配置中的 coordinator 也从本页选择总主或任务主审。
+专项支持按需读[科学制作](scientific-production.md)、[取证](data-support.md)、[计算](calculator.md)或[工程执行](engineering.md)。交接格式见[结构化交接](../docs/workspace/handoff-contracts.md)，普通文字示例见[交接示例](../workflows/dataset-review/reply-templates/交接示例.md)。修改岗位页先读[岗位说明写法](AGENTS.md)。

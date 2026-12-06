@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "$id": "https://tiangong.earth/schemas/tiangong-lca-workbench/summary.schema.json",
+  "title": "生产执行摘要",
+  "required": [
+    "schema",
+    "demand_id",
+    "status",
+    "checks",
+    "snapshot_sha256",
+    "attempts",
+    "updated_at"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tiangong-lca-workbench.summary.v1"
+    },
+    "demand_id": {
+      "type": "string",
+      "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9._-]+$"
+    },
+    "status": {
+      "enum": [
+        "open",
+        "claimed",
+        "planning",
+        "authoring",
+        "reviewing",
+        "revising",
+        "arbitrating",
+        "persisted",
+        "draft_for_review",
+        "parked_gap",
+        "deferred",
+        "pending_reconcile",
+        "blocked",
+        "abandoned"
+      ]
+    },
+    "checks": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "enum": [
+          "pass",
+          "fail",
+          "not_run"
+        ]
+      }
+    },
+    "snapshot_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "尚未冻结时为 null，不能作为写入或通过依据。"
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "已发起的执行尝试次数。"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:[Zz]|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "persisted",
+              "draft_for_review"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "snapshot_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  ]
+}
