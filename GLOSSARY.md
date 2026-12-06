@@ -72,6 +72,10 @@ _Avoid:_ 配平表（仅靠总量相等时）。
 
 某项核算实际包含的工序、上游背景和排除项，决定**Process**与**Model**所能支持的用途。
 
+### 双语 LCA 与地理术语表
+
+机器可读的英中地理代码、锁定 ILCD/TIDAS 管理性 `shortDescription` 与标准流属性、工艺路线、混合交付词典，详见 [`docs/data/bilingual-glossary.md`](docs/data/bilingual-glossary.md)。
+
 ## 复核与交付
 
 ### 候选
