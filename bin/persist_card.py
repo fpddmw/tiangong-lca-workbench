@@ -811,7 +811,13 @@ class CardPersister:
                 fuse_doc = _parse_json_maybe(r_fuse_chk.stdout)
                 if r_fuse_chk.returncode == 0 and fuse_doc:
                     subj = ((fuse_doc.get("data") or {}).get("subject") or {})
-                    if subj.get("stateCode") == 0 and subj.get("owner") == self.expected_actor and rb_path.is_file():
+                    if (
+                        str(subj.get("id") or "").lower() == uid.lower()
+                        and str(subj.get("version") or "") == version
+                        and subj.get("stateCode") == 0
+                        and subj.get("owner") == self.expected_actor
+                        and rb_path.is_file()
+                    ):
                         existing = json.loads(rb_path.read_text(encoding="utf-8"))
                         if _dataset_body_digest(existing) == expected_digest:
                             fuse_path.unlink(missing_ok=True)
@@ -834,7 +840,13 @@ class CardPersister:
             chk_doc = _parse_json_maybe(r_chk.stdout)
             if r_chk.returncode == 0 and chk_doc:
                 subj = ((chk_doc.get("data") or {}).get("subject") or {})
-                if subj.get("stateCode") == 0 and subj.get("owner") == self.expected_actor and rb_path.is_file():
+                if (
+                    str(subj.get("id") or "").lower() == uid.lower()
+                    and str(subj.get("version") or "") == version
+                    and subj.get("stateCode") == 0
+                    and subj.get("owner") == self.expected_actor
+                    and rb_path.is_file()
+                ):
                     existing = json.loads(rb_path.read_text(encoding="utf-8"))
                     if _dataset_body_digest(existing) == expected_digest:
                         meta_path.write_text(r_chk.stdout, encoding="utf-8")
@@ -1010,9 +1022,65 @@ class CardPersister:
             if run_dir is not None
             else (self.root / "workspace" / "runs" / demand_id).resolve()
         )
+        with FileLock(self.root, ["persist-card", demand_id], directory=self.root / ".control" / "target-locks"):
+            return self._persist_buildable_card_locked(
+                demand_id=demand_id,
+                summary=summary,
+                override_clean=override_clean,
+                resolved_run_dir=resolved_run_dir,
+                process_path=process_path,
+                source_paths=source_paths,
+                flow_path=flow_path,
+                review_id=review_id,
+                require_review=require_review,
+                skip_board_close=skip_board_close,
+                reference_documents=reference_documents,
+                overlay=overlay,
+                allow_revision=allow_revision,
+                strict_waf=strict_waf,
+                dry_run_only=dry_run_only,
+                human_minutes=human_minutes,
+                human_interventions=human_interventions,
+                review_rounds=review_rounds,
+                first_pass=first_pass,
+                host_profile=host_profile,
+                blocker_category=blocker_category,
+                allow_package_override=allow_package_override,
+            )
+
+    def _persist_buildable_card_locked(
+        self,
+        *,
+        demand_id: str,
+        summary: str,
+        override_clean: str | None,
+        resolved_run_dir: Path,
+        process_path: Path | None,
+        source_paths: Sequence[Path] | None,
+        flow_path: Path | None,
+        review_id: str | None,
+        require_review: bool,
+        skip_board_close: bool,
+        reference_documents: Path | None,
+        overlay: Path | None,
+        allow_revision: bool,
+        strict_waf: bool,
+        dry_run_only: bool,
+        human_minutes: float | None,
+        human_interventions: int | None,
+        review_rounds: int | None,
+        first_pass: str | None,
+        host_profile: str | None,
+        blocker_category: str | None,
+        allow_package_override: bool,
+    ) -> dict[str, Any]:
         demand_meta: dict[str, Any] = {}
         if (resolved_run_dir / "demand.json").is_file():
             demand_meta = json.loads((resolved_run_dir / "demand.json").read_text(encoding="utf-8"))
+            if demand_meta.get("demand_id") and str(demand_meta["demand_id"]).strip() != demand_id:
+                raise PersistCardError(
+                    f"{resolved_run_dir / 'demand.json'} demand_id {demand_meta.get('demand_id')!r} != {demand_id!r}"
+                )
         elif not skip_board_close:
             raise PersistCardError(f"Missing {resolved_run_dir / 'demand.json'}")
 
@@ -1334,6 +1402,9 @@ class CardPersister:
             ]
             if self.assignee:
                 close_cmd.extend(["--assignee", self.assignee])
+            default_run_dir = (self.root / "workspace" / "runs" / demand_id).resolve()
+            if resolved_run_dir != default_run_dir:
+                close_cmd.extend(["--run-dir", str(resolved_run_dir)])
             self._append_telemetry_args(
                 close_cmd,
                 human_minutes=human_minutes,

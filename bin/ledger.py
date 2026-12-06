@@ -110,28 +110,61 @@ def passive_caller_tag() -> str:
     return f"cli:pid-{os.getpid()}"
 
 
+_INITIALIZED_DBS: set[tuple[str, int]] = set()
+
+
+def _empty_readonly_conn() -> sqlite3.Connection:
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.executescript(SCHEMA_SQL)
+    return conn
+
+
+def _ensure_schema(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_file():
+        key = (str(path), path.stat().st_ino)
+        if key in _INITIALIZED_DBS:
+            return
+    mconn = sqlite3.connect(str(path), timeout=5.0, isolation_level=None)
+    try:
+        mconn.execute("PRAGMA busy_timeout=5000")
+        mconn.execute("PRAGMA journal_mode=WAL")
+        mconn.execute("BEGIN IMMEDIATE")
+        try:
+            for stmt in SCHEMA_SQL.split(";"):
+                cleaned = stmt.strip()
+                if cleaned:
+                    mconn.execute(cleaned)
+            cols = {row[1] for row in mconn.execute("PRAGMA table_info(runs)").fetchall()}
+            if "pid_identity_json" not in cols:
+                mconn.execute("ALTER TABLE runs ADD COLUMN pid_identity_json TEXT")
+            mconn.execute("COMMIT")
+        except BaseException:
+            mconn.execute("ROLLBACK")
+            raise
+    finally:
+        mconn.close()
+    if path.is_file():
+        _INITIALIZED_DBS.add((str(path), path.stat().st_ino))
+
+
 def connect(root: Path, *, readonly: bool = False) -> sqlite3.Connection:
     path = db_path(root)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if readonly and path.is_file():
-        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5.0)
-    else:
-        conn = sqlite3.connect(str(path), timeout=5.0)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA busy_timeout=5000")
-    if not readonly:
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.executescript(SCHEMA_SQL)
-        cols = {row[1] for row in conn.execute("PRAGMA table_info(runs)").fetchall()}
-        if "pid_identity_json" not in cols:
-            conn.execute("ALTER TABLE runs ADD COLUMN pid_identity_json TEXT")
-    elif _tables_missing(conn):
-        conn.close()
-        with transaction(root) as _:
-            pass
+    if readonly:
+        if not path.is_file():
+            return _empty_readonly_conn()
         conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA busy_timeout=5000")
+        if _tables_missing(conn):
+            conn.close()
+            return _empty_readonly_conn()
+        return conn
+    _ensure_schema(path)
+    conn = sqlite3.connect(str(path), timeout=5.0)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout=5000")
     return conn
 
 
@@ -335,6 +368,39 @@ def transition_queued_run(
     return _row_dict(row) or {}
 
 
+def upsert_launched_run(
+    root: Path,
+    *,
+    run_id: str,
+    unit_id: str,
+    role: str,
+    task_id: str | None = None,
+    pool_id: str | None = None,
+    host: str | None = None,
+    model: str | None = None,
+    pid: int,
+    pid_identity: dict[str, Any] | None = None,
+    log_path: str | None = None,
+) -> dict[str, Any]:
+    """Record a launched run atomically once a real OS PID exists without clobbering child state."""
+    ts = now_utc()
+    pid_ident_json = json.dumps(pid_identity, ensure_ascii=False) if pid_identity is not None else None
+    with transaction(root) as c:
+        c.execute(
+            """INSERT INTO runs (run_id, task_id, unit_id, role, pool_id, host, model, status, pid, pid_identity_json, log_path, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?, ?, ?)
+               ON CONFLICT(run_id) DO UPDATE SET
+                   pid = COALESCE(runs.pid, excluded.pid),
+                   pid_identity_json = COALESCE(runs.pid_identity_json, excluded.pid_identity_json),
+                   log_path = COALESCE(runs.log_path, excluded.log_path),
+                   task_id = COALESCE(runs.task_id, excluded.task_id),
+                   updated_at = excluded.updated_at""",
+            (run_id, task_id, unit_id, role, pool_id, host, model, pid, pid_ident_json, log_path, ts, ts),
+        )
+        row = c.execute("SELECT * FROM runs WHERE run_id = ?", (run_id,)).fetchone()
+    return _row_dict(row) or {}
+
+
 def update_run(root: Path, run_id: str, **fields: Any) -> dict[str, Any]:
     allowed = {
         "pool_id", "host", "model", "status", "pid", "pid_identity", "native_id", "log_path",
@@ -412,27 +478,44 @@ def _pid_alive(pid: int) -> bool:
 
 
 def reconcile_dead_runs(root: Path) -> list[str]:
-    """Mark any active run whose recorded OS process is dead or recycled as failed."""
+    """Mark any active run whose recorded OS process is dead/recycled or stale queued-without-PID as failed."""
     from execution_lease import matches
 
+    if not db_path(root).is_file():
+        return []
     reconciled: list[str] = []
+    now = datetime.now(timezone.utc)
     active = list_runs(root, statuses=("queued", "running"))
     for row in active:
         pid = row.get("pid")
         pid_ident = row.get("pid_identity")
         dead = False
+        err_code = "worker_process_died"
+        err_msg = f"Recorded worker PID {pid} is no longer alive."
         if isinstance(pid_ident, dict) and pid_ident.get("start") and pid_ident.get("boot"):
             if matches(pid_ident) is False:
                 dead = True
-        elif isinstance(pid, int) and pid > 0 and not _pid_alive(pid):
-            dead = True
+        elif isinstance(pid, int) and pid > 0:
+            if not _pid_alive(pid):
+                dead = True
+        elif row.get("status") == "queued":
+            try:
+                created = datetime.fromisoformat(str(row.get("created_at") or ""))
+                if created.tzinfo is None:
+                    created = created.replace(tzinfo=timezone.utc)
+                if (now - created).total_seconds() > 30.0:
+                    dead = True
+                    err_code = "abandoned_queue"
+                    err_msg = "Queued run has no OS PID after launch timeout."
+            except ValueError:
+                pass
         if dead:
             update_run(
                 root,
                 row["run_id"],
                 status="failed",
-                error_code="worker_process_died",
-                error_message=f"Recorded worker PID {pid} is no longer alive.",
+                error_code=err_code,
+                error_message=err_msg,
             )
             reconciled.append(row["run_id"])
     return reconciled

@@ -67,14 +67,15 @@ def _verify_draft_readback_evidence(
             f"{demand_id}: draft_for_review on remote board requires valid --result-ref <uuid>@<version>."
         )
 
-    rb_path = next((d / "readbacks" / "process-readback.json" for d in candidate_dirs if (d / "readbacks" / "process-readback.json").is_file()), None)
-    meta_path = next((d / "receipts" / "process-get-meta.json" for d in candidate_dirs if (d / "receipts" / "process-get-meta.json").is_file()), None)
-    summary_path = next((d / "receipts" / "persist-card-summary.json" for d in candidate_dirs if (d / "receipts" / "persist-card-summary.json").is_file()), None)
-
-    if rb_path is None:
-        if meta_path is not None or summary_path is not None:
+    ev_dir = next((d for d in candidate_dirs if (d / "readbacks" / "process-readback.json").is_file()), None)
+    if ev_dir is None:
+        has_orphan = any(
+            (d / "receipts" / "process-get-meta.json").is_file() or (d / "receipts" / "persist-card-summary.json").is_file()
+            for d in candidate_dirs
+        )
+        if has_orphan:
             raise DemandConflictError(
-                f"{demand_id}: persistence receipt exists without readbacks/process-readback.json."
+                f"{demand_id}: persistence receipt exists without same-directory readbacks/process-readback.json."
             )
         if not strict_required:
             return None
@@ -86,6 +87,20 @@ def _verify_draft_readback_evidence(
             f"{demand_id}: closing to draft_for_review on Feishu requires verified TianGong state=0 readback in "
             "readbacks/process-readback.json (run bin/persist_card.py first, or pass --override-reason for audited manual reconciliation)."
         )
+
+    rb_path = ev_dir / "readbacks" / "process-readback.json"
+    meta_path = ev_dir / "receipts" / "process-get-meta.json"
+    summary_path = ev_dir / "receipts" / "persist-card-summary.json"
+    meta_file = meta_path if meta_path.is_file() else None
+    summary_file = summary_path if summary_path.is_file() else None
+
+    expected_actor = ""
+    try:
+        from env_run import load_accounts_config
+        accounts, _ = load_accounts_config(Path(root))
+        expected_actor = str((accounts.get("editor") or {}).get("user_id") or "").strip()
+    except (OSError, ValueError):
+        expected_actor = ""
 
     try:
         rb_doc = json.loads(rb_path.read_text(encoding="utf-8"))
@@ -108,39 +123,41 @@ def _verify_draft_readback_evidence(
         )
 
     state_verified = False
-    if meta_path is not None:
+    if meta_file is not None:
         try:
-            meta_doc = json.loads(meta_path.read_text(encoding="utf-8"))
+            meta_doc = json.loads(meta_file.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
-            raise DemandConflictError(f"{demand_id}: invalid {meta_path}: {exc}") from exc
+            raise DemandConflictError(f"{demand_id}: invalid {meta_file}: {exc}") from exc
         subj = ((meta_doc or {}).get("data") or {}).get("subject") or {}
         if subj.get("stateCode") != 0:
-            raise DemandConflictError(f"{demand_id}: {meta_path} subject.stateCode is {subj.get('stateCode')!r}, expected 0.")
+            raise DemandConflictError(f"{demand_id}: {meta_file} subject.stateCode is {subj.get('stateCode')!r}, expected 0.")
         if subj.get("id") and str(subj["id"]).lower() != rb_uid:
-            raise DemandConflictError(f"{demand_id}: {meta_path} id {subj.get('id')} != readback {rb_uid}.")
+            raise DemandConflictError(f"{demand_id}: {meta_file} id {subj.get('id')} != readback {rb_uid}.")
         if subj.get("version") and str(subj["version"]) != rb_ver:
-            raise DemandConflictError(f"{demand_id}: {meta_path} version {subj.get('version')} != readback {rb_ver}.")
+            raise DemandConflictError(f"{demand_id}: {meta_file} version {subj.get('version')} != readback {rb_ver}.")
+        if expected_actor and subj.get("owner") and str(subj["owner"]).strip() != expected_actor:
+            raise DemandConflictError(f"{demand_id}: {meta_file} owner {subj.get('owner')!r} != configured editor {expected_actor!r}.")
         state_verified = True
 
-    if summary_path is not None:
+    if summary_file is not None:
         try:
-            sum_doc = json.loads(summary_path.read_text(encoding="utf-8"))
+            sum_doc = json.loads(summary_file.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
-            raise DemandConflictError(f"{demand_id}: invalid {summary_path}: {exc}") from exc
+            raise DemandConflictError(f"{demand_id}: invalid {summary_file}: {exc}") from exc
         if sum_doc.get("stateCode") != 0:
-            raise DemandConflictError(f"{demand_id}: {summary_path} stateCode is {sum_doc.get('stateCode')!r}, expected 0.")
+            raise DemandConflictError(f"{demand_id}: {summary_file} stateCode is {sum_doc.get('stateCode')!r}, expected 0.")
         if sum_doc.get("process_uuid") and str(sum_doc["process_uuid"]).lower() != rb_uid:
-            raise DemandConflictError(f"{demand_id}: {summary_path} process_uuid mismatches readback {rb_uid}.")
+            raise DemandConflictError(f"{demand_id}: {summary_file} process_uuid mismatches readback {rb_uid}.")
         if sum_doc.get("process_version") and str(sum_doc["process_version"]) != rb_ver:
-            raise DemandConflictError(f"{demand_id}: {summary_path} process_version mismatches readback {rb_ver}.")
+            raise DemandConflictError(f"{demand_id}: {summary_file} process_version mismatches readback {rb_ver}.")
         state_verified = True
 
     if strict_required and not state_verified:
         raise DemandConflictError(
-            f"{demand_id}: process-readback.json present without state=0 metadata receipt "
+            f"{demand_id}: process-readback.json present without same-directory state=0 metadata receipt "
             "(receipts/process-get-meta.json or receipts/persist-card-summary.json)."
         )
-    return {"process_uuid": rb_uid, "process_version": rb_ver, "stateCode": 0 if state_verified else None}
+    return {"process_uuid": rb_uid, "process_version": rb_ver, "stateCode": 0 if state_verified else None, "evidence_dir": str(ev_dir)}
 
 
 def _verify_live_package_membership(
@@ -346,10 +363,12 @@ def close_and_archive(adapter, root, args, *, assignee, package_override: dict[s
         if item["demand_id"] != demand_id:
             raise DemandConflictError("Board returned a different demand ID")
         import ledger
+        custom_run = getattr(args, "run_dir", None)
+        run = demand_path(root, custom_run) if custom_run is not None else (root / "workspace/runs" / demand_id)
         unit_row = ledger.get_unit(root, demand_id) if ledger.db_path(root).is_file() else None
         pkg_member = package_override is not None or bool(unit_row and unit_row.get("task_id"))
         if not pkg_member:
-            marker = root / "workspace/runs" / demand_id / "demand.json"
+            marker = run / "demand.json"
             if marker.is_file():
                 try:
                     d_doc = json.loads(marker.read_text(encoding="utf-8"))
@@ -364,7 +383,6 @@ def close_and_archive(adapter, root, args, *, assignee, package_override: dict[s
         key = fingerprint([demand_id, basis])
         card_journal = demand_path(root, journal / board / demand_id)
         attempt_path = demand_path(root, card_journal / f"{key}.json")
-        run = root / "workspace/runs" / demand_id
         archives = [root / "workspace/archive" / name / demand_id for name in ("draft-saved", "completed", "abandoned")]
         dest = root / "workspace/archive" / bucket / demand_id if bucket else run
         for path in [run, *archives]:
@@ -377,6 +395,30 @@ def close_and_archive(adapter, root, args, *, assignee, package_override: dict[s
                 raise DemandConflictError(f"Close receipt {key} is already bound to different facts")
             if attempt["outcome"].get("board_confirmed"):
                 return item, attempt["outcome"]
+            retry_dest = demand_path(root, root / attempt["outcome"]["delivery_dir"])
+            local_demand_retry: dict[str, Any] | None = None
+            for cand_dir in (run, retry_dest, *archives):
+                marker = cand_dir / "demand.json"
+                if marker.is_file():
+                    try:
+                        parsed_local = json.loads(marker.read_text(encoding="utf-8"))
+                        if isinstance(parsed_local, dict):
+                            local_demand_retry = parsed_local
+                            break
+                    except (OSError, ValueError):
+                        pass
+            if pkg_member:
+                _verify_live_package_membership(root, adapter, demand_id, local_demand_retry, unit_row)
+            if args.status == "draft_for_review":
+                prev_override = (attempt["outcome"].get("readback_verification") or {}).get("override_reason")
+                _verify_draft_readback_evidence(
+                    root,
+                    [run, retry_dest, *archives],
+                    demand_id,
+                    args.result_ref,
+                    strict_required=bool(getattr(adapter, "requires_verified_readback", False)),
+                    override_reason=getattr(args, "override_reason", None) or prev_override,
+                )
         else:
             assert_close_holder(
                 item, assignee, status=args.status, result_ref=args.result_ref,

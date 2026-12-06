@@ -431,6 +431,16 @@ def register_overlay_flow(
                     f"Overlay conflict for '{cid}': already registered under origin_demand_id "
                     f"'{existing.get('origin_demand_id')}'; pass --force --override-reason to reassign."
                 )
+            if existing.get("ref_unit") and existing.get("ref_unit") != unit_clean:
+                raise ValueError(
+                    f"Overlay conflict for '{cid}': ref_unit {unit_clean!r} differs from registered {existing.get('ref_unit')!r}; "
+                    "pass --force --override-reason to update."
+                )
+            if existing.get("flow_type") and existing.get("flow_type") != entry["flow_type"]:
+                raise ValueError(
+                    f"Overlay conflict for '{cid}': flow_type {entry['flow_type']!r} differs from registered {existing.get('flow_type')!r}; "
+                    "pass --force --override-reason to update."
+                )
             if existing.get("review_status") == "lead_verified" and review_clean != "lead_verified":
                 entry["review_status"] = "lead_verified"
                 for k in ("verified_by", "verified_at", "verification_note", "registered_by"):

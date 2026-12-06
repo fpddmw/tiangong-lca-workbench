@@ -490,7 +490,7 @@ class FeishuPackageBoard:
             elif table == "demands" and event.get("origin") == "bundle_attachment":
                 if (match["record_id"] != event.get("source_record_id")
                         or (text_cell(match["fields"], "状态") or "open") != "open" or match["fields"].get("认领人")
-                        or text_cell(match["fields"], "工作包分组") != event["work_bundle"]
+                        or text_cell(match["fields"], "工作包分组") != event.get("work_bundle")
                         or (text_cell(match["fields"], "目标UUID@版本") or None) != event.get("target_ref")
                         or ("canonical_flow_id" in event and text_cell(match["fields"], "规范流ID") != event["canonical_flow_id"])):
                     raise DemandConflictError("The demand became occupied before attachment")

@@ -655,7 +655,7 @@ class RedlinesAndSandboxTests(unittest.TestCase):
         self.assertEqual(retried["review_status"], "lead_verified")
         self.assertEqual(retried["verified_by"], "lead_bob")
 
-        # Different origin_demand_id without --force raises ValueError.
+            # Different origin_demand_id without --force raises ValueError.
         with self.assertRaisesRegex(ValueError, "origin_demand_id"):
             flow_registry.register_overlay_flow(
                 self.root,
@@ -668,6 +668,111 @@ class RedlinesAndSandboxTests(unittest.TestCase):
                 review_status="provisional",
                 overlay_path=overlay_path,
             )
+
+        # Updating status + archive readback_ref preserves lead_verified; altering ref_unit without --force rejects.
+        archived = flow_registry.register_overlay_flow(
+            self.root,
+            canonical_flow_id="cf_shared_power",
+            flow_key=f"{f_uid}@01.01.000",
+            ref_unit="kWh",
+            origin_demand_id="D-POWER-01",
+            status="submitted",
+            readback_ref="workspace/archive/draft-saved/D-POWER-01/readbacks/flow-readback.json",
+            registered_by="alice",
+            review_status="provisional",
+            overlay_path=overlay_path,
+        )
+        self.assertEqual(archived["review_status"], "lead_verified")
+        with self.assertRaisesRegex(ValueError, "ref_unit"):
+            flow_registry.register_overlay_flow(
+                self.root,
+                canonical_flow_id="cf_shared_power",
+                flow_key=f"{f_uid}@01.01.000",
+                ref_unit="MJ",
+                origin_demand_id="D-POWER-01",
+                status="state0_saved",
+                registered_by="alice",
+                review_status="provisional",
+                overlay_path=overlay_path,
+            )
+
+        # Cross-directory mismatched readback/meta on Feishu close is rejected; custom --run-dir + --override-reason work cleanly.
+        from demand_archive import close_and_archive
+        import types
+
+        arc_dir = self.root / "workspace" / "archive" / "draft-saved" / "CROSS-01"
+        run_dir = self.root / "workspace" / "runs" / "CROSS-01"
+        (arc_dir / "readbacks").mkdir(parents=True)
+        (run_dir / "receipts").mkdir(parents=True)
+        c_uid = "93000000-0000-4000-8000-000000000001"
+        (arc_dir / "readbacks" / "process-readback.json").write_text(json.dumps(_process_doc(c_uid, exchanges=[])), encoding="utf-8")
+        (run_dir / "receipts" / "process-get-meta.json").write_text(
+            json.dumps({"data": {"subject": {"id": c_uid, "version": "01.01.000", "stateCode": 0, "owner": self.actor}}}),
+            encoding="utf-8",
+        )
+        cross_adapter = FeishuBitableAdapter(app_id="fixture", app_secret="fixture", app_token="base", table_id="tbl", transport="api")
+        cross_row = {"需求ID": "CROSS-01", "标题": "Cross dir", "领域": ["chemicals"], "优先级": ["P1"], "状态": ["claimed"], "认领人": "alice", "对象类型": ["process"]}
+        cross_args = types.SimpleNamespace(
+            demand_id="CROSS-01",
+            status="draft_for_review",
+            reason_code="draft_saved:ready-for-submit",
+            result_ref=f"{c_uid}@01.01.000",
+            summary="Cross",
+            review_id=None,
+            receipt_id=None,
+            run_dir=None,
+            no_archive=True,
+            archive_blocked=False,
+            override_reason=None,
+        )
+        with (
+            patch.object(FeishuBitableAdapter, "raw_records", return_value=[("rec_c", cross_row)]),
+            patch.object(FeishuBitableAdapter, "patch_fields", side_effect=lambda _t, _r, u: cross_row.update(u)),
+        ):
+            with self.assertRaisesRegex(DemandConflictError, "same-directory"):
+                close_and_archive(cross_adapter, self.root, cross_args, assignee="alice")
+
+        # Custom --run-dir passes --run-dir to close_cmd when closing via persist_card!
+        custom_dir = self.root / "workspace" / "custom-pkg" / "SUB-01"
+        custom_dir.mkdir(parents=True)
+        sub_uid = "94000000-0000-4000-8000-000000000001"
+        (custom_dir / "demand.json").write_text(json.dumps({"demand_id": "SUB-01", "target_type": "process"}), encoding="utf-8")
+        (custom_dir / f"process_{sub_uid}.json").write_text(json.dumps(_process_doc(sub_uid, exchanges=[])), encoding="utf-8")
+        sub_cmds: list[list[str]] = []
+
+        def fake_custom_run(cmd, **_kwargs):
+            sub_cmds.append(cmd)
+            if "doctor-auth" in cmd:
+                return _cp(stdout=json.dumps({"data": {"receipt": {"status": "passed", "identity": {"user_id": self.actor}}}}))
+            if "validate" in cmd:
+                out_p = Path(cmd[cmd.index("--output") + 1])
+                out_p.write_text(json.dumps({"local": {"issue_count": 0}, "references": {"status": "passed_remote_verification", "blockers": []}}), encoding="utf-8")
+                return _cp(stdout=json.dumps({"outcome": "validation_passed"}))
+            if "process get" in " ".join(cmd):
+                if any("process" in c and "create" in c and "--dry-run" not in c for c in sub_cmds):
+                    out_p = Path(cmd[cmd.index("--output") + 1])
+                    out_p.write_text(json.dumps(_process_doc(sub_uid, exchanges=[])), encoding="utf-8")
+                    return _cp(stdout=json.dumps({"data": {"subject": {"id": sub_uid, "version": "01.01.000", "stateCode": 0, "owner": self.actor}}}))
+                return _cp(stdout=json.dumps({"error": {"code": "DATASET_NOT_FOUND"}}), returncode=1)
+            if "list-references" in cmd:
+                return _cp(stdout=json.dumps({"data": {"items": []}}))
+            if "review" in cmd and "submit" in cmd and "--dry-run" in cmd:
+                return _cp(stdout=json.dumps({"outcome": "preview_completed"}))
+            if "create" in cmd and "--dry-run" in cmd:
+                return _cp(stdout=json.dumps({"outcome": "preview_completed"}))
+            if "create" in cmd:
+                return _cp(stdout=json.dumps({"data": {"readback": {"contentMatchesIntent": True}}}))
+            if "close" in cmd:
+                self.assertIn("--run-dir", cmd)
+                return _cp(stdout=json.dumps({"outcome": {"board_confirmed": True}, "demand": {"status": "draft_for_review"}, "archived_to": None}))
+            raise AssertionError(f"Unexpected cmd: {cmd}")
+
+        p_custom = persist_card.CardPersister(self.root, runner=fake_custom_run, sleep_fn=lambda _s: None)
+        with patch("persist_card.check_package_closure", return_value={"ok": True, "issues": []}):
+            res_sub = p_custom.persist_buildable_card(
+                "SUB-01", "Custom dir persist", run_dir=custom_dir, override_reason="test override"
+            )
+        self.assertEqual(res_sub["process_uuid"], sub_uid)
 
         if local_check.available():
             # Under reviewer_read_only=True: Python itself executes cleanly, but fork/exec child /bin/echo is denied!

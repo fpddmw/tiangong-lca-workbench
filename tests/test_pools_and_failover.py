@@ -420,6 +420,45 @@ class PoolsAndFailoverTests(unittest.TestCase):
         self.assertEqual(rev_out["state"], "received")
         self.assertEqual(rev_out["verdict"], "pass")
 
+        # 7. Read-only readback file alone does NOT block Author pool failover.
+        ro_dir = self.root / "workspace" / "runs" / "RO-ONLY"
+        (ro_dir / "readbacks").mkdir(parents=True)
+        (ro_dir / "readbacks" / "source-readback.json").write_text("{}", encoding="utf-8")
+        ro_run = ledger.create_run(self.root, unit_id="RO-ONLY", role="author", status="queued")
+
+        class FailoverAfterReadAdapter:
+            def __init__(self, _root, cfg):
+                self.cfg = cfg
+
+            def execute(self, *_args, **_kwargs):
+                if self.cfg["model"].endswith("-api-1"):
+                    return {"native_status": "failed", "native_failure": "rate_limited"}
+                return {"native_status": "completed", "result": "Recovered", "native_identity": {"id": "thr-ro"}}
+
+            def close(self):
+                pass
+
+        done_ro = worker.execute_author_with_failover(
+            self.root,
+            run_id=ro_run["run_id"],
+            unit_id="RO-ONLY",
+            run_dir=ro_dir,
+            prompt="RO failover",
+            pool="auto",
+            adapter_factory=FailoverAfterReadAdapter,
+        )
+        self.assertEqual(done_ro["status"], "succeeded")
+        self.assertEqual(done_ro["pool_id"], "sub-1")
+
+        # 8. stop_run on already-completed run is an idempotent no-op, and connect(readonly=True) writes zero files.
+        stopped_noop = worker.stop_run(self.root, done_ro["run_id"])
+        self.assertEqual(stopped_noop["status"], "succeeded")
+        fresh_ro = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(fresh_ro, ignore_errors=True))
+        with ledger.connect(fresh_ro, readonly=True) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0], 0)
+        self.assertFalse((fresh_ro / ".control").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

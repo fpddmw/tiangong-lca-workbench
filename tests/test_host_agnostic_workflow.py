@@ -380,6 +380,83 @@ class HostAgnosticWorkflowTests(unittest.TestCase):
         self.assertEqual(stage_res["receipt"]["pending_dependencies"], ["Waiting S2"])
         self.assertEqual(req_res["receipt"]["plan_revision"], 2)
 
+        # 5. bundle_expansion_close overrides old inner allow_bundle_expansion=True and blocks expand-package.
+        closed_pkg_row = {
+            "record_id": "rec-pkg-closed",
+            "package_id": "PKG-CLOSED",
+            "fields": {},
+            "central": {
+                "decided_by": "ou_central",
+                "package_id": "PKG-CLOSED",
+                "board_id": "board_fixture",
+                "assignment_revision": 1,
+                "state": "assigned",
+                "allow_bundle_expansion": True,
+                "required_scope": ["D-01"],
+                "bundle_expansion_close": {
+                    "decided_by": "ou_central",
+                    "assignment": {
+                        "decided_by": "ou_central",
+                        "package_id": "PKG-CLOSED",
+                        "board_id": "board_fixture",
+                        "assignment_revision": 1,
+                        "state": "assigned",
+                        "allow_bundle_expansion": True,
+                        "required_scope": ["D-01"],
+                    },
+                },
+            },
+        }
+        board_closed = FakeBoard(closed_pkg_row, demand_rows)
+        with self.assertRaisesRegex(DemandConflictError, "allow_bundle_expansion disabled"):
+            central_packages.expand(self.root, board_closed, cfg, "PKG-CLOSED", types.SimpleNamespace(demand=["D-OTHER"], new=None))
+
+        # 6. Two machines claiming an open package: loser fails BEFORE publish_worker ACK, same machine re-claims idempotently!
+        open_pkg_row = {
+            "record_id": "rec-pkg-open",
+            "package_id": "PKG-OPEN",
+            "fields": {},
+            "central": {
+                "decided_by": "ou_central",
+                "package_id": "PKG-OPEN",
+                "board_id": "board_fixture",
+                "assignment_revision": 1,
+                "state": "open",
+                "required_scope": ["D-01"],
+            },
+        }
+        open_board = FakeBoard(open_pkg_row, demand_rows)
+        key_open = central_packages.claim_key(open_pkg_row["central"])
+        open_board.reservations[key_open] = {
+            "package_id": "PKG-OPEN",
+            "board_id": "board_fixture",
+            "assignment_revision": 1,
+            "lead": {"host": "codex", "kind": "caller", "id": "other-lead"},
+            "machine": "other-machine",
+        }
+        with patch("central_packages.publish_worker") as mock_pub:
+            with patch("central_packages.workbench_host_id", return_value="local-machine"):
+                with self.assertRaisesRegex(DemandConflictError, "another machine/holder"):
+                    central_packages.claim(self.root, open_board, cfg, "PKG-OPEN", None)
+            mock_pub.assert_not_called()
+
+        # Same machine across different caller window/host succeeds cleanly!
+        open_board.reservations[key_open]["machine"] = "local-machine"
+        with (
+            patch.dict(os.environ, {"ANTIGRAVITY_CONVERSATION_ID": "new-agy-window"}, clear=True),
+            patch("central_packages.workbench_host_id", return_value="local-machine"),
+            patch("central_packages.publish_worker"),
+        ):
+            res_reclaim = central_packages.claim(self.root, open_board, cfg, "PKG-OPEN", None)
+        self.assertEqual(res_reclaim["status"], "claimed")
+
+        # 7. bind-package-demands blocks already-claimed single cards even when allow_bundle_expansion is True.
+        pkg_row["central"]["allow_bundle_expansion"] = True
+        demand_rows[2]["fields"]["状态"] = "claimed"
+        demand_rows[2]["fields"]["认领人"] = "bob"
+        with self.assertRaisesRegex(DemandConflictError, "status 'claimed'"):
+            central_packages.bind_demands(self.root, board, cfg, "PKG-NAT", ["D-OTHER"], principal="ou_central")
+
 
 if __name__ == "__main__":
     unittest.main()

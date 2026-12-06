@@ -100,7 +100,7 @@ def published_package(board: Any, row: dict[str, Any], config: dict[str, Any]) -
     closed = assignment.get("bundle_expansion_close")
     if isinstance(closed, dict) and isinstance(closed.get("assignment"), dict):
         if not config.get("central_principals") or closed.get("decided_by") in config.get("central_principals", []):
-            return closed["assignment"]
+            return {**closed["assignment"], "allow_bundle_expansion": False}
     return assignment
 
 
@@ -171,21 +171,22 @@ def worker_event(
     board_source = getattr(board, "source", board.id)
     client_token = str(uuid.UUID(hex=fingerprint([board_source, operation, assignment["package_id"], receipt_id])[:32], version=4))
     pkg_dir = Path(root).resolve() / "workspace" / "central-packages" / ident
-    pkg_dir.mkdir(parents=True, exist_ok=True)
     path = pkg_dir / f"{operation}-{receipt_id[:16]}.json"
-    if path.is_file():
-        existing = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(existing, dict):
-            existing.setdefault("client_token", client_token)
-            return existing
-    event = {
-        "receipt_id": receipt_id,
-        "client_token": client_token,
-        "recorded_at": datetime.now(timezone.utc).isoformat(),
-        **facts,
-    }
-    atomic_json(path, event)
-    return event
+    with FileLock(root, ["worker-event", ident, operation, receipt_id], directory=Path(root).resolve() / ".control" / "target-locks"):
+        pkg_dir.mkdir(parents=True, exist_ok=True)
+        if path.is_file():
+            existing = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(existing, dict):
+                existing.setdefault("client_token", client_token)
+                return existing
+        event = {
+            "receipt_id": receipt_id,
+            "client_token": client_token,
+            "recorded_at": datetime.now(timezone.utc).isoformat(),
+            **facts,
+        }
+        atomic_json(path, event)
+        return event
 
 
 def package_documents(board: Any, row: dict[str, Any], assignment: dict[str, Any]) -> dict[str, Any]:
@@ -328,17 +329,23 @@ def claim(root: Path, board: Any, config: dict[str, Any], package_id: str, brief
             if published.get("brief_sha256") and sha256_file(resolved_brief) != published["brief_sha256"]:
                 raise DemandConflictError("Local brief differs from the published central brief sha256.")
 
-        if published.get("state") == "open" and not assignment.get("lead"):
-            proposal = worker_event(
-                root,
-                board,
-                ident,
-                published,
-                "self-claim",
-                {"lead": caller, "machine": machine, "offer": offer_fingerprint(row, published)},
-            )
-            owner = board.reservation(claim_key(published), proposal, anchor=row["record_id"])
-            assignment = with_holder(row, published, owner)
+        if published.get("state") == "open":
+            if assignment.get("lead"):
+                if assignment.get("machine") != machine and assignment.get("lead") != caller:
+                    raise DemandConflictError("Open package is already held by another machine/holder; coordinate handoff first.")
+            else:
+                proposal = worker_event(
+                    root,
+                    board,
+                    ident,
+                    published,
+                    "self-claim",
+                    {"lead": caller, "machine": machine, "offer": offer_fingerprint(row, published)},
+                )
+                owner = board.reservation(claim_key(published), proposal, anchor=row["record_id"])
+                if not isinstance(owner, dict) or (owner.get("machine") != machine and owner.get("lead") != caller):
+                    raise DemandConflictError("Open package claim reservation was won by another holder before ACK.")
+                assignment = with_holder(row, published, owner)
 
         ack = worker_event(
             root,
@@ -351,7 +358,7 @@ def claim(root: Path, board: Any, config: dict[str, Any], package_id: str, brief
         publish_worker(board, "packages", package_id, "claim", ack)
         if published.get("state") == "open":
             _, verified = assigned_package(board, config, package_id, allow_open=False)
-            if verified.get("lead") != (assignment.get("lead") or caller):
+            if verified.get("machine") != machine and verified.get("lead") != caller:
                 raise DemandConflictError("Package claim reservation was won by another holder; reconcile holder first.")
             assignment = verified
 
@@ -436,7 +443,7 @@ def expand(root: Path, board: Any, config: dict[str, Any], package_id: str, args
             "origin": "bundle_attachment",
             "demand_id": did,
             "source_record_id": existing_row["record_id"],
-            "work_bundle": text_cell(fields, "工作包分组") or assignment.get("work_bundle"),
+            "work_bundle": text_cell(fields, "工作包分组"),
             "target_ref": text_cell(fields, "目标UUID@版本") or None,
         }
         canonical_fid = text_cell(fields, "规范流ID")
@@ -599,8 +606,9 @@ def decide_native_review(root: Path, board: Any, config: dict[str, Any], package
         raise DemandConflictError("The review must cite the exact original request")
     comment = _text(args.comment, "Original central decision").strip()
     approval = None
-    if args.action == "approved" and args.scope is not None:
-        approval = {"required_scope": _str_list(args.scope, "Approved scope")}
+    if args.action == "approved":
+        if args.scope is not None:
+            approval = {"required_scope": _str_list(args.scope, "Approved scope")}
         if args.plan:
             plan_sha = sha256_file(scientific_path(root, args.plan))
             proposed = request.get("proposed_plan")
@@ -608,14 +616,8 @@ def decide_native_review(root: Path, board: Any, config: dict[str, Any], package
                 raise DemandConflictError(
                     "Approved --plan sha256 does not match the proposed_plan.sha256 submitted in review-request."
                 )
+            approval = dict(approval or {})
             approval["plan_sha256"] = plan_sha
-    elif args.action == "approved" and args.plan and isinstance(request.get("proposed_plan"), dict):
-        plan_sha = sha256_file(scientific_path(root, args.plan))
-        proposed_sha = request["proposed_plan"].get("sha256")
-        if proposed_sha and proposed_sha != plan_sha:
-            raise DemandConflictError(
-                "Approved --plan sha256 does not match the proposed_plan.sha256 submitted in review-request."
-            )
     result = board.decide_review(row, request, principal, args.action, comment, approval)
     return {"status": "decided", "decision": result}
 
@@ -706,7 +708,16 @@ def bind_demands(root: Path, board: Any, config: dict[str, Any], package_id: str
             if existing_pkg and existing_pkg != package_id:
                 raise DemandConflictError(f"Demand {did} is already bound to package {existing_pkg}.")
             status_val = text_cell(fields, "状态") or "open"
-            if status_val in ("submitted", "published", "abandoned"):
+            if existing_pkg != package_id:
+                if status_val in ("claimed", "draft_for_review", "submitted", "published", "abandoned"):
+                    raise DemandConflictError(
+                        f"Demand {did} has status '{status_val}' and cannot be bound to {package_id}."
+                    )
+                if fields.get("认领人") or text_cell(fields, "结果引用"):
+                    raise DemandConflictError(
+                        f"Demand {did} already has an active single-card assignee or result_ref."
+                    )
+            elif status_val in ("submitted", "published", "abandoned"):
                 raise DemandConflictError(f"Demand {did} has terminal status '{status_val}' and cannot be bound.")
             tref = text_cell(fields, "目标UUID@版本") or ""
             shared_uuid = None
@@ -746,7 +757,6 @@ def bind_demands(root: Path, board: Any, config: dict[str, Any], package_id: str
                 expected_coords[did] = coord
             else:
                 publish_worker(board, "demands", did, "member", {"package_id": package_id, "demand_id": did, "decided_by": signer})
-            ledger.upsert_unit(root, did, task_id=ident, run_dir=f"workspace/runs/{did}", status="open")
             bound.append({"demand_id": did, "record_id": row["record_id"], "status": "bound", "coordination": coord})
 
         if expected_coords:
@@ -762,6 +772,8 @@ def bind_demands(root: Path, board: Any, config: dict[str, Any], package_id: str
                     raise DemandEffectUnknownError(
                         f"Bind readback mismatch for {did}: expected {expected_c}, observed {obs_central}"
                     )
+        for item_bound in bound:
+            ledger.upsert_unit(root, item_bound["demand_id"], task_id=ident, run_dir=f"workspace/runs/{item_bound['demand_id']}", status="open")
     return {"status": "bound", "package_id": package_id, "assignment_revision": assignment["assignment_revision"], "members": bound}
 
 

@@ -82,14 +82,16 @@ def _failure_code_from_result(result: dict[str, Any]) -> str:
 
 
 def _unit_has_remote_side_effect(root: Path, unit_id: str, run_dir: Path) -> bool:
-    rcpt_dir = run_dir / 'receipts'
-    if (rcpt_dir / 'persist-card-summary.json').is_file():
-        return True
-    if rcpt_dir.is_dir() and any(rcpt_dir.glob('*-create-receipt.json')):
-        return True
-    rb_dir = run_dir / 'readbacks'
-    if rb_dir.is_dir() and any(rb_dir.glob('*-readback.json')):
-        return True
+    candidate_dirs = [
+        run_dir,
+        *(root / 'workspace' / 'archive' / bucket / unit_id for bucket in ('draft-saved', 'completed', 'abandoned')),
+    ]
+    for d in candidate_dirs:
+        rcpt_dir = d / 'receipts'
+        if (rcpt_dir / 'persist-card-summary.json').is_file():
+            return True
+        if rcpt_dir.is_dir() and any(rcpt_dir.glob('*-create-receipt.json')):
+            return True
     unknown_dir = root / '.control' / 'unknown-writes'
     if unknown_dir.is_dir():
         for p in unknown_dir.glob('*.json'):
@@ -394,21 +396,23 @@ def dispatch_worker(
             task_id=task_id,
             run_dir=str(resolved_dir.relative_to(root)) if resolved_dir.is_relative_to(root) else str(resolved_dir),
         )
-        ledger.create_run(
-            root,
-            run_id=run_id,
-            unit_id=unit_id,
-            task_id=task_id,
-            role='author',
-            pool_id=first['id'],
-            host=first.get('target_host'),
-            model=first.get('model'),
-            status='queued',
-            log_path=str(log_path.relative_to(root)) if log_path.is_relative_to(root) else str(log_path),
-        )
+        log_rel = str(log_path.relative_to(root)) if log_path.is_relative_to(root) else str(log_path)
 
         if not detach:
-            ledger.update_run(root, run_id, pid=os.getpid(), pid_identity=process_identity(os.getpid()))
+            ledger.create_run(
+                root,
+                run_id=run_id,
+                unit_id=unit_id,
+                task_id=task_id,
+                role='author',
+                pool_id=first['id'],
+                host=first.get('target_host'),
+                model=first.get('model'),
+                status='running',
+                pid=os.getpid(),
+                pid_identity=process_identity(os.getpid()),
+                log_path=log_rel,
+            )
             exec_fn = lambda: execute_author_with_failover(
                 root,
                 run_id=run_id,
@@ -455,10 +459,34 @@ def dispatch_worker(
                         close_fds=True,
                     )
             except Exception as exc:
+                ledger.create_run(
+                    root,
+                    run_id=run_id,
+                    unit_id=unit_id,
+                    task_id=task_id,
+                    role='author',
+                    pool_id=first['id'],
+                    host=first.get('target_host'),
+                    model=first.get('model'),
+                    status='failed',
+                    log_path=log_rel,
+                )
                 ledger.update_run(root, run_id, status='failed', error_code='spawn_failed', error_message=str(exc))
                 raise
             proc_ident = process_identity(proc.pid)
-            return ledger.transition_queued_run(root, run_id, pid=proc.pid, pid_identity=proc_ident)
+            return ledger.upsert_launched_run(
+                root,
+                run_id=run_id,
+                unit_id=unit_id,
+                task_id=task_id,
+                role='author',
+                pool_id=first['id'],
+                host=first.get('target_host'),
+                model=first.get('model'),
+                pid=proc.pid,
+                pid_identity=proc_ident,
+                log_path=log_rel,
+            )
 
     return exec_fn()
 
@@ -517,11 +545,19 @@ def stop_run(root: Path, run_id: str) -> dict[str, Any]:
     run = ledger.get_run(root, run_id)
     if run is None:
         raise ValueError(f'Unknown run_id: {run_id}')
+    if run.get('status') not in ('queued', 'running'):
+        return run
     pid = run.get('pid')
     pid_ident = run.get('pid_identity')
-    safe_to_signal = isinstance(pid, int) and pid > 0 and pid != os.getpid()
-    if safe_to_signal and isinstance(pid_ident, dict) and pid_ident.get('start') and pid_ident.get('boot'):
-        safe_to_signal = pid_matches(pid_ident) is True
+    safe_to_signal = (
+        isinstance(pid, int)
+        and pid > 0
+        and pid != os.getpid()
+        and isinstance(pid_ident, dict)
+        and bool(pid_ident.get('start'))
+        and bool(pid_ident.get('boot'))
+        and pid_matches(pid_ident) is True
+    )
     if safe_to_signal:
         for sig in (signal.SIGTERM, signal.SIGKILL):
             try:
@@ -568,7 +604,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_rev.add_argument('--effort')
     p_rev.add_argument('--dry-run', action='store_true')
     p_rev.add_argument('--wait', action='store_true')
-    p_rev.add_argument('--no-wait', action='store_true')
     p_rev.add_argument('--json', action='store_true')
 
     p_status = sub.add_parser('status', help='Show units and runs from the SQLite ledger')
@@ -631,7 +666,7 @@ def main(argv: list[str] | None = None) -> int:
                 'reference_documents': args.reference_documents or [],
                 'dry_run': args.dry_run,
             },
-            wait=not args.no_wait,
+            wait=True,
         )
     elif args.cmd == 'status':
         ledger.reconcile_dead_runs(root)
@@ -659,7 +694,14 @@ def main(argv: list[str] | None = None) -> int:
         else:
             raise ValueError('Specify --run-id or --unit.')
     elif args.cmd == '_run-entry':
-        ledger.update_run(root, args.run_id, pid=os.getpid(), pid_identity=process_identity(os.getpid()))
+        ledger.upsert_launched_run(
+            root,
+            run_id=args.run_id,
+            unit_id=args.unit,
+            role='author',
+            pid=os.getpid(),
+            pid_identity=process_identity(os.getpid()),
+        )
         prompt_text = args.prompt_file.read_text(encoding='utf-8')
         out = execute_author_with_failover(
             root,
