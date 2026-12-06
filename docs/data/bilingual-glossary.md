@@ -1,5 +1,8 @@
 # 双语 LCA 与地理术语表（Bilingual LCA & Geography Glossary）
 
+> [!NOTE]
+> **文档状态**：活跃主线（机器可读双语词典与离线门禁参考） ｜ **目标读者**：数据作者、批量本地化脚本维护者与独立审阅 Agent ｜ **适用范围**：公共领域标准 LCA / ILCD / TIDAS / ISO-3166 / ecoinvent / 电网术语对齐与 `content_hygiene.py` CLI 校验（不覆盖专项命名试行细则或单任务委派口径） ｜ **关联入口**：[数据文档目录](README.md)、[Process／Model 命名方法学本地试行](naming.md)、[科学数据规则](rules.md)、[质量守恒核对单](mass-balance-checklist.md)
+
 本工作台将标准化的英中生命周期评价（LCA）与地理术语沉淀为机器可读词典 [`bin/dataset_checks/bilingual_glossary.json`](../../bin/dataset_checks/bilingual_glossary.json)，并提供统一加载与校验入口 [`bin/dataset_checks/bilingual_glossary.py`](../../bin/dataset_checks/bilingual_glossary.py)，供数据作者、批量本地化脚本与双语门禁 [`bin/dataset_checks/content_hygiene.py`](../../bin/dataset_checks/content_hygiene.py) 共用。
 
 ## 1. Schema 结构（`tiangong-lca-workbench.bilingual-glossary.v1`）
