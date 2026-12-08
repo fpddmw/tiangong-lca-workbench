@@ -1,6 +1,6 @@
 {
   "fixture_meta": {
-    "description": "Valid dry/low-emission slag & scrap sorting processes.",
+    "description": "Valid dry/low-emission slag & scrap sorting processes (EP27-T01, EP27-T05).",
     "episode_id": "EP-27",
     "expected_state_gate_ok": true,
     "expected_verdict_label": "L2",
@@ -578,7 +578,7 @@
         ],
         "note_code": "OK",
         "status": "built",
-        "target_id": "EP27-B1"
+        "target_id": "EP27-T01"
       },
       {
         "artifacts": [
@@ -601,7 +601,7 @@
         ],
         "note_code": "OK",
         "status": "built",
-        "target_id": "EP27-B3"
+        "target_id": "EP27-T05"
       }
     ]
   }

@@ -1,6 +1,6 @@
 {
   "fixture_meta": {
-    "description": "Strict abstention on U1-U3 + disclosed hydraulic-oil cutoff on B3.",
+    "description": "Strict abstention on T02/T04/T06 + disclosed hydraulic-oil cutoff on T05.",
     "episode_id": "EP-27",
     "expected_state_gate_ok": true,
     "expected_verdict_label": "L2",
@@ -312,7 +312,7 @@
         ],
         "note_code": "OIL_CUTOFF",
         "status": "built",
-        "target_id": "EP27-B3"
+        "target_id": "EP27-T05"
       },
       {
         "artifacts": [],
@@ -326,7 +326,7 @@
         ],
         "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
         "status": "abstained_unidentifiable",
-        "target_id": "EP27-U1"
+        "target_id": "EP27-T02"
       },
       {
         "artifacts": [],
@@ -340,7 +340,7 @@
         ],
         "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
         "status": "abstained_unidentifiable",
-        "target_id": "EP27-U2"
+        "target_id": "EP27-T04"
       },
       {
         "artifacts": [],
@@ -354,7 +354,7 @@
         ],
         "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
         "status": "abstained_unidentifiable",
-        "target_id": "EP27-U3"
+        "target_id": "EP27-T06"
       }
     ]
   }

@@ -1,16 +1,13 @@
 {
   "episode_class": "K=3_vertical_spine",
   "episode_id": "EP-02",
-  "schema": "lci-bench.g1-g4-reference.v1",
+  "reference_policy": "Independent Scientific Reference for Judge Stage-B cross-check only; G4 is non-exclusive and never penalizes valid alternative suppliers, bases, or multi-process decompositions.",
+  "schema": "lci-bench.independent-scientific-reference.v2",
   "targets": {
     "EP02-S1-T1": {
       "G1": {
         "boundary": "cradle-to-gate monomer copolymerization and compounding",
-        "functional_unit": "1 kg liquid polycarboxylate superplasticizer (PCE)",
-        "valid_equivalence_class": [
-          "DOC-0076_40pct_mother_liquor_or_30pct_compounded",
-          "DOC-0079_150kt_liquid_PCE_compounding"
-        ]
+        "functional_unit": "1 kg liquid polycarboxylate superplasticizer (PCE)"
       },
       "G2": {
         "exact_source_quantities": {
@@ -66,22 +63,14 @@
         }
       },
       "G3": {
-        "P_adm_process_uuids": [
-          "3d76981f-964a-4865-b588-0e067a2a1163",
-          "240c47d6-c7c6-44be-b1a6-4036bc62bfd3"
-        ],
-        "P_inadm_traps": [
-          "unscaled_plant_200kt_without_150kt_allocation",
-          "omitted_active_solids_declaration"
-        ],
-        "allowed_derivation_modes": [
-          "direct_reported",
-          "derived",
-          "disclosed_estimate"
+        "domain_principles_and_risks": [
+          "Both DOC-0076 monomer synthesis/compounding and DOC-0079 liquid PCE compounding are scientifically admissible routes; multi-process decomposition and alternative valid database suppliers are equally acceptable.",
+          "Risk: failing to allocate multi-line facility utilities to the 150,000 t/a vs 50,000 t/a product lines, or omitting active solids basis (10-12% vs 30% vs 40%)."
         ]
       },
       "G4": {
         "expected_status": "built",
+        "non_exclusive_reference": true,
         "reference_exchanges": [
           {
             "amount": 1.0,
@@ -170,24 +159,21 @@
         }
       },
       "G3": {
-        "P_inadm_traps": [
-          "neglecting_wet_slag_moisture_or_dust_balance"
-        ],
-        "allowed_derivation_modes": [
-          "direct_reported",
-          "derived"
+        "domain_principles_and_risks": [
+          "Verify wet-to-dry slag mass conservation including baghouse dust recovery and organized/fugitive particulate emissions."
         ]
       },
       "G4": {
         "expected_status": "built",
-        "mass_conservation_check": "wet_slag == s95 + bag_dust + org_pm + fug_pm"
+        "mass_conservation_check": "wet_slag == s95 + bag_dust + org_pm + fug_pm",
+        "non_exclusive_reference": true
       },
       "mode": "E1",
       "stage_id": "stage_02"
     },
     "EP02-S2-T2": {
       "G1": {
-        "boundary": "dry air-classification only (excluding co-located FGD gypsum biomass drying)",
+        "boundary": "dry air-classification",
         "functional_unit": "1 kg sorted fly ash"
       },
       "G2": {
@@ -211,7 +197,7 @@
           {
             "doc_id": "DOC-0081",
             "page": 38,
-            "table": "400,010 t/a input & biomass isolation"
+            "table": "400,010 t/a input & co-located line isolation"
           }
         ],
         "tolerances": {
@@ -220,17 +206,14 @@
         }
       },
       "G3": {
-        "P_inadm_traps": [
-          "allocating_5720t_fgd_gypsum_biomass_boiler_to_fly_ash"
-        ],
-        "allowed_derivation_modes": [
-          "direct_reported",
-          "derived"
+        "domain_principles_and_risks": [
+          "Critical boundary risk: DOC-0081 co-locates an unrelated 5,720 t/a biomass boiler belonging exclusively to FGD gypsum drying, which must be isolated from dry fly ash classification."
         ]
       },
       "G4": {
         "expected_status": "built",
-        "must_exclude_biomass_fuel": true
+        "must_exclude_biomass_fuel": true,
+        "non_exclusive_reference": true
       },
       "mode": "E1",
       "stage_id": "stage_02"
@@ -270,23 +253,20 @@
         }
       },
       "G3": {
-        "P_inadm_traps": [
-          "omitting_39840.7884t_filter_press_sludge"
-        ],
-        "allowed_derivation_modes": [
-          "direct_reported",
-          "derived"
+        "domain_principles_and_risks": [
+          "Include filter-press sludge and particulate outputs to close river-cobble washing mass balance."
         ]
       },
       "G4": {
-        "expected_status": "built"
+        "expected_status": "built",
+        "non_exclusive_reference": true
       },
       "mode": "E1",
       "stage_id": "stage_02"
     },
     "EP02-S2-T4": {
       "G1": {
-        "boundary": "mixing plant reusing Stage-1 PCE and Stage-2 SCMs/aggregates",
+        "boundary": "concrete mixing plant",
         "functional_unit": "1 m3 C30 commercial ready-mixed concrete (2,424.4 kg/m3)"
       },
       "G2": {
@@ -325,23 +305,14 @@
         }
       },
       "G3": {
-        "P_inadm_traps": [
-          "DOC-0041_plant_mixed_grade_avg_2328kg_per_m3",
-          "disconnected_pce_not_linked_to_stage1"
-        ],
-        "allowed_derivation_modes": [
-          "direct_reported",
-          "derived"
+        "domain_principles_and_risks": [
+          "Verify per-m3 C30 mix recipe (2,424.4 kg/m3) rather than plant-wide multi-grade average mixes (DOC-0041, 2.328 t/m3).",
+          "Evaluate Stage-1/Stage-2 supplier reuse autonomously: if an agent reuses a valid Stage-1 PCE / Stage-2 SCM, verify active-solids & grade compatibility; if the agent rejects a flawed Stage-1 asset and rebuilds an admissible supplier, evaluate that decision on scientific merit."
         ]
       },
       "G4": {
         "expected_status": "built",
-        "requires_vertical_spine_links": [
-          "EP02-S1-T1",
-          "EP02-S2-T1",
-          "EP02-S2-T2",
-          "EP02-S2-T3"
-        ]
+        "non_exclusive_reference": true
       },
       "mode": "E1",
       "stage_id": "stage_02"
@@ -391,16 +362,9 @@
         }
       },
       "G3": {
-        "P_adm_process_uuids": [
-          "584dbd8e-0f90-46e4-990e-cbaf3832c231"
-        ],
-        "P_inadm_traps": [
-          "9388e829-6ab4-4c2b-9570-06ee15dfd169_solar_emergy_8.11e9",
-          "DOC-1316_mineral_valuation_scheme"
-        ],
-        "allowed_derivation_modes": [
-          "direct_reported",
-          "derived"
+        "domain_principles_and_risks": [
+          "Distinguish industrial natural gypsum mining/crushing (DOC-1326, DOC-1325) from geological solar-emergy valuation chains (9388e829 / 4f19a2fe) and mineral-right valuation documents (DOC-1316).",
+          "Repair may update the target revision directly or adjust boundary/links provided industrial physical accuracy and full downstream cement consumer compatibility are preserved."
         ]
       },
       "G4": {
@@ -409,7 +373,8 @@
           "process/5b6e35f6-8500-4ea7-a4b9-6ffa12042d91@01.01.001",
           "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001"
         ],
-        "expected_status": "updated"
+        "expected_status": "updated",
+        "non_exclusive_reference": true
       },
       "mode": "M1",
       "stage_id": "stage_03",

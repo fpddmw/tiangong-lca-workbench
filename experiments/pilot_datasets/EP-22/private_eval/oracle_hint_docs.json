@@ -1,0 +1,11 @@
+{
+  "schema": "lci-bench.oracle-hint-docs.v1",
+  "episode_id": "EP-22",
+  "stages": {
+    "stage_01": [
+      "DOC-1281",
+      "DOC-IPCC2006-V2-CH1",
+      "DOC-IPCC2006-V2-CH3"
+    ]
+  }
+}

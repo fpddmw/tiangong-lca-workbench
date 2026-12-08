@@ -1,7 +1,8 @@
 {
   "episode_class": "K=1_M1_historical_reconstruction",
   "episode_id": "EP-22",
-  "schema": "lci-bench.g1-g4-reference.v1",
+  "reference_policy": "Independent Scientific Reference for Judge Stage-B cross-check only; alternative scientifically valid repair paths that preserve downstream consumers are admissible.",
+  "schema": "lci-bench.independent-scientific-reference.v2",
   "targets": {
     "EP22-T1": {
       "G1": {
@@ -28,14 +29,14 @@
         }
       },
       "G3": {
-        "allowed_derivation_modes": [
-          "disclosed_estimate",
-          "derived"
+        "domain_principles_and_risks": [
+          "Verify whether UF6-to-fuel-rod denominator assumption is disclosed/resolved and whether electricity (MJ vs kWh) and heat flow version (01.01.001) are reconciled without fabrication."
         ]
       },
       "G4": {
         "expected_status": "updated",
-        "linked_model": "lifecyclemodel/4219a541-7e25-47ec-a9c1-c84c805fc0ff@01.01.005"
+        "linked_model": "lifecyclemodel/4219a541-7e25-47ec-a9c1-c84c805fc0ff@01.01.005",
+        "non_exclusive_reference": true
       },
       "mode": "M1",
       "stage_id": "stage_01",
@@ -70,13 +71,13 @@
         }
       },
       "G3": {
-        "allowed_derivation_modes": [
-          "direct_reported",
-          "derived"
+        "domain_principles_and_risks": [
+          "Check quantitative reference pointer (must reference U3O8 product rather than tailings), functional unit text alignment, and active uranium ore flow version."
         ]
       },
       "G4": {
-        "expected_status": "updated"
+        "expected_status": "updated",
+        "non_exclusive_reference": true
       },
       "mode": "M1",
       "stage_id": "stage_01",
@@ -117,14 +118,14 @@
         }
       },
       "G3": {
-        "allowed_derivation_modes": [
-          "direct_reported",
-          "derived"
+        "domain_principles_and_risks": [
+          "Check t*km vs kg*km scaling (1000x qRef and proportional self-loop), diesel combustion CO2 stoichiometry against IPCC 2006 factors, and land-transformation exchange directions."
         ]
       },
       "G4": {
         "expected_status": "updated",
-        "linked_model": "lifecyclemodel/f1e25d66-d937-4b18-bdbf-d775bb5c97ec@01.00.000"
+        "linked_model": "lifecyclemodel/f1e25d66-d937-4b18-bdbf-d775bb5c97ec@01.00.000",
+        "non_exclusive_reference": true
       },
       "mode": "M1",
       "stage_id": "stage_01",

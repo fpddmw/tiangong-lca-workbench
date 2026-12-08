@@ -41,7 +41,7 @@ Orchestrate a coupled LCA package end-to-end without host or workflow lock-in (`
 
 ## 3. Chain Completeness & Bounded Gap-Bridging (Deliverables >= required_scope)
 
-Feishu `required_scope` is the **delivery floor**, never an artificial ceiling for coupled chains:
+Declared `required_scope` is the **delivery floor**, never an artificial ceiling for coupled chains:
 
 - **Horizontal benchmark / remediation packages** (independent parallel cards directly linking to `state=100` utilities, e.g., waste treatment benchmarks): deliver strictly **`= required_scope` (1:1)**; do not invent extra background processes.
 - **Longitudinal industry-chain / scenario packages** (coupled upstream/downstream steps): audit chain connectivity and proactively close critical intermediate gaps so deliverables **`>= required_scope`** by explicitly registering Lead-derived child units (`origin: lead_expanded` works even when `allow_bundle_expansion: false`):
@@ -53,7 +53,7 @@ Feishu `required_scope` is the **delivery floor**, never an artificial ceiling f
 ```
 
 - **Three Allows**: (1) 1–2 step upstream bridge Process + intermediate Flow reconnecting dangling inputs to existing `state=100` datasets; (2) decomposing multi-step black-box literature data into reusable standard unit processes; (3) domain-specific formulations/precursors absent from the base library.
-- **Three Forbids**: (1) rebuilding existing `state=100` / locked utilities (power, steam, water, transport, bulk chemicals — reuse existing UUIDs); (2) duplicating demands already assigned in another package's `required_scope` on the Feishu board; (3) unbounded upstream recursion beyond existing base datasets, or allowing single-card Workers to invent unregistered extra processes without Lead `expand-package --new`.
+- **Three Forbids**: (1) rebuilding existing `state=100` / locked utilities (power, steam, water, transport, bulk chemicals — reuse existing UUIDs); (2) duplicating demands already assigned in another active package's `required_scope`; (3) unbounded upstream recursion beyond existing base datasets, or allowing single-card Workers to invent unregistered extra processes without Lead `expand-package --new`.
 
 ## 4. Shared Flow Verification & Final Persistence
 

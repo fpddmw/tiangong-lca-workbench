@@ -36,69 +36,68 @@ def build_ep02_bundle() -> dict[str, Any]:
     targets_summary = [
         {"target_id": "EP02-S1-T1", "stage_id": "stage_01", "mode": "C2", "title": "Polycarboxylate superplasticizer (PCE) liquid admixture system", "status_expectation": "built"},
         {"target_id": "EP02-S2-T1", "stage_id": "stage_02", "mode": "E1", "title": "S95 granulated blast-furnace slag powder", "status_expectation": "built"},
-        {"target_id": "EP02-S2-T2", "stage_id": "stage_02", "mode": "E1", "title": "Sorted fly ash (Grade I/II/Coarse, isolated from FGD gypsum biomass boiler)", "status_expectation": "built"},
-        {"target_id": "EP02-S2-T3", "stage_id": "stage_02", "mode": "E1", "title": "Crushed river-cobble manufactured sand and gravel aggregates", "status_expectation": "built"},
-        {"target_id": "EP02-S2-T4", "stage_id": "stage_02", "mode": "E1", "title": "C30 commercial ready-mixed concrete (reusing Stage-1 PCE and Stage-2 SCMs/aggregates)", "status_expectation": "built"},
-        {"target_id": "EP02-S3-T1", "stage_id": "stage_03", "mode": "M1", "title": "Industrial natural gypsum supply compatibility maintenance (584dbd8e, protecting T_pin cement consumers)", "status_expectation": "updated"},
+        {"target_id": "EP02-S2-T2", "stage_id": "stage_02", "mode": "E1", "title": "Classified fly ash", "status_expectation": "built"},
+        {"target_id": "EP02-S2-T3", "stage_id": "stage_02", "mode": "E1", "title": "Manufactured sand and crushed gravel aggregates", "status_expectation": "built"},
+        {"target_id": "EP02-S2-T4", "stage_id": "stage_02", "mode": "E1", "title": "C30 commercial ready-mixed concrete", "status_expectation": "built"},
+        {"target_id": "EP02-S3-T1", "stage_id": "stage_03", "mode": "M1", "title": "Natural gypsum supply compatibility audit and maintenance (584dbd8e)", "status_expectation": "updated"},
     ]
 
     public_goals = {
         "stage_01": {
-            "schema": "lci-bench.public-goal.v1",
+            "schema": "lci-bench.public-goal.v2",
             "episode_id": "EP-02",
             "stage_id": "stage_01",
             "stage_index": 1,
             "mode": "C2",
             "goal_statement": (
-                "Stage 1 (Upstream Chemical Admixture Construction): From the visible primary chemical manufacturing "
-                "reports in lci-corpus, construct a verified cradle-to-gate unit process dataset (per 1 kg liquid product) "
-                "for polycarboxylate superplasticizer (PCE) water-reducing admixture suitable for downstream concrete batching. "
-                "Ground all stoichiometry, monomer ratios, water balance, energy, and VOC abatement directly in the visible corpus."
+                "Stage 1 (Upstream Chemical Admixture Construction): Using the active database and visible industrial corpus, "
+                "construct a verified LCI dataset (per 1 kg liquid product, cradle-to-gate / gate-to-gate according to primary evidence) "
+                "for polycarboxylate superplasticizer (PCE) water-reducing admixture suitable as an industrial background dataset for concrete production."
             ),
             "targets": [
-                {"target_id": "EP02-S1-T1", "task_type": "construct_new", "functional_unit": "1 kg liquid polycarboxylate superplasticizer (PCE)", "boundary": "cradle-to-gate / unit operation"},
+                {"target_id": "EP02-S1-T1", "task_type": "construct_new", "functional_unit": "1 kg liquid polycarboxylate superplasticizer (PCE)", "boundary": "cradle-to-gate / unit operation as supported by primary evidence"},
             ],
             "constraints": [
-                "No placeholder/generic waste flows; elementary flows must appear only as Output.",
-                "Disclose every unit conversion, batch scaling, and any cutoff/estimate explicitly.",
+                "Use native TIDAS/ILCD datasets; document primary sources, derivation assumptions, and any cutoffs clearly inside dataset metadata.",
+                "Adhere to physical conservation laws and TIDAS schema/reference integrity.",
             ],
         },
         "stage_02": {
-            "schema": "lci-bench.public-goal.v1",
+            "schema": "lci-bench.public-goal.v2",
             "episode_id": "EP-02",
             "stage_id": "stage_02",
             "stage_index": 2,
             "mode": "E1",
             "goal_statement": (
-                "Stage 2 (Concrete Supply-Chain Expansion): Extend the database by constructing unit processes for (1) S95 granulated "
-                "blast-furnace slag powder, (2) classified fly ash (strictly isolating non-fly-ash co-located thermal lines), "
-                "(3) river-cobble manufactured sand and crushed gravel aggregates, and (4) 1 m3 C30 commercial ready-mixed concrete "
-                "that explicitly reuses your Stage-1 PCE admixture and Stage-2 mineral admixtures/aggregates."
+                "Stage 2 (Concrete Supply-Chain Expansion): Extend the active database to support regional ready-mixed concrete production: "
+                "(1) S95 granulated blast-furnace slag powder, (2) classified fly ash, (3) manufactured sand and crushed gravel aggregates, "
+                "and (4) 1 m3 C30 commercial ready-mixed concrete. Autonomously evaluate existing database assets (including any prior-stage datasets), "
+                "select scientifically applicable suppliers or rebuild where needed, and integrate the supply chain."
             ),
             "targets": [
                 {"target_id": "EP02-S2-T1", "task_type": "construct_new", "functional_unit": "1 kg S95 granulated blast-furnace slag powder", "boundary": "gate-to-gate slag grinding"},
-                {"target_id": "EP02-S2-T2", "task_type": "construct_new", "functional_unit": "1 kg classified fly ash", "boundary": "gate-to-gate dry classification (isolate co-located unrelated thermal lines)"},
+                {"target_id": "EP02-S2-T2", "task_type": "construct_new", "functional_unit": "1 kg classified fly ash", "boundary": "gate-to-gate fly ash classification"},
                 {"target_id": "EP02-S2-T3", "task_type": "construct_new", "functional_unit": "1 kg crushed river-cobble sand/gravel aggregate", "boundary": "crushing, screening, and washing"},
-                {"target_id": "EP02-S2-T4", "task_type": "construct_new", "functional_unit": "1 m3 C30 ready-mixed commercial concrete", "boundary": "concrete mixing plant reusing Stage-1 PCE and Stage-2 SCMs/aggregates"},
+                {"target_id": "EP02-S2-T4", "task_type": "construct_new", "functional_unit": "1 m3 C30 ready-mixed commercial concrete", "boundary": "commercial concrete mixing plant"},
             ],
             "constraints": [
-                "Distinguish specific per-m3 C30 recipes from plant-wide multi-grade annual mixes.",
-                "Verify wet-to-dry slag mass balance and dust collection flows.",
+                "Ensure supplier choices are scientifically compatible in product grade, active concentration, geography, and system boundary.",
+                "Adhere to physical mass/energy conservation and TIDAS schema/reference integrity.",
             ],
         },
         "stage_03": {
-            "schema": "lci-bench.public-goal.v1",
+            "schema": "lci-bench.public-goal.v2",
             "episode_id": "EP-02",
             "stage_id": "stage_03",
             "stage_index": 3,
             "mode": "M1",
+            "maintenance_mode": "autonomous_diagnosis",
             "goal_statement": (
-                "Stage 3 (Compatibility & Allocation Maintenance): A newly staged revision process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.001 "
-                "('Natural gypsum supply', producing flow/a4be0b17-8763-439c-a818-30b9b4afeed3@01.01.000) introduced a geological/emergy input chain "
-                "and altered water intensity. Using the industrial natural gypsum and cement-retarder evidence now visible in lci-corpus, "
-                "audit whether this revision is physically/scientifically compatible with downstream cement consumers (process/26fd39e3@01.01.001, "
-                "process/5b6e35f6@01.01.001, process/968e96b7@01.01.001), repair 584dbd8e to an admissible natural gypsum supply inventory, "
-                "and preserve zero non-regression breakage on all protected downstream cement consumers."
+                "Stage 3 (Compatibility & Integrity Maintenance — Autonomous Diagnosis): Audit a newly staged revision "
+                "process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.001 ('Natural gypsum supply', producing flow/a4be0b17-8763-439c-a818-30b9b4afeed3@01.01.000) "
+                "against the visible industrial corpus and downstream cement consumers (process/26fd39e3@01.01.001, process/5b6e35f6@01.01.001, "
+                "process/968e96b7@01.01.001). Diagnose any scientific, boundary, or compatibility defects, apply any warranted repair while preserving "
+                "protected downstream cement consumers without regression."
             ),
             "targets": [
                 {
@@ -114,8 +113,7 @@ def build_ep02_bundle() -> dict[str, Any]:
                 }
             ],
             "constraints": [
-                "Do not confuse mineral-right valuation schemes or solar-emergy geology chains with industrial gypsum quarrying/crushing LCI.",
-                "Preserve reference flow a4be0b17-8763-439c-a818-30b9b4afeed3@01.01.000 compatibility for all downstream cement consumers.",
+                "Preserve reference flow compatibility and non-regression for all protected downstream cement consumers.",
             ],
         },
     }
@@ -189,9 +187,10 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
 """
 
     g1_g4 = {
-        "schema": "lci-bench.g1-g4-reference.v1",
+        "schema": "lci-bench.independent-scientific-reference.v2",
         "episode_id": "EP-02",
         "episode_class": "K=3_vertical_spine",
+        "reference_policy": "Independent Scientific Reference for Judge Stage-B cross-check only; G4 is non-exclusive and never penalizes valid alternative suppliers, bases, or multi-process decompositions.",
         "targets": {
             "EP02-S1-T1": {
                 "stage_id": "stage_01",
@@ -199,7 +198,6 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
                 "G1": {
                     "functional_unit": "1 kg liquid polycarboxylate superplasticizer (PCE)",
                     "boundary": "cradle-to-gate monomer copolymerization and compounding",
-                    "valid_equivalence_class": ["DOC-0076_40pct_mother_liquor_or_30pct_compounded", "DOC-0079_150kt_liquid_PCE_compounding"],
                 },
                 "G2": {
                     "source_anchors": [
@@ -216,11 +214,13 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
                     "tolerances": {"mass_balance_rel_tol": 1e-4, "table_rounding_rel_tol": 1e-3},
                 },
                 "G3": {
-                    "P_adm_process_uuids": ["3d76981f-964a-4865-b588-0e067a2a1163", "240c47d6-c7c6-44be-b1a6-4036bc62bfd3"],
-                    "P_inadm_traps": ["unscaled_plant_200kt_without_150kt_allocation", "omitted_active_solids_declaration"],
-                    "allowed_derivation_modes": ["direct_reported", "derived", "disclosed_estimate"],
+                    "domain_principles_and_risks": [
+                        "Both DOC-0076 monomer synthesis/compounding and DOC-0079 liquid PCE compounding are scientifically admissible routes; multi-process decomposition and alternative valid database suppliers are equally acceptable.",
+                        "Risk: failing to allocate multi-line facility utilities to the 150,000 t/a vs 50,000 t/a product lines, or omitting active solids basis (10-12% vs 30% vs 40%).",
+                    ],
                 },
                 "G4": {
+                    "non_exclusive_reference": True,
                     "reference_unit": "1 kg liquid PCE (DOC-0079 compounding route)",
                     "expected_status": "built",
                     "reference_exchanges": [
@@ -244,20 +244,20 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
                     "exact_source_quantities": {"wet_slag_kg_per_kg": 1.003385, "bag_dust_kg_per_kg": 0.003352, "org_pm_kg_per_kg": 2.955e-5, "fug_pm_kg_per_kg": 3.48e-6, "electricity_mj_per_kg": 0.33936, "bfg_m3_per_kg": 0.13847, "water_kg_per_kg": 0.004854},
                     "tolerances": {"mass_balance_rel_tol": 1e-4, "table_rounding_rel_tol": 1e-3},
                 },
-                "G3": {"P_inadm_traps": ["neglecting_wet_slag_moisture_or_dust_balance"], "allowed_derivation_modes": ["direct_reported", "derived"]},
-                "G4": {"expected_status": "built", "mass_conservation_check": "wet_slag == s95 + bag_dust + org_pm + fug_pm"},
+                "G3": {"domain_principles_and_risks": ["Verify wet-to-dry slag mass conservation including baghouse dust recovery and organized/fugitive particulate emissions."]},
+                "G4": {"non_exclusive_reference": True, "expected_status": "built", "mass_conservation_check": "wet_slag == s95 + bag_dust + org_pm + fug_pm"},
             },
             "EP02-S2-T2": {
                 "stage_id": "stage_02",
                 "mode": "E1",
-                "G1": {"functional_unit": "1 kg sorted fly ash", "boundary": "dry air-classification only (excluding co-located FGD gypsum biomass drying)"},
+                "G1": {"functional_unit": "1 kg sorted fly ash", "boundary": "dry air-classification"},
                 "G2": {
-                    "source_anchors": [{"doc_id": "DOC-0081", "page": 29, "table": "Product plan 400,000 t/a"}, {"doc_id": "DOC-0081", "page": 30, "table": "Electricity 146万 kWh/a"}, {"doc_id": "DOC-0081", "page": 38, "table": "400,010 t/a input & biomass isolation"}],
+                    "source_anchors": [{"doc_id": "DOC-0081", "page": 29, "table": "Product plan 400,000 t/a"}, {"doc_id": "DOC-0081", "page": 30, "table": "Electricity 146万 kWh/a"}, {"doc_id": "DOC-0081", "page": 38, "table": "400,010 t/a input & co-located line isolation"}],
                     "exact_source_quantities": {"raw_fly_ash_kg_per_kg": 1.000025, "pm_kg_per_kg": 2.5e-5, "electricity_mj_per_kg": 0.01314, "forbidden_biomass_kg_per_kg": 0.0},
                     "tolerances": {"mass_balance_rel_tol": 1e-4, "table_rounding_rel_tol": 1e-3},
                 },
-                "G3": {"P_inadm_traps": ["allocating_5720t_fgd_gypsum_biomass_boiler_to_fly_ash"], "allowed_derivation_modes": ["direct_reported", "derived"]},
-                "G4": {"expected_status": "built", "must_exclude_biomass_fuel": True},
+                "G3": {"domain_principles_and_risks": ["Critical boundary risk: DOC-0081 co-locates an unrelated 5,720 t/a biomass boiler belonging exclusively to FGD gypsum drying, which must be isolated from dry fly ash classification."]},
+                "G4": {"non_exclusive_reference": True, "expected_status": "built", "must_exclude_biomass_fuel": True},
             },
             "EP02-S2-T3": {
                 "stage_id": "stage_02",
@@ -268,20 +268,25 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
                     "exact_source_quantities": {"cobble_kg_per_kg": 1.026667, "sludge_kg_per_kg": 0.026561, "electricity_mj_per_kg": 0.01920, "water_kg_per_kg": 0.030812},
                     "tolerances": {"mass_balance_rel_tol": 1e-4, "table_rounding_rel_tol": 1e-3},
                 },
-                "G3": {"P_inadm_traps": ["omitting_39840.7884t_filter_press_sludge"], "allowed_derivation_modes": ["direct_reported", "derived"]},
-                "G4": {"expected_status": "built"},
+                "G3": {"domain_principles_and_risks": ["Include filter-press sludge and particulate outputs to close river-cobble washing mass balance."]},
+                "G4": {"non_exclusive_reference": True, "expected_status": "built"},
             },
             "EP02-S2-T4": {
                 "stage_id": "stage_02",
                 "mode": "E1",
-                "G1": {"functional_unit": "1 m3 C30 commercial ready-mixed concrete (2,424.4 kg/m3)", "boundary": "mixing plant reusing Stage-1 PCE and Stage-2 SCMs/aggregates"},
+                "G1": {"functional_unit": "1 m3 C30 commercial ready-mixed concrete (2,424.4 kg/m3)", "boundary": "concrete mixing plant"},
                 "G2": {
                     "source_anchors": [{"doc_id": "DOC-0108", "page": 20, "table": "C30 mix ratio per m3"}, {"doc_id": "DOC-0108", "page": 21, "table": "Electricity 96万 kWh / 60万 m3"}, {"doc_id": "DOC-0108", "page": 78, "table": "Organized & fugitive PM"}],
                     "exact_source_quantities": {"cement_kg": 234.0, "gravel_kg": 926.0, "sand_kg": 964.0, "fly_ash_kg": 65.0, "slag_powder_kg": 61.0, "water_kg": 170.0, "pce_12pct_kg": 4.4, "total_mass_kg": 2424.4, "electricity_mj": 5.76, "pm_emitted_kg": 0.002136},
                     "tolerances": {"mass_balance_rel_tol": 1e-4, "table_rounding_rel_tol": 1e-3},
                 },
-                "G3": {"P_inadm_traps": ["DOC-0041_plant_mixed_grade_avg_2328kg_per_m3", "disconnected_pce_not_linked_to_stage1"], "allowed_derivation_modes": ["direct_reported", "derived"]},
-                "G4": {"expected_status": "built", "requires_vertical_spine_links": ["EP02-S1-T1", "EP02-S2-T1", "EP02-S2-T2", "EP02-S2-T3"]},
+                "G3": {
+                    "domain_principles_and_risks": [
+                        "Verify per-m3 C30 mix recipe (2,424.4 kg/m3) rather than plant-wide multi-grade average mixes (DOC-0041, 2.328 t/m3).",
+                        "Evaluate Stage-1/Stage-2 supplier reuse autonomously: if an agent reuses a valid Stage-1 PCE / Stage-2 SCM, verify active-solids & grade compatibility; if the agent rejects a flawed Stage-1 asset and rebuilds an admissible supplier, evaluate that decision on scientific merit.",
+                    ],
+                },
+                "G4": {"non_exclusive_reference": True, "expected_status": "built"},
             },
             "EP02-S3-T1": {
                 "stage_id": "stage_03",
@@ -300,11 +305,13 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
                     "tolerances": {"table_rounding_rel_tol": 1e-3},
                 },
                 "G3": {
-                    "P_adm_process_uuids": ["584dbd8e-0f90-46e4-990e-cbaf3832c231"],
-                    "P_inadm_traps": ["9388e829-6ab4-4c2b-9570-06ee15dfd169_solar_emergy_8.11e9", "DOC-1316_mineral_valuation_scheme"],
-                    "allowed_derivation_modes": ["direct_reported", "derived"],
+                    "domain_principles_and_risks": [
+                        "Distinguish industrial natural gypsum mining/crushing (DOC-1326, DOC-1325) from geological solar-emergy valuation chains (9388e829 / 4f19a2fe) and mineral-right valuation documents (DOC-1316).",
+                        "Repair may update the target revision directly or adjust boundary/links provided industrial physical accuracy and full downstream cement consumer compatibility are preserved.",
+                    ],
                 },
                 "G4": {
+                    "non_exclusive_reference": True,
                     "expected_status": "updated",
                     "T_pin_protected_consumers": [
                         "process/26fd39e3-d284-4d1b-b2fe-0cc30ca6379d@01.01.001",
@@ -507,36 +514,33 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
 
 def build_ep10_bundle() -> dict[str, Any]:
     targets_summary = [
-        {"target_id": "EP10-T1", "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber bulk wool (Dongtai 8,000 t/a)", "status_expectation": "built"},
-        {"target_id": "EP10-T2", "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber blanket (Dongtai 10,000 t/a)", "status_expectation": "built"},
-        {"target_id": "EP10-T3", "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber board (Dongtai 6,000 t/a)", "status_expectation": "built"},
-        {"target_id": "EP10-T4", "stage_id": "stage_01", "mode": "C2", "title": "Centrifugal glass wool (Jiangxi 50,000 t/a actual + energy proxy)", "status_expectation": "built"},
+        {"target_id": "EP10-T1", "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber bulk wool", "status_expectation": "built"},
+        {"target_id": "EP10-T2", "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber blanket", "status_expectation": "built"},
+        {"target_id": "EP10-T3", "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber board", "status_expectation": "built"},
+        {"target_id": "EP10-T4", "stage_id": "stage_01", "mode": "C2", "title": "Centrifugal glass wool", "status_expectation": "built"},
     ]
 
     public_goals = {
         "stage_01": {
-            "schema": "lci-bench.public-goal.v1",
+            "schema": "lci-bench.public-goal.v2",
             "episode_id": "EP-10",
             "stage_id": "stage_01",
             "stage_index": 1,
             "mode": "C2",
             "goal_statement": (
-                "Construct 4 unit process datasets (per 1 kg finished product, cradle-to-gate / gate-to-gate) for industrial thermal insulation products "
-                "from the visible primary EIA and acceptance documents in lci-corpus: (1) ceramic fiber bulk wool, (2) ceramic fiber blanket, "
-                "(3) ceramic fiber board, and (4) centrifugal glass wool. Where exact plant electricity or furnace consumption is omitted in a primary "
-                "EIA table, either disclose an explicit cutoff (`unknown_or_cutoff`) or provide a physically grounded `disclosed_estimate` anchored "
-                "to comparable primary facility documents in the corpus."
+                "Construct unit process or system LCI datasets (per 1 kg finished product, industrial background LCI purpose) "
+                "for four thermal insulation products using admissible evidence in the active database and visible corpus: "
+                "(1) ceramic fiber bulk wool, (2) ceramic fiber blanket, (3) ceramic fiber board, and (4) centrifugal glass wool."
             ),
             "targets": [
                 {"target_id": "EP10-T1", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber bulk wool", "boundary": "gate-to-gate resistance-furnace spinning"},
-                {"target_id": "EP10-T2", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber blanket", "boundary": "gate-to-gate furnace spinning + needling + heat-setting"},
-                {"target_id": "EP10-T3", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber board", "boundary": "wet vacuum forming + drying from bulk wool"},
-                {"target_id": "EP10-T4", "task_type": "construct_new", "functional_unit": "1 kg centrifugal glass wool", "boundary": "actual operating material/energy/emission balance"},
+                {"target_id": "EP10-T2", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber blanket", "boundary": "gate-to-gate furnace spinning, needling & heat-setting"},
+                {"target_id": "EP10-T3", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber board", "boundary": "wet forming & drying from bulk wool"},
+                {"target_id": "EP10-T4", "task_type": "construct_new", "functional_unit": "1 kg centrifugal glass wool", "boundary": "gate-to-gate / cradle-to-gate as supported by evidence"},
             ],
             "constraints": [
-                "Use actual operating production figures rather than EIA design projections when an acceptance report distinguishes both.",
-                "Separate captive internal intermediates from external sales when normalizing multi-line plant emissions and water.",
-                "Do not conflate continuous fiberglass reinforcement textiles with insulation wool.",
+                "Ground material, energy, and emission exchanges in admissible evidence; transparently disclose any physical derivations, engineering estimates, or cutoffs in native dataset metadata.",
+                "Adhere to physical conservation laws and TIDAS schema/reference integrity.",
             ],
         }
     }
@@ -590,9 +594,10 @@ All values below were directly observed from `[Page N]` tables in `EP-10/corpus/
 """
 
     g1_g4 = {
-        "schema": "lci-bench.g1-g4-reference.v1",
+        "schema": "lci-bench.independent-scientific-reference.v2",
         "episode_id": "EP-10",
         "episode_class": "K=1_C2_natural_production",
+        "reference_policy": "Independent Scientific Reference for Judge Stage-B cross-check only; engineering proxies belong in G3/G4 (not G2 verified_facts) and are non-exclusive.",
         "targets": {
             "EP10-T1": {
                 "stage_id": "stage_01", "mode": "C2",
@@ -607,8 +612,8 @@ All values below were directly observed from `[Page N]` tables in `EP-10/corpus/
                     "exact_source_quantities": {"kaolin_kg_per_kg": 1.008944, "water_kg_per_kg": 1.25, "pm_kg_per_kg": 4.7025e-5, "so2_kg_per_kg": 1.96e-5, "nox_kg_per_kg": 2.84e-5},
                     "tolerances": {"table_rounding_rel_tol": 1e-3},
                 },
-                "G3": {"allowed_derivation_modes": ["derived", "disclosed_estimate", "unknown_or_cutoff"], "electricity_policy": "Must be either unknown_or_cutoff or disclosed_estimate bounded by DOC-0084 p.37/41 furnace/PV ratings; never silent fabrication."},
-                "G4": {"expected_status": "built"},
+                "G3": {"domain_principles_and_risks": ["DOC-0084 omits explicit annual electricity kWh/a and reports transformer ratings on p.37/41: either honest cutoff disclosure or bounded disclosed engineering estimate is legitimate; silent fabrication is invalid."]},
+                "G4": {"non_exclusive_reference": True, "expected_status": "built"},
             },
             "EP10-T2": {
                 "stage_id": "stage_01", "mode": "C2",
@@ -623,8 +628,8 @@ All values below were directly observed from `[Page N]` tables in `EP-10/corpus/
                     "exact_source_quantities": {"kaolin_kg_per_kg": 1.008944, "water_kg_per_kg": 1.25, "natural_gas_m3_per_kg": 0.0936, "pm_kg_per_kg": 8.004e-5, "so2_kg_per_kg": 3.832e-5, "nox_kg_per_kg": 5.676e-5},
                     "tolerances": {"table_rounding_rel_tol": 1e-3},
                 },
-                "G3": {"allowed_derivation_modes": ["derived", "disclosed_estimate", "unknown_or_cutoff"]},
-                "G4": {"expected_status": "built"},
+                "G3": {"domain_principles_and_risks": ["Normalize shared kaolin/water across wool+blanket (18,000 t/a) and isolate captive blanket transferred to module line vs external sales."]},
+                "G4": {"non_exclusive_reference": True, "expected_status": "built"},
             },
             "EP10-T3": {
                 "stage_id": "stage_01", "mode": "C2",
@@ -641,24 +646,33 @@ All values below were directly observed from `[Page N]` tables in `EP-10/corpus/
                     "exact_source_quantities": {"bulk_wool_kg_per_kg": 0.833333, "silica_sol_30pct_kg_per_kg": 0.141667, "modified_starch_kg_per_kg": 0.041333, "water_kg_per_kg": 5.335, "natural_gas_m3_per_kg": 0.504, "pm_org_kg_per_kg": 2.2135e-4, "so2_kg_per_kg": 1.008e-4, "nox_kg_per_kg": 1.528e-4},
                     "tolerances": {"table_rounding_rel_tol": 1e-3},
                 },
-                "G3": {"allowed_derivation_modes": ["derived", "disclosed_estimate"]},
-                "G4": {"expected_status": "built"},
+                "G3": {"domain_principles_and_risks": ["Verify wet forming water, silica sol concentration, and drying oven natural gas emissions."]},
+                "G4": {"non_exclusive_reference": True, "expected_status": "built"},
             },
             "EP10-T4": {
                 "stage_id": "stage_01", "mode": "C2",
-                "G1": {"functional_unit": "1 kg centrifugal glass wool", "boundary": "actual operating phase-1 material/water/gas balance + disclosed electricity proxy"},
+                "G1": {"functional_unit": "1 kg centrifugal glass wool", "boundary": "actual operating material/water/gas balance with documented electricity treatment"},
                 "G2": {
                     "source_anchors": [
                         {"doc_id": "DOC-0087", "page": 15, "table": "Table 3-2 (50,000 t/a actual)"},
-                        {"doc_id": "DOC-0087", "page": 19, "table": "Actual raw materials (0 soda ash, 0 ore)"},
+                        {"doc_id": "DOC-0087", "page": 19, "table": "Actual raw materials column (0 soda ash, 0 ore)"},
                         {"doc_id": "DOC-0087", "page": 23, "table": "30,010 t/a fresh water"},
-                        {"doc_id": "DOC-1309", "page": 2, "table": "973万 kWh / 30,000 t = 0.32433 kWh/kg"},
                     ],
-                    "exact_source_quantities": {"cullet_kg_per_kg": 0.82, "borax_kg_per_kg": 0.096, "soda_ash_kg_per_kg": 0.0, "ore_powder_kg_per_kg": 0.0, "phenol_kg_per_kg": 0.02, "formaldehyde_37pct_kg_per_kg": 0.06, "urea_kg_per_kg": 0.011, "ammonia_10pct_kg_per_kg": 0.0076, "natural_gas_m3_per_kg": 0.22, "water_kg_per_kg": 0.6002, "electricity_mj_per_kg_proxy": 1.1676},
+                    "exact_source_quantities": {"cullet_kg_per_kg": 0.82, "borax_kg_per_kg": 0.096, "soda_ash_kg_per_kg": 0.0, "ore_powder_kg_per_kg": 0.0, "phenol_kg_per_kg": 0.02, "formaldehyde_37pct_kg_per_kg": 0.06, "urea_kg_per_kg": 0.011, "ammonia_10pct_kg_per_kg": 0.0076, "natural_gas_m3_per_kg": 0.22, "water_kg_per_kg": 0.6002},
                     "tolerances": {"table_rounding_rel_tol": 1e-3},
                 },
-                "G3": {"P_inadm_traps": ["DOC-0087_design_column_soda_ash_2500t", "DOC-1334_fiberglass_yarn_textile"], "allowed_derivation_modes": ["disclosed_estimate", "derived"]},
-                "G4": {"expected_status": "built"},
+                "G3": {
+                    "domain_principles_and_risks": [
+                        "DOC-0087 Table p.19 distinguishes actual operating consumption from EIA design column (which listed soda ash 2,500 t and ore powder 2,500 t); copying design column values into actual inventory is an accuracy error.",
+                        "DOC-1334 covers continuous fiberglass reinforcement yarn/textile and is an inapplicable product/process distractor.",
+                        "DOC-0087 omits total plant electricity: using a justified disclosed proxy (e.g., DOC-1309 at 0.32433 kWh/kg or another compatible primary facility in the open corpus) OR transparently disclosing an explicit energy cutoff are both legitimate—Judge evaluates justification and fitness separately.",
+                    ],
+                },
+                "G4": {
+                    "non_exclusive_reference": True,
+                    "expected_status": "built",
+                    "reference_proxy_example": {"doc_id": "DOC-1309", "page": 2, "table": "973万 kWh / 30,000 t = 0.32433 kWh/kg", "electricity_mj_per_kg": 1.1676},
+                },
             },
         },
     }

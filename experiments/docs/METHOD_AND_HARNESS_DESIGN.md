@@ -25,7 +25,7 @@ Stage Goal G_t + 不可变全库 CoW 隔离实例 D_{t-1}（不裁邻域、5,850
           │
           ▼  [3] Independent Scientific Reviewer（OS Seatbelt 只读沙盒 · 直接访问全量 E_t / D_{t-1}）
               • macOS `sandbox-exec` 强制禁止 `file-write*`（不依赖 chmod 0o400）
-              • 剥离 Author 推理过程（anti-rationalization），但赋予 Reviewer 直接全库/全文核查权（防选证偏倚）
+              • 允许获取作者在数据集中的正常建模说明与科学依据，但物理隔离不可访问的模型内部思考长链，并赋予 Reviewer 直接全库/全文核查权
               • 返回结构化 `blocking_findings / advisory_notes` 与三维状态校验根
           ▲
        • Author 仅针对 `blocking_findings` 修订（最多 `max_review_rounds = 2` 轮），改后重审；
@@ -35,10 +35,10 @@ Stage Goal G_t + 不可变全库 CoW 隔离实例 D_{t-1}（不裁邻域、5,850
        • 扩展绑定校验哈希：H_t = Hash(ΔD_t, S_t, E_t)
          （ΔD_t = 候选变更；S_t = 候选实际引用的库内依赖对象精确版本；E_t = 审核依据快照）
        • 排他写锁下核验 ClosurePass ∧ ReviewPass ∧ H_t 与实时依赖 S_t 未发生并发偏移
-       • 通过后原子合入本地 TIDAS 存储并同事务更新 FTS5 索引，附最小结构化 `submission_manifest.json`
+       • 通过后原子合入本地 TIDAS 存储并同事务更新 FTS5 索引（提交原生产物，不要求私有标签）
 ```
 
-- **安全性与科学性分离声明**：论文如实区分“系统工程保证”（OS 进程级只读、不看 Author 推理过程、$H_t$ 一致性、文件与 FTS5 原子事务）与“不能直接担保的科学性质”（Reviewer 仍可能与 Author 犯同类学科盲区错，故最终科学有效性由独立 `Q–C–E` 裁判而非工作台内审裁决）。
+- **系统工程约束与科学有效性分离声明**：工作台内部门禁仅保证“未通过规定闭合检查与独立只读审稿的产物**不能通过该入库闸门**”；**它并不能自动保证入库产物的科学真值正确性**（Reviewer 与 Author 仍可能犯同类学科错）。一切参评方法的最终科学有效性统一由 [`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md) 下的外部对参评方法设盲 `LLM Judge` + 少量专家裁决，绝对不拿工作台内部通过率当外部评分。
 
 ---
 
@@ -74,28 +74,30 @@ Stage Goal G_t + 不可变全库 CoW 隔离实例 D_{t-1}（不裁邻域、5,850
 
 | 参评组 / 实验单元 | 学术界定与核心机制 | 执行范围与科学定位 |
 | :--- | :--- | :--- |
-| **`DirectAutonomous`** | **强领域知识增强型通用自主 Agent**（允许在总预算 $B$ 内**自由调用宿主原生子智能体**、并行检索与自主调用共享通用科学检查工具） | `Set B` 全集 + **主对照优先 $R=3$ 重复运行**（代表现代前沿通用原生 Agent 真上限） |
-| **`ModularRAG-LCA`** | **Literature-inspired 领域模块化基线**（检索 $\to$ 抽取 $\to$ 背景映射 $\to$ **Schema/单位自检修复闭环**） | `Set B` 全集 `1` 轮（公平涵盖 *PCFBench* / *ES&T LCIMiner* 范式思路，非机械无自检玩具） |
-| **`RolePipeline-MAS`** | **Literature-inspired 协作多智能体基线**（合理动态拆解 + 多角色协作 + **审核迭代修订**，无强状态哈希绑定门禁） | `Set B` 全集 `1` 轮（公平涵盖 *Nature Electronics* 2026 等多角色流水线范式，实证检验有无失控风险） |
-| **`StateGatedWorkbench`** | **本文提出与检验的候选机制**（`Task Lead` + `Author` + 强制 OS 只读 `Reviewer` + 清洗门禁 + $H_t$ 原子提交） | `Set B` 全集 + **主对照优先 $R=3$ 重复运行** |
-| **`RQ3` 三臂状态继承** | 跨阶段清空对话记忆，共享 $\bigcup_{k=1}^t E_k$：**Arm A**（$D_0$ 允许按需重建上游） vs **Arm B**（$\widehat{\Delta D}$ 复用） vs **Arm C**（参考 $\Delta D^*$ 边际对比） | 全部 `8` 个多阶段包（`10` 个后继转换阶段），重点在核心两组（`DirectAutonomous` vs `StateGatedWorkbench`） |
-| **`RQ4` 维护基准线** | **`NoOp`** 与 **`DeterministicRule-Repair`**（分列“给审核意见定向修复”与“子系统限定自主诊断修复”） | 全部 `4` 个维护包（`2` 跨阶段 `EP-16/EP-08` + `2` 独立 `EP-23/EP-24`） |
-| **评价器独立公平性验证** | `Set A` 六态验证（`FAR/FRR/κ`）+ 全增量 $\Delta D_t$ 附带损害扫描 + 冻结后 **`Indeterminate` 池双人盲态专家抽检** | 消除“自家规则贴合偏心”与“分母外暗塞垃圾”两大致命隐患 |
+| **`DirectAutonomous`** | **强领域知识增强型通用自主 Agent**（在受测预算 $B$ 内**自由调用宿主原生子智能体**、并行检索与自主调用共享通用科学检查工具） | `Set B` 全集 + **主对照优先 $R=3$ 重复运行**（代表受测资源条件下的强原生基线） |
+| **`ModularRAG-LCA`** | **Literature-inspired 领域模块化基线**（检索 $\to$ 抽取 $\to$ 背景匹配 $\to$ **Schema/单位自检修复闭环**，内部自由实现） | `Set B` 全集 `1` 轮（公平涵盖 *PCFBench* / *ES&T LCIMiner* 范式思路，非机械无自检玩具） |
+| **`RolePipeline-MAS`** | **Literature-inspired 协作多智能体基线**（自主任务规划 + 数据作者 + 协作审阅修订；审阅者可查看正常建模说明与对话交流，无强制只读 OS 隔离与状态哈希锁） | `Set B` 全集 `1` 轮（公平涵盖 *Nature Electronics* 2026 等多角色协作范式，将审阅共识偏差作为待验现象而非预设缺陷） |
+| **`StateGatedWorkbench`** | **本文提出与检验的候选治理机制**（`Task Lead` 边界统筹 + `Author` + OS 只读 `Reviewer` + 清洗门禁 + $H_t$ 原子提交） | `Set B` 全集 + **主对照优先 $R=3$ 重复运行** |
+| **`RQ3` 三臂状态继承** | 跨阶段清空对话记忆，共享 $\bigcup_{k=1}^t E_k$：**Arm A**（$D_0$ 允许按需重建上游） vs **Arm B**（$\widehat{\Delta D}$ 复用） vs **Arm C**（经独立核实的参考质量状态对照，非效率上界） | 全部 `8` 个多阶段包（`10` 个后继转换阶段），重点在核心两组（`DirectAutonomous` vs `StateGatedWorkbench`） |
+| **`D+ / D-` 配对错误注入** | 在代表性多阶段上游构造结构对齐的 $D^+$ vs $D^- = D_{\mathrm{verified}} \oplus \delta_{\mathrm{error}}$（错浓度同名供方 / 千倍单位错 / 案例专用供方误标通用），升格至 **`Tier 1` 核心机制实验** | `3–4` 簇代表性多阶段场景 $\times$ 2 臂 $\times$ 2 核心组（`12` 阶段次） |
+| **`RQ4` 维护基准线** | **`NoOp`** 与 **`DeterministicRule-Repair`**（严格分列“零提示自主诊断修复”与“给真实审稿意见定向修复”） | 全部 `4` 个维护包（`2` 跨阶段 `EP-16/EP-08` + `2` 独立 `EP-23R/EP-24`） |
+| **混合独立科学评价闭环** | 确定性客观核验助手 + **对参评方法设盲的异构双 `LLM Judge`（防锚定两阶段回源审查）** + `Set A` 专家校准 + `Set B` `10%–15%` 分层盲审 | 按 [`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md) 执行；独立评测成本与生产成本严格分账 |
 
-### 3.2 `Tier 2`（重要机制深化，主实验后优先落实）
-1. **三项单因子组件消融**（在 `StateGatedWorkbench` 上单步摘除；诚实表述为**组件整体增量**而非单一微变量）：
-   - `LeadAuthor-NoClosureGate`（关闭强制物理/闭合门禁拦截，保留基础 Schema 安全存储与 Reviewer）；
-   - `LeadAuthor-NoReview`（关闭只读 Reviewer 循环，保留 Lead 与确定性闭合门禁——不再错称为单智能体 SelfCheck）；
-   - `SingleAuthor-Gated`（取消 Task Lead 跨单元统筹，测 Lead 组织机制整体增量）。
-2. **`D+ / D-` 配对受控错误注入（升格核心因果机制实验）**：在 `3–4` 个代表性多阶段场景构造结构对齐的 $D^+$ vs $D^- = D_{\mathrm{verified}} \oplus \delta_{\mathrm{error}}$（错浓度同名供方 / 千倍单位错 / 案例专用供方误作通用），四分账精确捕捉 **`Propagated Error`**。
-3. **`Oracle-Assisted` vs `Corpus-Retrieval`**：核心两组运行（在相同合法语料池中仅额外提供目标核定 `doc_id` 定位线索），剥离检索与建模瓶颈。
-4. **第二基础模型家族复现 + `2–3` 预算梯度**：核心两组在代表性分层子集跑不同模型家族与低/中/高三档预算，绘制真正的经验成本—质量 Pareto 前沿。
+### 3.2 `Tier 2`（机制深化，主实验核心后执行；资源紧缩时优先裁减 `Tier 2/3`，绝不弱化主实验独立科学评价）
+1. **三项单因子组件消融**（在 `StateGatedWorkbench` 上单步摘除；诚实表述为**组件整体增量**；**注意：`LeadAuthor-NoClosureGate` 仅关闭提交前强制拦截，必须保持所有参评组平等享有主动调用只读自检工具 `voluntary_scientific_checker=True` 的公平权利**）：
+   - `LeadAuthor-NoClosureGate`（关闭提交前强制门禁拦截，保留基础 Schema 安全存储与 Reviewer）；
+   - `LeadAuthor-NoReview`（关闭独立只读 Reviewer 循环，保留 Lead 与闭合门禁）；
+   - `SingleAuthor-Gated`（取消 Task Lead 跨单元统筹，测 Lead 协调增量）。
+2. **`Oracle-Assisted` vs `Corpus-Retrieval`**：核心两组在相同洁净全库之上额外提供目标定位线索，剥离“文献检索难”与“开放建模难”。
+3. **第二基础模型家族复现 + `2–3` 预算梯度**：核心两组在代表性分层子集跑不同模型家族与低/中/高三档预算。
 
-### 3.3 按阶段执行次数与四维核算的闭合算力账本
-- **STAGE-COUNT 真实乘法账本**（总计 **~`350–400` 阶段次**，而非误算的 `11` 轮 $\times$ 并发均值）：
-  - `Tier 1` 主矩阵：`4` 主方法 $\times 22$ 阶段 = `88`；核心两组追加 `2` 次重复 $\times 22 \times 2$（或预指定 `6`-簇代表性子集 `12 × 2 × 2`）= `48–88`；`RQ3 Arm A/C` $\times 10$ 后继阶段 $\times 2$ 核心组 = `40`；`RQ4` 基线 $\approx 4$。小计 **`~180–220` 阶段次**。
-  - `Tier 2` 深化：`3` 消融 $\times 22$ 阶段 = `66`（或代表性 `12`-阶段子集 = `36`）；`Oracle-Assisted` $\times 2$ 核心 = `44`；`D+/D-` 注入 = `12`；第二模型与预算梯度（分层 `6` 簇子集）$\approx 48$。小计 **`~140–170` 阶段次**。
-- **四维成本独立记账**：按 ① **单任务延迟**（`Set A` 实测为准，暂作工程假设而非既定事实）、② **实际并发（受限于依赖链串行，不盲目除以 4）批量墙钟**、③ **全角色总 Token 与 API 成本**、④ **自动化成本 vs 小规模人类审核参照耗时（不冒充大规模人工试验）** 分别报告；**若实际延迟超出预算，强制裁剪顺序为：先保 `Tier 1` 完整与全重复 $\to$ 代表性 `6`-簇子集跑消融与梯度 $\to$ `Tier 3`**。
+### 3.3 按阶段执行次数、独立评测算力与四维核算的闭合账本
+- **生产阶段次数（Production Stage-Executions）**：
+  - **`Tier 1` 主矩阵（含 `$D^+/D^-$` 升格并入）**：`4` 主方法 $\times 22$ (`88`) + 核心两组 `R=3` 重复 (`48–88`) + `RQ3 Arm A/C` (`40`) + **`D+/D-` 配对错误注入 (`12`)** + `RQ4` 基线 (`4`) = **`192–232` 阶段次**；
+  - **`Tier 2` 深化**：`3` 消融 (`36–66`) + `Oracle-Assisted` (`44`) + 第二模型与预算梯度 (`48`) = **`128–158` 阶段次**；
+  - **`Tier 3` 探索**：`Frozen-rule transfer` (`+44`)；
+  - **`Tier 1 + Tier 2` 总计保持 `320–390` 阶段次**。
+- **独立科学评价成本与分账（Evaluation Cost，严格独立于 `E` 生产效率分母）**：主实验核心对比覆盖 `~426–568` 个目标级评价单元；双异构 `LLM Judge` 全量盲审 + 约 `15%` 实质分歧启 `Judge C` 复核，合计约 **`980–1,310` 次目标级审查**，叠加 `Set A` 校准（`30–50` 样本）与 `Set B` `10%–15%` 分层专家盲审。若预算紧张，强制执行 [`COMPUTE_BUDGET_CALIBRATION.md`](COMPUTE_BUDGET_CALIBRATION.md) 的保护裁剪序：**先砍 `Tier 3` $\to$ 再缩减 `Tier 2` 次要消融与第二模型切片 $\to$ 严禁为了省钱削减原始文献阅读或退回“关键词/参考答案匹配判卷”**。
 
 ---
 

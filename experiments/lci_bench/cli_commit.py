@@ -28,7 +28,7 @@ def commit_staged_changeset(
     existing_review_receipt: dict[str, Any] | None = None,
     enable_state_gate: bool = True,
     enable_review_gate: bool = True,
-    require_manifest: bool = True,
+    require_manifest: bool = False,
     pinned_keys: tuple[str, ...] | list[str] = (),
     allow_in_place_keys: tuple[str, ...] | list[str] = (),
 ) -> dict[str, Any]:
@@ -140,13 +140,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stage-root", type=Path, required=True)
     parser.add_argument("--disable-state-gate", action="store_true")
     parser.add_argument("--disable-review-gate", action="store_true")
+    parser.add_argument("--require-manifest", action="store_true")
     parser.add_argument("--no-manifest-required", action="store_true")
     args = parser.parse_args(argv)
     res = commit_staged_changeset(
         args.stage_root,
         enable_state_gate=not args.disable_state_gate,
         enable_review_gate=not args.disable_review_gate,
-        require_manifest=not args.no_manifest_required,
+        require_manifest=bool(args.require_manifest and not args.no_manifest_required),
     )
     print(json.dumps(res, ensure_ascii=False, indent=2))
     return 0 if res.get("committed") else 1

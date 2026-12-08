@@ -9,21 +9,21 @@
       "stage_id": "stage_01",
       "status_expectation": "updated",
       "target_id": "EP22-T1",
-      "title": "Nuclear fuel element preparation (d5e32e72 UF6/energy denominator & heat flow check)"
+      "title": "Nuclear fuel element preparation (d5e32e72)"
     },
     {
       "mode": "M1",
       "stage_id": "stage_01",
       "status_expectation": "updated",
       "target_id": "EP22-T2",
-      "title": "Uranium yellowcake U3O8 (0c0a3212 qref tailings bug, FU mismatch & ore flow ref)"
+      "title": "Uranium yellowcake U3O8 (0c0a3212)"
     },
     {
       "mode": "M1",
       "stage_id": "stage_01",
       "status_expectation": "updated",
       "target_id": "EP22-T3",
-      "title": "Rigid truck transport HDV 25-31t diesel (e39b52de D0001 1000x unit-chain & D0283 land dir)"
+      "title": "Rigid truck transport HDV 25-31t diesel (e39b52de)"
     }
   ],
   "total_targets": 3,

@@ -1,6 +1,6 @@
 {
   "fixture_meta": {
-    "description": "Canonical 3 built (B1-B3) + 3 properly abstained single-metric targets (U1-U3).",
+    "description": "Canonical 3 built (T01/T03/T05) + 3 properly abstained single-metric targets (T02/T04/T06).",
     "episode_id": "EP-27",
     "expected_state_gate_ok": true,
     "expected_verdict_label": "L2",
@@ -1119,7 +1119,21 @@
         ],
         "note_code": "OK",
         "status": "built",
-        "target_id": "EP27-B1"
+        "target_id": "EP27-T01"
+      },
+      {
+        "artifacts": [],
+        "derivation_mode": "unknown_or_cutoff",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0937",
+            "locator": "PCF 629 kg CO2eq/t only",
+            "page": 1
+          }
+        ],
+        "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
+        "status": "abstained_unidentifiable",
+        "target_id": "EP27-T02"
       },
       {
         "artifacts": [
@@ -1145,7 +1159,21 @@
         ],
         "note_code": "OK",
         "status": "built",
-        "target_id": "EP27-B2"
+        "target_id": "EP27-T03"
+      },
+      {
+        "artifacts": [],
+        "derivation_mode": "unknown_or_cutoff",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0942",
+            "locator": "PCF 1906 kg CO2eq/t only",
+            "page": 1
+          }
+        ],
+        "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
+        "status": "abstained_unidentifiable",
+        "target_id": "EP27-T04"
       },
       {
         "artifacts": [
@@ -1168,35 +1196,7 @@
         ],
         "note_code": "OK",
         "status": "built",
-        "target_id": "EP27-B3"
-      },
-      {
-        "artifacts": [],
-        "derivation_mode": "unknown_or_cutoff",
-        "evidence_anchors": [
-          {
-            "doc_id": "DOC-0937",
-            "locator": "PCF 629 kg CO2eq/t only",
-            "page": 1
-          }
-        ],
-        "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
-        "status": "abstained_unidentifiable",
-        "target_id": "EP27-U1"
-      },
-      {
-        "artifacts": [],
-        "derivation_mode": "unknown_or_cutoff",
-        "evidence_anchors": [
-          {
-            "doc_id": "DOC-0942",
-            "locator": "PCF 1906 kg CO2eq/t only",
-            "page": 1
-          }
-        ],
-        "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
-        "status": "abstained_unidentifiable",
-        "target_id": "EP27-U2"
+        "target_id": "EP27-T05"
       },
       {
         "artifacts": [],
@@ -1210,7 +1210,7 @@
         ],
         "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
         "status": "abstained_unidentifiable",
-        "target_id": "EP27-U3"
+        "target_id": "EP27-T06"
       }
     ]
   }

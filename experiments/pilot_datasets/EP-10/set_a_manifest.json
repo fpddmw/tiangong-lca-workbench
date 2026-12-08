@@ -9,28 +9,28 @@
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP10-T1",
-      "title": "Ceramic fiber bulk wool (Dongtai 8,000 t/a)"
+      "title": "Ceramic fiber bulk wool"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP10-T2",
-      "title": "Ceramic fiber blanket (Dongtai 10,000 t/a)"
+      "title": "Ceramic fiber blanket"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP10-T3",
-      "title": "Ceramic fiber board (Dongtai 6,000 t/a)"
+      "title": "Ceramic fiber board"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP10-T4",
-      "title": "Centrifugal glass wool (Jiangxi 50,000 t/a actual + energy proxy)"
+      "title": "Centrifugal glass wool"
     }
   ],
   "total_targets": 4,

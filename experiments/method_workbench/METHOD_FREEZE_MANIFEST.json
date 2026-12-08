@@ -834,7 +834,7 @@
     "workbench_2_orchestration": {
       "workbench-card-runner": {
         "skill_md_sha256": "a12759880d5f57cfeac9dfe8ba5d10a4062b1300a007610ac8154fb59a12c27d",
-        "tree_sha256": "8e139ffc9e0ff18aaf311d5058120324cd650ac2f260a141870e41e477eb66c5",
+        "tree_sha256": "9ed78a6c57a12be551edc4ac358a0bb0b82e62fba0d2875bc8c2582c027251ca",
         "file_count": 1,
         "files": [
           {
@@ -845,14 +845,14 @@
         ]
       },
       "workbench-package-lead": {
-        "skill_md_sha256": "4cb1aafd94a8483fc19deefd57b07ca010fdeb007ce3807d0b9a4a6f09361012",
-        "tree_sha256": "9659b3bef2129e3d6a266a7de712e3681732bbdc2e4e409ef3a9383d7201e771",
+        "skill_md_sha256": "b3faa42d9f7dc4e38b2039641823c8a3218876c680089fc44a0c01373c16866f",
+        "tree_sha256": "43595c9f16f5cc455dae308398c897ad15b47c20531ec5509156316882b6c21a",
         "file_count": 1,
         "files": [
           {
             "rel_path": "SKILL.md",
-            "size_bytes": 4928,
-            "sha256": "4cb1aafd94a8483fc19deefd57b07ca010fdeb007ce3807d0b9a4a6f09361012"
+            "size_bytes": 4917,
+            "sha256": "b3faa42d9f7dc4e38b2039641823c8a3218876c680089fc44a0c01373c16866f"
           }
         ]
       }
@@ -878,8 +878,8 @@
     },
     {
       "rel_path": ".agents/skills/workbench-package-lead/SKILL.md",
-      "size_bytes": 4928,
-      "sha256": "4cb1aafd94a8483fc19deefd57b07ca010fdeb007ce3807d0b9a4a6f09361012"
+      "size_bytes": 4917,
+      "sha256": "b3faa42d9f7dc4e38b2039641823c8a3218876c680089fc44a0c01373c16866f"
     },
     {
       "rel_path": ".control/flow-guardrails.json",
@@ -1268,13 +1268,13 @@
     },
     {
       "rel_path": "paradigm_configs.py",
-      "size_bytes": 9132,
-      "sha256": "f95eb3e9779345b1eb2da3eee174083cd0ce1c9493f9678ffddd32cbf7f40cb2"
+      "size_bytes": 9365,
+      "sha256": "92267a768ec4fb33fad87bd8bfddfa984654890450722c5d7185e497839f71bd"
     },
     {
       "rel_path": "roles/data.md",
-      "size_bytes": 2948,
-      "sha256": "6f925bcd08a0d5a8420b2ed5b96b1e495999eca15f7492e71829f668d6e8e6f7"
+      "size_bytes": 3185,
+      "sha256": "f011ef95560e98a1184b3fbcf59fe5fbb142bdad82fd4f73d6513de591ee30a8"
     },
     {
       "rel_path": "roles/reviewer.md",
@@ -1283,8 +1283,8 @@
     },
     {
       "rel_path": "roles/task-lead.md",
-      "size_bytes": 6592,
-      "sha256": "692230a6ca6bc2d5a76c69cb7cc9f39e78d140acae515b01cd11ebfe5f292311"
+      "size_bytes": 6569,
+      "sha256": "69903660544ec18369d0abac58ddc389fa63a05d37d89ff017dcca8486003857"
     },
     {
       "rel_path": "schemas/central-package.schema.json",

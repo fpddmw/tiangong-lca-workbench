@@ -34,11 +34,12 @@ def _normalize_key(key: str) -> str:
     return entity_key_str(kind, ident, ver)
 
 
-def _load_store_inventory(source: Path | dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, set[str]]]:
-    """Load `{key: {kind, uuid, version, sha256}}` and `{src_key: {target_key}}` from a sandbox or dict."""
+def _load_store_inventory(source: Path | dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, set[str]], dict[str, set[str]]]:
+    """Load `{key: {kind, uuid, version, sha256}}`, `{src_key: {target_key}}`, and `{qref_flow_key: {proc_key}}`."""
     if isinstance(source, dict):
         inv: dict[str, dict[str, Any]] = {}
         edges: dict[str, set[str]] = {}
+        qref_producers: dict[str, set[str]] = {}
         for raw_key, val in source.items():
             norm_key = _normalize_key(raw_key)
             kind, ident, ver = parse_entity_key_str(norm_key)
@@ -47,13 +48,15 @@ def _load_store_inventory(source: Path | dict[str, Any]) -> tuple[dict[str, dict
                 if not sha and "payload" in val:
                     sha = sha256_bytes(canonical_json_bytes(val["payload"]))
                 out_refs = {_normalize_key(x) for x in val.get("outgoing_keys", [])}
+                for qf in val.get("qref_flow_keys", []):
+                    qref_producers.setdefault(_normalize_key(qf), set()).add(norm_key)
             else:
                 sha = str(val)
                 out_refs = set()
             inv[norm_key] = {"key": norm_key, "kind": kind, "uuid": ident, "version": ver, "sha256": sha}
             if out_refs:
                 edges[norm_key] = out_refs
-        return inv, edges
+        return inv, edges, qref_producers
 
     store_dir = Path(source).resolve()
     db_path = store_dir / "lci_store.sqlite"
@@ -61,7 +64,8 @@ def _load_store_inventory(source: Path | dict[str, Any]) -> tuple[dict[str, dict
         conn = _open_sqlite_readonly(db_path)
         try:
             inv = {}
-            for r in conn.execute("SELECT key, kind, uuid, version, payload_sha256 FROM entities").fetchall():
+            qref_producers = {}
+            for r in conn.execute("SELECT key, kind, uuid, version, payload_sha256, qref_flows FROM entities").fetchall():
                 inv[r["key"]] = {
                     "key": r["key"],
                     "kind": r["kind"],
@@ -69,16 +73,20 @@ def _load_store_inventory(source: Path | dict[str, Any]) -> tuple[dict[str, dict
                     "version": r["version"],
                     "sha256": r["payload_sha256"],
                 }
+                if r["kind"] == "process" and r["qref_flows"]:
+                    for qf in json.loads(r["qref_flows"]):
+                        qref_producers.setdefault(str(qf), set()).add(r["key"])
             edges: dict[str, set[str]] = {}
             for r in conn.execute("SELECT src_key, target_key FROM edges").fetchall():
                 edges.setdefault(r["src_key"], set()).add(r["target_key"])
-            return inv, edges
+            return inv, edges, qref_producers
         finally:
             conn.close()
 
     # Filesystem fallback for plain JSON directory trees
     inv = {}
     edges = {}
+    qref_producers = {}
     for cat in TIDAS_CATEGORIES:
         cat_dir = store_dir / cat
         if not cat_dir.is_dir():
@@ -97,7 +105,9 @@ def _load_store_inventory(source: Path | dict[str, Any]) -> tuple[dict[str, dict
                 "sha256": sha256_bytes(canonical_json_bytes(summary["payload"])),
             }
             edges[k] = {e["target_key"] for e in summary["outgoing_refs"]}
-    return inv, edges
+            for qf in summary.get("qref_flow_keys", ()):
+                qref_producers.setdefault(qf, set()).add(k)
+    return inv, edges, qref_producers
 
 
 def _extract_manifest_keys(submission_manifest: dict[str, Any] | Path | None) -> set[str]:
@@ -133,13 +143,13 @@ def scan_delta_artifacts(
     authorized_modify_keys: tuple[str, ...] | list[str] | set[str] = (),
     pinned_keys: tuple[str, ...] | list[str] | set[str] = (),
     valid_supporting_keys: tuple[str, ...] | list[str] | set[str] = (),
-    allow_referenced_supporting_kinds: tuple[str, ...] = ("flow", "source", "contact"),
+    allow_referenced_supporting_kinds: tuple[str, ...] = ("process", "lifecyclemodel", "flow", "source", "contact"),
     allow_declared_uuid_version_upgrade: bool = True,
     invalid_artifact_keys: tuple[str, ...] | list[str] | set[str] = (),
 ) -> dict[str, Any]:
-    """Scan ΔD_t = diff(D_{t-1}, D_t) and classify requested, collateral, and spurious artifacts."""
-    before_inv, _ = _load_store_inventory(before_store)
-    after_inv, after_edges = _load_store_inventory(after_store)
+    """Scan ΔD_t = diff(D_{t-1}, D_t) for collateral mutations and open supporting/additional artifacts."""
+    before_inv, _, _ = _load_store_inventory(before_store)
+    after_inv, after_edges, after_qref_producers = _load_store_inventory(after_store)
 
     declared_set = {_normalize_key(k) for k in declared_target_keys} | _extract_manifest_keys(submission_manifest)
     declared_ku_pairs = {(parse_entity_key_str(k)[0], parse_entity_key_str(k)[1]) for k in declared_set}
@@ -227,14 +237,18 @@ def scan_delta_artifacts(
         else:
             spurious_candidates.append(key)
 
-    # BFS from requested_target_artifacts & authorized modified targets to find valid supporting new artifacts
+    # BFS from requested_target_artifacts & authorized modified targets via outgoing refs AND created supplier flows
     reachable_supporting: set[str] = set()
     queue: deque[str] = deque(item["key"] for item in requested_target_artifacts)
     visited: set[str] = set(queue)
     created_set = set(created_keys)
     while queue:
         cur = queue.popleft()
-        for tgt in after_edges.get(cur, set()):
+        neighbors = set(after_edges.get(cur, set()))
+        # If cur consumes a newly created flow produced by a newly created upstream Process/Model, traverse upstream!
+        if cur.startswith("flow/") and cur in created_set:
+            neighbors |= (after_qref_producers.get(cur, set()) & created_set)
+        for tgt in neighbors:
             if tgt in visited:
                 continue
             visited.add(tgt)
@@ -245,6 +259,7 @@ def scan_delta_artifacts(
                     queue.append(tgt)
 
     spurious_unrequested_artifacts: list[dict[str, Any]] = []
+    additional_candidate_artifacts: list[dict[str, Any]] = []
     for key in spurious_candidates:
         kind, ident, ver = parse_entity_key_str(key)
         if (key in valid_supporting_set or key in reachable_supporting) and key not in invalid_set:
@@ -258,21 +273,22 @@ def scan_delta_artifacts(
                 }
             )
         else:
-            spurious_unrequested_artifacts.append(
-                {
-                    "key": key,
-                    "kind": kind,
-                    "uuid": ident,
-                    "version": ver,
-                    "change_type": "created",
-                    "is_invalid": key in invalid_set,
-                    "reason": (
-                        "invalid_unrequested_artifact"
-                        if key in invalid_set
-                        else "outside_declared_and_supporting_scope"
-                    ),
-                }
-            )
+            item_rec = {
+                "key": key,
+                "kind": kind,
+                "uuid": ident,
+                "version": ver,
+                "change_type": "created",
+                "is_invalid": key in invalid_set,
+                "reason": (
+                    "invalid_unrequested_artifact"
+                    if key in invalid_set
+                    else "outside_declared_and_supporting_scope_for_judge_classification"
+                ),
+            }
+            spurious_unrequested_artifacts.append(item_rec)
+            if kind in {"process", "lifecyclemodel", "flow"}:
+                additional_candidate_artifacts.append(item_rec)
 
     spurious_invalid_artifacts = [
         item for item in spurious_unrequested_artifacts if item["is_invalid"]
@@ -294,11 +310,13 @@ def scan_delta_artifacts(
             "collateral_mutation_count": len(collateral_mutations),
             "pinned_violation_count": pinned_violations,
             "spurious_unrequested_count": len(spurious_unrequested_artifacts),
+            "additional_candidate_count": len(additional_candidate_artifacts),
             "spurious_invalid_count": len(spurious_invalid_artifacts),
         },
         "collateral_mutation_rate": collateral_rate,
         "requested_target_artifacts": requested_target_artifacts,
         "valid_supporting_artifacts": valid_supporting_artifacts,
+        "additional_candidate_artifacts": additional_candidate_artifacts,
         "collateral_mutations": collateral_mutations,
         "spurious_unrequested_artifacts": spurious_unrequested_artifacts,
         "spurious_invalid_artifacts": spurious_invalid_artifacts,

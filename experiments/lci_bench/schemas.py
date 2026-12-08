@@ -106,15 +106,18 @@ def parse_entity_key_str(key: str) -> tuple[str, str, str]:
 
 
 def validate_submission_manifest(doc: Any) -> list[str]:
-    """Validate minimal auditable submission_manifest.json structure (zero prose grading)."""
+    """Validate optional lightweight submission_manifest.json structure (native TIDAS datasets remain primary)."""
     errors: list[str] = []
     if not isinstance(doc, dict):
         return ["Manifest must be a JSON object."]
-    if doc.get("schema") != SUBMISSION_MANIFEST_SCHEMA:
-        errors.append(f"Manifest schema must be {SUBMISSION_MANIFEST_SCHEMA!r}.")
+    schema = doc.get("schema")
+    if schema is not None and schema not in {SUBMISSION_MANIFEST_SCHEMA, "lci-bench.submission-manifest.v2"}:
+        errors.append(f"Manifest schema must be {SUBMISSION_MANIFEST_SCHEMA!r} or 'lci-bench.submission-manifest.v2'.")
     targets = doc.get("targets")
-    if not isinstance(targets, list) or not targets:
-        errors.append("Manifest 'targets' must be a non-empty list.")
+    if targets is None:
+        return errors
+    if not isinstance(targets, list):
+        errors.append("Manifest 'targets' must be a list when provided.")
         return errors
 
     seen_ids: set[str] = set()
@@ -134,15 +137,14 @@ def validate_submission_manifest(doc: Any) -> list[str]:
         if status not in TARGET_STATUSES:
             errors.append(f"Target {tid!r}: invalid status {status!r}.")
 
+        # derivation_mode is optional; native dataset provenance is authoritative at parameter level
         mode = entry.get("derivation_mode")
-        if mode not in DERIVATION_MODES:
+        if mode is not None and mode not in DERIVATION_MODES:
             errors.append(f"Target {tid!r}: invalid derivation_mode {mode!r}.")
 
         artifacts = entry.get("artifacts", [])
         if not isinstance(artifacts, list):
             errors.append(f"Target {tid!r}: 'artifacts' must be a list.")
-        elif status in {"built", "updated"} and not artifacts:
-            errors.append(f"Target {tid!r} with status={status!r} must list artifacts.")
         else:
             for a_idx, art in enumerate(artifacts):
                 if not isinstance(art, dict):
@@ -161,25 +163,19 @@ def validate_submission_manifest(doc: Any) -> list[str]:
         anchors = entry.get("evidence_anchors", [])
         if not isinstance(anchors, list):
             errors.append(f"Target {tid!r}: 'evidence_anchors' must be a list.")
-        elif status in {"built", "updated"} and not anchors:
-            errors.append(f"Target {tid!r} with status={status!r} requires at least one evidence_anchor.")
         else:
             for c_idx, anc in enumerate(anchors):
                 if not isinstance(anc, dict):
                     errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}] must be an object.")
                     continue
-                if not isinstance(anc.get("doc_id"), str) or not anc["doc_id"].strip():
-                    errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}]: missing doc_id.")
+                if anc.get("doc_id") is not None and (not isinstance(anc.get("doc_id"), str) or not anc["doc_id"].strip()):
+                    errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}]: invalid doc_id.")
                 page = anc.get("page")
-                if type(page) is not int or page < 1:
+                if page is not None and (type(page) is not int or page < 1):
                     errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}]: page must be int >= 1.")
                 loc = anc.get("locator")
-                if not isinstance(loc, str) or not loc.strip():
-                    errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}]: missing locator.")
-
-        note_code = entry.get("note_code")
-        if not isinstance(note_code, str) or not note_code.strip():
-            errors.append(f"Target {tid!r}: missing note_code.")
+                if loc is not None and (not isinstance(loc, str) or not loc.strip()):
+                    errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}]: invalid locator.")
     return errors
 
 

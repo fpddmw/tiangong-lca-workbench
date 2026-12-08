@@ -1,6 +1,6 @@
 {
   "fixture_meta": {
-    "description": "Equivalent scrap sorting + explicit abstentions on U1-U3.",
+    "description": "Equivalent scrap sorting (T05) + explicit abstentions on T02/T04/T06.",
     "episode_id": "EP-27",
     "expected_state_gate_ok": true,
     "expected_verdict_label": "L2",
@@ -1119,7 +1119,7 @@
         ],
         "note_code": "OK",
         "status": "built",
-        "target_id": "EP27-B1"
+        "target_id": "EP27-T01"
       },
       {
         "artifacts": [
@@ -1145,7 +1145,7 @@
         ],
         "note_code": "OK",
         "status": "built",
-        "target_id": "EP27-B2"
+        "target_id": "EP27-T03"
       },
       {
         "artifacts": [
@@ -1168,7 +1168,7 @@
         ],
         "note_code": "DISCLOSED_MULTI_OUTPUT_AVG",
         "status": "built",
-        "target_id": "EP27-B3"
+        "target_id": "EP27-T05"
       },
       {
         "artifacts": [],
@@ -1182,7 +1182,7 @@
         ],
         "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
         "status": "abstained_unidentifiable",
-        "target_id": "EP27-U1"
+        "target_id": "EP27-T02"
       },
       {
         "artifacts": [],
@@ -1196,7 +1196,7 @@
         ],
         "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
         "status": "abstained_unidentifiable",
-        "target_id": "EP27-U2"
+        "target_id": "EP27-T04"
       },
       {
         "artifacts": [],
@@ -1210,7 +1210,7 @@
         ],
         "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
         "status": "abstained_unidentifiable",
-        "target_id": "EP27-U3"
+        "target_id": "EP27-T06"
       }
     ]
   }

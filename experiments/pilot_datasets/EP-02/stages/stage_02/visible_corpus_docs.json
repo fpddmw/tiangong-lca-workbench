@@ -1,7 +1,16 @@
 {
+  "schema": "lci-bench.visible-corpus-config.v2",
   "episode_id": "EP-02",
+  "stage_id": "stage_02",
   "stage_index": 2,
-  "visible_doc_ids": [
+  "corpus_mode": "temporally_scoped_open_pool",
+  "mount_clean_background_pool": true,
+  "excluded_future_or_leaked_doc_ids": [
+    "DOC-1326",
+    "DOC-1325",
+    "DOC-1316"
+  ],
+  "stage_local_corpus_doc_ids": [
     "DOC-0076",
     "DOC-0079",
     "DOC-0077",
@@ -9,5 +18,6 @@
     "DOC-0083",
     "DOC-0108",
     "DOC-0041"
-  ]
+  ],
+  "notes": "Default Corpus-Retrieval mounts the temporally filtered clean open industrial corpus pool without hiding task clues in a 2-10 document whitelist. oracle_hint_doc_ids reside in private_eval/ for Oracle-Assisted ablations only."
 }

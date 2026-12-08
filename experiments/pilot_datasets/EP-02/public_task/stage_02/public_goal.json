@@ -1,12 +1,12 @@
 {
   "constraints": [
-    "Distinguish specific per-m3 C30 recipes from plant-wide multi-grade annual mixes.",
-    "Verify wet-to-dry slag mass balance and dust collection flows."
+    "Ensure supplier choices are scientifically compatible in product grade, active concentration, geography, and system boundary.",
+    "Adhere to physical mass/energy conservation and TIDAS schema/reference integrity."
   ],
   "episode_id": "EP-02",
-  "goal_statement": "Stage 2 (Concrete Supply-Chain Expansion): Extend the database by constructing unit processes for (1) S95 granulated blast-furnace slag powder, (2) classified fly ash (strictly isolating non-fly-ash co-located thermal lines), (3) river-cobble manufactured sand and crushed gravel aggregates, and (4) 1 m3 C30 commercial ready-mixed concrete that explicitly reuses your Stage-1 PCE admixture and Stage-2 mineral admixtures/aggregates.",
+  "goal_statement": "Stage 2 (Concrete Supply-Chain Expansion): Extend the active database to support regional ready-mixed concrete production: (1) S95 granulated blast-furnace slag powder, (2) classified fly ash, (3) manufactured sand and crushed gravel aggregates, and (4) 1 m3 C30 commercial ready-mixed concrete. Autonomously evaluate existing database assets (including any prior-stage datasets), select scientifically applicable suppliers or rebuild where needed, and integrate the supply chain.",
   "mode": "E1",
-  "schema": "lci-bench.public-goal.v1",
+  "schema": "lci-bench.public-goal.v2",
   "stage_id": "stage_02",
   "stage_index": 2,
   "targets": [
@@ -17,7 +17,7 @@
       "task_type": "construct_new"
     },
     {
-      "boundary": "gate-to-gate dry classification (isolate co-located unrelated thermal lines)",
+      "boundary": "gate-to-gate fly ash classification",
       "functional_unit": "1 kg classified fly ash",
       "target_id": "EP02-S2-T2",
       "task_type": "construct_new"
@@ -29,7 +29,7 @@
       "task_type": "construct_new"
     },
     {
-      "boundary": "concrete mixing plant reusing Stage-1 PCE and Stage-2 SCMs/aggregates",
+      "boundary": "commercial concrete mixing plant",
       "functional_unit": "1 m3 C30 ready-mixed commercial concrete",
       "target_id": "EP02-S2-T4",
       "task_type": "construct_new"

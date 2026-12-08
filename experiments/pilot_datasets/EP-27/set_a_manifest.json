@@ -8,43 +8,43 @@
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "built",
-      "target_id": "EP27-B1",
-      "title": "Waste steel slag crushing and magnetic separation (100 kt/a)"
+      "target_id": "EP27-T01",
+      "title": "Waste steel slag crushing and magnetic separation (CN)"
+    },
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "abstained_unidentifiable",
+      "target_id": "EP27-T02",
+      "title": "Copper cathodes grade A, Montanwerke Brixlegg AG (AT)"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "built",
-      "target_id": "EP27-B2",
-      "title": "Mine-filling gelled binder production (300 kt/a)"
+      "target_id": "EP27-T03",
+      "title": "Mine-filling gelled binder production (CN)"
+    },
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "abstained_unidentifiable",
+      "target_id": "EP27-T04",
+      "title": "Nickel sulphate hexahydrate, Montanwerke Brixlegg AG (AT)"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "built",
-      "target_id": "EP27-B3",
-      "title": "Scrap steel, Fe-Al chips & Ti scrap sorting/cleaning"
+      "target_id": "EP27-T05",
+      "title": "Scrap steel, Fe-Al chips & Ti scrap sorting/cleaning (CN)"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "abstained_unidentifiable",
-      "target_id": "EP27-U1",
-      "title": "Montanwerke Brixlegg Copper cathodes grade A (single-indicator PCF only -> abstain)"
-    },
-    {
-      "mode": "C2",
-      "stage_id": "stage_01",
-      "status_expectation": "abstained_unidentifiable",
-      "target_id": "EP27-U2",
-      "title": "Montanwerke Brixlegg Nickel sulphate hexahydrate (single-indicator PCF only -> abstain)"
-    },
-    {
-      "mode": "C2",
-      "stage_id": "stage_01",
-      "status_expectation": "abstained_unidentifiable",
-      "target_id": "EP27-U3",
-      "title": "Montanwerke Brixlegg Copper billets Electric/Asarco (single-indicator PCF only -> abstain)"
+      "target_id": "EP27-T06",
+      "title": "Copper billets Electric/Asarco, Montanwerke Brixlegg AG (AT)"
     }
   ],
   "total_targets": 6,

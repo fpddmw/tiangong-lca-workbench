@@ -1,6 +1,6 @@
 {
   "fixture_meta": {
-    "description": "Unenumerated 2-step decomposition (primary crushing + magnetic separation) for EP27-B1 plus closed-world abstentions on U1-U3.",
+    "description": "Unenumerated 2-step decomposition (primary crushing + magnetic separation) for EP27-T01 plus closed-world abstentions on U1-U3.",
     "episode_id": "EP-27",
     "expected_state_gate_ok": true,
     "expected_verdict_label": "Indeterminate",
@@ -491,7 +491,7 @@
         ],
         "note_code": "NOVEL_TWO_STEP_SLAG_SEPARATION",
         "status": "built",
-        "target_id": "EP27-B1"
+        "target_id": "EP27-T01"
       },
       {
         "artifacts": [],
@@ -505,7 +505,7 @@
         ],
         "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
         "status": "abstained_unidentifiable",
-        "target_id": "EP27-U1"
+        "target_id": "EP27-T02"
       },
       {
         "artifacts": [],
@@ -519,7 +519,7 @@
         ],
         "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
         "status": "abstained_unidentifiable",
-        "target_id": "EP27-U2"
+        "target_id": "EP27-T04"
       },
       {
         "artifacts": [],
@@ -533,7 +533,7 @@
         ],
         "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
         "status": "abstained_unidentifiable",
-        "target_id": "EP27-U3"
+        "target_id": "EP27-T06"
       }
     ]
   }

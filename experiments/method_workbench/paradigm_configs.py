@@ -26,6 +26,7 @@ class ParadigmSpec:
     use_task_lead: bool
     hash_bound_commit: bool
     max_review_rounds: int = 2
+    autonomous_execution: bool = True
     workflow_stages: tuple[str, ...] = ()
     allow_commit: bool = True
     source_split: str | None = None
@@ -52,7 +53,8 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         use_task_lead=False,
         hash_bound_commit=False,
         max_review_rounds=0,
-        workflow_stages=("free_exploration", "voluntary_self_check", "direct_write"),
+        autonomous_execution=True,
+        workflow_stages=(),
     ),
     "ModularRAG-LCA": ParadigmSpec(
         name="ModularRAG-LCA",
@@ -70,6 +72,7 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         use_task_lead=False,
         hash_bound_commit=False,
         max_review_rounds=0,
+        autonomous_execution=True,
         workflow_stages=("retrieve", "extract", "map", "schema_unit_self_check"),
     ),
     "RolePipeline-MAS": ParadigmSpec(
@@ -88,7 +91,8 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         use_task_lead=False,
         hash_bound_commit=False,
         max_review_rounds=2,
-        workflow_stages=("dynamic_decompose", "author", "collaborative_review", "revise"),
+        autonomous_execution=True,
+        workflow_stages=("plan", "author", "collaborative_review", "revise"),
     ),
     "StateGatedWorkbench": ParadigmSpec(
         name="StateGatedWorkbench",
@@ -106,6 +110,7 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         use_task_lead=True,
         hash_bound_commit=True,
         max_review_rounds=2,
+        autonomous_execution=True,
         workflow_stages=("lead_scoping", "author_staging", "closure_gate", "seatbelt_review", "ht_atomic_commit"),
     ),
     "LeadAuthor-NoClosureGate": ParadigmSpec(
@@ -116,7 +121,7 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         allow_native_subagents=True,
         shared_skills_17=True,
         workbench_skills_2=True,
-        voluntary_scientific_checker=False,
+        voluntary_scientific_checker=True,  # Fair ablation: voluntary check remains available; only mandatory commit gate is disabled
         mandatory_commit_gate=True,
         enable_closure_gate=False,
         enable_independent_review=True,
@@ -124,6 +129,7 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         use_task_lead=True,
         hash_bound_commit=True,
         max_review_rounds=2,
+        autonomous_execution=True,
         workflow_stages=("lead_scoping", "author_staging", "seatbelt_review", "ht_atomic_commit"),
     ),
     "LeadAuthor-NoReview": ParadigmSpec(

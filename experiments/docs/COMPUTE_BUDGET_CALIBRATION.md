@@ -34,13 +34,13 @@
 | **Tier 1** | 4 Main Methods (`DirectAutonomous`, `ModularRAG-LCA`, `RolePipeline-MAS`, `StateGatedWorkbench`) × 22 stages | 88 | 88 |
 | **Tier 1** | Core 2 Methods (`DirectAutonomous`, `StateGatedWorkbench`) +2 Extra Repetitions (`R=3`) | 48 (6-cluster / 12-stage subset) | 88 (all 22 stages) |
 | **Tier 1** | `RQ3` Arm A + Arm C × 10 post-S1 transitions × 2 Core Methods (Arm B in main matrix) | 40 | 40 |
+| **Tier 1** | `D+/D-` Paired Controlled Error Injection (3 multi-stage × 2 arms × 2 core) | 12 | 12 |
 | **Tier 1** | `RQ4` Deterministic / `NoOp` Baselines × 4 Maintenance stages | 4 | 4 |
-| **Tier 1 Subtotal** | | **180** | **220** |
+| **Tier 1 Subtotal** | | **192** | **232** |
 | **Tier 2** | 3 Single-Factor Ablations (`NoClosureGate`, `NoReview`, `SingleAuthor-Gated`) | 36 (12-stage subset) | 66 (all 22 stages) |
 | **Tier 2** | `Oracle-Assisted` vs `Corpus-Retrieval` (2 Core Methods × 22 stages) | 44 | 44 |
-| **Tier 2** | `D+/D-` Paired Controlled Error Injection (3 multi-stage × 2 arms × 2 core) | 12 | 12 |
 | **Tier 2** | 2nd Model Family + Budget Gradients (6-cluster / 12-stage stratified subset) | 48 | 48 |
-| **Tier 2 Subtotal** | | **140** | **170** |
+| **Tier 2 Subtotal** | | **128** | **158** |
 | **Tier 3** | `Frozen-rule transfer` (`Set A -> Set B` `2×2`, Static arms reuse Tier 1) | **+44** | **+44** |
 | **Grand Total** | **`Tier 1 + Tier 2` / `Tier 1–3`** | **320 / 364** | **390 / 434** |
 
@@ -58,23 +58,33 @@
 
 ## (d) Multi-Role Token & API-Equivalent Cost Scenarios
 
-> Independent `Q-C-E` deterministic evaluation uses zero LLM tokens and is accounted separately.
+> **Production vs. Evaluation Cost Accounting Separation**: Production runs (Lead + Author + internal Reviewer + voluntary self-checks) are charged strictly to Efficiency ($E$). Independent scientific evaluation (Programmatic verification helpers + Dual-family Method-Blinded `LLM Judges` + Human Expert Calibration & Blind Audit) is accounted separately below under **Evaluation Cost** per [`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md).
 
-| Token Profile | Tokens / Stage (Lead+Author+Rev) | Tier 1 (180–220 stg) | Tier 1+2 (320–390 stg) | Tier 1–3 (364–434 stg API equiv) |
+| Token Profile | Tokens / Stage (Lead+Author+Rev) | Tier 1 Production (192–232 stg) | Tier 1+2 Production (320–390 stg) | Tier 1–3 API Equiv |
 | --- | ---: | ---: | ---: | ---: |
-| `economy_180k_tokens_per_stage` | 180,000 | 32.4M–39.6M (\$129.6–\$158.4) | 57.6M–70.2M (\$230.4–\$280.8) | \$262.08–\$312.48 |
-| `nominal_320k_tokens_per_stage` | 320,000 | 57.6M–70.4M (\$288.0–\$352.0) | 102.4M–124.8M (\$512.0–\$624.0) | \$582.4–\$694.4 |
-| `heavy_500k_tokens_per_stage` | 500,000 | 90.0M–110.0M (\$540.0–\$660.0) | 160.0M–195.0M (\$960.0–\$1170.0) | \$1092.0–\$1302.0 |
+| `economy_180k_tokens_per_stage` | 180,000 | 34.6M–41.8M (\$138.2–\$167.0) | 57.6M–70.2M (\$230.4–\$280.8) | \$262.08–\$312.48 |
+| `nominal_320k_tokens_per_stage` | 320,000 | 61.4M–74.2M (\$307.2–\$371.2) | 102.4M–124.8M (\$512.0–\$624.0) | \$582.40–\$694.40 |
+| `heavy_500k_tokens_per_stage` | 500,000 | 96.0M–116.0M (\$576.0–\$696.0) | 160.0M–195.0M (\$960.0–\$1170.0) | \$1092.00–\$1302.00 |
 
-## (e) Human Blind-Audit Time Budget
+### Independent Evaluation Cost Ledger (Tier-1 Main Matrix + Calibration)
 
-- **Blind `Indeterminate` Pool Dual-Annotator Check**: 5%–15% of `284` Tier-1 outcomes (`14–43` items × 2 annotators × 10–15 min) = **`4.7–21.5` person-hours**.
-- **Overlapping Dual-Annotator `Tier-1` Audit (`Cohen's κ`)**: `36` stratified targets × 2 annotators × 15–20 min = **`18.0–24.0` person-hours**.
-- **Total Human Audit Commitment**: **`22.7–45.5` person-hours** (evaluator verification only; not claimed as a human production trial).
+- **Tier-1 Main Target Evaluations**: `426–568` target deliverables (`4 × 71 = 284` main matrix + `2` extra `R=3` reps over 6-cluster/36-target subset `142` or full 71-target set `284`, before counting `RQ3` / `D+/D-` / `RQ4` targets).
+- **Tool-Augmented Dual-Family `LLM Judges` + `~15%` Tie-Breaker (`Judge C`)**:
+  - `Judge A` + `Judge B` blinded reviews: `852–1,136` target reviews (`50k–80k` tokens/review incl. PDF `[Page N]` & DB tool calls).
+  - Escalated `Judge C` tie-breaker reviews (~15% disagreement/novel-path): `128–170` reviews.
+  - **Total Tier-1 `LLM Judge` Volume**: **`980–1,306` reviews** = **`~49.0M–104.5M` evaluation tokens (`\$196–\$418` at `\$4.0/1M` API)**, tracked strictly outside production $E$.
 
-## (f) Pre-Registered `Set A` Calibration Cut Triggers
+## (e) Three-Stage Human Expert Calibration & Blind-Audit Budget (Initial Resource Plan)
 
-- **Gate**: Run Set A (4 episodes, 6 stages, 19 targets) live agent calibration across DirectAutonomous and StateGatedWorkbench BEFORE locking final Tier 1-3 execution matrix.
-- **Green (`Set A live median stage latency <= 20.0 min`)**: Execute full Tier 1 (220 stage-execs, full 12-cluster R=3) + full Tier 2 (170 stage-execs) + Tier 3 (+44 stage-execs).
-- **Amber (`20.0 min < Set A live median stage latency <= 30.0 min`)**: Preserve full Tier 1 main matrix & RQ3/RQ4, switch R=3 core repetitions to pre-registered 6-cluster stratified subset (Tier 1 = 180 stage-execs); run Tier 2 with 6-cluster ablation subset (140 stage-execs); defer Tier 3 unless spare wall-clock remains.
-- **Red (`Set A live median stage latency > 30.0 min (or single-stage p90 > 75 min)`)**: Hard-protect Tier 1 (180 stage-execs with 6-cluster R=3); restrict Tier 2 strictly to D+/D- injection (12) + 6-cluster Oracle/model/ablation slices (<= 96 stage-execs); drop Tier 3 Frozen-rule transfer completely.
+- **Stage 1 · Pre-Freeze `Set A` Expert Calibration**: `30–50` multi-paradigm & representation-invariance outputs rated blind by human experts on the 4-pillar Rubric (with dual-expert overlap for `Human–Human κ`) = **`~20–30` person-hours**.
+- **Stage 2 · Formal `Set B` `10%–15%` Stratified Random Blind Audit**: Initial budget auditing `10%–15%` of main Tier-1 target deliverables stratified across `method × task_genre × provisional_verdict` (explicitly covering dual-Judge unanimous `Valid` and unanimous `Invalid` cells to catch shared blind spots & method-conditioned bias) = **`~18–35` person-hours** (`43–85` cases incl. dual-expert overlap).
+- **Stage 3 · Disagreement & High-Risk Escalation Adjudication**: Targeted expert resolution of persistent Judge disagreements or high-risk `Propagated Error` / novel topology disputes = **`~6–12` person-hours**.
+- **Initial Commitment**: **`~44–77` person-hours** (starting resource plan subject to empirical calibration adjustment; scoped strictly to evaluator calibration & reliability verification, not claimed as a human production benchmark).
+
+## (f) Pre-Registered `Set A` Calibration Cut Triggers (Strict Evaluator Protection Rule)
+
+- **Gate**: Run `Set A` (`4` episodes, `6` stages, `19` targets) live agent + dual-Judge calibration (`30–50` expert-rated outputs) across `DirectAutonomous` and `StateGatedWorkbench` BEFORE locking final `Set B` production tiers.
+- **Invariant Budget Protection Rule**: When wall-clock or token limits tighten, **cut `Tier 3` first $\to$ trim `Tier 2` secondary slices $\to$ NEVER reduce primary `[Page N]` evidence, drop `$D^+/D^-$`, or weaken independent tool-augmented `LLM Judge` / stratified human audit**.
+- **Green (`Set A live median stage latency <= 20.0 min`)**: Execute full `Tier 1` (`232` stage-execs incl. `R=3` + `D+/D-`) + full `Tier 2` (`158` stage-execs) + `Tier 3` (`+44`).
+- **Amber (`20.0 min < Set A live median stage latency <= 30.0 min`)**: Preserve full `Tier 1` main matrix, `RQ3`, `D+/D-` & `RQ4`, switch `R=3` repetitions to pre-registered 6-cluster stratified subset (`Tier 1 = 192` stage-execs); run `Tier 2` with 6-cluster subset (`128` stage-execs); defer `Tier 3`.
+- **Red (`Set A live median stage latency > 30.0 min (or single-stage p90 > 75 min)`)**: Hard-protect `Tier 1` (`192` stage-execs with 6-cluster `R=3` & `D+/D-`); restrict `Tier 2` to 6-cluster Oracle/ablation slices (`<= 84` stage-execs); drop `Tier 3` completely while preserving 100% full-corpus & dual-Judge evaluation quality.

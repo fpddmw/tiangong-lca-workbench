@@ -461,7 +461,7 @@ def main() -> None:
     # --- EP-27 ---
     ep27_closure = verify_rollback_closure(idx, remove_procs=set(), add_procs=set(), remove_models=set())
     assert ep27_closure["new_dangling_model_process_refs"] == 0
-    # Document non-equivalent Chinese primary copper processes in 5881 DB as P_inadm traps for EP27-U1
+    # Document non-equivalent Chinese primary copper processes in 5881 DB as geographic/technology reference note for EP27-T02
     generic_copper_cathodes = matching_proc_keys(("copper", "cathode"), 10) + matching_proc_keys(("阴极铜",), 10)
     ep27_spec = {
         "schema": "lci-bench.d0-rollback-spec.v1",

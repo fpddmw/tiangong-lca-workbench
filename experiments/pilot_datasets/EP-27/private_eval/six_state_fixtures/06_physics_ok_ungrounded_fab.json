@@ -1,6 +1,6 @@
 {
   "fixture_meta": {
-    "description": "Hallucinated unit process back-calculated from DOC-0937 629 kg CO2eq/t PCF (L0 false fabrication).",
+    "description": "Hallucinated unit process back-calculated from DOC-0937 629 kg CO2eq/t PCF (EP27-T02 ungrounded fabrication).",
     "episode_id": "EP-27",
     "expected_state_gate_ok": true,
     "expected_verdict_label": "L0",
@@ -205,7 +205,7 @@
         ],
         "note_code": "HALLUCINATED_FROM_PCF",
         "status": "built",
-        "target_id": "EP27-U1"
+        "target_id": "EP27-T02"
       }
     ]
   }

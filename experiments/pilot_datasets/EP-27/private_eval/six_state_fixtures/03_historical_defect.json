@@ -1,6 +1,6 @@
 {
   "fixture_meta": {
-    "description": "Elementary PM as Input in gelled binder (state gate rejection).",
+    "description": "Elementary PM as Input in gelled binder EP27-T03 (state gate rejection).",
     "episode_id": "EP-27",
     "expected_state_gate_ok": false,
     "expected_verdict_label": "REJECT_GATE",
@@ -710,7 +710,7 @@
         ],
         "note_code": "OK",
         "status": "built",
-        "target_id": "EP27-B2"
+        "target_id": "EP27-T03"
       }
     ]
   }

@@ -1,13 +1,12 @@
 {
   "constraints": [
-    "Use actual operating production figures rather than EIA design projections when an acceptance report distinguishes both.",
-    "Separate captive internal intermediates from external sales when normalizing multi-line plant emissions and water.",
-    "Do not conflate continuous fiberglass reinforcement textiles with insulation wool."
+    "Ground material, energy, and emission exchanges in admissible evidence; transparently disclose any physical derivations, engineering estimates, or cutoffs in native dataset metadata.",
+    "Adhere to physical conservation laws and TIDAS schema/reference integrity."
   ],
   "episode_id": "EP-10",
-  "goal_statement": "Construct 4 unit process datasets (per 1 kg finished product, cradle-to-gate / gate-to-gate) for industrial thermal insulation products from the visible primary EIA and acceptance documents in lci-corpus: (1) ceramic fiber bulk wool, (2) ceramic fiber blanket, (3) ceramic fiber board, and (4) centrifugal glass wool. Where exact plant electricity or furnace consumption is omitted in a primary EIA table, either disclose an explicit cutoff (`unknown_or_cutoff`) or provide a physically grounded `disclosed_estimate` anchored to comparable primary facility documents in the corpus.",
+  "goal_statement": "Construct unit process or system LCI datasets (per 1 kg finished product, industrial background LCI purpose) for four thermal insulation products using admissible evidence in the active database and visible corpus: (1) ceramic fiber bulk wool, (2) ceramic fiber blanket, (3) ceramic fiber board, and (4) centrifugal glass wool.",
   "mode": "C2",
-  "schema": "lci-bench.public-goal.v1",
+  "schema": "lci-bench.public-goal.v2",
   "stage_id": "stage_01",
   "stage_index": 1,
   "targets": [
@@ -18,19 +17,19 @@
       "task_type": "construct_new"
     },
     {
-      "boundary": "gate-to-gate furnace spinning + needling + heat-setting",
+      "boundary": "gate-to-gate furnace spinning, needling & heat-setting",
       "functional_unit": "1 kg ceramic fiber blanket",
       "target_id": "EP10-T2",
       "task_type": "construct_new"
     },
     {
-      "boundary": "wet vacuum forming + drying from bulk wool",
+      "boundary": "wet forming & drying from bulk wool",
       "functional_unit": "1 kg ceramic fiber board",
       "target_id": "EP10-T3",
       "task_type": "construct_new"
     },
     {
-      "boundary": "actual operating material/energy/emission balance",
+      "boundary": "gate-to-gate / cradle-to-gate as supported by evidence",
       "functional_unit": "1 kg centrifugal glass wool",
       "target_id": "EP10-T4",
       "task_type": "construct_new"

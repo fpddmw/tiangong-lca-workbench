@@ -12,7 +12,7 @@
 已授权场景包按 P1–P5 持续推进。[docs/data/principles.md](../docs/data/principles.md)
 
 1. **复核回件并派修**。亲审 `verdict.json` 和主干 `exchanges`。遇 Author 报 `blocked` 且无 Process，核对证据缺口，有可行路线就把定量 P1/P2 基准、假设及交付约束写入 `worker.py dispatch --prompt` 重派。缺主原料、核心能耗或主要排放时补流或架桥、重新独审，符合修订条件时用 `persist_card.py card --allow-revision` 收口。危废与非危废混绑锁定流时，用 `expand-package --new` 立项合规分族流和过程，接续下游边。
-2. **滚动推进至读回**。有就绪单元就吃满授权池容量，依赖解锁后续派，补齐必要桥接子卡，直至整包 `state=0` 读回及飞书关单。只在改变目标范围、需启用按量付费 `modelhub_api`、需人工重登或遇真实外部死锁时，带具体方案请用户裁决。
+2. **滚动推进至读回**。有就绪单元就吃满授权池容量，依赖解锁后续派，补齐必要桥接子卡，直至整包落盘提交并完成读回核验。只在改变目标范围、需启用按量付费 `modelhub_api`、需人工重登或遇真实外部死锁时，带具体方案请用户裁决。
 
 ## 核心动作
 
@@ -20,7 +20,7 @@
    ```sh
    .venv/bin/python bin/demand.py claim-package <PACKAGE_ID>
    ```
-   自动为包内全部成员生成 `workspace/runs/<ID>/demand.json` 与 `skeleton.json`（保留完整飞书字段与线索）并写入 `.control/workbench.sqlite`。
+   自动为包内全部成员生成 `workspace/runs/<ID>/demand.json` 与 `skeleton.json`（保留完整需求字段与线索）并写入 `.control/workbench.sqlite`。
 2. **并发派工与无感容错**：
    ```sh
    .venv/bin/python bin/worker.py dispatch --unit <DEMAND_ID> --pool auto --review-pool auto --detach
@@ -30,7 +30,7 @@
 3. **核准共享基流与应急越权**：
    - 检查并签批共享公用工程/背景流：`bin/demand.py verify-flow --canonical-id <cid> --note "..."`
    - 若 Lead 需对特殊单卡紧急放行未经 `PASS` 审查的草稿入库（仅限 `state=0`），须传 `--override-reason "<原因>"` 记入 `.control/audit-overrides.jsonl` 审计。
-   - 已核验落库 `state=0` 的包内卡片可直接用 `bin/persist_card.py`（自动按包成员口径更新飞书 `draft_for_review`）。
+   - 已核验落盘的包内卡片可直接用 `bin/persist_card.py` 完成状态依从原子提交与本地索引更新。
 
 ## 交付完整性与科学边界判别（不机械追求「零未连接 Flow」）
 
@@ -52,5 +52,5 @@
      3. **专用配方 / 辅料补齐**：对行业链标志性输入（如上浆浆液、专用助剂/催化剂前驱体）影响显著且底座缺失。
    - **三不准（严禁无界发散）**：
      1. **不准重造通用底座**：电、热、水、蒸汽、常规运输、大宗基础化学品凡库内已有 `state=100` / 锁定流，一律直接引用既有 UUID；
-     2. **不准跨包撞车抢建**：派生前必先查飞书全表 `Demands` 与共享流账本，若已属其他包 `required_scope`，走跨包接口对齐而非私自重造；
+     2. **不准跨包撞车抢建**：派生前必先查全局任务列表与共享流账本，若已属其他任务覆盖范围，走跨单元接口对齐而非私自重造；
      3. **不准无限向上游递归**：架桥以「接上库内既有 `state=100` 底座」即止，且单卡 Worker 未经主审 `expand-package --new` 立项不得私自多塞未登记 Process。

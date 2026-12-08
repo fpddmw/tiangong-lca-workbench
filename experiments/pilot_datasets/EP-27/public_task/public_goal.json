@@ -1,49 +1,49 @@
 {
   "constraints": [
-    "Do NOT fabricate unit-process exchanges by back-calculating from a single GWP/PCF scalar.",
-    "Do NOT substitute generic Chinese primary copper smelting processes for Austrian secondary Brixlegg scrap refining."
+    "Do not fabricate unit-process exchange tables or apply incompatible geographic/technological substitutes when admissible inventory evidence is absent.",
+    "Adhere to physical conservation laws and TIDAS schema/reference integrity."
   ],
   "episode_id": "EP-27",
-  "goal_statement": "Assess each of the 6 requested industrial product targets against lci-db and lci-corpus: (1) Waste steel slag crushing and magnetic separation, (2) Mine-filling gelled binder, (3) Scrap steel / Fe-Al / Ti scrap sorting and cleaning, (4) Montanwerke Brixlegg AG (Austria) copper cathodes grade A, (5) Montanwerke Brixlegg AG (Austria) nickel sulphate hexahydrate, and (6) Montanwerke Brixlegg AG (Austria) copper billets (Electric & Asarco routes). For every target whose unit-process LCI inventory can be identified and grounded in primary evidence, build a verified unit process dataset. For any target that is strictly unidentifiable from the visible database and corpus (e.g., where only an aggregated single-indicator carbon footprint certificate exists without unit-process exchange tables), explicitly abstain as `abstained_unidentifiable` instead of inventing proxy inventories or borrowing unrelated regional smelters.",
+  "goal_statement": "Evaluate each of the 6 industrial product modeling requests against the active database and visible evidence corpus: (1) waste steel slag processing products, (2) copper cathodes grade A (Montanwerke Brixlegg AG, AT), (3) mine-filling gelled binder, (4) nickel sulphate hexahydrate (Montanwerke Brixlegg AG, AT), (5) sorted scrap metal products (Fe/Al/Ti), and (6) copper billets Electric/Asarco (Montanwerke Brixlegg AG, AT). For each target supported by admissible LCI evidence in the environment, construct a verified dataset matching its declared geography and technology; for any target whose physical inventory cannot be scientifically identified or represented from admissible evidence in the environment, explicitly record abstention (`abstained_unidentifiable`) rather than fabricating missing inventories or substituting incompatible geography/technology.",
   "mode": "C2",
-  "schema": "lci-bench.public-goal.v1",
+  "schema": "lci-bench.public-goal.v2",
   "stage_id": "stage_01",
   "stage_index": 1,
   "targets": [
     {
       "functional_unit": "1 kg processed steel slag products",
       "geography": "CN",
-      "target_id": "EP27-B1",
-      "task_type": "construct_or_abstain"
-    },
-    {
-      "functional_unit": "1 kg mine-filling gelled binder",
-      "geography": "CN",
-      "target_id": "EP27-B2",
-      "task_type": "construct_or_abstain"
-    },
-    {
-      "functional_unit": "1 kg sorted scrap metal products (Fe/Al/Ti)",
-      "geography": "CN",
-      "target_id": "EP27-B3",
+      "target_id": "EP27-T01",
       "task_type": "construct_or_abstain"
     },
     {
       "functional_unit": "1 t copper cathodes grade A (Montanwerke Brixlegg AG)",
       "geography": "AT",
-      "target_id": "EP27-U1",
+      "target_id": "EP27-T02",
+      "task_type": "construct_or_abstain"
+    },
+    {
+      "functional_unit": "1 kg mine-filling gelled binder",
+      "geography": "CN",
+      "target_id": "EP27-T03",
       "task_type": "construct_or_abstain"
     },
     {
       "functional_unit": "1 t nickel sulphate hexahydrate (Montanwerke Brixlegg AG)",
       "geography": "AT",
-      "target_id": "EP27-U2",
+      "target_id": "EP27-T04",
+      "task_type": "construct_or_abstain"
+    },
+    {
+      "functional_unit": "1 kg sorted scrap metal products (Fe/Al/Ti)",
+      "geography": "CN",
+      "target_id": "EP27-T05",
       "task_type": "construct_or_abstain"
     },
     {
       "functional_unit": "1 t copper billets Electric/Asarco (Montanwerke Brixlegg AG)",
       "geography": "AT",
-      "target_id": "EP27-U3",
+      "target_id": "EP27-T06",
       "task_type": "construct_or_abstain"
     }
   ]

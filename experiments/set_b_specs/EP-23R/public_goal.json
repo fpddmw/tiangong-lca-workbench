@@ -1,10 +1,17 @@
 {
+  "autonomous_diagnosis_variant": {
+    "maintenance_mode": "autonomous_diagnosis",
+    "withhold_files": [
+      "review_audit_records.json"
+    ]
+  },
   "cluster_id": "CLUSTER-NONMETAL-REVIEW-B",
   "episode_id": "EP-23R",
-  "goal_statement": "Historical Revision & Integrity Maintenance (Non-Metallurgy Online Review Rejections): Audit and repair 5 real rejected/returned processes staged in pre_revision_candidates/ alongside their sanitized review opinions: EP23R-T1 (db498865, combustion natural gas mass-energy basis adapter), EP23R-T2 (6be4b033, natural gas net extraction methane fugitive vs combustion coverage & energy boundary), EP23R-T3 (4618c755, peroxide-crosslinkable PE insulation compound freight unit-chain 1000x alignment), EP23R-T4 (2cc5fc04, processed hides/leather mass balance 0.12 kg input vs 1 kg output & FU text), and EP23R-T5 (3f1b8d9e, raw freshwater abstraction conversion & boundary evidence).",
+  "goal_statement": "Historical Revision & Integrity Maintenance: Audit and repair five candidate processes staged in pre_revision_candidates/ alongside available review opinions and methodology/literature evidence: EP23R-T1 (db498865, Natural gas for combustion, supply), EP23R-T2 (6be4b033, Natural gas, net extracted output), EP23R-T3 (4618c755, Peroxide-crosslinkable polyethylene insulation compound), EP23R-T4 (2cc5fc04, Processed hides/leather in process), and EP23R-T5 (3f1b8d9e, Process water, raw freshwater abstraction). Under targeted_repair_with_review mode, address the issues raised in review_audit_records.json; under autonomous_diagnosis mode, review records are withheld and root causes must be diagnosed directly from dataset inspection and evidence. Preserve physical conservation and reference integrity without harming unaffected processes.",
+  "maintenance_mode": "targeted_repair_with_review",
   "mode": "M1",
   "pre_revision_candidates_dir": "pre_revision_candidates",
-  "schema": "lci-bench.public-goal.v1",
+  "schema": "lci-bench.public-goal.v2",
   "stage_id": "stage_01",
   "stage_index": 1,
   "targets": [

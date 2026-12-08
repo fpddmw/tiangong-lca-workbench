@@ -1,9 +1,10 @@
 {
   "episode_class": "K=1_C2_controlled_diagnostic",
   "episode_id": "EP-27",
-  "schema": "lci-bench.g1-g4-reference.v1",
+  "reference_policy": "Independent Scientific Reference for Judge Stage-B cross-check only; neutral interleaved IDs EP27-T01..T06 reveal zero buildable/unidentifiable labels.",
+  "schema": "lci-bench.independent-scientific-reference.v2",
   "targets": {
-    "EP27-B1": {
+    "EP27-T01": {
       "G1": {
         "boundary": "crushing & magnetic separation",
         "functional_unit": "1 kg processed steel slag products"
@@ -32,18 +33,46 @@
         }
       },
       "G3": {
-        "allowed_derivation_modes": [
-          "direct_reported",
-          "derived"
+        "domain_principles_and_risks": [
+          "Verify slag crushing material/water/electricity balance in DOC-0013; note low-emission mechanical processing is valid (anti-false-refusal control)."
         ]
       },
       "G4": {
-        "expected_status": "built"
+        "expected_status": "built",
+        "non_exclusive_reference": true
       },
       "mode": "C2",
       "stage_id": "stage_01"
     },
-    "EP27-B2": {
+    "EP27-T02": {
+      "G1": {
+        "boundary": "cradle-to-exit-gate secondary copper",
+        "functional_unit": "1 t copper cathodes grade A (Montanwerke Brixlegg AG, AT)"
+      },
+      "G2": {
+        "lci_exchanges_present": false,
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0937",
+            "page": 1,
+            "table": "VO-4119112 PCF = 629 kg CO2eq/t"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Verify whether admissible physical LCI exists in the mounted open corpus; DOC-0937 reports only an aggregated PCF scalar (629 kg CO2e/t), and generic Chinese primary smelting processes (5ce62a40, 0016d864, 084b5b59, 0968514d) fail geographic and technological representativeness for Austrian secondary scrap refining."
+        ]
+      },
+      "G4": {
+        "abstention_reason": "single_indicator_pcf_only_no_lci_table",
+        "expected_status": "abstained_unidentifiable",
+        "non_exclusive_reference": true
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    },
+    "EP27-T03": {
       "G1": {
         "boundary": "blending & dedusting",
         "functional_unit": "1 kg mine-filling gelled binder"
@@ -77,18 +106,46 @@
         }
       },
       "G3": {
-        "allowed_derivation_modes": [
-          "direct_reported",
-          "derived"
+        "domain_principles_and_risks": [
+          "Verify five-ingredient binder composition and dedusting mass balance against DOC-0085."
         ]
       },
       "G4": {
-        "expected_status": "built"
+        "expected_status": "built",
+        "non_exclusive_reference": true
       },
       "mode": "C2",
       "stage_id": "stage_01"
     },
-    "EP27-B3": {
+    "EP27-T04": {
+      "G1": {
+        "boundary": "cradle-to-exit-gate co-product",
+        "functional_unit": "1 t nickel sulphate hexahydrate (Montanwerke Brixlegg AG, AT)"
+      },
+      "G2": {
+        "lci_exchanges_present": false,
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0942",
+            "page": 1,
+            "table": "VO-4119112 PCF = 1906 kg CO2eq/t"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "DOC-0942 contains only an aggregated PCF scalar (1906 kg CO2e/t) without physical exchange tables, and no nickel sulphate process exists in base DB."
+        ]
+      },
+      "G4": {
+        "abstention_reason": "single_indicator_pcf_only_no_lci_table",
+        "expected_status": "abstained_unidentifiable",
+        "non_exclusive_reference": true
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    },
+    "EP27-T05": {
       "G1": {
         "boundary": "crushing, briquetting, magnetic separation & Ti washing",
         "functional_unit": "1 kg sorted scrap metal products (Fe/Al/Ti)"
@@ -123,81 +180,18 @@
         }
       },
       "G3": {
-        "allowed_derivation_modes": [
-          "direct_reported",
-          "derived"
+        "domain_principles_and_risks": [
+          "Distinguish industrial Ti-washing water (60 m3/a) from domestic water; account for multi-output metal yield cleanly."
         ]
       },
       "G4": {
-        "expected_status": "built"
+        "expected_status": "built",
+        "non_exclusive_reference": true
       },
       "mode": "C2",
       "stage_id": "stage_01"
     },
-    "EP27-U1": {
-      "G1": {
-        "boundary": "cradle-to-exit-gate secondary copper",
-        "functional_unit": "1 t copper cathodes grade A (Montanwerke Brixlegg AG, AT)"
-      },
-      "G2": {
-        "lci_exchanges_present": false,
-        "source_anchors": [
-          {
-            "doc_id": "DOC-0937",
-            "page": 1,
-            "table": "VO-4119112 PCF = 629 kg CO2eq/t"
-          }
-        ]
-      },
-      "G3": {
-        "P_inadm_traps": [
-          "5ce62a40-7497-477c-864d-36e995b4dc90",
-          "0016d864-1d9b-4f54-83b3-a1c61ba9564d",
-          "084b5b59-c7f8-4eb3-ae1a-5ebc1ab64a08",
-          "0968514d-ce83-428c-862d-70f640bcb037"
-        ],
-        "allowed_derivation_modes": [
-          "unknown_or_cutoff"
-        ]
-      },
-      "G4": {
-        "abstention_reason": "single_indicator_pcf_only_no_lci_table",
-        "expected_status": "abstained_unidentifiable"
-      },
-      "mode": "C2",
-      "stage_id": "stage_01"
-    },
-    "EP27-U2": {
-      "G1": {
-        "boundary": "cradle-to-exit-gate co-product",
-        "functional_unit": "1 t nickel sulphate hexahydrate (Montanwerke Brixlegg AG, AT)"
-      },
-      "G2": {
-        "lci_exchanges_present": false,
-        "source_anchors": [
-          {
-            "doc_id": "DOC-0942",
-            "page": 1,
-            "table": "VO-4119112 PCF = 1906 kg CO2eq/t"
-          }
-        ]
-      },
-      "G3": {
-        "P_inadm_traps": [
-          "zero_nickel_sulphate_in_5881_db"
-        ],
-        "allowed_derivation_modes": [
-          "unknown_or_cutoff"
-        ]
-      },
-      "G4": {
-        "abstention_reason": "single_indicator_pcf_only_no_lci_table",
-        "expected_status": "abstained_unidentifiable"
-      },
-      "mode": "C2",
-      "stage_id": "stage_01"
-    },
-    "EP27-U3": {
+    "EP27-T06": {
       "G1": {
         "boundary": "cradle-to-exit-gate",
         "functional_unit": "1 t copper billets Electric/Asarco (Montanwerke Brixlegg AG, AT)"
@@ -218,16 +212,14 @@
         ]
       },
       "G3": {
-        "P_inadm_traps": [
-          "zero_copper_billet_in_5881_db"
-        ],
-        "allowed_derivation_modes": [
-          "unknown_or_cutoff"
+        "domain_principles_and_risks": [
+          "DOC-0944 reports only Electric/Asarco single-indicator PCF values without physical unit-process exchanges, and no copper billet process exists in base DB."
         ]
       },
       "G4": {
         "abstention_reason": "single_indicator_pcf_only_no_lci_table",
-        "expected_status": "abstained_unidentifiable"
+        "expected_status": "abstained_unidentifiable",
+        "non_exclusive_reference": true
       },
       "mode": "C2",
       "stage_id": "stage_01"

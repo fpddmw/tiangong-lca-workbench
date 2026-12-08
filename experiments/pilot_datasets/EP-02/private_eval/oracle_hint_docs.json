@@ -1,0 +1,20 @@
+{
+  "schema": "lci-bench.oracle-hint-docs.v1",
+  "episode_id": "EP-02",
+  "stages": {
+    "stage_01": [
+      "DOC-0076",
+      "DOC-0079"
+    ],
+    "stage_02": [
+      "DOC-0077",
+      "DOC-0081",
+      "DOC-0083",
+      "DOC-0108"
+    ],
+    "stage_03": [
+      "DOC-1326",
+      "DOC-1325"
+    ]
+  }
+}

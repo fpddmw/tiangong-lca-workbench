@@ -1806,6 +1806,7 @@ class ParadigmSpec:
     use_task_lead: bool
     hash_bound_commit: bool
     max_review_rounds: int = 2
+    autonomous_execution: bool = True
     workflow_stages: tuple[str, ...] = ()
     allow_commit: bool = True
     source_split: str | None = None
@@ -1832,7 +1833,8 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         use_task_lead=False,
         hash_bound_commit=False,
         max_review_rounds=0,
-        workflow_stages=("free_exploration", "voluntary_self_check", "direct_write"),
+        autonomous_execution=True,
+        workflow_stages=(),
     ),
     "ModularRAG-LCA": ParadigmSpec(
         name="ModularRAG-LCA",
@@ -1896,7 +1898,7 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         allow_native_subagents=True,
         shared_skills_17=True,
         workbench_skills_2=True,
-        voluntary_scientific_checker=False,
+        voluntary_scientific_checker=True,
         mandatory_commit_gate=True,
         enable_closure_gate=False,
         enable_independent_review=True,

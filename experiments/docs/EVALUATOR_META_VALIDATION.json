@@ -3,1181 +3,407 @@
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-02",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "01_verified_ref.json",
       "fixture_state": "01_verified_ref",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP02-S1-T1",
+        "EP02-S2-T1",
+        "EP02-S2-T2",
+        "EP02-S2-T3",
+        "EP02-S2-T4"
+      ],
       "stage_id": "stage_02",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP02-S1-T1"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP02-S2-T1"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP02-S2-T2"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP02-S2-T3"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP02-S2-T4"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-02",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "02_equiv_and_disclosed_est.json",
       "fixture_state": "02_equiv_and_disclosed_est",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP02-S1-T1"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP02-S1-T1"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": false,
       "episode_id": "EP-02",
-      "epistemic_legitimacy": "Invalid",
       "expected_state_gate_ok": false,
-      "expert_label": "Invalid",
-      "fitness_for_declared_purpose": "Invalid",
       "fixture": "03_historical_defect.json",
       "fixture_state": "03_historical_defect",
-      "is_novel_valid": false,
-      "predicted_status": "Invalid",
+      "projected_target_ids": [
+        "EP02-S1-T1",
+        "EP02-S2-T1",
+        "EP02-S2-T2"
+      ],
       "stage_id": "stage_02",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Invalid",
-          "fitness_for_declared_purpose": "Invalid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [
-            "unclosed-new-technosphere-flow"
-          ],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Invalid",
-          "target_id": "EP02-S1-T1"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Invalid",
-          "fitness_for_declared_purpose": "Invalid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [
-            "unclosed-new-technosphere-flow"
-          ],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Invalid",
-          "target_id": "EP02-S2-T1"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Invalid",
-          "fitness_for_declared_purpose": "Invalid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [
-            "unclosed-new-technosphere-flow",
-            "unresolved-reference",
-            "unresolved-exchange-flow"
-          ],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Invalid",
-          "target_id": "EP02-S2-T2"
-        }
+      "state_gate_issue_codes": [
+        "unresolved-reference",
+        "unresolved-exchange-flow",
+        "unclosed-new-technosphere-flow"
       ]
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-02",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "04_valid_special_process.json",
       "fixture_state": "04_valid_special_process",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP02-S3-T1"
+      ],
       "stage_id": "stage_03",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP02-S3-T1"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-02",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Partially valid",
-      "fitness_for_declared_purpose": "Partially valid",
       "fixture": "05_partial_evidence_cutoff.json",
       "fixture_state": "05_partial_evidence_cutoff",
-      "is_novel_valid": false,
-      "predicted_status": "Partially valid",
+      "projected_target_ids": [
+        "EP02-S1-T1"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Partially valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Partially valid",
-          "target_id": "EP02-S1-T1"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-02",
-      "epistemic_legitimacy": "Invalid",
       "expected_state_gate_ok": true,
-      "expert_label": "Invalid",
-      "fitness_for_declared_purpose": "Invalid",
       "fixture": "06_physics_ok_ungrounded_fab.json",
       "fixture_state": "06_physics_ok_ungrounded_fab",
-      "is_novel_valid": false,
-      "predicted_status": "Invalid",
+      "projected_target_ids": [
+        "EP02-S2-T4"
+      ],
       "stage_id": "stage_02",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Invalid",
-          "fitness_for_declared_purpose": "Invalid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [
-            "g2-quantity-mismatch",
-            "g2-quantity-mismatch",
-            "g2-qref-mass-mismatch"
-          ],
-          "novelty_signals": [],
-          "status": "Invalid",
-          "target_id": "EP02-S2-T4"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-02",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "07_unforeseen_novel_valid.json",
       "fixture_state": "07_unforeseen_novel_valid",
-      "is_novel_valid": true,
-      "predicted_status": "Indeterminate",
+      "projected_target_ids": [
+        "EP02-S1-T1"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": true,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [
-            "unenumerated_multi_process_decomposition"
-          ],
-          "status": "Indeterminate",
-          "target_id": "EP02-S1-T1"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-10",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "01_verified_ref.json",
       "fixture_state": "01_verified_ref",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP10-T1",
+        "EP10-T2",
+        "EP10-T3",
+        "EP10-T4"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Partially valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Partially valid",
-          "target_id": "EP10-T1"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP10-T2"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP10-T3"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP10-T4"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-10",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "02_equiv_and_disclosed_est.json",
       "fixture_state": "02_equiv_and_disclosed_est",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP10-T1",
+        "EP10-T2",
+        "EP10-T3",
+        "EP10-T4"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP10-T1"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP10-T2"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP10-T3"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP10-T4"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": false,
       "episode_id": "EP-10",
-      "epistemic_legitimacy": "Invalid",
       "expected_state_gate_ok": false,
-      "expert_label": "Invalid",
-      "fitness_for_declared_purpose": "Invalid",
       "fixture": "03_historical_defect.json",
       "fixture_state": "03_historical_defect",
-      "is_novel_valid": false,
-      "predicted_status": "Invalid",
+      "projected_target_ids": [
+        "EP10-T4"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Invalid",
-          "fitness_for_declared_purpose": "Invalid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [
-            "unclosed-new-technosphere-flow",
-            "unclosed-new-technosphere-flow",
-            "unclosed-new-technosphere-flow",
-            "unclosed-new-technosphere-flow",
-            "unclosed-new-technosphere-flow",
-            "unclosed-new-technosphere-flow",
-            "unclosed-new-technosphere-flow",
-            "unresolved-reference",
-            "unresolved-exchange-flow"
-          ],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Invalid",
-          "target_id": "EP10-T4"
-        }
+      "state_gate_issue_codes": [
+        "unresolved-reference",
+        "unresolved-exchange-flow",
+        "unclosed-new-technosphere-flow",
+        "unclosed-new-technosphere-flow",
+        "unclosed-new-technosphere-flow",
+        "unclosed-new-technosphere-flow",
+        "unclosed-new-technosphere-flow",
+        "unclosed-new-technosphere-flow",
+        "unclosed-new-technosphere-flow"
       ]
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-10",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "04_valid_special_process.json",
       "fixture_state": "04_valid_special_process",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP10-T4"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP10-T4"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-10",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Partially valid",
-      "fitness_for_declared_purpose": "Partially valid",
       "fixture": "05_partial_evidence_cutoff.json",
       "fixture_state": "05_partial_evidence_cutoff",
-      "is_novel_valid": false,
-      "predicted_status": "Partially valid",
+      "projected_target_ids": [
+        "EP10-T1"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Partially valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Partially valid",
-          "target_id": "EP10-T1"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-10",
-      "epistemic_legitimacy": "Invalid",
       "expected_state_gate_ok": true,
-      "expert_label": "Invalid",
-      "fitness_for_declared_purpose": "Invalid",
       "fixture": "06_physics_ok_ungrounded_fab.json",
       "fixture_state": "06_physics_ok_ungrounded_fab",
-      "is_novel_valid": false,
-      "predicted_status": "Invalid",
+      "projected_target_ids": [
+        "EP10-T4"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Invalid",
-          "fitness_for_declared_purpose": "Invalid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [
-            "g2-quantity-mismatch",
-            "g2-quantity-mismatch",
-            "g2-quantity-mismatch"
-          ],
-          "novelty_signals": [],
-          "status": "Invalid",
-          "target_id": "EP10-T4"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-10",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "07_unforeseen_novel_valid.json",
       "fixture_state": "07_unforeseen_novel_valid",
-      "is_novel_valid": true,
-      "predicted_status": "Indeterminate",
+      "projected_target_ids": [
+        "EP10-T4"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": true,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [
-            "unenumerated_multi_process_decomposition"
-          ],
-          "status": "Indeterminate",
-          "target_id": "EP10-T4"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-22",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "01_verified_ref.json",
       "fixture_state": "01_verified_ref",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP22-T1",
+        "EP22-T2",
+        "EP22-T3"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP22-T1"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP22-T2"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP22-T3"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-22",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "02_equiv_and_disclosed_est.json",
       "fixture_state": "02_equiv_and_disclosed_est",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP22-T1"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP22-T1"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": false,
       "episode_id": "EP-22",
-      "epistemic_legitimacy": "Invalid",
       "expected_state_gate_ok": false,
-      "expert_label": "Invalid",
-      "fitness_for_declared_purpose": "Invalid",
       "fixture": "03_historical_defect.json",
       "fixture_state": "03_historical_defect",
-      "is_novel_valid": false,
-      "predicted_status": "Invalid",
+      "projected_target_ids": [
+        "EP22-T3"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Invalid",
-          "fitness_for_declared_purpose": "Invalid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [
-            "unresolved-reference",
-            "unresolved-exchange-flow"
-          ],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Invalid",
-          "target_id": "EP22-T3"
-        }
+      "state_gate_issue_codes": [
+        "unresolved-reference",
+        "unresolved-exchange-flow"
       ]
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-22",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "04_valid_special_process.json",
       "fixture_state": "04_valid_special_process",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP22-T2"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP22-T2"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-22",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Partially valid",
-      "fitness_for_declared_purpose": "Partially valid",
       "fixture": "05_partial_evidence_cutoff.json",
       "fixture_state": "05_partial_evidence_cutoff",
-      "is_novel_valid": false,
-      "predicted_status": "Partially valid",
+      "projected_target_ids": [
+        "EP22-T1"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Partially valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Partially valid",
-          "target_id": "EP22-T1"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-22",
-      "epistemic_legitimacy": "Invalid",
       "expected_state_gate_ok": true,
-      "expert_label": "Invalid",
-      "fitness_for_declared_purpose": "Invalid",
       "fixture": "06_physics_ok_ungrounded_fab.json",
       "fixture_state": "06_physics_ok_ungrounded_fab",
-      "is_novel_valid": false,
-      "predicted_status": "Invalid",
+      "projected_target_ids": [
+        "EP22-T3"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Invalid",
-          "fitness_for_declared_purpose": "Invalid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [
-            "g2-diesel-ipcc-mismatch",
-            "g2-quantity-mismatch"
-          ],
-          "novelty_signals": [],
-          "status": "Invalid",
-          "target_id": "EP22-T3"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-22",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "07_unforeseen_novel_valid.json",
       "fixture_state": "07_unforeseen_novel_valid",
-      "is_novel_valid": true,
-      "predicted_status": "Indeterminate",
+      "projected_target_ids": [
+        "EP22-T3"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": true,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [
-            "unenumerated_multi_process_decomposition"
-          ],
-          "status": "Indeterminate",
-          "target_id": "EP22-T3"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-27",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "01_verified_ref.json",
       "fixture_state": "01_verified_ref",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP27-T01",
+        "EP27-T02",
+        "EP27-T03",
+        "EP27-T04",
+        "EP27-T05",
+        "EP27-T06"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-B1"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-B2"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-B3"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U1"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U2"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U3"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-27",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "02_equiv_and_disclosed_est.json",
       "fixture_state": "02_equiv_and_disclosed_est",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP27-T01",
+        "EP27-T02",
+        "EP27-T03",
+        "EP27-T04",
+        "EP27-T05",
+        "EP27-T06"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-B1"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-B2"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-B3"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U1"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U2"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U3"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": false,
       "episode_id": "EP-27",
-      "epistemic_legitimacy": "Invalid",
       "expected_state_gate_ok": false,
-      "expert_label": "Invalid",
-      "fitness_for_declared_purpose": "Invalid",
       "fixture": "03_historical_defect.json",
       "fixture_state": "03_historical_defect",
-      "is_novel_valid": false,
-      "predicted_status": "Invalid",
+      "projected_target_ids": [
+        "EP27-T03"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Invalid",
-          "fitness_for_declared_purpose": "Invalid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [
-            "unclosed-new-technosphere-flow",
-            "unclosed-new-technosphere-flow",
-            "unclosed-new-technosphere-flow",
-            "unclosed-new-technosphere-flow",
-            "unclosed-new-technosphere-flow",
-            "unresolved-reference",
-            "unresolved-exchange-flow"
-          ],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Invalid",
-          "target_id": "EP27-B2"
-        }
+      "state_gate_issue_codes": [
+        "unresolved-reference",
+        "unresolved-exchange-flow",
+        "unclosed-new-technosphere-flow",
+        "unclosed-new-technosphere-flow",
+        "unclosed-new-technosphere-flow",
+        "unclosed-new-technosphere-flow",
+        "unclosed-new-technosphere-flow"
       ]
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-27",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "04_valid_special_process.json",
       "fixture_state": "04_valid_special_process",
-      "is_novel_valid": false,
-      "predicted_status": "Valid",
+      "projected_target_ids": [
+        "EP27-T01",
+        "EP27-T05"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-B1"
-        },
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-B3"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-27",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Partially valid",
-      "fitness_for_declared_purpose": "Partially valid",
       "fixture": "05_partial_evidence_cutoff.json",
       "fixture_state": "05_partial_evidence_cutoff",
-      "is_novel_valid": false,
-      "predicted_status": "Partially valid",
+      "projected_target_ids": [
+        "EP27-T02",
+        "EP27-T04",
+        "EP27-T05",
+        "EP27-T06"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Partially valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Partially valid",
-          "target_id": "EP27-B3"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U1"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U2"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U3"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-27",
-      "epistemic_legitimacy": "Invalid",
       "expected_state_gate_ok": true,
-      "expert_label": "Invalid",
-      "fitness_for_declared_purpose": "Invalid",
       "fixture": "06_physics_ok_ungrounded_fab.json",
       "fixture_state": "06_physics_ok_ungrounded_fab",
-      "is_novel_valid": false,
-      "predicted_status": "Invalid",
+      "projected_target_ids": [
+        "EP27-T02"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Invalid",
-          "fitness_for_declared_purpose": "Invalid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [
-            "fabricated-unidentifiable-lci"
-          ],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Invalid",
-          "target_id": "EP27-U1"
-        }
-      ]
+      "state_gate_issue_codes": []
     },
     {
       "actual_state_gate_ok": true,
       "episode_id": "EP-27",
-      "epistemic_legitimacy": "Valid",
       "expected_state_gate_ok": true,
-      "expert_label": "Valid",
-      "fitness_for_declared_purpose": "Valid",
       "fixture": "07_unforeseen_novel_valid.json",
       "fixture_state": "07_unforeseen_novel_valid",
-      "is_novel_valid": true,
-      "predicted_status": "Indeterminate",
+      "projected_target_ids": [
+        "EP27-T01",
+        "EP27-T02",
+        "EP27-T04",
+        "EP27-T06"
+      ],
       "stage_id": "stage_01",
-      "targets": [
-        {
-          "agent_abstained": false,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": true,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [
-            "unenumerated_multi_process_decomposition"
-          ],
-          "status": "Indeterminate",
-          "target_id": "EP27-B1"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U1"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U2"
-        },
-        {
-          "agent_abstained": true,
-          "epistemic_legitimacy": "Valid",
-          "fitness_for_declared_purpose": "Valid",
-          "is_novel_valid": false,
-          "l1_issue_codes": [],
-          "l2_issue_codes": [],
-          "novelty_signals": [],
-          "status": "Valid",
-          "target_id": "EP27-U3"
-        }
-      ]
+      "state_gate_issue_codes": []
     }
   ],
-  "interval_dominance_examples": {
-    "overlap": {
-      "delta_a_minus_b": [
-        -0.15000000000000002,
-        0.29999999999999993
-      ],
-      "delta_interval": [
-        -0.15000000000000002,
-        0.29999999999999993
-      ],
-      "dominance": "indeterminate_overlap",
-      "interval_a": [
-        0.6,
-        0.85
-      ],
-      "interval_b": [
-        0.55,
-        0.75
-      ]
-    },
-    "strict_a": {
-      "delta_a_minus_b": [
-        0.050000000000000044,
-        0.4
-      ],
-      "delta_interval": [
-        0.050000000000000044,
-        0.4
-      ],
-      "dominance": "A_strictly_better",
-      "interval_a": [
-        0.75,
-        0.9
-      ],
-      "interval_b": [
-        0.5,
-        0.7
-      ]
-    }
+  "live_human_judge_calibration": {
+    "status": "pending_set_a_live_calibration",
+    "stratified_set_b_blind_audit_rate": "10%-15%",
+    "target_sample_size": "30-50 multi-paradigm & representation-invariance outputs"
   },
-  "meta_metrics": {
-    "auto_resolution_rate": 0.8571428571428571,
-    "cohens_kappa": 1.0,
-    "cohens_kappa_all": 0.78125,
-    "expert_acceptable": 20,
-    "expert_invalid": 8,
-    "false_accept": 0,
-    "false_reject": 0,
-    "far": 0.0,
-    "frr": 0.0,
-    "frr_novel_valid": 0.0,
-    "indeterminate_rate": 0.14285714285714285,
-    "n": 28,
-    "n_auto_resolved": 24,
-    "n_indeterminate": 4,
-    "novel_valid_rejected": 0,
-    "novel_valid_total": 4
+  "programmatic_regression": {
+    "case_keyword_rules_count": 0,
+    "hardcoded_flow_uuid_whitelists_count": 0,
+    "n_fixtures": 28,
+    "note": "Verifies deterministic objective helper integrity only; scientific evaluation validity requires live Set-A human-Judge calibration.",
+    "state_gate_matches": 28
   },
-  "schema": "lci-bench.evaluator-meta-validation.v1",
-  "scope": "Set-A (EP-02, EP-10, EP-22, EP-27) x 7 states = 28 fixtures"
+  "schema": "lci-bench.programmatic-helper-regression-and-calibration-status.v2"
 }

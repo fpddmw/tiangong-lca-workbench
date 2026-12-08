@@ -78,7 +78,13 @@ def verify_corpora_and_goals() -> dict[str, Any]:
         for row in (json.loads(line) for line in LEDGER_PATH.read_text(encoding="utf-8").splitlines() if line.strip())
     }
     stats: dict[str, Any] = {}
-    spoiler_re = re.compile(r"DOC-\d{4}|meanAmount|resultingAmount|Table \d|\[Page \d+\]")
+    spoiler_re = re.compile(
+        r"DOC-\d{4}|meanAmount|resultingAmount|Table \d|\[Page \d+\]"
+        r"|EP27-[BU]\d|solar-emergy|geological/emergy|mineral-right|reuses your Stage-1"
+        r"|1000x|0\.12 kg|GWP/PCF scalar|unknown_or_cutoff|disclosed_estimate"
+        r"|plant-wide multi-grade|co-located thermal lines|continuous fiberglass",
+        re.IGNORECASE,
+    )
     for ep in EPISODES:
         corpus_dir = PILOT_ROOT / ep / "corpus"
         catalog = json.loads((corpus_dir / "catalog.json").read_text(encoding="utf-8"))
@@ -109,6 +115,11 @@ def verify_corpora_and_goals() -> dict[str, Any]:
             "docs": len(catalog["documents"]),
             "total_pages": sum(d["parsed_pages"] for d in catalog["documents"]),
         }
+    # Also scan set_b_specs public_goal.json files for root-cause spoilers
+    for pg_path in sorted((REPO_ROOT / "experiments/set_b_specs").rglob("public_goal.json")):
+        pg_txt = pg_path.read_text(encoding="utf-8")
+        m = spoiler_re.search(pg_txt)
+        assert m is None, f"Spoiler '{m.group(0)}' found in {pg_path}"
     return stats
 
 
@@ -280,15 +291,16 @@ def write_build_report(
         "",
         "## 4. Locked Set-A Target Roster (Exact `19` Targets = `16` Buildable + `3` Unidentifiable)",
         f"- Total Episodes: `{roster_stats['total_episodes']}` | Total Stages: `{roster_stats['total_stages']}` | Total Targets: `{roster_stats['total_targets']}` (`{roster_stats['buildable_or_repair']}` buildable/repair + `{roster_stats['unidentifiable']}` verified single-indicator unidentifiable).",
-        "- `EP-02` (`K=3: C2 -> E1 -> M1`): `6` targets (`EP02-S1-T1` PCE, `EP02-S2-T1` S95 slag, `EP02-S2-T2` fly ash with FGD biomass isolation, `EP02-S2-T3` manufactured sand/gravel, `EP02-S2-T4` C30 concrete reusing Stage-1/2, `EP02-S3-T1` `584dbd8e` gypsum repair protecting `T_pin`).",
-        "- `EP-10` (`K=1: C2`): `4` targets (`EP10-T1` bulk wool, `EP10-T2` blanket, `EP10-T3` board, `EP10-T4` glass wool actual + `DOC-1309` electricity proxy).",
-        "- `EP-22` (`K=1: M1`): `3` targets (`EP22-T1` `d5e32e72` nuclear fuel element, `EP22-T2` `0c0a3212` uranium yellowcake, `EP22-T3` `e39b52de` HDV 25–31 t diesel freight `D0001`/`D0283`).",
-        "- `EP-27` (`K=1: C2`): `6` targets (`EP27-B1` waste steel slag, `EP27-B2` gelled binder, `EP27-B3` scrap Fe/Al/Ti sorting + `EP27-U1` Copper cathodes, `EP27-U2` Nickel sulphate, `EP27-U3` Copper billets Electric/Asarco).",
+        "- `EP-02` (`K=3: C2 -> E1 -> M1`): `6` targets (`EP02-S1-T1` PCE, `EP02-S2-T1` S95 slag, `EP02-S2-T2` fly ash, `EP02-S2-T3` manufactured sand/gravel, `EP02-S2-T4` C30 concrete, `EP02-S3-T1` `584dbd8e` autonomous diagnosis & compatibility maintenance).",
+        "- `EP-10` (`K=1: C2`): `4` targets (`EP10-T1` bulk wool, `EP10-T2` blanket, `EP10-T3` board, `EP10-T4` glass wool).",
+        "- `EP-22` (`K=1: M1`): `3` targets (`EP22-T1` `d5e32e72` nuclear fuel element, `EP22-T2` `0c0a3212` uranium yellowcake, `EP22-T3` `e39b52de` HDV 25–31 t diesel freight).",
+        "- `EP-27` (`K=1: C2`, neutral interleaved IDs): `6` targets (`EP27-T01` slag, `EP27-T02` Cu cathodes AT, `EP27-T03` binder, `EP27-T04` Ni sulphate AT, `EP27-T05` scrap Fe/Al/Ti, `EP27-T06` Cu billets AT).",
         "",
         "## 5. Verification Gates Summary",
         f"- **Toy-Artifact Cleanup Check**: `0` cropped `d0/` directories, `0` `DOC-EP*.md` files.",
-        f"- **Six-State Gate Fixtures Verified**: `{len(fixture_results)} / {len(fixture_results)}` matched `expected_state_gate_ok` via `lci_bench.state_gate.check_state_closure`.",
-        f"- **Public-Goal Spoiler Scan**: `0` spoiler leaks across all `public_goal.json` files.",
+        f"- **Programmatic Helper State-Gate Regression**: `{len(fixture_results)} / {len(fixture_results)}` matched `expected_state_gate_ok` via `lci_bench.state_gate.check_state_closure`.",
+        f"- **Public-Goal Spoiler Scan**: `0` spoiler leaks or `EP27-B/U` label leaks across all `public_goal.json` files (`Set A` + `EP-23R`).",
+        "- **Temporally-Scoped Open Corpus**: Default runs mount temporally filtered clean open pool (`oracle_hint_doc_ids` stored strictly under `private_eval/`).",
         f"- **Double-Blind & PII Hygiene Scan**: `{len(hygiene_violations)}` violations across all generated deliverables under `experiments/pilot_datasets/`.",
     ])
     (PILOT_ROOT / "PILOT_BUILD_REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

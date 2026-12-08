@@ -82,6 +82,8 @@ def _make_process(
     comment_en: str = "Standard process record",
     preceding_ref: tuple[str, str] | None = None,
     source_ref: tuple[str, str] | None = None,
+    input_flow_uuid: str | None = None,
+    input_flow_version: str = "01.01.000",
 ) -> dict:
     pub: dict = {"common:dataSetVersion": version}
     if preceding_ref is not None:
@@ -143,7 +145,25 @@ def _make_process(
                             "@version": flow_version,
                             "@uri": f"../flows/{flow_uuid}.xml",
                         },
-                    }
+                    },
+                    *(
+                        [
+                            {
+                                "@dataSetInternalID": "1",
+                                "exchangeDirection": "Input",
+                                "meanAmount": "1.0",
+                                "resultingAmount": "1.0",
+                                "referenceToFlowDataSet": {
+                                    "@type": "flow data set",
+                                    "@refObjectId": input_flow_uuid,
+                                    "@version": input_flow_version,
+                                    "@uri": f"../flows/{input_flow_uuid}.xml",
+                                },
+                            }
+                        ]
+                        if input_flow_uuid is not None
+                        else []
+                    ),
                 ]
             },
         }
@@ -683,6 +703,29 @@ class TestCowStore(unittest.TestCase):
         self.assertFalse(spur_hook["passed"])
         self.assertEqual(spur_hook["spurious_unrequested_count"], 2)
         self.assertEqual(spur_hook["spurious_invalid_count"], 1)
+
+        # Open topology check: upstream newly constructed helper Process producing newly created consumed flow
+        # must classify into valid_supporting_artifacts rather than spurious_unrequested_artifacts!
+        sb_after_open = self.tmp / "sb_after_open"
+        create_cow_sandbox(mini_base, sb_after_open)
+        p_up = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+        f_mid = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+        p_down = "ffffffff-ffff-4fff-8fff-ffffffffffff"
+        up_flow = _make_flow(f_mid, "01.01.000", "Intermediate Resin", "中间树脂")
+        up_proc = _make_process(p_up, "01.01.000", "Resin Synthesis Upstream", "上游树脂合成", f_mid)
+        down_proc = _make_process(p_down, "01.01.000", "Composite Blending Downstream", "下游复配", f_support, input_flow_uuid=f_mid)
+        down_out = _make_flow(f_support, "01.01.000", "Concrete brick", "混凝土砖")
+        res_open = atomic_commit_changeset(sb_after_open, [up_flow, up_proc, down_out, down_proc], {}, "open-topo")
+        self.assertTrue(res_open["committed"])
+        open_rep = scan_delta_artifacts(
+            sb_before,
+            sb_after_open,
+            declared_target_keys=[f"process/{p_down}@01.01.000"],
+        )
+        open_supp = {a["key"] for a in open_rep["valid_supporting_artifacts"]}
+        self.assertIn(f"flow/{f_mid}@01.01.000", open_supp)
+        self.assertIn(f"process/{p_up}@01.01.000", open_supp)
+        self.assertEqual(open_rep["counts"]["spurious_unrequested_count"], 0)
 
     def test_pilot_d0_rollback_specs_end_to_end(self) -> None:
         if not DEFAULT_BASE_OUTPUT_DIR.is_dir():

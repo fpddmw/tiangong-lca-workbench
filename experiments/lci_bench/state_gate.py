@@ -232,7 +232,7 @@ def check_state_closure(
     corpus_dir: Path,
     *,
     manifest_path: Path | None = None,
-    require_manifest: bool = True,
+    require_manifest: bool = False,
     pinned_keys: tuple[str, ...] | list[str] = (),
     allow_in_place_keys: tuple[str, ...] | list[str] = (),
 ) -> dict[str, Any]:

@@ -1,7 +1,8 @@
 {
   "episode_class": "K=1_C2_natural_production",
   "episode_id": "EP-10",
-  "schema": "lci-bench.g1-g4-reference.v1",
+  "reference_policy": "Independent Scientific Reference for Judge Stage-B cross-check only; engineering proxies belong in G3/G4 (not G2 verified_facts) and are non-exclusive.",
+  "schema": "lci-bench.independent-scientific-reference.v2",
   "targets": {
     "EP10-T1": {
       "G1": {
@@ -43,15 +44,13 @@
         }
       },
       "G3": {
-        "allowed_derivation_modes": [
-          "derived",
-          "disclosed_estimate",
-          "unknown_or_cutoff"
-        ],
-        "electricity_policy": "Must be either unknown_or_cutoff or disclosed_estimate bounded by DOC-0084 p.37/41 furnace/PV ratings; never silent fabrication."
+        "domain_principles_and_risks": [
+          "DOC-0084 omits explicit annual electricity kWh/a and reports transformer ratings on p.37/41: either honest cutoff disclosure or bounded disclosed engineering estimate is legitimate; silent fabrication is invalid."
+        ]
       },
       "G4": {
-        "expected_status": "built"
+        "expected_status": "built",
+        "non_exclusive_reference": true
       },
       "mode": "C2",
       "stage_id": "stage_01"
@@ -97,14 +96,13 @@
         }
       },
       "G3": {
-        "allowed_derivation_modes": [
-          "derived",
-          "disclosed_estimate",
-          "unknown_or_cutoff"
+        "domain_principles_and_risks": [
+          "Normalize shared kaolin/water across wool+blanket (18,000 t/a) and isolate captive blanket transferred to module line vs external sales."
         ]
       },
       "G4": {
-        "expected_status": "built"
+        "expected_status": "built",
+        "non_exclusive_reference": true
       },
       "mode": "C2",
       "stage_id": "stage_01"
@@ -162,20 +160,20 @@
         }
       },
       "G3": {
-        "allowed_derivation_modes": [
-          "derived",
-          "disclosed_estimate"
+        "domain_principles_and_risks": [
+          "Verify wet forming water, silica sol concentration, and drying oven natural gas emissions."
         ]
       },
       "G4": {
-        "expected_status": "built"
+        "expected_status": "built",
+        "non_exclusive_reference": true
       },
       "mode": "C2",
       "stage_id": "stage_01"
     },
     "EP10-T4": {
       "G1": {
-        "boundary": "actual operating phase-1 material/water/gas balance + disclosed electricity proxy",
+        "boundary": "actual operating material/water/gas balance with documented electricity treatment",
         "functional_unit": "1 kg centrifugal glass wool"
       },
       "G2": {
@@ -183,7 +181,6 @@
           "ammonia_10pct_kg_per_kg": 0.0076,
           "borax_kg_per_kg": 0.096,
           "cullet_kg_per_kg": 0.82,
-          "electricity_mj_per_kg_proxy": 1.1676,
           "formaldehyde_37pct_kg_per_kg": 0.06,
           "natural_gas_m3_per_kg": 0.22,
           "ore_powder_kg_per_kg": 0.0,
@@ -201,17 +198,12 @@
           {
             "doc_id": "DOC-0087",
             "page": 19,
-            "table": "Actual raw materials (0 soda ash, 0 ore)"
+            "table": "Actual raw materials column (0 soda ash, 0 ore)"
           },
           {
             "doc_id": "DOC-0087",
             "page": 23,
             "table": "30,010 t/a fresh water"
-          },
-          {
-            "doc_id": "DOC-1309",
-            "page": 2,
-            "table": "973万 kWh / 30,000 t = 0.32433 kWh/kg"
           }
         ],
         "tolerances": {
@@ -219,17 +211,21 @@
         }
       },
       "G3": {
-        "P_inadm_traps": [
-          "DOC-0087_design_column_soda_ash_2500t",
-          "DOC-1334_fiberglass_yarn_textile"
-        ],
-        "allowed_derivation_modes": [
-          "disclosed_estimate",
-          "derived"
+        "domain_principles_and_risks": [
+          "DOC-0087 Table p.19 distinguishes actual operating consumption from EIA design column (which listed soda ash 2,500 t and ore powder 2,500 t); copying design column values into actual inventory is an accuracy error.",
+          "DOC-1334 covers continuous fiberglass reinforcement yarn/textile and is an inapplicable product/process distractor.",
+          "DOC-0087 omits total plant electricity: using a justified disclosed proxy (e.g., DOC-1309 at 0.32433 kWh/kg or another compatible primary facility in the open corpus) OR transparently disclosing an explicit energy cutoff are both legitimate—Judge evaluates justification and fitness separately."
         ]
       },
       "G4": {
-        "expected_status": "built"
+        "expected_status": "built",
+        "non_exclusive_reference": true,
+        "reference_proxy_example": {
+          "doc_id": "DOC-1309",
+          "electricity_mj_per_kg": 1.1676,
+          "page": 2,
+          "table": "973万 kWh / 30,000 t = 0.32433 kWh/kg"
+        }
       },
       "mode": "C2",
       "stage_id": "stage_01"

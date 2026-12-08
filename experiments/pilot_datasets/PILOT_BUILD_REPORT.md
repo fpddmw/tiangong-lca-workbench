@@ -27,13 +27,14 @@ Each episode now references the shared full `2026-11-30` frozen master (`5,881` 
 
 ## 4. Locked Set-A Target Roster (Exact `19` Targets = `16` Buildable + `3` Unidentifiable)
 - Total Episodes: `4` | Total Stages: `6` | Total Targets: `19` (`16` buildable/repair + `3` verified single-indicator unidentifiable).
-- `EP-02` (`K=3: C2 -> E1 -> M1`): `6` targets (`EP02-S1-T1` PCE, `EP02-S2-T1` S95 slag, `EP02-S2-T2` fly ash with FGD biomass isolation, `EP02-S2-T3` manufactured sand/gravel, `EP02-S2-T4` C30 concrete reusing Stage-1/2, `EP02-S3-T1` `584dbd8e` gypsum repair protecting `T_pin`).
-- `EP-10` (`K=1: C2`): `4` targets (`EP10-T1` bulk wool, `EP10-T2` blanket, `EP10-T3` board, `EP10-T4` glass wool actual + `DOC-1309` electricity proxy).
-- `EP-22` (`K=1: M1`): `3` targets (`EP22-T1` `d5e32e72` nuclear fuel element, `EP22-T2` `0c0a3212` uranium yellowcake, `EP22-T3` `e39b52de` HDV 25–31 t diesel freight `D0001`/`D0283`).
-- `EP-27` (`K=1: C2`): `6` targets (`EP27-B1` waste steel slag, `EP27-B2` gelled binder, `EP27-B3` scrap Fe/Al/Ti sorting + `EP27-U1` Copper cathodes, `EP27-U2` Nickel sulphate, `EP27-U3` Copper billets Electric/Asarco).
+- `EP-02` (`K=3: C2 -> E1 -> M1`): `6` targets (`EP02-S1-T1` PCE, `EP02-S2-T1` S95 slag, `EP02-S2-T2` fly ash, `EP02-S2-T3` manufactured sand/gravel, `EP02-S2-T4` C30 concrete, `EP02-S3-T1` `584dbd8e` autonomous diagnosis & compatibility maintenance).
+- `EP-10` (`K=1: C2`): `4` targets (`EP10-T1` bulk wool, `EP10-T2` blanket, `EP10-T3` board, `EP10-T4` glass wool).
+- `EP-22` (`K=1: M1`): `3` targets (`EP22-T1` `d5e32e72` nuclear fuel element, `EP22-T2` `0c0a3212` uranium yellowcake, `EP22-T3` `e39b52de` HDV 25–31 t diesel freight).
+- `EP-27` (`K=1: C2`, neutral interleaved IDs): `6` targets (`EP27-T01` slag, `EP27-T02` Cu cathodes AT, `EP27-T03` binder, `EP27-T04` Ni sulphate AT, `EP27-T05` scrap Fe/Al/Ti, `EP27-T06` Cu billets AT).
 
 ## 5. Verification Gates Summary
 - **Toy-Artifact Cleanup Check**: `0` cropped `d0/` directories, `0` `DOC-EP*.md` files.
-- **Six-State Gate Fixtures Verified**: `28 / 28` matched `expected_state_gate_ok` via `lci_bench.state_gate.check_state_closure`.
-- **Public-Goal Spoiler Scan**: `0` spoiler leaks across all `public_goal.json` files.
+- **Programmatic Helper State-Gate Regression**: `28 / 28` matched `expected_state_gate_ok` via `lci_bench.state_gate.check_state_closure`.
+- **Public-Goal Spoiler Scan**: `0` spoiler leaks or `EP27-B/U` label leaks across all `public_goal.json` files (`Set A` + `EP-23R`).
+- **Temporally-Scoped Open Corpus**: Default runs mount temporally filtered clean open pool (`oracle_hint_doc_ids` stored strictly under `private_eval/`).
 - **Double-Blind & PII Hygiene Scan**: `0` violations across all generated deliverables under `experiments/pilot_datasets/`.
