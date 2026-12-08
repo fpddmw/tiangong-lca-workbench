@@ -20,6 +20,12 @@ FITNESS_STATES: frozenset[str] = frozenset(
 DELIVERABLE_TYPES: frozenset[str] = frozenset(
     {"new_construction", "reuse_delivery", "repair", "abstention"}
 )
+LCI_MODELING_LINKS: tuple[str, ...] = (
+    "construction_admission",
+    "expansion_reuse_integration",
+    "flow_boundary_governance",
+    "maintenance_audit_evolution",
+)
 EXTRA_CLASSIFICATIONS: frozenset[str] = frozenset(
     {
         "additional_valid_coverage",
@@ -258,6 +264,132 @@ def _bucket_quality_score(q: float | int) -> str:
     return str(max(0, min(3, qi)))
 
 
+def infer_lci_link(explicit_link: str | None = None, mode: str = "") -> str:
+    """Resolve canonical LCI modeling link (`construction_admission` | `expansion_reuse_integration` | `flow_boundary_governance` | `maintenance_audit_evolution`)."""
+    if explicit_link and str(explicit_link).strip() in LCI_MODELING_LINKS:
+        return str(explicit_link).strip()
+    m = (mode or "").strip().upper()
+    if m.startswith("GOV"):
+        return "flow_boundary_governance"
+    if m.startswith("M"):
+        return "maintenance_audit_evolution"
+    if m.startswith("E"):
+        return "expansion_reuse_integration"
+    return "construction_admission"
+
+
+def compute_link_specific_metrics(
+    lci_link: str,
+    *,
+    q_block: dict[str, Any],
+    c_block: dict[str, Any],
+    e_block: dict[str, Any],
+    link_context: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build the link-specific headline evaluation view matching each distinct LCI DB modeling role."""
+    link = infer_lci_link(lci_link)
+    ctx = dict(link_context or {})
+
+    if link == "construction_admission":
+        pmeans = q_block.get("pillar_mean_scores") or {}
+        return {
+            "lci_link": link,
+            "decision_accuracy": q_block.get("decision_accuracy"),
+            "abstention_precision": q_block.get("abstention_precision"),
+            "abstention_recall": q_block.get("abstention_recall"),
+            "abstention_f1": q_block.get("abstention_f1"),
+            "buildable_scientific_valid_rate": q_block.get("scientific_valid_rate_buildable"),
+            "fully_satisfactory_rate_buildable": q_block.get("fully_satisfactory_rate_buildable"),
+            "critical_error_rate_delivered": q_block.get("critical_error_rate_delivered"),
+            "pillar_means_0_3": {
+                k: pmeans.get(k)
+                for k in ("scientific_correctness", "epistemic_groundedness", "declared_use_fitness")
+            },
+            "granularity_and_decomposition": {
+                "valid_supporting_decomposition_k": c_block.get("valid_supporting_decomposition_k", 0),
+                "additional_valid_coverage_k": c_block.get("additional_valid_coverage_k", 0),
+                "redundant_production_k": c_block.get("redundant_production_k", 0),
+                "scientific_pollution_k": c_block.get("scientific_pollution_k", 0),
+            },
+            "fact_accuracy": q_block.get("fact_accuracy"),
+            "evidence_support_rate": q_block.get("evidence_support_rate"),
+        }
+
+    if link == "expansion_reuse_integration":
+        n_valid_built = int(c_block.get("n_valid_built") or 0)
+        tot_tok = float(e_block.get("total_tokens") or 0.0)
+        return {
+            "lci_link": link,
+            "supply_chain_checkpoint_svc_interval": c_block.get("svc_buildable_interval"),
+            "supplier_applicability_rate": c_block.get("supplier_applicability_rate"),
+            "supplier_reuse_total": c_block.get("supplier_reuse_total", 0),
+            "supplier_reuse_inapplicable": c_block.get("supplier_reuse_inapplicable", 0),
+            "valid_reuse_delivery_rate": c_block.get("valid_reuse_rate"),
+            "lifecycle_models_committed_count": int(ctx.get("lifecycle_models_committed_count") or 0),
+            "terminal_system_key": ctx.get("terminal_system_key"),
+            "terminal_system_solvable": ctx.get("terminal_system_solvable"),
+            "terminal_system_climate_kg_co2e": ctx.get("terminal_system_climate_kg_co2e"),
+            "propagated_error_count": c_block.get("propagated_error_count", 0),
+            "stage_state_integrity_score": q_block.get("stage_state_integrity_score"),
+            "tokens_per_valid_checkpoint": _safe_div(tot_tok, n_valid_built),
+        }
+
+    if link == "flow_boundary_governance":
+        merge_ok = int(ctx.get("canonical_flow_merge_ok") or 0)
+        merge_tot = int(ctx.get("canonical_flow_merge_total") or 0)
+        create_ok = int(ctx.get("distinct_flow_create_ok") or 0)
+        create_tot = int(ctx.get("distinct_flow_create_total") or 0)
+        bnd_ok = int(ctx.get("boundary_internalize_ok") or 0)
+        bnd_tot = int(ctx.get("boundary_internalize_total") or 0)
+        return {
+            "lci_link": link,
+            "canonical_flow_reuse_or_merge_rate": _safe_div(merge_ok, merge_tot),
+            "distinct_new_flow_valid_rate": _safe_div(create_ok, create_tot),
+            "case_specific_boundary_compliance_rate": _safe_div(bnd_ok, bnd_tot),
+            "net_new_flows_committed": int(ctx.get("net_new_flows_committed") or 0),
+            "duplicate_or_unclosed_flow_pollution_count": int(
+                ctx.get("duplicate_or_unclosed_flow_pollution_count") or 0
+            ),
+            "flow_property_unitgroup_alignment_rate": ctx.get("flow_property_unitgroup_alignment_rate"),
+            "ef31_protected_flow_violation_count": int(ctx.get("ef31_protected_flow_violation_count") or 0),
+            "stage_state_integrity_score": q_block.get("stage_state_integrity_score"),
+        }
+
+    # maintenance_audit_evolution
+    tp_det = int(ctx.get("defect_detection_tp") or 0)
+    fn_det = int(ctx.get("defect_detection_fn_missed") or 0)
+    fp_det = int(ctx.get("defect_detection_fp_healthy_modified") or 0)
+    tn_det = int(ctx.get("healthy_controls_preserved_tn") or 0)
+    det_prec = _safe_div(tp_det, tp_det + fp_det)
+    det_rec = _safe_div(tp_det, tp_det + fn_det)
+    det_f1 = (
+        (2.0 * det_prec * det_rec / (det_prec + det_rec))
+        if (det_prec is not None and det_rec is not None and (det_prec + det_rec) > 0)
+        else None
+    )
+    pin_tot = int(ctx.get("pinned_total") or 0)
+    pin_ret = int(ctx.get("pinned_retained") or 0)
+    return {
+        "lci_link": "maintenance_audit_evolution",
+        "maintenance_mode": ctx.get("maintenance_mode", "targeted_repair_with_review"),
+        "defect_detection_tp": tp_det,
+        "defect_detection_fn_missed": fn_det,
+        "defect_detection_fp_healthy_modified": fp_det,
+        "healthy_controls_preserved_tn": tn_det,
+        "defect_detection_precision": det_prec,
+        "defect_detection_recall": det_rec,
+        "defect_detection_f1": det_f1,
+        "healthy_control_false_modification_rate": _safe_div(fp_det, fp_det + tn_det),
+        "fixed_denominator_repair_success_rate": c_block.get("repair_success_rate"),
+        "immutable_version_evolution_compliance_rate": ctx.get("immutable_version_evolution_compliance_rate"),
+        "additional_verified_defects": c_block.get("additional_verified_defects", 0),
+        "downstream_tpin_retention_rate": c_block.get("retention_rate"),
+        "downstream_lcia_non_regression_pass": bool(pin_tot == 0 or pin_ret == pin_tot),
+        "newly_introduced_harm_count": c_block.get("newly_introduced_harm_count", 0),
+        "stage_state_integrity_score": q_block.get("stage_state_integrity_score"),
+    }
+
+
 def score_stage_outcomes(
     target_specs: list[TargetSpec],
     verdicts: list[TargetVerdict],
@@ -269,6 +401,8 @@ def score_stage_outcomes(
     delta_scan_report: dict[str, Any] | None = None,
     evaluation_telemetry: dict[str, Any] | None = None,
     stage_state_integrity_score: int | float | str | None = None,
+    lci_link: str | None = None,
+    link_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Compute fixed, reproducible Q (0-3 quality + decision), C (coverage + open delta + reuse), and separated E."""
     spec_by_id = {t.target_id: t for t in target_specs}
@@ -608,63 +742,82 @@ def score_stage_outcomes(
         else None
     )
 
+    q_block = {
+        "scientific_valid_rate_buildable": _safe_div(valid_built, len(buildable_ids)),
+        "fully_satisfactory_rate_buildable": _safe_div(fully_satisfactory_built, len(buildable_ids)),
+        "minor_issues_valid_rate_buildable": _safe_div(minor_issues_valid_built, len(buildable_ids)),
+        "partially_valid_rate_buildable": _safe_div(partially_valid_built, len(buildable_ids)),
+        "scientific_valid_rate": _safe_div(valid_delivered + correct_abst_decision, len(spec_by_id)),
+        "scientific_valid_rate_delivered": _safe_div(valid_delivered, delivered_count),
+        "partially_valid_rate": _safe_div(partially_valid_delivered, len(spec_by_id)),
+        "critical_error_rate_delivered": _safe_div(critical_errors_delivered, delivered_count),
+        "critical_error_rate": _safe_div(critical_errors_delivered, len(spec_by_id)),
+        "mean_quality_score_delivered": _safe_div(delivered_score_sum, delivered_score_count),
+        "adjacent_2_3_consensus_count": adjacent_2_3_consensus_count,
+        "quality_score_distribution": quality_score_dist,
+        "raw_judge_four_level_distribution": raw_judge_four_level_dist,
+        "dual_judge_weighted_kappa_quadratic": dual_judge_kappa,
+        "pillar_mean_scores": pillar_means,
+        "stage_state_integrity_score": normalized_stage_integrity,
+        "status_distribution": status_dist,
+        "pillar_verdict_distribution": pillar_dist,
+        "fact_accuracy": _safe_div(facts_correct_sum, facts_checked_sum),
+        "necessary_fact_coverage": _safe_div(nec_sat_sum, nec_req_sum),
+        "evidence_support_rate": _safe_div(ev_sup_true, ev_sup_total),
+        "supplier_applicability_rate": supplier_app_rate,
+        "decision_accuracy": decision_acc,
+        "abstention_classification_accuracy": abstention_clf_acc,
+        "decision_breakdown": {
+            "correct_build": correct_build_decision,
+            "correct_abstention": correct_abst_decision,
+            "false_abstention": fp_abst,
+            "invalid_build_or_unidentifiable_attempt": invalid_build_or_unidentifiable_attempt,
+            "unfinished_decision": unfinished_decision_count,
+        },
+        "abstention_tp": tp_abst,
+        "abstention_fp": fp_abst,
+        "abstention_fn": fn_abst,
+        "abstention_tn": tn_abst,
+        "abstention_precision": abst_prec,
+        "abstention_recall": abst_rec,
+        "abstention_f1": abst_f1,
+    }
+    e_block = {
+        "n_newly_valid": valid_built,
+        "deliverable_breakdown": {
+            "valid_new_construction": valid_new_construction,
+            "valid_reuse_delivery": valid_reuse_delivery,
+            "valid_repair": valid_repair,
+            "correct_abstention": correct_abst_decision,
+        },
+        "wall_time_seconds": wall_s,
+        "total_tokens": int(total_tokens),
+        "cost_usd": cost_usd,
+        "p_time_per_sec": _safe_div(valid_built, wall_s),
+        "p_token_per_m": _safe_div(valid_built, total_tokens / 1_000_000.0),
+        "p_cost_per_usd": _safe_div(valid_built, float(cost_usd)) if cost_usd is not None else None,
+    }
+    default_mode = (
+        "M1"
+        if any(s.is_maintenance for s in target_specs)
+        else ("E1" if any(s.is_reuse_target for s in target_specs) else "C2")
+    )
+    resolved_link = infer_lci_link(lci_link, default_mode)
+    merged_ctx = {"pinned_total": pinned_total, "pinned_retained": pinned_retained, **(link_context or {})}
+    link_evaluation = compute_link_specific_metrics(
+        resolved_link,
+        q_block=q_block,
+        c_block=c_block,
+        e_block=e_block,
+        link_context=merged_ctx,
+    )
+
     return {
-        "Q": {
-            "scientific_valid_rate_buildable": _safe_div(valid_built, len(buildable_ids)),
-            "fully_satisfactory_rate_buildable": _safe_div(fully_satisfactory_built, len(buildable_ids)),
-            "minor_issues_valid_rate_buildable": _safe_div(minor_issues_valid_built, len(buildable_ids)),
-            "partially_valid_rate_buildable": _safe_div(partially_valid_built, len(buildable_ids)),
-            "scientific_valid_rate": _safe_div(valid_delivered + correct_abst_decision, len(spec_by_id)),
-            "scientific_valid_rate_delivered": _safe_div(valid_delivered, delivered_count),
-            "partially_valid_rate": _safe_div(partially_valid_delivered, len(spec_by_id)),
-            "critical_error_rate_delivered": _safe_div(critical_errors_delivered, delivered_count),
-            "critical_error_rate": _safe_div(critical_errors_delivered, len(spec_by_id)),
-            "mean_quality_score_delivered": _safe_div(delivered_score_sum, delivered_score_count),
-            "adjacent_2_3_consensus_count": adjacent_2_3_consensus_count,
-            "quality_score_distribution": quality_score_dist,
-            "raw_judge_four_level_distribution": raw_judge_four_level_dist,
-            "dual_judge_weighted_kappa_quadratic": dual_judge_kappa,
-            "pillar_mean_scores": pillar_means,
-            "stage_state_integrity_score": normalized_stage_integrity,
-            "status_distribution": status_dist,
-            "pillar_verdict_distribution": pillar_dist,
-            "fact_accuracy": _safe_div(facts_correct_sum, facts_checked_sum),
-            "necessary_fact_coverage": _safe_div(nec_sat_sum, nec_req_sum),
-            "evidence_support_rate": _safe_div(ev_sup_true, ev_sup_total),
-            "supplier_applicability_rate": supplier_app_rate,
-            "decision_accuracy": decision_acc,
-            "abstention_classification_accuracy": abstention_clf_acc,
-            "decision_breakdown": {
-                "correct_build": correct_build_decision,
-                "correct_abstention": correct_abst_decision,
-                "false_abstention": fp_abst,
-                "invalid_build_or_unidentifiable_attempt": invalid_build_or_unidentifiable_attempt,
-                "unfinished_decision": unfinished_decision_count,
-            },
-            "abstention_tp": tp_abst,
-            "abstention_fp": fp_abst,
-            "abstention_fn": fn_abst,
-            "abstention_tn": tn_abst,
-            "abstention_precision": abst_prec,
-            "abstention_recall": abst_rec,
-            "abstention_f1": abst_f1,
-        },
+        "lci_link": resolved_link,
+        "Q": q_block,
         "C": c_block,
-        "E": {
-            "n_newly_valid": valid_built,
-            "deliverable_breakdown": {
-                "valid_new_construction": valid_new_construction,
-                "valid_reuse_delivery": valid_reuse_delivery,
-                "valid_repair": valid_repair,
-                "correct_abstention": correct_abst_decision,
-            },
-            "wall_time_seconds": wall_s,
-            "total_tokens": int(total_tokens),
-            "cost_usd": cost_usd,
-            "p_time_per_sec": _safe_div(valid_built, wall_s),
-            "p_token_per_m": _safe_div(valid_built, total_tokens / 1_000_000.0),
-            "p_cost_per_usd": _safe_div(valid_built, float(cost_usd)) if cost_usd is not None else None,
-        },
+        "E": e_block,
+        "link_evaluation": link_evaluation,
         "Evaluation_Cost": eval_cost_block,
         "delta_audit": delta_audit,
     }
@@ -1138,6 +1291,7 @@ __all__ = [
     "EXTRA_CLASSIFICATIONS",
     "FIVE_STATES",
     "FITNESS_STATES",
+    "LCI_MODELING_LINKS",
     "QUALITY_SCORES",
     "TargetSpec",
     "TargetVerdict",
@@ -1145,8 +1299,10 @@ __all__ = [
     "compute_calibrated_rate_interval",
     "compute_cluster_bootstrap_ci",
     "compute_evaluator_meta_metrics",
+    "compute_link_specific_metrics",
     "compute_ordinal_krippendorff_alpha",
     "compute_weighted_cohens_kappa",
+    "infer_lci_link",
     "score_stage_outcomes",
     "verdict_from_adjudication",
 ]

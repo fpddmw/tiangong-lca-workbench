@@ -152,6 +152,9 @@ FORBIDDEN_STAGE_A_REF_KEYS: frozenset[str] = frozenset(
         "oracle_hint_doc_ids",
         "reference_exchanges",
         "expected_status",
+        "G2",
+        "G3",
+        "G4",
     }
 )
 

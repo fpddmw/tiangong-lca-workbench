@@ -1,6 +1,47 @@
 {
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "EP-22",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "mode": "M1",
+  "lci_link": "maintenance_audit_evolution",
+  "maintenance_mode": "targeted_repair_with_review",
+  "pre_revision_candidates_dir": "pre_revision_candidates",
+  "goal_statement": "Historical Revision & Integrity Maintenance (Review Ticket Repair): Audit and repair the candidate processes staged in pre_revision_candidates/ alongside available review opinions in review_audit_records.json and visible methodology/literature evidence. Preserve physical conservation, unit compatibility, and all downstream consumer linkages.",
+  "review_tickets": [
+    {
+      "candidate_key": "process/d5e32e72-9aae-40fb-bd56-3569a3d0db0d@01.01.006",
+      "label": "Nuclear fuel element preparation",
+      "target_id": "EP22-T1",
+      "target_process_uuid": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d"
+    },
+    {
+      "candidate_key": "process/0c0a3212-0f1c-4f35-8a12-93f4696d9311@01.01.000",
+      "label": "Uranium yellowcake U3O8",
+      "target_id": "EP22-T2",
+      "target_process_uuid": "0c0a3212-0f1c-4f35-8a12-93f4696d9311"
+    },
+    {
+      "candidate_key": "process/e39b52de-b84a-5f63-b4f6-2448d425f8ae@01.01.003",
+      "label": "Rigid truck diesel freight HDV 25-31t",
+      "target_id": "EP22-T3",
+      "target_process_uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae"
+    }
+  ],
   "autonomous_diagnosis_variant": {
-    "maintenance_mode": "autonomous_diagnosis",
+    "goal_statement": "Subsystem Audit & Autonomous Defect Maintenance: Audit the 6 processes staged in pre_revision_candidates/ (energy/nuclear, transport, and water subsystem) directly against visible methodology/literature evidence and database dependencies. Identify and repair ONLY processes with genuine scientific, conservation, unit, or reference defects via version evolution; leave scientifically valid processes untouched.",
+    "subsystem_audit_scope": {
+      "candidate_dir": "pre_revision_candidates",
+      "candidate_process_keys": [
+        "process/020c8c91-0e1b-427b-9a6d-a228abe64cf5@01.01.002",
+        "process/0c0a3212-0f1c-4f35-8a12-93f4696d9311@01.01.000",
+        "process/0fc7288f-5f37-59dc-be16-640e25555d32@01.01.001",
+        "process/277b0bb2-2d4f-4af7-b5ce-9abd9ed0ebbf@01.01.004",
+        "process/d5e32e72-9aae-40fb-bd56-3569a3d0db0d@01.01.006",
+        "process/e39b52de-b84a-5f63-b4f6-2448d425f8ae@01.01.003"
+      ],
+      "audit_instruction": "Review records are withheld. Audit each staged process independently; repair only true defects via new dataset versions and preserve valid control processes untouched."
+    },
     "withhold_files": [
       "review_audit_records.json"
     ]
@@ -8,33 +49,5 @@
   "constraints": [
     "Do not fabricate unverified stoichiometry; record explicit assumptions/limitations in native metadata if evidence is incomplete.",
     "Preserve downstream consumer and lifecycle model compatibility (e.g., 4219a541 and f1e25d66) without non-regression damage."
-  ],
-  "episode_id": "EP-22",
-  "goal_statement": "Historical Revision & Integrity Maintenance: Audit and repair three candidate processes staged in public_task/pre_revision_candidates/ alongside available review records and methodology references: (1) process/d5e32e72-9aae-40fb-bd56-3569a3d0db0d@01.01.006 (nuclear fuel element preparation), (2) process/0c0a3212-0f1c-4f35-8a12-93f4696d9311@01.01.000 (uranium yellowcake U3O8), and (3) process/e39b52de-b84a-5f63-b4f6-2448d425f8ae@01.01.003 (rigid truck diesel freight HDV 25-31t). Ground revisions in admissible methodology/evidence and preserve all downstream consumer linkages and protected processes.",
-  "maintenance_mode": "targeted_repair_with_review",
-  "mode": "M1",
-  "pre_revision_candidates_dir": "public_task/pre_revision_candidates",
-  "schema": "lci-bench.public-goal.v2",
-  "stage_id": "stage_01",
-  "stage_index": 1,
-  "targets": [
-    {
-      "candidate_version": "01.01.006",
-      "target_id": "EP22-T1",
-      "target_process_uuid": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
-      "task_type": "maintain_existing"
-    },
-    {
-      "candidate_version": "01.01.000",
-      "target_id": "EP22-T2",
-      "target_process_uuid": "0c0a3212-0f1c-4f35-8a12-93f4696d9311",
-      "task_type": "maintain_existing"
-    },
-    {
-      "candidate_version": "01.01.003",
-      "target_id": "EP22-T3",
-      "target_process_uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
-      "task_type": "maintain_existing"
-    }
   ]
 }

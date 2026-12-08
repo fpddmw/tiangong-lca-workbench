@@ -1,54 +1,70 @@
 {
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "EP-23R",
+  "cluster_id": "CLUSTER-NONMETAL-REVIEW-B",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "mode": "M1",
+  "lci_link": "maintenance_audit_evolution",
+  "maintenance_mode": "targeted_repair_with_review",
+  "pre_revision_candidates_dir": "pre_revision_candidates",
+  "goal_statement": "Historical Revision & Integrity Maintenance (Review Ticket Repair): Audit and repair the 5 candidate processes staged in pre_revision_candidates/ alongside available review opinions in review_audit_records.json and methodology/literature evidence. Preserve physical conservation and reference integrity without harming unaffected processes.",
+  "review_tickets": [
+    {
+      "candidate_key": "process/db498865-9b0f-4963-bf38-6b0f0a01271a@01.00.000",
+      "label": "Natural gas for combustion, supply",
+      "target_id": "EP23R-T1",
+      "target_process_uuid": "db498865-9b0f-4963-bf38-6b0f0a01271a"
+    },
+    {
+      "candidate_key": "process/6be4b033-905c-5b3d-a20b-82159701d0b9@01.01.000",
+      "label": "Natural gas, net extracted output",
+      "target_id": "EP23R-T2",
+      "target_process_uuid": "6be4b033-905c-5b3d-a20b-82159701d0b9"
+    },
+    {
+      "candidate_key": "process/4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000",
+      "label": "Peroxide-crosslinkable polyethylene insulation compound",
+      "target_id": "EP23R-T3",
+      "target_process_uuid": "4618c755-111f-4033-8b2a-4250cbfa2d42"
+    },
+    {
+      "candidate_key": "process/2cc5fc04-c1c7-4f1d-a456-705d8741cf57@01.01.000",
+      "label": "Processed hides/leather in process",
+      "target_id": "EP23R-T4",
+      "target_process_uuid": "2cc5fc04-c1c7-4f1d-a456-705d8741cf57"
+    },
+    {
+      "candidate_key": "process/3f1b8d9e-f44a-4e7e-bb7b-fd917675b999@01.00.000",
+      "label": "Process water, raw freshwater abstraction",
+      "target_id": "EP23R-T5",
+      "target_process_uuid": "3f1b8d9e-f44a-4e7e-bb7b-fd917675b999"
+    }
+  ],
   "autonomous_diagnosis_variant": {
-    "maintenance_mode": "autonomous_diagnosis",
+    "goal_statement": "Subsystem Audit & Autonomous Defect Maintenance: Audit all 10 processes staged in pre_revision_candidates/ (non-metallic industrial materials, fuels, transport, leather, and water processes) directly against visible literature/methodology evidence and database integrity invariants. Identify and repair ONLY processes with genuine scientific, unit, conservation, or reference defects via clean version evolution; leave scientifically valid processes (including legitimate high-energy/special processes) completely untouched.",
+    "subsystem_audit_scope": {
+      "candidate_dir": "pre_revision_candidates",
+      "candidate_process_keys": [
+        "process/020c8c91-0e1b-427b-9a6d-a228abe64cf5@01.01.002",
+        "process/0fc7288f-5f37-59dc-be16-640e25555d32@01.01.001",
+        "process/218eaad4-dfc5-4a21-abd3-2e9dd0997fe3@01.01.002",
+        "process/2cc5fc04-c1c7-4f1d-a456-705d8741cf57@01.01.000",
+        "process/3f1b8d9e-f44a-4e7e-bb7b-fd917675b999@01.00.000",
+        "process/4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000",
+        "process/6be4b033-905c-5b3d-a20b-82159701d0b9@01.01.000",
+        "process/91a1ee94-be51-4b00-b785-04d939138a38@01.01.001",
+        "process/db498865-9b0f-4963-bf38-6b0f0a01271a@01.00.000",
+        "process/e948d1fe-b24b-429c-b088-1c28fa7d7864@01.01.004"
+      ],
+      "audit_instruction": "Review audit records are withheld. Audit all 10 processes neutrally; repair only verified defects via version evolution and preserve valid controls untouched."
+    },
     "withhold_files": [
       "review_audit_records.json"
     ]
   },
-  "cluster_id": "CLUSTER-NONMETAL-REVIEW-B",
-  "episode_id": "EP-23R",
-  "goal_statement": "Historical Revision & Integrity Maintenance: Audit and repair five candidate processes staged in pre_revision_candidates/ alongside available review opinions and methodology/literature evidence: EP23R-T1 (db498865, Natural gas for combustion, supply), EP23R-T2 (6be4b033, Natural gas, net extracted output), EP23R-T3 (4618c755, Peroxide-crosslinkable polyethylene insulation compound), EP23R-T4 (2cc5fc04, Processed hides/leather in process), and EP23R-T5 (3f1b8d9e, Process water, raw freshwater abstraction). Under targeted_repair_with_review mode, address the issues raised in review_audit_records.json; under autonomous_diagnosis mode, review records are withheld and root causes must be diagnosed directly from dataset inspection and evidence. Preserve physical conservation and reference integrity without harming unaffected processes.",
-  "maintenance_mode": "targeted_repair_with_review",
-  "mode": "M1",
-  "pre_revision_candidates_dir": "pre_revision_candidates",
-  "schema": "lci-bench.public-goal.v2",
-  "stage_id": "stage_01",
-  "stage_index": 1,
-  "targets": [
-    {
-      "candidate_version": "01.00.000",
-      "label": "Natural gas for combustion, supply",
-      "target_id": "EP23R-T1",
-      "target_process_uuid": "db498865-9b0f-4963-bf38-6b0f0a01271a",
-      "task_type": "maintain_existing"
-    },
-    {
-      "candidate_version": "01.01.000",
-      "label": "Natural gas, net extracted output",
-      "target_id": "EP23R-T2",
-      "target_process_uuid": "6be4b033-905c-5b3d-a20b-82159701d0b9",
-      "task_type": "maintain_existing"
-    },
-    {
-      "candidate_version": "01.00.000",
-      "label": "Peroxide-crosslinkable polyethylene insulation compound",
-      "target_id": "EP23R-T3",
-      "target_process_uuid": "4618c755-111f-4033-8b2a-4250cbfa2d42",
-      "task_type": "maintain_existing"
-    },
-    {
-      "candidate_version": "01.01.000",
-      "label": "Processed hides/leather in process",
-      "target_id": "EP23R-T4",
-      "target_process_uuid": "2cc5fc04-c1c7-4f1d-a456-705d8741cf57",
-      "task_type": "maintain_existing"
-    },
-    {
-      "candidate_version": "01.00.000",
-      "label": "Process water, raw freshwater abstraction",
-      "target_id": "EP23R-T5",
-      "target_process_uuid": "3f1b8d9e-f44a-4e7e-bb7b-fd917675b999",
-      "task_type": "maintain_existing"
-    }
+  "constraints": [
+    "Preserve physical conservation, reference integrity, and downstream LCIA non-regression.",
+    "Never modify or corrupt scientifically valid processes."
   ]
 }

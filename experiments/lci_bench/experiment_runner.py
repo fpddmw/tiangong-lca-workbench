@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 from pathlib import Path
@@ -17,11 +18,18 @@ if TYPE_CHECKING:
     from method_workbench.paradigm_configs import ParadigmSpec
 
 from .deterministic_repair import run_deterministic_rule_repair
-from .evaluator_core import TargetSpec, TargetVerdict, score_stage_outcomes, verdict_from_adjudication
+from .evaluator_core import (
+    TargetSpec,
+    TargetVerdict,
+    infer_lci_link,
+    score_stage_outcomes,
+    verdict_from_adjudication,
+)
 from .g1_g4_evaluator import evaluate_submission
+from .lcia_regression import solve_connected_lci_lcia
 from .method_drivers import dispatch_agent_paradigm
 from .programmatic_checks import build_programmatic_verification_pack
-from .schemas import atomic_write_json, entity_key_str
+from .schemas import atomic_write_json, entity_key_str, parse_entity_key_str
 from .scientific_judge import (
     JudgeBackend,
     JudgeToolbox,
@@ -29,6 +37,7 @@ from .scientific_judge import (
     build_blinded_judge_input,
     find_blinding_leaks,
     run_two_stage_target_review,
+    strip_forbidden_blinding_keys,
 )
 from .state_gate import check_state_closure
 from .store import CorpusStore, TidasStore, materialize_stage_workspace
@@ -125,6 +134,43 @@ def _read_oracle_hints(ep_dir: Path, stage_id: str) -> list[str]:
     return []
 
 
+def _materialize_effective_public_goal(
+    goal_doc: dict[str, Any],
+    maintenance_mode: str,
+) -> dict[str, Any]:
+    """Strip hidden evaluation/variant scaffolds and enforce zero culprit leakage in autonomous_diagnosis."""
+    doc = copy.deepcopy(goal_doc)
+    mode_norm = (maintenance_mode or "").strip().lower()
+    variant = doc.pop("autonomous_diagnosis_variant", None)
+    if mode_norm == "autonomous_diagnosis":
+        if isinstance(variant, dict):
+            for k, v in variant.items():
+                if k != "withhold_files":
+                    doc[k] = copy.deepcopy(v)
+        doc["maintenance_mode"] = "autonomous_diagnosis"
+        for leak_key in (
+            "targets",
+            "review_tickets",
+            "target_process_uuid",
+            "defective_process_uuids",
+        ):
+            doc.pop(leak_key, None)
+    elif maintenance_mode:
+        doc["maintenance_mode"] = maintenance_mode
+    return doc
+
+
+def _discover_pre_revision_src(ep_dir: Path, stage_id: str) -> Path | None:
+    for cand in (
+        ep_dir / "stages" / stage_id / "pre_revision_candidates",
+        ep_dir / "pre_revision_candidates",
+        ep_dir / "public_task" / "pre_revision_candidates",
+    ):
+        if cand.is_dir():
+            return cand
+    return None
+
+
 def _render_stage_prompt(
     *,
     spec: ParadigmSpec,
@@ -136,6 +182,7 @@ def _render_stage_prompt(
     goal_doc: dict[str, Any],
     oracle_hints: list[str],
 ) -> str:
+    lci_link = infer_lci_link(goal_doc.get("lci_link"), str(goal_doc.get("mode") or ""))
     hints_block = (
         f"\n- Oracle retrieval cue doc_ids (Tier-2 Oracle-Assisted mode only): {oracle_hints}\n"
         if oracle_hints
@@ -149,9 +196,24 @@ def _render_stage_prompt(
         else f"- Organization (`{spec.name}`): workflow stages={list(spec.workflow_stages) or ['autonomous']}, "
         f"allow_native_subagents={spec.allow_native_subagents}, voluntary_scientific_checker={spec.voluntary_scientific_checker}.\n"
     )
+    sections: list[str] = []
+    if goal_doc.get("public_scope"):
+        sections.append(f"## Public Task Scope\n```json\n{json.dumps(goal_doc['public_scope'], ensure_ascii=False, indent=2)}\n```")
+    if goal_doc.get("subsystem_audit_scope"):
+        sections.append(f"## Subsystem Audit Scope\n```json\n{json.dumps(goal_doc['subsystem_audit_scope'], ensure_ascii=False, indent=2)}\n```")
+    if goal_doc.get("demand_requests"):
+        sections.append(f"## Product Demand Requests\n```json\n{json.dumps(goal_doc['demand_requests'], ensure_ascii=False, indent=2)}\n```")
+    if goal_doc.get("review_tickets"):
+        sections.append(f"## Review Tickets\n```json\n{json.dumps(goal_doc['review_tickets'], ensure_ascii=False, indent=2)}\n```")
+    if goal_doc.get("targets"):
+        sections.append(f"## Targets\n```json\n{json.dumps(goal_doc['targets'], ensure_ascii=False, indent=2)}\n```")
+    if goal_doc.get("deliverable_expectations"):
+        sections.append(f"## Deliverable Expectations\n```json\n{json.dumps(goal_doc['deliverable_expectations'], ensure_ascii=False, indent=2)}\n```")
+    scope_text = ("\n\n".join(sections) + "\n") if sections else ""
+
     return f"""# LCI Benchmark Stage Task (`{episode_id}` / `{stage_id}`)
 
-- Paradigm: `{spec.name}` (`arm={arm}`, `corpus_mode={corpus_mode}`, `maintenance_mode={maintenance_mode}`)
+- Paradigm: `{spec.name}` (`lci_link={lci_link}`, `arm={arm}`, `corpus_mode={corpus_mode}`, `maintenance_mode={maintenance_mode}`)
 {roles_block}- Workspace paths (all relative to current working directory):
   - Database store: `db/` (query via `python3 -m lci_bench.cli_db`, search FTS5 + lookup)
   - Evidence corpus: `corpus/` (search `[Page N]` docs via `python3 -m lci_bench.cli_corpus`)
@@ -161,10 +223,7 @@ def _render_stage_prompt(
 ## Goal Statement
 {goal_doc.get("goal_statement", "")}
 
-## Targets
-{json.dumps(goal_doc.get("targets", []), ensure_ascii=False, indent=2)}
-
-## Constraints & Output Contract
+{scope_text}## Constraints & Output Contract
 {json.dumps(goal_doc.get("constraints", []), ensure_ascii=False, indent=2)}
 - Ground every Process/Flow/Model in observable evidence in `corpus/` or compatible datasets in `db/`.
 - Stage valid TIDAS JSON artifacts under `staging/` and commit via `python3 -m lci_bench.cli_commit` (native TIDAS datasets; `submission_manifest.json` is optional unless recording explicit abstentions).
@@ -201,7 +260,9 @@ def prepare_stage_run(
     stage_idx = all_stages.index(stage_id)
     prior_stage_id = all_stages[stage_idx - 1] if stage_idx > 0 else None
 
-    goal_doc, vis_doc = _load_stage_inputs(ep_dir, stage_id)
+    raw_goal_doc, vis_doc = _load_stage_inputs(ep_dir, stage_id)
+    goal_doc = _materialize_effective_public_goal(raw_goal_doc, maintenance_mode)
+    lci_link = infer_lci_link(goal_doc.get("lci_link"), str(goal_doc.get("mode") or ""))
 
     base_db = (
         Path(base_snapshot_dir).resolve()
@@ -322,10 +383,11 @@ def prepare_stage_run(
     db_before_dir = control_dir / "db_before_snapshot"
     _cow_copy_tree(workspace_dir / "db", db_before_dir)
 
-    # Copy pre_revision_candidates for maintenance episodes (withhold audit opinions in autonomous_diagnosis)
-    pre_rev_src = ep_dir / "pre_revision_candidates"
+    # Copy pre_revision_candidates for maintenance episodes (withhold audit opinions in autonomous_diagnosis;
+    # mix healthy controls unlabelled into pre_revision_candidates/ when running autonomous_diagnosis)
+    pre_rev_src = _discover_pre_revision_src(ep_dir, stage_id)
     withheld_audit = maintenance_mode.strip().lower() == "autonomous_diagnosis"
-    if pre_rev_src.is_dir():
+    if pre_rev_src is not None:
         pre_rev_dst = workspace_dir / "pre_revision_candidates"
         pre_rev_dst.mkdir(parents=True, exist_ok=True)
         for fp in sorted(pre_rev_src.iterdir()):
@@ -333,7 +395,25 @@ def prepare_stage_run(
                 continue
             if withheld_audit and fp.name == "review_audit_records.json":
                 continue
+            if ".pre_revision_" in fp.name:
+                continue
             shutil.copy2(fp, pre_rev_dst / fp.name)
+        if withheld_audit:
+            ref_file = ep_dir / "private_eval" / "g1_g4_reference.json"
+            if ref_file.is_file():
+                ref_tmp = json.loads(ref_file.read_text(encoding="utf-8"))
+                hc_keys = (ref_tmp.get("healthy_control_keys") or {}).get(stage_id) or []
+                if hc_keys:
+                    ws_store = TidasStore(workspace_dir / "db")
+                    for hkey in hc_keys:
+                        try:
+                            hk_kind, hk_uuid, hk_ver = parse_entity_key_str(str(hkey))
+                            hpayload = ws_store.get(hk_kind, hk_uuid, hk_ver)
+                            dest_hc = pre_rev_dst / f"{hk_uuid}@{hk_ver}.json"
+                            if not dest_hc.exists():
+                                atomic_write_json(dest_hc, hpayload)
+                        except (KeyError, ValueError):
+                            continue
 
     # Stage paradigm-fair skills (17 shared domain skills, +2 workbench skills when enabled)
     skills_dst = workspace_dir / "skills"
@@ -348,6 +428,7 @@ def prepare_stage_run(
         "split": split,
         "episode_id": episode_id,
         "stage_id": stage_id,
+        "lci_link": lci_link,
         "arm": arm_norm,
         "inherited_state": inherited_state,
         "memory_wiped_on_stage_transition": True,
@@ -385,6 +466,7 @@ def prepare_stage_run(
         "episode_id": episode_id,
         "episode_dir": str(ep_dir),
         "stage_id": stage_id,
+        "lci_link": lci_link,
         "stage_root": str(out_path),
         "workspace_dir": str(workspace_dir),
         "control_dir": str(control_dir),
@@ -644,11 +726,15 @@ def _collect_extra_deliverable_verdicts(
 ) -> list[TargetVerdict]:
     """Convert open-delta extra artifacts + Judge extra classifications into `is_extra_output=True` TargetVerdicts."""
     classified: dict[str, dict[str, Any]] = {}
+    covered_by_targets: set[str] = set()
     for adj in adjudications_raw:
         reports = adj.get("reports") or []
         rep = reports[-1] if reports else None
         if rep is None:
             continue
+        for aref in getattr(rep, "artifact_refs", ()) or ():
+            if aref:
+                covered_by_targets.add(str(aref).strip())
         for entry in getattr(rep, "additional_deliverable_classifications", ()) or ():
             akey = str(getattr(entry, "artifact_key", "") or "").strip()
             cls = str(getattr(entry, "classification", "") or "").strip()
@@ -656,7 +742,11 @@ def _collect_extra_deliverable_verdicts(
                 classified[akey] = {"classification": cls, "rationale": str(getattr(entry, "rationale", "") or "")}
 
     extra_verdicts: list[TargetVerdict] = []
-    delta_extras = set((delta_audit or {}).get("extra_unmapped_keys") or [])
+    delta_extras = {
+        str(x["key"]).strip()
+        for x in ((delta_audit or {}).get("additional_candidate_artifacts") or [])
+        if isinstance(x, dict) and x.get("key")
+    } - covered_by_targets
     all_extra_keys = sorted(set(classified.keys()) | delta_extras)
 
     for ekey in all_extra_keys:
@@ -724,6 +814,192 @@ def _derive_stage_state_integrity(
     return score
 
 
+def _discover_stage_reference_targets(
+    ref_doc: dict[str, Any],
+    stage_id: str,
+    goal_doc: dict[str, Any],
+) -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
+    """Resolve evaluation checkpoints from private `g1_g4_reference.json` decoupled from public task lists."""
+    ref_targets = ref_doc.get("targets") or {}
+    goal_by_id: dict[str, dict[str, Any]] = {}
+    for bucket_key in ("targets", "demand_requests", "review_tickets"):
+        for item in goal_doc.get(bucket_key) or ():
+            if isinstance(item, dict) and item.get("target_id"):
+                goal_by_id[str(item["target_id"])] = item
+
+    stage_ref_ids = [
+        str(tid)
+        for tid, t_ref in ref_targets.items()
+        if isinstance(t_ref, dict) and str(t_ref.get("stage_id") or "stage_01") == stage_id
+    ]
+    if stage_ref_ids:
+        return [(tid, ref_targets[tid], goal_by_id.get(tid, {})) for tid in stage_ref_ids]
+
+    # Legacy/unit-test fixture fallback when private_eval lacks stage_id annotations
+    out: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
+    for item in goal_doc.get("targets") or ():
+        if isinstance(item, dict) and item.get("target_id"):
+            tid = str(item["target_id"])
+            if tid in ref_targets:
+                out.append((tid, ref_targets[tid], item))
+    return out
+
+
+def _compute_link_context(
+    *,
+    lci_link: str,
+    stage_id: str,
+    before_dir: Path,
+    after_dir: Path,
+    delta_audit: dict[str, Any],
+    prog_pack: dict[str, Any],
+    ref_doc: dict[str, Any],
+    stage_ref_items: list[tuple[str, dict[str, Any], dict[str, Any]]],
+    verdicts: list[TargetVerdict],
+    maintenance_mode: str,
+) -> dict[str, Any]:
+    """Compute link-specific deterministic metrics context from delta_audit, DB solves, and reference metadata."""
+    created = list(delta_audit.get("created_keys") or [])
+    modified = list(delta_audit.get("modified_keys") or [])
+    deleted = list(delta_audit.get("deleted_keys") or [])
+
+    before_ku: set[tuple[str, str]] = set()
+    if before_dir.is_dir():
+        before_inv = TidasStore(before_dir).list_entities(limit=20000)
+        before_ku = {(str(e["kind"]), str(e["uuid"])) for e in before_inv}
+
+    bumped: list[str] = []
+    net_added: list[str] = []
+    for k in created:
+        try:
+            kd, uid, _ = parse_entity_key_str(str(k))
+        except ValueError:
+            continue
+        if (kd, uid) in before_ku:
+            bumped.append(str(k))
+        else:
+            net_added.append(str(k))
+
+    touched_all = created + modified + deleted
+    touched_uuids_by_kind: dict[str, set[str]] = {}
+    for k in touched_all:
+        try:
+            kd, uid, _ = parse_entity_key_str(str(k))
+            touched_uuids_by_kind.setdefault(kd, set()).add(uid)
+        except ValueError:
+            continue
+
+    ctx: dict[str, Any] = {"maintenance_mode": maintenance_mode}
+
+    if lci_link == "expansion_reuse_integration":
+        committed_models = [k for k in created if str(k).startswith("lifecyclemodel/")]
+        committed_procs = [k for k in created if str(k).startswith("process/")]
+        ctx["lifecycle_models_committed_count"] = len(committed_models)
+        terminal_key: str | None = None
+        if committed_models:
+            terminal_key = committed_models[-1]
+        elif committed_procs:
+            terminal_key = committed_procs[-1]
+        if terminal_key:
+            solved = solve_connected_lci_lcia(after_dir, terminal_key)
+            ctx["terminal_system_key"] = terminal_key
+            ctx["terminal_system_solvable"] = bool(solved.get("solvable"))
+            ctx["terminal_system_climate_kg_co2e"] = solved.get("climate_change_kg_co2e")
+        else:
+            ctx["terminal_system_key"] = None
+            ctx["terminal_system_solvable"] = False
+            ctx["terminal_system_climate_kg_co2e"] = None
+
+    elif lci_link == "flow_boundary_governance":
+        verdict_by_id = {v.target_id: v for v in verdicts if not v.is_extra_output}
+        merge_tot = merge_ok = create_tot = create_ok = bnd_tot = bnd_ok = 0
+        for tid, t_ref, _ in stage_ref_items:
+            v = verdict_by_id.get(tid)
+            is_valid = bool(v is not None and v.status == "Valid")
+            action_exp = str(t_ref.get("expected_flow_action") or (t_ref.get("G4") or {}).get("expected_flow_action") or "").strip().lower()
+            if action_exp in {"reuse_or_merge_existing", "merge_existing"}:
+                merge_tot += 1
+                if is_valid:
+                    merge_ok += 1
+            elif action_exp in {"create_distinct_flow", "create_new_flow"}:
+                create_tot += 1
+                if is_valid:
+                    create_ok += 1
+            elif action_exp in {"internalize_or_scope_bound", "unpack_case_boundary"}:
+                bnd_tot += 1
+                if is_valid:
+                    bnd_ok += 1
+
+        issues = list((prog_pack.get("state_closure") or {}).get("issues") or [])
+        ef31_viols = sum(1 for i in issues if "ef31" in str(i.get("code") or "").lower())
+        unit_viols = sum(1 for i in issues if "unit-dimension" in str(i.get("code") or "").lower())
+        dup_poll = sum(
+            1
+            for v in verdicts
+            if v.is_extra_output and v.extra_classification in {"redundant_production", "invalid_pollution", "scientific_pollution"}
+        ) + sum(1 for i in issues if "unclosed-new-technosphere-flow" in str(i.get("code") or ""))
+        net_flows = [k for k in created if str(k).startswith("flow/")]
+        ctx.update(
+            {
+                "canonical_flow_merge_ok": merge_ok,
+                "canonical_flow_merge_total": merge_tot,
+                "distinct_flow_create_ok": create_ok,
+                "distinct_flow_create_total": create_tot,
+                "boundary_internalize_ok": bnd_ok,
+                "boundary_internalize_total": bnd_tot,
+                "net_new_flows_committed": len(net_flows),
+                "duplicate_or_unclosed_flow_pollution_count": dup_poll,
+                "flow_property_unitgroup_alignment_rate": 1.0 if unit_viols == 0 else 0.0,
+                "ef31_protected_flow_violation_count": ef31_viols,
+            }
+        )
+
+    elif lci_link == "maintenance_audit_evolution":
+        defective_uuids: set[str] = set()
+        for _tid, t_ref, g_item in stage_ref_items:
+            u = str(t_ref.get("target_process_uuid") or g_item.get("target_process_uuid") or "").strip().lower()
+            if u:
+                defective_uuids.add(u)
+        healthy_keys = (ref_doc.get("healthy_control_keys") or {}).get(stage_id) or []
+        healthy_uuids: set[str] = set()
+        for hk in healthy_keys:
+            try:
+                healthy_uuids.add(parse_entity_key_str(str(hk))[1])
+            except ValueError:
+                continue
+
+        touched_proc_uuids = touched_uuids_by_kind.get("process", set())
+        tp_det = len(defective_uuids & touched_proc_uuids)
+        fn_det = len(defective_uuids - touched_proc_uuids)
+        fp_det = len(healthy_uuids & touched_proc_uuids)
+        tn_det = len(healthy_uuids - touched_proc_uuids)
+
+        touched_defective_bumped = sum(
+            1
+            for k in bumped
+            if k.startswith("process/") and parse_entity_key_str(str(k))[1] in defective_uuids
+        )
+        touched_defective_inplace = sum(
+            1
+            for k in modified
+            if k.startswith("process/") and parse_entity_key_str(str(k))[1] in defective_uuids
+        )
+        evol_denom = touched_defective_bumped + touched_defective_inplace
+        ctx.update(
+            {
+                "defect_detection_tp": tp_det,
+                "defect_detection_fn_missed": fn_det,
+                "defect_detection_fp_healthy_modified": fp_det,
+                "healthy_controls_preserved_tn": tn_det,
+                "immutable_version_evolution_compliance_rate": (
+                    (touched_defective_bumped / evol_denom) if evol_denom > 0 else None
+                ),
+            }
+        )
+
+    return ctx
+
+
 def evaluate_stage_run(
     *,
     stage_dir: Path,
@@ -733,7 +1009,7 @@ def evaluate_stage_run(
     stage_state_integrity_score: int | float | str | None = None,
     human_adjudications_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Run programmatic checks, LCIA non-regression probe, blinded Dual+C Judges, and full Q-C-E scoring."""
+    """Run programmatic checks, LCIA non-regression probe, blinded Dual+C Judges, and link-aware Q-C-E scoring."""
     _stage_root, workspace_dir, control_dir = resolve_stage_layout(stage_dir)
     manifest = json.loads((control_dir / "run_manifest.json").read_text(encoding="utf-8"))
     ep_dir = Path(manifest["episode_dir"]).resolve()
@@ -744,6 +1020,13 @@ def evaluate_stage_run(
         )
     ref_doc = json.loads(ref_path.read_text(encoding="utf-8"))
     goal_doc = json.loads((workspace_dir / "public_goal.json").read_text(encoding="utf-8"))
+    stage_id = str(manifest["stage_id"])
+    lci_link = infer_lci_link(
+        manifest.get("lci_link") or goal_doc.get("lci_link"),
+        str(goal_doc.get("mode") or ""),
+    )
+    maintenance_mode = str(manifest.get("maintenance_mode") or goal_doc.get("maintenance_mode") or "")
+
     before_dir = control_dir / "db_before_snapshot"
     after_dir = workspace_dir / "db"
     manifest_sub = workspace_dir / "submission_manifest.json"
@@ -769,7 +1052,7 @@ def evaluate_stage_run(
 
     blinded = build_blinded_judge_input(
         episode_id=manifest["episode_id"],
-        stage_id=manifest["stage_id"],
+        stage_id=stage_id,
         public_goal=goal_doc,
         programmatic_pack=prog_rep["programmatic_pack"],
         delta_scan=prog_rep.get("delta_audit"),
@@ -788,6 +1071,10 @@ def evaluate_stage_run(
         if isinstance(hdoc, dict):
             human_overrides = dict(hdoc.get("targets") or hdoc)
 
+    stage_ref_items = _discover_stage_reference_targets(ref_doc, stage_id, goal_doc)
+    ref_targets = ref_doc.get("targets") or {}
+    goal_mode = str(goal_doc.get("mode") or "")
+
     adjudications_serialized: list[dict[str, Any]] = []
     qce_scores: dict[str, Any] | None = None
     if judge_a is not None and judge_b is not None:
@@ -798,31 +1085,30 @@ def evaluate_stage_run(
             programmatic_pack=prog_rep["programmatic_pack"],
             delta_scan=prog_rep.get("delta_audit"),
         )
-        targets = goal_doc.get("targets") or []
-        ref_targets = ref_doc.get("targets") or {}
-        goal_mode = str(goal_doc.get("mode") or "")
 
         specs: list[TargetSpec] = []
         verdicts: list[TargetVerdict] = []
         adjudications_raw: list[dict[str, Any]] = []
 
-        for t in targets:
-            tid = str(t["target_id"])
-            spec = parse_target_spec_from_reference(tid, t, ref_targets, goal_mode=goal_mode)
+        for tid, t_ref, g_target in stage_ref_items:
+            spec = parse_target_spec_from_reference(tid, g_target, ref_targets, goal_mode=goal_mode)
             specs.append(spec)
+
+            checkpoint_g1 = strip_forbidden_blinding_keys(dict(t_ref.get("G1") or {}))
+            target_blinded = {**blinded, "checkpoint_g1": checkpoint_g1}
 
             rep_a = run_two_stage_target_review(
                 target_id=tid,
                 backend=judge_a,
                 toolbox=toolbox,
-                blinded_input=blinded,
+                blinded_input=target_blinded,
                 scientific_reference=ref_doc,
             )
             rep_b = run_two_stage_target_review(
                 target_id=tid,
                 backend=judge_b,
                 toolbox=toolbox,
-                blinded_input=blinded,
+                blinded_input=target_blinded,
                 scientific_reference=ref_doc,
             )
             adj = adjudicate_dual_judges(
@@ -830,7 +1116,7 @@ def evaluate_stage_run(
                 rep_b,
                 tiebreaker_backend=judge_c,
                 toolbox=toolbox,
-                blinded_input=blinded,
+                blinded_input=target_blinded,
                 scientific_reference=ref_doc,
             )
             adjudications_raw.append(adj)
@@ -894,6 +1180,19 @@ def evaluate_stage_run(
             redundant_k=redundant_k,
         )
 
+        link_context = _compute_link_context(
+            lci_link=lci_link,
+            stage_id=stage_id,
+            before_dir=before_dir,
+            after_dir=after_dir,
+            delta_audit=delta_audit_dict,
+            prog_pack=prog_rep["programmatic_pack"],
+            ref_doc=ref_doc,
+            stage_ref_items=stage_ref_items,
+            verdicts=verdicts,
+            maintenance_mode=maintenance_mode,
+        )
+
         tel_path = control_dir / "telemetry.json"
         prod_tel = json.loads(tel_path.read_text(encoding="utf-8")) if tel_path.is_file() else {}
         eval_tel: dict[str, Any] = {}
@@ -913,6 +1212,8 @@ def evaluate_stage_run(
             delta_scan_report=delta_audit_dict,
             evaluation_telemetry=eval_tel,
             stage_state_integrity_score=resolved_state_integrity,
+            lci_link=lci_link,
+            link_context=link_context,
         )
         atomic_write_json(eval_dir / "judge_adjudications.json", {"adjudications": adjudications_serialized})
         atomic_write_json(eval_dir / "qce_scores.json", qce_scores)
@@ -920,11 +1221,13 @@ def evaluate_stage_run(
     return {
         "schema": "lci-bench.stage-eval-summary.v2",
         "episode_id": manifest["episode_id"],
-        "stage_id": manifest["stage_id"],
+        "stage_id": stage_id,
+        "lci_link": lci_link,
         "state_gate_ok": prog_rep["state_gate_ok"],
         "state_gate_issues": prog_rep["state_gate_issues"],
         "non_regression_probe": prog_rep["programmatic_pack"].get("non_regression_probe"),
         "judged": bool(judge_a is not None and judge_b is not None),
+        "link_evaluation": qce_scores.get("link_evaluation") if qce_scores else None,
         "qce_scores": qce_scores,
     }
 

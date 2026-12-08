@@ -137,5 +137,12 @@
       "target_process_uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
       "identifiable": true
     }
+  },
+  "healthy_control_keys": {
+    "stage_01": [
+      "process/020c8c91-0e1b-427b-9a6d-a228abe64cf5@01.01.002",
+      "process/0fc7288f-5f37-59dc-be16-640e25555d32@01.01.001",
+      "process/277b0bb2-2d4f-4af7-b5ce-9abd9ed0ebbf@01.01.004"
+    ]
   }
 }

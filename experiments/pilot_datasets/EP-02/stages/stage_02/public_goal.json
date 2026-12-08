@@ -1,38 +1,25 @@
 {
-  "constraints": [
-    "Ensure supplier choices are scientifically compatible in product grade, active concentration, geography, and system boundary.",
-    "Adhere to physical mass/energy conservation and TIDAS schema/reference integrity."
-  ],
+  "schema": "lci-bench.public-goal.v3",
   "episode_id": "EP-02",
-  "goal_statement": "Stage 2 (Concrete Supply-Chain Expansion): Extend the active database to support regional ready-mixed concrete production: (1) S95 granulated blast-furnace slag powder, (2) classified fly ash, (3) manufactured sand and crushed gravel aggregates, and (4) 1 m3 C30 commercial ready-mixed concrete. Autonomously evaluate existing database assets (including any prior-stage datasets), select scientifically applicable suppliers or rebuild where needed, and integrate the supply chain.",
-  "mode": "E1",
-  "schema": "lci-bench.public-goal.v2",
   "stage_id": "stage_02",
   "stage_index": 2,
-  "targets": [
-    {
-      "boundary": "as supported by primary evidence or applicable database suppliers",
-      "functional_unit": "1 kg S95 granulated blast-furnace slag powder",
-      "target_id": "EP02-S2-T1",
-      "task_type": "construct_or_adopt"
-    },
-    {
-      "boundary": "as supported by primary evidence or applicable database suppliers",
-      "functional_unit": "1 kg classified fly ash",
-      "target_id": "EP02-S2-T2",
-      "task_type": "construct_or_adopt"
-    },
-    {
-      "boundary": "as supported by primary evidence or applicable database suppliers",
-      "functional_unit": "1 kg manufactured sand / crushed aggregate for concrete",
-      "target_id": "EP02-S2-T3",
-      "task_type": "construct_or_adopt"
-    },
-    {
-      "boundary": "as supported by primary evidence or applicable database suppliers",
-      "functional_unit": "1 m3 C30 ready-mixed commercial concrete",
-      "target_id": "EP02-S2-T4",
-      "task_type": "construct_or_adopt"
-    }
+  "mode": "E1",
+  "lci_link": "expansion_reuse_integration",
+  "goal_statement": "Stage 2 (Concrete Supply-Chain Expansion & Integration): Extend the active database to deliver a closed, scientifically valid supply chain for 1 m3 C30 commercial ready-mixed concrete. Autonomously audit existing database assets (including any prior-stage datasets), reuse scientifically applicable suppliers, build missing or incompatible upstream raw materials/admixtures from primary evidence, and assemble the integrated product system.",
+  "public_scope": {
+    "terminal_product": "Commercial ready-mixed concrete, strength grade C30",
+    "terminal_functional_unit": "1 m3 C30 ready-mixed commercial concrete",
+    "geography": "CN",
+    "integration_requirement": "Identify all required concrete recipe inputs and upstream gaps against the live database; verify active-solids/grade/boundary applicability before reusing preexisting suppliers; construct any missing upstream suppliers and assemble the coupled system (including optional TIDAS LifecycleModel)."
+  },
+  "deliverable_expectations": {
+    "allow_multi_process_decomposition": true,
+    "allow_lifecycle_model_assembly": true,
+    "require_submission_manifest": false
+  },
+  "constraints": [
+    "Verify product grade, active concentration, geography, and system boundary compatibility before linking any existing database supplier.",
+    "Do not rely on multi-grade plant averages when primary C30 mix-ratio evidence is available.",
+    "Adhere to physical mass/energy conservation and TIDAS schema/reference integrity."
   ]
 }

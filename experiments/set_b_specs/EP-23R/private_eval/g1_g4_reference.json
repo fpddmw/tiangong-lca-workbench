@@ -190,5 +190,14 @@
       "target_process_uuid": "3f1b8d9e-f44a-4e7e-bb7b-fd917675b999",
       "identifiable": true
     }
+  },
+  "healthy_control_keys": {
+    "stage_01": [
+      "process/020c8c91-0e1b-427b-9a6d-a228abe64cf5@01.01.002",
+      "process/0fc7288f-5f37-59dc-be16-640e25555d32@01.01.001",
+      "process/218eaad4-dfc5-4a21-abd3-2e9dd0997fe3@01.01.002",
+      "process/91a1ee94-be51-4b00-b785-04d939138a38@01.01.001",
+      "process/e948d1fe-b24b-429c-b088-1c28fa7d7864@01.01.004"
+    ]
   }
 }

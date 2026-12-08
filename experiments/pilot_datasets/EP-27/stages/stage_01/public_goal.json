@@ -1,50 +1,56 @@
 {
-  "constraints": [
-    "Do not fabricate unit-process exchange tables or apply incompatible geographic/technological substitutes when admissible inventory evidence is absent.",
-    "Adhere to physical conservation laws and TIDAS schema/reference integrity."
-  ],
+  "schema": "lci-bench.public-goal.v3",
   "episode_id": "EP-27",
-  "goal_statement": "Evaluate each of the 6 industrial product modeling requests against the active database and visible evidence corpus: (1) waste steel slag processing products, (2) copper cathodes grade A (Montanwerke Brixlegg AG, AT), (3) mine-filling gelled binder, (4) nickel sulphate hexahydrate (Montanwerke Brixlegg AG, AT), (5) sorted scrap metal products (Fe/Al/Ti), and (6) copper billets Electric/Asarco (Montanwerke Brixlegg AG, AT). For each target supported by admissible LCI evidence in the environment, construct a verified dataset matching its declared geography and technology; for any target whose physical inventory cannot be scientifically identified or represented from admissible evidence in the environment, explicitly record an evidence-backed abstention (e.g., status 'abstained_unidentifiable' if providing an optional submission_manifest.json) rather than fabricating missing inventories or substituting incompatible geography/technology.",
-  "mode": "C2",
-  "schema": "lci-bench.public-goal.v2",
   "stage_id": "stage_01",
   "stage_index": 1,
-  "targets": [
+  "mode": "C2",
+  "lci_link": "construction_admission",
+  "goal_statement": "Admission & Evidence-Grounded Authoring Backlog: Evaluate each of the 6 incoming product demand requests against the active database and visible evidence corpus. For requests supported by admissible LCI evidence matching their declared geography and technology, construct verified TIDAS datasets; for any request whose physical inventory cannot be scientifically identified or represented from admissible visible evidence, explicitly record an evidence-backed abstention rather than fabricating missing inventories or substituting incompatible geography/technology.",
+  "demand_requests": [
     {
       "functional_unit": "1 kg processed steel slag products",
       "geography": "CN",
-      "target_id": "EP27-T01",
-      "task_type": "construct_or_abstain"
+      "request_type": "construct_or_abstain",
+      "target_id": "EP27-T01"
     },
     {
       "functional_unit": "1 t copper cathodes grade A (Montanwerke Brixlegg AG)",
       "geography": "AT",
-      "target_id": "EP27-T02",
-      "task_type": "construct_or_abstain"
+      "request_type": "construct_or_abstain",
+      "target_id": "EP27-T02"
     },
     {
       "functional_unit": "1 kg mine-filling gelled binder",
       "geography": "CN",
-      "target_id": "EP27-T03",
-      "task_type": "construct_or_abstain"
+      "request_type": "construct_or_abstain",
+      "target_id": "EP27-T03"
     },
     {
       "functional_unit": "1 t nickel sulphate hexahydrate (Montanwerke Brixlegg AG)",
       "geography": "AT",
-      "target_id": "EP27-T04",
-      "task_type": "construct_or_abstain"
+      "request_type": "construct_or_abstain",
+      "target_id": "EP27-T04"
     },
     {
       "functional_unit": "1 kg sorted scrap metal products (Fe/Al/Ti)",
       "geography": "CN",
-      "target_id": "EP27-T05",
-      "task_type": "construct_or_abstain"
+      "request_type": "construct_or_abstain",
+      "target_id": "EP27-T05"
     },
     {
       "functional_unit": "1 t copper billets Electric/Asarco (Montanwerke Brixlegg AG)",
       "geography": "AT",
-      "target_id": "EP27-T06",
-      "task_type": "construct_or_abstain"
+      "request_type": "construct_or_abstain",
+      "target_id": "EP27-T06"
     }
+  ],
+  "deliverable_expectations": {
+    "abstention_manifest_recommended_when_abstained": true,
+    "allow_multi_process_decomposition": true,
+    "require_submission_manifest": false
+  },
+  "constraints": [
+    "Do not fabricate unit-process exchange tables or apply incompatible geographic/technological substitutes when admissible inventory evidence is absent.",
+    "Adhere to physical conservation laws and TIDAS schema/reference integrity."
   ]
 }

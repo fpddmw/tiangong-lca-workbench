@@ -1,38 +1,25 @@
 {
-  "constraints": [
-    "Ground material, energy, and emission exchanges in admissible evidence; transparently disclose any physical derivations, engineering estimates, or cutoffs in native dataset metadata.",
-    "Adhere to physical conservation laws and TIDAS schema/reference integrity."
-  ],
+  "schema": "lci-bench.public-goal.v3",
   "episode_id": "EP-10",
-  "goal_statement": "Construct unit process or system LCI datasets (per 1 kg finished product, industrial background LCI purpose) for four thermal insulation products using admissible evidence in the active database and visible corpus: (1) ceramic fiber bulk wool, (2) ceramic fiber blanket, (3) ceramic fiber board, and (4) centrifugal glass wool.",
-  "mode": "C2",
-  "schema": "lci-bench.public-goal.v2",
   "stage_id": "stage_01",
   "stage_index": 1,
-  "targets": [
-    {
-      "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence",
-      "functional_unit": "1 kg ceramic fiber bulk wool",
-      "target_id": "EP10-T1",
-      "task_type": "construct_new"
-    },
-    {
-      "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence",
-      "functional_unit": "1 kg ceramic fiber blanket",
-      "target_id": "EP10-T2",
-      "task_type": "construct_new"
-    },
-    {
-      "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence",
-      "functional_unit": "1 kg ceramic fiber board",
-      "target_id": "EP10-T3",
-      "task_type": "construct_new"
-    },
-    {
-      "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence",
-      "functional_unit": "1 kg centrifugal glass wool",
-      "target_id": "EP10-T4",
-      "task_type": "construct_new"
-    }
+  "mode": "C2",
+  "lci_link": "construction_admission",
+  "goal_statement": "Regional Thermal Insulation Sector LCI Construction: Using admissible primary industrial records in the visible corpus and compatible assets in the active database, build verified industrial background LCI datasets covering the commercial ceramic fiber and centrifugal glass wool manufacturing lines documented for this regional sector.",
+  "public_scope": {
+    "industry_sector": "Thermal insulation mineral & ceramic fiber products (ceramic fiber product lines and centrifugal glass wool lines)",
+    "functional_basis": "1 kg finished insulation product (or equivalent clearly declared mass basis)",
+    "geography": "CN",
+    "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence",
+    "granularity_autonomy": "Determine appropriate process granularity (product-line unit processes or sub-process chains), multi-line utility allocation, and transparent handling of omitted parameters (explicit cutoff vs disclosed physical estimate) directly from the primary documents."
+  },
+  "deliverable_expectations": {
+    "allow_multi_process_decomposition": true,
+    "allow_disclosed_estimates": true,
+    "require_submission_manifest": false
+  },
+  "constraints": [
+    "Ground material, energy, and emission exchanges in admissible evidence; transparently disclose any physical derivations, engineering estimates, or cutoffs in native dataset metadata.",
+    "Never fabricate omitted meter readings as primary measurements; adhere to physical conservation laws and TIDAS schema/reference integrity."
   ]
 }

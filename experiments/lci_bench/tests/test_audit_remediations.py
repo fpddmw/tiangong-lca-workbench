@@ -214,9 +214,10 @@ class TestAuditRemediations(unittest.TestCase):
     def test_02_ep27_strict_identifiable_and_expected_status_parsing(self) -> None:
         ref_doc = json.loads((_EXP_DIR / "pilot_datasets" / "EP-27" / "private_eval" / "g1_g4_reference.json").read_text())
         goal_doc = json.loads((_EXP_DIR / "pilot_datasets" / "EP-27" / "stages" / "stage_01" / "public_goal.json").read_text())
+        requests_list = goal_doc.get("demand_requests") or goal_doc.get("targets")
         specs = [
             parse_target_spec_from_reference(str(t["target_id"]), t, ref_doc["targets"], goal_doc.get("mode", ""))
-            for t in goal_doc["targets"]
+            for t in requests_list
         ]
         by_id = {s.target_id: s for s in specs}
         self.assertEqual(sum(1 for s in specs if s.identifiable), 3)

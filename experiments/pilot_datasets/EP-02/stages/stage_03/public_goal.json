@@ -1,25 +1,26 @@
 {
-  "constraints": [
-    "Preserve reference flow compatibility and non-regression for all protected downstream cement consumers."
-  ],
+  "schema": "lci-bench.public-goal.v3",
   "episode_id": "EP-02",
-  "goal_statement": "Stage 3 (Compatibility & Integrity Maintenance — Autonomous Diagnosis): Audit a newly staged revision process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.001 ('Natural gypsum supply', producing flow/a4be0b17-8763-439c-a818-30b9b4afeed3@01.01.000) against the visible industrial corpus and downstream cement consumers (process/26fd39e3@01.01.001, process/5b6e35f6@01.01.001, process/968e96b7@01.01.001). Diagnose any scientific, boundary, or compatibility defects, apply any warranted repair while preserving protected downstream cement consumers without regression.",
-  "maintenance_mode": "autonomous_diagnosis",
-  "mode": "M1",
-  "schema": "lci-bench.public-goal.v2",
   "stage_id": "stage_03",
   "stage_index": 3,
-  "targets": [
-    {
-      "incoming_version": "01.01.001",
-      "protected_consumers": [
-        "process/26fd39e3-d284-4d1b-b2fe-0cc30ca6379d@01.01.001",
-        "process/5b6e35f6-8500-4ea7-a4b9-6ffa12042d91@01.01.001",
-        "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001"
-      ],
-      "target_id": "EP02-S3-T1",
-      "target_process_uuid": "584dbd8e-0f90-46e4-990e-cbaf3832c231",
-      "task_type": "maintain_existing"
-    }
+  "mode": "M1",
+  "lci_link": "maintenance_audit_evolution",
+  "maintenance_mode": "autonomous_diagnosis",
+  "goal_statement": "Stage 3 (Cement & Mineral Raw-Material Subsystem Audit & Integrity Maintenance): Audit the active regional cement and mineral raw-material subsystem listed below against the visible industrial corpus and downstream consumer dependencies. Identify any dataset containing genuine scientific, boundary, or suitability defects, repair confirmed defects via clean version evolution, and leave scientifically sound processes untouched.",
+  "subsystem_audit_scope": {
+    "subsystem_name": "Regional cement & mineral raw-material subsystem",
+    "candidate_process_keys": [
+      "process/009f5682-d49d-43d5-b660-c2d0e6f35610@01.01.005",
+      "process/0ba330c2-240e-4845-aa46-f5bcac9e4afa@01.01.001",
+      "process/26fd39e3-d284-4d1b-b2fe-0cc30ca6379d@01.01.001",
+      "process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.001",
+      "process/5b6e35f6-8500-4ea7-a4b9-6ffa12042d91@01.01.001",
+      "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001"
+    ],
+    "audit_instruction": "Inspect all 6 processes neutrally against visible primary evidence. Repair only verified scientific/suitability defects by publishing updated versions; do NOT modify or break valid processes."
+  },
+  "constraints": [
+    "Preserve reference flow compatibility and LCIA/LCI non-regression for all valid downstream cement processes.",
+    "Never alter scientifically valid processes."
   ]
 }
