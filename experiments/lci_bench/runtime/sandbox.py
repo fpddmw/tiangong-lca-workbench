@@ -40,6 +40,7 @@ class Sandbox:
         extra_denied: tuple[Path, ...] = (),
         extra_reads: tuple[Path, ...] = (),
         force_python_only: bool = False,
+        allow_fallback_to_python_audit: bool = False,
     ):
         self.stage_root = Path(stage_root).resolve()
         self.stage_root.mkdir(parents=True, exist_ok=True)
@@ -108,12 +109,30 @@ class Sandbox:
         }
 
         self.mode = "python-audit"
-        if not force_python_only and sys.platform == "darwin" and SANDBOX_EXEC.is_file():
-            trial = self.run_python(["-c", _PROBE_CODE], use_seatbelt=True)
-            if trial.returncode == 0 and "LCI_BENCH_AUDIT_OK" in trial.stdout:
-                self.mode = "seatbelt+python-audit"
-            elif "sandbox_apply" not in trial.stderr and "Operation not permitted" not in trial.stderr:
-                raise RuntimeError(f"Seatbelt probe error: {trial.stderr.strip()}")
+        self.degraded = bool(force_python_only)
+        self.degradation_reason = "force_python_only=True" if force_python_only else ""
+        if not force_python_only:
+            seatbelt_reason = ""
+            if sys.platform != "darwin":
+                seatbelt_reason = f"Unsupported platform {sys.platform!r} for macOS sandbox-exec"
+            elif not SANDBOX_EXEC.is_file():
+                seatbelt_reason = f"Missing {SANDBOX_EXEC}"
+            else:
+                trial = self.run_python(["-c", _PROBE_CODE], use_seatbelt=True)
+                if trial.returncode == 0 and "LCI_BENCH_AUDIT_OK" in trial.stdout:
+                    self.mode = "seatbelt+python-audit"
+                elif "sandbox_apply" in trial.stderr or "Operation not permitted" in trial.stderr:
+                    seatbelt_reason = trial.stderr.strip() or "sandbox_apply not permitted"
+                else:
+                    raise RuntimeError(f"Seatbelt probe error: {trial.stderr.strip()}")
+            if self.mode != "seatbelt+python-audit":
+                if not allow_fallback_to_python_audit:
+                    raise RuntimeError(
+                        f"OS-level Seatbelt confinement required but unavailable: {seatbelt_reason}"
+                    )
+                self.degraded = True
+                self.degradation_reason = seatbelt_reason
+
         if self.mode == "python-audit":
             trial = self.run_python(["-c", _PROBE_CODE], use_seatbelt=False)
             if trial.returncode != 0 or "LCI_BENCH_AUDIT_OK" not in trial.stdout:

@@ -1,6 +1,6 @@
-# 4D Compute Budget Calibration & Latency Baseline (`P1-17`)
+# Compute Budget Calibration & Latency Baseline
 
-> **Scope & Hygiene**: Strictly aggregated read-only metrics from `workbench.sqlite` (`277` runs, `197` reviews, `94` units; zero `unit_id`/PII/log paths exported), real local APFS CoW + SQLite FTS5 timings on `d_full_20261130_readonly`, and exact stage-execution counts from [`active_benchmark_roster.json`](active_benchmark_roster.json) (`Set B`: `12` clusters, `22` stages, `71` targets, `10` post-S1 `RQ3` transitions).
+> **Scope & Hygiene**: Strictly aggregated read-only metrics from `workbench.sqlite` (`277` runs, `197` reviews, `94` units; zero `unit_id`/PII/log paths exported), real local APFS CoW + SQLite FTS5 timings on `d_full_20261130_readonly`, and exact stage-execution counts from [`active_benchmark_roster.json`](active_benchmark_roster.json) (`Set B`: `12` clusters, `22` stages, `71` targets, `10` post-S1 cross-stage reuse transitions).
 
 ## (a) Empirical Production Baseline vs. Offline Slimmed Expectations
 
@@ -31,11 +31,11 @@
 
 | Tier | Component | Stage-Executions (Compact / Subset) | Stage-Executions (Full) |
 | --- | --- | ---: | ---: |
-| **Tier 1** | 4 Main Methods (`DirectAutonomous`, `ModularRAG-LCA`, `RolePipeline-MAS`, `StateGatedWorkbench`) × 22 stages | 88 | 88 |
-| **Tier 1** | Core 2 Methods (`DirectAutonomous`, `StateGatedWorkbench`) +2 Extra Repetitions (`R=3`) | 48 (6-cluster / 12-stage subset) | 88 (all 22 stages) |
-| **Tier 1** | `RQ3` Arm A + Arm C × 10 post-S1 transitions × 2 Core Methods (Arm B in main matrix) | 40 | 40 |
-| **Tier 1** | `D+/D-` Paired Controlled Error Injection (3 multi-stage × 2 arms × 2 core) | 12 | 12 |
-| **Tier 1** | `RQ4` Deterministic / `NoOp` Baselines × 4 Maintenance stages | 4 | 4 |
+| **Tier 1** | 4 Main Systems (`DirectAutonomous`, `ModularRAG-LCA`, `RolePipeline-MAS`, `LCI-Workbench`) × 22 stages | 88 | 88 |
+| **Tier 1** | Core 2 Systems (`DirectAutonomous`, `LCI-Workbench`) +2 Extra Repetitions (`R=3`) | 48 (6-cluster / 12-stage subset) | 88 (all 22 stages) |
+| **Tier 1** | `RQ2` Reuse Arms A & C × 10 post-S1 transitions × 2 Core Systems (Arm B in main matrix) | 40 | 40 |
+| **Tier 1** | `RQ2` `D+/D-` Paired Controlled Error Injection (3 multi-stage × 2 arms × 2 core) | 12 | 12 |
+| **Tier 1** | `RQ3` Deterministic / `NoOp` Maintenance Baselines × 4 Maintenance stages | 4 | 4 |
 | **Tier 1 Subtotal** | | **192** | **232** |
 | **Tier 2** | 3 Single-Factor Ablations (`NoClosureGate`, `NoReview`, `SingleAuthor-Gated`) | 36 (12-stage subset) | 66 (all 22 stages) |
 | **Tier 2** | `Oracle-Assisted` vs `Corpus-Retrieval` (2 Core Methods × 22 stages) | 44 | 44 |
@@ -49,12 +49,14 @@
 - `Set B` DAG stage lengths across `12` episodes: `[2, 2, 3, 2, 2, 2, 2, 1, 1, 3, 1, 1]` (`K_max = 3` sequential floor).
 - Exact LPT makespan per full 22-stage sweep: `22` waves (`1×`), **`11` waves (`2×`)**, **`6` waves (`4×`)**.
 
-| Latency Regime | Stage Latency | 1 Sweep (22 stg, `2×` / `4×`) | Tier 1 (180 stg, `2×` / `4×`) | Tier 1 (220 stg, `2×` / `4×`) | Tier 1+2 (320 stg, `4×`) | All Tiers w/ T3 (`4×`) |
+| Latency Regime | Stage Latency | 1 Sweep (22 stg, `2×` / `4×`) | Tier 1 excl. `D+/D-` (180 stg, `2×` / `4×`) | Tier 1 excl. `D+/D-` (220 stg, `2×` / `4×`) | Tier 1+2 w/ `D+/D-` (320 stg, `4×`) | All Tiers w/ T3 (`4×`) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `optimistic_slim_12m` | 12.0 min | 2.2h / 1.2h | 17.6h / 10.4h | 21.6h / 12.0h | 19.6h | 22.0h |
 | `nominal_slim_18m` | 18.0 min | 3.3h / 1.8h | 26.4h / 15.6h | 32.4h / 18.0h | 29.4h | 33.0h |
 | `conservative_25m` | 25.0 min | 4.58h / 2.5h | 36.67h / 21.67h | 45.0h / 25.0h | 40.83h | 45.83h |
 | `empirical_prod_p50_31m` | 31.1 min | 5.7h / 3.11h | 45.61h / 26.95h | 55.98h / 31.1h | 50.8h | 57.02h |
+
+> *(注：上表第 4–5 列为不含 `D+/D-` 12 阶段的主矩阵+R=3+复用三臂+维护基线 `180 / 220` 阶段数；含 `D+/D-` 的 `Tier 1 = 192 / 232` 约再增加 `1.2–2.5h @ 4×`，已在第 6 列 `320 stg` 合并计入。)*
 
 ## (d) Multi-Role Token & API-Equivalent Cost Scenarios
 
@@ -68,7 +70,7 @@
 
 ### Independent Evaluation Cost Ledger (Tier-1 Main Matrix + Calibration)
 
-- **Tier-1 Main Target Evaluations**: `426–568` target deliverables (`4 × 71 = 284` main matrix + `2` extra `R=3` reps over 6-cluster/36-target subset `142` or full 71-target set `284`, before counting `RQ3` / `D+/D-` / `RQ4` targets).
+- **Tier-1 Main Target Evaluations**: `426–568` target deliverables (`4 × 71 = 284` main matrix + `2` extra `R=3` reps over 6-cluster/36-target subset `142` or full 71-target set `284`, before counting `RQ2` reuse/injection or `RQ3` maintenance baseline targets).
 - **Tool-Augmented Dual-Family `LLM Judges` + `~15%` Tie-Breaker (`Judge C`)**:
   - `Judge A` + `Judge B` blinded reviews: `852–1,136` target reviews (`50k–80k` tokens/review incl. PDF `[Page N]` & DB tool calls).
   - Escalated `Judge C` tie-breaker reviews (~15% disagreement/novel-path): `128–170` reviews.
@@ -76,15 +78,15 @@
 
 ## (e) Three-Stage Human Expert Calibration & Blind-Audit Budget (Initial Resource Plan)
 
-- **Stage 1 · Pre-Freeze `Set A` Expert Calibration**: `30–50` multi-paradigm & representation-invariance outputs rated blind by human experts on the 4-pillar Rubric (with dual-expert overlap for `Human–Human κ`) = **`~20–30` person-hours**.
+- **Stage 1 · Pre-Freeze `Set A` Expert Calibration**: `30–50` multi-paradigm & representation-invariance outputs rated blind by human experts on the 4-criterion categorical protocol (with dual-expert overlap for `Human–Human κ`) = **`~20–30` person-hours**.
 - **Stage 2 · Formal `Set B` `10%–15%` Stratified Random Blind Audit**: Initial budget auditing `10%–15%` of main Tier-1 target deliverables stratified across `method × task_genre × provisional_verdict` (explicitly covering dual-Judge unanimous `Valid` and unanimous `Invalid` cells to catch shared blind spots & method-conditioned bias) = **`~18–35` person-hours** (`43–85` cases incl. dual-expert overlap).
 - **Stage 3 · Disagreement & High-Risk Escalation Adjudication**: Targeted expert resolution of persistent Judge disagreements or high-risk `Propagated Error` / novel topology disputes = **`~6–12` person-hours**.
 - **Initial Commitment**: **`~44–77` person-hours** (starting resource plan subject to empirical calibration adjustment; scoped strictly to evaluator calibration & reliability verification, not claimed as a human production benchmark).
 
 ## (f) Pre-Registered `Set A` Calibration Cut Triggers (Strict Evaluator Protection Rule)
 
-- **Gate**: Run `Set A` (`4` episodes, `6` stages, `19` targets) live agent + dual-Judge calibration (`30–50` expert-rated outputs) across `DirectAutonomous` and `StateGatedWorkbench` BEFORE locking final `Set B` production tiers.
+- **Gate**: Run `Set A` (`4` episodes, `6` stages, `19` targets) live agent + dual-Judge calibration (`30–50` expert-rated outputs) across `DirectAutonomous` and `LCI-Workbench` BEFORE locking final `Set B` production tiers.
 - **Invariant Budget Protection Rule**: When wall-clock or token limits tighten, **cut `Tier 3` first $\to$ trim `Tier 2` secondary slices $\to$ NEVER reduce primary `[Page N]` evidence, drop `$D^+/D^-$`, or weaken independent tool-augmented `LLM Judge` / stratified human audit**.
 - **Green (`Set A live median stage latency <= 20.0 min`)**: Execute full `Tier 1` (`232` stage-execs incl. `R=3` + `D+/D-`) + full `Tier 2` (`158` stage-execs) + `Tier 3` (`+44`).
-- **Amber (`20.0 min < Set A live median stage latency <= 30.0 min`)**: Preserve full `Tier 1` main matrix, `RQ3`, `D+/D-` & `RQ4`, switch `R=3` repetitions to pre-registered 6-cluster stratified subset (`Tier 1 = 192` stage-execs); run `Tier 2` with 6-cluster subset (`128` stage-execs); defer `Tier 3`.
+- **Amber (`20.0 min < Set A live median stage latency <= 30.0 min`)**: Preserve full `Tier 1` main matrix, `RQ2` (`Arm A/C` + `D+/D-`) & `RQ3` baselines, switch `R=3` repetitions to pre-registered 6-cluster stratified subset (`Tier 1 = 192` stage-execs); run `Tier 2` with 6-cluster subset (`128` stage-execs); defer `Tier 3`.
 - **Red (`Set A live median stage latency > 30.0 min (or single-stage p90 > 75 min)`)**: Hard-protect `Tier 1` (`192` stage-execs with 6-cluster `R=3` & `D+/D-`); restrict `Tier 2` to 6-cluster Oracle/ablation slices (`<= 84` stage-execs); drop `Tier 3` completely while preserving 100% full-corpus & dual-Judge evaluation quality.

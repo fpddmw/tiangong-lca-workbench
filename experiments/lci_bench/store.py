@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -123,11 +124,27 @@ def extract_dataset_summary(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 class TidasStore:
-    """Neutral filesystem-backed native TIDAS store with SQLite FTS5 bilingual index."""
+    """Neutral filesystem-backed native TIDAS store with SQLite FTS5 bilingual index (supports _fts_index.sqlite & lci_store.sqlite)."""
 
     def __init__(self, db_dir: Path, *, index_name: str = "_fts_index.sqlite"):
         self.db_dir = Path(db_dir).resolve()
-        self.index_path = self.db_dir / index_name
+        cow_db = self.db_dir / "lci_store.sqlite"
+        if index_name == "_fts_index.sqlite" and cow_db.is_file():
+            self._uses_cow_sqlite = True
+            self.index_path = cow_db
+        else:
+            self._uses_cow_sqlite = False
+            self.index_path = self.db_dir / index_name
+
+    def _open_index_readonly(self) -> sqlite3.Connection:
+        self._ensure_index()
+        if os.access(self.index_path, os.W_OK) and os.access(self.index_path.parent, os.W_OK):
+            conn = sqlite3.connect(self.index_path)
+            conn.execute("PRAGMA query_only=ON")
+        else:
+            conn = sqlite3.connect(f"file:{self.index_path}?immutable=1", uri=True)
+        conn.row_factory = sqlite3.Row
+        return conn
 
     def iter_dataset_paths(self) -> list[Path]:
         paths: list[Path] = []
@@ -138,7 +155,21 @@ class TidasStore:
         return paths
 
     def load_all(self) -> dict[str, dict[str, Any]]:
-        """Load all datasets keyed by 'kind/uuid@version' (plus absolute path)."""
+        """Load all datasets keyed by 'kind/uuid@version' (plus path)."""
+        if self._uses_cow_sqlite:
+            conn = self._open_index_readonly()
+            try:
+                rows = conn.execute(
+                    "SELECT p.key, p.payload_json, e.rel_path FROM payloads p JOIN entities e ON p.key = e.key"
+                ).fetchall()
+                records: dict[str, dict[str, Any]] = {}
+                for r in rows:
+                    summary = extract_dataset_summary(json.loads(r["payload_json"]))
+                    summary["path"] = str(self.db_dir / r["rel_path"])
+                    records[summary["key"]] = summary
+                return records
+            finally:
+                conn.close()
         records: dict[str, dict[str, Any]] = {}
         for path in self.iter_dataset_paths():
             raw = json.loads(path.read_text(encoding="utf-8"))
@@ -149,6 +180,10 @@ class TidasStore:
 
     def rebuild_index(self) -> dict[str, int]:
         """Rebuild local SQLite FTS5 index from on-disk native TIDAS JSON files."""
+        if self._uses_cow_sqlite:
+            raise RuntimeError(
+                "TidasStore.rebuild_index() cannot overwrite lci_store.sqlite; use sandbox_store commit/rollback."
+            )
         self.db_dir.mkdir(parents=True, exist_ok=True)
         records = self.load_all()
         if self.index_path.exists():
@@ -204,12 +239,10 @@ class TidasStore:
             self.rebuild_index()
 
     def search(self, query: str, *, kind: str | None = None, limit: int = 20) -> list[dict[str, Any]]:
-        self._ensure_index()
         tokens = [t for t in re.split(r"\s+", query.strip()) if t]
         if not tokens:
             return self.list_entities(kind=kind, limit=limit)
-        conn = sqlite3.connect(self.index_path)
-        conn.row_factory = sqlite3.Row
+        conn = self._open_index_readonly()
         try:
             # FTS5 query quoting each token cleanly for mixed punctuation/hyphens
             fts_expr = " ".join('"' + tok.replace('"', '""') + '"*' for tok in tokens)
@@ -262,9 +295,7 @@ class TidasStore:
             conn.close()
 
     def list_entities(self, *, kind: str | None = None, limit: int = 200) -> list[dict[str, Any]]:
-        self._ensure_index()
-        conn = sqlite3.connect(self.index_path)
-        conn.row_factory = sqlite3.Row
+        conn = self._open_index_readonly()
         try:
             sql = "SELECT key, kind, uuid, version, name_en, name_zh, location, qref_flows FROM entities"
             params: list[Any] = []
@@ -291,10 +322,23 @@ class TidasStore:
             conn.close()
 
     def get(self, kind: str, uuid_val: str, version: str | None = None) -> dict[str, Any]:
-        self._ensure_index()
-        conn = sqlite3.connect(self.index_path)
-        conn.row_factory = sqlite3.Row
+        conn = self._open_index_readonly()
         try:
+            if self._uses_cow_sqlite:
+                if version:
+                    row = conn.execute(
+                        "SELECT payload_json FROM payloads WHERE kind = ? AND uuid = ? AND version = ?",
+                        (kind.lower(), uuid_val.lower(), version),
+                    ).fetchone()
+                else:
+                    row = conn.execute(
+                        "SELECT payload_json FROM payloads WHERE kind = ? AND uuid = ? ORDER BY version DESC LIMIT 1",
+                        (kind.lower(), uuid_val.lower()),
+                    ).fetchone()
+                if row is None:
+                    raise KeyError(f"Dataset not found: {kind}/{uuid_val}@{version or '*'}")
+                return json.loads(row["payload_json"])
+
             if version:
                 row = conn.execute(
                     "SELECT path FROM entities WHERE kind = ? AND uuid = ? AND version = ?",
@@ -312,11 +356,18 @@ class TidasStore:
         finally:
             conn.close()
 
+    def get_payload_sha256(self, kind: str, uuid_val: str, version: str) -> str | None:
+        """Return canonical SHA-256 of an entity if present in this store, else None."""
+        try:
+            payload = self.get(kind, uuid_val, version)
+        except KeyError:
+            return None
+        from .schemas import canonical_json_bytes, sha256_bytes
+        return sha256_bytes(canonical_json_bytes(payload))
+
     def trace_refs(self, kind: str, uuid_val: str, version: str) -> dict[str, Any]:
-        self._ensure_index()
         key = entity_key_str(kind, uuid_val, version)
-        conn = sqlite3.connect(self.index_path)
-        conn.row_factory = sqlite3.Row
+        conn = self._open_index_readonly()
         try:
             out_rows = conn.execute("SELECT target_key, pointer FROM edges WHERE src_key = ? ORDER BY target_key", (key,)).fetchall()
             in_rows = conn.execute("SELECT src_key, pointer FROM edges WHERE target_key = ? ORDER BY src_key", (key,)).fetchall()
@@ -332,9 +383,27 @@ class TidasStore:
         cleaned = strip_platform_fields(payload) if strip_platform else payload
         summary = extract_dataset_summary(cleaned)
         cat = KIND_TO_CATEGORY[summary["kind"]]
-        dest = self.db_dir / cat / f"{summary['uuid']}_{summary['version']}.json"
+        rel_path = f"{cat}/{summary['uuid']}_{summary['version']}.json"
+        dest = self.db_dir / rel_path
         digest = atomic_write_json(dest, summary["payload"])
-        self.rebuild_index()
+        if self._uses_cow_sqlite:
+            from sandbox_store.cow_sandbox import _open_sqlite_rw, _upsert_record_sql
+
+            conn = _open_sqlite_rw(self.index_path)
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                _upsert_record_sql(conn, summary, rel_path)
+                conn.execute("COMMIT")
+            except Exception:
+                try:
+                    conn.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+                raise
+            finally:
+                conn.close()
+        else:
+            self.rebuild_index()
         return {"key": summary["key"], "path": str(dest), "sha256": digest}
 
 
@@ -517,12 +586,64 @@ class CorpusStore:
             conn.close()
 
 
+def resolve_visible_corpus_config(config: dict[str, Any] | Path) -> dict[str, Any]:
+    """Parse `lci-bench.visible-corpus-config.v2` (or legacy list wrapper) into normalized mount policy."""
+    if isinstance(config, Path):
+        doc = json.loads(Path(config).resolve().read_text(encoding="utf-8"))
+    elif isinstance(config, dict):
+        doc = dict(config)
+    else:
+        raise TypeError(f"visible_corpus_config must be a dict or Path, got {type(config)!r}")
+
+    corpus_mode = str(doc.get("corpus_mode") or "whitelist").strip()
+    mount_clean = bool(doc.get("mount_clean_background_pool", False))
+    excluded = tuple(str(x).strip() for x in (doc.get("excluded_future_or_leaked_doc_ids") or ()) if str(x).strip())
+    stage_local = tuple(
+        str(x).strip()
+        for x in (doc.get("stage_local_corpus_doc_ids") or doc.get("visible_doc_ids") or ())
+        if str(x).strip()
+    )
+    return {
+        "schema": str(doc.get("schema") or "lci-bench.visible-corpus-config.v2"),
+        "corpus_mode": corpus_mode,
+        "mount_clean_background_pool": mount_clean,
+        "excluded_future_or_leaked_doc_ids": excluded,
+        "stage_local_corpus_doc_ids": stage_local,
+    }
+
+
+def _collect_corpus_candidates(source_dir: Path) -> dict[str, tuple[Path, dict[str, Any]]]:
+    """Collect (doc_id -> (md_path, catalog_meta)) from a corpus (`docs/` + `catalog.json`) or `parsed/` tree."""
+    source_dir = Path(source_dir).resolve()
+    candidates: dict[str, tuple[Path, dict[str, Any]]] = {}
+    catalog = CorpusStore(source_dir).load_catalog()
+
+    docs_dir = source_dir / "docs"
+    if docs_dir.is_dir():
+        for md_path in sorted(docs_dir.glob("*.md")):
+            doc_id = md_path.stem
+            meta = dict(catalog.get(doc_id) or {"doc_id": doc_id, "title": doc_id})
+            candidates[doc_id] = (md_path, meta)
+
+    parsed_dir = source_dir / "parsed"
+    if parsed_dir.is_dir():
+        for md_path in sorted(parsed_dir.glob("*.md")):
+            stem = md_path.stem
+            doc_id = stem.split("_", 1)[0] if "_" in stem else stem
+            if doc_id not in candidates:
+                meta = dict(catalog.get(doc_id) or {"doc_id": doc_id, "title": stem})
+                candidates[doc_id] = (md_path, meta)
+    return candidates
+
+
 def materialize_stage_workspace(
     stage_root: Path,
     *,
     source_db_dir: Path,
     source_corpus_dir: Path,
-    visible_doc_ids: tuple[str, ...] | list[str] | None,
+    visible_doc_ids: tuple[str, ...] | list[str] | None = None,
+    visible_corpus_config: dict[str, Any] | Path | None = None,
+    background_corpus_dir: Path | None = None,
     goal_payload: dict[str, Any],
     gated_writes: bool,
 ) -> dict[str, Path]:
@@ -538,26 +659,93 @@ def materialize_stage_workspace(
     for d in (db_dir, corpus_dir / "docs", staging_dir, receipts_dir, packets_dir):
         d.mkdir(parents=True, exist_ok=True)
 
+    source_db_dir = Path(source_db_dir).resolve()
     src_store = TidasStore(source_db_dir)
     dst_store = TidasStore(db_dir)
-    for key, rec in src_store.load_all().items():
-        kind, ident, ver = parse_entity_key_str(key)
-        cat = KIND_TO_CATEGORY[kind]
-        atomic_write_json(db_dir / cat / f"{ident}_{ver}.json", strip_platform_fields(rec["payload"]))
-    dst_store.rebuild_index()
+    cow_sqlite = source_db_dir / "lci_store.sqlite"
+    if cow_sqlite.is_file():
+        dst_sqlite = db_dir / "lci_store.sqlite"
+        shutil.copyfile(cow_sqlite, dst_sqlite)
+        os.chmod(dst_sqlite, 0o644)
+    else:
+        for key, rec in src_store.load_all().items():
+            kind, ident, ver = parse_entity_key_str(key)
+            cat = KIND_TO_CATEGORY[kind]
+            atomic_write_json(db_dir / cat / f"{ident}_{ver}.json", strip_platform_fields(rec["payload"]))
+        dst_store.rebuild_index()
 
-    src_corpus = CorpusStore(source_corpus_dir)
-    src_catalog = src_corpus.load_catalog()
+    src_candidates = _collect_corpus_candidates(source_corpus_dir)
+    resolved_cfg = resolve_visible_corpus_config(visible_corpus_config) if visible_corpus_config is not None else None
+
+    mounted_sources: dict[str, tuple[Path, dict[str, Any]]] = {}
+    excluded_ids: set[str] = set()
+    stage_local_ids: tuple[str, ...] = ()
+    corpus_mode = "whitelist" if visible_doc_ids is not None else "full_source_corpus"
+    mount_bg = False
+
+    if resolved_cfg is not None and resolved_cfg["corpus_mode"] == "temporally_scoped_open_pool":
+        corpus_mode = "temporally_scoped_open_pool"
+        mount_bg = bool(resolved_cfg["mount_clean_background_pool"])
+        excluded_ids = set(resolved_cfg["excluded_future_or_leaked_doc_ids"])
+        stage_local_ids = tuple(resolved_cfg["stage_local_corpus_doc_ids"])
+
+        pool: dict[str, tuple[Path, dict[str, Any]]] = {}
+        if mount_bg and background_corpus_dir is not None:
+            pool.update(_collect_corpus_candidates(background_corpus_dir))
+        pool.update(src_candidates)
+
+        missing_local = [
+            did for did in stage_local_ids if did not in excluded_ids and did not in pool
+        ]
+        if missing_local:
+            raise FileNotFoundError(
+                f"stage_local_corpus_doc_ids missing from visible corpus sources: {missing_local}"
+            )
+        for doc_id, item in sorted(pool.items()):
+            if doc_id in excluded_ids:
+                continue
+            mounted_sources[doc_id] = item
+    else:
+        if resolved_cfg is not None:
+            excluded_ids = set(resolved_cfg["excluded_future_or_leaked_doc_ids"])
+            stage_local_ids = tuple(resolved_cfg["stage_local_corpus_doc_ids"])
+            allowed_ids = set(stage_local_ids) if stage_local_ids else None
+        else:
+            allowed_ids = None if visible_doc_ids is None else set(visible_doc_ids)
+
+        for doc_id, item in sorted(src_candidates.items()):
+            if doc_id in excluded_ids:
+                continue
+            if allowed_ids is not None and doc_id not in allowed_ids:
+                continue
+            mounted_sources[doc_id] = item
+
     visible_docs_meta: list[dict[str, Any]] = []
-    allowed_ids = None if visible_doc_ids is None else set(visible_doc_ids)
-    for md_path in sorted((Path(source_corpus_dir) / "docs").glob("*.md")):
-        doc_id = md_path.stem
-        if allowed_ids is not None and doc_id not in allowed_ids:
-            continue
-        shutil.copyfile(md_path, corpus_dir / "docs" / md_path.name)
-        meta = dict(src_catalog.get(doc_id) or {"doc_id": doc_id, "title": doc_id})
-        visible_docs_meta.append(meta)
+    for doc_id, (md_path, meta) in sorted(mounted_sources.items()):
+        shutil.copyfile(md_path, corpus_dir / "docs" / f"{doc_id}.md")
+        meta_copy = dict(meta)
+        meta_copy.setdefault("doc_id", doc_id)
+        meta_copy.setdefault("title", doc_id)
+        visible_docs_meta.append(meta_copy)
+
+    # Hard check that excluded temporal docs never materialized into docs/
+    leaked = [did for did in excluded_ids if (corpus_dir / "docs" / f"{did}.md").exists()]
+    if leaked:
+        raise AssertionError(f"Excluded temporal/leaked documents materialized in corpus: {leaked}")
+
     atomic_write_json(corpus_dir / "catalog.json", {"documents": visible_docs_meta})
+    atomic_write_json(
+        corpus_dir / "mount_manifest.json",
+        {
+            "schema": "lci-bench.corpus-mount-manifest.v1",
+            "corpus_mode": corpus_mode,
+            "mount_clean_background_pool": mount_bg,
+            "mounted_doc_count": len(visible_docs_meta),
+            "mounted_doc_ids": sorted(mounted_sources.keys()),
+            "excluded_future_or_leaked_doc_ids": sorted(excluded_ids),
+            "stage_local_corpus_doc_ids": list(stage_local_ids),
+        },
+    )
     CorpusStore(corpus_dir).rebuild_index()
 
     atomic_write_json(stage_root / "public_goal.json", goal_payload)
@@ -580,4 +768,5 @@ __all__ = [
     "TidasStore",
     "extract_dataset_summary",
     "materialize_stage_workspace",
+    "resolve_visible_corpus_config",
 ]

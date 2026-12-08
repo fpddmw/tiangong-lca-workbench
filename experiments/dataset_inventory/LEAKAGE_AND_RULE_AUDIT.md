@@ -30,7 +30,7 @@
 ## 3. Exact `17 + 2 + 12` Skills Partition (`P0-05`)
 
 - **Shared Scientific (`17`)**: `document-granular-decompose`, `flow-governance-review`, `flow-hybrid-search`, `lca-study`, `lifecycleinventory-review`, `lifecyclemodel-automated-builder`, `lifecyclemodel-hybrid-search`, `lifecyclemodel-recursive-orchestrator`, `lifecyclemodel-resulting-process-builder`, `process-automated-builder`, `process-dedup-review`, `process-hybrid-search`, `process-scope-statistics`, `source-evidence-dataset-development`, `tidas-bilingual-transcreation`, `tidas-contract-context`, `tidas-data-import`
-- **StateGatedWorkbench Orchestration (`2`)**: `workbench-card-runner`, `workbench-package-lead`
+- **LCI-Workbench Orchestration (`2`)**: `workbench-card-runner`, `workbench-package-lead`
 - **Excluded Platform/Ops (`12`)**: `academic-paper-download`, `current-account-dataset-review`, `dataset-rls-maintenance`, `embedding-ft`, `external-dataset-curated-import`, `foundry-tidas-authoring`, `foundry-tidas-import`, `lca-publish-executor`, `tiangong-kb-report-search`, `tiangong-kb-sci-search`, `tiangong-lca-remote-ops`, `workbench-coordinator`
 
 ## 4. Detailed Findings of the 5 Cross-Exposure Audits (`P0-04`)

@@ -2,7 +2,7 @@
 
 > [!IMPORTANT]
 > 本文件严格区分两件性质完全不同的验证工作（不再拿开发者自制夹具的全绿替代科学评价器的准确性证明）：
-> 1. **确定性核验辅助工具的工程回归测试（已完成，`28/28`）**：利用 `Set A` `28` 套结构化夹具，检验 [`programmatic_checks.py`](../lci_bench/programmatic_checks.py) 的 Schema、引用、不可变版本、$T_{\text{pin}}$ 保护、单位量纲链、基本流方向、算术质量账本、通用边界消元投影、EF 3.1 LCIA 求解与 `delta_scanner` 是否准确提取客观事实（**不含任何个案关键词字典或 UUID 白名单**）。
+> 1. **确定性核验辅助工具的工程回归测试（已完成，`28/28`）**：利用 `Set A` `28` 套结构化夹具，检验 [`programmatic_checks.py`](../lci_bench/programmatic_checks.py) 的 Schema、引用、不可变版本、$T_{\text{pin}}$ 保护、单位量纲链、基本流方向、算术质量账本、有适用限度声明的无环子图近似投影、局部直接排放 EF 3.1 气候表征估计与 `delta_scanner` 是否准确提取客观事实（**不含任何个案关键词字典或 UUID 白名单**）。
 > 2. **方法设盲独立 `LLM Judge` 的人类专家校准与表达不变性验证（待 `Set A` 实跑校准执行，`[ ]`）**：按照 [`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md) 对 `Set A` `30–50` 个多范式真实及对照产出做双专家盲标，实测真实评价偏差与一致性后方可锁盘测试 `Set B`。
 
 ---
@@ -25,7 +25,7 @@
 
 | 验证指标 | 目标含义 | 校验数据来源（禁止开发者自制夹具冒充） | 状态 |
 | :--- | :--- | :--- | :---: |
-| **`Human–Judge κ`** | 独立 Judge 与人类 LCA 专家四维/五态裁决一致率 | `Set A` `30–50` 个真实多范式产出盲标 | `[ ]` 待校准 |
+| **`Human–Judge κ` / `Weighted κ` / `Krippendorff α`** | 独立 Judge 与人类 LCA 专家在四项分类质量准则与五态目标裁决上的一致率（含加权 κ 与序数 α） | `Set A` `30–50` 个真实多范式产出盲标 | `[ ]` 待校准 |
 | **`Human–Human κ`** | 双人类专家独立盲标基准一致率 | `Set A` 校准子集 + `Set B` 重叠盲审子集 | `[ ]` 待校准 |
 | **`Judge–Judge κ`** | 两家异构模型家族 Judge 间稳定性 | `Set A` 全部样本 & `Set B` 全量统计 | `[ ]` 待校准 |
 | **`FAR` / `FRR` / `Critical Error Recall`** | Judge 误放行无效资产率、误拒有效资产率及致命错误召回率 | 以人类专家盲标为真值计算 | `[ ]` 待校准 |

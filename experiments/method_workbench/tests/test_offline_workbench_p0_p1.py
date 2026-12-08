@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprehensive P0-05, P0-07, and P1-15 tests for offline StateGatedWorkbench."""
+"""Tests for offline LCI-Workbench packaging, rule cleaning, and fair paradigm configs."""
 from __future__ import annotations
 
 import hashlib
@@ -20,9 +20,27 @@ SHARED_SKILLS_DIR = EXPERIMENTS_DIR / "shared_domain_skills"
 SKILLS_MANIFEST_PATH = EXPERIMENTS_DIR / "dataset_inventory" / "SKILLS_PARTITION_MANIFEST.json"
 RULE_AUDIT_PATH = EXPERIMENTS_DIR / "dataset_inventory" / "RULE_AUDIT_MANIFEST.json"
 
-for _p in (str(METHOD_WB_DIR), str(METHOD_WB_DIR / "bin"), str(EXPERIMENTS_DIR), str(REPO_ROOT)):
+for _p in (str(REPO_ROOT), str(EXPERIMENTS_DIR)):
     if _p not in sys.path:
         sys.path.append(_p)
+for _pin in reversed((str(METHOD_WB_DIR), str(METHOD_WB_DIR / "bin"))):
+    while _pin in sys.path:
+        sys.path.remove(_pin)
+    sys.path.insert(0, _pin)
+for _shadow_name in list(sys.modules):
+    if _shadow_name in {
+        "env_run",
+        "persist_card",
+        "check_package_closure",
+        "cli_guard",
+        "execution_lease",
+        "ledger",
+        "write_journal",
+    } or _shadow_name == "dataset_checks" or _shadow_name.startswith("dataset_checks."):
+        mod = sys.modules.get(_shadow_name)
+        mod_file = str(getattr(mod, "__file__", "") or "")
+        if mod_file and str(METHOD_WB_DIR / "bin") not in mod_file:
+            del sys.modules[_shadow_name]
 
 import check_package_closure  # noqa: E402
 import offline_store_bridge  # noqa: E402
@@ -195,11 +213,11 @@ class TestOfflineWorkbenchP0P1(unittest.TestCase):
                     f"Residual CLI alias in {fp.relative_to(SHARED_SKILLS_DIR)}:{lineno}: {line}",
                 )
 
-        # Identical shared_17 loaded by DirectAutonomous, ModularRAG-LCA, RolePipeline-MAS, StateGatedWorkbench
+        # Identical shared_17 loaded by DirectAutonomous, ModularRAG-LCA, RolePipeline-MAS, LCI-Workbench
         da_dirs = paradigm_configs.resolve_skill_dirs_for_paradigm("DirectAutonomous", EXPERIMENTS_DIR)
         rag_dirs = paradigm_configs.resolve_skill_dirs_for_paradigm("ModularRAG-LCA", EXPERIMENTS_DIR)
         mas_dirs = paradigm_configs.resolve_skill_dirs_for_paradigm("RolePipeline-MAS", EXPERIMENTS_DIR)
-        wb_dirs = paradigm_configs.resolve_skill_dirs_for_paradigm("StateGatedWorkbench", EXPERIMENTS_DIR)
+        wb_dirs = paradigm_configs.resolve_skill_dirs_for_paradigm("LCI-Workbench", EXPERIMENTS_DIR)
         self.assertEqual(len(da_dirs), 17)
         self.assertEqual(da_dirs, rag_dirs)
         self.assertEqual(da_dirs, mas_dirs)
@@ -723,7 +741,7 @@ print(json.dumps(out))
             "DirectAutonomous",
             "ModularRAG-LCA",
             "RolePipeline-MAS",
-            "StateGatedWorkbench",
+            "LCI-Workbench",
             "LeadAuthor-NoClosureGate",
             "LeadAuthor-NoReview",
             "SingleAuthor-Gated",
@@ -732,6 +750,8 @@ print(json.dumps(out))
             "FrozenRuleTransfer",
         }
         self.assertEqual(set(paradigm_configs.PARADIGM_SPECS.keys()), expected_paradigms)
+        self.assertEqual(paradigm_configs.get_paradigm_spec("StateGatedWorkbench").name, "LCI-Workbench")
+        self.assertEqual(paradigm_configs.get_paradigm_spec("state_gated_workbench").name, "LCI-Workbench")
         da = paradigm_configs.get_paradigm_spec("DirectAutonomous")
         self.assertTrue(da.allow_native_subagents)
         self.assertTrue(da.shared_skills_17)

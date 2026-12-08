@@ -14,7 +14,7 @@
     "corpus_clean_zero_exposure_docs": 701
   },
   "set_a_dev_calibration": {
-    "purpose": "Development, calibration, six-state evaluator meta-validation, and optional Tier-3 Frozen-rule transfer distillation source (strictly excluded from Set B headline scores)",
+    "purpose": "Development, calibration, evaluator calibration and meta-validation, and optional Tier-3 Frozen-rule transfer distillation source (strictly excluded from Set B headline scores)",
     "episodes": [
       {
         "episode_id": "EP-02",

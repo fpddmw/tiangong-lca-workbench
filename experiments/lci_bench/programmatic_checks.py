@@ -2,8 +2,10 @@
 
 Programmatic checks provide objective facts (schema, reference resolution, version immutability,
 T_pin non-mutation, unit-dimension chains, elementary-emission direction, mass balance arithmetic,
-subgraph boundary elimination, EF 3.1 LCIA solve, and whole-DB ΔD_t diff) to autonomous LLM Judges.
-They NEVER replace scientific judgment with case-specific keyword dictionaries or UUID whitelists.
+bounded acyclic subgraph boundary approximation, direct-emission EF 3.1 climate characterization,
+and whole-DB ΔD_t diff) to autonomous LLM Judges.
+They NEVER replace scientific judgment with case-specific keyword dictionaries or UUID whitelists,
+and bounded approximations explicitly report their diagnostic scope and limitations.
 """
 
 from __future__ import annotations
@@ -123,6 +125,8 @@ def load_flow_metadata(db_dir: Path, staged_records: dict[str, dict[str, Any]]) 
     """Load flow UUID/version/bilingual names from db_dir and staged overlay."""
     meta: dict[str, dict[str, str]] = {}
     sqlite_db = db_dir / "lci_store.sqlite"
+    if not sqlite_db.is_file():
+        sqlite_db = db_dir / "_fts_index.sqlite"
     if sqlite_db.is_file():
         conn = _open_sqlite_readonly(sqlite_db)
         try:
@@ -206,13 +210,35 @@ def parse_process_exchanges(rec: dict[str, Any], flow_meta: dict[str, dict[str, 
     }
 
 
+_MASS_TO_KG: dict[str, float] = {
+    "kg": 1.0,
+    "kilogram": 1.0,
+    "kilograms": 1.0,
+    "g": 1e-3,
+    "gram": 1e-3,
+    "grams": 1e-3,
+    "mg": 1e-6,
+    "ug": 1e-9,
+    "µg": 1e-9,
+    "t": 1000.0,
+    "ton": 1000.0,
+    "tons": 1000.0,
+    "tonne": 1000.0,
+    "tonnes": 1000.0,
+    "mt": 1000.0,
+    "lb": 0.45359237,
+}
+
+
 def project_deliverable_subgraph(
     target_proc_keys: list[str],
     all_other_target_proc_keys: set[str],
     staged_records: dict[str, dict[str, Any]],
     flow_meta: dict[str, dict[str, str]],
+    *,
+    max_iterations: int = 32,
 ) -> dict[str, Any]:
-    """Perform case-agnostic boundary elimination across multi-process chains belonging to one deliverable."""
+    """Perform bounded acyclic boundary projection for one deliverable and report explicit diagnostic limits."""
     proc_infos: dict[str, dict[str, Any]] = {}
     for k, rec in staged_records.items():
         if rec["kind"] == "process":
@@ -220,7 +246,21 @@ def project_deliverable_subgraph(
 
     target_procs = [k for k in target_proc_keys if k in proc_infos]
     if not target_procs:
-        return {"processes": [], "is_decomposed": False, "projected_exchanges": [], "qref_amount": 0.0}
+        return {
+            "diagnostic_scope": "bounded_acyclic_chain_approximation",
+            "processes": [],
+            "is_decomposed": False,
+            "projected_exchanges": [],
+            "qref_amount": 0.0,
+            "sink_candidates": [],
+            "ambiguous_sink_warning": False,
+            "multiple_internal_suppliers_flows": [],
+            "converged": True,
+            "iterations_used": 0,
+            "max_unconverged_scale": 0.0,
+            "projection_reliable": False,
+            "limitations": ["no_matching_target_process"],
+        }
 
     producers_by_flow: dict[str, list[str]] = {}
     for pk, pinfo in proc_infos.items():
@@ -235,12 +275,13 @@ def project_deliverable_subgraph(
         for ex in proc_infos[pk]["exchanges"]:
             if ex["direction"] == "input" and ex["flow_key"]:
                 consumed_inside.add(ex["flow_key"])
-    sink_candidates = [
+    sink_candidates = sorted(
         pk
         for pk in target_procs
         if not any(q["flow_key"] in consumed_inside for q in proc_infos[pk]["qref_exchanges"])
-    ]
-    main_pk = sink_candidates[-1] if sink_candidates else target_procs[-1]
+    )
+    ambiguous_sink = len(sink_candidates) > 1 or (not sink_candidates and len(target_procs) > 1)
+    main_pk = sink_candidates[0] if sink_candidates else sorted(target_procs)[0]
 
     internal_procs: list[str] = list(dict.fromkeys(target_procs))
     queue: deque[str] = deque(internal_procs)
@@ -263,15 +304,25 @@ def project_deliverable_subgraph(
     main_qref_flow_keys = {q["flow_key"] for q in main_info["qref_exchanges"]}
 
     if not is_decomposed:
+        limitations = ["ambiguous_sink_candidate"] if ambiguous_sink else []
         return {
+            "diagnostic_scope": "bounded_acyclic_chain_approximation",
             "processes": [main_info],
             "main_process": main_info,
             "is_decomposed": False,
             "projected_exchanges": list(main_info["exchanges"]),
             "qref_amount": main_qref_amt,
+            "sink_candidates": sink_candidates,
+            "ambiguous_sink_warning": ambiguous_sink,
+            "multiple_internal_suppliers_flows": [],
+            "converged": True,
+            "iterations_used": 0,
+            "max_unconverged_scale": 0.0,
+            "projection_reliable": not ambiguous_sink,
+            "limitations": limitations,
         }
 
-    internal_supplier: dict[str, tuple[str, float]] = {}
+    internal_producers_map: dict[str, list[tuple[str, float]]] = {}
     for pk in internal_procs:
         if pk == main_pk:
             continue
@@ -279,11 +330,24 @@ def project_deliverable_subgraph(
         for qex in pinfo["qref_exchanges"]:
             fk = qex["flow_key"]
             if fk and fk not in main_qref_flow_keys and qex["amount"] > 0:
-                internal_supplier[fk] = (pk, qex["amount"])
+                internal_producers_map.setdefault(fk, []).append((pk, qex["amount"]))
+
+    internal_supplier: dict[str, tuple[str, float]] = {}
+    multi_supplier_flows: list[str] = []
+    for fk, plist in sorted(internal_producers_map.items()):
+        distinct_pks = {pk for pk, _ in plist}
+        if len(distinct_pks) == 1:
+            internal_supplier[fk] = plist[0]
+        else:
+            # Do NOT silently overwrite when multiple internal processes produce the same flow!
+            multi_supplier_flows.append(fk)
 
     proc_scales: dict[str, float] = {main_pk: 1.0}
     pending_scales: dict[str, float] = {main_pk: 1.0}
-    for _ in range(16):
+    converged = False
+    iterations_used = 0
+    for it in range(1, max_iterations + 1):
+        iterations_used = it
         next_pending: dict[str, float] = {}
         for pk, scale in pending_scales.items():
             for ex in proc_infos[pk]["exchanges"]:
@@ -296,46 +360,101 @@ def project_deliverable_subgraph(
                     if add_scale > 1e-15:
                         proc_scales[sup_pk] = proc_scales.get(sup_pk, 0.0) + add_scale
                         next_pending[sup_pk] = next_pending.get(sup_pk, 0.0) + add_scale
-        if not next_pending:
-            break
         pending_scales = next_pending
+        if not pending_scales:
+            converged = True
+            break
 
-    agg: dict[tuple[str, str], dict[str, Any]] = {}
+    max_unconverged_scale = max(pending_scales.values(), default=0.0) if not converged else 0.0
+    agg: dict[tuple[str, str, str], dict[str, Any]] = {}
     for pk, scale in proc_scales.items():
         for ex in proc_infos[pk]["exchanges"]:
             fk = ex["flow_key"]
             if fk in internal_supplier:
                 continue
-            key_sig = (ex["direction"], fk or f"{ex['name_en']}|{ex['short_description']}")
+            unit_norm = str(ex.get("unit") or "").strip().lower()
+            key_sig = (ex["direction"], fk or f"{ex['name_en']}|{ex['short_description']}", unit_norm)
             if key_sig not in agg:
                 agg[key_sig] = {**ex, "amount": ex["amount"] * scale}
             else:
                 agg[key_sig]["amount"] += ex["amount"] * scale
 
+    limitations: list[str] = []
+    if ambiguous_sink:
+        limitations.append("ambiguous_sink_candidate")
+    if multi_supplier_flows:
+        limitations.append("multiple_internal_suppliers_left_uneliminated")
+    if not converged:
+        limitations.append(f"unconverged_after_{max_iterations}_iterations")
+
     return {
+        "diagnostic_scope": "bounded_acyclic_chain_approximation",
         "processes": [proc_infos[pk] for pk in internal_procs],
         "main_process": main_info,
         "is_decomposed": True,
         "projected_exchanges": list(agg.values()),
         "qref_amount": main_qref_amt,
+        "sink_candidates": sink_candidates,
+        "ambiguous_sink_warning": ambiguous_sink,
+        "multiple_internal_suppliers_flows": multi_supplier_flows,
+        "converged": converged,
+        "iterations_used": iterations_used,
+        "max_unconverged_scale": max_unconverged_scale,
+        "projection_reliable": bool(converged and not ambiguous_sink and not multi_supplier_flows),
+        "limitations": limitations,
     }
 
 
-def solve_ef31_direct_climate_estimate(exchanges: list[dict[str, Any]], db_dir: Path) -> float | None:
-    """Compute direct biosphere EF 3.1 Climate Change kg CO2e estimate when climate CFs are present in db_dir."""
+def _load_climate_lcia_methods(db_dir: Path) -> list[tuple[str, dict[str, Any]]]:
+    methods: list[tuple[str, dict[str, Any]]] = []
     lcia_dir = db_dir / "lciamethods"
-    if not lcia_dir.is_dir():
-        return None
-    cf_by_flow_uuid: dict[str, float] = {}
-    for jp in sorted(lcia_dir.glob("*.json")):
+    if lcia_dir.is_dir():
+        for jp in sorted(lcia_dir.glob("*.json")):
+            try:
+                methods.append((jp.name, json.loads(jp.read_text(encoding="utf-8"))))
+            except (OSError, ValueError):
+                continue
+    if not methods and (db_dir / "lci_store.sqlite").is_file():
+        conn = _open_sqlite_readonly(db_dir / "lci_store.sqlite")
         try:
-            doc = json.loads(jp.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
+            for r in conn.execute("SELECT key, payload_json FROM payloads WHERE kind = 'lciamethod' ORDER BY key").fetchall():
+                try:
+                    methods.append((str(r["key"]), json.loads(r["payload_json"])))
+                except ValueError:
+                    continue
+        finally:
+            conn.close()
+    return methods
+
+
+def estimate_direct_biosphere_climate_ef31(
+    exchanges: list[dict[str, Any]],
+    db_dir: Path,
+) -> dict[str, Any]:
+    """Compute a direct biosphere-output EF 3.1 Climate Change estimate with mass-unit conversion & caveats.
+
+    NOTE: This characterizes ONLY direct elementary outputs in *exchanges*; it is NOT a full
+    product-system LCI/LCIA matrix solve.
+    """
+    methods = _load_climate_lcia_methods(db_dir)
+    selected_name = ""
+    selected_priority = -1
+    cf_by_flow_uuid: dict[str, float] = {}
+
+    for label, doc in methods:
         body = doc.get("LCIAMethodDataSet") or {}
-        name_txt = json.dumps(at(body, "LCIAMethodInformation", "dataSetInformation", "name") or {}, ensure_ascii=False).lower()
-        if "climate change" not in name_txt and "global warming" not in name_txt:
+        name_txt = json.dumps(
+            at(body, "LCIAMethodInformation", "dataSetInformation", "name") or label,
+            ensure_ascii=False,
+        )
+        low = name_txt.lower()
+        if "climate change" not in low and "global warming" not in low:
             continue
+        is_sub = any(tok in low for tok in ("biogenic", "fossil", "land use", "land transformation"))
+        priority = (2 if "ef" in low or "3.1" in low else 1) + (0 if is_sub else 2)
+        if priority <= selected_priority:
+            continue
+        factors_map: dict[str, float] = {}
         for fac in array(at(body, "characterisationFactors", "factor")):
             if not isinstance(fac, dict):
                 continue
@@ -343,17 +462,71 @@ def solve_ef31_direct_climate_estimate(exchanges: list[dict[str, Any]], db_dir: 
             fu = str(ref.get("@refObjectId") or "").lower()
             mv = _to_float(fac.get("meanValue"))
             if fu and mv is not None:
-                cf_by_flow_uuid[fu] = mv
-        break
+                factors_map[fu] = mv
+        if factors_map:
+            selected_priority = priority
+            selected_name = name_txt
+            cf_by_flow_uuid = factors_map
+
     if not cf_by_flow_uuid:
-        return None
+        return {
+            "scope": "direct_elementary_outputs_only_not_full_lcia_matrix",
+            "method_name": None,
+            "kg_co2e": None,
+            "matched_flow_count": 0,
+            "unconverted_unit_exchanges": [],
+            "limitations": ["no_climate_lcia_method_found_in_db"],
+        }
+
     total = 0.0
     matched = 0
+    assumed_kg_units = 0
+    unconverted: list[dict[str, Any]] = []
     for ex in exchanges:
-        if ex.get("direction") == "output" and ex.get("flow_uuid") in cf_by_flow_uuid:
-            total += float(ex.get("amount") or 0.0) * cf_by_flow_uuid[ex["flow_uuid"]]
-            matched += 1
-    return total if matched > 0 else None
+        if ex.get("direction") != "output":
+            continue
+        fu = str(ex.get("flow_uuid") or "").lower()
+        if fu not in cf_by_flow_uuid:
+            continue
+        unit_raw = str(ex.get("unit") or "").strip()
+        unit_low = unit_raw.lower()
+        if not unit_low:
+            factor = 1.0
+            assumed_kg_units += 1
+        elif unit_low in _MASS_TO_KG:
+            factor = _MASS_TO_KG[unit_low]
+        else:
+            unconverted.append(
+                {
+                    "flow_uuid": fu,
+                    "unit": unit_raw,
+                    "amount": ex.get("amount"),
+                }
+            )
+            continue
+        total += float(ex.get("amount") or 0.0) * factor * cf_by_flow_uuid[fu]
+        matched += 1
+
+    limitations = ["direct_biosphere_outputs_only_upstream_supply_chain_excluded"]
+    if assumed_kg_units:
+        limitations.append(f"assumed_kg_for_{assumed_kg_units}_unitless_exchanges")
+    if unconverted:
+        limitations.append("skipped_matched_flows_with_unrecognized_or_non_mass_unit")
+
+    return {
+        "scope": "direct_elementary_outputs_only_not_full_lcia_matrix",
+        "method_name": selected_name,
+        "kg_co2e": total if matched > 0 else None,
+        "matched_flow_count": matched,
+        "unconverted_unit_exchanges": unconverted,
+        "limitations": limitations,
+    }
+
+
+def solve_ef31_direct_climate_estimate(exchanges: list[dict[str, Any]], db_dir: Path) -> float | None:
+    """Return scalar kg CO2e from `estimate_direct_biosphere_climate_ef31` (direct biosphere outputs only)."""
+    val = estimate_direct_biosphere_climate_ef31(exchanges, db_dir).get("kg_co2e")
+    return float(val) if val is not None else None
 
 
 def build_programmatic_verification_pack(
@@ -448,26 +621,44 @@ def build_programmatic_verification_pack(
         for tid, pks in proc_keys_by_target.items():
             other = all_declared_proc_keys - set(pks)
             proj = project_deliverable_subgraph(pks, other, staged_records, flow_meta)
-            direct_cc = solve_ef31_direct_climate_estimate(proj.get("projected_exchanges", []), db_dir)
+            cc_est = estimate_direct_biosphere_climate_ef31(proj.get("projected_exchanges", []), db_dir)
             subgraph_projections[tid] = {
+                "diagnostic_scope": proj["diagnostic_scope"],
                 "is_decomposed": proj["is_decomposed"],
                 "process_count": len(proj["processes"]),
                 "qref_amount": proj["qref_amount"],
                 "projected_exchanges": proj["projected_exchanges"],
-                "direct_ef31_climate_kg_co2e": direct_cc,
+                "projection_reliable": proj["projection_reliable"],
+                "converged": proj["converged"],
+                "iterations_used": proj["iterations_used"],
+                "max_unconverged_scale": proj["max_unconverged_scale"],
+                "ambiguous_sink_warning": proj["ambiguous_sink_warning"],
+                "multiple_internal_suppliers_flows": proj["multiple_internal_suppliers_flows"],
+                "limitations": proj["limitations"],
+                "direct_ef31_climate_kg_co2e": cc_est["kg_co2e"],
+                "direct_biosphere_climate_estimate": cc_est,
             }
     else:
         # Native-only fallback (no manifest provided): summarize every staged process directly
         for key, rec in sorted(staged_records.items()):
             if rec["kind"] == "process":
                 proj = project_deliverable_subgraph([key], set(), staged_records, flow_meta)
-                direct_cc = solve_ef31_direct_climate_estimate(proj.get("projected_exchanges", []), db_dir)
+                cc_est = estimate_direct_biosphere_climate_ef31(proj.get("projected_exchanges", []), db_dir)
                 subgraph_projections[key] = {
+                    "diagnostic_scope": proj["diagnostic_scope"],
                     "is_decomposed": proj["is_decomposed"],
                     "process_count": len(proj["processes"]),
                     "qref_amount": proj["qref_amount"],
                     "projected_exchanges": proj["projected_exchanges"],
-                    "direct_ef31_climate_kg_co2e": direct_cc,
+                    "projection_reliable": proj["projection_reliable"],
+                    "converged": proj["converged"],
+                    "iterations_used": proj["iterations_used"],
+                    "max_unconverged_scale": proj["max_unconverged_scale"],
+                    "ambiguous_sink_warning": proj["ambiguous_sink_warning"],
+                    "multiple_internal_suppliers_flows": proj["multiple_internal_suppliers_flows"],
+                    "limitations": proj["limitations"],
+                    "direct_ef31_climate_kg_co2e": cc_est["kg_co2e"],
+                    "direct_biosphere_climate_estimate": cc_est,
                 }
 
     native_notes = [extract_native_provenance_notes(rec) for rec in sorted(staged_records.values(), key=lambda r: r["key"])]
@@ -502,6 +693,7 @@ def build_programmatic_verification_pack(
 
 __all__ = [
     "build_programmatic_verification_pack",
+    "estimate_direct_biosphere_climate_ef31",
     "extract_native_provenance_notes",
     "load_flow_metadata",
     "parse_process_exchanges",

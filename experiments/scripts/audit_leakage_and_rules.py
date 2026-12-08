@@ -473,8 +473,8 @@ SHARED_17_SKILLS: dict[str, str] = {
 }
 
 ORCH_2_SKILLS: dict[str, str] = {
-    "workbench-card-runner": "StateGatedWorkbench single-card Author/Reviewer/persist_card orchestration.",
-    "workbench-package-lead": "StateGatedWorkbench multi-process scenario package Lead orchestration.",
+    "workbench-card-runner": "LCI-Workbench single-card Author/Reviewer/persist_card orchestration.",
+    "workbench-package-lead": "LCI-Workbench multi-process scenario package Lead orchestration.",
 }
 
 EXCLUDED_12_SKILLS: dict[str, str] = {
@@ -1166,7 +1166,7 @@ def render_markdown(
         "## 3. Exact `17 + 2 + 12` Skills Partition (`P0-05`)",
         "",
         f"- **Shared Scientific (`{ss['shared_scientific_count']}`)**: " + ", ".join(f"`{x['skill_name']}`" for x in skills_manifest["partitions"]["shared_17_scientific"]),
-        f"- **StateGatedWorkbench Orchestration (`{ss['workbench_orchestration_count']}`)**: " + ", ".join(f"`{x['skill_name']}`" for x in skills_manifest["partitions"]["workbench_orchestration_2"]),
+        f"- **LCI-Workbench Orchestration (`{ss['workbench_orchestration_count']}`)**: " + ", ".join(f"`{x['skill_name']}`" for x in skills_manifest["partitions"]["workbench_orchestration_2"]),
         f"- **Excluded Platform/Ops (`{ss['excluded_platform_ops_count']}`)**: " + ", ".join(f"`{x['skill_name']}`" for x in skills_manifest["partitions"]["excluded_platform_ops_12"]),
         "",
         "## 4. Detailed Findings of the 5 Cross-Exposure Audits (`P0-04`)",

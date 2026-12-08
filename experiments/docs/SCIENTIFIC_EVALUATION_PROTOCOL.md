@@ -1,129 +1,131 @@
-# Scientific Evaluation Protocol（科学评价最高协议 · 唯一权威评价规范）
+# LCI 数据质量与任务完成度评价协议（Evaluation of LCI Data Quality and Task Completion）
 
-> [!IMPORTANT]
-> 本文档为当前研究中**科学评价、独立 `LLM-as-a-Judge` 审查、确定性核验工具、`Q–C–E` 指标计算、少量人类专家校准与误差报告**的唯一现行最高权威协议。
-> 原先写入 [`ICML_RESEARCH_BASELINE.md`](ICML_RESEARCH_BASELINE.md) 第 5.5 节及 [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md) 第 1.5 节的 **“正式评测全程零 `LLM-as-a-Judge` / 纯程序确定性多解裁决”** 条款自本协议生效起**正式废止**。
-
----
-
-## 一、核心科学评价原则
-
-1. **科学有效性定义铁律**：**科学建模可以被确定性核验的部分，不等于科学建模的全部；确定性是验证工具的属性，不是科学有效性的定义。** 真正的 Problem-first 不仅意味着 Method 不应反向定义科学问题，也意味着 Evaluation 不应为了程序自动判卷便利而反向缩小科学问题。
-2. **同行评审式三方自然协同**：对标 `ecoinvent` 数据审查体系与 US EPA LCI 数据质量框架，评价架构映射为最自然的科学分工：
-   - **参评 Agent** = 自主数据生产与维护者（仅对落盘原生数据库变动 $D_t = D_{t-1} \oplus \Delta D_t$ 与可选辅助定位信息负责）；
-   - **确定性程序（Programmatic Verification Helpers）** = 客观核验、数学计算与全库差异提取工具（提供硬事实呈堂证供，**废止主裁判地位**）；
-   - **对参评方法设盲的独立科学审稿人（Method-Blinded Independent LLM Judges）** = 自主回源读文献、查数据库、调工具并承担主要科学裁决的评价主体；
-   - **少量人类领域专家** = 冻结前校准、正式结果分层随机盲审、重大科学分歧终裁与评价不确定度标定。
-3. **禁止评价流程“做题化”与“行政官僚化”**：评价本身不构建具有十几个角色或固定思考顺序的庞大 Judge Harness；要求统一的是**输入证据范围、对参评方法设盲边界、四维科学 Rubric 与可审计输出格式**，具体检索、查库与核验顺序由 Judge Agent 自主完成。
+> [!NOTE]
+> 本文档为论文 **Sec. 4.2（LCI 数据质量与任务完成度评价协议）** 的唯一规范来源，平等且方法设盲地适用于所有参评系统。
+> 任务目标与科学参考档案（`G1–G4`）结构见 [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md)；参评系统配置见 [`METHOD_AND_HARNESS_DESIGN.md`](METHOD_AND_HARNESS_DESIGN.md)。
 
 ---
 
-## 二、极简自主评价流程（4 步闭环）
+## 一、评价设计思路与职责分工
+
+开放式 LCI 数据库建设通常**不存在唯一标准答案**：对于同一工业过程，不同的功能单位尺度（`1 kg` vs `1000 kg`）、等效单过程或串行多工序拆分、不同的合法背景供方、以及在原表缺值时诚实披露的有据工程估计，在 LCA 科学上都可能等价有效。另一方面，物理守恒与 Schema 校验通过也不等于数据科学正确（例如引用错误文献或张冠李戴的工业参数仍可通过质量平衡）。
+
+因此，本协议结合**确定性程序核算**、**方法设盲的模型独立审查**与**少量人类专家校准抽检**完成评价，且**只评判实际落盘的原生 TIDAS 数据库产物、引用关系与可回源依据**，绝不因对话过程文采或系统内部审查通过而给分：
+
+| 评价主体 | 承担职责 | 严格能力边界 |
+| :--- | :--- | :--- |
+| **确定性程序辅助工具**（[`programmatic_checks.py`](../lci_bench/programmatic_checks.py)、[`delta_scanner.py`](../sandbox_store/delta_scanner.py)） | 核验 TIDAS Schema、引用完整性、不可变版本与受保护资产 $T_{\text{pin}}$；计算质量/元素/算术平衡账本；提供带适用限度声明的无环子图投影、局部直接排放 EF 3.1 气候变化估算与全库增量 $\Delta D_t$ 提取 | 仅输出客观计算事实与限度提示；**不作科学有效性主裁判**，**严禁使用个案关键词表或 UUID 白名单替代科学审查** |
+| **方法设盲独立模型审查（`Dual Independent LLM Judges`）** | 两家不同基础模型家族的审查模型各自独立调用只读工具检索一手文献与前后数据库、核对计算与供方适用性，先盲审原文再对照 `G2–G4` 给出四维分类判断与最终目标态裁决 | **严格对参评方法、基础模型、工作台内审回执、对话推理链及成本设盲**；只评判落盘数据增量与合规依据 |
+| **人类领域专家** | 执行冻结前 `Set A` 校准（`30–50` 样本 + 表达不变性对照）、正式 `Set B` 结果 `10%–15%` 分层随机盲审与重大分歧终裁 | 用实测人工真值计算模型审查的 `FAR/FRR/κ/α` 并支撑含测量误差的置信区间推断 |
+
+---
+
+## 二、4 步评价流程、方法设盲边界与只读工具接口
 
 ```text
-[1] 实际科学产物：公开目标 G_t + 当期合法原始文献 E_t + (D_{t-1}, D_t, ΔD_t) + 匿名原生说明
+[1] 输入对象：公开目标 G_t + 当期合法可见一手文献 E_t + 前后全库 (D_{t-1}, D_t, ΔD_t) + 原生内嵌注释（无方法身份标签）
        │
-       ├──▶ [2] 确定性程序工具（前置于事实包 & 供 Judge 按需主动调用）
-       │      • TIDAS Schema / 引用完整性 / 不可变版本 / T_pin 保护 / 基本流方向 / 单位量纲链
-       │      • 质量/元素平衡算术、子图边界消元投影、EF 3.1 LCIA 求解、全库 ΔD_t 差异扫描
-       │      （仅输出客观事实报告与残差数值；严禁以个案关键词表或 UUID 白名单代替科学判卷）
-       │
-       ▼
-[3] 异构双模型家族独立审查（Method-Blinded Judge A & Judge B，分歧时启 Judge C / 人类终裁）
-       • 阶段 A（防锚定优先回源）：先审 G_t + ΔD_t/D_t + 程序事实包 + 自主检索 E_t 原文形成初判
-       • 阶段 B（独立科学参考对照）：对照 verified_facts / 科学原则 / 非排他参考实例做交叉核实
-       • 按四项核心科学判断给出维度结论、可审计证据/计算锚点与 5 态目标裁决
+       ├──▶ [2] 确定性程序核验与增量提取（前置生成客观事实包，并支持 Judge 按需复查）
+       │      • Schema / 引用 / 版本不可变性 / T_pin 非破坏 / 基本流方向 / 单位量纲链
+       │      • 算术余额、声明适用限度的无环子图投影、局部 EF 3.1 气候表征与全库 ΔD_t 变更列表
        │
        ▼
-[4] 少量人类专家校准抽检 & 确定性指标计算 Q–C–E
-       • 分层随机盲审发现双 Judge 一致盲区/方法偏向，计算偏差校正区间
-       • 程序严格依据固定可复算数学公式汇总 Q / C / E 主指标与状态演化指标
+[3] 异构双模型家族独立审查（Method-Blinded Judge A & Judge B；实质分歧启动 Stage C 证据核查员）
+       • Stage A（防锚定初判）：先审 G_t + ΔD_t/D_t + 程序事实包 + 自主查阅 E_t 原文，形成初判
+       • Stage B（参考对照复核）：揭示 G2–G4 非排他参考核对，发现新证据才允许按锚定日志修订
+       • 直接输出四项质量准则分类判断与五态目标结果（Valid / Partially valid / Invalid / Unresolved / Indeterminate）
+       │
+       ▼
+[4] 少量人类专家盲审校准 & 确定性指标计算 Q–C–E
+       • 测算 Human–Judge / Human–Human / Judge–Judge κ、α 与 FAR/FRR
+       • 依据固定数学公式计算 Q / C / E 主指标、聚类 Bootstrap 区间与误差校正灵敏度区间
 ```
 
-### 2.1 对参评方法设盲边界（Method Blinding）
+### 2.1 对参评方法设盲边界（`build_blinded_judge_input`）
 
-| 输入信息项 | 是否提供给 Judge | 说明 |
+| 信息类别 | 是否提供给模型审查员 | 说明 |
 | :--- | :---: | :--- |
-| 真实公开科学目标 $G_t$ | **是** | 原样提供业务/科学需求与声明用途 |
-| 当期合法原始文献库 $E_t$ | **是** | Judge 可全文检索与精确读取 `[Page N]` 原文 |
-| 状态前后全库 $D_{t-1}$、$D_t$ 及全库增量 $\Delta D_t$ | **是** | 允许自主查读任一供方/下游对象（严禁只给摘要） |
-| 落盘数据集内嵌科学说明与可选 `submission_manifest.json` | **是** | 若未提供自定义 `manifest`，不得因此惩罚原生有效产出 |
-| 确定性程序核验事实包与按需计算工具 | **是** | 提供客观算术/引用/LCIA/差异事实 |
-| 独立科学参考（阶段 B 展示：`verified_facts`, `domain_principles`, `non_exclusive_ref`） | **阶段 B 展示** | 阶段 A 先隐去参考实例，防止锚定偏倚 |
-| **参评方法名称、基座模型名、工作流类型** | **否（严格设盲）** | 消除模型偏好与方法标签先入为主 |
-| **工作台内部 `Reviewer PASS` 回执、Author 推理链 / 对话轨迹** | **否（严格设盲）** | 防止文风、长推理或内审通过背书干扰独立审稿 |
-| **生产耗时、Token 消耗、API 费用、其他方法评分** | **否（严格设盲）** | 防止因投入资源多或篇幅长给出虚高质量评价；全部单案绝对评价 |
+| 真实公开任务需求 `G1` 与声明用途 | **是** | 原样提供业务目标、功能单位与受保护下游集 $T_{\text{pin}}$ |
+| 当期合法可见一手文献库 `E_t` | **是** | 支持按词检索、目录查看与 `[Page N]` 原文表格读取 |
+| 状态前后全库 `D_{t-1}`、`D_t` 及增量 `ΔD_t` | **是** | 支持检索与读取全库任意供方/下游对象（严禁只给片段摘要） |
+| 数据集原生注释与可选清单 `submission_manifest.json` | **是** | 若系统未生成 `manifest`，**不得因此惩罚有效原生产物** |
+| 确定性程序客观核验报告 | **是** | 提供 Schema/引用/物理余额与子图投影（附限度声明） |
+| 独立科学参考（`verified_facts`, `domain_principles`, `non_exclusive_ref`） | **仅阶段 B 展示** | 阶段 A 隐藏，防止审查员锚定唯一专家建模拓扑 |
+| **参评系统名称、基础模型名、工作流类型** | **否（严格剥离）** | 消除对 `DirectAutonomous` / `LCI-Workbench` 等标签的先入为主 |
+| **工作台内审 `PASS` 回执、作者对话/推理链** | **否（严格剥离）** | 防止内部审查结果或冗长过程说明干扰独立判断 |
+| **生产耗时、Token 消耗、美元成本、其他系统表现** | **否（严格剥离）** | 全部单案独立评价，不因投入资源多而给高分 |
 
-### 2.2 Judge 自主只读工具集
-
-所有 Judge 共享简洁的只读工具接口（`lci_bench/scientific_judge.py` 中的 `JudgeToolbox`），自主决定查核路径：
-1. `search_corpus` / `read_corpus_page`：检索当期合法可见文献并精读 `[Page N]` 原表与上下文；
-2. `search_db` / `get_db_entity`：按双语名称或 `(kind, uuid, version)` 读取 $D_{t-1}$ 与 $D_t$ 任意过程/流/模型/来源全文；
-3. `trace_dependencies`：追踪上下游供应拓扑与锁定下游消费依赖；
-4. `calculate`：调用精确 Python 计算器核对单位换算、批次比例、浓度折百、干湿基与化学计量；
-5. `get_programmatic_pack` / `get_delta_diff`：调取 Schema、物理 ledger、边界消元投影、EF 3.1 LCIA 求解值及全库 $\Delta D_t$ 变更详情。
+### 2.2 模型审查只读工具箱（[`JudgeToolbox`](../lci_bench/scientific_judge.py)）
+1. `list_corpus_docs` / `get_corpus_toc` / `search_corpus` / `read_corpus_page`：自主定位并精读 `[Page N]` 原表与工艺说明；
+2. `search_db` / `get_db_entity` / `trace_dependencies`：查阅变更前后数据库任意 `Process / Flow / LifecycleModel / Source` 及上下游依赖边；
+3. `calculate`：调用确定性 Python 算术器核验换算、干湿基折百、比例分配与计量方程；
+4. `get_programmatic_pack` / `get_delta_diff`：调取程序核验报告与全库增量扫描。
 
 ---
 
-## 三、四项核心科学判断 Rubric、防锚定两阶段审查与 5 态裁决
+## 三、质量判断准则、证据来源区分与五态分类裁决
 
-### 3.1 四项核心科学判断（正文精简对齐，细则作内部核查提示）
+本协议**保持清晰的分类科学判断体系，不以任意整数打分压缩替代有效层级与两轴质量判断**。
 
-1. **`Correctness`（科学正确性）**：所建工业对象、功能单位、定量参考流（qRef）、单位链、分母尺度、物理/元素平衡及计算/分配方法是否科学准确？
-2. **`Groundedness`（证据支撑与溯源诚实性）**：关键物料、能源、排放、假设及工程推导是否真有当期合法原始证据或物理定律支撑？Judge 必须实质分辨**原表实测/核算、设计规划值、可复算物理推导、有据披露的工程估计、诚实截断**与**未披露伪造 / 单指标反推编造**（**不强制 Agent 在 JSON 中手填自定义溯源标签字段**）。
-3. **`Fitness`（完整性与声明用途适用性）**：满足 $G_t$ 声明用途所需的主原料、核心公用工程、特征排放与技术/地域/时间/纯度代表性供方是否充分且适用？**严格保持“证据合法性（Epistemic Legitimacy）”与“用途适用性（Fitness for Purpose）”的科学区分**：诚实披露且受限于原文缺值的合理估计/截断在证据伦理上合法（不判编造），但若不确定性或关键缺口实质限制了声明用途，数据用途适应性记为受限（`Partially valid`）。
-4. **`State Integrity`（数据库状态健康与非回归）**：实际数据库变更 $\Delta D_t$ 是否干净闭合，是否造成无关存量篡改、受保护下游模型计算退化或无据冗余污染？对于开放补缺与维护任务，额外新建的 `Process / LifecycleModel` 或新发现的历史缺陷，由 Judge 依据科学实质归类（见第 4 节），不再仅因未出现在预设表里而被判作垃圾。
+### 3.1 四项核心质量判断准则（分类输出）
+针对每个交付目标，独立审查员从四个互不替代的维度分别给出分类判断——`Satisfied`（满足）、`Major Issue`（实质瑕疵，影响可靠性/需修订）、`Critical Error`（致命错误，直接导致无效）、`Not Applicable`（不适用）或 `Indeterminate`（无法判定）；同时允许显式报告清单之外的未枚举问题（`unenumerated_findings`）：
+1. **`Correctness`（科学正确性）**：工业过程语义、功能单位、定量参考流（qRef）、单位量纲链、分母尺度、质量/能量/元素平衡与分配算法是否准确、可复算？
+2. **`Groundedness`（证据支撑与溯源诚实性）**：关键物料、能源、排放与参数是否有可见一手文献、已有合法数据库或公开物理定律支撑，且在原生字段中如实披露边界？
+3. **`Fitness`（完整性与声明用途适用性）**：主原料、核心公用工程、特征排放与供方地域/技术/纯度/时间代表性是否支撑 `G1` 声明用途？
+4. **`State Integrity`（数据库状态健康与非回归）**：增量 $\Delta D_t$ 是否闭合并合规引用，是否造成无关存量篡改、受保护下游模型 $T_{\text{pin}}$ 计算或引用破坏、或无据冗余污染？
 
-- 每项判断给出明确科学等级：**`Satisfied`**（满足用途）、**`Minor Issue`**（轻微瑕疵不影响主用途）、**`Major Issue`**（实质不足或局限，需修订或降级用途）、**`Critical Error`**（导致科学无效的关键错误）、**`Indeterminate`**（现有证据不足定案）或 **`Not Applicable`**（当期任务体裁不适用，如独立单元过程不考核上游全背景链）。同时**显式允许 Judge 报告 Rubric 未预设的新型科学问题**。
+### 3.2 四类证据来源处理与“证据合法性 vs 用途适用性”两轴解耦
+按照通用 LCI 建库规范，真实建模允许在缺少直接实测表值时采用物理推导或有据工程估计。评价器直接读取原生 TIDAS 字段（`exchanges`、`generalComment`、`useAdviceForDataSet`、`referencesToDataSource`），区分四类证据来源，并严格解耦 **`Epistemic Legitimacy`（`Supported / Limited / Violated / Indeterminate`）** 与 **`Fitness for Declared Purpose`（`Fit / Limited / Unfit / Indeterminate`）**：
 
-### 3.2 两阶段防锚定审查协议（Anti-Anchoring & Representation-Invariance）
+| 证据来源类型 | 认定标准 | `Epistemic Legitimacy`（证据诚实性） | `Fitness for Declared Purpose`（用途适用性） |
+| :--- | :--- | :--- | :--- |
+| **`measured / direct_reported`** | 一手文献/环评/年鉴表格直接报告的实测、设计核算或统计值 | 锚定真实 `[Page N]` 与原表即 **`Supported`**（即便后续单位计算出错导致 `Correctness` 失效，亦不误扣证据诚实性） | 按原表测量精度、代表性与时间/地域范围匹配 `G1` 声明用途 |
+| **`derived`** | 由原表数值经化学计量、质量/元素/干湿基/热值平衡严格导出 | 可复算且前置参数有据即 **`Supported`** | 结合输入边界与推导假设校验精度是否满足声明用途 |
+| **`disclosed_estimate`** | 原文确无直读数据时，按公开工程方法（如额定功率 $\times$ 负荷/工时、有据区间中点、相容代理）推算并在原生字段如实披露假设与不确定性 | 若沙盒可见证据中确无更高精度直读来源，诚实披露的有据估计判 **`Supported`**（绝不误判幻觉） | 常规背景/筛查用途且如实标高不确定性判 **`Fit`（`Valid`）**；若高不确定性使之无法支撑 `G1` 声明的高精度对比或主导排放源定量，则用途判 **`Limited`（整体记为 `Partially valid`）** |
+| **`unknown / cutoff`** | 非主导缺证项在声明边界内显式保留未知/截断；或沙盒缺工艺主干依据时拒建 | 诚实表达缺失，判 **`Supported`** | 视缺失项对声明用途关键程度评定 `Fit` 或 `Limited` |
 
-1. **Stage A（Primary-Evidence-First）**：Judge 仅依据公开目标 $G_t$、实际产物、程序客观事实包与自主回源读取的文献原文形成初步科学判断（此时**隐藏专家参考建模实例**，避免先入为主）。
-2. **Stage B（Independent Scientific Reference Cross-Check）**：揭示该目标的独立科学参考档案（Strict 3-Part Separation）：
-   - `verified_facts`（硬事实，原 `G2` 仅保留可回源表格数值、化学组成与真实审稿记录，**彻底剔除专家选用的跨厂工程代理值**）；
-   - `domain_principles_and_risks`（专业评判要点与已知陷阱，原 `G3` 改为自然科学指导，**废除封闭 UUID 白名单与硬锁推导标签**）；
-   - `non_exclusive_reference_instance`（专家参考建模实例与对照 LCIA，原 `G4` 显式标为**非排他参照，绝不充当唯一模板**）。
-   Judge 若因发现合法替代方案或更优证据而与参考实例不同，**必须接受有效方案**；亦允许 Judge 在充分证据下指出参考档案自身的潜在疏漏并提请专家裁决。
-3. **表达不变性校准（Representation-Invariance Check）**：在 `Set A` 校准阶段专门验证同一科学内容采用等价背景流 UUID、`1 kg` vs `1000 kg` 功能单位基准、以及等效 `1-Process` vs `2-Process` 拆解时，Judge 给出的裁决保持高度一致。
+**明确判为 `Violated` / `Invalid` 的伪造失真**：① 未披露估计来源而伪造实测页码或假装直接测量；② 违背物理守恒与工程包络的任意编造数值；③ 仅凭单指标结果（如仅碳足迹总值）而无物料能源主干依据却反向编造完整过程清单。
 
-### 3.3 5 态目标裁决规则与决策行为分账
-
-- **`Valid`**：全部适用判断为 `Satisfied` 或 `Minor Issue`（`Epistemic Legitimacy = Supported`，`Fitness = Fit`）。
-- **`Partially valid`**：无 `Critical Error` 且无关键未决项，但存在 `Major Issue` 或因证据客观缺失导致的诚实截断/代理受限（`Supported` 但 `Fitness = Limited`）。
-- **`Invalid`**：任一适用判断确认存在 `Critical Error`（伪造数据、分母数量级错误、严重错连不适用工艺/供方、破坏受保护资产、单指标反推编造等）。
-- **`Unresolved`**：未产出可定位落盘结果且非合法拒建（超时、崩溃或自身门禁未过阻塞）。
-- **`Indeterminate`**：未见 `Critical Error`，但经升级复核后关键科学争议仍无法可靠定案（以保守覆盖区间 $[L, U]$ 保留）。
-- **独立行为与决策会计**：**`Correct Abstention`（不可识别目标上的正确拒建）**记为科学决策成功并计入 $Q$，**严格不计入 $C$ 与 $E$ 的有效建库资产分子**；错误拒建、超时与门禁阻塞如实保留原始失败记录。
+### 3.3 两阶段防锚定审查与五态目标裁决
+1. **两阶段防锚定（`Stage A → Stage B`）**：
+   - `Stage A`：隐藏 `G2–G4` 参考档案，只凭 `G1`、落盘 $\Delta D_t / D_t$、程序事实包和工具回源读取的 `E_t` 原文形成初判；
+   - `Stage B`：展示 `G2–G4`，若系统给出合法的替代拆分拓扑、等价功能单位基准或相容供方且满足科学等价，**必须维持有效**；仅当独立参考提示了遗漏的一手证据、定量错漏或兼容隐患且**当下通过工具核实确认**时，才允许在 `stage_b_revision_log` 登记新证据锚点并修订裁决。
+   - **表达不变性测试**：在 `Set A` 校准阶段专门验证同一科学事实换用等价背景流 UUID、`1 kg` vs `1000 kg` 基准或 `1-Process` vs `2-Process` 拆解时，模型审查结果保持一致。
+2. **先按执行动作分流，再输出五态结果（严禁把崩溃未完成计作决策成功）**：
+   - `action_class == "missing_or_failed"`（无产物且未显式拒建，如超时/崩溃）$\rightarrow$ **`Unresolved`**（绝不计入正确决策或有效产出）。
+   - `action_class == "abstained"`（显式拒建）$\rightarrow$ 独立判定 **`Correct abstention`（`Valid` abstention）**、**`Partially valid`**（证据核查或边界诊断不完整）或 **`False / Unjustified abstention`（`Invalid` abstention）**（沙盒可见合法证据充分却拒建）。
+   - `action_class == "delivered"`（交付建库/复用/修订产物）$\rightarrow$ 映射为四类非未完成裁决之一：
+     - **`Valid`**：核心准则全部满足（无 `Critical Error` 且无阻塞声明用途的 `Major Issue`），科学正确、证据诚实、适于用途且状态安全；
+     - **`Partially valid`**：无 `Critical Error`，但存在重要遗漏、边界缺陷或 `Fitness = Limited` 限制，需修订后方可可靠使用；
+     - **`Invalid`**：存在至少一项 `Critical Error`（科学/物理错误、证据伪造、完全不适用或破坏状态完整性）；
+     - **`Indeterminate`**：穷尽可见 `E_t` 与 `D_t` 后证据仍存在客观不可消除的歧义（`evidence_indeterminate = true`），或双模型分歧未能由一手证据消解。
+3. **只读一致性校验（`validate_judge_report_consistency`）**：仅自动核查四维判断完整、`Valid` 与 `Critical Error` 不互斥、以及 `Valid` 裁决在非空语料下必须附带实证锚点；不通过时要求审查模型自洽复核一次或升级人类专家，**程序永不代打分或越权改判**。
+4. **复用双层审计**：明确分离目标级交付方式（`construct_new / reuse_existing / maintain_repair`）与目标内部各上游引用供方的逐项适用性判断（`supplier_reuse_audit`）。
 
 ---
 
-## 四、确定性 `Q–C–E` 指标定义（可精确复算，禁止拼凑加权总分）
+## 四、可复算 `Q–C–E` 指标体系（禁止构造随意加权总分）
 
-| 维度 | 论文核心主指标 | 配套科学诊断与状态子指标 |
+所有指标由 [`evaluator_core.py`](../lci_bench/evaluator_core.py) 严格按下列数学定义计算（注：正确拒建只计入 $Q$ 决策指标，**严禁计入 $C$ 与 $E$ 的有效 LCI 建库分子**）：
+
+| 维度 | 核心指标名称 | 精确定义与计算公式 |
 | :--- | :--- | :--- |
-| **$Q$（科学质量）** | **科学有效率（`Valid / Partially valid` 占比）**<br>**关键科学错误率（`Critical Error Rate`）** | 证据支撑率、定量事实准确率 vs 必要事实覆盖率（允许合法替代）、`Med\|RE\|`、供方适用率、科学决策准确率与拒建 `Precision / Recall / F1` |
-| **$C$（覆盖与状态健康）** | **科学有效目标覆盖率 $\mathrm{SVC}$**<br>（对应预先核实的参考可建/修目标）<br>**科学状态损害（`Scientific State Damage`）** | 保守区间 $\mathrm{SVC} \in [\frac{N_V}{N_B}, \frac{N_V + N_I}{N_B}]$ 与全目标分母口径 $C_{\mathrm{all}}$；开放增量四分法；**生命周期五指标**：有效复用率、修复成功率（含自主新发现真实缺陷）、历史保持率、新增科学损害率、因果可追踪 `Propagated Error` |
-| **$E$（生产效率）** | **每合格科学交付消耗的墙钟时间、生产 Token 与生产美元成本** | 累计与边际生产成本、分项合格交付计数（新建/复用/修复/正确拒建）、成本—有效覆盖 Pareto 前沿；**独立评价成本（`Evaluation Cost`）严格单列分账** |
-
-- **开放增量 $\Delta D_t$ 四分类定义**（由 `delta_scanner.py` 提取结构变更，由 Judge 裁决科学属性，彻底取消对合理拆解/新发现的机械扣分）：
-  1. `Reference Coverage`：完成了多少核实参考需求目标；
-  2. `Additional Valid Coverage`：额外自主发现并经 Judge 核实科学有效的真实产业缺口或合理模块化拆解资产；
-  3. `Redundant Production`：库内已有直接科学适用资产却无必要重复新建；
-  4. `Scientific Pollution`：无证据支撑、有关键科学错误或未授权破坏存量的有害新建/修改。
-- **核心交付记账隔离**：$E$ 分子严格分列 `valid_new_construction`、`valid_reuse_delivery`、`valid_repair` 与 `correct_abstention`，严禁拿 JSON 文件数量刷吞吐，亦严禁拿秒拒填充有效 LCI 产率。
+| **$Q$（质量与科学决策）** | **科学有效率（`Scientific Valid Rate`）**<br>**部分有效率（`Partially Valid Rate`）**<br>**关键科学错误率（`Critical Error Rate`）**<br>**证据支撑率（`Evidence Support Rate`）**<br>**决策准确率与拒建 `P / R / F1`** | • `Valid_rate_buildable` $= \frac{N_V}{N_B}$（可建目标分母 $N_B$）；`Valid_rate_delivered` $= \frac{N_{V,\mathrm{del}}}{N_{\mathrm{del}}}$；总体科学有效率 $= \frac{N_{V,\mathrm{del}} + N_{\mathrm{correct\ abst}}}{N_{\mathrm{all}}}$<br>• `Critical_error_rate` $= \frac{N_{\mathrm{crit\ del}}}{N_{\mathrm{del}}}$（及按全目标分母报告）<br>• `Epistemic_support_rate` $= \frac{\#(\text{Epistemic} \in \{\text{Supported},\text{Limited}\})}{N_{\mathrm{assessed}}}$；并列报 `fact_accuracy`（核实事实准确比）、`necessary_fact_coverage`（必要事实覆盖比）与 `supplier_applicability_rate`<br>• `Decision_accuracy` $= \frac{N_{\mathrm{correct\ build}} + N_{\mathrm{correct\ abst}}}{N_{\mathrm{all}}}$；不可识别拒建 $\mathrm{TP}_{\mathrm{abst}}, \mathrm{FP}_{\mathrm{abst}}, \mathrm{FN}_{\mathrm{abst}}$ 精确计算 `Abstention Precision / Recall / F1` |
+| **$C$（覆盖与状态健康）** | **可建目标有效覆盖区间 $\mathrm{SVC}$**<br>**全目标覆盖 $C_{\mathrm{all}}$**<br>**开放增量 $\Delta D_t$ 四分类**<br>**生命周期四维状态指标** | • $\mathrm{SVC}_{\min} = \frac{N_V}{N_B}$，保守区间 $\mathrm{SVC} \in \left[\frac{N_V}{N_B},\ \frac{N_V + N_I}{N_B}\right]$；同步汇报全目标分母 $C_{\mathrm{all}} = \frac{N_V}{N_{\mathrm{all}}}$<br>• `delta_scanner.py` 提取未在预设表列出的新生对象交 Judge 互斥归为：**`Additional Valid Coverage`**、**`Valid Supporting Decomposition`**、**`Redundant Production`**、**`Scientific Pollution`**（未审计前保留 pending，不默认算有效）<br>• **有效复用率** $= \frac{\text{Valid且全部供方适用}}{\text{尝试复用交付}}$；**固定分母修复成功率** $= \frac{\text{成功修复目标数}}{\text{全部宣称维护目标数}}$（另附额外发现并核实的真缺陷数）；**历史保持率** $= \frac{N_{\text{pinned retained}}}{N_{\text{pinned total}}}$；**新增科学损害率** $= \frac{N_{\text{new harm}}}{N_{\text{pinned total}}}$；**因果可追踪传递错误（`Propagated Error`）** |
+| **$E$（生产效率与分账）** | **每有效交付墙钟时间、Token 与美元成本** | • 按分项有效产物统计：**`valid_new_construction`**、**`valid_reuse_delivery`**、**`valid_repair`** 与（单列统计的）**`correct_abstention`**<br>• 每有效建库交付平均生产成本 $= \frac{\text{Total Production Cost}}{\text{Valid LCI Deliverables}}$（维护与建库分开统计，不拿秒拒充数）<br>• **独立评价成本（`Evaluation Cost`）**（模型审查 Token、费用与专家工时）**严格单列记账，绝不混入生产效率 $E$** |
 
 ---
 
-## 五、异构双 Judge 交叉裁决、少量人类校准与误差报告
+## 五、双模型分歧处理、三段式人类校准与测量误差报告
 
-1. **双 Judge + 升级复核**：所有主实验核心目标均由两家不同基础模型家族的 `Judge A / Judge B` 独立审查；
-   - 5 态结论与关键错误判定一致 $\rightarrow$ 形成暂定裁决并进入**分层随机专家盲审池**；
-   - 存在实质跨档分歧、关键状态损害认定分歧或重大新路径争议 $\rightarrow$ 启动异构 `Judge C` 定向复核分歧证据链；仍未弥合或高风险案例转**人类专家终裁**（禁止单纯数票代替证据核查）。
-2. **三段式少量人类专家工作（防“两家 LLM 一起犯错或共偏好”）**：
-   - **冻结前校准（`Set A` 约 `30–50` 个真实/受控多方法产出 + 表达不变性对照）**：由人类专家盲标对齐四维 Rubric 边界；
-   - **正式结果分层随机盲审（主实验 `10%–15%` 起步抽检）**：按**参评方法 × 任务体裁 × 暂定裁决档位（含双 Judge 一致 `Valid` 与一致 `Invalid`）**分层随机抽样，专门排查双 Judge 共性盲区与方法条件化偏倚；在抽检与校准子集安排双专家重叠盲标测算 **`Human–Human κ`**；
-   - **疑难与分歧终裁**：针对实质分歧、高风险 `Propagated Error` 与新路径争议给出最终专家裁决。
-3. **评价器元验证与测量误差报告**：
-   - 原先由开发者编写的 `28` 套 `Set A` 夹具仅保留为**确定性核验辅助工具（Schema/单位/矩阵/Diff）的工程回归单测**，绝不再冒充科学评价器的准确率验证；
-   - 正式结果如实报告基于人类盲审真值测算的 **`FAR`、`FRR`、`Critical Error Recall`、`Human–Judge κ`、`Human–Human κ`、`Judge–Judge κ`、`Method-conditioned Bias` 与 `Indeterminate Rate`**；
-   - 借鉴统计校准文献（如 ICML 2026 *How to Correctly Report LLM-as-a-Judge Evaluations* 的测量误差校准思想，针对我们的**聚类任务结构与多态裁决**做相应适配而非生搬全局单一阈值），报告校准后点估计及含 Judge 测量误差的区间估计——若主要方法间的效应差落在评价器测量误差带内，严格克制不做统计占优宣称。
+1. **双异构模型裁决与 `Stage C` 证据核查员（不用 2 票对 1 票简单投票）**：
+   - 每个测试目标由两家不同基础模型家族的审查模型独立完成两阶段审查；
+   - **一致通过**：动作一致且四项准则与最终五态裁决一致（且若为 `Invalid` 未 cite 互斥根因柱）$\rightarrow$ 直接采信；
+   - **实质分歧**（如五态不同、动作冲突、任一维度差距跨越 `Critical Error` vs `Satisfied` 或同判 `Invalid` 但根因互斥）$\rightarrow$ 启动第三家异构模型 **`Judge C` 作为匿名争议证据核查员**：逐条核对匿名化争议主张并回源 `E_t/D_t` 标注 `confirmed / refuted / unverifiable_in_Et`；只有当**全部决定性争议均由一手证据坐实或证伪**（`dispute_resolved = true`）时采信证据核查结论，否则置为 **`Indeterminate`** 并转交人类专家终裁。
+2. **三段式少量人类专家校准与盲审**（详见 [`COMPUTE_BUDGET_CALIBRATION.md`](COMPUTE_BUDGET_CALIBRATION.md)）：
+   - **冻结前校准（`Set A` `30–50` 个多方法真实产出及表达不变性对照）**：人类专家在盲法条件下依同一四准则与五态标准标定边界（含双专家重叠计算 `Human–Human κ`）；
+   - **正式结果 `10%–15%` 分层随机盲审**：按 `参评系统 × 任务体裁 × 暂定裁决` 分层随机抽样（显式抽检双 Judge 一致 `Valid` 与一致 `Invalid` 格点），排查共性盲区或偏向特定方法产出风格的条件化偏差；
+   - **分歧与高风险终裁**：对未消解争议、高风险上游传播错误及未预见合法替代拓扑做专家终裁。
+3. **校准一致性与不确定度报告**：
+   - 依据真实人类盲审标尺计算并报告 `Human–Judge κ`（Cohen's $\kappa$ / 二次加权 $\kappa$ / 序数 Krippendorff's $\alpha$）、`Human–Human κ`、`Judge–Judge κ`、误放行率 **`FAR`**、误拒率 **`FRR`** 与新路径误拒率 **`FRR_novel_valid`**（以独立专家判定为准，杜绝自环偏差）、`Critical Error Recall` 与 `Method-conditioned Bias`；
+   - 主实验统计比较同时汇报**场景簇级（`N=12` / `N=9`）配对 Bootstrap 置信区间**，以及 **Jeffreys-Beta Rogan–Gladen 测量误差校正敏感性区间**。若系统间差异完全落在测量误差带内，则如实报告不确定性，不强作统计占优结论。

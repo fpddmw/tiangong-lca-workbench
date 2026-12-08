@@ -623,13 +623,13 @@
   },
   "f_preregistered_cut_triggers": {
     "budget_protection_invariant": "Under any cut regime, prune Tier 3 first and Tier 2 secondary slices second; NEVER truncate primary corpus documents, drop D+/D-, or weaken independent dual-Judge + human blind-audit evaluation.",
-    "calibration_gate": "Run Set A (4 episodes, 6 stages, 19 targets) live agent + dual-Judge human calibration (30-50 outputs) across DirectAutonomous and StateGatedWorkbench BEFORE locking final Tier 1-3 execution matrix.",
+    "calibration_gate": "Run Set A (4 episodes, 6 stages, 19 targets) live agent + dual-Judge human calibration (30-50 outputs) across DirectAutonomous and LCI-Workbench BEFORE locking final Tier 1-3 execution matrix.",
     "regime_a_green": {
       "action": "Execute full Tier 1 (232 stage-execs, full 12-cluster R=3 + D+/D-) + full Tier 2 (158 stage-execs) + Tier 3 (+44 stage-execs).",
       "condition": "Set A live median stage latency <= 20.0 min"
     },
     "regime_b_amber": {
-      "action": "Preserve full Tier 1 main matrix, RQ3, D+/D- & RQ4; switch R=3 core repetitions to pre-registered 6-cluster stratified subset (Tier 1 = 192 stage-execs); run Tier 2 with 6-cluster subset (128 stage-execs); defer Tier 3 unless spare wall-clock remains.",
+      "action": "Preserve full Tier 1 main matrix, RQ2 reuse/D+/D- & RQ3 maintenance baselines; switch R=3 core repetitions to pre-registered 6-cluster stratified subset (Tier 1 = 192 stage-execs); run Tier 2 with 6-cluster subset (128 stage-execs); defer Tier 3 unless spare wall-clock remains.",
       "condition": "20.0 min < Set A live median stage latency <= 30.0 min"
     },
     "regime_c_red": {

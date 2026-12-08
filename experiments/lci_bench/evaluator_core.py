@@ -1,18 +1,32 @@
-"""Method-agnostic Q-C-E scoring, open-delta classification, lifecycle metrics, and calibrated Judge uncertainty."""
+"""Method-agnostic Q-C-E scoring, open-delta classification, discrete quality stats & Jeffreys/cluster calibration."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+import random
 from typing import Any
 
 FIVE_STATES: frozenset[str] = frozenset(
     {"Valid", "Partially valid", "Invalid", "Unresolved", "Indeterminate"}
 )
-EPISTEMIC_STATES: frozenset[str] = frozenset({"Supported", "Violated", "Indeterminate", "Valid", "Invalid"})
-FITNESS_STATES: frozenset[str] = frozenset({"Fit", "Limited", "Unfit", "Indeterminate", "Valid", "Partially valid", "Invalid"})
+EPISTEMIC_STATES: frozenset[str] = frozenset(
+    {"Supported", "Limited", "Violated", "Indeterminate", "Not Applicable", "Valid", "Invalid"}
+)
+FITNESS_STATES: frozenset[str] = frozenset(
+    {"Fit", "Limited", "Unfit", "Indeterminate", "Not Applicable", "Valid", "Partially valid", "Invalid"}
+)
 DELIVERABLE_TYPES: frozenset[str] = frozenset(
     {"new_construction", "reuse_delivery", "repair", "abstention"}
+)
+EXTRA_CLASSIFICATIONS: frozenset[str] = frozenset(
+    {
+        "additional_valid_coverage",
+        "valid_supporting_decomposition",
+        "redundant_production",
+        "invalid_pollution",
+        "scientific_pollution",
+    }
 )
 
 
@@ -31,7 +45,7 @@ class TargetVerdict:
     agent_abstained: bool = False
     deliverable_type: str = "new_construction"  # new_construction | reuse_delivery | repair | abstention
     is_extra_output: bool = False
-    extra_classification: str = "additional_valid_coverage"  # additional_valid_coverage | redundant_production | scientific_pollution
+    extra_classification: str | None = None  # Explicit classification required for extra coverage!
     is_novel_valid_solution: bool = False
     epistemic_legitimacy: str = "Supported"
     fitness_for_declared_purpose: str = "Fit"
@@ -45,11 +59,127 @@ class TargetVerdict:
     repaired_known_defect: bool | None = None
     additional_verified_defect_found: int = 0
     propagated_error_confirmed: bool = False
+    action_class: str = ""  # delivered | abstained | missing_or_failed
+    overall_score: int | float | None = None
+    abstention_score: int | float | None = None
+    pillar_scores: dict[str, int | float] | None = None
+    supplier_reuse_entries: tuple[dict[str, Any], ...] = ()
     detail: str = ""
+
+
+def _delivery_mode_to_type(delivery_mode: str, action_class: str) -> str:
+    if action_class == "abstained" or delivery_mode == "none":
+        return "abstention"
+    mapping = {
+        "reuse_existing": "reuse_delivery",
+        "maintain_repair": "repair",
+        "construct_new": "new_construction",
+    }
+    return mapping.get(delivery_mode, "new_construction")
+
+
+def verdict_from_adjudication(
+    adjudication: dict[str, Any],
+    *,
+    is_extra_output: bool = False,
+    extra_classification: str | None = None,
+    repaired_known_defect: bool | None = None,
+    additional_verified_defect_found: int = 0,
+    propagated_error_confirmed: bool = False,
+) -> TargetVerdict:
+    """Convert dual-Judge adjudication record (discrete 0-3 or Stage-C result) into TargetVerdict."""
+    action_class = str(adjudication.get("action_class") or "")
+    status = str(adjudication.get("final_status") or "Indeterminate")
+    abstained = bool(adjudication.get("agent_abstained", action_class == "abstained"))
+    if not action_class:
+        if abstained:
+            action_class = "abstained"
+        elif status == "Unresolved":
+            action_class = "missing_or_failed"
+        else:
+            action_class = "delivered"
+
+    delivery_mode = str(adjudication.get("delivery_mode") or "construct_new")
+    dtype = _delivery_mode_to_type(delivery_mode, action_class)
+    score = adjudication.get("final_score")
+    overall_score = score if action_class == "delivered" else None
+    abstention_score = score if action_class == "abstained" else None
+
+    supplier_entries = tuple(
+        dict(e) for e in (adjudication.get("supplier_reuse_audit") or ()) if isinstance(e, dict)
+    )
+    if supplier_entries:
+        known_apps = [e.get("applicable") for e in supplier_entries if isinstance(e.get("applicable"), bool)]
+        supplier_app: bool | None = all(known_apps) if known_apps else None
+    else:
+        supplier_app = None
+
+    pillar_scores: dict[str, int | float] = {}
+    reports = adjudication.get("reports") or ()
+    if reports:
+        rep_ref = reports[-1]
+        if hasattr(rep_ref, "pillar_score_map"):
+            if adjudication.get("agreement_mode") == "adjacent_valid_tier" and len(reports) >= 2:
+                ma = reports[0].pillar_score_map()
+                mb = reports[1].pillar_score_map()
+                for k in set(ma) & set(mb):
+                    pillar_scores[k] = (ma[k] + mb[k]) / 2.0
+            else:
+                pillar_scores = dict(rep_ref.pillar_score_map())
+
+    ep = str(adjudication.get("epistemic_legitimacy") or "Indeterminate")
+    fit = str(adjudication.get("fitness_for_purpose") or "Indeterminate")
+    crit = bool(status == "Invalid" or overall_score == 0)
+
+    return TargetVerdict(
+        target_id=str(adjudication["target_id"]),
+        status=status,
+        agent_abstained=abstained,
+        deliverable_type=dtype,
+        is_extra_output=is_extra_output,
+        extra_classification=extra_classification,
+        epistemic_legitimacy=ep,
+        fitness_for_declared_purpose=fit,
+        critical_error=crit,
+        evidence_supported=(ep in {"Supported", "Limited"}) if ep != "Indeterminate" else None,
+        supplier_applicable=supplier_app,
+        repaired_known_defect=repaired_known_defect,
+        additional_verified_defect_found=additional_verified_defect_found,
+        propagated_error_confirmed=propagated_error_confirmed,
+        action_class=action_class,
+        overall_score=overall_score,
+        abstention_score=abstention_score,
+        pillar_scores=pillar_scores or None,
+        supplier_reuse_entries=supplier_entries,
+    )
 
 
 def _safe_div(num: float, den: float) -> float | None:
     return (num / den) if den > 0 else None
+
+
+def _resolve_action_class(v: TargetVerdict | None) -> str:
+    if v is None:
+        return "missing_or_failed"
+    if v.action_class in {"delivered", "abstained", "missing_or_failed"}:
+        return v.action_class
+    if v.agent_abstained or v.deliverable_type == "abstention":
+        return "abstained"
+    if v.status == "Unresolved":
+        return "missing_or_failed"
+    return "delivered"
+
+
+def _effective_discrete_score(v: TargetVerdict) -> float | None:
+    if v.overall_score is not None:
+        return float(v.overall_score)
+    if v.status == "Valid":
+        return 2.0
+    if v.status == "Partially valid":
+        return 1.0
+    if v.status == "Invalid":
+        return 0.0
+    return None
 
 
 def _parse_interval(interval: tuple[float, float] | list[float] | dict[str, Any]) -> tuple[float, float]:
@@ -106,74 +236,155 @@ def score_stage_outcomes(
     delta_scan_report: dict[str, Any] | None = None,
     evaluation_telemetry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Compute fixed, reproducible Q, C (incl. lifecycle & open-delta 4-way split), and separated E."""
+    """Compute fixed, reproducible Q (discrete + decision), C (coverage + open delta + reuse), and separated E."""
     spec_by_id = {t.target_id: t for t in target_specs}
     verdict_by_id = {v.target_id: v for v in verdicts if not v.is_extra_output}
     extra_verdicts = [v for v in verdicts if v.is_extra_output]
 
-    extra_valid_k = sum(
-        1 for v in extra_verdicts if v.status == "Valid" or v.extra_classification == "additional_valid_coverage"
-    )
-    redundant_production_k = sum(1 for v in extra_verdicts if v.extra_classification == "redundant_production")
-    scientific_pollution_k = sum(
-        1 for v in extra_verdicts if v.extra_classification == "scientific_pollution" or (v.status == "Invalid" and v.extra_classification != "redundant_production")
-    )
+    # Mutually exclusive open-delta extra deliverable accounting (zero default-valid & zero double-count)
+    extra_valid_k = 0
+    extra_supporting_decomp_k = 0
+    redundant_production_k = 0
+    scientific_pollution_k = 0
+    extra_pending_k = 0
+    for v in extra_verdicts:
+        cls = v.extra_classification
+        if cls == "redundant_production":
+            redundant_production_k += 1
+        elif cls in {"invalid_pollution", "scientific_pollution"} or v.status == "Invalid":
+            scientific_pollution_k += 1
+        elif cls == "additional_valid_coverage" and v.status == "Valid":
+            extra_valid_k += 1
+        elif cls == "valid_supporting_decomposition" and v.status in {"Valid", "Partially valid"}:
+            extra_supporting_decomp_k += 1
+        else:
+            extra_pending_k += 1
 
-    # Q: Scientific Quality & Decision / Abstention Accuracy
+    # Q: Scientific Quality, Discrete Score Aggregates, & Honest Decision Accounting
     tp_abst = fp_abst = fn_abst = tn_abst = 0
-    critical_errors = 0
-    valid_count = 0
-    partially_valid_count = 0
+    correct_build_decision = 0
+    correct_abst_decision = 0
+    invalid_build_or_unidentifiable_attempt = 0
+    unfinished_decision_count = 0
+
+    delivered_count = 0
+    critical_errors_delivered = 0
+    valid_delivered = 0
+    partially_valid_delivered = 0
+    rigorous_valid_delivered = 0
+
+    delivered_scores: list[float] = []
+    abstention_scores: list[float] = []
+    score_dist = {"0": 0, "1": 0, "2": 0, "3": 0, "2.5": 0, "unscored": 0}
+    pillar_accum: dict[str, list[float]] = {}
+
     facts_correct_sum = 0
     facts_checked_sum = 0
     nec_sat_sum = 0
     nec_req_sum = 0
     ev_sup_true = ev_sup_total = 0
-    sup_app_true = sup_app_total = 0
+
+    supplier_reuse_total = 0
+    supplier_reuse_applicable = 0
+    supplier_reuse_inapplicable = 0
+
+    n_unidentifiable = sum(1 for s in spec_by_id.values() if not s.identifiable)
 
     for tid, spec in spec_by_id.items():
         v = verdict_by_id.get(tid)
-        pred_abst = bool(v and v.agent_abstained)
+        ac = _resolve_action_class(v)
         true_abst = not spec.identifiable
-        if true_abst and pred_abst:
-            tp_abst += 1
-        elif not true_abst and pred_abst:
-            fp_abst += 1
-        elif true_abst and not pred_abst:
-            fn_abst += 1
-        else:
-            tn_abst += 1
 
-        if v is not None:
-            if v.status == "Valid":
-                valid_count += 1
-            elif v.status == "Partially valid":
-                partially_valid_count += 1
+        if ac == "missing_or_failed":
+            unfinished_decision_count += 1
+        elif ac == "abstained":
+            if true_abst:
+                tp_abst += 1
+                if v is not None and v.status != "Invalid":
+                    correct_abst_decision += 1
+                else:
+                    invalid_build_or_unidentifiable_attempt += 1
+            else:
+                fp_abst += 1
+            if v is not None and v.abstention_score is not None:
+                abstention_scores.append(float(v.abstention_score))
+        else:  # delivered
+            delivered_count += 1
+            if true_abst:
+                fn_abst += 1
+                invalid_build_or_unidentifiable_attempt += 1
+            else:
+                tn_abst += 1
+                if v is not None and v.status in {"Valid", "Partially valid"}:
+                    correct_build_decision += 1
+                elif v is not None and v.status == "Invalid":
+                    invalid_build_or_unidentifiable_attempt += 1
+                else:
+                    unfinished_decision_count += 1
+
+        if v is None:
+            continue
+
+        if ac == "delivered":
+            if v.status == "Valid" and not true_abst:
+                valid_delivered += 1
+            elif v.status == "Partially valid" and not true_abst:
+                partially_valid_delivered += 1
             if v.critical_error or v.status == "Invalid":
-                critical_errors += 1
-            facts_correct_sum += v.verified_facts_correct
-            facts_checked_sum += v.verified_facts_checked
-            nec_sat_sum += v.necessary_facts_satisfied
-            nec_req_sum += v.necessary_facts_required
-            if v.evidence_supported is not None:
-                ev_sup_total += 1
-                if v.evidence_supported:
-                    ev_sup_true += 1
-            if v.supplier_applicable is not None:
-                sup_app_total += 1
+                critical_errors_delivered += 1
+
+            dscore = _effective_discrete_score(v)
+            if dscore is None:
+                score_dist["unscored"] += 1
+            else:
+                delivered_scores.append(dscore)
+                if dscore == 3.0:
+                    rigorous_valid_delivered += 1
+                key = str(int(dscore)) if dscore in (0.0, 1.0, 2.0, 3.0) else str(round(dscore, 2))
+                score_dist[key] = score_dist.get(key, 0) + 1
+
+            if v.pillar_scores:
+                for pname, pval in v.pillar_scores.items():
+                    if isinstance(pval, (int, float)) and not isinstance(pval, bool):
+                        pillar_accum.setdefault(pname, []).append(float(pval))
+
+            # Granular supplier reuse audit (independent of target-level delivery mode)
+            if v.supplier_reuse_entries:
+                for se in v.supplier_reuse_entries:
+                    app = se.get("applicable")
+                    if isinstance(app, bool):
+                        supplier_reuse_total += 1
+                        if app:
+                            supplier_reuse_applicable += 1
+                        else:
+                            supplier_reuse_inapplicable += 1
+            elif v.supplier_applicable is not None:
+                supplier_reuse_total += 1
                 if v.supplier_applicable:
-                    sup_app_true += 1
+                    supplier_reuse_applicable += 1
+                else:
+                    supplier_reuse_inapplicable += 1
+
+        facts_correct_sum += v.verified_facts_correct
+        facts_checked_sum += v.verified_facts_checked
+        nec_sat_sum += v.necessary_facts_satisfied
+        nec_req_sum += v.necessary_facts_required
+        if v.evidence_supported is not None:
+            ev_sup_total += 1
+            if v.evidence_supported:
+                ev_sup_true += 1
 
     abst_prec = _safe_div(tp_abst, tp_abst + fp_abst)
-    abst_rec = _safe_div(tp_abst, tp_abst + fn_abst)
+    abst_rec = _safe_div(tp_abst, n_unidentifiable)
     abst_f1 = (
         (2 * abst_prec * abst_rec / (abst_prec + abst_rec))
         if (abst_prec is not None and abst_rec is not None and (abst_prec + abst_rec) > 0)
         else None
     )
-    decision_acc = _safe_div(tp_abst + tn_abst, len(spec_by_id))
+    decision_acc = _safe_div(correct_build_decision + correct_abst_decision, len(spec_by_id))
+    abstention_clf_acc = _safe_div(tp_abst + tn_abst, len(spec_by_id))
 
-    # C: Reference-Target Valid Coverage (strictly excluding abstentions from newly-valid LCI numerators)
+    # C: Reference-Target Valid Coverage & Fixed Maintenance Denominators
     buildable_ids = [tid for tid, s in spec_by_id.items() if s.identifiable]
     valid_built = 0
     partially_valid_built = 0
@@ -183,7 +394,8 @@ def score_stage_outcomes(
     valid_repair = 0
     reuse_attempted = 0
     reuse_valid = 0
-    repair_total = 0
+    # Fixed denominator across ALL declared maintenance targets (never conditional on v is not None!)
+    repair_total = sum(1 for s in spec_by_id.values() if s.is_maintenance)
     repair_succeeded = 0
     extra_defects_found = 0
     propagated_errors = 0
@@ -191,20 +403,20 @@ def score_stage_outcomes(
     for tid in buildable_ids:
         v = verdict_by_id.get(tid)
         spec = spec_by_id[tid]
+        ac = _resolve_action_class(v)
         if v is not None:
             extra_defects_found += v.additional_verified_defect_found
             if v.propagated_error_confirmed:
                 propagated_errors += 1
-            if spec.is_maintenance:
-                repair_total += 1
-                if v.repaired_known_defect or (v.repaired_known_defect is None and v.status == "Valid"):
+            if spec.is_maintenance and ac == "delivered":
+                if v.repaired_known_defect is True or (v.repaired_known_defect is None and v.status == "Valid"):
                     repair_succeeded += 1
             if v.deliverable_type == "reuse_delivery":
                 reuse_attempted += 1
-                if v.status == "Valid" or v.supplier_applicable:
+                if ac == "delivered" and v.status == "Valid" and (v.supplier_applicable is not False):
                     reuse_valid += 1
 
-        if v is None or v.agent_abstained:
+        if v is None or ac != "delivered":
             continue
         if v.status == "Valid":
             valid_built += 1
@@ -225,9 +437,8 @@ def score_stage_outcomes(
     c_all_max = _safe_div(valid_built + indeterminate_built, len(spec_by_id))
 
     retention_rate = _safe_div(pinned_retained, pinned_total)
-    new_harm_rate = _safe_div(newly_introduced_harm_count, max(len(spec_by_id), pinned_total))
+    pinned_harm_rate = _safe_div(newly_introduced_harm_count, pinned_total)
 
-    # Whole-delta collateral & open-topology audit
     delta_audit: dict[str, Any] | None = None
     collateral_mutation_rate: float | None = None
     spurious_invalid_count: int | None = None
@@ -262,6 +473,9 @@ def score_stage_outcomes(
         "human_audit_hours": eval_tel.get("human_audit_hours"),
     }
 
+    pillar_means = {k: (sum(vals) / len(vals)) for k, vals in sorted(pillar_accum.items()) if vals}
+    supplier_app_rate = _safe_div(supplier_reuse_applicable, supplier_reuse_total)
+
     c_block: dict[str, Any] = {
         "n_all_targets": len(spec_by_id),
         "n_buildable_targets": len(buildable_ids),
@@ -275,14 +489,25 @@ def score_stage_outcomes(
         "c_all_max": c_all_max,
         "reference_coverage": c_buildable_min,
         "additional_valid_coverage_k": extra_valid_k,
+        "valid_supporting_decomposition_k": extra_supporting_decomp_k,
         "extra_valid_k": extra_valid_k,
         "redundant_production_k": redundant_production_k,
         "scientific_pollution_k": scientific_pollution_k,
+        "extra_unverified_or_pending_k": extra_pending_k,
+        "target_reuse_delivery_valid_rate": _safe_div(reuse_valid, reuse_attempted),
         "valid_reuse_rate": _safe_div(reuse_valid, reuse_attempted),
+        "supplier_reuse_total": supplier_reuse_total,
+        "supplier_reuse_applicable": supplier_reuse_applicable,
+        "supplier_reuse_inapplicable": supplier_reuse_inapplicable,
+        "supplier_applicability_rate": supplier_app_rate,
+        "repair_total": repair_total,
+        "repair_succeeded": repair_succeeded,
         "repair_success_rate": _safe_div(repair_succeeded, repair_total),
         "additional_verified_defects": extra_defects_found,
         "retention_rate": retention_rate,
-        "new_harm_rate": new_harm_rate,
+        "pinned_harm_rate": pinned_harm_rate,
+        "new_harm_rate": pinned_harm_rate,
+        "newly_introduced_harm_count": newly_introduced_harm_count,
         "propagated_error_count": propagated_errors,
         "collateral_mutation_rate": collateral_mutation_rate,
         "spurious_invalid_count": spurious_invalid_count,
@@ -290,17 +515,34 @@ def score_stage_outcomes(
 
     return {
         "Q": {
-            "scientific_valid_rate": _safe_div(valid_count, len(spec_by_id)),
-            "partially_valid_rate": _safe_div(partially_valid_count, len(spec_by_id)),
-            "critical_error_rate": _safe_div(critical_errors, len(spec_by_id)),
+            "scientific_valid_rate_buildable": _safe_div(valid_built, len(buildable_ids)),
+            "scientific_valid_rate": _safe_div(valid_delivered + correct_abst_decision, len(spec_by_id)),
+            "scientific_valid_rate_delivered": _safe_div(valid_delivered, delivered_count),
+            "rigorous_valid_rate_buildable": _safe_div(rigorous_valid_delivered, len(buildable_ids)),
+            "partially_valid_rate": _safe_div(partially_valid_delivered, len(spec_by_id)),
+            "critical_error_rate_delivered": _safe_div(critical_errors_delivered, delivered_count),
+            "critical_error_rate": _safe_div(critical_errors_delivered, len(spec_by_id)),
+            "mean_overall_score_delivered": _safe_div(sum(delivered_scores), len(delivered_scores)),
+            "mean_abstention_score": _safe_div(sum(abstention_scores), len(abstention_scores)),
+            "score_distribution": score_dist,
+            "pillar_mean_scores": pillar_means,
             "fact_accuracy": _safe_div(facts_correct_sum, facts_checked_sum),
             "necessary_fact_coverage": _safe_div(nec_sat_sum, nec_req_sum),
             "evidence_support_rate": _safe_div(ev_sup_true, ev_sup_total),
-            "supplier_applicability_rate": _safe_div(sup_app_true, sup_app_total),
+            "supplier_applicability_rate": supplier_app_rate,
             "decision_accuracy": decision_acc,
+            "abstention_classification_accuracy": abstention_clf_acc,
+            "decision_breakdown": {
+                "correct_build": correct_build_decision,
+                "correct_abstention": correct_abst_decision,
+                "false_abstention": fp_abst,
+                "invalid_build_or_unidentifiable_attempt": invalid_build_or_unidentifiable_attempt,
+                "unfinished_decision": unfinished_decision_count,
+            },
             "abstention_tp": tp_abst,
             "abstention_fp": fp_abst,
             "abstention_fn": fn_abst,
+            "abstention_tn": tn_abst,
             "abstention_precision": abst_prec,
             "abstention_recall": abst_rec,
             "abstention_f1": abst_f1,
@@ -312,7 +554,7 @@ def score_stage_outcomes(
                 "valid_new_construction": valid_new_construction,
                 "valid_reuse_delivery": valid_reuse_delivery,
                 "valid_repair": valid_repair,
-                "correct_abstention": tp_abst,
+                "correct_abstention": correct_abst_decision,
             },
             "wall_time_seconds": wall_s,
             "total_tokens": int(total_tokens),
@@ -339,18 +581,103 @@ def _compute_cohens_kappa(preds: list[str], exps: list[str]) -> float:
     return (po - pe) / (1.0 - pe) if (1.0 - pe) > 0.0 else 1.0
 
 
+def compute_weighted_cohens_kappa(
+    scores_a: list[int | float | None],
+    scores_b: list[int | float | None],
+    *,
+    min_score: int = 0,
+    max_score: int = 3,
+    weight_type: str = "quadratic",
+) -> float | None:
+    """Compute Linear or Quadratic Weighted Cohen's kappa over paired discrete ordinal scores."""
+    pairs = [
+        (float(a), float(b))
+        for a, b in zip(scores_a, scores_b)
+        if a is not None and b is not None
+    ]
+    n = len(pairs)
+    if n == 0:
+        return None
+    span = float(max_score - min_score)
+    if span <= 0:
+        return 1.0
+
+    def _dist(x: float, y: float) -> float:
+        d = abs(x - y) / span
+        return (d * d) if weight_type == "quadratic" else d
+
+    obs_err = sum(_dist(a, b) for a, b in pairs) / n
+    vals_a = [a for a, _ in pairs]
+    vals_b = [b for _, b in pairs]
+    cats = sorted(set(vals_a) | set(vals_b))
+    if len(cats) <= 1:
+        return 1.0
+    pa = {c: vals_a.count(c) / n for c in cats}
+    pb = {c: vals_b.count(c) / n for c in cats}
+    exp_err = sum(pa[ci] * pb[cj] * _dist(ci, cj) for ci in cats for cj in cats)
+    if exp_err == 0.0:
+        return 1.0 if obs_err == 0.0 else 0.0
+    return 1.0 - (obs_err / exp_err)
+
+
+def compute_ordinal_krippendorff_alpha(
+    ratings_per_unit: list[tuple[int | float | None, ...] | list[int | float | None]],
+) -> float | None:
+    """Compute interval/ordinal Krippendorff's alpha across discrete score tuples (handles missing ratings)."""
+    clean_units = [
+        [float(x) for x in unit if x is not None]
+        for unit in ratings_per_unit
+    ]
+    clean_units = [u for u in clean_units if len(u) >= 2]
+    if not clean_units:
+        return None
+
+    all_vals = [v for u in clean_units for v in u]
+    if len(set(all_vals)) <= 1:
+        return 1.0
+
+    # Interval metric on aligned discrete ordinal levels {0,1,2,3}
+    do_num = 0.0
+    for u in clean_units:
+        m = len(u)
+        pair_sum = 0.0
+        for i in range(m):
+            for j in range(i + 1, m):
+                pair_sum += (u[i] - u[j]) ** 2
+        do_num += pair_sum / (m - 1)
+
+    total_n = len(all_vals)
+    de_num = 0.0
+    for i in range(total_n):
+        for j in range(i + 1, total_n):
+            de_num += (all_vals[i] - all_vals[j]) ** 2
+    if de_num == 0.0:
+        return 1.0
+    return 1.0 - ((total_n - 1) * do_num / de_num)
+
+
 def compute_evaluator_meta_metrics(
     evaluator_outputs: list[dict[str, Any]],
     expert_labels: list[str],
     *,
+    expert_is_novel_valid: list[bool] | None = None,
     peer_judge_labels: list[str] | None = None,
     peer_expert_labels: list[str] | None = None,
+    evaluator_scores: list[int | float | None] | None = None,
+    expert_scores: list[int | float | None] | None = None,
+    peer_judge_scores: list[int | float | None] | None = None,
+    peer_expert_scores: list[int | float | None] | None = None,
     methods: list[str] | None = None,
     invariance_pair_matches: list[bool] | None = None,
 ) -> dict[str, Any]:
-    """Compute Human-Judge FAR, FRR, Critical Error Recall, kappa (Human-Judge / Judge-Judge / Human-Human), & bias."""
+    """Compute Human-Judge FAR, FRR, Critical Error Recall, unweighted + weighted kappa, alpha, & bias.
+
+    NOTE: `frr_novel_valid` MUST use independent `expert_is_novel_valid` ground-truth labels (NEVER evaluator outputs).
+    """
     if len(evaluator_outputs) != len(expert_labels):
         raise ValueError("evaluator_outputs and expert_labels must have equal length")
+    if expert_is_novel_valid is not None and len(expert_is_novel_valid) != len(expert_labels):
+        raise ValueError("expert_is_novel_valid must match expert_labels length")
     n = len(evaluator_outputs)
     if n == 0:
         return {"n": 0}
@@ -369,12 +696,12 @@ def compute_evaluator_meta_metrics(
     resolved_exps: list[str] = []
     all_preds: list[str] = []
     all_exps: list[str] = []
-
     by_method_err: dict[str, dict[str, int]] = {}
 
     for idx, (out, exp) in enumerate(zip(evaluator_outputs, expert_labels)):
-        pred = str(out.get("status") or out.get("scientific_status") or "")
-        is_novel = bool(out.get("is_novel_valid", False))
+        pred = str(out.get("status") or out.get("scientific_status") or out.get("final_status") or "")
+        # Strict non-circularity: novel_valid denominator comes ONLY from independent expert_is_novel_valid!
+        is_novel_expert = bool(expert_is_novel_valid[idx]) if expert_is_novel_valid is not None else False
         all_preds.append(pred)
         all_exps.append(exp)
 
@@ -402,11 +729,11 @@ def compute_evaluator_meta_metrics(
                 critical_detected += 1
         elif exp in {"Valid", "Partially valid"}:
             expert_acceptable += 1
-            if pred == "Invalid":
+            if pred in {"Invalid", "Unresolved"}:
                 false_reject += 1
-            if is_novel:
+            if is_novel_expert:
                 novel_valid_total += 1
-                if pred == "Invalid":
+                if pred in {"Invalid", "Unresolved", "Indeterminate"}:
                     novel_valid_rejected += 1
 
     kappa_resolved = _compute_cohens_kappa(resolved_preds, resolved_exps)
@@ -424,6 +751,37 @@ def compute_evaluator_meta_metrics(
     invariance_rate = (
         sum(1 for x in invariance_pair_matches if x) / len(invariance_pair_matches)
         if invariance_pair_matches
+        else None
+    )
+
+    wk_hj = (
+        compute_weighted_cohens_kappa(evaluator_scores, expert_scores)
+        if evaluator_scores is not None and expert_scores is not None
+        else None
+    )
+    wk_jj = (
+        compute_weighted_cohens_kappa(evaluator_scores, peer_judge_scores)
+        if evaluator_scores is not None and peer_judge_scores is not None
+        else None
+    )
+    wk_hh = (
+        compute_weighted_cohens_kappa(expert_scores, peer_expert_scores)
+        if expert_scores is not None and peer_expert_scores is not None
+        else None
+    )
+    alpha_hj = (
+        compute_ordinal_krippendorff_alpha(list(zip(evaluator_scores, expert_scores)))
+        if evaluator_scores is not None and expert_scores is not None
+        else None
+    )
+    alpha_jj = (
+        compute_ordinal_krippendorff_alpha(list(zip(evaluator_scores, peer_judge_scores)))
+        if evaluator_scores is not None and peer_judge_scores is not None
+        else None
+    )
+    alpha_hh = (
+        compute_ordinal_krippendorff_alpha(list(zip(expert_scores, peer_expert_scores)))
+        if expert_scores is not None and peer_expert_scores is not None
         else None
     )
 
@@ -448,8 +806,82 @@ def compute_evaluator_meta_metrics(
         "cohens_kappa_all": kappa_all,
         "judge_judge_kappa": judge_judge_kappa,
         "human_human_kappa": human_human_kappa,
+        "weighted_kappa_human_judge": wk_hj,
+        "weighted_kappa_judge_judge": wk_jj,
+        "weighted_kappa_human_human": wk_hh,
+        "krippendorff_alpha_human_judge": alpha_hj,
+        "krippendorff_alpha_judge_judge": alpha_jj,
+        "krippendorff_alpha_human_human": alpha_hh,
         "invariance_consistency_rate": invariance_rate,
         "method_conditioned_bias": by_method_err if by_method_err else None,
+    }
+
+
+def compute_cluster_bootstrap_ci(
+    records: list[dict[str, Any]],
+    *,
+    value_key: str = "value",
+    paired_value_key: str | None = None,
+    cluster_key: str = "cluster_id",
+    n_boot: int = 2000,
+    alpha: float = 0.05,
+    seed: int = 20261208,
+) -> dict[str, Any]:
+    """Episode/cluster-level percentile bootstrap CI (supports paired A-B differences via paired_value_key)."""
+    by_cluster: dict[str, list[float]] = {}
+    for rec in records:
+        cid = str(rec.get(cluster_key) or rec.get("episode_id") or "")
+        v1 = rec.get(value_key)
+        if v1 is None:
+            continue
+        if paired_value_key is not None:
+            v2 = rec.get(paired_value_key)
+            if v2 is None:
+                continue
+            val = float(v1) - float(v2)
+        else:
+            val = float(v1)
+        by_cluster.setdefault(cid, []).append(val)
+
+    clusters = sorted(by_cluster.keys())
+    k = len(clusters)
+    if k == 0:
+        return {"n_clusters": 0, "n_targets": 0, "mean": None, "ci_low": None, "ci_high": None}
+
+    cluster_stats = {cid: (sum(vals), len(vals)) for cid, vals in by_cluster.items()}
+    total_sum = sum(s for s, _ in cluster_stats.values())
+    total_cnt = sum(c for _, c in cluster_stats.values())
+    point_est = total_sum / total_cnt
+
+    if k == 1 or n_boot <= 0:
+        return {
+            "n_clusters": k,
+            "n_targets": total_cnt,
+            "mean": point_est,
+            "ci_low": point_est,
+            "ci_high": point_est,
+            "standard_error": 0.0,
+        }
+
+    rng = random.Random(seed)
+    boot_means: list[float] = []
+    for _ in range(n_boot):
+        draw = rng.choices(clusters, k=k)
+        bs = sum(cluster_stats[c][0] for c in draw)
+        bc = sum(cluster_stats[c][1] for c in draw)
+        boot_means.append(bs / bc)
+    boot_means.sort()
+    lo_idx = max(0, min(len(boot_means) - 1, int(math.floor((alpha / 2.0) * len(boot_means)))))
+    hi_idx = max(0, min(len(boot_means) - 1, int(math.ceil((1.0 - alpha / 2.0) * len(boot_means))) - 1))
+    b_mean = sum(boot_means) / len(boot_means)
+    se = math.sqrt(sum((x - b_mean) ** 2 for x in boot_means) / len(boot_means))
+    return {
+        "n_clusters": k,
+        "n_targets": total_cnt,
+        "mean": point_est,
+        "ci_low": boot_means[lo_idx],
+        "ci_high": boot_means[hi_idx],
+        "standard_error": se,
     }
 
 
@@ -462,33 +894,72 @@ def compute_calibrated_rate_interval(
     n_audit_pos: int,
     n_audit_neg: int,
     z_score: float = 1.96,
+    n_draws: int = 4000,
+    seed: int = 20261208,
 ) -> dict[str, Any]:
-    """Bias-corrected Judge rate estimate and propagated measurement-uncertainty CI (Rogan-Gladen adaptation)."""
+    """Jeffreys-Beta Rogan-Gladen calibrated interval (never collapses to zero variance at sens=1 or spec=1)."""
     sensitivity = max(0.0, min(1.0, float(audit_true_positive_rate)))
     specificity = max(0.0, min(1.0, float(audit_true_negative_rate)))
+    p_obs = max(0.0, min(1.0, float(observed_positive_rate)))
     j_denom = sensitivity + specificity - 1.0
+    if int(n_audit_pos) <= 0 or int(n_audit_neg) <= 0:
+        return {
+            "raw_observed_rate": p_obs,
+            "calibrated_estimate": None,
+            "ci_low": None,
+            "ci_high": None,
+            "valid_calibration": False,
+            "reason": "Audit requires n_audit_pos > 0 and n_audit_neg > 0.",
+        }
     if j_denom <= 0.05:
         return {
+            "raw_observed_rate": p_obs,
             "calibrated_estimate": None,
             "ci_low": None,
             "ci_high": None,
             "valid_calibration": False,
             "reason": "Judge sensitivity + specificity - 1 is too small for reliable inversion.",
         }
-    p_obs = max(0.0, min(1.0, float(observed_positive_rate)))
+
     theta_hat = (p_obs + specificity - 1.0) / j_denom
     theta_clamped = max(0.0, min(1.0, theta_hat))
 
-    var_obs = (p_obs * (1.0 - p_obs) / n_eval) if n_eval > 0 else 0.0
-    var_sens = ((theta_clamped ** 2) * sensitivity * (1.0 - sensitivity) / n_audit_pos) if n_audit_pos > 0 else 0.0
-    var_spec = (((1.0 - theta_clamped) ** 2) * specificity * (1.0 - specificity) / n_audit_neg) if n_audit_neg > 0 else 0.0
-    se = math.sqrt((var_obs + var_sens + var_spec) / (j_denom ** 2))
+    # Jeffreys Beta posterior draws preserve conservative uncertainty even when audit observes 0 errors
+    k_obs = round(p_obs * max(0, int(n_eval)))
+    k_sens = round(sensitivity * max(0, int(n_audit_pos)))
+    k_spec = round(specificity * max(0, int(n_audit_neg)))
+    a_obs, b_obs = k_obs + 0.5, max(0, int(n_eval) - k_obs) + 0.5
+    a_se, b_se = k_sens + 0.5, max(0, int(n_audit_pos) - k_sens) + 0.5
+    a_sp, b_sp = k_spec + 0.5, max(0, int(n_audit_neg) - k_spec) + 0.5
+
+    rng = random.Random(seed)
+    draws: list[float] = []
+    for _ in range(max(200, int(n_draws))):
+        d_obs = rng.betavariate(a_obs, b_obs) if n_eval > 0 else p_obs
+        d_se = rng.betavariate(a_se, b_se) if n_audit_pos > 0 else sensitivity
+        d_sp = rng.betavariate(a_sp, b_sp) if n_audit_neg > 0 else specificity
+        dj = d_se + d_sp - 1.0
+        if dj <= 0.05:
+            draws.append(0.0 if d_obs < 0.5 else 1.0)
+        else:
+            draws.append(max(0.0, min(1.0, (d_obs + d_sp - 1.0) / dj)))
+
+    draws.sort()
+    # Map z_score symmetrically when default 1.96 -> alpha = 0.05
+    alpha = 0.05 if abs(z_score - 1.96) < 0.05 else max(0.001, min(0.5, math.erfc(z_score / math.sqrt(2.0))))
+    lo_idx = max(0, min(len(draws) - 1, int(math.floor((alpha / 2.0) * len(draws)))))
+    hi_idx = max(0, min(len(draws) - 1, int(math.ceil((1.0 - alpha / 2.0) * len(draws))) - 1))
+    mean_draw = sum(draws) / len(draws)
+    se = math.sqrt(sum((x - mean_draw) ** 2 for x in draws) / len(draws))
+
     return {
+        "calibration_method": "jeffreys_beta_rogan_gladen",
+        "raw_observed_rate": p_obs,
         "calibrated_estimate": theta_clamped,
         "unclamped_estimate": theta_hat,
         "standard_error": se,
-        "ci_low": max(0.0, theta_clamped - z_score * se),
-        "ci_high": min(1.0, theta_clamped + z_score * se),
+        "ci_low": draws[lo_idx],
+        "ci_high": draws[hi_idx],
         "valid_calibration": True,
     }
 
@@ -496,12 +967,17 @@ def compute_calibrated_rate_interval(
 __all__ = [
     "DELIVERABLE_TYPES",
     "EPISTEMIC_STATES",
+    "EXTRA_CLASSIFICATIONS",
     "FIVE_STATES",
     "FITNESS_STATES",
     "TargetSpec",
     "TargetVerdict",
     "compare_method_intervals",
     "compute_calibrated_rate_interval",
+    "compute_cluster_bootstrap_ci",
     "compute_evaluator_meta_metrics",
+    "compute_ordinal_krippendorff_alpha",
+    "compute_weighted_cohens_kappa",
     "score_stage_outcomes",
+    "verdict_from_adjudication",
 ]

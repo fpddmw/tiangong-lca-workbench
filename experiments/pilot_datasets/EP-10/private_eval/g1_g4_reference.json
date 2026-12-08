@@ -10,12 +10,24 @@
         "functional_unit": "1 kg ceramic fiber bulk wool"
       },
       "G2": {
-        "exact_source_quantities": {
-          "kaolin_kg_per_kg": 1.008944,
+        "raw_source_disclosures": {
+          "bulk_wool_t_per_a": 8000,
+          "shared_cooling_water_m3_per_a": 22500,
+          "shared_kaolin_t_per_a": 18161,
+          "shared_wool_plus_blanket_t_per_a": 18000
+        },
+        "derived_normalized_references": {
+          "kaolin_kg_per_kg": {
+            "derivation": "18161 / 18000",
+            "value": 1.008944
+          },
           "nox_kg_per_kg": 2.84e-05,
           "pm_kg_per_kg": 4.7025e-05,
           "so2_kg_per_kg": 1.96e-05,
-          "water_kg_per_kg": 1.25
+          "water_kg_per_kg": {
+            "derivation": "22500 / 18000",
+            "value": 1.25
+          }
         },
         "source_anchors": [
           {
@@ -61,13 +73,29 @@
         "functional_unit": "1 kg ceramic fiber blanket"
       },
       "G2": {
-        "exact_source_quantities": {
-          "kaolin_kg_per_kg": 1.008944,
-          "natural_gas_m3_per_kg": 0.0936,
+        "raw_source_disclosures": {
+          "blanket_t_per_a": 10000,
+          "natural_gas_10k_nm3_per_a": 93.6,
+          "shared_cooling_water_m3_per_a": 22500,
+          "shared_kaolin_t_per_a": 18161,
+          "shared_wool_plus_blanket_t_per_a": 18000
+        },
+        "derived_normalized_references": {
+          "kaolin_kg_per_kg": {
+            "derivation": "18161 / 18000",
+            "value": 1.008944
+          },
+          "natural_gas_m3_per_kg": {
+            "derivation": "936000 / 10000000",
+            "value": 0.0936
+          },
           "nox_kg_per_kg": 5.676e-05,
           "pm_kg_per_kg": 8.004e-05,
           "so2_kg_per_kg": 3.832e-05,
-          "water_kg_per_kg": 1.25
+          "water_kg_per_kg": {
+            "derivation": "22500 / 18000",
+            "value": 1.25
+          }
         },
         "source_anchors": [
           {
@@ -113,15 +141,38 @@
         "functional_unit": "1 kg ceramic fiber board"
       },
       "G2": {
-        "exact_source_quantities": {
-          "bulk_wool_kg_per_kg": 0.833333,
-          "modified_starch_kg_per_kg": 0.041333,
-          "natural_gas_m3_per_kg": 0.504,
+        "raw_source_disclosures": {
+          "board_t_per_a": 6000,
+          "bulk_wool_t_per_a": 5000,
+          "modified_starch_t_per_a": 248,
+          "natural_gas_10k_nm3_per_a": 302.4,
+          "pulping_water_m3_per_a": 32010,
+          "silica_sol_30pct_t_per_a": 850
+        },
+        "derived_normalized_references": {
+          "bulk_wool_kg_per_kg": {
+            "derivation": "5000 / 6000",
+            "value": 0.833333
+          },
+          "modified_starch_kg_per_kg": {
+            "derivation": "248 / 6000",
+            "value": 0.041333
+          },
+          "natural_gas_m3_per_kg": {
+            "derivation": "3024000 / 6000000",
+            "value": 0.504
+          },
           "nox_kg_per_kg": 0.0001528,
           "pm_org_kg_per_kg": 0.00022135,
-          "silica_sol_30pct_kg_per_kg": 0.141667,
+          "silica_sol_30pct_kg_per_kg": {
+            "derivation": "850 / 6000",
+            "value": 0.141667
+          },
           "so2_kg_per_kg": 0.0001008,
-          "water_kg_per_kg": 5.335
+          "water_kg_per_kg": {
+            "derivation": "32010 / 6000",
+            "value": 5.335
+          }
         },
         "source_anchors": [
           {
@@ -177,7 +228,20 @@
         "functional_unit": "1 kg centrifugal glass wool"
       },
       "G2": {
-        "exact_source_quantities": {
+        "raw_source_disclosures": {
+          "actual_glass_wool_t_per_a": 50000,
+          "ammonia_10pct_t_per_a": 380,
+          "borax_t_per_a": 4800,
+          "cullet_t_per_a": 41000,
+          "formaldehyde_37pct_t_per_a": 3000,
+          "fresh_water_t_per_a": 30010,
+          "natural_gas_10k_m3_per_a": 1100,
+          "ore_powder_actual_t_per_a": 0,
+          "phenol_t_per_a": 1000,
+          "soda_ash_actual_t_per_a": 0,
+          "urea_t_per_a": 550
+        },
+        "derived_normalized_references": {
           "ammonia_10pct_kg_per_kg": 0.0076,
           "borax_kg_per_kg": 0.096,
           "cullet_kg_per_kg": 0.82,
@@ -187,7 +251,10 @@
           "phenol_kg_per_kg": 0.02,
           "soda_ash_kg_per_kg": 0.0,
           "urea_kg_per_kg": 0.011,
-          "water_kg_per_kg": 0.6002
+          "water_kg_per_kg": {
+            "derivation": "30010 / 50000",
+            "value": 0.6002
+          }
         },
         "source_anchors": [
           {

@@ -1955,7 +1955,7 @@
       {
         "skill_name": "workbench-card-runner",
         "partition": "workbench_orchestration_2",
-        "rationale": "StateGatedWorkbench single-card Author/Reviewer/persist_card orchestration.",
+        "rationale": "LCI-Workbench single-card Author/Reviewer/persist_card orchestration.",
         "skill_md_sha256": "a12759880d5f57cfeac9dfe8ba5d10a4062b1300a007610ac8154fb59a12c27d",
         "file_count": 1,
         "files": [
@@ -1969,7 +1969,7 @@
       {
         "skill_name": "workbench-package-lead",
         "partition": "workbench_orchestration_2",
-        "rationale": "StateGatedWorkbench multi-process scenario package Lead orchestration.",
+        "rationale": "LCI-Workbench multi-process scenario package Lead orchestration.",
         "skill_md_sha256": "4cb1aafd94a8483fc19deefd57b07ca010fdeb007ce3807d0b9a4a6f09361012",
         "file_count": 1,
         "files": [

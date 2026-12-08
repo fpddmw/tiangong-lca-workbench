@@ -1872,9 +1872,9 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         max_review_rounds=2,
         workflow_stages=("dynamic_decompose", "author", "collaborative_review", "revise"),
     ),
-    "StateGatedWorkbench": ParadigmSpec(
-        name="StateGatedWorkbench",
-        key="state_gated_workbench",
+    "LCI-Workbench": ParadigmSpec(
+        name="LCI-Workbench",
+        key="lci_workbench",
         family="proposed",
         tier=1,
         allow_native_subagents=True,
@@ -1888,7 +1888,7 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         use_task_lead=True,
         hash_bound_commit=True,
         max_review_rounds=2,
-        workflow_stages=("lead_scoping", "author_staging", "closure_gate", "seatbelt_review", "ht_atomic_commit"),
+        workflow_stages=("lead_scoping", "author_staging", "quality_check", "independent_review", "atomic_commit"),
     ),
     "LeadAuthor-NoClosureGate": ParadigmSpec(
         name="LeadAuthor-NoClosureGate",
@@ -1906,7 +1906,7 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         use_task_lead=True,
         hash_bound_commit=True,
         max_review_rounds=2,
-        workflow_stages=("lead_scoping", "author_staging", "seatbelt_review", "ht_atomic_commit"),
+        workflow_stages=("lead_scoping", "author_staging", "independent_review", "atomic_commit"),
     ),
     "LeadAuthor-NoReview": ParadigmSpec(
         name="LeadAuthor-NoReview",
@@ -1924,7 +1924,7 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         use_task_lead=True,
         hash_bound_commit=True,
         max_review_rounds=0,
-        workflow_stages=("lead_scoping", "author_staging", "closure_gate", "ht_atomic_commit"),
+        workflow_stages=("lead_scoping", "author_staging", "quality_check", "atomic_commit"),
     ),
     "SingleAuthor-Gated": ParadigmSpec(
         name="SingleAuthor-Gated",
@@ -1942,7 +1942,7 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         use_task_lead=False,
         hash_bound_commit=True,
         max_review_rounds=2,
-        workflow_stages=("author_staging", "closure_gate", "seatbelt_review", "ht_atomic_commit"),
+        workflow_stages=("author_staging", "quality_check", "independent_review", "atomic_commit"),
     ),
     "NoOp": ParadigmSpec(
         name="NoOp",
@@ -2006,7 +2006,11 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
     ),
 }
 
-_ALIASES: dict[str, str] = {spec.key: name for name, spec in PARADIGM_SPECS.items()}
+_ALIASES: dict[str, str] = {
+    **{spec.key: name for name, spec in PARADIGM_SPECS.items()},
+    "StateGatedWorkbench": "LCI-Workbench",
+    "state_gated_workbench": "LCI-Workbench",
+}
 
 
 def get_paradigm_spec(name_or_key: str) -> ParadigmSpec:
@@ -2113,7 +2117,7 @@ def package_method_workbench(shared_skill_digests: dict[str, Any]) -> dict[str, 
         else:
             item.unlink()
     METHOD_WB_DIR.mkdir(parents=True, exist_ok=True)
-    (METHOD_WB_DIR / "__init__.py").write_text('"""Offline StateGatedWorkbench package."""\n', encoding="utf-8")
+    (METHOD_WB_DIR / "__init__.py").write_text('"""Offline LCI-Workbench package."""\n', encoding="utf-8")
 
     src_bin = FPDDMW_ROOT / "bin"
     dst_bin = METHOD_WB_DIR / "bin"

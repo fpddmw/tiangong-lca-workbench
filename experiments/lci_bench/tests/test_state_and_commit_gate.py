@@ -12,8 +12,12 @@ _EXP_DIR = str(Path(__file__).resolve().parents[2])
 if _EXP_DIR not in sys.path:
     sys.path.insert(0, _EXP_DIR)
 
-from lci_bench.cli_commit import commit_staged_changeset
+from unittest import mock
+
+from lci_bench.cli_commit import commit_staged_changeset, main as cli_commit_main
 from lci_bench.cli_db import dispatch_db_command
+from lci_bench.review_gate import freeze_review_packet, verify_review_receipt_for_commit
+from lci_bench.runtime.sandbox import Sandbox
 from lci_bench.schemas import SUBMISSION_MANIFEST_SCHEMA, atomic_write_json, entity_key_str
 from lci_bench.state_gate import check_state_closure
 from lci_bench.store import TidasStore, materialize_stage_workspace
@@ -214,6 +218,80 @@ class TestStateAndCommitGate(unittest.TestCase):
         self.assertTrue(ok_res["committed"])
         self.assertIn(entity_key_str("process", PROC_COMP_UUID, VER), TidasStore(self.stage_root / "db").load_all())
         self.assertEqual(len(seen_packets), 1)
+        self.assertTrue(ok_res.get("state_commit_hash"))
+
+    def test_gated_cli_forbids_gate_bypass_and_detects_ht_dependency_drift_and_sandbox_fails_closed(self) -> None:
+        # 1. CLI must refuse --disable-review-gate when .bench_mode.json has gated_writes=true
+        rc = cli_commit_main(["--stage-root", str(self.stage_root), "--disable-review-gate"])
+        self.assertEqual(rc, 2)
+
+        # 2. H_t dependency drift rejection when S_t changes after review freeze
+        comp_flow = make_flow(FLOW_COMP_UUID, "PCE monomer", "聚羧酸单体")
+        comp_proc = make_process(
+            PROC_COMP_UUID,
+            "PCE monomer synthesis",
+            "聚羧酸单体合成",
+            [
+                {
+                    "@dataSetInternalID": "0",
+                    "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": FLOW_COMP_UUID, "@version": VER},
+                    "exchangeDirection": "Output",
+                    "meanAmount": "1.0",
+                    "unit": "kg",
+                },
+                {
+                    "@dataSetInternalID": "1",
+                    "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": FLOW_PROD_UUID, "@version": VER},
+                    "exchangeDirection": "Input",
+                    "meanAmount": "0.5",
+                    "unit": "kg",
+                },
+            ],
+        )
+        dispatch_db_command(self.stage_root, "stage", payload=comp_flow)
+        dispatch_db_command(self.stage_root, "stage", payload=comp_proc)
+        closure = check_state_closure(self.stage_root / "db", self.stage_root / "staging", self.stage_root / "corpus")
+        frozen = freeze_review_packet(
+            self.stage_root / "staging",
+            None,
+            closure,
+            self.stage_root / "packets",
+            db_dir=self.stage_root / "db",
+            corpus_dir=self.stage_root / "corpus",
+        )
+        receipt = {
+            "verdict": "pass",
+            "blocking_findings": [],
+            "changeset_sha256": frozen["changeset_sha256"],
+            "dependency_state_s_t": frozen["dependency_state_s_t"],
+            "evidence_snapshot_digest": frozen["evidence_snapshot_digest"],
+            "state_commit_hash": frozen["state_commit_hash"],
+        }
+        # Mutate referenced upstream flow in db/ after review freeze
+        drifted_flow = make_flow(FLOW_PROD_UUID, "Waterglass binder MUTATED", "水玻璃粘结剂变更")
+        TidasStore(self.stage_root / "db").put_dataset(drifted_flow, strip_platform=True)
+        ok, reason = verify_review_receipt_for_commit(
+            self.stage_root / "staging",
+            None,
+            receipt,
+            db_dir=self.stage_root / "db",
+            corpus_dir=self.stage_root / "corpus",
+        )
+        self.assertFalse(ok)
+        self.assertIn("DEPENDENCY_DRIFT", reason)
+
+        # 3. Sandbox fails closed when OS isolation is unavailable unless explicitly permitted
+        with mock.patch("lci_bench.runtime.sandbox.sys.platform", "linux"):
+            with self.assertRaises(RuntimeError):
+                Sandbox(self.root / "sb_strict", writable_roots=(), check_dir=self.root / "chk_strict")
+            degraded_sb = Sandbox(
+                self.root / "sb_opt",
+                writable_roots=(),
+                check_dir=self.root / "chk_opt",
+                allow_fallback_to_python_audit=True,
+            )
+            self.assertTrue(degraded_sb.degraded)
+            self.assertEqual(degraded_sb.mode, "python-audit")
 
 
 if __name__ == "__main__":

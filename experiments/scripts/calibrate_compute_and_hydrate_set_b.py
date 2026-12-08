@@ -605,14 +605,14 @@ def build_compute_budget_calibration() -> dict[str, Any]:
 
     # Pre-registered Cut Triggers based on Set A live calibration
     cut_triggers = {
-        "calibration_gate": "Run Set A (4 episodes, 6 stages, 19 targets) live agent calibration across DirectAutonomous and StateGatedWorkbench BEFORE locking final Tier 1-3 execution matrix.",
+        "calibration_gate": "Run Set A (4 episodes, 6 stages, 19 targets) live agent calibration across DirectAutonomous and LCI-Workbench BEFORE locking final Tier 1-3 execution matrix.",
         "regime_a_green": {
             "condition": "Set A live median stage latency <= 20.0 min",
             "action": "Execute full Tier 1 (220 stage-execs, full 12-cluster R=3) + full Tier 2 (170 stage-execs) + Tier 3 (+44 stage-execs).",
         },
         "regime_b_amber": {
             "condition": "20.0 min < Set A live median stage latency <= 30.0 min",
-            "action": "Preserve full Tier 1 main matrix & RQ3/RQ4, switch R=3 core repetitions to pre-registered 6-cluster stratified subset (Tier 1 = 180 stage-execs); run Tier 2 with 6-cluster ablation subset (140 stage-execs); defer Tier 3 unless spare wall-clock remains.",
+            "action": "Preserve full Tier 1 main matrix & RQ2/RQ3 baselines, switch R=3 core repetitions to pre-registered 6-cluster stratified subset (Tier 1 = 180 stage-execs); run Tier 2 with 6-cluster ablation subset (140 stage-execs); defer Tier 3 unless spare wall-clock remains.",
         },
         "regime_c_red": {
             "condition": "Set A live median stage latency > 30.0 min (or single-stage p90 > 75 min)",
@@ -676,7 +676,7 @@ def render_compute_budget_md(data: dict[str, Any]) -> str:
     trig = data["f_preregistered_cut_triggers"]
 
     lines = [
-        "# 4D Compute Budget Calibration & Latency Baseline (`P1-17`)",
+        "# Compute Budget Calibration & Latency Baseline",
         "",
         "> **Scope & Hygiene**: Strictly aggregated read-only metrics from `workbench.sqlite` (`277` runs, `197` reviews, `94` units; zero `unit_id`/PII/log paths exported), real local APFS CoW + SQLite FTS5 timings on `d_full_20261130_readonly`, and exact stage-execution counts from [`active_benchmark_roster.json`](active_benchmark_roster.json) (`Set B`: `12` clusters, `22` stages, `71` targets, `10` post-S1 `RQ3` transitions).",
         "",
@@ -709,10 +709,10 @@ def render_compute_budget_md(data: dict[str, Any]) -> str:
         "",
         "| Tier | Component | Stage-Executions (Compact / Subset) | Stage-Executions (Full) |",
         "| --- | --- | ---: | ---: |",
-        f"| **Tier 1** | 4 Main Methods (`DirectAutonomous`, `ModularRAG-LCA`, `RolePipeline-MAS`, `StateGatedWorkbench`) × 22 stages | 88 | 88 |",
-        f"| **Tier 1** | Core 2 Methods (`DirectAutonomous`, `StateGatedWorkbench`) +2 Extra Repetitions (`R=3`) | 48 (6-cluster / 12-stage subset) | 88 (all 22 stages) |",
-        f"| **Tier 1** | `RQ3` Arm A + Arm C × 10 post-S1 transitions × 2 Core Methods (Arm B in main matrix) | 40 | 40 |",
-        f"| **Tier 1** | `RQ4` Deterministic / `NoOp` Baselines × 4 Maintenance stages | 4 | 4 |",
+        f"| **Tier 1** | 4 Main Systems (`DirectAutonomous`, `ModularRAG-LCA`, `RolePipeline-MAS`, `LCI-Workbench`) × 22 stages | 88 | 88 |",
+        f"| **Tier 1** | Core 2 Systems (`DirectAutonomous`, `LCI-Workbench`) +2 Extra Repetitions (`R=3`) | 48 (6-cluster / 12-stage subset) | 88 (all 22 stages) |",
+        f"| **Tier 1** | `RQ2` Reuse Arms A & C × 10 post-S1 transitions × 2 Core Systems (Arm B in main matrix) | 40 | 40 |",
+        f"| **Tier 1** | `RQ3` Deterministic / `NoOp` Baselines × 4 Maintenance stages | 4 | 4 |",
         f"| **Tier 1 Subtotal** | | **{tiers['tier_1']['total_range'][0]}** | **{tiers['tier_1']['total_range'][1]}** |",
         f"| **Tier 2** | 3 Single-Factor Ablations (`NoClosureGate`, `NoReview`, `SingleAuthor-Gated`) | 36 (12-stage subset) | 66 (all 22 stages) |",
         f"| **Tier 2** | `Oracle-Assisted` vs `Corpus-Retrieval` (2 Core Methods × 22 stages) | 44 | 44 |",
@@ -1467,7 +1467,7 @@ def hydrate_set_b_sources(sanitizer: Sanitizer, *, skip_network: bool = False) -
 def render_hydration_manifest_md(manifest: dict[str, Any]) -> str:
     ext_sum = manifest["external_resolution_summary"]
     lines = [
-        "# Set B Source Resolution & Open-Access Hydration Manifest (`P1-17`)",
+        "# Set B Source Resolution & Open-Access Hydration Manifest",
         "",
         "> **License & Anti-Bot Compliance**: Strictly zero CAPTCHA/paywall circumvention. Only genuine Open-Access / public PDFs verified with `%PDF-` magic bytes and `pypdf` page count are stored under `experiments/_hydrated_sources/pdfs/` with `[Page N]` Markdown in `experiments/_hydrated_sources/parsed/`. Copyright-restricted or non-OA DOIs record verified Crossref bibliographic metadata + local hydration recipes. All PII, handles, account UUIDs, Feishu URLs/tokens, and `/Users/...` paths are stripped.",
         "",

@@ -1,1 +1,1 @@
-"""Offline StateGatedWorkbench package."""
+"""Offline LCI-Workbench package."""
