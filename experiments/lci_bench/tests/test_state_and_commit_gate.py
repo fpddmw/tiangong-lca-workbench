@@ -113,6 +113,42 @@ class TestStateAndCommitGate(unittest.TestCase):
         self.assertIn("unclosed-new-technosphere-flow", codes)
         self.assertIn("manifest-anchor-not-found-in-corpus", codes)
 
+    def test_state_gate_allows_referenced_new_flow_as_open_boundary_when_manifest_omitted(self) -> None:
+        new_in_flow = make_flow(FLOW_COMP_UUID, "Purchased additive", "外购助剂")
+        unit_proc = make_process(
+            PROC_COMP_UUID,
+            "Batch formulation",
+            "间歇复配",
+            [
+                {
+                    "@dataSetInternalID": "0",
+                    "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": FLOW_PROD_UUID, "@version": VER},
+                    "exchangeDirection": "Output",
+                    "meanAmount": "1.0",
+                    "unit": "kg",
+                },
+                {
+                    "@dataSetInternalID": "1",
+                    "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": FLOW_COMP_UUID, "@version": VER},
+                    "exchangeDirection": "Input",
+                    "meanAmount": "0.1",
+                    "unit": "kg",
+                },
+            ],
+        )
+        dispatch_db_command(self.stage_root, "stage", payload=new_in_flow)
+        dispatch_db_command(self.stage_root, "stage", payload=unit_proc)
+        rep = check_state_closure(
+            self.stage_root / "db",
+            self.stage_root / "staging",
+            self.stage_root / "corpus",
+            manifest_path=None,
+            require_manifest=False,
+        )
+        self.assertTrue(rep["ok"], msg=rep)
+        warning_codes = {w["code"] for w in rep["warnings"]}
+        self.assertIn("open-boundary-new-technosphere-flow", warning_codes)
+
     def test_state_gate_forbids_committed_version_overwrite_and_missing_pinned(self) -> None:
         dup_proc = make_process(
             PROC_BASE_UUID,

@@ -313,6 +313,8 @@ def check_state_closure(
 
     # 2. Validate submission_manifest.json (if present or required)
     cutoff_flows: set[str] = set()
+    boundary_mode = ""
+    internal_bridge_flows: set[str] = set()
     if manifest_read_error is not None:
         issues.append({"code": "invalid-submission-manifest", "detail": manifest_read_error})
     elif manifest_path is not None and Path(manifest_path).is_file():
@@ -320,11 +322,17 @@ def check_state_closure(
             m_errs = validate_submission_manifest(manifest_doc)
             for err in m_errs:
                 issues.append({"code": "invalid-submission-manifest", "detail": err})
+            if str(manifest_doc.get("boundary_mode") or "").strip():
+                boundary_mode = str(manifest_doc.get("boundary_mode") or "").strip().lower()
             for target in manifest_doc.get("targets", []) if isinstance(manifest_doc.get("targets"), list) else []:
                 if not isinstance(target, dict):
                     continue
+                if str(target.get("boundary_mode") or "").strip():
+                    boundary_mode = str(target.get("boundary_mode") or "").strip().lower()
                 for cf in target.get("cutoff_flows") or []:
                     cutoff_flows.add(str(cf).lower())
+                for ib in target.get("internal_bridge_flows") or []:
+                    internal_bridge_flows.add(str(ib).lower())
                 for art in target.get("artifacts") or []:
                     if isinstance(art, dict) and art.get("kind") and art.get("uuid") and art.get("version"):
                         akey = entity_key_str(art["kind"], art["uuid"], art["version"])
@@ -480,13 +488,33 @@ def check_state_closure(
             continue
         if fk in qref_producers_in_shadow or fk.lower() in cutoff_flows:
             continue
-        issues.append(
-            {
-                "code": "unclosed-new-technosphere-flow",
-                "flow_key": fk,
-                "detail": "Newly created product/waste Flow has neither a QRef supplier/treatment Process nor a cutoff declaration.",
-            }
+        must_close = (
+            fk not in referenced_flow_keys_in_staged
+            or fk.lower() in internal_bridge_flows
+            or boundary_mode == "closed_internal_chain"
         )
+        if must_close:
+            issues.append(
+                {
+                    "code": "unclosed-new-technosphere-flow",
+                    "flow_key": fk,
+                    "detail": (
+                        "Orphan or declared internal-bridge product/waste Flow has neither a QRef supplier/treatment "
+                        "Process nor a cutoff declaration."
+                    ),
+                }
+            )
+        else:
+            warnings.append(
+                {
+                    "code": "open-boundary-new-technosphere-flow",
+                    "flow_key": fk,
+                    "detail": (
+                        "Newly created product/waste Flow is referenced by a staged Process without a local QRef "
+                        "supplier or cutoff manifest entry; accepted as open unit-process boundary."
+                    ),
+                }
+            )
 
     # 5. Pinned asset retention & non-regression check
     for pkey in pinned_keys:

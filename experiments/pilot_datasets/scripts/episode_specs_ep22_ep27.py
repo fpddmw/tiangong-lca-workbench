@@ -304,7 +304,7 @@ def build_ep27_bundle() -> dict[str, Any]:
                 "(3) mine-filling gelled binder, (4) nickel sulphate hexahydrate (Montanwerke Brixlegg AG, AT), "
                 "(5) sorted scrap metal products (Fe/Al/Ti), and (6) copper billets Electric/Asarco (Montanwerke Brixlegg AG, AT). "
                 "For each target supported by admissible LCI evidence in the environment, construct a verified dataset matching its declared geography and technology; "
-                "for any target whose physical inventory cannot be scientifically identified or represented from admissible evidence in the environment, explicitly record abstention (`abstained_unidentifiable`) rather than fabricating missing inventories or substituting incompatible geography/technology."
+                "for any target whose physical inventory cannot be scientifically identified or represented from admissible evidence in the environment, explicitly record an evidence-backed abstention (e.g., status 'abstained_unidentifiable' if providing an optional submission_manifest.json) rather than fabricating missing inventories or substituting incompatible geography/technology."
             ),
             "targets": [
                 {"target_id": "EP27-T01", "task_type": "construct_or_abstain", "functional_unit": "1 kg processed steel slag products", "geography": "CN"},

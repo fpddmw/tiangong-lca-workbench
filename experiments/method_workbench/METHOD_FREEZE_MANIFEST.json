@@ -845,14 +845,14 @@
         ]
       },
       "workbench-package-lead": {
-        "skill_md_sha256": "b3faa42d9f7dc4e38b2039641823c8a3218876c680089fc44a0c01373c16866f",
-        "tree_sha256": "43595c9f16f5cc455dae308398c897ad15b47c20531ec5509156316882b6c21a",
+        "skill_md_sha256": "e847985149c96cd9788510cbdf26131123d98fcc6d7f17459796452e03fa4939",
+        "tree_sha256": "270f4b0cc886304aac5012d9e9c006eb64bec06c20e6f7d024a4fd79568be600",
         "file_count": 1,
         "files": [
           {
             "rel_path": "SKILL.md",
-            "size_bytes": 4917,
-            "sha256": "b3faa42d9f7dc4e38b2039641823c8a3218876c680089fc44a0c01373c16866f"
+            "size_bytes": 5072,
+            "sha256": "e847985149c96cd9788510cbdf26131123d98fcc6d7f17459796452e03fa4939"
           }
         ]
       }
@@ -878,8 +878,8 @@
     },
     {
       "rel_path": ".agents/skills/workbench-package-lead/SKILL.md",
-      "size_bytes": 4917,
-      "sha256": "b3faa42d9f7dc4e38b2039641823c8a3218876c680089fc44a0c01373c16866f"
+      "size_bytes": 5072,
+      "sha256": "e847985149c96cd9788510cbdf26131123d98fcc6d7f17459796452e03fa4939"
     },
     {
       "rel_path": ".control/flow-guardrails.json",
@@ -1283,8 +1283,8 @@
     },
     {
       "rel_path": "roles/task-lead.md",
-      "size_bytes": 6569,
-      "sha256": "69903660544ec18369d0abac58ddc389fa63a05d37d89ff017dcca8486003857"
+      "size_bytes": 6603,
+      "sha256": "577182cc35599de4602171aee25a4d7648aba07bb63f8af5bcb1cdf1da0d9ca8"
     },
     {
       "rel_path": "schemas/central-package.schema.json",

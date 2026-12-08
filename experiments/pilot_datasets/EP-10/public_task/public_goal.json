@@ -11,25 +11,25 @@
   "stage_index": 1,
   "targets": [
     {
-      "boundary": "gate-to-gate resistance-furnace spinning",
+      "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence",
       "functional_unit": "1 kg ceramic fiber bulk wool",
       "target_id": "EP10-T1",
       "task_type": "construct_new"
     },
     {
-      "boundary": "gate-to-gate furnace spinning, needling & heat-setting",
+      "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence",
       "functional_unit": "1 kg ceramic fiber blanket",
       "target_id": "EP10-T2",
       "task_type": "construct_new"
     },
     {
-      "boundary": "wet forming & drying from bulk wool",
+      "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence",
       "functional_unit": "1 kg ceramic fiber board",
       "target_id": "EP10-T3",
       "task_type": "construct_new"
     },
     {
-      "boundary": "gate-to-gate / cradle-to-gate as supported by evidence",
+      "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence",
       "functional_unit": "1 kg centrifugal glass wool",
       "target_id": "EP10-T4",
       "task_type": "construct_new"

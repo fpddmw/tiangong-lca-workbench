@@ -43,7 +43,7 @@ Orchestrate a coupled LCA package end-to-end without host or workflow lock-in (`
 
 Declared `required_scope` is the **delivery floor**, never an artificial ceiling for coupled chains:
 
-- **Horizontal benchmark / remediation packages** (independent parallel cards directly linking to `state=100` utilities, e.g., waste treatment benchmarks): deliver strictly **`= required_scope` (1:1)**; do not invent extra background processes.
+- **Horizontal benchmark / remediation packages** (independent parallel cards directly linking to `state=100` utilities, e.g., waste treatment benchmarks): deliver at least `required_scope` (`>= required_scope`), keeping each card physically and evidentiarily complete within its declared boundary without mechanically closing the entire upstream chain or inventing unsupported background processes.
 - **Longitudinal industry-chain / scenario packages** (coupled upstream/downstream steps): audit chain connectivity and proactively close critical intermediate gaps so deliverables **`>= required_scope`** by explicitly registering Lead-derived child units (`origin: lead_expanded` works even when `allow_bundle_expansion: false`):
 
 ```sh

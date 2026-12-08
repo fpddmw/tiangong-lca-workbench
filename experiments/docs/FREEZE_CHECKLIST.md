@@ -28,8 +28,8 @@
 
 ## 二、正式开启 `Set B` 主实验盲测前，尚待完成的研究工作（`[ ]` 未完成）
 
-- [ ] **P-01 · 补齐 `Set B` 未解析/持证文献并完成 `71` 目标逐目标 `G1–G4` 科学参考核表**
-  - 要求：严格按 [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md) 分离 `G2` 硬事实、`G3` 领域原则与 `G4` 非排他参考实例；对全部 `unidentifiable` 目标确认经沙盒可见全库与可见文献池交叉排查无替代支撑证据。
+- [ ] **P-01 · 补齐 `Set B` 未解析/持证文献、组装共享开放文献池并完成 `71` 目标逐目标 `G1–G4` 科学参考核表**
+  - 要求：补齐账本中其余零接触文献并完成 `[Page N]` 解析，正式组装 `_shared_snapshots/open_corpus_pool`（使 `temporally_scoped_open_pool` fail-closed 校验通过）；严格按 [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md) 分离 `G2` 硬事实、`G3` 领域原则与 `G4` 非排他参考实例；对全部 `unidentifiable` 目标确认经沙盒可见全库与可见文献池交叉排查无替代支撑证据。
 - [ ] **P-02 · 完成 `Set A` 实跑耗时校准与 `30–50` 个多方法产出的人类专家–模型审查校准**
   - 要求：测量 `Set A` 阶段耗时及独立评价成本，按 [`COMPUTE_BUDGET_CALIBRATION.md`](COMPUTE_BUDGET_CALIBRATION.md) 锁定算力分档；由人类专家盲标 `30–50` 个真实多系统产出及等价 UUID/单位/拆解表达对照，实测 `Human–Judge κ`、`Human–Human κ`、`Judge–Judge κ`、`FAR`、`FRR` 与表达一致性并记入 [`EVALUATOR_META_VALIDATION.md`](EVALUATOR_META_VALIDATION.md) 后再启动 `Set B`。
 - [ ] **P-03 · 执行 `Set B` 主实验与 `10%–15%` 分层随机专家盲审及误差校正分析**

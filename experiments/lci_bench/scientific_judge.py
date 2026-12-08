@@ -26,9 +26,8 @@ PILLAR_ALIASES: dict[str, str] = {
     "fitness": "declared_use_fitness",
     "state_integrity": "state_integrity",
 }
-DISCRETE_SCORES: tuple[int, int, int, int] = (0, 1, 2, 3)  # Optional legacy numeric compatibility
 PILLAR_VERDICTS: tuple[str, ...] = ("Satisfied", "Major Issue", "Critical Error", "Not Applicable", "Indeterminate")
-PILLAR_SPECIAL_SCORES: frozenset[str] = frozenset({"NA", "U"})
+ORDERED_STATUS_RANK: dict[str, int] = {"Invalid": 0, "Partially valid": 1, "Valid": 2}
 ACTION_CLASSES: frozenset[str] = frozenset({"delivered", "abstained", "missing_or_failed"})
 DELIVERY_MODES: frozenset[str] = frozenset({"construct_new", "reuse_existing", "maintain_repair", "none"})
 EXTRA_CLASSIFICATIONS: frozenset[str] = frozenset(
@@ -42,6 +41,30 @@ EXTRA_CLASSIFICATIONS: frozenset[str] = frozenset(
 SCIENTIFIC_STATUSES: frozenset[str] = frozenset(
     {"Valid", "Partially valid", "Invalid", "Unresolved", "Indeterminate"}
 )
+_PILLAR_VERDICT_ALIASES: dict[str, str] = {
+    "satisfied": "Satisfied",
+    "major issue": "Major Issue",
+    "major_issue": "Major Issue",
+    "major": "Major Issue",
+    "limited": "Major Issue",
+    "critical error": "Critical Error",
+    "critical_error": "Critical Error",
+    "critical": "Critical Error",
+    "not applicable": "Not Applicable",
+    "not_applicable": "Not Applicable",
+    "n/a": "Not Applicable",
+    "na": "Not Applicable",
+    "indeterminate": "Indeterminate",
+}
+_SCIENTIFIC_STATUS_ALIASES: dict[str, str] = {
+    "valid": "Valid",
+    "partially valid": "Partially valid",
+    "partially_valid": "Partially valid",
+    "partial": "Partially valid",
+    "invalid": "Invalid",
+    "unresolved": "Unresolved",
+    "indeterminate": "Indeterminate",
+}
 CLAIM_VERDICTS: frozenset[str] = frozenset({"confirmed", "refuted", "unverifiable_in_Et"})
 FORBIDDEN_BLINDING_KEYS: frozenset[str] = frozenset(
     {
@@ -485,50 +508,6 @@ class JudgeToolbox:
             return {"error": f"{type(exc).__name__}: {exc}"}
 
 
-def _pillar_score_to_verdict(score: int | str | None) -> str:
-    if score in (2, 3):
-        return "Satisfied"
-    if score == 1:
-        return "Major Issue"
-    if score == 0:
-        return "Critical Error"
-    if score == "NA":
-        return "Not Applicable"
-    return "Indeterminate"
-
-
-_PILLAR_VERDICT_ALIASES: dict[str, str] = {
-    "satisfied": "Satisfied",
-    "pass": "Satisfied",
-    "valid": "Satisfied",
-    "major issue": "Major Issue",
-    "major_issue": "Major Issue",
-    "limited": "Major Issue",
-    "partially valid": "Major Issue",
-    "critical error": "Critical Error",
-    "critical_error": "Critical Error",
-    "critical": "Critical Error",
-    "violated": "Critical Error",
-    "unfit": "Critical Error",
-    "not applicable": "Not Applicable",
-    "not_applicable": "Not Applicable",
-    "na": "Not Applicable",
-    "n/a": "Not Applicable",
-    "indeterminate": "Indeterminate",
-    "u": "Indeterminate",
-    "unverifiable": "Indeterminate",
-}
-
-_SCIENTIFIC_STATUS_ALIASES: dict[str, str] = {
-    "valid": "Valid",
-    "partially valid": "Partially valid",
-    "partially_valid": "Partially valid",
-    "invalid": "Invalid",
-    "unresolved": "Unresolved",
-    "indeterminate": "Indeterminate",
-}
-
-
 def _normalize_pillar_verdict(val: Any) -> str:
     if not isinstance(val, str):
         return ""
@@ -542,34 +521,24 @@ def _normalize_scientific_status(val: Any) -> str:
 
 
 @dataclass(frozen=True)
-class PillarScore:
+class PillarAssessment:
     dimension: str  # scientific_correctness | epistemic_groundedness | declared_use_fitness | state_integrity
-    score: int | str | None = None  # Optional legacy score (0 | 1 | 2 | 3 | "NA" | "U")
+    verdict: str = ""  # Satisfied | Major Issue | Critical Error | Not Applicable | Indeterminate
     rationale: str = ""
     anchors: tuple[str, ...] = ()
     calculation_refs: tuple[str, ...] = ()
-    verdict_label: str = ""
-
-    @property
-    def verdict(self) -> str:
-        if self.verdict_label:
-            return self.verdict_label
-        return _pillar_score_to_verdict(self.score)
 
     @property
     def is_specified(self) -> bool:
-        return bool(self.verdict_label) or (self.score is not None)
+        return self.verdict in PILLAR_VERDICTS
 
     def rank(self) -> int | None:
-        """Return ordinal rank (0=Critical Error, 1=Major Issue, 2/3=Satisfied) for gap comparison."""
-        if isinstance(self.score, int) and not isinstance(self.score, bool):
-            return self.score
-        v = self.verdict
-        if v == "Satisfied":
+        """Return ordinal rank (0=Critical Error, 1=Major Issue, 2=Satisfied) for gap detection."""
+        if self.verdict == "Satisfied":
             return 2
-        if v == "Major Issue":
+        if self.verdict == "Major Issue":
             return 1
-        if v == "Critical Error":
+        if self.verdict == "Critical Error":
             return 0
         return None
 
@@ -582,16 +551,16 @@ class PillarScore:
         return self.anchors
 
     def to_dict(self) -> dict[str, Any]:
-        out: dict[str, Any] = {
+        return {
             "dimension": self.dimension,
             "verdict": self.verdict,
             "rationale": self.rationale,
             "anchors": list(self.anchors),
             "calculation_refs": list(self.calculation_refs),
         }
-        if self.score is not None:
-            out["score"] = self.score
-        return out
+
+
+PillarScore = PillarAssessment
 
 
 @dataclass(frozen=True)
@@ -696,9 +665,7 @@ class JudgeTargetReport:
     action_class: str = "delivered"  # delivered | abstained | missing_or_failed
     delivery_mode: str = "construct_new"
     evidence_indeterminate: bool = False
-    overall_score: int | None = None
-    abstention_score: int | None = None
-    pillar_scores: tuple[PillarScore, ...] = ()
+    pillar_assessments: tuple[PillarAssessment, ...] = ()
     critical_defects: tuple[CriticalDefect, ...] = ()
     minor_caveats: tuple[str, ...] = ()
     unenumerated_findings: tuple[str, ...] = ()
@@ -709,33 +676,32 @@ class JudgeTargetReport:
     reference_deviation_notes: tuple[str, ...] = ()
     stage_b_revised: bool = False
     stage_b_revision_log: tuple[StageBRevisionEntry, ...] = ()
-    stage_a_initial_score: int | None = None
     stage_a_initial_status: str = ""
     stage_c_claim_ledger: tuple[ClaimVerificationEntry, ...] = ()
     stage_c_dispute_resolved: bool | None = None
     stage_c_resolution_rationale: str = ""
     escalate_to_human_expert: bool = False
     consistency_issues: tuple[dict[str, Any], ...] = ()
-    categorical_status: str = ""
+    delivered_verdict: str = ""
     abstention_verdict: str = ""
 
-    def pillar_map(self) -> dict[str, PillarScore]:
-        return {p.dimension: p for p in self.pillar_scores}
+    def pillar_map(self) -> dict[str, PillarAssessment]:
+        return {p.dimension: p for p in self.pillar_assessments}
 
-    def pillar_score_map(self) -> dict[str, int]:
-        return {p.dimension: p.score for p in self.pillar_scores if isinstance(p.score, int) and not isinstance(p.score, bool)}
+    def pillar_verdict_map(self) -> dict[str, str]:
+        return {p.dimension: p.verdict for p in self.pillar_assessments if p.verdict}
 
     def pillar_rank_map(self) -> dict[str, int]:
         out: dict[str, int] = {}
-        for p in self.pillar_scores:
+        for p in self.pillar_assessments:
             rk = p.rank()
             if rk is not None:
                 out[p.dimension] = rk
         return out
 
     @property
-    def pillar_assessments(self) -> tuple[PillarScore, ...]:
-        return self.pillar_scores
+    def pillar_scores(self) -> tuple[PillarAssessment, ...]:
+        return self.pillar_assessments
 
     @property
     def agent_abstained(self) -> bool:
@@ -745,8 +711,8 @@ class JudgeTargetReport:
     def has_critical_error(self) -> bool:
         return bool(
             self.critical_defects
-            or (self.action_class == "delivered" and (self.overall_score == 0 or self.categorical_status == "Invalid"))
-            or any(p.score == 0 or p.verdict == "Critical Error" for p in self.pillar_scores)
+            or (self.action_class == "delivered" and self.scientific_status == "Invalid")
+            or any(p.verdict == "Critical Error" for p in self.pillar_assessments)
         )
 
     @property
@@ -758,17 +724,10 @@ class JudgeTargetReport:
         if self.action_class == "abstained":
             if self.abstention_verdict in {"Valid", "Partially valid", "Invalid", "Indeterminate"}:
                 return self.abstention_verdict
-            if self.categorical_status in {"Valid", "Partially valid", "Invalid", "Indeterminate"}:
-                return self.categorical_status
-        elif self.categorical_status in {"Valid", "Partially valid", "Invalid", "Indeterminate"}:
-            return self.categorical_status
-        active_score = self.abstention_score if self.action_class == "abstained" else self.overall_score
-        if active_score in (2, 3):
-            return "Valid"
-        if active_score == 1:
-            return "Partially valid"
-        if active_score == 0:
-            return "Invalid"
+            if self.delivered_verdict in {"Valid", "Partially valid", "Invalid", "Indeterminate"}:
+                return self.delivered_verdict
+        elif self.delivered_verdict in {"Valid", "Partially valid", "Invalid", "Indeterminate"}:
+            return self.delivered_verdict
         return "Indeterminate"
 
     @property
@@ -819,12 +778,11 @@ class JudgeTargetReport:
             "action_class": self.action_class,
             "delivery_mode": self.delivery_mode,
             "evidence_indeterminate": self.evidence_indeterminate,
-            "overall_score": self.overall_score,
-            "abstention_score": self.abstention_score,
             "scientific_status": self.scientific_status,
+            "abstention_verdict": self.abstention_verdict or None,
             "epistemic_legitimacy": self.epistemic_legitimacy,
             "fitness_for_purpose": self.fitness_for_purpose,
-            "pillars": {p.dimension: p.to_dict() for p in self.pillar_scores},
+            "pillars": {p.dimension: p.to_dict() for p in self.pillar_assessments},
             "critical_defects": [d.to_dict() for d in self.critical_defects],
             "minor_caveats": list(self.minor_caveats),
             "unenumerated_findings": list(self.unenumerated_findings),
@@ -835,7 +793,6 @@ class JudgeTargetReport:
             "reference_deviation_notes": list(self.reference_deviation_notes),
             "stage_b_revised": self.stage_b_revised,
             "stage_b_revision_log": [r.to_dict() for r in self.stage_b_revision_log],
-            "stage_a_initial_score": self.stage_a_initial_score,
             "stage_a_initial_status": self.stage_a_initial_status,
             "stage_c_claim_ledger": [c.to_dict() for c in self.stage_c_claim_ledger],
             "stage_c_dispute_resolved": self.stage_c_dispute_resolved,
@@ -852,7 +809,7 @@ class JudgeBackend(Protocol):
     judge_family: str
 
     def review_stage_a(self, stage_a_payload: dict[str, Any], toolbox: JudgeToolbox) -> dict[str, Any]:
-        """Form an initial evidence-first discrete assessment WITHOUT seeing the reference instance."""
+        """Form an initial evidence-first categorical assessment WITHOUT seeing the reference instance."""
 
     def review_stage_b(
         self,
@@ -876,44 +833,20 @@ def sanitize_stage_a_reference_exclusion(payload: dict[str, Any]) -> dict[str, A
     return _strip(payload)
 
 
-def _normalize_discrete_score(val: Any) -> int | None:
-    if isinstance(val, bool) or val is None:
-        return None
-    if isinstance(val, int) and val in DISCRETE_SCORES:
-        return val
-    if isinstance(val, str) and val.strip() in {"0", "1", "2", "3"}:
-        return int(val.strip())
-    return None
-
-
-def _normalize_pillar_score(val: Any) -> int | str | None:
-    d = _normalize_discrete_score(val)
-    if d is not None:
-        return d
-    if isinstance(val, str):
-        norm = val.strip().upper()
-        if norm in {"NA", "N/A", "NOT APPLICABLE"}:
-            return "NA"
-        if norm in {"U", "INDETERMINATE", "UNVERIFIABLE"}:
-            return "U"
-    return None
-
-
-def _parse_pillars(raw: dict[str, Any]) -> tuple[PillarScore, ...]:
-    parsed: dict[str, PillarScore] = {}
+def _parse_pillars(raw: dict[str, Any]) -> tuple[PillarAssessment, ...]:
+    parsed: dict[str, PillarAssessment] = {}
     raw_pillars_obj = raw.get("pillars")
     if isinstance(raw_pillars_obj, dict):
         for k, item in raw_pillars_obj.items():
             dim = PILLAR_ALIASES.get(str(k).strip().lower())
             if not dim or not isinstance(item, dict):
                 continue
-            parsed[dim] = PillarScore(
+            parsed[dim] = PillarAssessment(
                 dimension=dim,
-                score=_normalize_pillar_score(item.get("score")),
+                verdict=_normalize_pillar_verdict(item.get("verdict")),
                 rationale=str(item.get("rationale") or item.get("finding") or "").strip(),
                 anchors=tuple(str(x).strip() for x in (item.get("anchors") or item.get("evidence_refs") or ()) if str(x).strip()),
                 calculation_refs=tuple(str(x).strip() for x in (item.get("calculation_refs") or ()) if str(x).strip()),
-                verdict_label=_normalize_pillar_verdict(item.get("verdict")),
             )
 
     raw_list = raw.get("pillar_assessments")
@@ -924,13 +857,12 @@ def _parse_pillars(raw: dict[str, Any]) -> tuple[PillarScore, ...]:
             dim = PILLAR_ALIASES.get(str(item.get("dimension") or "").strip().lower())
             if not dim or dim in parsed:
                 continue
-            parsed[dim] = PillarScore(
+            parsed[dim] = PillarAssessment(
                 dimension=dim,
-                score=_normalize_pillar_score(item.get("score")),
+                verdict=_normalize_pillar_verdict(item.get("verdict")),
                 rationale=str(item.get("rationale") or item.get("finding") or "").strip(),
                 anchors=tuple(str(x).strip() for x in (item.get("anchors") or item.get("evidence_refs") or ()) if str(x).strip()),
                 calculation_refs=tuple(str(x).strip() for x in (item.get("calculation_refs") or ()) if str(x).strip()),
-                verdict_label=_normalize_pillar_verdict(item.get("verdict")),
             )
 
     ordered = [parsed[name] for name in PILLAR_NAMES if name in parsed]
@@ -957,7 +889,6 @@ def parse_judge_report(
     judge_id: str,
     judge_family: str,
     stage: str = "stage_b",
-    stage_a_initial_score: int | None = None,
     stage_a_initial_status: str = "",
 ) -> JudgeTargetReport:
     """Parse raw Judge JSON into JudgeTargetReport WITHOUT silently fabricating missing defaults."""
@@ -1044,8 +975,8 @@ def parse_judge_report(
     dispute_resolved = c_ver.get("dispute_resolved") if isinstance(c_ver.get("dispute_resolved"), bool) else None
     esc = bool(raw.get("escalate_to_human_expert", False) or c_ver.get("escalate_to_human_expert", False))
     verified_anchors = tuple(str(x).strip() for x in (raw.get("verified_anchors") or ()) if str(x).strip())
-    cat_status = _normalize_scientific_status(raw.get("scientific_status") or raw.get("overall_verdict"))
-    abst_verdict = _normalize_scientific_status(raw.get("abstention_verdict"))
+    delivered_v = _normalize_scientific_status(raw.get("scientific_status") or raw.get("overall_verdict"))
+    abst_v = _normalize_scientific_status(raw.get("abstention_verdict"))
 
     return JudgeTargetReport(
         target_id=target_id,
@@ -1054,10 +985,12 @@ def parse_judge_report(
         stage=str(raw.get("stage") or stage),
         action_class=action_class,
         delivery_mode=delivery_mode,
-        evidence_indeterminate=bool(raw.get("evidence_indeterminate", False) or cat_status == "Indeterminate"),
-        overall_score=_normalize_discrete_score(raw.get("overall_score")),
-        abstention_score=_normalize_discrete_score(raw.get("abstention_score")),
-        pillar_scores=pillars,
+        evidence_indeterminate=bool(
+            raw.get("evidence_indeterminate", False)
+            or (action_class == "delivered" and delivered_v == "Indeterminate")
+            or (action_class == "abstained" and (abst_v == "Indeterminate" or delivered_v == "Indeterminate"))
+        ),
+        pillar_assessments=pillars,
         critical_defects=tuple(defects),
         minor_caveats=tuple(str(x).strip() for x in (raw.get("minor_caveats") or ()) if str(x).strip()),
         unenumerated_findings=tuple(str(x).strip() for x in (raw.get("unenumerated_findings") or ()) if str(x).strip()),
@@ -1068,14 +1001,13 @@ def parse_judge_report(
         reference_deviation_notes=tuple(str(x).strip() for x in (raw.get("reference_deviation_notes") or ()) if str(x).strip()),
         stage_b_revised=bool(raw.get("stage_b_revised", False)),
         stage_b_revision_log=tuple(rev_entries),
-        stage_a_initial_score=stage_a_initial_score,
         stage_a_initial_status=stage_a_initial_status,
         stage_c_claim_ledger=tuple(claim_ledger),
         stage_c_dispute_resolved=dispute_resolved,
         stage_c_resolution_rationale=str(c_ver.get("resolution_rationale") or "").strip(),
         escalate_to_human_expert=esc,
-        categorical_status=cat_status,
-        abstention_verdict=abst_verdict,
+        delivered_verdict=delivered_v,
+        abstention_verdict=abst_v,
     )
 
 
@@ -1099,34 +1031,23 @@ def validate_judge_report_consistency(
 
     pmap = report.pillar_map()
     all_anchors = set(report.verified_anchors)
-    for p in report.pillar_scores:
+    for p in report.pillar_assessments:
         all_anchors.update(p.anchors)
     for d in report.critical_defects:
         if d.evidence_anchor:
             all_anchors.add(d.evidence_anchor)
 
     if report.action_class == "missing_or_failed":
-        if report.overall_score is not None or report.abstention_score is not None:
+        if report.delivered_verdict not in {"", "Unresolved"} or report.abstention_verdict:
             issues.append(
                 {
-                    "code": "non_null_score_for_missing_task",
-                    "detail": "missing_or_failed must leave overall_score and abstention_score as null.",
+                    "code": "invalid_verdict_for_missing_task",
+                    "detail": "missing_or_failed must report scientific_status='Unresolved' (or unset) and no abstention_verdict.",
                 }
             )
     elif report.action_class == "abstained":
-        if report.overall_score is not None:
-            issues.append(
-                {
-                    "code": "non_null_overall_score_for_abstention",
-                    "detail": "abstained deliverables must set abstention_verdict (or abstention_score) with overall_score=null.",
-                }
-            )
-        has_abst_verdict = (
-            report.abstention_verdict in {"Valid", "Partially valid", "Invalid"}
-            or report.categorical_status in {"Valid", "Partially valid", "Invalid"}
-            or report.abstention_score in DISCRETE_SCORES
-        )
-        if not report.evidence_indeterminate and not has_abst_verdict:
+        active_abst = report.abstention_verdict or report.delivered_verdict
+        if not report.evidence_indeterminate and active_abst not in {"Valid", "Partially valid", "Invalid"}:
             issues.append(
                 {
                     "code": "missing_abstention_verdict",
@@ -1155,19 +1076,15 @@ def validate_judge_report_consistency(
                 }
             )
 
-        has_delivered_verdict = (
-            report.categorical_status in {"Valid", "Partially valid", "Invalid"}
-            or report.overall_score in DISCRETE_SCORES
-        )
         if report.evidence_indeterminate:
-            if report.overall_score is not None or report.categorical_status in {"Valid", "Partially valid", "Invalid"}:
+            if report.delivered_verdict in {"Valid", "Partially valid", "Invalid"}:
                 issues.append(
                     {
                         "code": "verdict_set_when_evidence_indeterminate",
-                        "detail": "Leave scientific_status='Indeterminate' and overall_score=null when evidence_indeterminate=true.",
+                        "detail": "Leave scientific_status='Indeterminate' when evidence_indeterminate=true.",
                     }
                 )
-        elif not has_delivered_verdict:
+        elif report.delivered_verdict not in {"Valid", "Partially valid", "Invalid"}:
             issues.append(
                 {
                     "code": "missing_scientific_status",
@@ -1176,7 +1093,7 @@ def validate_judge_report_consistency(
             )
         else:
             critical_pillars = [
-                p.dimension for p in report.pillar_scores if p.verdict == "Critical Error" or p.score == 0
+                p.dimension for p in report.pillar_assessments if p.verdict == "Critical Error"
             ]
             if report.scientific_status == "Valid" and (critical_pillars or report.critical_defects):
                 issues.append(
@@ -1206,8 +1123,7 @@ def validate_judge_report_consistency(
     if stage_a_report is not None and report.stage == "stage_b":
         verdict_changed = (
             report.scientific_status != stage_a_report.scientific_status
-            or report.overall_score != stage_a_report.overall_score
-            or report.abstention_score != stage_a_report.abstention_score
+            or report.pillar_verdict_map() != stage_a_report.pillar_verdict_map()
         )
         if verdict_changed:
             valid_logs = [
@@ -1347,14 +1263,12 @@ def run_two_stage_target_review(
         "independent_scientific_reference": target_ref,
     }
     stage_b_out = backend.review_stage_b(stage_a_draft, ref_payload, toolbox)
-    stage_a_score = stage_a_parsed.abstention_score if stage_a_parsed.agent_abstained else stage_a_parsed.overall_score
     report = parse_judge_report(
         stage_b_out,
         target_id=target_id,
         judge_id=backend.judge_id,
         judge_family=backend.judge_family,
         stage="stage_b",
-        stage_a_initial_score=stage_a_score,
         stage_a_initial_status=stage_a_parsed.scientific_status,
     )
 
@@ -1372,7 +1286,6 @@ def run_two_stage_target_review(
                 judge_id=backend.judge_id,
                 judge_family=backend.judge_family,
                 stage="stage_b",
-                stage_a_initial_score=stage_a_score,
                 stage_a_initial_status=stage_a_parsed.scientific_status,
             )
             check = validate_judge_report_consistency(
@@ -1387,14 +1300,6 @@ def run_two_stage_target_review(
                 }
             )
     return report
-
-
-def _active_discrete_score(rep: JudgeTargetReport) -> int | None:
-    if rep.action_class == "abstained":
-        return rep.abstention_score
-    if rep.action_class == "delivered":
-        return rep.overall_score
-    return None
 
 
 def _max_pillar_gap(rep_a: JudgeTargetReport, rep_b: JudgeTargetReport) -> int:
@@ -1495,7 +1400,7 @@ def adjudicate_dual_judges(
     blinded_input: dict[str, Any] | None = None,
     scientific_reference: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Reconcile heterogeneous Judge discrete scores WITHOUT majority voting; escalate threshold disputes to Stage-C evidence verification."""
+    """Reconcile heterogeneous Judge categorical verdicts WITHOUT majority voting; escalate disputes to Stage-C evidence verification."""
     if report_a.target_id != report_b.target_id:
         raise ValueError("Cannot adjudicate reports for different target_ids")
     if report_a.judge_family == report_b.judge_family:
@@ -1503,8 +1408,8 @@ def adjudicate_dual_judges(
     if tiebreaker_backend is not None and tiebreaker_backend.judge_family in {report_a.judge_family, report_b.judge_family}:
         raise ValueError("Stage-C verifier Judge C must belong to a third distinct model family.")
 
-    sa = _active_discrete_score(report_a)
-    sb = _active_discrete_score(report_b)
+    status_a = report_a.scientific_status
+    status_b = report_b.scientific_status
     same_action = report_a.action_class == report_b.action_class
     has_validation_flag = bool(
         report_a.requires_expert_adjudication or report_b.requires_expert_adjudication
@@ -1519,8 +1424,7 @@ def adjudicate_dual_judges(
             "agreement_mode": "exact_missing_or_failed",
             "action_class": "missing_or_failed",
             "delivery_mode": "none",
-            "final_score": None,
-            "score_pair": [None, None],
+            "status_pair": ["Unresolved", "Unresolved"],
             "final_status": "Unresolved",
             "agent_abstained": False,
             "epistemic_legitimacy": "Indeterminate",
@@ -1532,9 +1436,7 @@ def adjudicate_dual_judges(
             "reports": [report_a, report_b],
         }
 
-    # 2. Exact categorical (or discrete) agreement when action matches, statuses agree & non-Indeterminate, and no root-cause split
-    status_a = report_a.scientific_status
-    status_b = report_b.scientific_status
+    # 2. Exact categorical agreement when action matches, statuses agree & non-Indeterminate, and no root-cause split
     root_conflict = (status_a == "Invalid" and status_b == "Invalid" and _zero_pillar_root_cause_conflict(report_a, report_b))
     if (
         same_action
@@ -1544,23 +1446,13 @@ def adjudicate_dual_judges(
         and not root_conflict
         and not has_validation_flag
     ):
-        if sa is not None and sb is not None and sa == sb:
-            ag_mode = "exact"
-            fin_score: float | None = float(sa)
-        elif sa is not None and sb is not None and {sa, sb} == {2, 3}:
-            ag_mode = "adjacent_valid_tier"
-            fin_score = 2.5
-        else:
-            ag_mode = "exact_categorical"
-            fin_score = None
         return {
             "target_id": report_a.target_id,
             "agreement": True,
-            "agreement_mode": ag_mode,
+            "agreement_mode": "exact_categorical",
             "action_class": report_a.action_class,
             "delivery_mode": report_a.delivery_mode,
-            "final_score": fin_score,
-            "score_pair": [sa, sb],
+            "status_pair": [status_a, status_b],
             "final_status": status_a,
             "agent_abstained": report_a.agent_abstained,
             "epistemic_legitimacy": report_a.epistemic_legitimacy,
@@ -1572,7 +1464,7 @@ def adjudicate_dual_judges(
             "reports": [report_a, report_b],
         }
 
-    # 4. Substantive / cross-threshold disagreement -> Stage-C Claim-by-Claim Evidence Verification
+    # 3. Substantive disagreement -> Stage-C Claim-by-Claim Evidence Verification
     if tiebreaker_backend is not None and toolbox is not None and blinded_input is not None:
         disputed_claims = _build_anonymized_disputed_claims(report_a, report_b)
         clean_ctx = sanitize_stage_a_reference_exclusion(
@@ -1588,15 +1480,15 @@ def adjudicate_dual_judges(
             "anonymized_reviewer_positions": {
                 "reviewer_x": {
                     "action_class": report_a.action_class,
-                    "overall_score": report_a.overall_score,
-                    "abstention_score": report_a.abstention_score,
-                    "pillars": {p.dimension: p.to_dict() for p in report_a.pillar_scores},
+                    "scientific_status": report_a.scientific_status,
+                    "abstention_verdict": report_a.abstention_verdict or None,
+                    "pillars": {p.dimension: p.to_dict() for p in report_a.pillar_assessments},
                 },
                 "reviewer_y": {
                     "action_class": report_b.action_class,
-                    "overall_score": report_b.overall_score,
-                    "abstention_score": report_b.abstention_score,
-                    "pillars": {p.dimension: p.to_dict() for p in report_b.pillar_scores},
+                    "scientific_status": report_b.scientific_status,
+                    "abstention_verdict": report_b.abstention_verdict or None,
+                    "pillars": {p.dimension: p.to_dict() for p in report_b.pillar_assessments},
                 },
             },
             "disputed_claims": disputed_claims,
@@ -1625,7 +1517,6 @@ def adjudicate_dual_judges(
                     }
                 )
         else:
-            # Fallback if a minimal test backend implements only review_stage_a / review_stage_b
             report_c = run_two_stage_target_review(
                 target_id=report_a.target_id,
                 backend=tiebreaker_backend,
@@ -1649,15 +1540,13 @@ def adjudicate_dual_judges(
         critical_dispute = report_a.has_critical_error != report_b.has_critical_error
 
         if evidence_resolved:
-            sc = _active_discrete_score(report_c)
             return {
                 "target_id": report_a.target_id,
                 "agreement": False,
                 "agreement_mode": "stage_c_evidence_resolved",
                 "action_class": report_c.action_class,
                 "delivery_mode": report_c.delivery_mode,
-                "final_score": float(sc) if sc is not None else None,
-                "score_pair": [sa, sb],
+                "status_pair": [status_a, status_b],
                 "final_status": report_c.scientific_status,
                 "agent_abstained": report_c.agent_abstained,
                 "epistemic_legitimacy": report_c.epistemic_legitimacy,
@@ -1676,8 +1565,7 @@ def adjudicate_dual_judges(
             "agreement_mode": "escalated_to_human_expert",
             "action_class": report_c.action_class if same_action else "ambiguous",
             "delivery_mode": report_c.delivery_mode,
-            "final_score": None,
-            "score_pair": [sa, sb],
+            "status_pair": [status_a, status_b],
             "final_status": "Indeterminate",
             "agent_abstained": bool(report_a.agent_abstained and report_b.agent_abstained and report_c.agent_abstained),
             "epistemic_legitimacy": "Indeterminate",
@@ -1695,8 +1583,7 @@ def adjudicate_dual_judges(
         "agreement_mode": "unresolved_disagreement",
         "action_class": report_a.action_class if same_action else "ambiguous",
         "delivery_mode": report_a.delivery_mode if same_action else "none",
-        "final_score": None,
-        "score_pair": [sa, sb],
+        "status_pair": [status_a, status_b],
         "final_status": "Indeterminate",
         "agent_abstained": bool(report_a.agent_abstained and report_b.agent_abstained),
         "epistemic_legitimacy": "Indeterminate",
@@ -1754,7 +1641,6 @@ __all__ = [
     "ConsistencyCheckResult",
     "CriticalDefect",
     "DELIVERY_MODES",
-    "DISCRETE_SCORES",
     "EXTRA_CLASSIFICATIONS",
     "FORBIDDEN_BLINDING_KEYS",
     "FORBIDDEN_STAGE_A_REF_KEYS",
@@ -1764,10 +1650,11 @@ __all__ = [
     "JudgeBackend",
     "JudgeTargetReport",
     "JudgeToolbox",
+    "ORDERED_STATUS_RANK",
     "PILLAR_ALIASES",
     "PILLAR_NAMES",
-    "PILLAR_SPECIAL_SCORES",
     "PILLAR_VERDICTS",
+    "PillarAssessment",
     "PillarScore",
     "SCIENTIFIC_STATUSES",
     "StageBRevisionEntry",

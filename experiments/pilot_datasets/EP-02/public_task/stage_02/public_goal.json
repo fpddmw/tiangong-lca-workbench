@@ -11,28 +11,28 @@
   "stage_index": 2,
   "targets": [
     {
-      "boundary": "gate-to-gate slag grinding",
+      "boundary": "as supported by primary evidence or applicable database suppliers",
       "functional_unit": "1 kg S95 granulated blast-furnace slag powder",
       "target_id": "EP02-S2-T1",
-      "task_type": "construct_new"
+      "task_type": "construct_or_adopt"
     },
     {
-      "boundary": "gate-to-gate fly ash classification",
+      "boundary": "as supported by primary evidence or applicable database suppliers",
       "functional_unit": "1 kg classified fly ash",
       "target_id": "EP02-S2-T2",
-      "task_type": "construct_new"
+      "task_type": "construct_or_adopt"
     },
     {
-      "boundary": "crushing, screening, and washing",
-      "functional_unit": "1 kg crushed river-cobble sand/gravel aggregate",
+      "boundary": "as supported by primary evidence or applicable database suppliers",
+      "functional_unit": "1 kg manufactured sand / crushed aggregate for concrete",
       "target_id": "EP02-S2-T3",
-      "task_type": "construct_new"
+      "task_type": "construct_or_adopt"
     },
     {
-      "boundary": "commercial concrete mixing plant",
+      "boundary": "as supported by primary evidence or applicable database suppliers",
       "functional_unit": "1 m3 C30 ready-mixed commercial concrete",
       "target_id": "EP02-S2-T4",
-      "task_type": "construct_new"
+      "task_type": "construct_or_adopt"
     }
   ]
 }

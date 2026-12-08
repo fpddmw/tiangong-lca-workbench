@@ -690,8 +690,18 @@ def materialize_stage_workspace(
         stage_local_ids = tuple(resolved_cfg["stage_local_corpus_doc_ids"])
 
         pool: dict[str, tuple[Path, dict[str, Any]]] = {}
-        if mount_bg and background_corpus_dir is not None:
-            pool.update(_collect_corpus_candidates(background_corpus_dir))
+        if mount_bg:
+            bg_dir = (
+                Path(background_corpus_dir).resolve()
+                if background_corpus_dir is not None
+                else (Path(__file__).resolve().parents[1] / "_shared_snapshots" / "open_corpus_pool")
+            )
+            if not bg_dir.is_dir():
+                raise ValueError(
+                    "temporally_scoped_open_pool requires a valid background_corpus_dir when "
+                    f"mount_clean_background_pool=True; directory not found: {bg_dir}"
+                )
+            pool.update(_collect_corpus_candidates(bg_dir))
         pool.update(src_candidates)
 
         missing_local = [

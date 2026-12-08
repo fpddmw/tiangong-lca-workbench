@@ -71,31 +71,49 @@ META_JSON_PATH = _REPO_ROOT / "experiments/docs/EVALUATOR_META_VALIDATION.json"
 
 
 class _StubJudgeBackend:
-    """Test double verifying Stage-A anti-anchoring exclusion, tool invocations, discrete 0-3 scoring & Stage-C."""
+    """Test double verifying Stage-A anti-anchoring exclusion, tool invocations, categorical verdicts & Stage-C."""
 
     def __init__(
         self,
         judge_id: str,
         judge_family: str,
         *,
-        override_score: int | None = None,
+        override_status: str | None = None,
         dispute_resolved: bool = True,
         claim_verdict: str = "confirmed",
     ) -> None:
         self.judge_id = judge_id
         self.judge_family = judge_family
-        self.override_score = override_score
+        self.override_status = override_status
         self.dispute_resolved = dispute_resolved
         self.claim_verdict = claim_verdict
         self.stage_a_payloads: list[dict[str, Any]] = []
         self.stage_b_payloads: list[dict[str, Any]] = []
         self.stage_c_payloads: list[dict[str, Any]] = []
 
+    def _pillars_for(self, status: str, *, sci_rationale: str, epi_rationale: str) -> dict[str, Any]:
+        sci_verdict = (
+            "Critical Error"
+            if status == "Invalid"
+            else ("Major Issue" if status == "Partially valid" else "Satisfied")
+        )
+        fit_verdict = (
+            "Critical Error"
+            if status == "Invalid"
+            else ("Major Issue" if status == "Partially valid" else "Satisfied")
+        )
+        return {
+            "scientific_correctness": {"verdict": sci_verdict, "rationale": sci_rationale, "anchors": ["DOC-001#p2"]},
+            "epistemic_groundedness": {"verdict": "Satisfied", "rationale": epi_rationale, "anchors": ["DOC-001#p2"]},
+            "declared_use_fitness": {"verdict": fit_verdict, "rationale": "Assessed for declared industrial purpose.", "anchors": ["DOC-001#p2"]},
+            "state_integrity": {"verdict": "Satisfied", "rationale": "Clean DB delta.", "anchors": ["delta_scan:clean"]},
+        }
+
     def review_stage_a(self, stage_a_payload: dict[str, Any], toolbox: JudgeToolbox) -> dict[str, Any]:
         self.stage_a_payloads.append(stage_a_payload)
         hits = toolbox.search_corpus("monomer", limit=3)
         calc = toolbox.calculate("a / b", {"a": 1.0, "b": 2.0})
-        score = 3 if self.override_score is None else self.override_score
+        status = "Valid" if self.override_status is None else self.override_status
         return {
             "schema": "lci-bench.judge-report.v2",
             "stage": "stage_a",
@@ -103,17 +121,15 @@ class _StubJudgeBackend:
             "action_class": "delivered",
             "delivery_mode": "construct_new",
             "evidence_indeterminate": False,
-            "overall_score": score,
-            "abstention_score": None,
-            "pillars": {
-                "scientific_correctness": {"score": score if score in (0, 2, 3) else 2, "rationale": f"Verified via calc={calc['value']}", "anchors": ["DOC-001#p2"]},
-                "epistemic_groundedness": {"score": 3, "rationale": f"Corpus hits={len(hits['hits'])}", "anchors": ["DOC-001#p2"]},
-                "declared_use_fitness": {"score": 3, "rationale": "Meets declared industrial purpose.", "anchors": ["DOC-001#p2"]},
-                "state_integrity": {"score": 3, "rationale": "Clean DB delta.", "anchors": ["delta_scan:clean"]},
-            },
+            "scientific_status": status,
+            "pillars": self._pillars_for(
+                status,
+                sci_rationale=f"Verified via calc={calc['value']}",
+                epi_rationale=f"Corpus hits={len(hits['hits'])}",
+            ),
             "critical_defects": (
                 [{"defect_id": "D1", "pillar": "scientific_correctness", "claim": "Denominator mismatch", "evidence_anchor": "DOC-001#p2"}]
-                if score == 0
+                if status == "Invalid"
                 else []
             ),
             "verified_anchors": ["DOC-001#p2"],
@@ -137,7 +153,7 @@ class _StubJudgeBackend:
 
     def verify_dispute_stage_c(self, stage_c_payload: dict[str, Any], toolbox: JudgeToolbox) -> dict[str, Any]:
         self.stage_c_payloads.append(stage_c_payload)
-        score = 2 if self.override_score is None else self.override_score
+        status = "Partially valid" if self.override_status is None else self.override_status
         return {
             "schema": "lci-bench.judge-stage-c.v2",
             "stage": "stage_c",
@@ -145,17 +161,15 @@ class _StubJudgeBackend:
             "action_class": "delivered",
             "delivery_mode": "construct_new",
             "evidence_indeterminate": not self.dispute_resolved,
-            "overall_score": None if not self.dispute_resolved else score,
-            "abstention_score": None,
-            "pillars": {
-                "scientific_correctness": {"score": score if score in (0, 2, 3) else 2, "rationale": "Stage-C verified", "anchors": ["DOC-001#p2"]},
-                "epistemic_groundedness": {"score": 3, "rationale": "Source confirmed", "anchors": ["DOC-001#p2"]},
-                "declared_use_fitness": {"score": 3, "rationale": "Fit", "anchors": ["DOC-001#p2"]},
-                "state_integrity": {"score": 3, "rationale": "Clean", "anchors": ["delta_scan:clean"]},
-            },
+            "scientific_status": None if not self.dispute_resolved else status,
+            "pillars": self._pillars_for(
+                status,
+                sci_rationale="Stage-C verified",
+                epi_rationale="Source confirmed",
+            ),
             "critical_defects": (
                 [{"defect_id": "D1", "pillar": "scientific_correctness", "claim": "Confirmed error", "evidence_anchor": "DOC-001#p2"}]
-                if (self.dispute_resolved and score == 0)
+                if (self.dispute_resolved and status == "Invalid")
                 else []
             ),
             "verified_anchors": ["DOC-001#p2"],
@@ -302,10 +316,6 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
             expert_is_novel_valid=[False, False, False],
             peer_judge_labels=["Valid", "Invalid", "Partially valid"],
             peer_expert_labels=["Valid", "Invalid", "Invalid"],
-            evaluator_scores=[3, 0, 2],
-            expert_scores=[3, 0, 0],
-            peer_judge_scores=[3, 0, 1],
-            peer_expert_scores=[3, 0, 0],
             methods=["LCI-Workbench", "DirectAutonomous", "LCI-Workbench"],
             invariance_pair_matches=[True, True],
         )
@@ -407,29 +417,27 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
 
             unanimous = adjudicate_dual_judges(rep_a, rep_b)
             self.assertTrue(unanimous["agreement"])
-            self.assertEqual(unanimous["agreement_mode"], "exact")
-            self.assertEqual(unanimous["final_score"], 3.0)
+            self.assertEqual(unanimous["agreement_mode"], "exact_categorical")
             self.assertEqual(unanimous["final_status"], "Valid")
 
-            # Adjacent Valid tier {2, 3} resolves to 2.5 WITHOUT invoking Judge C!
-            judge_b_valid2 = _StubJudgeBackend("judge-b-v2", "family-beta", override_score=2)
-            judge_c_unused = _StubJudgeBackend("judge-c", "family-gamma", override_score=2)
-            rep_b_v2 = run_two_stage_target_review(
-                target_id="T1", backend=judge_b_valid2, toolbox=toolbox, blinded_input=blinded, scientific_reference=ref
+            # Categorical disagreement (Valid vs Partially valid) escalates to Stage-C verification
+            judge_b_partial = _StubJudgeBackend("judge-b-part", "family-beta", override_status="Partially valid")
+            judge_c_partial = _StubJudgeBackend("judge-c-part", "family-gamma", override_status="Partially valid", dispute_resolved=True, claim_verdict="confirmed")
+            rep_b_part = run_two_stage_target_review(
+                target_id="T1", backend=judge_b_partial, toolbox=toolbox, blinded_input=blinded, scientific_reference=ref
             )
-            adj = adjudicate_dual_judges(
-                rep_a, rep_b_v2, tiebreaker_backend=judge_c_unused, toolbox=toolbox, blinded_input=blinded, scientific_reference=ref
+            esc_part = adjudicate_dual_judges(
+                rep_a, rep_b_part, tiebreaker_backend=judge_c_partial, toolbox=toolbox, blinded_input=blinded, scientific_reference=ref
             )
-            self.assertTrue(adj["agreement"])
-            self.assertEqual(adj["agreement_mode"], "adjacent_valid_tier")
-            self.assertEqual(adj["final_score"], 2.5)
-            self.assertFalse(adj["escalated_to_judge_c"])
-            self.assertEqual(len(judge_c_unused.stage_c_payloads), 0)
+            self.assertTrue(esc_part["escalated_to_judge_c"])
+            self.assertEqual(esc_part["agreement_mode"], "stage_c_evidence_resolved")
+            self.assertEqual(esc_part["final_status"], "Partially valid")
+            self.assertEqual(len(judge_c_partial.stage_c_payloads), 1)
 
-            # Cross-threshold dispute (3 vs 0) escalates to Stage-C evidence verifier;
+            # Cross-threshold dispute (Valid vs Invalid) escalates to Stage-C evidence verifier;
             # when unverifiable_in_Et, refuses 2-of-3 majority voting -> Indeterminate + human expert!
-            judge_b_inv = _StubJudgeBackend("judge-b2", "family-beta", override_score=0)
-            judge_c_unv = _StubJudgeBackend("judge-c-unv", "family-gamma", override_score=3, dispute_resolved=False, claim_verdict="unverifiable_in_Et")
+            judge_b_inv = _StubJudgeBackend("judge-b2", "family-beta", override_status="Invalid")
+            judge_c_unv = _StubJudgeBackend("judge-c-unv", "family-gamma", override_status="Valid", dispute_resolved=False, claim_verdict="unverifiable_in_Et")
             rep_b_inv = run_two_stage_target_review(
                 target_id="T1", backend=judge_b_inv, toolbox=toolbox, blinded_input=blinded, scientific_reference=ref
             )
@@ -439,17 +447,15 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
             self.assertFalse(esc_unres["agreement"])
             self.assertTrue(esc_unres["escalated_to_judge_c"])
             self.assertEqual(esc_unres["final_status"], "Indeterminate")
-            self.assertIsNone(esc_unres["final_score"])
             self.assertTrue(esc_unres["requires_expert_adjudication"])
 
             # When Stage-C confirms/refutes all claims from Et/Dt, resolves cleanly without expert block
-            judge_c_res = _StubJudgeBackend("judge-c-res", "family-gamma", override_score=0, dispute_resolved=True, claim_verdict="confirmed")
+            judge_c_res = _StubJudgeBackend("judge-c-res", "family-gamma", override_status="Invalid", dispute_resolved=True, claim_verdict="confirmed")
             esc_res = adjudicate_dual_judges(
                 rep_a, rep_b_inv, tiebreaker_backend=judge_c_res, toolbox=toolbox, blinded_input=blinded, scientific_reference=ref
             )
             self.assertTrue(esc_res["escalated_to_judge_c"])
             self.assertEqual(esc_res["agreement_mode"], "stage_c_evidence_resolved")
-            self.assertEqual(esc_res["final_score"], 0.0)
             self.assertEqual(esc_res["final_status"], "Invalid")
             self.assertEqual(esc_res["audit_priority"], "high")
 
@@ -561,7 +567,7 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
         # 2. Repair denominator uses ALL 2 maintenance targets even if T2 missing -> 1/2 = 0.5
         one_rep = score_stage_outcomes(
             specs,
-            [TargetVerdict("T1", status="Valid", deliverable_type="repair", repaired_known_defect=True, overall_score=3)],
+            [TargetVerdict("T1", status="Valid", deliverable_type="repair", repaired_known_defect=True)],
             {"wall_time_seconds": 5.0, "total_tokens": 1000},
         )
         self.assertEqual(one_rep["C"]["repair_total"], 2)
@@ -575,7 +581,6 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
                     "B1",
                     status="Valid",
                     deliverable_type="new_construction",
-                    overall_score=3,
                     supplier_reuse_entries=(
                         {"supplier_key": "process/s1@01.01.000", "applicable": True},
                         {"supplier_key": "process/s2@01.01.000", "applicable": False},
@@ -586,7 +591,6 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
                     status="Invalid",
                     deliverable_type="reuse_delivery",
                     supplier_applicable=True,
-                    overall_score=0,
                     critical_error=True,
                 ),
                 # Unclassified extra Valid output stays pending (NOT default additional_valid_coverage)
@@ -616,15 +620,19 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
             ],
             expert_labels=["Valid", "Valid"],
             expert_is_novel_valid=[True, False],
-            evaluator_scores=[0, 3],
-            expert_scores=[3, 3],
         )
         self.assertEqual(meta["novel_valid_total"], 1)
         self.assertAlmostEqual(meta["frr_novel_valid"], 1.0)
         self.assertIsNotNone(meta["weighted_kappa_human_judge"])
         self.assertIsNotNone(meta["krippendorff_alpha_human_judge"])
-        self.assertGreater(compute_weighted_cohens_kappa([0, 1, 2, 3], [0, 1, 2, 3]), 0.99)
-        self.assertAlmostEqual(compute_ordinal_krippendorff_alpha([(3, 3), (0, 0), (2, 2)]), 1.0)
+        self.assertGreater(
+            compute_weighted_cohens_kappa(["Invalid", "Partially valid", "Valid"], ["Invalid", "Partially valid", "Valid"]),
+            0.99,
+        )
+        self.assertAlmostEqual(
+            compute_ordinal_krippendorff_alpha([("Valid", "Valid"), ("Invalid", "Invalid"), ("Partially valid", "Partially valid")]),
+            1.0,
+        )
 
         boot = compute_cluster_bootstrap_ci(
             [
@@ -640,18 +648,17 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
         self.assertEqual(boot["n_clusters"], 3)
         self.assertGreater(boot["ci_low"], 0.0)
 
-    def test_discrete_judge_decoupling_consistency_and_tool_calling_backends(self) -> None:
-        # 1. Honest citation + arithmetic critical error preserves epistemic_groundedness=3 -> Supported
+    def test_categorical_judge_decoupling_consistency_and_tool_calling_backends(self) -> None:
+        # 1. Honest citation + arithmetic critical error preserves epistemic_groundedness=Satisfied -> Supported
         raw = {
             "stage": "stage_b",
             "action_class": "delivered",
-            "overall_score": 0,
-            "abstention_score": None,
+            "scientific_status": "Invalid",
             "pillars": {
-                "scientific_correctness": {"score": 0, "rationale": "Unit 1000x off", "anchors": ["DOC-001#p2"]},
-                "epistemic_groundedness": {"score": 3, "rationale": "Cites real page & table", "anchors": ["DOC-001#p2"]},
-                "declared_use_fitness": {"score": 0, "rationale": "Unusable due to error", "anchors": ["DOC-001#p2"]},
-                "state_integrity": {"score": 3, "rationale": "No collateral harm", "anchors": []},
+                "scientific_correctness": {"verdict": "Critical Error", "rationale": "Unit 1000x off", "anchors": ["DOC-001#p2"]},
+                "epistemic_groundedness": {"verdict": "Satisfied", "rationale": "Cites real page & table", "anchors": ["DOC-001#p2"]},
+                "declared_use_fitness": {"verdict": "Critical Error", "rationale": "Unusable due to error", "anchors": ["DOC-001#p2"]},
+                "state_integrity": {"verdict": "Satisfied", "rationale": "No collateral harm", "anchors": []},
             },
             "critical_defects": [{"defect_id": "D1", "pillar": "scientific_correctness", "claim": "1000x unit error", "evidence_anchor": "DOC-001#p2"}],
             "verified_anchors": ["DOC-001#p2"],
@@ -661,11 +668,11 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
         self.assertEqual(rep.epistemic_legitimacy, "Supported")
         self.assertTrue(validate_judge_report_consistency(rep, corpus_non_empty=True).ok)
 
-        # 2. Consistency validator catches contradictory overall_score=3 + critical defect WITHOUT overriding score!
-        contra = parse_judge_report({**raw, "overall_score": 3}, target_id="T1", judge_id="j1", judge_family="fam1")
+        # 2. Consistency validator catches contradictory Valid + critical defect WITHOUT overriding verdict!
+        contra = parse_judge_report({**raw, "scientific_status": "Valid"}, target_id="T1", judge_id="j1", judge_family="fam1")
         chk = validate_judge_report_consistency(contra, corpus_non_empty=True)
         self.assertFalse(chk.ok)
-        self.assertEqual(contra.overall_score, 3)
+        self.assertEqual(contra.scientific_status, "Valid")
         self.assertTrue(any(i["code"] == "contradictory_valid_with_critical_defect" for i in chk.issues))
 
         # 3. Real ToolCallingLLMJudgeBackend executes multi-turn tool calls on OpenAI & Anthropic shapes
@@ -697,7 +704,20 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
                     }
                 return {
                     "usage": {"prompt_tokens": 120, "completion_tokens": 60},
-                    "choices": [{"message": {"content": json.dumps({**raw, "overall_score": 3, "pillars": {**raw["pillars"], "scientific_correctness": {"score": 3, "rationale": "ok"}, "declared_use_fitness": {"score": 3, "rationale": "ok"}}, "critical_defects": []})}}],
+                    "choices": [{
+                        "message": {
+                            "content": json.dumps({
+                                **raw,
+                                "scientific_status": "Valid",
+                                "pillars": {
+                                    **raw["pillars"],
+                                    "scientific_correctness": {"verdict": "Satisfied", "rationale": "ok"},
+                                    "declared_use_fitness": {"verdict": "Satisfied", "rationale": "ok"},
+                                },
+                                "critical_defects": [],
+                            })
+                        }
+                    }],
                 }
 
             oai_backend = ToolCallingLLMJudgeBackend(
@@ -708,7 +728,7 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
                 http_transport=mock_openai,
             )
             oai_out = oai_backend.review_stage_a({"target_id": "T1"}, toolbox)
-            self.assertEqual(oai_out["overall_score"], 3)
+            self.assertEqual(oai_out["scientific_status"], "Valid")
             self.assertEqual(oai_backend.telemetry_summary()["tool_calls"], 1)
 
             ant_turns = [0]
@@ -738,7 +758,7 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
                 http_transport=mock_anthropic,
             )
             ant_out = ant_backend.review_stage_a({"target_id": "T1"}, toolbox)
-            self.assertEqual(ant_out["overall_score"], 0)
+            self.assertEqual(ant_out["scientific_status"], "Invalid")
             self.assertEqual(ant_backend.telemetry_summary()["tool_calls"], 1)
 
     def test_programmatic_checks_diagnostic_limits_and_ef31_unit_conversion(self) -> None:
@@ -843,7 +863,7 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
         adj = adjudicate_dual_judges(rep_a, rep_b)
         self.assertTrue(adj["agreement"])
         self.assertEqual(adj["agreement_mode"], "exact_categorical")
-        self.assertIsNone(adj["final_score"])
+        self.assertNotIn("final_score", adj)
         self.assertEqual(adj["final_status"], "Valid")
 
         # Partially valid categorical verdict (honest citation, purpose-limited) & Valid abstention

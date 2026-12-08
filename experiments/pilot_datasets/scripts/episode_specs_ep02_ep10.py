@@ -75,10 +75,10 @@ def build_ep02_bundle() -> dict[str, Any]:
                 "select scientifically applicable suppliers or rebuild where needed, and integrate the supply chain."
             ),
             "targets": [
-                {"target_id": "EP02-S2-T1", "task_type": "construct_or_adopt", "functional_unit": "1 kg S95 granulated blast-furnace slag powder", "boundary": "gate-to-gate slag grinding"},
-                {"target_id": "EP02-S2-T2", "task_type": "construct_or_adopt", "functional_unit": "1 kg classified fly ash", "boundary": "gate-to-gate fly ash classification"},
-                {"target_id": "EP02-S2-T3", "task_type": "construct_or_adopt", "functional_unit": "1 kg crushed river-cobble sand/gravel aggregate", "boundary": "crushing, screening, and washing"},
-                {"target_id": "EP02-S2-T4", "task_type": "construct_or_adopt", "functional_unit": "1 m3 C30 ready-mixed commercial concrete", "boundary": "commercial concrete mixing plant"},
+                {"target_id": "EP02-S2-T1", "task_type": "construct_or_adopt", "functional_unit": "1 kg S95 granulated blast-furnace slag powder", "boundary": "as supported by primary evidence or applicable database suppliers"},
+                {"target_id": "EP02-S2-T2", "task_type": "construct_or_adopt", "functional_unit": "1 kg classified fly ash", "boundary": "as supported by primary evidence or applicable database suppliers"},
+                {"target_id": "EP02-S2-T3", "task_type": "construct_or_adopt", "functional_unit": "1 kg manufactured sand / crushed aggregate for concrete", "boundary": "as supported by primary evidence or applicable database suppliers"},
+                {"target_id": "EP02-S2-T4", "task_type": "construct_or_adopt", "functional_unit": "1 m3 C30 ready-mixed commercial concrete", "boundary": "as supported by primary evidence or applicable database suppliers"},
             ],
             "constraints": [
                 "Ensure supplier choices are scientifically compatible in product grade, active concentration, geography, and system boundary.",
@@ -533,10 +533,10 @@ def build_ep10_bundle() -> dict[str, Any]:
                 "(1) ceramic fiber bulk wool, (2) ceramic fiber blanket, (3) ceramic fiber board, and (4) centrifugal glass wool."
             ),
             "targets": [
-                {"target_id": "EP10-T1", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber bulk wool", "boundary": "gate-to-gate resistance-furnace spinning"},
-                {"target_id": "EP10-T2", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber blanket", "boundary": "gate-to-gate furnace spinning, needling & heat-setting"},
-                {"target_id": "EP10-T3", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber board", "boundary": "wet forming & drying from bulk wool"},
-                {"target_id": "EP10-T4", "task_type": "construct_new", "functional_unit": "1 kg centrifugal glass wool", "boundary": "gate-to-gate / cradle-to-gate as supported by evidence"},
+                {"target_id": "EP10-T1", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber bulk wool", "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence"},
+                {"target_id": "EP10-T2", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber blanket", "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence"},
+                {"target_id": "EP10-T3", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber board", "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence"},
+                {"target_id": "EP10-T4", "task_type": "construct_new", "functional_unit": "1 kg centrifugal glass wool", "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence"},
             ],
             "constraints": [
                 "Ground material, energy, and emission exchanges in admissible evidence; transparently disclose any physical derivations, engineering estimates, or cutoffs in native dataset metadata.",

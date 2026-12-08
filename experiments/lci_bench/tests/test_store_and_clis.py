@@ -135,6 +135,18 @@ class TestStoreAndClis(unittest.TestCase):
             self.assertTrue((stage_open / "corpus" / "docs" / "DOC-001.md").exists())
             self.assertTrue(TidasStore(stage_open / "db")._uses_cow_sqlite)
 
+            # Fail closed when mount_clean_background_pool=True and no valid pool exists
+            with self.assertRaises(ValueError):
+                materialize_stage_workspace(
+                    root / "stage_missing_bg",
+                    source_db_dir=sb_dir,
+                    source_corpus_dir=corpus_dir,
+                    visible_corpus_config=cfg,
+                    background_corpus_dir=None,
+                    goal_payload={"target": "Open corpus fail-closed test"},
+                    gated_writes=True,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

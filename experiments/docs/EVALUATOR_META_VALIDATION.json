@@ -42,8 +42,7 @@
       "stage_id": "stage_02",
       "state_gate_issue_codes": [
         "unresolved-reference",
-        "unresolved-exchange-flow",
-        "unclosed-new-technosphere-flow"
+        "unresolved-exchange-flow"
       ]
     },
     {
@@ -137,7 +136,6 @@
       "state_gate_issue_codes": [
         "unresolved-reference",
         "unresolved-exchange-flow",
-        "unclosed-new-technosphere-flow",
         "unclosed-new-technosphere-flow",
         "unclosed-new-technosphere-flow",
         "unclosed-new-technosphere-flow",
@@ -330,7 +328,6 @@
       "state_gate_issue_codes": [
         "unresolved-reference",
         "unresolved-exchange-flow",
-        "unclosed-new-technosphere-flow",
         "unclosed-new-technosphere-flow",
         "unclosed-new-technosphere-flow",
         "unclosed-new-technosphere-flow",

@@ -35,14 +35,22 @@
 2. **Benchmark 独立于自有系统**：所有公开任务输入、文献语料与参考档案均来源于真实工业文献、冻结快照与线上人工审核记录，不包含任何服务于 `LCI-Workbench` 优势的题干或个案规则；
 3. **评价协议平等且设盲地适用于所有参评系统**：外部评价时对参评方法名称、基座模型、工作台内部审查回执、推理轨迹及生产成本严格设盲，仅依据实际落盘的原生 TIDAS 数据库产物进行评判。
 
+### 1.4 对机器学习研究问题的实证回应
+本文不宣称提出一套通用科学智能体新范式或普遍规律，而是通过真实的持久化 LCI 数据库建设与维护应用，为以下五个已有的机器学习研究问题补充实证依据（于 `Sec. 1` 结尾点题，并在 `Sec. 6.4` 集中呼应；具体实验测评仍围绕第 4 节 `RQ1–RQ5` 与 `Sec. 6.1–6.3` 展开）：
+- **Agent autonomy**：在复杂专业任务中，应该保留多大程度的自主求解空间？
+- **Multi-agent collaboration**：明确角色职责与协作接口，是否比规定具体工作步骤更加有效？在哪些任务中有效？
+- **Agent reliability**：智能体自审、独立审查与程序检查分别能够解决什么问题？
+- **Persistent artifacts**：智能体能否可靠地利用和维护自己或其他智能体之前产生的数据资产？
+- **Agent evaluation**：如何评价具有多种合理解、需要领域知识且缺乏唯一标准答案的专业工作？
+
 ---
 
 ## 二、三项核心贡献与主张边界
 
-### 2.1 三项收敛贡献（平实口径）
-1. **应用问题与多智能体工作系统（Application Problem & System Design）**：研究 AI 智能体在持久化 LCI 数据库建设与维护中的应用，并基于实际建库需求，设计一套支持自主过程建模、跨任务协调与独立数据审查的多智能体工作系统 `LCI-Workbench`。
-2. **Benchmark 与数据质量评价协议（Benchmark & Evaluation）**：基于真实工业数据库、未删节一手文献及实际建设维护需求构建涵盖新建、扩展、复用、拒建与存量修订的 Benchmark，并设计结合程序核验、方法设盲模型审查与专家校准的 `Q–C–E` 评价协议。
-3. **实证对比与经验分析（Empirical Study）**：在统一数据库底座、文献池与领域知识条件下对比不同智能体工作方式在数据构建、集成、复用与维护中的表现，分析自主执行、任务分工、协调约束与独立审查对数据质量和生产成本的影响（终稿将此处替换为具体实验结果与分析发现）。
+### 2.1 三项收敛贡献（平实口径与英文主稿定稿）
+1. **Multi-agent system for LCI database development（持久化 LCI 建库多智能体工作系统）**：We develop a multi-agent system for the construction and maintenance of life cycle inventory databases, drawing on practical LCI modeling and data review experience. The system combines autonomous task execution with clearly defined responsibilities, coordination, independent review, and data quality checks.（结合实际 LCI 建模与数据审查经验，设计支持自主执行、明确分工、任务协调、独立审查与数据质量核验的持久化建库多智能体系统 `LCI-Workbench`。）
+2. **Benchmark and evaluation protocol（真实建库与维护 Benchmark 及评价协议）**：We construct a benchmark grounded in real industrial data, primary source literature, and persistent maintenance needs, and design an evaluation protocol combining programmatic verification, method-blinded LLM-as-a-Judge evaluation, and human expert calibration for open-ended LCI modeling.（基于真实工业库、未删节一手文献及持续维护需求构建涵盖新建、扩展、复用、拒建与存量修订的 Benchmark，并建立程序核验、方法设盲模型审查与专家校准相结合的 `Q–C–E` 评价协议。）
+3. **Empirical findings on agentic scientific database construction（实证发现与经验分析 · *当前为研究计划措辞，终稿将替换为 `Set B` 实测结果*）**：We evaluate different agent organizations, collaboration mechanisms, and verification strategies across database construction, reuse, integration, and maintenance tasks, and report empirical findings on scientific validity, error propagation, cost-quality trade-offs, and failure modes.（在统一底座下对比不同智能体组织方式、协作机制与核验策略在构建、复用、集成与维护任务中的表现，汇报科学有效性、错误传递、成本–质量权衡与失败模式等实证发现。）
 
 ### 2.2 应当主张与不应主张的边界表
 
@@ -65,7 +73,7 @@
 | **Sec. 3 Agent System Design** | `~1.2p` | `LCI-Workbench` 的设计依据、领域工具与知识适配、多智能体分工与协调方式（自主执行、明确分工、必要约束作为设计选择）、质量检查与入库修订流程（工程校验、沙盒与事务写入归入实现细节，不列工程公式） |
 | **Sec. 4 Benchmark and Evaluation** | `~1.5p` | Benchmark 任务来源、真实数据库与文献环境、`G1–G4` 非排他科学参考原则；LCI 数据质量与任务完成度评价协议（程序客观计算 + 方法设盲两阶段模型审查 + 专家校准 + `Q–C–E` 指标定义） |
 | **Sec. 5 Experiments** | `~1.0p` | 公平共享底座与四类参评工作方式界定；面向 `RQ1–RQ5` 的实验设计（跨阶段复用三臂与上游错误注入、维护基线、单组件消融、Oracle 检索对照与预算梯度）；聚类统计与测量误差汇报方案 |
-| **Sec. 6 Results and Discussion** | `~1.9p` | 以实证数据回答 `RQ1–RQ5`，呈现主表（12 簇全集并列 9 严格零接触簇）、典型失败案例分析、质量–覆盖–成本权衡及对多智能体组织方式的经验讨论 |
+| **Sec. 6 Results and Discussion** | `~1.9p` | 以实证数据回答 `RQ1–RQ5`（`Sec. 6.1–6.3`），呈现主表（12 簇全集并列 9 严格零接触簇）、典型失败案例分析与成本权衡，并在 `Sec. 6.4` 总结对五个 ML 社区研究问题的经验回应 |
 | **Sec. 7 Related Work and Limitations** | `~0.5p` | 科学/LCA 智能体、数据库建设基准与 LLM 审查校准三条相关工作；诚实交代场景数量、短链演化深度（$K \le 3$）及模型评价不确定性边界 |
 | **合计（初稿上限）** | **`8.0p`** | — |
 
@@ -101,7 +109,7 @@
 
 | 工作模块 | 当前真实状态 | 核实位置 |
 | :--- | :--- | :--- |
-| **数据库底座、CoW 沙盒与开放文献池** | **工程就绪**（`5,881` 过程只读快照 + APFS CoW + `1,425` 本地文献 / `701+` 零接触文献池） | [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md) |
+| **数据库底座、CoW 沙盒与开放文献池** | **工程就绪（共享开放池待随 `P-01` 组装）**（`5,881` 过程只读快照 + APFS CoW；总账 `1,425` 本地一手文献 / `681` 已解析全文 / `701` 条零接触记录（当前已到位 `85` 本地 + `27` OA）） | [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md) |
 | **参评工作台适配与规则清洗** | **工程就绪**（源自 `2b37d62`，零个案 UUID 黑名单，公平共享 `17` 科研 Skills 与通用检查器） | [`METHOD_AND_HARNESS_DESIGN.md`](METHOD_AND_HARNESS_DESIGN.md) |
 | **程序核验工具与设盲模型审查代码** | **工程就绪（待 live 校准）**（`28` 套工程回归通过；支持分类裁决协议；专家校准尚未执行） | [`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md) |
 | **`Set A`（`4` 包 `19` 目标）与 `Set B`（`12` 簇 `71` 目标）** | **`Set A` 去剧透与参考核表完成；`Set B` 盘点与 `27` 份 OA 水化完成，逐目标参考核表待补齐** | [`active_benchmark_roster.json`](active_benchmark_roster.json) · [`FREEZE_CHECKLIST.md`](FREEZE_CHECKLIST.md) |
