@@ -8,7 +8,7 @@
 ## 一、已完成的工程底座、去剧透与文档整理（`[x]`）
 
 - [x] **R-01 · 确定评价协议并清理“零 `LLM-as-a-Judge` / 纯程序判卷”限制**
-  - 交付：[`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md)（程序客观计算 + 方法设盲双异构独立审查模型 + 人类专家校准与 `10%–15%` 盲审；保持四项分类准则与五态目标裁决，不采用强制整数压分）。
+  - 交付：[`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md)（程序客观计算 + 方法设盲双异构独立审查模型 + 人类专家校准与 `10%–15%` 盲审；采用具备明确科学含义的 `0–3` 四级质量评分与 `Unresolved / Indeterminate / N/A` 三个不直接赋分状态，拒建单列决策评价）。
 - [x] **R-02 · 锁定 `16` 包 / `15` 独立簇 / `28` 阶段 / `90` 目标选型方案**
   - 交付：[`active_benchmark_roster.json`](active_benchmark_roster.json) 与 [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md)（含 `EP-16 C→E→M2`、`EP-08 C→E→M1`、`EP-23R`、`EP-29-30-GOV` 单簇锁）。
 - [x] **R-03 · 完成跨仓五组防泄漏审计与 `EP-23 → EP-23R` 替补前像导出**
@@ -20,7 +20,7 @@
 - [x] **R-06 · `Set A` 与 `EP-23R` 公开任务去剧透、时序开放文献挂载与 `G1–G4` 参考解耦**
   - 交付：[`pilot_datasets/`](../pilot_datasets/) 将 `EP27-B/U` 替换为乱序中立 `EP27-T01..T06`；清除题干根因与强制复用提示；分离定向修复与自主排查；挂载时序过滤开放文献池并将跨厂代理值移出 `G2`。
 - [x] **R-07 · 废止关键词表/UUID 白名单判卷，完成工具增强型设盲审查与程序工具回归**
-  - 交付：[`programmatic_checks.py`](../lci_bench/programmatic_checks.py)、[`scientific_judge.py`](../lci_bench/scientific_judge.py)（原生支持分类裁决与五态结果）、[`evaluator_core.py`](../lci_bench/evaluator_core.py) 与 `28/28` 程序工具回归测试。
+  - 交付：[`programmatic_checks.py`](../lci_bench/programmatic_checks.py)、[`scientific_judge.py`](../lci_bench/scientific_judge.py)（支持 `0–3` 四级质量评分、四维评级、阶段级 `State Integrity` 与非赋分状态）、[`evaluator_core.py`](../lci_bench/evaluator_core.py) 与 `28/28` 程序工具回归测试。
 - [x] **R-08 · 完成研究文档体系去包装与职责重构**
   - 交付：精简并统一 [`ICML_RESEARCH_BASELINE.md`](ICML_RESEARCH_BASELINE.md)、[`METHOD_AND_HARNESS_DESIGN.md`](METHOD_AND_HARNESS_DESIGN.md)、[`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md)、[`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md) 及 [`../README.md`](../README.md)，对齐 7 节应用研究结构与 `RQ1–RQ5`。
 

@@ -100,7 +100,7 @@
 - **允许自主优化的工程事项**：检索速度与 SQLite/FTS5 索引、算术/单位核算与原子写入工具精度、并发日志与资源计量、程序核验客观 bug 修复（须附单元测试）、为评价模型增加中立只读核查工具。
 - **禁止静默更改的研究边界**：
   1. 禁止更改五态目标裁决定义（`Valid`、`Partially valid`、`Invalid`、`Unresolved`、`Indeterminate`）或把真实 LCI 多解判卷改回“关键词表 / UUID 白名单匹配”；
-  2. 禁止用任意整数评分强制替代或压缩质量、证据合法性与用途适用性的分类科学判断；
+  2. 严格遵循具有明确科学含义的 `0–3` 四级科学质量评分（`3 Fully satisfactory / 2 Minor issues / 1 Major issues / 0 Invalid`）与三项不直接赋分状态（`Unresolved / Indeterminate / N/A`），禁止使用脱离科学含义的 `0–100` 主观分数或将正确拒建混入 LCI 产物质量均分；
   3. 禁止把公开文献池缩小为每题 2–3 篇关联文件或合成摘要，禁止在题干/ID/`constraints` 中泄露缺陷根因、目标拓扑或预设供方；
   4. 禁止把专家非排他参考实例（`G4`）或跨厂工程代理值改为唯一标准答案；
   5. 禁止调整 `Q–C–E` 指标分母口径或仅凭工程回归夹具自证评价器有效。
@@ -111,5 +111,5 @@
 | :--- | :--- | :--- |
 | **数据库底座、CoW 沙盒与开放文献池** | **工程就绪（共享开放池待随 `P-01` 组装）**（`5,881` 过程只读快照 + APFS CoW；总账 `1,425` 本地一手文献 / `681` 已解析全文 / `701` 条零接触记录（当前已到位 `85` 本地 + `27` OA）） | [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md) |
 | **参评工作台适配与规则清洗** | **工程就绪**（源自 `2b37d62`，零个案 UUID 黑名单，公平共享 `17` 科研 Skills 与通用检查器） | [`METHOD_AND_HARNESS_DESIGN.md`](METHOD_AND_HARNESS_DESIGN.md) |
-| **程序核验工具与设盲模型审查代码** | **工程就绪（待 live 校准）**（`28` 套工程回归通过；支持分类裁决协议；专家校准尚未执行） | [`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md) |
+| **程序核验工具与设盲模型审查代码** | **工程就绪（待 live 校准）**（`28` 套工程回归通过；支持 `0–3` 四级质量评分与非赋分状态协议；专家校准尚未执行） | [`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md) |
 | **`Set A`（`4` 包 `19` 目标）与 `Set B`（`12` 簇 `71` 目标）** | **`Set A` 去剧透与参考核表完成；`Set B` 盘点与 `27` 份 OA 水化完成，逐目标参考核表待补齐** | [`active_benchmark_roster.json`](active_benchmark_roster.json) · [`FREEZE_CHECKLIST.md`](FREEZE_CHECKLIST.md) |

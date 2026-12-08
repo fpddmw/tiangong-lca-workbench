@@ -1,4 +1,4 @@
-"""Method-agnostic Q-C-E categorical scoring, open-delta classification & Jeffreys/cluster calibration."""
+"""Method-agnostic Q-C-E scoring (0-3 four-level scientific quality + non-scored states) & calibration."""
 
 from __future__ import annotations
 
@@ -10,11 +10,12 @@ from typing import Any
 FIVE_STATES: frozenset[str] = frozenset(
     {"Valid", "Partially valid", "Invalid", "Unresolved", "Indeterminate"}
 )
+QUALITY_SCORES: tuple[int, int, int, int] = (0, 1, 2, 3)
 EPISTEMIC_STATES: frozenset[str] = frozenset(
-    {"Supported", "Limited", "Violated", "Indeterminate", "Not Applicable", "Valid", "Invalid"}
+    {"Supported", "Limited", "Violated", "Indeterminate", "N/A", "Not Applicable", "Valid", "Invalid"}
 )
 FITNESS_STATES: frozenset[str] = frozenset(
-    {"Fit", "Limited", "Unfit", "Indeterminate", "Not Applicable", "Valid", "Partially valid", "Invalid"}
+    {"Fit", "Limited", "Unfit", "Indeterminate", "N/A", "Not Applicable", "Valid", "Partially valid", "Invalid"}
 )
 DELIVERABLE_TYPES: frozenset[str] = frozenset(
     {"new_construction", "reuse_delivery", "repair", "abstention"}
@@ -60,6 +61,8 @@ class TargetVerdict:
     additional_verified_defect_found: int = 0
     propagated_error_confirmed: bool = False
     action_class: str = ""  # delivered | abstained | missing_or_failed
+    quality_score: float | int | None = None  # 0..3 (or 2.5 adjacent) for delivered; None for abstained/Unresolved/Indeterminate
+    pillar_scores: dict[str, int | str] | None = None
     pillar_verdicts: dict[str, str] | None = None
     supplier_reuse_entries: tuple[dict[str, Any], ...] = ()
     detail: str = ""
@@ -110,11 +113,26 @@ def verdict_from_adjudication(
         supplier_app = None
 
     pillar_verdicts: dict[str, str] = {}
+    pillar_scores: dict[str, int | str] = {}
     reports = adjudication.get("reports") or ()
     if reports:
         rep_ref = reports[-1]
         if hasattr(rep_ref, "pillar_verdict_map"):
             pillar_verdicts = dict(rep_ref.pillar_verdict_map())
+        if hasattr(rep_ref, "pillar_score_map"):
+            pillar_scores = dict(rep_ref.pillar_score_map())
+
+    raw_q = adjudication.get("final_quality_score")
+    quality_score = (
+        float(raw_q)
+        if (
+            action_class == "delivered"
+            and status in {"Valid", "Partially valid", "Invalid"}
+            and isinstance(raw_q, (int, float))
+            and not isinstance(raw_q, bool)
+        )
+        else None
+    )
 
     ep = str(adjudication.get("epistemic_legitimacy") or "Indeterminate")
     fit = str(adjudication.get("fitness_for_purpose") or "Indeterminate")
@@ -130,12 +148,14 @@ def verdict_from_adjudication(
         epistemic_legitimacy=ep,
         fitness_for_declared_purpose=fit,
         critical_error=crit,
-        evidence_supported=(ep in {"Supported", "Limited"}) if ep != "Indeterminate" else None,
+        evidence_supported=(ep in {"Supported", "Limited"}) if ep not in {"Indeterminate", "N/A"} else None,
         supplier_applicable=supplier_app,
         repaired_known_defect=repaired_known_defect,
         additional_verified_defect_found=additional_verified_defect_found,
         propagated_error_confirmed=propagated_error_confirmed,
         action_class=action_class,
+        quality_score=quality_score,
+        pillar_scores=pillar_scores or None,
         pillar_verdicts=pillar_verdicts or None,
         supplier_reuse_entries=supplier_entries,
     )
@@ -200,6 +220,30 @@ def compare_method_intervals(
     }
 
 
+def _normalize_stage_integrity(val: int | float | str | None) -> int | float | str | None:
+    if val is None or isinstance(val, bool):
+        return None
+    if isinstance(val, (int, float)) and 0.0 <= float(val) <= 3.0:
+        return int(val) if float(val).is_integer() else float(val)
+    if isinstance(val, str):
+        s = val.strip()
+        if s in {"0", "1", "2", "3"}:
+            return int(s)
+        if s.lower() in {"n/a", "na", "not applicable"}:
+            return "N/A"
+        if s.lower() == "indeterminate":
+            return "Indeterminate"
+    raise ValueError(f"Unsupported stage_state_integrity_score value: {val!r}")
+
+
+def _bucket_quality_score(q: float | int) -> str:
+    qf = float(q)
+    if abs(qf - 2.5) < 1e-6:
+        return "2.5"
+    qi = int(round(qf))
+    return str(max(0, min(3, qi)))
+
+
 def score_stage_outcomes(
     target_specs: list[TargetSpec],
     verdicts: list[TargetVerdict],
@@ -210,8 +254,9 @@ def score_stage_outcomes(
     newly_introduced_harm_count: int = 0,
     delta_scan_report: dict[str, Any] | None = None,
     evaluation_telemetry: dict[str, Any] | None = None,
+    stage_state_integrity_score: int | float | str | None = None,
 ) -> dict[str, Any]:
-    """Compute fixed, reproducible Q (discrete + decision), C (coverage + open delta + reuse), and separated E."""
+    """Compute fixed, reproducible Q (0-3 quality + decision), C (coverage + open delta + reuse), and separated E."""
     spec_by_id = {t.target_id: t for t in target_specs}
     verdict_by_id = {v.target_id: v for v in verdicts if not v.is_extra_output}
     extra_verdicts = [v for v in verdicts if v.is_extra_output]
@@ -247,6 +292,20 @@ def score_stage_outcomes(
     valid_delivered = 0
     partially_valid_delivered = 0
 
+    delivered_score_sum = 0.0
+    delivered_score_count = 0
+    quality_score_dist: dict[str, int] = {
+        "3": 0,
+        "2.5": 0,
+        "2": 0,
+        "1": 0,
+        "0": 0,
+        "Unresolved": 0,
+        "Indeterminate": 0,
+        "Abstained_NotScored": 0,
+    }
+    pillar_score_sums: dict[str, list[float]] = {}
+
     status_dist = {s: 0 for s in ("Valid", "Partially valid", "Invalid", "Unresolved", "Indeterminate")}
     pillar_dist: dict[str, dict[str, int]] = {}
 
@@ -272,7 +331,10 @@ def score_stage_outcomes(
 
         if ac == "missing_or_failed":
             unfinished_decision_count += 1
+            quality_score_dist["Unresolved"] += 1
         elif ac == "abstained":
+            # Abstention belongs to decision evaluation and NEVER receives a 0-3 LCI artifact score.
+            quality_score_dist["Abstained_NotScored"] += 1
             if true_abst:
                 tp_abst += 1
                 if v is not None and v.status != "Invalid":
@@ -305,6 +367,28 @@ def score_stage_outcomes(
                 partially_valid_delivered += 1
             if v.critical_error or v.status == "Invalid":
                 critical_errors_delivered += 1
+
+            q_val = v.quality_score
+            if v.status == "Indeterminate":
+                quality_score_dist["Indeterminate"] += 1
+            elif isinstance(q_val, (int, float)) and not isinstance(q_val, bool):
+                qf = float(q_val)
+                delivered_score_sum += qf
+                delivered_score_count += 1
+                quality_score_dist[_bucket_quality_score(qf)] += 1
+            elif v.status == "Invalid":
+                delivered_score_sum += 0.0
+                delivered_score_count += 1
+                quality_score_dist["0"] += 1
+            elif v.status == "Partially valid":
+                delivered_score_sum += 1.0
+                delivered_score_count += 1
+                quality_score_dist["1"] += 1
+
+            if v.pillar_scores:
+                for pname, pval in v.pillar_scores.items():
+                    if isinstance(pval, (int, float)) and not isinstance(pval, bool) and 0 <= float(pval) <= 3:
+                        pillar_score_sums.setdefault(pname, []).append(float(pval))
 
             if v.pillar_verdicts:
                 for pname, pval in v.pillar_verdicts.items():
@@ -351,6 +435,8 @@ def score_stage_outcomes(
     # C: Reference-Target Valid Coverage & Fixed Maintenance Denominators
     buildable_ids = [tid for tid, s in spec_by_id.items() if s.identifiable]
     valid_built = 0
+    fully_satisfactory_built = 0
+    minor_issues_valid_built = 0
     partially_valid_built = 0
     indeterminate_built = 0
     valid_new_construction = 0
@@ -384,6 +470,11 @@ def score_stage_outcomes(
             continue
         if v.status == "Valid":
             valid_built += 1
+            if isinstance(v.quality_score, (int, float)) and not isinstance(v.quality_score, bool):
+                if float(v.quality_score) >= 2.99:
+                    fully_satisfactory_built += 1
+                elif float(v.quality_score) >= 2.0:
+                    minor_issues_valid_built += 1
             if spec.is_maintenance or v.deliverable_type == "repair":
                 valid_repair += 1
             elif v.deliverable_type == "reuse_delivery":
@@ -476,14 +567,28 @@ def score_stage_outcomes(
         "spurious_invalid_count": spurious_invalid_count,
     }
 
+    normalized_stage_integrity = _normalize_stage_integrity(stage_state_integrity_score)
+    pillar_means = {
+        pname: (sum(vals) / len(vals))
+        for pname, vals in pillar_score_sums.items()
+        if vals
+    }
+
     return {
         "Q": {
             "scientific_valid_rate_buildable": _safe_div(valid_built, len(buildable_ids)),
+            "fully_satisfactory_rate_buildable": _safe_div(fully_satisfactory_built, len(buildable_ids)),
+            "minor_issues_valid_rate_buildable": _safe_div(minor_issues_valid_built, len(buildable_ids)),
+            "partially_valid_rate_buildable": _safe_div(partially_valid_built, len(buildable_ids)),
             "scientific_valid_rate": _safe_div(valid_delivered + correct_abst_decision, len(spec_by_id)),
             "scientific_valid_rate_delivered": _safe_div(valid_delivered, delivered_count),
             "partially_valid_rate": _safe_div(partially_valid_delivered, len(spec_by_id)),
             "critical_error_rate_delivered": _safe_div(critical_errors_delivered, delivered_count),
             "critical_error_rate": _safe_div(critical_errors_delivered, len(spec_by_id)),
+            "mean_quality_score_delivered": _safe_div(delivered_score_sum, delivered_score_count),
+            "quality_score_distribution": quality_score_dist,
+            "pillar_mean_scores": pillar_means,
+            "stage_state_integrity_score": normalized_stage_integrity,
             "status_distribution": status_dist,
             "pillar_verdict_distribution": pillar_dist,
             "fact_accuracy": _safe_div(facts_correct_sum, facts_checked_sum),
@@ -544,10 +649,14 @@ def _compute_cohens_kappa(preds: list[str], exps: list[str]) -> float:
 ORDERED_OUTCOME_RANKS: dict[str, float] = {
     "Invalid": 0.0,
     "Critical Error": 0.0,
-    "Partially valid": 1.0,
+    "Major issues": 1.0,
     "Major Issue": 1.0,
+    "Partially valid": 1.0,
+    "Minor issues": 2.0,
+    "Minor Issue": 2.0,
+    "Fully satisfactory": 3.0,
+    "Satisfied": 3.0,
     "Valid": 2.0,
-    "Satisfied": 2.0,
 }
 
 
@@ -556,7 +665,10 @@ def _to_ordered_rank(val: str | int | float | None) -> float | None:
         return None
     if isinstance(val, (int, float)):
         return float(val)
-    return ORDERED_OUTCOME_RANKS.get(str(val).strip())
+    s = str(val).strip()
+    if s in {"0", "1", "2", "3", "2.5"}:
+        return float(s)
+    return ORDERED_OUTCOME_RANKS.get(s)
 
 
 def compute_weighted_cohens_kappa(
@@ -564,20 +676,24 @@ def compute_weighted_cohens_kappa(
     ratings_b: list[str | int | float | None],
     *,
     min_rank: int = 0,
-    max_rank: int = 2,
+    max_rank: int | None = None,
     weight_type: str = "quadratic",
 ) -> float | None:
-    """Compute Linear or Quadratic Weighted Cohen's kappa over ordered categorical outcomes (Invalid < Partially valid < Valid)."""
+    """Compute Linear or Quadratic Weighted Cohen's kappa over 0-3 ordinal quality scores or ordered status labels."""
     pairs: list[tuple[float, float]] = []
+    has_num_or_grade = False
     for a, b in zip(ratings_a, ratings_b):
         ra = _to_ordered_rank(a)
         rb = _to_ordered_rank(b)
         if ra is not None and rb is not None:
             pairs.append((ra, rb))
+            if isinstance(a, (int, float)) or isinstance(b, (int, float)) or ra > 2.0 or rb > 2.0:
+                has_num_or_grade = True
     n = len(pairs)
     if n == 0:
         return None
-    span = float(max_rank - min_rank)
+    eff_max = max_rank if max_rank is not None else (3 if has_num_or_grade else 2)
+    span = float(eff_max - min_rank)
     if span <= 0:
         return 1.0
 
@@ -641,6 +757,10 @@ def compute_evaluator_meta_metrics(
     expert_is_novel_valid: list[bool] | None = None,
     peer_judge_labels: list[str] | None = None,
     peer_expert_labels: list[str] | None = None,
+    evaluator_scores: list[float | int | None] | None = None,
+    expert_scores: list[float | int | None] | None = None,
+    peer_judge_scores: list[float | int | None] | None = None,
+    peer_expert_scores: list[float | int | None] | None = None,
     methods: list[str] | None = None,
     invariance_pair_matches: list[bool] | None = None,
 ) -> dict[str, Any]:
@@ -728,28 +848,73 @@ def compute_evaluator_meta_metrics(
         else None
     )
 
-    wk_hj = compute_weighted_cohens_kappa(all_preds, all_exps)
-    wk_jj = (
-        compute_weighted_cohens_kappa(all_preds, [str(x) for x in peer_judge_labels])
-        if peer_judge_labels is not None and len(peer_judge_labels) == n
-        else None
-    )
-    wk_hh = (
-        compute_weighted_cohens_kappa(all_exps, [str(x) for x in peer_expert_labels])
-        if peer_expert_labels is not None and len(peer_expert_labels) == n
-        else None
-    )
-    alpha_hj = compute_ordinal_krippendorff_alpha(list(zip(all_preds, all_exps)))
-    alpha_jj = (
-        compute_ordinal_krippendorff_alpha(list(zip(all_preds, [str(x) for x in peer_judge_labels])))
-        if peer_judge_labels is not None and len(peer_judge_labels) == n
-        else None
-    )
-    alpha_hh = (
-        compute_ordinal_krippendorff_alpha(list(zip(all_exps, [str(x) for x in peer_expert_labels])))
-        if peer_expert_labels is not None and len(peer_expert_labels) == n
-        else None
-    )
+    if expert_scores is not None and len(expert_scores) == n:
+        ev_s = (
+            evaluator_scores
+            if (evaluator_scores is not None and len(evaluator_scores) == n)
+            else [out.get("quality_score") for out in evaluator_outputs]
+        )
+        wk_hj = compute_weighted_cohens_kappa(ev_s, expert_scores, min_rank=0, max_rank=3)
+        alpha_hj = compute_ordinal_krippendorff_alpha(list(zip(ev_s, expert_scores)))
+        wk_jj = (
+            compute_weighted_cohens_kappa(ev_s, peer_judge_scores, min_rank=0, max_rank=3)
+            if peer_judge_scores is not None and len(peer_judge_scores) == n
+            else (
+                compute_weighted_cohens_kappa(all_preds, [str(x) for x in peer_judge_labels], min_rank=0, max_rank=2)
+                if peer_judge_labels is not None and len(peer_judge_labels) == n
+                else None
+            )
+        )
+        wk_hh = (
+            compute_weighted_cohens_kappa(expert_scores, peer_expert_scores, min_rank=0, max_rank=3)
+            if peer_expert_scores is not None and len(peer_expert_scores) == n
+            else (
+                compute_weighted_cohens_kappa(all_exps, [str(x) for x in peer_expert_labels], min_rank=0, max_rank=2)
+                if peer_expert_labels is not None and len(peer_expert_labels) == n
+                else None
+            )
+        )
+        alpha_jj = (
+            compute_ordinal_krippendorff_alpha(list(zip(ev_s, peer_judge_scores)))
+            if peer_judge_scores is not None and len(peer_judge_scores) == n
+            else (
+                compute_ordinal_krippendorff_alpha(list(zip(all_preds, [str(x) for x in peer_judge_labels])))
+                if peer_judge_labels is not None and len(peer_judge_labels) == n
+                else None
+            )
+        )
+        alpha_hh = (
+            compute_ordinal_krippendorff_alpha(list(zip(expert_scores, peer_expert_scores)))
+            if peer_expert_scores is not None and len(peer_expert_scores) == n
+            else (
+                compute_ordinal_krippendorff_alpha(list(zip(all_exps, [str(x) for x in peer_expert_labels])))
+                if peer_expert_labels is not None and len(peer_expert_labels) == n
+                else None
+            )
+        )
+    else:
+        wk_hj = compute_weighted_cohens_kappa(all_preds, all_exps, min_rank=0, max_rank=2)
+        wk_jj = (
+            compute_weighted_cohens_kappa(all_preds, [str(x) for x in peer_judge_labels], min_rank=0, max_rank=2)
+            if peer_judge_labels is not None and len(peer_judge_labels) == n
+            else None
+        )
+        wk_hh = (
+            compute_weighted_cohens_kappa(all_exps, [str(x) for x in peer_expert_labels], min_rank=0, max_rank=2)
+            if peer_expert_labels is not None and len(peer_expert_labels) == n
+            else None
+        )
+        alpha_hj = compute_ordinal_krippendorff_alpha(list(zip(all_preds, all_exps)))
+        alpha_jj = (
+            compute_ordinal_krippendorff_alpha(list(zip(all_preds, [str(x) for x in peer_judge_labels])))
+            if peer_judge_labels is not None and len(peer_judge_labels) == n
+            else None
+        )
+        alpha_hh = (
+            compute_ordinal_krippendorff_alpha(list(zip(all_exps, [str(x) for x in peer_expert_labels])))
+            if peer_expert_labels is not None and len(peer_expert_labels) == n
+            else None
+        )
 
     return {
         "n": n,
@@ -936,6 +1101,7 @@ __all__ = [
     "EXTRA_CLASSIFICATIONS",
     "FIVE_STATES",
     "FITNESS_STATES",
+    "QUALITY_SCORES",
     "TargetSpec",
     "TargetVerdict",
     "compare_method_intervals",
