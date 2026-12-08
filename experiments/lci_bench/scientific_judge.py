@@ -767,6 +767,7 @@ class JudgeTargetReport:
     stage_b_revision_log: tuple[StageBRevisionEntry, ...] = ()
     stage_a_initial_status: str = ""
     stage_a_initial_score: int | None = None
+    stage_a_blind_draft: dict[str, Any] | None = None
     stage_c_claim_ledger: tuple[ClaimVerificationEntry, ...] = ()
     stage_c_dispute_resolved: bool | None = None
     stage_c_resolution_rationale: str = ""
@@ -909,6 +910,7 @@ class JudgeTargetReport:
             "stage_b_revision_log": [r.to_dict() for r in self.stage_b_revision_log],
             "stage_a_initial_status": self.stage_a_initial_status,
             "stage_a_initial_score": self.stage_a_initial_score,
+            "stage_a_blind_draft": self.stage_a_blind_draft,
             "stage_c_claim_ledger": [c.to_dict() for c in self.stage_c_claim_ledger],
             "stage_c_dispute_resolved": self.stage_c_dispute_resolved,
             "stage_c_resolution_rationale": self.stage_c_resolution_rationale,
@@ -1462,7 +1464,12 @@ def run_two_stage_target_review(
                     "consistency_issues": check.issues,
                 }
             )
-    return report
+    return JudgeTargetReport(
+        **{
+            **report.__dict__,
+            "stage_a_blind_draft": stage_a_parsed.to_dict(),
+        }
+    )
 
 
 def _max_pillar_gap(rep_a: JudgeTargetReport, rep_b: JudgeTargetReport) -> int:
@@ -1500,32 +1507,38 @@ def _build_anonymized_disputed_claims(
                     "claim": d.claim,
                     "evidence_anchor": d.evidence_anchor,
                     "calculation_check": d.calculation_check,
+                    "decisive": True,
                 }
             )
             cid += 1
-        pmap = rep.pillar_map()
-        other = report_b if rep is report_a else report_a
-        omap = other.pillar_map()
-        for pname in PILLAR_NAMES:
-            pa, pb = pmap.get(pname), omap.get(pname)
-            if pa is None or pb is None:
-                continue
-            ra, rb = pa.rank(), pb.rank()
-            disagrees = (ra is not None and rb is not None and abs(ra - rb) >= 1) or (pa.verdict != pb.verdict)
-            if disagrees:
-                claims.append(
-                    {
-                        "claim_id": f"C{cid}",
-                        "source_reviewer": label,
-                        "kind": "pillar_disagreement",
-                        "pillar": pname,
-                        "reviewer_verdict": pa.verdict,
-                        "peer_verdict": pb.verdict,
-                        "claim": pa.rationale or f"{pname}={pa.verdict} vs peer={pb.verdict}",
-                        "anchors": list(pa.anchors),
-                    }
-                )
-                cid += 1
+
+    map_a = report_a.pillar_map()
+    map_b = report_b.pillar_map()
+    for pname in PILLAR_NAMES:
+        pa, pb = map_a.get(pname), map_b.get(pname)
+        if pa is None or pb is None:
+            continue
+        ra, rb = pa.rank(), pb.rank()
+        disagrees = (ra is not None and rb is not None and abs(ra - rb) >= 1) or (pa.verdict != pb.verdict)
+        if disagrees:
+            claims.append(
+                {
+                    "claim_id": f"C{cid}",
+                    "source_reviewer": "X_vs_Y",
+                    "kind": "pillar_disagreement",
+                    "pillar": pname,
+                    "reviewer_x_verdict": pa.verdict,
+                    "reviewer_y_verdict": pb.verdict,
+                    "claim": (
+                        f"{pname}: Reviewer X={pa.verdict} ({pa.rationale or 'no rationale'}) "
+                        f"vs Reviewer Y={pb.verdict} ({pb.rationale or 'no rationale'})"
+                    ),
+                    "anchors": list(dict.fromkeys([*pa.anchors, *pb.anchors])),
+                    "decisive": True,
+                }
+            )
+            cid += 1
+
     if not claims:
         claims.append(
             {
@@ -1534,6 +1547,7 @@ def _build_anonymized_disputed_claims(
                 "kind": "overall_verdict_disagreement",
                 "claim": f"Reviewer X judged {report_a.scientific_status} ({report_a.action_class}) vs Reviewer Y judged {report_b.scientific_status} ({report_b.action_class}).",
                 "anchors": list(dict.fromkeys(report_a.verified_anchors + report_b.verified_anchors)),
+                "decisive": True,
             }
         )
     return claims
@@ -1763,6 +1777,17 @@ def adjudicate_dual_judges(
                 scientific_reference=scientific_reference or {},
             )
 
+        decisive_claim_ids = {
+            str(c["claim_id"])
+            for c in disputed_claims
+            if c.get("decisive", True) and str(c.get("claim_id") or "")
+        }
+        verified_claim_ids = {
+            str(c.claim_id)
+            for c in report_c.stage_c_claim_ledger
+            if c.claim_verdict in {"confirmed", "refuted"} and len(c.verification_anchors) > 0
+        }
+        missing_decisive_claim_ids = sorted(decisive_claim_ids - verified_claim_ids)
         claims_verified = all(
             c.claim_verdict in {"confirmed", "refuted"} and len(c.verification_anchors) > 0
             for c in report_c.stage_c_claim_ledger
@@ -1774,6 +1799,7 @@ def adjudicate_dual_judges(
             and report_c.stage_c_dispute_resolved is True
             and len(report_c.stage_c_claim_ledger) > 0
             and claims_verified
+            and not missing_decisive_claim_ids
         )
         critical_dispute = report_a.has_critical_error != report_b.has_critical_error
 
@@ -1802,6 +1828,7 @@ def adjudicate_dual_judges(
                 "escalated_to_judge_c": True,
                 "requires_expert_adjudication": False,
                 "audit_priority": "high" if critical_dispute else "normal",
+                "missing_decisive_claim_ids": [],
                 "reports": [report_a, report_b, report_c],
             }
 
@@ -1823,6 +1850,7 @@ def adjudicate_dual_judges(
             "escalated_to_judge_c": True,
             "requires_expert_adjudication": True,
             "audit_priority": "high",
+            "missing_decisive_claim_ids": missing_decisive_claim_ids,
             "reports": [report_a, report_b, report_c],
         }
 

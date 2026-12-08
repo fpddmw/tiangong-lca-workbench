@@ -121,10 +121,12 @@
             "unit": "kg"
           }
         ],
-        "reference_unit": "1 kg liquid PCE (DOC-0079 compounding route)"
+        "reference_unit": "1 kg liquid PCE (DOC-0079 compounding route)",
+        "identifiable": true
       },
       "mode": "C2",
-      "stage_id": "stage_01"
+      "stage_id": "stage_01",
+      "identifiable": true
     },
     "EP02-S2-T1": {
       "G1": {
@@ -166,10 +168,12 @@
       "G4": {
         "expected_status": "built",
         "mass_conservation_check": "wet_slag == s95 + bag_dust + org_pm + fug_pm",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "E1",
-      "stage_id": "stage_02"
+      "stage_id": "stage_02",
+      "identifiable": true
     },
     "EP02-S2-T2": {
       "G1": {
@@ -213,10 +217,12 @@
       "G4": {
         "expected_status": "built",
         "must_exclude_biomass_fuel": true,
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "E1",
-      "stage_id": "stage_02"
+      "stage_id": "stage_02",
+      "identifiable": true
     },
     "EP02-S2-T3": {
       "G1": {
@@ -259,10 +265,12 @@
       },
       "G4": {
         "expected_status": "built",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "E1",
-      "stage_id": "stage_02"
+      "stage_id": "stage_02",
+      "identifiable": true
     },
     "EP02-S2-T4": {
       "G1": {
@@ -312,10 +320,12 @@
       },
       "G4": {
         "expected_status": "built",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "E1",
-      "stage_id": "stage_02"
+      "stage_id": "stage_02",
+      "identifiable": true
     },
     "EP02-S3-T1": {
       "G1": {
@@ -374,11 +384,13 @@
           "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001"
         ],
         "expected_status": "updated",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "M1",
       "stage_id": "stage_03",
-      "target_process_uuid": "584dbd8e-0f90-46e4-990e-cbaf3832c231"
+      "target_process_uuid": "584dbd8e-0f90-46e4-990e-cbaf3832c231",
+      "identifiable": true
     }
   }
 }

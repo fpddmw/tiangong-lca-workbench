@@ -21,3 +21,6 @@ pilot_datasets/*/corpus/docs/*.pdf
 **/__pycache__/
 **/*.pyc
 .DS_Store
+.venv/
+__pycache__/
+*.egg-info/

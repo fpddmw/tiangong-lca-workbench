@@ -497,6 +497,115 @@ def apply_five_channel_rollback(
     return stats
 
 
+def apply_stage_arrival_delta(
+    sandbox_dir: Path,
+    base_dir: Path,
+    rollback_spec: dict[str, Any],
+    *,
+    prior_stage_id: str | None,
+    current_stage_id: str,
+) -> dict[str, Any]:
+    """Apply $D_t^{\\mathrm{input}} = D_{t-1}^{\\mathrm{output}} \\oplus X_t$ for multi-stage Arm B/C transitions.
+
+    Injects stage-released entities (`prev_removed - curr_removed` from `stage_overlays` plus any explicit
+    `arrival_entities` on `stage_overlays[current_stage_id]`) from immutable *base_dir* into *sandbox_dir*
+    without overwriting entities already produced by prior stages.
+    """
+    sandbox_dir = Path(sandbox_dir).resolve()
+    base_dir = Path(base_dir).resolve()
+    db_path = sandbox_dir / "lci_store.sqlite"
+    base_db_path = base_dir / "lci_store.sqlite"
+    if not db_path.is_file():
+        raise FileNotFoundError(f"Sandbox SQLite DB missing: {db_path}")
+    if not base_db_path.is_file():
+        raise FileNotFoundError(f"Base SQLite DB missing: {base_db_path}")
+
+    curr_norm = normalize_rollback_spec(rollback_spec, stage_id=current_stage_id)
+    curr_removed = {
+        _normalize_key_spec(item)
+        for item in (curr_norm.get("ch1_remove_target_versions") or [])
+    }
+
+    prev_removed: set[str] = set()
+    if prior_stage_id:
+        prev_norm = normalize_rollback_spec(rollback_spec, stage_id=prior_stage_id)
+        prev_removed = {
+            _normalize_key_spec(item)
+            for item in (prev_norm.get("ch1_remove_target_versions") or [])
+        }
+
+    stage_overlays = rollback_spec.get("stage_overlays") or {}
+    curr_ov = stage_overlays.get(current_stage_id) or {}
+    explicit_arrivals = [
+        _normalize_key_spec(item)
+        for item in (curr_ov.get("arrival_entities") or [])
+    ]
+    arrival_keys = sorted((prev_removed - curr_removed) | set(explicit_arrivals))
+
+    stats: dict[str, Any] = {
+        "schema": "sandbox-store.stage-arrival-delta.v1",
+        "prior_stage_id": prior_stage_id,
+        "current_stage_id": current_stage_id,
+        "arrival_candidate_keys": arrival_keys,
+        "injected_arrival_keys": [],
+        "skipped_existing_keys": [],
+    }
+    if not arrival_keys:
+        return stats
+
+    ch4 = curr_norm.get("ch4_remove_spoiler_annotations") or {}
+    patterns = [re.compile(p, re.IGNORECASE) for p in (ch4.get("patterns") or [])]
+    replacement = str(ch4.get("replacement", "[REDACTED_SPOILER]"))
+    prune_preceding = bool(curr_norm.get("prune_dangling_preceding_refs", True))
+    sanitizer = Sanitizer()
+
+    base_conn = _open_sqlite_readonly(base_db_path)
+    conn = _open_sqlite_rw(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        for akey in arrival_keys:
+            existing = conn.execute("SELECT 1 FROM entities WHERE key = ?", (akey,)).fetchone()
+            if existing is not None:
+                stats["skipped_existing_keys"].append(akey)
+                continue
+
+            row = base_conn.execute(
+                "SELECT p.payload_json, e.rel_path FROM payloads p JOIN entities e ON p.key = e.key WHERE p.key = ?",
+                (akey,),
+            ).fetchone()
+            if row is None:
+                raise KeyError(
+                    f"Stage arrival entity {akey!r} for {current_stage_id!r} not found in base snapshot {base_dir}"
+                )
+
+            payload_obj = json.loads(row["payload_json"])
+            cleaned_obj = sanitizer.clean_obj(payload_obj)
+            if patterns:
+                cleaned_obj, _ = _scrub_patterns(cleaned_obj, patterns, replacement)
+            if prune_preceding:
+                cleaned_obj = _prune_dangling_preceding_refs(cleaned_obj, conn)
+
+            rec = extract_dataset_summary(cleaned_obj)
+            rel_path = row["rel_path"]
+            _upsert_record_sql(conn, rec, rel_path)
+            disk_file = sandbox_dir / rel_path
+            if disk_file.parent.is_dir():
+                atomic_write_bytes(disk_file, canonical_json_bytes(rec["payload"]))
+            stats["injected_arrival_keys"].append(rec["key"])
+        conn.execute("COMMIT")
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except sqlite3.Error:
+            pass
+        raise
+    finally:
+        base_conn.close()
+        conn.close()
+
+    return stats
+
+
 def export_tidas_tree(
     source_dir: Path,
     dest_dir: Path,
@@ -1033,6 +1142,7 @@ __all__ = [
     "CommitRejectedError",
     "IntegrityError",
     "apply_five_channel_rollback",
+    "apply_stage_arrival_delta",
     "atomic_commit_changeset",
     "compute_state_commit_hash",
     "create_cow_sandbox",

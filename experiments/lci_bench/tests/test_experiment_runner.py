@@ -100,13 +100,15 @@ class TestExperimentRunner(unittest.TestCase):
             )
             self.assertEqual(len(m1["skill_names"]), 19)
             self.assertGreaterEqual(m1["mounted_corpus_docs"], 500)
-            self.assertTrue((s1_dir / "db_before_snapshot" / "lci_store.sqlite").is_file())
+            self.assertTrue((s1_dir / ".bench_control" / "db_before_snapshot" / "lci_store.sqlite").is_file())
+            self.assertFalse((s1_dir / "workspace" / "db_before_snapshot").exists())
+            self.assertFalse((s1_dir / "workspace" / "run_manifest.json").exists())
             # Future EP-02 stage_02 document must NOT leak into stage_01
-            self.assertFalse((s1_dir / "corpus" / "docs" / "DOC-0077.md").exists())
-            self.assertTrue((s1_dir / "corpus" / "docs" / "DOC-0076.md").exists())
+            self.assertFalse((s1_dir / "workspace" / "corpus" / "docs" / "DOC-0077.md").exists())
+            self.assertTrue((s1_dir / "workspace" / "corpus" / "docs" / "DOC-0076.md").exists())
 
             # Simulate scratch memory artifacts from stage_01; stage_02 Arm B inherits DB ONLY, never scratch!
-            (s1_dir / "agent_memory_leak.txt").write_text("prior stage scratch trace", encoding="utf-8")
+            (s1_dir / "workspace" / "agent_memory_leak.txt").write_text("prior stage scratch trace", encoding="utf-8")
             s2_dir = root / "ep02_s2"
             prepare_stage_run(
                 split="set_a",
@@ -115,12 +117,12 @@ class TestExperimentRunner(unittest.TestCase):
                 paradigm="LCI-Workbench",
                 out_dir=s2_dir,
                 arm="B",
-                prior_stage_db_dir=s1_dir / "db",
+                prior_stage_db_dir=s1_dir / "workspace" / "db",
                 experiments_root=_EXP_DIR,
             )
-            self.assertFalse((s2_dir / "agent_memory_leak.txt").exists())
-            self.assertTrue((s2_dir / "corpus" / "docs" / "DOC-0077.md").exists())
-            self.assertTrue(json.loads((s2_dir / "STAGE_TASK.json").read_text())["memory_wiped_on_stage_transition"])
+            self.assertFalse((s2_dir / "workspace" / "agent_memory_leak.txt").exists())
+            self.assertTrue((s2_dir / "workspace" / "corpus" / "docs" / "DOC-0077.md").exists())
+            self.assertTrue(json.loads((s2_dir / "workspace" / "STAGE_TASK.json").read_text())["memory_wiped_on_stage_transition"])
 
     def test_ep23r_maintenance_noop_deterministic_and_dual_judge_eval(self) -> None:
         pool_dir = _EXP_DIR / "_shared_snapshots" / "open_corpus_pool"
@@ -140,8 +142,8 @@ class TestExperimentRunner(unittest.TestCase):
                 maintenance_mode="autonomous_diagnosis",
                 experiments_root=_EXP_DIR,
             )
-            self.assertTrue((noop_dir / "pre_revision_candidates").is_dir())
-            self.assertFalse((noop_dir / "pre_revision_candidates" / "review_audit_records.json").exists())
+            self.assertTrue((noop_dir / "workspace" / "pre_revision_candidates").is_dir())
+            self.assertFalse((noop_dir / "workspace" / "pre_revision_candidates" / "review_audit_records.json").exists())
             res_noop = execute_stage_run(stage_dir=noop_dir)
             self.assertEqual(res_noop["terminal_status"], "noop")
             self.assertEqual(res_noop["telemetry"]["total_tokens"], 0)
@@ -157,10 +159,10 @@ class TestExperimentRunner(unittest.TestCase):
                 maintenance_mode="targeted_repair_with_review",
                 experiments_root=_EXP_DIR,
             )
-            self.assertTrue((det_dir / "pre_revision_candidates" / "review_audit_records.json").is_file())
+            self.assertTrue((det_dir / "workspace" / "pre_revision_candidates" / "review_audit_records.json").is_file())
             res_det = execute_stage_run(stage_dir=det_dir)
             self.assertEqual(res_det["telemetry"]["total_tokens"], 0)
-            self.assertTrue((det_dir / "deterministic_diagnostics.json").is_file())
+            self.assertTrue((det_dir / "workspace" / "deterministic_diagnostics.json").is_file())
 
             eval_out = evaluate_stage_run(
                 stage_dir=det_dir,
@@ -173,8 +175,10 @@ class TestExperimentRunner(unittest.TestCase):
             self.assertEqual(qce["Q"]["mean_quality_score_delivered"], 2.0)
             self.assertEqual(qce["Q"]["scientific_valid_rate_buildable"], 1.0)
             self.assertEqual(qce["Q"]["stage_state_integrity_score"], 3)
-            self.assertTrue((det_dir / "eval" / "blinded_judge_input.json").is_file())
-            self.assertTrue((det_dir / "eval" / "qce_scores.json").is_file())
+            self.assertTrue((det_dir / ".bench_control" / "eval" / "blinded_judge_input.json").is_file())
+            self.assertTrue((det_dir / ".bench_control" / "eval" / "qce_scores.json").is_file())
+            adjs = json.loads((det_dir / ".bench_control" / "eval" / "judge_adjudications.json").read_text())["adjudications"]
+            self.assertTrue(all("reports" in a and len(a["reports"]) == 2 for a in adjs))
 
 
 if __name__ == "__main__":

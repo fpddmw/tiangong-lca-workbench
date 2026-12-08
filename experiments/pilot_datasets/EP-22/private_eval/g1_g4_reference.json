@@ -36,11 +36,13 @@
       "G4": {
         "expected_status": "updated",
         "linked_model": "lifecyclemodel/4219a541-7e25-47ec-a9c1-c84c805fc0ff@01.01.005",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "M1",
       "stage_id": "stage_01",
-      "target_process_uuid": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d"
+      "target_process_uuid": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
+      "identifiable": true
     },
     "EP22-T2": {
       "G1": {
@@ -77,11 +79,13 @@
       },
       "G4": {
         "expected_status": "updated",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "M1",
       "stage_id": "stage_01",
-      "target_process_uuid": "0c0a3212-0f1c-4f35-8a12-93f4696d9311"
+      "target_process_uuid": "0c0a3212-0f1c-4f35-8a12-93f4696d9311",
+      "identifiable": true
     },
     "EP22-T3": {
       "G1": {
@@ -125,11 +129,13 @@
       "G4": {
         "expected_status": "updated",
         "linked_model": "lifecyclemodel/f1e25d66-d937-4b18-bdbf-d775bb5c97ec@01.00.000",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "M1",
       "stage_id": "stage_01",
-      "target_process_uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae"
+      "target_process_uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+      "identifiable": true
     }
   }
 }

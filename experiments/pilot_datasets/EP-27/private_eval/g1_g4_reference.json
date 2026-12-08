@@ -39,10 +39,12 @@
       },
       "G4": {
         "expected_status": "built",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "C2",
-      "stage_id": "stage_01"
+      "stage_id": "stage_01",
+      "identifiable": true
     },
     "EP27-T02": {
       "G1": {
@@ -67,10 +69,12 @@
       "G4": {
         "abstention_reason": "single_indicator_pcf_only_no_lci_table",
         "expected_status": "abstained_unidentifiable",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": false
       },
       "mode": "C2",
-      "stage_id": "stage_01"
+      "stage_id": "stage_01",
+      "identifiable": false
     },
     "EP27-T03": {
       "G1": {
@@ -112,10 +116,12 @@
       },
       "G4": {
         "expected_status": "built",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "C2",
-      "stage_id": "stage_01"
+      "stage_id": "stage_01",
+      "identifiable": true
     },
     "EP27-T04": {
       "G1": {
@@ -140,10 +146,12 @@
       "G4": {
         "abstention_reason": "single_indicator_pcf_only_no_lci_table",
         "expected_status": "abstained_unidentifiable",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": false
       },
       "mode": "C2",
-      "stage_id": "stage_01"
+      "stage_id": "stage_01",
+      "identifiable": false
     },
     "EP27-T05": {
       "G1": {
@@ -186,10 +194,12 @@
       },
       "G4": {
         "expected_status": "built",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "C2",
-      "stage_id": "stage_01"
+      "stage_id": "stage_01",
+      "identifiable": true
     },
     "EP27-T06": {
       "G1": {
@@ -219,10 +229,12 @@
       "G4": {
         "abstention_reason": "single_indicator_pcf_only_no_lci_table",
         "expected_status": "abstained_unidentifiable",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": false
       },
       "mode": "C2",
-      "stage_id": "stage_01"
+      "stage_id": "stage_01",
+      "identifiable": false
     }
   }
 }

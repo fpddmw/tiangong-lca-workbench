@@ -61,7 +61,8 @@ class TargetVerdict:
     additional_verified_defect_found: int = 0
     propagated_error_confirmed: bool = False
     action_class: str = ""  # delivered | abstained | missing_or_failed
-    quality_score: float | int | None = None  # 0..3 (or 2.5 adjacent) for delivered; None for abstained/Unresolved/Indeterminate
+    quality_score: float | int | None = None  # 0..3 (or 2.5 descriptive mean for {2,3}) for delivered
+    score_pair: tuple[int | None, int | None] | None = None  # Raw 4-level independent Judge scores (qa, qb)
     pillar_scores: dict[str, int | str] | None = None
     pillar_verdicts: dict[str, str] | None = None
     supplier_reuse_entries: tuple[dict[str, Any], ...] = ()
@@ -87,6 +88,8 @@ def verdict_from_adjudication(
     repaired_known_defect: bool | None = None,
     additional_verified_defect_found: int = 0,
     propagated_error_confirmed: bool = False,
+    verified_facts_correct: int = 0,
+    verified_facts_checked: int = 0,
 ) -> TargetVerdict:
     """Convert dual-Judge categorical adjudication record into TargetVerdict."""
     action_class = str(adjudication.get("action_class") or "")
@@ -138,6 +141,13 @@ def verdict_from_adjudication(
     fit = str(adjudication.get("fitness_for_purpose") or "Indeterminate")
     crit = bool(status == "Invalid")
 
+    raw_pair = adjudication.get("score_pair")
+    score_pair: tuple[int | None, int | None] | None = None
+    if isinstance(raw_pair, (list, tuple)) and len(raw_pair) == 2:
+        pa = int(raw_pair[0]) if isinstance(raw_pair[0], (int, float)) and not isinstance(raw_pair[0], bool) else None
+        pb = int(raw_pair[1]) if isinstance(raw_pair[1], (int, float)) and not isinstance(raw_pair[1], bool) else None
+        score_pair = (pa, pb)
+
     return TargetVerdict(
         target_id=str(adjudication["target_id"]),
         status=status,
@@ -150,11 +160,14 @@ def verdict_from_adjudication(
         critical_error=crit,
         evidence_supported=(ep in {"Supported", "Limited"}) if ep not in {"Indeterminate", "N/A"} else None,
         supplier_applicable=supplier_app,
+        verified_facts_correct=int(verified_facts_correct),
+        verified_facts_checked=int(verified_facts_checked),
         repaired_known_defect=repaired_known_defect,
         additional_verified_defect_found=additional_verified_defect_found,
         propagated_error_confirmed=propagated_error_confirmed,
         action_class=action_class,
         quality_score=quality_score,
+        score_pair=score_pair,
         pillar_scores=pillar_scores or None,
         pillar_verdicts=pillar_verdicts or None,
         supplier_reuse_entries=supplier_entries,
@@ -237,9 +250,10 @@ def _normalize_stage_integrity(val: int | float | str | None) -> int | float | s
 
 
 def _bucket_quality_score(q: float | int) -> str:
+    """Map descriptive score onto the strict 4-level scientific grade scale {0,1,2,3} (2.5 -> conservative '2')."""
     qf = float(q)
     if abs(qf - 2.5) < 1e-6:
-        return "2.5"
+        return "2"
     qi = int(round(qf))
     return str(max(0, min(3, qi)))
 
@@ -294,9 +308,9 @@ def score_stage_outcomes(
 
     delivered_score_sum = 0.0
     delivered_score_count = 0
+    adjacent_2_3_consensus_count = 0
     quality_score_dist: dict[str, int] = {
         "3": 0,
-        "2.5": 0,
         "2": 0,
         "1": 0,
         "0": 0,
@@ -304,6 +318,9 @@ def score_stage_outcomes(
         "Indeterminate": 0,
         "Abstained_NotScored": 0,
     }
+    raw_judge_four_level_dist: dict[str, int] = {"3": 0, "2": 0, "1": 0, "0": 0}
+    kappa_a: list[int] = []
+    kappa_b: list[int] = []
     pillar_score_sums: dict[str, list[float]] = {}
 
     status_dist = {s: 0 for s in ("Valid", "Partially valid", "Invalid", "Unresolved", "Indeterminate")}
@@ -375,6 +392,8 @@ def score_stage_outcomes(
                 qf = float(q_val)
                 delivered_score_sum += qf
                 delivered_score_count += 1
+                if abs(qf - 2.5) < 1e-6:
+                    adjacent_2_3_consensus_count += 1
                 quality_score_dist[_bucket_quality_score(qf)] += 1
             elif v.status == "Invalid":
                 delivered_score_sum += 0.0
@@ -384,6 +403,15 @@ def score_stage_outcomes(
                 delivered_score_sum += 1.0
                 delivered_score_count += 1
                 quality_score_dist["1"] += 1
+
+            if v.score_pair is not None:
+                qa_raw, qb_raw = v.score_pair
+                for q_raw in (qa_raw, qb_raw):
+                    if q_raw in QUALITY_SCORES:
+                        raw_judge_four_level_dist[str(q_raw)] += 1
+                if qa_raw in QUALITY_SCORES and qb_raw in QUALITY_SCORES:
+                    kappa_a.append(int(qa_raw))
+                    kappa_b.append(int(qb_raw))
 
             if v.pillar_scores:
                 for pname, pval in v.pillar_scores.items():
@@ -574,6 +602,12 @@ def score_stage_outcomes(
         if vals
     }
 
+    dual_judge_kappa = (
+        compute_weighted_cohens_kappa(kappa_a, kappa_b, min_rank=0, max_rank=3, weight_type="quadratic")
+        if len(kappa_a) >= 2
+        else None
+    )
+
     return {
         "Q": {
             "scientific_valid_rate_buildable": _safe_div(valid_built, len(buildable_ids)),
@@ -586,7 +620,10 @@ def score_stage_outcomes(
             "critical_error_rate_delivered": _safe_div(critical_errors_delivered, delivered_count),
             "critical_error_rate": _safe_div(critical_errors_delivered, len(spec_by_id)),
             "mean_quality_score_delivered": _safe_div(delivered_score_sum, delivered_score_count),
+            "adjacent_2_3_consensus_count": adjacent_2_3_consensus_count,
             "quality_score_distribution": quality_score_dist,
+            "raw_judge_four_level_distribution": raw_judge_four_level_dist,
+            "dual_judge_weighted_kappa_quadratic": dual_judge_kappa,
             "pillar_mean_scores": pillar_means,
             "stage_state_integrity_score": normalized_stage_integrity,
             "status_distribution": status_dist,

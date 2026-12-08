@@ -664,6 +664,7 @@ def build_programmatic_verification_pack(
     native_notes = [extract_native_provenance_notes(rec) for rec in sorted(staged_records.values(), key=lambda r: r["key"])]
 
     delta_scan: dict[str, Any] | None = None
+    non_regression_probe: dict[str, Any] | None = None
     if before_store is not None and after_store is not None:
         from sandbox_store.delta_scanner import scan_delta_artifacts
 
@@ -674,6 +675,15 @@ def build_programmatic_verification_pack(
             authorized_modify_keys=authorized_modify_keys,
             pinned_keys=pinned_keys,
         )
+        if isinstance(before_store, Path) and isinstance(after_store, Path):
+            from .lcia_regression import run_protected_non_regression_probe
+
+            non_regression_probe = run_protected_non_regression_probe(
+                before_store,
+                after_store,
+                explicit_pinned_keys=pinned_keys,
+                authorized_modify_keys=authorized_modify_keys,
+            )
 
     return {
         "schema": "lci-bench.programmatic-verification-pack.v1",
@@ -688,6 +698,7 @@ def build_programmatic_verification_pack(
         "native_provenance_notes": native_notes,
         "staged_entity_keys": sorted(staged_records.keys()),
         "delta_scan": delta_scan,
+        "non_regression_probe": non_regression_probe,
     }
 
 

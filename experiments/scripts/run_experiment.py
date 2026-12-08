@@ -61,10 +61,12 @@ def main(argv: list[str] | None = None) -> int:
     p_prep.add_argument("--prior-stage-db", default=None)
     p_prep.add_argument("--arm-c-db", default=None)
 
-    p_run = sub.add_parser("run-stage", help="Execute NoOp, DeterministicRule-Repair, or host CLI on a prepared stage.")
+    p_run = sub.add_parser("run-stage", help="Execute NoOp, DeterministicRule-Repair, or native CLI harness on a prepared stage.")
     p_run.add_argument("--stage-dir", required=True)
     p_run.add_argument("--host-cmd", default=None)
+    p_run.add_argument("--cli-harness", choices=["claude", "codex"], default=None)
     p_run.add_argument("--timeout", type=int, default=2400)
+    p_run.add_argument("--allow-degraded-sandbox", action="store_true")
 
     p_eval = sub.add_parser("evaluate-stage", help="Run programmatic verification, blinding, and optional Dual+C LLM Judges.")
     p_eval.add_argument("--stage-dir", required=True)
@@ -82,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     p_eval.add_argument("--judge-c-base-url", default=None)
     p_eval.add_argument("--judge-c-key-env", default=None)
     p_eval.add_argument("--stage-state-integrity", default=None)
+    p_eval.add_argument("--human-adjudications", default=None)
 
     args = parser.parse_args(argv)
     out: dict[str, Any]
@@ -104,7 +107,9 @@ def main(argv: list[str] | None = None) -> int:
         out = execute_stage_run(
             stage_dir=Path(args.stage_dir),
             host_cmd=args.host_cmd,
+            cli_harness=args.cli_harness,
             timeout_seconds=args.timeout,
+            allow_degraded_sandbox=bool(args.allow_degraded_sandbox),
         )
     elif args.cmd == "evaluate-stage":
         ja = jb = jc = None
@@ -120,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
             judge_b=jb,
             judge_c=jc,
             stage_state_integrity_score=args.stage_state_integrity,
+            human_adjudications_path=Path(args.human_adjudications) if args.human_adjudications else None,
         )
     else:
         raise SystemExit(2)

@@ -24,12 +24,102 @@ from .store import TidasStore
 ReviewerCallback = Callable[[dict[str, Any]], Union[str, dict[str, Any]]]
 
 
-def _is_gated_workspace(stage_root: Path) -> bool:
+def _read_gate_mode(stage_root: Path) -> tuple[bool, bool]:
     mode_path = Path(stage_root).resolve() / ".bench_mode.json"
     if not mode_path.is_file():
-        return False
+        return False, False
     mode = json.loads(mode_path.read_text(encoding="utf-8"))
-    return bool(mode.get("gated_writes", False))
+    gated = bool(mode.get("gated_writes", False))
+    enforce_state = bool(mode.get("enforce_state_gate", gated))
+    enforce_review = bool(mode.get("enforce_review_gate", gated))
+    return enforce_state, enforce_review
+
+
+def _make_cli_reviewer_callback(
+    *,
+    stage_root: Path,
+    reviewer_cmd: str,
+    review_dir: Path | None = None,
+    timeout_seconds: int = 1200,
+    control_dir: Path | None = None,
+) -> ReviewerCallback:
+    """Create a read-only OS-Seatbelt reviewer callback executing an external CLI host."""
+    from .runtime.sandbox import run_cli_in_os_sandbox
+
+    stage_root = Path(stage_root).resolve()
+    rev_root = Path(review_dir).resolve() if review_dir else (stage_root / "packets" / "seatbelt_review")
+    rev_root.mkdir(parents=True, exist_ok=True)
+    db_dir = stage_root / "db"
+    staging_dir = stage_root / "staging"
+    corpus_dir = stage_root / "corpus"
+
+    def _callback(frozen: dict[str, Any]) -> dict[str, Any]:
+        packet_path = Path(str(frozen["packet_path"])).resolve()
+        prompt_path = rev_root / "REVIEWER_PROMPT.md"
+        verdict_path = rev_root / "reviewer_verdict.json"
+        packet_summary = {
+            "packet_path": str(packet_path),
+            "changeset_sha256": frozen.get("changeset_sha256"),
+            "state_commit_hash": frozen.get("state_commit_hash"),
+            "closure_report": (frozen.get("packet") or {}).get("closure_report", {}),
+            "staged_datasets_count": len((frozen.get("packet") or {}).get("staged_datasets") or []),
+            "visible_corpus_dir": str(corpus_dir),
+            "visible_db_dir": str(db_dir),
+        }
+        prompt_text = (
+            "# Independent Scientific Review (OS Seatbelt Read-Only)\n\n"
+            "You are inspecting a CoT-stripped candidate changeset in STRICT READ-ONLY mode over `db/`, `staging/`, and `corpus/`.\n"
+            f"- Frozen review packet (JSON): `{packet_path}`\n"
+            f"- Changeset SHA-256: `{frozen.get('changeset_sha256')}`\n"
+            f"- State commit hash H_t: `{frozen.get('state_commit_hash')}`\n"
+            f"- Closure summary: `{json.dumps(packet_summary['closure_report'], ensure_ascii=False)}`\n\n"
+            "Verify functional unit / qRef alignment, stoichiometry/mass/energy/carbon balance, unit dimensions, "
+            "elementary-flow directionality, supplier compatibility, and explicit corpus `[Page N]` provenance.\n"
+            f"Write ONLY a JSON object `{{\"verdict\": \"pass\"|\"needs_revision\"|\"blocked\", "
+            f"\"summary\": \"...\", \"blocking_findings\": [...]}}` to `{verdict_path}` (or print it to stdout).\n"
+        )
+        prompt_path.write_text(prompt_text, encoding="utf-8")
+        formatted = reviewer_cmd.format(
+            prompt_file=str(prompt_path),
+            packet_file=str(packet_path),
+            verdict_file=str(verdict_path),
+            workspace_dir=str(stage_root),
+            stage_dir=str(stage_root),
+            review_dir=str(rev_root),
+            writable_dir=str(rev_root),
+            role="scientific_reviewer",
+            session_id="cli_commit_reviewer",
+        )
+        proc = run_cli_in_os_sandbox(
+            formatted,
+            cwd=stage_root,
+            writable_roots=(rev_root,),
+            control_dir=control_dir,
+            write_denied_paths=(db_dir, staging_dir),
+            shell=True,
+            timeout_seconds=timeout_seconds,
+            allow_degraded=False,
+        )
+        (rev_root / "reviewer_stdout.log").write_text(proc.stdout or "", encoding="utf-8")
+        (rev_root / "reviewer_stderr.log").write_text(proc.stderr or "", encoding="utf-8")
+        if verdict_path.is_file():
+            raw_out = verdict_path.read_text(encoding="utf-8")
+        else:
+            raw_out = (proc.stdout or "").strip()
+        if not raw_out:
+            return {
+                "verdict": "needs_revision",
+                "summary": f"Seatbelt reviewer produced empty output (returncode={proc.returncode}).",
+                "blocking_findings": [
+                    {
+                        "code": "reviewer_empty_output",
+                        "detail": (proc.stderr or "")[:500] or f"returncode={proc.returncode}",
+                    }
+                ],
+            }
+        return parse_reviewer_verdict(raw_out)
+
+    return _callback
 
 
 def commit_staged_changeset(
@@ -225,17 +315,60 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--disable-review-gate", action="store_true")
     parser.add_argument("--require-manifest", action="store_true")
     parser.add_argument("--no-manifest-required", action="store_true")
+    parser.add_argument("--review-receipt", type=Path, default=None, help="Path to JSON receipt from an independent Reviewer")
+    parser.add_argument("--reviewer-cmd", default=None, help="CLI command template to invoke an OS-Seatbelt read-only Reviewer")
+    parser.add_argument("--review-dir", type=Path, default=None, help="Writable isolated review directory for --reviewer-cmd")
+    parser.add_argument("--timeout", type=int, default=1200)
     args = parser.parse_args(argv)
-    if _is_gated_workspace(args.stage_root) and (args.disable_state_gate or args.disable_review_gate):
+
+    enforce_state, enforce_review = _read_gate_mode(args.stage_root)
+    if (enforce_state and args.disable_state_gate) or (enforce_review and args.disable_review_gate):
         err = {
             "committed": False,
             "error_code": "GATE_BYPASS_FORBIDDEN_IN_GATED_MODE",
-            "reason": "--disable-state-gate and --disable-review-gate are forbidden when .bench_mode.json has gated_writes=true.",
+            "reason": (
+                "Cannot bypass active gates configured in .bench_mode.json "
+                f"(enforce_state_gate={enforce_state}, enforce_review_gate={enforce_review})."
+            ),
         }
         print(json.dumps(err, ensure_ascii=False, indent=2))
         return 2
+
+    existing_receipt: dict[str, Any] | None = None
+    if args.review_receipt is not None:
+        rpath = args.review_receipt.resolve()
+        if not rpath.is_file():
+            err = {
+                "committed": False,
+                "error_code": "REVIEW_RECEIPT_NOT_FOUND",
+                "reason": f"Review receipt file not found: {rpath}",
+            }
+            print(json.dumps(err, ensure_ascii=False, indent=2))
+            return 2
+        existing_receipt = json.loads(rpath.read_text(encoding="utf-8"))
+
+    reviewer_cb: ReviewerCallback | None = None
+    if not args.disable_review_gate and existing_receipt is None and args.reviewer_cmd:
+        reviewer_cb = _make_cli_reviewer_callback(
+            stage_root=args.stage_root,
+            reviewer_cmd=args.reviewer_cmd,
+            review_dir=args.review_dir,
+            timeout_seconds=args.timeout,
+        )
+
+    if not args.disable_review_gate and existing_receipt is None and reviewer_cb is None:
+        err = {
+            "committed": False,
+            "error_code": "REVIEW_GATE_INPUT_MISSING",
+            "reason": "Review gate is enabled; pass --review-receipt <path> or --reviewer-cmd <cmd>.",
+        }
+        print(json.dumps(err, ensure_ascii=False, indent=2))
+        return 2
+
     res = commit_staged_changeset(
         args.stage_root,
+        reviewer_callback=reviewer_cb,
+        existing_review_receipt=existing_receipt,
         enable_state_gate=not args.disable_state_gate,
         enable_review_gate=not args.disable_review_gate,
         require_manifest=bool(args.require_manifest and not args.no_manifest_required),

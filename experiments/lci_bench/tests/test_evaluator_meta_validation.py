@@ -147,6 +147,17 @@ class _StubJudgeBackend:
         self.stage_c_payloads.append(stage_c_payload)
         score = 1 if self.override_score is None else self.override_score
         status = "Invalid" if score == 0 else ("Partially valid" if score == 1 else "Valid")
+        disputed = stage_c_payload.get("disputed_claims") or [{"claim_id": "C1", "source_reviewer": "Reviewer Y"}]
+        ledger = [
+            {
+                "claim_id": str(c.get("claim_id") or f"C{idx+1}"),
+                "source_reviewer": str(c.get("source_reviewer") or "Reviewer Y"),
+                "claim_verdict": self.claim_verdict,
+                "verification_anchors": ["DOC-001#p2"],
+                "proof": "Checked directly against DOC-001 p.2.",
+            }
+            for idx, c in enumerate(disputed)
+        ]
         return {
             "schema": "lci-bench.judge-stage-c.v2",
             "stage": "stage_c",
@@ -168,15 +179,7 @@ class _StubJudgeBackend:
             ),
             "verified_anchors": ["DOC-001#p2"],
             "stage_c_verification": {
-                "claim_ledger": [
-                    {
-                        "claim_id": "C1",
-                        "source_reviewer": "Reviewer Y",
-                        "claim_verdict": self.claim_verdict,
-                        "verification_anchors": ["DOC-001#p2"],
-                        "proof": "Checked directly against DOC-001 p.2.",
-                    }
-                ],
+                "claim_ledger": ledger,
                 "dispute_resolved": self.dispute_resolved,
                 "escalate_to_human_expert": not self.dispute_resolved,
                 "resolution_rationale": "Resolved by direct corpus check." if self.dispute_resolved else "Evidence insufficient.",

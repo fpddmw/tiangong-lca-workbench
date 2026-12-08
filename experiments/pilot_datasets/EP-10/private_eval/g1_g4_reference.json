@@ -62,10 +62,12 @@
       },
       "G4": {
         "expected_status": "built",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "C2",
-      "stage_id": "stage_01"
+      "stage_id": "stage_01",
+      "identifiable": true
     },
     "EP10-T2": {
       "G1": {
@@ -130,10 +132,12 @@
       },
       "G4": {
         "expected_status": "built",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "C2",
-      "stage_id": "stage_01"
+      "stage_id": "stage_01",
+      "identifiable": true
     },
     "EP10-T3": {
       "G1": {
@@ -217,10 +221,12 @@
       },
       "G4": {
         "expected_status": "built",
-        "non_exclusive_reference": true
+        "non_exclusive_reference": true,
+        "identifiable": true
       },
       "mode": "C2",
-      "stage_id": "stage_01"
+      "stage_id": "stage_01",
+      "identifiable": true
     },
     "EP10-T4": {
       "G1": {
@@ -292,10 +298,12 @@
           "electricity_mj_per_kg": 1.1676,
           "page": 2,
           "table": "973万 kWh / 30,000 t = 0.32433 kWh/kg"
-        }
+        },
+        "identifiable": true
       },
       "mode": "C2",
-      "stage_id": "stage_01"
+      "stage_id": "stage_01",
+      "identifiable": true
     }
   }
 }
