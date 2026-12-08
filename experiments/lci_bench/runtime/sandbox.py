@@ -194,6 +194,11 @@ _SAFE_ENV_PREFIXES: tuple[str, ...] = (
     "OPENAI_",
     "CLAUDE_",
     "CODEX_",
+    "DSH_",
+    "DEEPSEEK_",
+    "DEVIN_",
+    "GEMINI_",
+    "GOOGLE_",
     "XDG_",
 )
 
@@ -239,7 +244,20 @@ def scrubbed_cli_env(
     venv_bin = EXPERIMENTS_DIR / ".venv" / "bin"
     base_path = env.get("PATH") or "/usr/local/bin:/usr/bin:/bin"
     home_local_bin = str(Path.home() / ".local" / "bin")
-    path_parts = [str(venv_bin), home_local_bin, base_path] if venv_bin.is_dir() else [home_local_bin, base_path]
+    extra_tool_dirs = (
+        "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin",
+        "/Applications/Codex.app/Contents/Resources",
+        "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin",
+        str(Path.home() / "Applications" / "DeepSeek Harness.app" / "Contents" / "Resources" / "runtime" / "cli" / "bin"),
+        "/opt/homebrew/bin",
+        "/usr/local/bin",
+    )
+    path_parts = [
+        *( [str(venv_bin)] if venv_bin.is_dir() else [] ),
+        home_local_bin,
+        *(d for d in extra_tool_dirs if Path(d).is_dir()),
+        base_path,
+    ]
     env["PATH"] = ":".join(dict.fromkeys(p for p in path_parts if p))
     pp_items = [str(EXPERIMENTS_DIR), *(str(p) for p in pythonpath_entries)]
     env["PYTHONPATH"] = ":".join(dict.fromkeys(p for p in pp_items if p))

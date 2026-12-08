@@ -29,6 +29,7 @@ class ParadigmSpec:
     autonomous_execution: bool = True
     workflow_stages: tuple[str, ...] = ()
     allow_commit: bool = True
+    explicit_native_orchestrator: bool = False
     source_split: str | None = None
     target_split: str | None = None
     frozen_before_eval: bool = False
@@ -150,9 +151,9 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         max_review_rounds=0,
         workflow_stages=("lead_scoping", "author_staging", "quality_check", "atomic_commit"),
     ),
-    "SingleAuthor-Gated": ParadigmSpec(
-        name="SingleAuthor-Gated",
-        key="ablation_single_author_gated",
+    "Autonomous-Review-Gate": ParadigmSpec(
+        name="Autonomous-Review-Gate",
+        key="ablation_autonomous_review_gate",
         family="ablation",
         tier=2,
         allow_native_subagents=True,
@@ -167,6 +168,45 @@ PARADIGM_SPECS: dict[str, ParadigmSpec] = {
         hash_bound_commit=True,
         max_review_rounds=2,
         workflow_stages=("author_staging", "quality_check", "independent_review", "atomic_commit"),
+    ),
+    "Strict-Single-Agent": ParadigmSpec(
+        name="Strict-Single-Agent",
+        key="strict_single_agent",
+        family="ablation",
+        tier=2,
+        allow_native_subagents=False,
+        shared_skills_17=True,
+        workbench_skills_2=False,
+        voluntary_scientific_checker=True,
+        mandatory_commit_gate=False,
+        enable_closure_gate=False,
+        enable_independent_review=False,
+        os_seatbelt_reviewer=False,
+        use_task_lead=False,
+        hash_bound_commit=False,
+        max_review_rounds=0,
+        autonomous_execution=True,
+        workflow_stages=("strict_single_session",),
+    ),
+    "Native-Orchestrator": ParadigmSpec(
+        name="Native-Orchestrator",
+        key="native_orchestrator",
+        family="baseline",
+        tier=2,
+        allow_native_subagents=True,
+        shared_skills_17=True,
+        workbench_skills_2=False,
+        voluntary_scientific_checker=True,
+        mandatory_commit_gate=False,
+        enable_closure_gate=False,
+        enable_independent_review=False,
+        os_seatbelt_reviewer=False,
+        use_task_lead=False,
+        hash_bound_commit=False,
+        max_review_rounds=0,
+        autonomous_execution=True,
+        explicit_native_orchestrator=True,
+        workflow_stages=("native_orchestrator_delegate",),
     ),
     "NoOp": ParadigmSpec(
         name="NoOp",
@@ -234,6 +274,11 @@ _ALIASES: dict[str, str] = {
     **{spec.key: name for name, spec in PARADIGM_SPECS.items()},
     "StateGatedWorkbench": "LCI-Workbench",
     "state_gated_workbench": "LCI-Workbench",
+    "SingleAuthor-Gated": "Autonomous-Review-Gate",
+    "ablation_single_author_gated": "Autonomous-Review-Gate",
+    "Official-Orchestrator": "Native-Orchestrator",
+    "Codex-Native-Orchestrator": "Native-Orchestrator",
+    "StrictSingleAgent": "Strict-Single-Agent",
 }
 
 

@@ -494,8 +494,15 @@ def execute_stage_run(
     stage_dir: Path,
     host_cmd: str | None = None,
     cli_harness: str | None = None,
+    routing_profile: str | None = None,
+    routing_config_path: Path | None = None,
     timeout_seconds: int = 2400,
+    max_cumulative_agent_seconds: float | None = None,
+    max_stage_tokens: int | None = None,
+    max_concurrency: int = 4,
+    allow_astra: bool = False,
     allow_degraded_sandbox: bool = False,
+    require_complete_telemetry: bool = False,
 ) -> dict[str, Any]:
     """Execute one prepared stage (`NoOp`, `DeterministicRule-Repair`, or method-authentic OS-sandboxed CLI driver)."""
     from method_workbench.bin.offline_store_bridge import enforce_terminal_status
@@ -510,12 +517,16 @@ def execute_stage_run(
     verdict = "pass"
     blocking_findings: list[dict[str, Any]] = []
     invocations: list[dict[str, Any]] = []
+    driver_res: dict[str, Any] | None = None
 
     if spec.key == "maintenance_noop":
         telemetry: dict[str, Any] = {
             "wall_time_seconds": round(time.monotonic() - t0, 4),
             "total_tokens": 0,
             "cost_usd": 0.0,
+            "telemetry_complete": True,
+            "actual_billed_usd": 0.0,
+            "api_equivalent_usd": 0.0,
         }
         terminal = "noop"
     elif spec.key == "maintenance_deterministic_rule":
@@ -535,6 +546,9 @@ def execute_stage_run(
             "wall_time_seconds": round(time.monotonic() - t0, 4),
             "total_tokens": 0,
             "cost_usd": 0.0,
+            "telemetry_complete": True,
+            "actual_billed_usd": 0.0,
+            "api_equivalent_usd": 0.0,
         }
     else:
         driver_res = dispatch_agent_paradigm(
@@ -543,8 +557,15 @@ def execute_stage_run(
             control_dir=control_dir,
             host_cmd=host_cmd,
             cli_harness=cli_harness,
+            routing_profile=routing_profile,
+            routing_config_path=routing_config_path,
             timeout_seconds=timeout_seconds,
+            max_cumulative_agent_seconds=max_cumulative_agent_seconds,
+            max_stage_tokens=max_stage_tokens,
+            max_concurrency=max_concurrency,
+            allow_astra=allow_astra,
             allow_degraded_sandbox=allow_degraded_sandbox,
+            require_complete_telemetry=require_complete_telemetry,
         )
         exit_code = int(driver_res.get("exit_code", 0))
         terminal = str(driver_res.get("terminal_status") or "completed")
@@ -565,7 +586,8 @@ def execute_stage_run(
         "telemetry": telemetry,
         "blocking_findings_count": len(blocking_findings),
         "invocations": invocations,
-        **({"card_states": driver_res["card_states"]} if ("spec" in locals() and spec.key not in {"maintenance_noop", "maintenance_deterministic_rule"} and driver_res.get("card_states") is not None) else {}),
+        **({"error_code": driver_res["error_code"]} if (driver_res and driver_res.get("error_code")) else {}),
+        **({"card_states": driver_res["card_states"]} if (driver_res and driver_res.get("card_states") is not None) else {}),
     }
     atomic_write_json(control_dir / "execution_result.json", result)
     return result
@@ -1342,8 +1364,9 @@ def evaluate_stage_run(
 
 def run_readiness_doctor(experiments_root: Path | None = None) -> dict[str, Any]:
     """Audit base snapshot, open_corpus_pool, method freeze, Set A/B readiness & boolean API/CLI availability."""
-    from method_workbench.paradigm_configs import resolve_skill_dirs_for_paradigm
+    from method_workbench.paradigm_configs import PARADIGM_SPECS, resolve_skill_dirs_for_paradigm
     from sandbox_store.cow_sandbox import verify_base_integrity
+    from .host_routing import discover_all_harnesses
 
     exp_dir = Path(experiments_root).resolve() if experiments_root else EXPERIMENTS_DIR
     repo_root = exp_dir.parent
@@ -1413,11 +1436,19 @@ def run_readiness_doctor(experiments_root: Path | None = None) -> dict[str, Any]
     set_a_status = _inspect_split("set_a", roster["set_a_dev_calibration"]["episodes"])
     set_b_status = _inspect_split("set_b", roster["set_b_main_test"]["episodes"])
 
+    discovered_harnesses = discover_all_harnesses()
     env_flags = {
         "OPENAI_API_KEY_set": bool(os.environ.get("OPENAI_API_KEY")),
+        "GEMINI_API_KEY_set": bool(os.environ.get("GEMINI_API_KEY")),
+        "DEEPSEEK_API_KEY_set": bool(os.environ.get("DEEPSEEK_API_KEY")),
         "ANTHROPIC_API_KEY_set": bool(os.environ.get("ANTHROPIC_API_KEY")),
         "codex_cli_on_path": bool(shutil.which("codex")),
-        "claude_cli_on_path": bool(shutil.which("claude") or (Path.home() / ".local" / "bin" / "claude").is_file()),
+        "codex_cli_available": bool(discovered_harnesses.get("codex")),
+        "dsh_cli_available": bool(discovered_harnesses.get("dsh")),
+        "devin_cli_available": bool(discovered_harnesses.get("devin")),
+        "gemini_cli_available": bool(discovered_harnesses.get("gemini")),
+        "claude_cli_on_path": bool(discovered_harnesses.get("claude")),
+        "set_b_v3_inventory_present": (exp_dir / "dataset_inventory" / "SET_B_V3_READINESS_INVENTORY.json").is_file(),
         "experiments_venv_present": (exp_dir / ".venv" / "bin" / "python").is_file(),
         "seatbelt_exec_available": sys.platform == "darwin" and Path("/usr/bin/sandbox-exec").is_file(),
         "sibling_worker_pools_local_present": (repo_root.parent / "tiangong-lca-workbench" / ".control" / "worker-pools.local.json").is_file()
@@ -1430,7 +1461,7 @@ def run_readiness_doctor(experiments_root: Path | None = None) -> dict[str, Any]
         "schema": "lci-bench.readiness-doctor.v1",
         "base_snapshot": {"ok": base_ok, "error": base_err or None},
         "open_corpus_pool": {"ok": pool_ok, "counts": pool_counts},
-        "method_workbench": {"ok": method_ok, "paradigms_defined": 10},
+        "method_workbench": {"ok": method_ok, "paradigms_defined": len(PARADIGM_SPECS)},
         "set_a_summary": {
             "ready_episodes": set_a_ready,
             "total_episodes": len(set_a_status),

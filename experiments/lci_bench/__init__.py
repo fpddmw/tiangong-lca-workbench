@@ -37,7 +37,7 @@ from .experiment_runner import (
     prepare_stage_run,
     run_readiness_doctor,
 )
-from .judge_backends import ToolCallingLLMJudgeBackend
+from .judge_backends import PROVIDER_DEFAULT_KEY_ENVS, ToolCallingLLMJudgeBackend
 from .programmatic_checks import (
     build_programmatic_verification_pack,
     estimate_direct_biosphere_climate_ef31,
@@ -79,6 +79,7 @@ from .scientific_judge import (
     build_stage_a_prompt,
     build_stage_b_prompt,
     build_stage_c_prompt,
+    compute_judge_stack_bias_report,
     find_blinding_leaks,
     parse_judge_report,
     run_two_stage_target_review,
@@ -112,6 +113,7 @@ __all__ = [
     "PACKAGE_DIR",
     "PILLAR_NAMES",
     "PILLAR_VERDICTS",
+    "PROVIDER_DEFAULT_KEY_ENVS",
     "PillarAssessment",
     "PillarScore",
     "QUALITY_SCORES",
@@ -138,6 +140,7 @@ __all__ = [
     "compute_changeset_projection",
     "compute_cluster_bootstrap_ci",
     "compute_evaluator_meta_metrics",
+    "compute_judge_stack_bias_report",
     "compute_ordinal_krippendorff_alpha",
     "compute_weighted_cohens_kappa",
     "discover_episode_dir",

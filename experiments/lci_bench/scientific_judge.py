@@ -2054,6 +2054,107 @@ def select_stratified_human_audit_sample(
     return selected
 
 
+def compute_judge_stack_bias_report(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Summarize Judge A vs Judge B score deltas, Valid-rate deltas & disputes per Model–Harness Stack and paradigm.
+
+    Each record should expose `production_stack` (str), `paradigm` (str), and either dual judge fields
+    (`judge_a_score`, `judge_b_score`, `judge_a_status`, `judge_b_status`, `escalated_stage_c`) or `reports`
+    mapping judge family/id to `{final_quality_score|quality_score, final_status|scientific_status}`.
+    """
+    by_stack: dict[str, dict[str, Any]] = {}
+    by_paradigm: dict[str, dict[str, Any]] = {}
+
+    def _bucket(container: dict[str, dict[str, Any]], key: str) -> dict[str, Any]:
+        return container.setdefault(
+            key,
+            {
+                "n": 0,
+                "judge_a_scores": [],
+                "judge_b_scores": [],
+                "judge_a_valid": 0,
+                "judge_b_valid": 0,
+                "cross_threshold_disagreements": 0,
+            },
+        )
+
+    def _extract_ab(rec: dict[str, Any]) -> tuple[float | None, float | None, str, str, bool]:
+        if "judge_a_score" in rec or "judge_b_score" in rec:
+            sa = rec.get("judge_a_score")
+            sb = rec.get("judge_b_score")
+            sta = str(rec.get("judge_a_status") or "")
+            stb = str(rec.get("judge_b_status") or "")
+            disputed = bool(rec.get("cross_threshold_dispute") or rec.get("escalated_stage_c") or ((sta == "Valid") != (stb == "Valid")))
+            return (
+                float(sa) if isinstance(sa, (int, float)) else None,
+                float(sb) if isinstance(sb, (int, float)) else None,
+                sta,
+                stb,
+                disputed,
+            )
+        reports = rec.get("reports") or {}
+        if isinstance(reports, dict) and len(reports) >= 2:
+            vals = list(reports.values())
+            ra, rb = vals[0], vals[1]
+            sa = ra.get("final_quality_score", ra.get("quality_score"))
+            sb = rb.get("final_quality_score", rb.get("quality_score"))
+            sta = str(ra.get("final_status", ra.get("scientific_status", "")) or "")
+            stb = str(rb.get("final_status", rb.get("scientific_status", "")) or "")
+            disputed = bool((sta == "Valid") != (stb == "Valid"))
+            return (
+                float(sa) if isinstance(sa, (int, float)) else None,
+                float(sb) if isinstance(sb, (int, float)) else None,
+                sta,
+                stb,
+                disputed,
+            )
+        return None, None, "", "", False
+
+    for rec in records:
+        stack = str(rec.get("production_stack") or rec.get("routing_profile") or "unknown")
+        paradigm = str(rec.get("paradigm") or rec.get("method") or "unknown")
+        sa, sb, sta, stb, disputed = _extract_ab(rec)
+        for container, key in ((by_stack, stack), (by_paradigm, paradigm)):
+            b = _bucket(container, key)
+            b["n"] += 1
+            if sa is not None:
+                b["judge_a_scores"].append(sa)
+            if sb is not None:
+                b["judge_b_scores"].append(sb)
+            if sta == "Valid":
+                b["judge_a_valid"] += 1
+            if stb == "Valid":
+                b["judge_b_valid"] += 1
+            if disputed:
+                b["cross_threshold_disagreements"] += 1
+
+    def _summarize(container: dict[str, dict[str, Any]]) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for k, b in sorted(container.items()):
+            n = b["n"]
+            ma = sum(b["judge_a_scores"]) / len(b["judge_a_scores"]) if b["judge_a_scores"] else None
+            mb = sum(b["judge_b_scores"]) / len(b["judge_b_scores"]) if b["judge_b_scores"] else None
+            va = b["judge_a_valid"] / n if n else None
+            vb = b["judge_b_valid"] / n if n else None
+            out[k] = {
+                "n": n,
+                "judge_a_mean_score": round(ma, 4) if ma is not None else None,
+                "judge_b_mean_score": round(mb, 4) if mb is not None else None,
+                "mean_score_delta_a_minus_b": round(ma - mb, 4) if (ma is not None and mb is not None) else None,
+                "judge_a_valid_rate": round(va, 4) if va is not None else None,
+                "judge_b_valid_rate": round(vb, 4) if vb is not None else None,
+                "valid_rate_delta_a_minus_b": round(va - vb, 4) if (va is not None and vb is not None) else None,
+                "cross_threshold_disagreement_rate": round(b["cross_threshold_disagreements"] / n, 4) if n else None,
+            }
+        return out
+
+    return {
+        "schema": "lci-bench.judge-stack-bias-report.v1",
+        "total_records": len(records),
+        "by_production_stack": _summarize(by_stack),
+        "by_paradigm": _summarize(by_paradigm),
+    }
+
+
 __all__ = [
     "ACTION_CLASSES",
     "AdditionalDeliverableEntry",
@@ -2091,6 +2192,7 @@ __all__ = [
     "build_stage_a_prompt",
     "build_stage_b_prompt",
     "build_stage_c_prompt",
+    "compute_judge_stack_bias_report",
     "find_blinding_leaks",
     "parse_judge_report",
     "run_two_stage_target_review",

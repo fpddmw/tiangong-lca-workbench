@@ -20,7 +20,7 @@ from lci_bench.experiment_runner import (  # noqa: E402
     prepare_stage_run,
     run_readiness_doctor,
 )
-from lci_bench.judge_backends import ToolCallingLLMJudgeBackend  # noqa: E402
+from lci_bench.judge_backends import PROVIDER_DEFAULT_KEY_ENVS, ToolCallingLLMJudgeBackend  # noqa: E402
 
 
 def _make_judge_backend(
@@ -32,7 +32,7 @@ def _make_judge_backend(
 ) -> ToolCallingLLMJudgeBackend | None:
     if not provider or not model:
         return None
-    default_env = "ANTHROPIC_API_KEY" if provider == "anthropic" else "OPENAI_API_KEY"
+    default_env = PROVIDER_DEFAULT_KEY_ENVS.get(provider, "OPENAI_API_KEY")
     return ToolCallingLLMJudgeBackend(
         judge_id=role_id,
         judge_family=f"{provider}:{model}",
@@ -61,25 +61,32 @@ def main(argv: list[str] | None = None) -> int:
     p_prep.add_argument("--prior-stage-db", default=None)
     p_prep.add_argument("--arm-c-db", default=None)
 
-    p_run = sub.add_parser("run-stage", help="Execute NoOp, DeterministicRule-Repair, or native CLI harness on a prepared stage.")
+    p_run = sub.add_parser("run-stage", help="Execute NoOp, DeterministicRule-Repair, or native CLI/routing harness on a prepared stage.")
     p_run.add_argument("--stage-dir", required=True)
     p_run.add_argument("--host-cmd", default=None)
-    p_run.add_argument("--cli-harness", choices=["claude", "codex"], default=None)
+    p_run.add_argument("--cli-harness", choices=["codex", "dsh", "devin", "gemini", "claude"], default=None)
+    p_run.add_argument("--routing-profile", choices=["homo-codex", "homo-dsh", "homo-gemini", "wb-production", "wb-codex-devin"], default=None)
+    p_run.add_argument("--routing-config", default=None)
     p_run.add_argument("--timeout", type=int, default=2400)
+    p_run.add_argument("--max-cumulative-agent-seconds", type=float, default=None)
+    p_run.add_argument("--max-stage-tokens", type=int, default=None)
+    p_run.add_argument("--max-concurrency", type=int, default=4)
+    p_run.add_argument("--allow-astra", action="store_true")
     p_run.add_argument("--allow-degraded-sandbox", action="store_true")
+    p_run.add_argument("--require-complete-telemetry", action="store_true")
 
     p_eval = sub.add_parser("evaluate-stage", help="Run programmatic verification, blinding, and optional Dual+C LLM Judges.")
     p_eval.add_argument("--stage-dir", required=True)
     p_eval.add_argument("--programmatic-only", action="store_true")
-    p_eval.add_argument("--judge-a-provider", choices=["openai_compatible", "anthropic"], default=None)
+    p_eval.add_argument("--judge-a-provider", choices=["openai_compatible", "anthropic", "gemini", "deepseek"], default=None)
     p_eval.add_argument("--judge-a-model", default=None)
     p_eval.add_argument("--judge-a-base-url", default=None)
     p_eval.add_argument("--judge-a-key-env", default=None)
-    p_eval.add_argument("--judge-b-provider", choices=["openai_compatible", "anthropic"], default=None)
+    p_eval.add_argument("--judge-b-provider", choices=["openai_compatible", "anthropic", "gemini", "deepseek"], default=None)
     p_eval.add_argument("--judge-b-model", default=None)
     p_eval.add_argument("--judge-b-base-url", default=None)
     p_eval.add_argument("--judge-b-key-env", default=None)
-    p_eval.add_argument("--judge-c-provider", choices=["openai_compatible", "anthropic"], default=None)
+    p_eval.add_argument("--judge-c-provider", choices=["openai_compatible", "anthropic", "gemini", "deepseek"], default=None)
     p_eval.add_argument("--judge-c-model", default=None)
     p_eval.add_argument("--judge-c-base-url", default=None)
     p_eval.add_argument("--judge-c-key-env", default=None)
@@ -108,8 +115,15 @@ def main(argv: list[str] | None = None) -> int:
             stage_dir=Path(args.stage_dir),
             host_cmd=args.host_cmd,
             cli_harness=args.cli_harness,
+            routing_profile=args.routing_profile,
+            routing_config_path=Path(args.routing_config) if args.routing_config else None,
             timeout_seconds=args.timeout,
+            max_cumulative_agent_seconds=args.max_cumulative_agent_seconds,
+            max_stage_tokens=args.max_stage_tokens,
+            max_concurrency=args.max_concurrency,
+            allow_astra=bool(args.allow_astra),
             allow_degraded_sandbox=bool(args.allow_degraded_sandbox),
+            require_complete_telemetry=bool(args.require_complete_telemetry),
         )
     elif args.cmd == "evaluate-stage":
         ja = jb = jc = None

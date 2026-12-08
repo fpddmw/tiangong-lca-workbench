@@ -23,6 +23,22 @@ HttpTransport = Callable[[str, dict[str, str], dict[str, Any]], dict[str, Any]]
 
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_ANTHROPIC_BASE_URL = "https://api.anthropic.com/v1"
+DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1"
+
+PROVIDER_DEFAULT_BASE_URLS: dict[str, str] = {
+    "openai_compatible": DEFAULT_OPENAI_BASE_URL,
+    "anthropic": DEFAULT_ANTHROPIC_BASE_URL,
+    "gemini": DEFAULT_GEMINI_BASE_URL,
+    "deepseek": DEFAULT_DEEPSEEK_BASE_URL,
+}
+
+PROVIDER_DEFAULT_KEY_ENVS: dict[str, str] = {
+    "openai_compatible": "OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "gemini": "GEMINI_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
+}
 
 
 def _extract_json_object(text: str) -> dict[str, Any] | None:
@@ -97,20 +113,22 @@ class ToolCallingLLMJudgeBackend:
         model: str,
         provider: str = "openai_compatible",
         base_url: str | None = None,
-        api_key_env: str = "OPENAI_API_KEY",
+        api_key_env: str | None = None,
         max_tool_turns: int = 16,
         max_tokens: int = 4096,
         timeout_seconds: int = 120,
         temperature: float = 0.0,
         http_transport: HttpTransport | None = None,
     ) -> None:
-        if provider not in {"openai_compatible", "anthropic"}:
-            raise ValueError(f"Unsupported Judge provider {provider!r}; expected 'openai_compatible' or 'anthropic'.")
+        if provider not in PROVIDER_DEFAULT_BASE_URLS:
+            raise ValueError(
+                f"Unsupported Judge provider {provider!r}; expected one of {sorted(PROVIDER_DEFAULT_BASE_URLS)}."
+            )
         self.judge_id = judge_id
         self.judge_family = judge_family
         self.model = model
         self.provider = provider
-        self.api_key_env = api_key_env
+        self.api_key_env = api_key_env or PROVIDER_DEFAULT_KEY_ENVS[provider]
         self.max_tool_turns = max(1, int(max_tool_turns))
         self.max_tokens = int(max_tokens)
         self.timeout_seconds = int(timeout_seconds)
@@ -118,10 +136,8 @@ class ToolCallingLLMJudgeBackend:
         self._http_transport = http_transport
         if base_url:
             self.base_url = base_url.rstrip("/")
-        elif provider == "anthropic":
-            self.base_url = DEFAULT_ANTHROPIC_BASE_URL
         else:
-            self.base_url = DEFAULT_OPENAI_BASE_URL
+            self.base_url = PROVIDER_DEFAULT_BASE_URLS[provider]
 
         self.usage_ledger: dict[str, Any] = {
             "calls": 0,
@@ -338,4 +354,9 @@ class ToolCallingLLMJudgeBackend:
         return self._invoke(build_consistency_clarification_prompt(draft_report, consistency_issues), toolbox)
 
 
-__all__ = ["HttpTransport", "ToolCallingLLMJudgeBackend"]
+__all__ = [
+    "HttpTransport",
+    "PROVIDER_DEFAULT_BASE_URLS",
+    "PROVIDER_DEFAULT_KEY_ENVS",
+    "ToolCallingLLMJudgeBackend",
+]

@@ -744,7 +744,9 @@ print(json.dumps(out))
             "LCI-Workbench",
             "LeadAuthor-NoClosureGate",
             "LeadAuthor-NoReview",
-            "SingleAuthor-Gated",
+            "Autonomous-Review-Gate",
+            "Strict-Single-Agent",
+            "Native-Orchestrator",
             "NoOp",
             "DeterministicRule-Repair",
             "FrozenRuleTransfer",
@@ -752,6 +754,11 @@ print(json.dumps(out))
         self.assertEqual(set(paradigm_configs.PARADIGM_SPECS.keys()), expected_paradigms)
         self.assertEqual(paradigm_configs.get_paradigm_spec("StateGatedWorkbench").name, "LCI-Workbench")
         self.assertEqual(paradigm_configs.get_paradigm_spec("state_gated_workbench").name, "LCI-Workbench")
+        self.assertEqual(paradigm_configs.get_paradigm_spec("SingleAuthor-Gated").name, "Autonomous-Review-Gate")
+        self.assertEqual(paradigm_configs.get_paradigm_spec("ablation_single_author_gated").name, "Autonomous-Review-Gate")
+        self.assertEqual(paradigm_configs.get_paradigm_spec("Official-Orchestrator").name, "Native-Orchestrator")
+        self.assertFalse(paradigm_configs.get_paradigm_spec("Strict-Single-Agent").allow_native_subagents)
+        self.assertTrue(paradigm_configs.get_paradigm_spec("Native-Orchestrator").explicit_native_orchestrator)
         da = paradigm_configs.get_paradigm_spec("DirectAutonomous")
         self.assertTrue(da.allow_native_subagents)
         self.assertTrue(da.shared_skills_17)

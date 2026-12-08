@@ -27,22 +27,24 @@
 | `lci_store.sqlite` O(1) `lookup_entity` | 25 | 0.7 | 0.76 | 1.42 |
 | `delta_scanner.scan_delta_artifacts` (full 15k+ entities) | 3 | 596.94 | 609.6 | 634.93 |
 
-## (b) Closed Stage-Execution Budget (`Tier 1`, `Tier 2`, `Tier 3`)
+## (b) Closed Stage-Execution Budget (`Core 224` / `Recommended 280` + Optional Add-Ons)
 
-| Tier | Component | Stage-Executions (Compact / Subset) | Stage-Executions (Full) |
-| --- | --- | ---: | ---: |
-| **Tier 1** | 4 Main Systems (`DirectAutonomous`, `ModularRAG-LCA`, `RolePipeline-MAS`, `LCI-Workbench`) × 22 stages | 88 | 88 |
-| **Tier 1** | Core 2 Systems (`DirectAutonomous`, `LCI-Workbench`) +2 Extra Repetitions (`R=3`) | 48 (6-cluster / 12-stage subset) | 88 (all 22 stages) |
-| **Tier 1** | `RQ2` Reuse Arms A & C × 10 post-S1 transitions × 2 Core Systems (Arm B in main matrix) | 40 | 40 |
-| **Tier 1** | `RQ2` `D+/D-` Paired Controlled Error Injection (3 multi-stage × 2 arms × 2 core) | 12 | 12 |
-| **Tier 1** | `RQ3` Deterministic / `NoOp` Maintenance Baselines × 4 Maintenance stages | 4 | 4 |
-| **Tier 1 Subtotal** | | **192** | **232** |
-| **Tier 2** | 3 Single-Factor Ablations (`NoClosureGate`, `NoReview`, `SingleAuthor-Gated`) | 36 (12-stage subset) | 66 (all 22 stages) |
-| **Tier 2** | `Oracle-Assisted` vs `Corpus-Retrieval` (2 Core Methods × 22 stages) | 44 | 44 |
-| **Tier 2** | 2nd Model Family + Budget Gradients (6-cluster / 12-stage stratified subset) | 48 | 48 |
-| **Tier 2 Subtotal** | | **128** | **158** |
-| **Tier 3** | `Frozen-rule transfer` (`Set A -> Set B` `2×2`, Static arms reuse Tier 1) | **+44** | **+44** |
-| **Grand Total** | **`Tier 1 + Tier 2` / `Tier 1–3`** | **320 / 364** | **390 / 434** |
+| Tier / Priority | Table & Component | Stage-Executions | Notes |
+| :--- | :--- | ---: | :--- |
+| **Core** | **Table 1** · 4 Main Systems (`DirectAutonomous`, `ModularRAG-LCA`, `RolePipeline-MAS`, `LCI-Workbench`) × 22 stages (`M1`) | 88 | Full `Set B` (`12` clusters / `22` stages / `71` targets); zero Claude CLI |
+| **Core** | **Table 2** · `RQ2` Reuse Arms A & C × 10 post-S1 transitions × 2 Core Systems (`Arm B` reuses Table 1) | 40 | Full memory-wiped stage transitions |
+| **Core** | **Table 2** · `RQ2` `D+/D-` Paired Controlled Error Injection (`3` multi-stage × `2` arms × `2` core) | 12 | Same-stack paired injection |
+| **Core** | **Table 3** · `RQ3` Deterministic / `NoOp` Maintenance Baselines × 4 Maintenance stages | 4 | Main 4 methods reuse Table 1 |
+| **Core** | **Table 4A** · 3 Mechanism Ablations (`NoClosureGate`, `NoReview`, `Autonomous-Review-Gate`) × 6-cluster / 12-stage subset | 36 | Shared 12-stage pre-registered subset |
+| **Core** | **Table 4B** · `Codex Native-Orchestrator` × 4-cluster / 8-stage coupled slice | 8 | Nested inside shared 12-stage subset; paired with same-stack `DirectAutonomous` & `LCI-Workbench` |
+| **Core** | **Table 5A** · Second Stack `M2` (`DSH`) 2-System Replication × 6-cluster / 12-stage subset | 24 | Paired `DirectAutonomous` vs `LCI-Workbench` |
+| **Core** | **Table 5B** · `WB-Production` (`Lead=Codex, Author=DSH/Devin, Reviewer=Prod Pool`) × 6-cluster / 12-stage subset | 12 | Deployed quality–cost routing study |
+| **Core Subtotal** | | **224** | Minimum complete experimental matrix |
+| **Recommended** | **Table 1** · Core 2 Systems (`DirectAutonomous`, `LCI-Workbench`) +2 Extra Repetitions (`R=3`) on 6-cluster / 12-stage subset | +48 | Prioritized over extra model coverage |
+| **Recommended** | **Table 4B** · `Strict-Single-Agent` (`allow_native_subagents=False`) × 4-cluster / 8-stage coupled slice | +8 | Completes `A -> B -> C` (`Strict-Single -> Native-Orchestrator -> LCI-Workbench`) |
+| **Recommended Total** | | **280** | Primary target matrix (`2×2` Frozen Review adds `0` stage-builds) |
+| **Optional** | Dual-method Maintenance Input Mode Contrast (`+8`), `M3` `Gemini CLI` 2-system (`+16–24`), `Oracle-Assisted` Retrieval (`+24`), `WB-Codex-Devin` (`+12`), `Tier 3 FrozenRuleTransfer` (`+44`) | +104–112 | Run only after Recommended `280` completes cleanly |
+| **Zero-Build Supplement** | **`2×2` Frozen-Candidate Cross-Family Review Study** (`GPT Author` vs `DeepSeek Author` × `GPT Reviewer` vs `DeepSeek Reviewer`) | **0 stage builds** | Isolates causal cross-family vs same-family review signal using existing frozen packets |
 
 ## (c) Sequential Critical-Path Wall-Clock (`2×` vs. `4×` Episode Concurrency)
 
@@ -87,6 +89,17 @@
 
 - **Gate**: Run `Set A` (`4` episodes, `6` stages, `19` targets) live agent + dual-Judge calibration (`30–50` expert-rated outputs) across `DirectAutonomous` and `LCI-Workbench` BEFORE locking final `Set B` production tiers.
 - **Invariant Budget Protection Rule**: When wall-clock or token limits tighten, **cut `Tier 3` first $\to$ trim `Tier 2` secondary slices $\to$ NEVER reduce primary `[Page N]` evidence, drop `$D^+/D^-$`, or weaken independent tool-augmented `LLM Judge` / stratified human audit**.
-- **Green (`Set A live median stage latency <= 20.0 min`)**: Execute full `Tier 1` (`232` stage-execs incl. `R=3` + `D+/D-`) + full `Tier 2` (`158` stage-execs) + `Tier 3` (`+44`).
-- **Amber (`20.0 min < Set A live median stage latency <= 30.0 min`)**: Preserve full `Tier 1` main matrix, `RQ2` (`Arm A/C` + `D+/D-`) & `RQ3` baselines, switch `R=3` repetitions to pre-registered 6-cluster stratified subset (`Tier 1 = 192` stage-execs); run `Tier 2` with 6-cluster subset (`128` stage-execs); defer `Tier 3`.
-- **Red (`Set A live median stage latency > 30.0 min (or single-stage p90 > 75 min)`)**: Hard-protect `Tier 1` (`192` stage-execs with 6-cluster `R=3` & `D+/D-`); restrict `Tier 2` to 6-cluster Oracle/ablation slices (`<= 84` stage-execs); drop `Tier 3` completely while preserving 100% full-corpus & dual-Judge evaluation quality.
+- **Green (`Set A live median stage latency <= 20.0 min` & complete Codex telemetry/quota stability)**: Lock `M1 = Codex (gpt-6.2-sol, xhigh)`, `M2 = DSH (deepseek-v41-1M)`; execute full `Recommended 280` (`Core 224 + R=3 + Strict-Single-Agent`) + optional add-ons (`Oracle-Assisted`, `Gemini CLI`) and the zero-build `2×2` Frozen Review study.
+- **Amber (`20.0 min < Set A live median stage latency <= 30.0 min` or Codex quota insufficient for `R=3`)**: If Codex quota cannot sustain full `M1` + `R=3`, switch `M1 = DSH` and `M2 = Codex` BEFORE running `Set B` (pairing Table 4 `Codex Native-Orchestrator` strictly against `Codex DirectAutonomous` / `Codex LCI-Workbench`); run `Recommended 280` (or `Core 224` + partial `R=3`) and drop optional Tier-3 / extra add-ons.
+- **Red (`Set A live median stage latency > 30.0 min` or single-stage p90 > 75 min)**: Hard-protect `Core 224` matrix (`88 + 52 + 4 + 36 + 8 + 24 + 12`) + `2×2` Frozen Review study while preserving 100% full-corpus & dual-Judge evaluation quality.
+
+## (g) Pre-Freeze Budget Fairness & 7-Layer Configuration Gate
+
+Before any `Set B` run starts, every `Model–Harness Stack × Method` cell MUST freeze and log the following 7 configuration layers into `execution_result.json` & `telemetry.json`:
+1. **Model**: exact model ID, reasoning effort (`xhigh` for Codex `gpt-6.2-sol`; `gpt-6.2-astra` strictly forbidden), and version metadata.
+2. **Harness**: CLI name/version (`codex`, `dsh`, `devin`, `gemini`), system prompt / profile, and execution mode.
+3. **Orchestration**: explicit subagent switch (`disabled` for `Strict-Single-Agent`, `explicit_orchestrator` for `Native-Orchestrator`, `default` for `DirectAutonomous`), role specs, and `max_concurrency`.
+4. **Unified Stage Resource Envelope (`StageBudgetEnvelope`)**: shared per-stage wall-clock cap (`max_wall_seconds`), cumulative active agent-seconds cap (`max_cumulative_agent_seconds`), optional token ceiling (`max_stage_tokens`), and stopping rules — eliminating `timeout // 3` hard-slicing and eliminating separate uncapped budgets per parallel Workbench role.
+5. **Role Routing**: explicit per-role stack (`task_lead`, `author`, `independent_reviewer`); homogeneous runs prohibit cross-pool failover (`allow_cross_pool_failover=False`), while `wb-production` permits only deterministic pre-registered transport failover (never model switching on scientific review rejection).
+6. **Layered Cost Accounting**: separately report `actual_billed_usd` (metered API), subscription pool usage, grant API usage, and normalized `api_equivalent_usd`.
+7. **Complete Parent + Subagent Telemetry Gate**: `Set A` MUST verify non-zero token accounting across both parent and child/subagent sessions (`require_complete_telemetry=True` marks zero-token CLI runs as `infra_failed` rather than recording `0` tokens).
