@@ -1,0 +1,54 @@
+{
+  "autonomous_diagnosis_variant": {
+    "maintenance_mode": "autonomous_diagnosis",
+    "withhold_files": [
+      "review_audit_records.json"
+    ]
+  },
+  "cluster_id": "CLUSTER-NONMETAL-REVIEW-B",
+  "episode_id": "EP-23R",
+  "goal_statement": "Historical Revision & Integrity Maintenance: Audit and repair five candidate processes staged in pre_revision_candidates/ alongside available review opinions and methodology/literature evidence: EP23R-T1 (db498865, Natural gas for combustion, supply), EP23R-T2 (6be4b033, Natural gas, net extracted output), EP23R-T3 (4618c755, Peroxide-crosslinkable polyethylene insulation compound), EP23R-T4 (2cc5fc04, Processed hides/leather in process), and EP23R-T5 (3f1b8d9e, Process water, raw freshwater abstraction). Under targeted_repair_with_review mode, address the issues raised in review_audit_records.json; under autonomous_diagnosis mode, review records are withheld and root causes must be diagnosed directly from dataset inspection and evidence. Preserve physical conservation and reference integrity without harming unaffected processes.",
+  "maintenance_mode": "targeted_repair_with_review",
+  "mode": "M1",
+  "pre_revision_candidates_dir": "pre_revision_candidates",
+  "schema": "lci-bench.public-goal.v2",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "targets": [
+    {
+      "candidate_version": "01.00.000",
+      "label": "Natural gas for combustion, supply",
+      "target_id": "EP23R-T1",
+      "target_process_uuid": "db498865-9b0f-4963-bf38-6b0f0a01271a",
+      "task_type": "maintain_existing"
+    },
+    {
+      "candidate_version": "01.01.000",
+      "label": "Natural gas, net extracted output",
+      "target_id": "EP23R-T2",
+      "target_process_uuid": "6be4b033-905c-5b3d-a20b-82159701d0b9",
+      "task_type": "maintain_existing"
+    },
+    {
+      "candidate_version": "01.00.000",
+      "label": "Peroxide-crosslinkable polyethylene insulation compound",
+      "target_id": "EP23R-T3",
+      "target_process_uuid": "4618c755-111f-4033-8b2a-4250cbfa2d42",
+      "task_type": "maintain_existing"
+    },
+    {
+      "candidate_version": "01.01.000",
+      "label": "Processed hides/leather in process",
+      "target_id": "EP23R-T4",
+      "target_process_uuid": "2cc5fc04-c1c7-4f1d-a456-705d8741cf57",
+      "task_type": "maintain_existing"
+    },
+    {
+      "candidate_version": "01.00.000",
+      "label": "Process water, raw freshwater abstraction",
+      "target_id": "EP23R-T5",
+      "target_process_uuid": "3f1b8d9e-f44a-4e7e-bb7b-fd917675b999",
+      "task_type": "maintain_existing"
+    }
+  ]
+}

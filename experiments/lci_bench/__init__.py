@@ -29,6 +29,14 @@ from .evaluator_core import (
     verdict_from_adjudication,
 )
 from .g1_g4_evaluator import evaluate_fixture, evaluate_submission
+from .experiment_runner import (
+    discover_episode_dir,
+    discover_stage_ids,
+    evaluate_stage_run,
+    execute_stage_run,
+    prepare_stage_run,
+    run_readiness_doctor,
+)
 from .judge_backends import ToolCallingLLMJudgeBackend
 from .programmatic_checks import (
     build_programmatic_verification_pack,
@@ -132,15 +140,21 @@ __all__ = [
     "compute_evaluator_meta_metrics",
     "compute_ordinal_krippendorff_alpha",
     "compute_weighted_cohens_kappa",
+    "discover_episode_dir",
+    "discover_stage_ids",
     "estimate_direct_biosphere_climate_ef31",
     "evaluate_fixture",
+    "evaluate_stage_run",
     "evaluate_submission",
+    "execute_stage_run",
     "extract_native_provenance_notes",
     "find_blinding_leaks",
     "materialize_stage_workspace",
     "parse_judge_report",
+    "prepare_stage_run",
     "project_deliverable_subgraph",
     "resolve_visible_corpus_config",
+    "run_readiness_doctor",
     "run_two_stage_target_review",
     "score_stage_outcomes",
     "select_stratified_human_audit_sample",

@@ -13,7 +13,7 @@
   "pre_revision_candidates_dir": "pre_revision_candidates",
   "rollback_channels": {
     "ch1_same_uuid_versions": {
-      "note": "6be4b033@01.01.000 and 4618c755@01.00.000 exist in d_full_20261130_readonly and must be replaced/rolled back to their pre-revision states (using [REDACTED_EMAIL]_revision_20261025.json for the un-repaired ex#15=104.91 kg*km state).",
+      "note": "6be4b033@01.01.000 and 4618c755@01.00.000 exist in d_full_20261130_readonly and must be replaced/rolled back to their pre-revision states (using 4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000.pre_revision_20261025.json for the un-repaired ex#15=104.91 kg*km state).",
       "remove_process_versions": [
         "process/6be4b033-905c-5b3d-a20b-82159701d0b9@01.01.000",
         "process/4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000"

@@ -1,0 +1,11 @@
+{
+  "schema": "lci-bench.visible-corpus-config.v2",
+  "episode_id": "EP-23R",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "corpus_mode": "temporally_scoped_open_pool",
+  "mount_clean_background_pool": true,
+  "excluded_future_or_leaked_doc_ids": [],
+  "stage_local_corpus_doc_ids": [],
+  "notes": "Mounts full clean open corpus pool for EP-23R (zero overlap with active Set A/B target UUIDs or protected downstream snapshots)."
+}

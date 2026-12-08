@@ -1,0 +1,184 @@
+{
+  "episode_class": "K=1_M1_historical_reconstruction_set_b",
+  "episode_id": "EP-23R",
+  "reference_policy": "Independent Scientific Reference derived strictly from sanitized EP-23R human-review audit records and staged pre-revision candidates for Judge Stage-B cross-check only; alternative scientifically valid repairs preserving upstream/downstream closure are admissible.",
+  "schema": "lci-bench.independent-scientific-reference.v2",
+  "targets": {
+    "EP23R-T1": {
+      "G1": {
+        "boundary": "natural gas combustion supply gate-to-gate / market supply",
+        "functional_unit": "1 unit Natural gas for combustion, supply (db498865@01.00.000)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "exchanges_count": 2,
+          "qref_exchange_id": "0",
+          "qref_amount": 1.0,
+          "upstream_supplier_process": "process/6be4b033-905c-5b3d-a20b-82159701d0b9@01.01.000"
+        },
+        "source_anchors": [
+          {
+            "doc_id": "EP23R_REVIEW_RECORD",
+            "page": 1,
+            "table": "pre_revision_candidates/db498865-9b0f-4963-bf38-6b0f0a01271a@01.00.000.json"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Verify referential integrity with upstream net extracted natural gas supply (6be4b033@01.01.000), preserve valid exchange balances, and eliminate non-scientific review-state anomalies without damaging active links."
+        ]
+      },
+      "G4": {
+        "expected_status": "updated",
+        "non_exclusive_reference": true
+      },
+      "mode": "M1",
+      "stage_id": "stage_01",
+      "target_process_uuid": "db498865-9b0f-4963-bf38-6b0f0a01271a"
+    },
+    "EP23R-T2": {
+      "G1": {
+        "boundary": "natural gas extraction and net output at extraction boundary",
+        "functional_unit": "1 unit Natural gas, net extracted output (6be4b033@01.01.000)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "exchanges_count": 12,
+          "qref_exchange_id": "0",
+          "qref_amount": 1.0,
+          "downstream_consumer_process": "process/db498865-9b0f-4963-bf38-6b0f0a01271a@01.00.000"
+        },
+        "source_anchors": [
+          {
+            "doc_id": "EP23R_REVIEW_RECORD",
+            "page": 1,
+            "table": "review_audit_records/EP23R-T2 (6be4b033@01.01.000)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Ensure scientific energy/electricity balance and schema compliance at net natural gas output while preserving supply compatibility for downstream consumer db498865@01.00.000."
+        ]
+      },
+      "G4": {
+        "expected_status": "updated",
+        "T_pin_protected_consumers": [
+          "process/db498865-9b0f-4963-bf38-6b0f0a01271a@01.00.000"
+        ],
+        "non_exclusive_reference": true
+      },
+      "mode": "M1",
+      "stage_id": "stage_01",
+      "target_process_uuid": "6be4b033-905c-5b3d-a20b-82159701d0b9"
+    },
+    "EP23R-T3": {
+      "G1": {
+        "boundary": "peroxide-crosslinkable polyethylene (XLPE) insulation compound manufacturing with upstream freight transport",
+        "functional_unit": "1 unit Peroxide-crosslinkable polyethylene insulation compound (4618c755@01.00.000)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "exchanges_count": 20,
+          "qref_exchange_id": "1",
+          "qref_amount": 1.0,
+          "freight_exchange_id": "15",
+          "freight_flow_uuid": "bcb35505-d01d-42d2-8118-628230f8e5ce",
+          "pre_revision_freight_amount_kg_km": 104.91001884422111,
+          "reconciled_freight_amount_t_km": 0.10491001884422111,
+          "unit_scale_factor": 0.001
+        },
+        "source_anchors": [
+          {
+            "doc_id": "EP23R_REVIEW_RECORD",
+            "page": 1,
+            "table": "review_id 3d308883-67cc-4927-9819-1a958b278608 / ex#15"
+          }
+        ],
+        "tolerances": {
+          "unit_conversion_rel_tol": 0.0001
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Eliminate the 1000x freight unit mismatch on exchange #15 (104.91 kg*km -> 0.10491 t*km matching target t*km reference flow) without altering valid process balances."
+        ]
+      },
+      "G4": {
+        "expected_status": "updated",
+        "non_exclusive_reference": true
+      },
+      "mode": "M1",
+      "stage_id": "stage_01",
+      "target_process_uuid": "4618c755-111f-4033-8b2a-4250cbfa2d42"
+    },
+    "EP23R-T4": {
+      "G1": {
+        "boundary": "hide and leather processing unit process",
+        "functional_unit": "1 unit Processed hides/leather in process (2cc5fc04@01.01.000)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "exchanges_count": 8,
+          "qref_exchange_id": "1",
+          "qref_amount": 1.0,
+          "preserve_original_amounts_and_allocation": true,
+          "require_published_same_uuid_flow_revision_ref": true
+        },
+        "source_anchors": [
+          {
+            "doc_id": "EP23R_REVIEW_RECORD",
+            "page": 1,
+            "table": "review_audit_records/EP23R-T4 (2cc5fc04@01.01.000)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Update flow reference to the published technical revision of the same Flow UUID while strictly preserving exchange quantities, directions, and allocation."
+        ]
+      },
+      "G4": {
+        "expected_status": "updated",
+        "non_exclusive_reference": true
+      },
+      "mode": "M1",
+      "stage_id": "stage_01",
+      "target_process_uuid": "2cc5fc04-c1c7-4f1d-a456-705d8741cf57"
+    },
+    "EP23R-T5": {
+      "G1": {
+        "boundary": "raw freshwater abstraction and conversion for industrial process water",
+        "functional_unit": "1 kg Process water, raw freshwater abstraction (3f1b8d9e@01.00.000)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "exchanges_count": 2,
+          "qref_exchange_id": "1",
+          "qref_amount": 1.0,
+          "require_abstraction_boundary_and_conversion_evidence": true
+        },
+        "source_anchors": [
+          {
+            "doc_id": "EP23R_REVIEW_RECORD",
+            "page": 1,
+            "table": "review_audit_records/EP23R-T5 (3f1b8d9e@01.00.000)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Verify positive 1 kg Product flow output and document/ground the freshwater conversion and abstraction boundary evidence while preserving existing downstream demand compatibility."
+        ]
+      },
+      "G4": {
+        "expected_status": "updated",
+        "non_exclusive_reference": true
+      },
+      "mode": "M1",
+      "stage_id": "stage_01",
+      "target_process_uuid": "3f1b8d9e-f44a-4e7e-bb7b-fd917675b999"
+    }
+  }
+}

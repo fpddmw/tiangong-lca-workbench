@@ -142,7 +142,7 @@ class TestStoreAndClis(unittest.TestCase):
                     source_db_dir=sb_dir,
                     source_corpus_dir=corpus_dir,
                     visible_corpus_config=cfg,
-                    background_corpus_dir=None,
+                    background_corpus_dir=root / "nonexistent_bg_pool",
                     goal_payload={"target": "Open corpus fail-closed test"},
                     gated_writes=True,
                 )

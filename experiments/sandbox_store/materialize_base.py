@@ -73,7 +73,10 @@ PLATFORM_STRIP_KEYS: frozenset[str] = frozenset(
     }
 )
 
-EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+EMAIL_RE = re.compile(
+    r"[A-Za-z0-9._%+-]+@(?!\d{2}\.\d{2}\.\d{3}(?:\b|_|\.))(?=[A-Za-z0-9.-]*[A-Za-z])[A-Za-z0-9.-]+\.(?!json\b|md\b|txt\b|pdf\b|sqlite\b)[A-Za-z]{2,}",
+    re.IGNORECASE,
+)
 PERSONAL_HANDLES_RE = re.compile(r"(?:xhz|ouyangrt|huimin)", re.IGNORECASE)
 SUPABASE_RE = re.compile(
     r"(?:https?://[^\s\"'<>)]*supabase\.co[^\s\"'<>)]*|[A-Za-z0-9.-]*\.supabase\.co)",

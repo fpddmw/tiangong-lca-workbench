@@ -3,12 +3,12 @@
   "cluster_id": "CLUSTER-NONMETAL-REVIEW-B",
   "episode_id": "EP-23R",
   "exported_candidate_files": [
-    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]",
-    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]",
-    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]",
-    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]_revision_20261025.json",
-    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]",
-    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]"
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/2cc5fc04-c1c7-4f1d-a456-705d8741cf57@01.01.000.json",
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/3f1b8d9e-f44a-4e7e-bb7b-fd917675b999@01.00.000.json",
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000.json",
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000.pre_revision_20261025.json",
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/6be4b033-905c-5b3d-a20b-82159701d0b9@01.01.000.json",
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/db498865-9b0f-4963-bf38-6b0f0a01271a@01.00.000.json"
   ],
   "schema": "lci-bench.set-b-episode-manifest.v1",
   "stages_count": 1,

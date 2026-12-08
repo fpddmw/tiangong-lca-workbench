@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Unified CLI entrypoint for LCI Benchmark pre-flight diagnostics, stage preparation, execution & blinded evaluation."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+EXPERIMENTS_DIR = REPO_ROOT / "experiments"
+if str(EXPERIMENTS_DIR) not in sys.path:
+    sys.path.insert(0, str(EXPERIMENTS_DIR))
+
+from lci_bench.experiment_runner import (  # noqa: E402
+    evaluate_stage_run,
+    execute_stage_run,
+    prepare_stage_run,
+    run_readiness_doctor,
+)
+from lci_bench.judge_backends import ToolCallingLLMJudgeBackend  # noqa: E402
+
+
+def _make_judge_backend(
+    role_id: str,
+    provider: str | None,
+    model: str | None,
+    base_url: str | None,
+    api_key_env: str | None,
+) -> ToolCallingLLMJudgeBackend | None:
+    if not provider or not model:
+        return None
+    default_env = "ANTHROPIC_API_KEY" if provider == "anthropic" else "OPENAI_API_KEY"
+    return ToolCallingLLMJudgeBackend(
+        judge_id=role_id,
+        judge_family=f"{provider}:{model}",
+        model=model,
+        provider=provider,
+        base_url=base_url,
+        api_key_env=api_key_env or default_env,
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="LCI Benchmark unified experiment orchestrator")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("doctor", help="Audit Set A/B dataset, open_corpus_pool, method_workbench, and env readiness.")
+
+    p_prep = sub.add_parser("prepare-stage", help="Materialize an isolated, memory-wiped stage workspace.")
+    p_prep.add_argument("--split", required=True, choices=["set_a", "set_b"])
+    p_prep.add_argument("--episode", required=True)
+    p_prep.add_argument("--stage", required=True)
+    p_prep.add_argument("--paradigm", required=True)
+    p_prep.add_argument("--out-dir", required=True)
+    p_prep.add_argument("--arm", default="B", choices=["A", "B", "C"])
+    p_prep.add_argument("--corpus-mode", default="temporally_scoped_open_pool", choices=["temporally_scoped_open_pool", "oracle_assisted"])
+    p_prep.add_argument("--maintenance-mode", default="targeted_repair_with_review", choices=["targeted_repair_with_review", "autonomous_diagnosis"])
+    p_prep.add_argument("--prior-stage-db", default=None)
+    p_prep.add_argument("--arm-c-db", default=None)
+
+    p_run = sub.add_parser("run-stage", help="Execute NoOp, DeterministicRule-Repair, or host CLI on a prepared stage.")
+    p_run.add_argument("--stage-dir", required=True)
+    p_run.add_argument("--host-cmd", default=None)
+    p_run.add_argument("--timeout", type=int, default=2400)
+
+    p_eval = sub.add_parser("evaluate-stage", help="Run programmatic verification, blinding, and optional Dual+C LLM Judges.")
+    p_eval.add_argument("--stage-dir", required=True)
+    p_eval.add_argument("--programmatic-only", action="store_true")
+    p_eval.add_argument("--judge-a-provider", choices=["openai_compatible", "anthropic"], default=None)
+    p_eval.add_argument("--judge-a-model", default=None)
+    p_eval.add_argument("--judge-a-base-url", default=None)
+    p_eval.add_argument("--judge-a-key-env", default=None)
+    p_eval.add_argument("--judge-b-provider", choices=["openai_compatible", "anthropic"], default=None)
+    p_eval.add_argument("--judge-b-model", default=None)
+    p_eval.add_argument("--judge-b-base-url", default=None)
+    p_eval.add_argument("--judge-b-key-env", default=None)
+    p_eval.add_argument("--judge-c-provider", choices=["openai_compatible", "anthropic"], default=None)
+    p_eval.add_argument("--judge-c-model", default=None)
+    p_eval.add_argument("--judge-c-base-url", default=None)
+    p_eval.add_argument("--judge-c-key-env", default=None)
+    p_eval.add_argument("--stage-state-integrity", default=None)
+
+    args = parser.parse_args(argv)
+    out: dict[str, Any]
+    if args.cmd == "doctor":
+        out = run_readiness_doctor()
+    elif args.cmd == "prepare-stage":
+        out = prepare_stage_run(
+            split=args.split,
+            episode_id=args.episode,
+            stage_id=args.stage,
+            paradigm=args.paradigm,
+            out_dir=Path(args.out_dir),
+            arm=args.arm,
+            corpus_mode=args.corpus_mode,
+            maintenance_mode=args.maintenance_mode,
+            prior_stage_db_dir=Path(args.prior_stage_db) if args.prior_stage_db else None,
+            reference_arm_c_db_dir=Path(args.arm_c_db) if args.arm_c_db else None,
+        )
+    elif args.cmd == "run-stage":
+        out = execute_stage_run(
+            stage_dir=Path(args.stage_dir),
+            host_cmd=args.host_cmd,
+            timeout_seconds=args.timeout,
+        )
+    elif args.cmd == "evaluate-stage":
+        ja = jb = jc = None
+        if not args.programmatic_only:
+            ja = _make_judge_backend("judge-a", args.judge_a_provider, args.judge_a_model, args.judge_a_base_url, args.judge_a_key_env)
+            jb = _make_judge_backend("judge-b", args.judge_b_provider, args.judge_b_model, args.judge_b_base_url, args.judge_b_key_env)
+            jc = _make_judge_backend("judge-c", args.judge_c_provider, args.judge_c_model, args.judge_c_base_url, args.judge_c_key_env)
+            if (ja is None) != (jb is None):
+                raise SystemExit("Both --judge-a-* and --judge-b-* are required unless --programmatic-only is set.")
+        out = evaluate_stage_run(
+            stage_dir=Path(args.stage_dir),
+            judge_a=ja,
+            judge_b=jb,
+            judge_c=jc,
+            stage_state_integrity_score=args.stage_state_integrity,
+        )
+    else:
+        raise SystemExit(2)
+
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

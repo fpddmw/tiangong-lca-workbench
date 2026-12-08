@@ -351,7 +351,8 @@ class TestCowStore(unittest.TestCase):
             "nested": {
                 "note": (
                     f"Contact {mock_handle} at mock-author@example.edu via "
-                    f"https://xyz.supabase.co and https://open.feishu.cn/app/cli_mock1234567890abcdef tblMOCK1234567890"
+                    f"https://xyz.supabase.co and https://open.feishu.cn/app/cli_mock1234567890abcdef tblMOCK1234567890 "
+                    f"keeping 4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000.json intact"
                 ),
                 "account_ref": sample_acct,
             },
@@ -361,6 +362,7 @@ class TestCowStore(unittest.TestCase):
         serialized = json.dumps(cleaned, ensure_ascii=False)
         leaks = scan_text_for_leaks(serialized, account_uuids={sample_acct})
         self.assertEqual(leaks, {})
+        self.assertIn("4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000.json", serialized)
         self.assertNotIn(mock_handle, serialized)
         self.assertNotIn("owner", cleaned)
         self.assertNotIn("userId", cleaned)

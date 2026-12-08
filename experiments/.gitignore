@@ -9,8 +9,13 @@ _shared_snapshots/*/lifecyclemodels/
 _shared_snapshots/*/sources/
 !_shared_snapshots/*/BASE_MANIFEST.json
 !_shared_snapshots/*/ROOT_SHA256.json
+_shared_snapshots/open_corpus_pool/docs/
+_shared_snapshots/open_corpus_pool/catalog.json
+_shared_snapshots/open_corpus_pool/_corpus_fts.sqlite*
+!_shared_snapshots/open_corpus_pool/POOL_MANIFEST.json
 
 _hydrated_sources/
+runs/
 pilot_datasets/*/corpus/docs/*.pdf
 */TASK_BRIEF.md
 **/__pycache__/

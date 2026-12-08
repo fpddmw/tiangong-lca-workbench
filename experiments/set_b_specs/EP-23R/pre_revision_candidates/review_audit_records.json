@@ -547,7 +547,7 @@
           "submitted_revision_checksum": "b42bdb85f2af1d3481be1ce8ca84856a5143126e340daaf8869e9861f4e98eb8"
         }
       ],
-      "pre_revision_archive_snapshot": "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]_revision_20261025.json",
+      "pre_revision_archive_snapshot": "experiments/set_b_specs/EP-23R/pre_revision_candidates/4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000.pre_revision_20261025.json",
       "process_key": "process/4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000",
       "review_ids": [
         "3d308883-67cc-4927-9819-1a958b278608"

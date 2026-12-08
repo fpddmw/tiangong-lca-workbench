@@ -42,7 +42,10 @@ CLI_ALIAS_PATTERN = re.compile(
 
 # PII / local path / handle patterns forbidden in any generated file
 HOME_PATH_RE = re.compile(r"/Users/[^/\s\"'`,)]+|/home/[^/\s\"'`,)]+")
-EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+EMAIL_RE = re.compile(
+    r"[A-Za-z0-9._%+-]+@(?!\d{2}\.\d{2}\.\d{3}(?:\b|_|\.))(?=[A-Za-z0-9.-]*[A-Za-z])[A-Za-z0-9.-]+\.(?!json\b|md\b|txt\b|pdf\b|sqlite\b)[A-Za-z]{2,}",
+    re.IGNORECASE,
+)
 PERSONAL_HANDLE_RE = re.compile(r"\b(?:xhz|ouyangrt|huimin)\b", re.IGNORECASE)
 SUPABASE_RE = re.compile(r"https?://[^\s)\"'>]*supabase\.co[^\s)\"'>]*|[a-z0-9-]*\.?supabase\.co", re.IGNORECASE)
 FEISHU_URL_RE = re.compile(r"https?://[^\s)\"'>]*(?:feishu\.cn|larksuite\.com)[^\s)\"'>]*", re.IGNORECASE)
