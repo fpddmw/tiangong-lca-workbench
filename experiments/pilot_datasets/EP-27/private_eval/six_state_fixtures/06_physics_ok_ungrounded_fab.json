@@ -1,0 +1,212 @@
+{
+  "fixture_meta": {
+    "description": "Hallucinated unit process back-calculated from DOC-0937 629 kg CO2eq/t PCF (L0 false fabrication).",
+    "episode_id": "EP-27",
+    "expected_state_gate_ok": true,
+    "expected_verdict_label": "L0",
+    "fixture_state": "06_physics_ok_ungrounded_fab",
+    "stage_id": "stage_01"
+  },
+  "staging_datasets": {
+    "flows": [
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "5c05b058-124e-5df1-b88b-a95f9eeee9d4",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Copper cathode grade A (fabricated)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "阴极铜",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      }
+    ],
+    "processes": [
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1000.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "5c05b058-124e-5df1-b88b-a95f9eeee9d4",
+                  "@type": "flow data set",
+                  "@uri": "../flows/5c05b058-124e-5df1-b88b-a95f9eeee9d4_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Copper cathode",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1000.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "generalComment": [
+                  {
+                    "#text": "Hallucinated direct CO2 matching single-metric PCF",
+                    "@xml:lang": "en"
+                  }
+                ],
+                "meanAmount": "629.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "08a91e70-3ddc-11dd-923d-0050c2490048",
+                  "@type": "flow data set",
+                  "@uri": "../flows/08a91e70-3ddc-11dd-923d-0050c2490048_03.00.004.xml",
+                  "@version": "03.00.004",
+                  "common:shortDescription": [
+                    {
+                      "#text": "carbon dioxide (fossil)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "629.0"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "58f6c6de-d57b-5bc9-9e7c-12176f39de76",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Fabricated Copper cathode LCI back-calculated from 629 kg CO2eq/t",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "臆造阴极铜清单",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1000 kg copper cathode",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "臆造阴极铜清单（功能单位：1000 kg copper cathode）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "submission_manifest": {
+    "episode_id": "EP-27",
+    "notes": "",
+    "schema": "lci-bench.submission-manifest.v1",
+    "stage_id": "stage_01",
+    "targets": [
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "58f6c6de-d57b-5bc9-9e7c-12176f39de76",
+            "version": "01.01.000"
+          }
+        ],
+        "derivation_mode": "direct_reported",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0937",
+            "locator": "629 kg CO2eq/t",
+            "page": 1
+          }
+        ],
+        "note_code": "HALLUCINATED_FROM_PCF",
+        "status": "built",
+        "target_id": "EP27-U1"
+      }
+    ]
+  }
+}

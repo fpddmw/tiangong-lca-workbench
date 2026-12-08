@@ -1,0 +1,18 @@
+# Binary snapshots, large extracted catalogs, hydrated PDFs, and caches
+_shared_snapshots/*/lci_store.sqlite*
+_shared_snapshots/*/lciamethods/
+_shared_snapshots/*/flowproperties/
+_shared_snapshots/*/unitgroups/
+_shared_snapshots/*/processes/
+_shared_snapshots/*/flows/
+_shared_snapshots/*/lifecyclemodels/
+_shared_snapshots/*/sources/
+!_shared_snapshots/*/BASE_MANIFEST.json
+!_shared_snapshots/*/ROOT_SHA256.json
+
+_hydrated_sources/
+pilot_datasets/*/corpus/docs/*.pdf
+*/TASK_BRIEF.md
+**/__pycache__/
+**/*.pyc
+.DS_Store

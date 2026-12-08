@@ -1,0 +1,180 @@
+{
+  "flowDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:ecn": "http://eplca.jrc.ec.europa.eu/ILCD/Extensions/2018/ECNumber",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Flow ../../schemas/ILCD_FlowDataSet.xsd",
+    "administrativeInformation": {
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40_03.00.003.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-05-19T09:33:12.341Z"
+      },
+      "publicationAndOwnership": {
+        "common:dataSetVersion": "01.01.001",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "flowInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "@name": "CPC",
+            "common:class": [
+              {
+                "#text": "Ores and minerals; electricity, gas and water",
+                "@classId": "1",
+                "@level": "0"
+              },
+              {
+                "#text": "Uranium and thorium ores and concentrates",
+                "@classId": "13",
+                "@level": "1"
+              },
+              {
+                "#text": "Uranium and thorium ores and concentrates",
+                "@classId": "130",
+                "@level": "2"
+              },
+              {
+                "#text": "Uranium and thorium ores and concentrates",
+                "@classId": "1300",
+                "@level": "3"
+              },
+              {
+                "#text": "Uranium and thorium ores and concentrates",
+                "@classId": "13000",
+                "@level": "4"
+              }
+            ]
+          }
+        },
+        "common:UUID": "eac7bc23-ba9a-499f-b01a-298fb6ab2985",
+        "common:generalComment": [],
+        "common:synonyms": [],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Uranium yellowcake (U3O8), at milling plant",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "铀黄饼（U3O8）",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "At milling plant",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "在磨矿厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": []
+        }
+      },
+      "quantitativeReference": {
+        "referenceToReferenceFlowProperty": "0"
+      }
+    },
+    "flowProperties": {
+      "flowProperty": {
+        "@dataSetInternalID": "0",
+        "meanValue": "1.0",
+        "referenceToFlowPropertyDataSet": {
+          "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+          "@type": "flow property data set",
+          "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "Mass",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "质量",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "modellingAndValidation": {
+      "LCIMethod": {
+        "typeOfDataSet": "Product flow"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Fully compliant",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "ILCD 数据网络入门级合规系统",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

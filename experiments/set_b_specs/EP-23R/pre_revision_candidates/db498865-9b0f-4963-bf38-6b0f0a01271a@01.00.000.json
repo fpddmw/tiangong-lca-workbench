@@ -1,0 +1,440 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "Upstream adapter for records consuming the mass-referenced drying/combustion gas flow 8a5de074 (e.g. the GGBFS in-plant drying and grinding record 6cc9a9e9) that need a mass/energy LCI background instead of the emergy producer. Not a measured gas-supply mix; conditioning and transport are cut off.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "供引用质量基准干燥/燃烧气流 8a5de074（如矿渣厂内干燥粉磨记录 6cc9a9e9）且需质量/能量 LCI 背景而非能值生产者的记录作上游适配。非实测供气组合；调质与输送截断。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40_03.00.003.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-11-17T17:30:00Z"
+      },
+      "dataGenerator": {
+        "common:referenceToPersonOrEntityGeneratingTheDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.00.000",
+        "common:dateOfLastRevision": "2026-11-17T17:30:00Z",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/showProcess.xhtml?uuid=db498865-9b0f-4963-bf38-6b0f0a01271a&version=01.00.000",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Mass-referenced combustion gas (flow 8a5de074, kg basis). This adapter exists because the flow's only other producing process is an emergy (sej) accounting dataset, not a mass/energy LCI; it gives consumers a usable upstream for the drying-gas input of the GGBFS process and similar combustion-gas users. The output amount is the equivalent mass convention of the consuming record: carbon-balance-derived, HHV-consistent at 53.6 MJ/kg, NOT the flow's own flagged 35.38 MJ/kg property.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "质量基准燃烧天然气（流 8a5de074，kg 基准）。设此适配是因为该流唯一既有生产进程为能值（sej）核算数据集、非质量/能量清单；使矿渣干燥气输入等消费者获得可用上游。产出量沿用消费记录的当量质量约定：碳平衡反推、高位热值一致口径 53.6 MJ/kg，不用该流自身已声明勿用的 35.38 MJ/kg 属性。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1",
+          "quantitativeReference": true,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "8a5de074-3cb9-4fe5-800a-aeeba8069562",
+            "@type": "flow data set",
+            "@uri": "../flows/8a5de074-3cb9-4fe5-800a-aeeba8069562_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "drying natural gas; dehydration adsorption; production mix,at plant; dryness coefficient > 95%",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "干燥天然气; 脱水吸附; 生产混合，在工厂; 干燥系数＞95%",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Energy-equivalent proxy input: 1 kg output x 53.6 MJ/kg (HHV-consistent equivalent basis of the consuming dryer record) = 53.6 MJ; at the extraction inventory 35.8 MJ/m3 that is 1.4972067039106147 m3 net extracted gas per kg. Proxy - purification, pipeline transport, LNG share and fugitive losses not quantified; 35.8 MJ/m3 is the engineering assumption carried from proxy 9c193b86, not a measured flow property.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "开采端热量等效代理输入：1 kg 产出 × 53.6 MJ/kg（消费干燥记录的高位热值一致当量口径）= 53.6 MJ；按开采清单 35.8 MJ/m³ 得 1.4972067039106147 m³ 开采净产出气/kg。代理——净化、管输、LNG 份额与逸散未量化；35.8 MJ/m³ 为沿用代理 9c193b86 的工程假设，非实测流属性。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1.4972067039106147",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "2281ee41-b2fd-5700-9b55-3542c119b263",
+            "@type": "flow data set",
+            "@uri": "../flows/2281ee41-b2fd-5700-9b55-3542c119b263_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Natural gas, net extracted output; direct extraction inventory system gate; 2002 China-average production mix; source-reported volume basis, 1 m³, reference conditions not reported",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天然气，开采净产出; 直接开采清单系统边界端; 2002年中国平均生产组合; 来源报告的体积基准，1 m³，未报告基准状态",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.4972067039106147"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "LCIMethodApproaches": "Allocation - 100% to main function",
+        "LCIMethodPrinciple": "Attributional",
+        "deviationsFromModellingConstants": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "typeOfDataSet": "Unit process, black box"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Fully compliant",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": {
+              "#text": "ILCD Data Network - Entry-level",
+              "@xml:lang": "en"
+            }
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": {
+          "#text": "1 kg/year",
+          "@xml:lang": "en"
+        },
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "Only the basis conversion is inside this adapter. Purification/conditioning, compression, pipeline transport, imported-LNG shares and their losses are cut off (platform precedent, same as adapter 9c193b86). The adapter carries no direct emissions; upstream extraction burdens live in the inventory behind flow 2281ee41 (process 6be4b033). Consumers adding it to a chain must not re-add the consuming process's own combustion emissions here.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "本适配仅含口径转换。净化调质、压缩、管输、进口 LNG 份额及其损失暂截断（与平台适配 9c193b86 同例）。本适配无自身排放，开采负担存于流 2281ee41 上游清单（过程 6be4b033）。消费者组链时不得把消费过程自身燃烧排放重复挂到此处。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataSelectionAndCombinationPrinciples": [
+          {
+            "#text": "Single documented path: upstream flow 2281ee41 (Yuan 2006 direct-extraction inventory) converted at the consuming record's implied 53.6 MJ/kg HHV-consistent basis and the platform's 35.8 MJ/m3 assumption for upstream gas. The only other producer of the output flow is an emergy dataset and was judged unusable as LCI background; no mass-referenced alternative supply for this flow exists on the platform (volume-basis supplies serve different flows).",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "唯一有据路径：上游流 2281ee41（袁2006直接开采清单）按消费记录隐含 53.6 MJ/kg 高位热值一致口径与平台 35.8 MJ/m³ 上游假设换算。该产出流唯一其他生产者为能值数据集、判定不可用作 LCI 背景；平台无该流的质量基准替代供给（体积基准供给服务其他流）。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataTreatmentAndExtrapolationsPrinciples": [
+          {
+            "#text": "Conversion: 1 kg x 53.6 MJ/kg = 53.6 MJ; 53.6 / 35.8 = 1.4972067039106147 m3. Both calorific figures are declared assumptions, not measured values: 53.6 MJ/kg is implied by the consuming record's carbon-balance equivalent mass (0.4 MJ per 0.007466 kg); 35.8 MJ/m3 is the documented platform assumption for this upstream flow. ANNUAL-VOLUME NOTE: the annual field is a reference-quantity fallback, not an observed throughput.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "换算：1 kg × 53.6 MJ/kg = 53.6 MJ；53.6 ÷ 35.8 = 1.4972067039106147 m³。两个热值均为明示假设而非实测：53.6 MJ/kg 由消费记录碳平衡当量质量隐含（0.4 MJ ÷ 0.007466 kg）；35.8 MJ/m³ 为平台对该上游流的文件化假设。年度量注：年度字段为参考量回退，非实测吞吐量。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToDataSource": [
+          {
+            "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+            "@type": "source data set",
+            "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Yuan et al. (2006), Life cycle inventory of natural gas direct extraction",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "Yuan et al. (2006)，天然气直接开采生命周期清单",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        ],
+        "useAdviceForDataSet": [
+          {
+            "#text": "Attach as the upstream of any mass-referenced combustion gas input that cites flow 8a5de074 and needs a mass/energy LCI background. Do NOT use the emergy producer 371bcd14 for that purpose. This adapter is a proxy: conditioning/transport/LNG shares are cut off and the basis is CN-2002 extraction; if a purpose-built regional supply dataset is later created, replace this adapter rather than layering it. The direct combustion emissions of the gas stay in the consuming process.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "凡引用流 8a5de074 且需质量/能量 LCI 背景的质量基准燃烧气输入，可挂本适配为上游；勿用能值生产者 371bcd14 承担该职。本适配为代理：调质/输送/LNG 份额截断、基准为中国2002开采；日后如建地区专用供气数据集，应以替换而非叠加。该气的直接燃烧排放留在消费过程。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "validation": {
+        "review": {
+          "@type": "Not reviewed"
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Mining and quarrying",
+                "@classId": "B",
+                "@level": "0"
+              },
+              {
+                "#text": "Extraction of crude petroleum and natural gas",
+                "@classId": "06",
+                "@level": "1"
+              },
+              {
+                "#text": "Extraction of natural gas",
+                "@classId": "062",
+                "@level": "2"
+              },
+              {
+                "#text": "Extraction of natural gas",
+                "@classId": "0620",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "db498865-9b0f-4963-bf38-6b0f0a01271a",
+        "common:generalComment": [
+          {
+            "#text": "Purpose-built adapter closing a documented gap: flow 8a5de074 (the drying gas of the GGBFS record 6cc9a9e9) previously had a single producer, the emergy accounting process 371bcd14 (input 5.36E+12 sej per kg gas), which is not a mass/energy LCI and cannot serve as combustion-gas background. This adapter supplies 1 kg of that flow from 1.497207 m3 of the net-extracted gas 2281ee41, i.e. 53.6 MJ at 53.6 MJ/kg divided by the upstream 35.8 MJ/m3 engineering assumption. It is a PROXY, not a measured supply mix: purification/conditioning, compression, pipeline transport, imported-LNG shares and their losses stay cut off (same convention as the platform's existing adapter 9c193b86); upstream CH4 fugitives and any transport loss are therefore not represented. Consumers MUST keep the consuming process's own direct combustion emissions in that process - this adapter carries upstream extraction only, so no double counting arises. Alternative-basis note: the pipeline-quality flow 7766e51e (LHV 33.812 MJ/m3, 0.6982 kg/m3, 2012 Jiangsu NGCC case constants) would give ~1.585 m3 per kg on an LHV basis (53.6 MJ/kg / 33.812 MJ/m3); the 53.6 MJ/kg basis is kept because the consuming record's gas amount is an HHV-consistent equivalent mass.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "为本包已记录缺口专设的适配：流 8a5de074（矿渣记录 6cc9a9e9 的干燥用气）此前唯一生产者为能值核算过程 371bcd14（每 kg 气输入 5.36E+12 sej），非质量/能量清单，不能作燃烧气背景。本适配以 1.497207 m³ 净开采气 2281ee41 供应该流 1 kg，即按消费记录 53.6 MJ/kg 当量口径合 53.6 MJ 除以上游工程假设 35.8 MJ/m³。此为代理而非实测供气组合：净化调质、压缩、管输、进口 LNG 份额及其损失按平台既有适配 9c193b86 的同约定截断，上游甲烷逃逸与输送损耗未表征。消费者必须把燃烧直接排放留在消费过程内——本适配只承接开采上游，不构成重复计量。替代口径说明：管输品质流 7766e51e（LHV 33.812 MJ/m³、0.6982 kg/m³、2012 江苏 NGCC 案例气质）按 LHV 口径按 LHV 口径约折 1.585 m³/kg（53.6 MJ/kg ÷ 33.812 MJ/m³）；保 53.6 MJ/kg 因消费记录气量为高位热值一致当量质量。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:synonyms": [
+          {
+            "#text": "Drying natural gas supply adapter",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "干燥天然气供给适配",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Natural gas for combustion, supply",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "燃烧用天然气，供给",
+              "@xml:lang": "zh"
+            }
+          ],
+          "functionalUnitFlowProperties": [
+            {
+              "#text": "1 kg combustion gas at 53.6 MJ/kg (HHV-consistent equivalent basis)",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "1 kg燃烧气，53.6 MJ/kg（高位热值一致当量口径）",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Generic supply adapter; upstream basis China 2002 national extraction inventory",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "通用供给适配；上游基准为中国2002全国开采清单",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Energy-equivalent conversion to mass-referenced combustion gas; conditioning, compression, pipeline transport and imported-LNG shares cut off",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "面向质量基准燃烧气的热量等效转换；调质、压缩、管输与进口LNG份额暂截断",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN",
+          "descriptionOfRestrictions": [
+            {
+              "#text": "The physical basis is the China national-average 2002 extraction inventory. It is applied as a generic supply proxy; consumers attaching it to non-China records (e.g. the AU-located GGBFS drying record) should treat the geography as an engineering scenario, not measured regional gas supply.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "物理基准为中国 2002 全国平均开采清单，作通用供给代理使用；接入非中国记录（如澳方矿渣干燥记录）时应视地域为工程情景，非实测地区供气。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": [
+          {
+            "#text": "1 kg mass-referenced combustion gas represented by an energy-equivalent extraction-gate proxy.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 kg质量基准燃烧气，以开采端热量等效量代理。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToReferenceFlow": "0"
+      },
+      "technology": {
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "Energy-equivalent adapter: converts the volume-referenced net-extracted gas of the direct-extraction inventory (2281ee41, 35.8 MJ/m3 per platform assumption) into 1 kg of the mass-referenced combustion gas flow 8a5de074 at 53.6 MJ/kg. Includes no activity of its own: purification, conditioning, compression, pipeline transport, imported-LNG share and their losses are cut off, so extraction burdens stay in the upstream inventory and this adapter adds nothing but the basis conversion.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "热量等效适配：把直接开采清单的体积基准净开采气（2281ee41，按平台假设 35.8 MJ/m³）换算为质量基准燃烧气流 8a5de074 之 1 kg（53.6 MJ/kg）。本适配自身不含活动：净化调质、压缩、管输、进口 LNG 份额及其损失截断，开采负担留在上游清单，本过程仅承担口径转换。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2002,
+        "common:timeRepresentativenessDescription": [
+          {
+            "#text": "The adapter carries no data of its own; it applies the 2002 national direct-extraction inventory (source Yuan et al. 2006, via flow 2281ee41) as a fixed proxy. Reference year follows the upstream inventory, not any 2023 or current supply mix.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "本适配自身无新数据，固定代理 2002 年全国直接开采清单（来源 Yuan et al. 2006，经流 2281ee41）。参考年随上游清单，不代表 2023 或现行供气组合。",
+            "@xml:lang": "zh"
+          }
+        ]
+      }
+    }
+  }
+}

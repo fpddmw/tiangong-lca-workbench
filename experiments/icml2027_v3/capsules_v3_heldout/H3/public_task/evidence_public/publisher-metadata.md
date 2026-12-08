@@ -1,1 +1,0 @@
-Ke Gong et al., Results in Engineering 32, 112280, DOI 10.1016/j.rineng.2026.112280. The publisher's first online release date is 31 July 2026, under CC BY 4.0. The original work was authored by the named authors. Numerical production and boundary summaries are documented in the stage evidence.

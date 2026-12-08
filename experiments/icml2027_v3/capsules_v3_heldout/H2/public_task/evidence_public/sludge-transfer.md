@@ -1,1 +1,0 @@
-A different documented pipeline serves the Phase-I sludge-incinerator cooling intake. This is a one-cubic-metre design-switch scenario. Transfer is represented on the nominal same-volume basis before metered losses. Pumping and material factors for C03 are not transferable.

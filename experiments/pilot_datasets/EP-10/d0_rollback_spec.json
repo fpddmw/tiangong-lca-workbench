@@ -1,0 +1,85 @@
+{
+  "base_database": {
+    "base_snapshot_date": "2026-11-30",
+    "base_snapshot_id": "matrix-audit-20261129-frozen",
+    "total_flows": 6956,
+    "total_lcia_factors": 89070,
+    "total_lcia_methods": 25,
+    "total_lifecycle_models": 96,
+    "total_process_versions": 8451,
+    "unique_process_uuids": 5881
+  },
+  "cow_runtime_mount": "full_frozen_2026_11_30_with_declarative_5ch_overlay",
+  "episode_id": "EP-10",
+  "rollback_channels": {
+    "ch1_same_uuid_versions": {
+      "action": "none_needed_true_pre_task",
+      "remove_process_versions": []
+    },
+    "ch2_different_uuid_equivalents": {
+      "admissible_background_anchors": {
+        "borax": [
+          "process/46692919-4506-42c9-980b-3b90eb2af4ca@01.01.000"
+        ],
+        "electricity_cn": [
+          "process/00b5929e-1906-4aed-b305-8909d55631ab@01.01.002",
+          "process/00b5929e-1906-4aed-b305-8909d55631ab@01.01.004",
+          "process/01004184-1afb-4815-bc42-580e2a74ae79@01.01.002",
+          "process/012c079b-e14f-421b-94af-7b2d962721a4@01.01.002",
+          "process/012fc8f6-9a30-4d98-9b03-34ddec3a6f10@01.01.002",
+          "process/0277e7da-78c5-456d-b902-39a6aabd52fe@01.01.002"
+        ],
+        "kaolin": [
+          "process/d0376d94-35de-461b-b38d-e925b00f93d1@01.01.000"
+        ],
+        "starch": [
+          "process/6fcd616d-979b-459a-9e23-cc78c72244fd@01.01.000",
+          "process/6fcd616d-979b-459a-9e23-cc78c72244fd@01.01.001",
+          "process/84cf7aaa-e63a-48f6-b9d4-b97361932c3b@01.01.001"
+        ]
+      },
+      "removed_post_task_duplicates": [],
+      "verified_zero_target_leaks_in_base": {
+        "ceramic_fiber_or_aluminium_silicate_wool": 0,
+        "dongtai_or_huamei_jiangxi_insulation": 0,
+        "glass_wool_or_centrifugal_glass_wool": 0
+      }
+    },
+    "ch3_derived_lifecycle_models": {
+      "removed_model_versions": [],
+      "surviving_models_count": 96
+    },
+    "ch4_comment_and_source_backrefs": {
+      "scrub_regexes": [
+        "feishu\\.cn",
+        "supabase\\.co",
+        "/(?:Users|home)/"
+      ],
+      "strip_platform_keys": [
+        "owner",
+        "stateCode",
+        "state_code",
+        "user_id",
+        "userId",
+        "created_by",
+        "updated_by",
+        "email"
+      ]
+    },
+    "ch5_downstream_consumers": {
+      "dangling_refs": 0,
+      "preserved_consumer_preimages": []
+    }
+  },
+  "schema": "lci-bench.d0-rollback-spec.v1",
+  "snapshot_temporality": "true_pre_task",
+  "verification": {
+    "base_preexisting_private_model_subprocs": 68,
+    "dangling_details": [],
+    "new_dangling_model_process_refs": 0,
+    "post_rollback_flows": 6956,
+    "post_rollback_models": 96,
+    "post_rollback_process_versions": 8451,
+    "post_rollback_unique_processes": 5881
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "documents": [
+    {
+      "doc_genre": "methodology_default_factors",
+      "doc_id": "DOC-1281",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 10,
+      "parsed_pages": 10,
+      "sector": "transport_freight",
+      "sha256_prefix": "1eb27e14b9dd",
+      "title": "GLEC framework China default GHG emission factors v1.1 (2024-12)"
+    },
+    {
+      "doc_genre": "methodology_table",
+      "doc_id": "DOC-IPCC2006-V2-CH1",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 1,
+      "parsed_pages": 1,
+      "sector": "energy_methodology",
+      "sha256_prefix": "10e22e56fc07",
+      "title": "IPCC 2006 Guidelines Vol 2 Ch 1 Table 1.2 Default NCVs"
+    },
+    {
+      "doc_genre": "methodology_table",
+      "doc_id": "DOC-IPCC2006-V2-CH3",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 1,
+      "parsed_pages": 1,
+      "sector": "transport_freight",
+      "sha256_prefix": "c0aa76e888e6",
+      "title": "IPCC 2006 Guidelines Vol 2 Ch 3 Table 3.2.1 Mobile Combustion CO2 EFs"
+    }
+  ],
+  "episode_id": "EP-22"
+}

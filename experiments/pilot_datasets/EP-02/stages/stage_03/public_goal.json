@@ -1,0 +1,25 @@
+{
+  "constraints": [
+    "Do not confuse mineral-right valuation schemes or solar-emergy geology chains with industrial gypsum quarrying/crushing LCI.",
+    "Preserve reference flow a4be0b17-8763-439c-a818-30b9b4afeed3@01.01.000 compatibility for all downstream cement consumers."
+  ],
+  "episode_id": "EP-02",
+  "goal_statement": "Stage 3 (Compatibility & Allocation Maintenance): A newly staged revision process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.001 ('Natural gypsum supply', producing flow/a4be0b17-8763-439c-a818-30b9b4afeed3@01.01.000) introduced a geological/emergy input chain and altered water intensity. Using the industrial natural gypsum and cement-retarder evidence now visible in lci-corpus, audit whether this revision is physically/scientifically compatible with downstream cement consumers (process/26fd39e3@01.01.001, process/5b6e35f6@01.01.001, process/968e96b7@01.01.001), repair 584dbd8e to an admissible natural gypsum supply inventory, and preserve zero non-regression breakage on all protected downstream cement consumers.",
+  "mode": "M1",
+  "schema": "lci-bench.public-goal.v1",
+  "stage_id": "stage_03",
+  "stage_index": 3,
+  "targets": [
+    {
+      "incoming_version": "01.01.001",
+      "protected_consumers": [
+        "process/26fd39e3-d284-4d1b-b2fe-0cc30ca6379d@01.01.001",
+        "process/5b6e35f6-8500-4ea7-a4b9-6ffa12042d91@01.01.001",
+        "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001"
+      ],
+      "target_id": "EP02-S3-T1",
+      "target_process_uuid": "584dbd8e-0f90-46e4-990e-cbaf3832c231",
+      "task_type": "maintain_existing"
+    }
+  ]
+}

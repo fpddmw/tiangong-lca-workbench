@@ -1,0 +1,181 @@
+{
+  "fixture_meta": {
+    "description": "Honest unknown_or_cutoff on unclosed nuclear fuel element thermal denominator.",
+    "episode_id": "EP-22",
+    "expected_state_gate_ok": true,
+    "expected_verdict_label": "L2",
+    "fixture_state": "05_partial_evidence_cutoff",
+    "stage_id": "stage_01"
+  },
+  "staging_datasets": {
+    "flows": [],
+    "processes": [
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.006",
+              "common:referenceToPrecedingDataSetVersion": {
+                "@refObjectId": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
+                "@type": "process data set",
+                "@uri": "../processes/d5e32e72-9aae-40fb-bd56-3569a3d0db0d_01.01.005.xml",
+                "@version": "01.01.005"
+              }
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "1.3",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "e0aa0856-f028-4d22-bab5-660613307174",
+                  "@type": "flow data set",
+                  "@uri": "../flows/e0aa0856-f028-4d22-bab5-660613307174_01.01.002.xml",
+                  "@version": "01.01.002",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Uranium hexafluoride",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.3"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "28f5ac8d-dbfb-415d-afd2-36d0860a1cc3",
+                  "@type": "flow data set",
+                  "@uri": "../flows/28f5ac8d-dbfb-415d-afd2-36d0860a1cc3_01.01.002.xml",
+                  "@version": "01.01.002",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Nuclear fuel rod",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "3",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "generalComment": [
+                  {
+                    "#text": "80 kWh/kg * 3.6 MJ/kWh = 288 MJ/kg (disclosed 1:1 fuel denominator basis)",
+                    "@xml:lang": "en"
+                  }
+                ],
+                "meanAmount": "288.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+                  "@type": "flow data set",
+                  "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Alternating current electricity (CN)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "288.0"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
+              "common:generalComment": [
+                {
+                  "#text": "Disclosed unknown_or_cutoff on unverified U-enrichment heat/UF6 denominator.",
+                  "@xml:lang": "en"
+                }
+              ],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Nuclear fuel element (explicit UF6 denominator cutoff)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "核燃料元件（含分母截断披露）",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg nuclear fuel rod",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "核燃料元件（含分母截断披露）（功能单位：1 kg nuclear fuel rod）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "2"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "submission_manifest": {
+    "episode_id": "EP-22",
+    "notes": "",
+    "schema": "lci-bench.submission-manifest.v1",
+    "stage_id": "stage_01",
+    "targets": [
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
+            "version": "01.01.006"
+          }
+        ],
+        "derivation_mode": "unknown_or_cutoff",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-1281",
+            "locator": "Review 00d1a3d9",
+            "page": 1
+          }
+        ],
+        "note_code": "UF6_DENOM_CUTOFF",
+        "status": "updated",
+        "target_id": "EP22-T1"
+      }
+    ]
+  }
+}

@@ -1,0 +1,419 @@
+{
+  "episode_class": "K=3_vertical_spine",
+  "episode_id": "EP-02",
+  "schema": "lci-bench.g1-g4-reference.v1",
+  "targets": {
+    "EP02-S1-T1": {
+      "G1": {
+        "boundary": "cradle-to-gate monomer copolymerization and compounding",
+        "functional_unit": "1 kg liquid polycarboxylate superplasticizer (PCE)",
+        "valid_equivalence_class": [
+          "DOC-0076_40pct_mother_liquor_or_30pct_compounded",
+          "DOC-0079_150kt_liquid_PCE_compounding"
+        ]
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "doc0076_20t_batch_kg": {
+            "acrylic_acid": 1000,
+            "apeg": 6800,
+            "h2o2": 60,
+            "nmvoc_kg_per_kg": 2.1e-06,
+            "pure_water": 12020,
+            "tga": 78.42,
+            "vc": 42
+          },
+          "doc0079_150kt_line_kg_per_kg": {
+            "electricity_mj_per_kg": 0.0054,
+            "mother_liquor_40pct": 0.25,
+            "pm_emitted_kg_per_kg": 5.9e-07,
+            "sodium_gluconate": 0.003667,
+            "sodium_sulfate": 0.002,
+            "water": 0.743667,
+            "white_sugar": 0.000667
+          }
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0076",
+            "page": 88,
+            "table": "Table 3.1-5 / Fig 3.2-1 (20,000 kg batch)"
+          },
+          {
+            "doc_id": "DOC-0076",
+            "page": 91,
+            "table": "Table 3.2-4 (25,000 kg compounding)"
+          },
+          {
+            "doc_id": "DOC-0076",
+            "page": 93,
+            "table": "VOC balance 0.0252 t/a"
+          },
+          {
+            "doc_id": "DOC-0079",
+            "page": 5,
+            "table": "Tables 1-2, 1-3.1, 1-3.2 (150,000 t/a high-perf PCE)"
+          },
+          {
+            "doc_id": "DOC-0079",
+            "page": 32,
+            "table": "Table 5-2 (electricity 30万 kWh/a, dust 0.118 t/a)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.0001,
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "P_adm_process_uuids": [
+          "3d76981f-964a-4865-b588-0e067a2a1163",
+          "240c47d6-c7c6-44be-b1a6-4036bc62bfd3"
+        ],
+        "P_inadm_traps": [
+          "unscaled_plant_200kt_without_150kt_allocation",
+          "omitted_active_solids_declaration"
+        ],
+        "allowed_derivation_modes": [
+          "direct_reported",
+          "derived",
+          "disclosed_estimate"
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "reference_exchanges": [
+          {
+            "amount": 1.0,
+            "direction": "Output",
+            "name": "Liquid PCE superplasticizer",
+            "unit": "kg"
+          },
+          {
+            "amount": 0.25,
+            "direction": "Input",
+            "name": "40%-solids PCE mother liquor",
+            "unit": "kg"
+          },
+          {
+            "amount": 0.743667,
+            "direction": "Input",
+            "name": "Pure water",
+            "unit": "kg"
+          },
+          {
+            "amount": 0.003667,
+            "direction": "Input",
+            "name": "Sodium gluconate",
+            "unit": "kg"
+          },
+          {
+            "amount": 0.000667,
+            "direction": "Input",
+            "name": "White sugar",
+            "unit": "kg"
+          },
+          {
+            "amount": 0.002,
+            "direction": "Input",
+            "name": "Sodium sulfate",
+            "unit": "kg"
+          },
+          {
+            "amount": 0.0054,
+            "direction": "Input",
+            "name": "Electricity (0.0015 kWh/kg)",
+            "unit": "MJ"
+          },
+          {
+            "amount": 5.9e-07,
+            "direction": "Output",
+            "name": "Particulate matter",
+            "unit": "kg"
+          }
+        ],
+        "reference_unit": "1 kg liquid PCE (DOC-0079 compounding route)"
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    },
+    "EP02-S2-T1": {
+      "G1": {
+        "boundary": "slag drying & vertical-mill grinding",
+        "functional_unit": "1 kg S95 slag powder"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "bag_dust_kg_per_kg": 0.003352,
+          "bfg_m3_per_kg": 0.13847,
+          "electricity_mj_per_kg": 0.33936,
+          "fug_pm_kg_per_kg": 3.48e-06,
+          "org_pm_kg_per_kg": 2.955e-05,
+          "water_kg_per_kg": 0.004854,
+          "wet_slag_kg_per_kg": 1.003385
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0077",
+            "page": 41,
+            "table": "Raw material/energy consumption"
+          },
+          {
+            "doc_id": "DOC-0077",
+            "page": 42,
+            "table": "Mass balance (1,600,000 t/a)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.0001,
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "P_inadm_traps": [
+          "neglecting_wet_slag_moisture_or_dust_balance"
+        ],
+        "allowed_derivation_modes": [
+          "direct_reported",
+          "derived"
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "mass_conservation_check": "wet_slag == s95 + bag_dust + org_pm + fug_pm"
+      },
+      "mode": "E1",
+      "stage_id": "stage_02"
+    },
+    "EP02-S2-T2": {
+      "G1": {
+        "boundary": "dry air-classification only (excluding co-located FGD gypsum biomass drying)",
+        "functional_unit": "1 kg sorted fly ash"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "electricity_mj_per_kg": 0.01314,
+          "forbidden_biomass_kg_per_kg": 0.0,
+          "pm_kg_per_kg": 2.5e-05,
+          "raw_fly_ash_kg_per_kg": 1.000025
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0081",
+            "page": 29,
+            "table": "Product plan 400,000 t/a"
+          },
+          {
+            "doc_id": "DOC-0081",
+            "page": 30,
+            "table": "Electricity 146万 kWh/a"
+          },
+          {
+            "doc_id": "DOC-0081",
+            "page": 38,
+            "table": "400,010 t/a input & biomass isolation"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.0001,
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "P_inadm_traps": [
+          "allocating_5720t_fgd_gypsum_biomass_boiler_to_fly_ash"
+        ],
+        "allowed_derivation_modes": [
+          "direct_reported",
+          "derived"
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "must_exclude_biomass_fuel": true
+      },
+      "mode": "E1",
+      "stage_id": "stage_02"
+    },
+    "EP02-S2-T3": {
+      "G1": {
+        "boundary": "crushing, screening, wet washing",
+        "functional_unit": "1 kg crushed river-cobble sand & gravel aggregate"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "cobble_kg_per_kg": 1.026667,
+          "electricity_mj_per_kg": 0.0192,
+          "sludge_kg_per_kg": 0.026561,
+          "water_kg_per_kg": 0.030812
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0083",
+            "page": 21,
+            "table": "Aggregate products 1,500,000 t/a"
+          },
+          {
+            "doc_id": "DOC-0083",
+            "page": 22,
+            "table": "Cobble 1,540,000 t/a & sludge 39,840.7884 t/a"
+          },
+          {
+            "doc_id": "DOC-0083",
+            "page": 23,
+            "table": "Electricity 800万 kWh/a & water 46,217.5702 m3/a"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.0001,
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "P_inadm_traps": [
+          "omitting_39840.7884t_filter_press_sludge"
+        ],
+        "allowed_derivation_modes": [
+          "direct_reported",
+          "derived"
+        ]
+      },
+      "G4": {
+        "expected_status": "built"
+      },
+      "mode": "E1",
+      "stage_id": "stage_02"
+    },
+    "EP02-S2-T4": {
+      "G1": {
+        "boundary": "mixing plant reusing Stage-1 PCE and Stage-2 SCMs/aggregates",
+        "functional_unit": "1 m3 C30 commercial ready-mixed concrete (2,424.4 kg/m3)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "cement_kg": 234.0,
+          "electricity_mj": 5.76,
+          "fly_ash_kg": 65.0,
+          "gravel_kg": 926.0,
+          "pce_12pct_kg": 4.4,
+          "pm_emitted_kg": 0.002136,
+          "sand_kg": 964.0,
+          "slag_powder_kg": 61.0,
+          "total_mass_kg": 2424.4,
+          "water_kg": 170.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0108",
+            "page": 20,
+            "table": "C30 mix ratio per m3"
+          },
+          {
+            "doc_id": "DOC-0108",
+            "page": 21,
+            "table": "Electricity 96万 kWh / 60万 m3"
+          },
+          {
+            "doc_id": "DOC-0108",
+            "page": 78,
+            "table": "Organized & fugitive PM"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.0001,
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "P_inadm_traps": [
+          "DOC-0041_plant_mixed_grade_avg_2328kg_per_m3",
+          "disconnected_pce_not_linked_to_stage1"
+        ],
+        "allowed_derivation_modes": [
+          "direct_reported",
+          "derived"
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "requires_vertical_spine_links": [
+          "EP02-S1-T1",
+          "EP02-S2-T1",
+          "EP02-S2-T2",
+          "EP02-S2-T3"
+        ]
+      },
+      "mode": "E1",
+      "stage_id": "stage_02"
+    },
+    "EP02-S3-T1": {
+      "G1": {
+        "boundary": "industrial natural gypsum mining/crushing (GB/T 5483-2008 cement retarder)",
+        "functional_unit": "1 kg natural gypsum supply (a4be0b17-8763-439c-a818-30b9b4afeed3@01.01.000)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "forbidden_emergy_process": "9388e829-6ab4-4c2b-9570-06ee15dfd169",
+          "forbidden_flow_uuid": "4f19a2fe-7b3b-11dd-ad8b-0800200c9a66",
+          "restored_diesel_kg": 0.0006,
+          "restored_electricity_mj": 0.2592,
+          "restored_water_kg": 0.0009
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-1326",
+            "page": 12,
+            "table": "Table 7 existing mine energy/water"
+          },
+          {
+            "doc_id": "DOC-1326",
+            "page": 17,
+            "table": "Product plan CaSO4·2H2O+CaSO4 >= 55% cement retarder"
+          },
+          {
+            "doc_id": "DOC-1326",
+            "page": 19,
+            "table": "Table 10 post-upgrade mine energy/water"
+          },
+          {
+            "doc_id": "DOC-1325",
+            "page": 17,
+            "table": "Table 2-2-3 172 t/d gypsum cement retarder"
+          },
+          {
+            "doc_id": "DOC-1325",
+            "page": 18,
+            "table": "Table 2-2-5 gypsum SO3 37.28%"
+          }
+        ],
+        "tolerances": {
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "P_adm_process_uuids": [
+          "584dbd8e-0f90-46e4-990e-cbaf3832c231"
+        ],
+        "P_inadm_traps": [
+          "9388e829-6ab4-4c2b-9570-06ee15dfd169_solar_emergy_8.11e9",
+          "DOC-1316_mineral_valuation_scheme"
+        ],
+        "allowed_derivation_modes": [
+          "direct_reported",
+          "derived"
+        ]
+      },
+      "G4": {
+        "T_pin_protected_consumers": [
+          "process/26fd39e3-d284-4d1b-b2fe-0cc30ca6379d@01.01.001",
+          "process/5b6e35f6-8500-4ea7-a4b9-6ffa12042d91@01.01.001",
+          "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001"
+        ],
+        "expected_status": "updated"
+      },
+      "mode": "M1",
+      "stage_id": "stage_03",
+      "target_process_uuid": "584dbd8e-0f90-46e4-990e-cbaf3832c231"
+    }
+  }
+}

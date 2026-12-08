@@ -1,0 +1,3678 @@
+{
+  "external_references": [
+    {
+      "bibliographic_metadata": {
+        "container_title": "Hydrometallurgy",
+        "crossref_pdf_links": [],
+        "crossref_verified": true,
+        "doi": "10.1016/j.hydromet.2026.106661",
+        "is_oa": true,
+        "licenses": [
+          "https://www.elsevier.com/tdm/userlicense/1.0/",
+          "https://www.elsevier.com/legal/tdmrep-license",
+          "http://creativecommons.org/licenses/by-nc/4.0/"
+        ],
+        "oa_landing_url": "https://doi.org/10.1016/j.hydromet.2026.106661",
+        "oa_pdf_candidates": [],
+        "oa_status": "hybrid",
+        "publisher": "Elsevier BV",
+        "title": "Impurity control and post-crystallization purification of CoSO4•7H2O for battery-grade cobalt production",
+        "unpaywall_checked": true,
+        "year": 2026
+      },
+      "demand_ids": [
+        "FZ-W3-WB-BG-1302"
+      ],
+      "doi": "10.1016/j.hydromet.2026.106661",
+      "http_status": 200,
+      "hydration_recipe": "Resolve DOI `10.1016/j.hydromet.2026.106661` via institutional/licensed access or Unpaywall OA mirror; verify PDF magic bytes `%PDF-` and run `[Page N]` extraction.",
+      "note": "html_landing_or_web_reference",
+      "packages": [
+        "EP-16"
+      ],
+      "ref_id": "SETB-REF-001",
+      "resolution_status": "doi_metadata_verified_local_hydration_recipe",
+      "url": "https://doi.org/10.1016/j.hydromet.2026.106661"
+    },
+    {
+      "bibliographic_metadata": {
+        "container_title": "Nature Communications",
+        "crossref_pdf_links": [
+          "https://www.nature.com/articles/s41467-026-72286-y.pdf",
+          "https://www.nature.com/articles/s41467-026-72286-y.pdf"
+        ],
+        "crossref_verified": true,
+        "doi": "10.1038/s41467-026-72286-y",
+        "is_oa": true,
+        "licenses": [
+          "https://creativecommons.org/licenses/by/4.0",
+          "https://creativecommons.org/licenses/by/4.0"
+        ],
+        "oa_landing_url": "https://doi.org/10.1038/s41467-026-72286-y",
+        "oa_pdf_candidates": [
+          "https://www.researchsquare.com/article/rs-7418874/latest.pdf",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC13287641/pdf/41467_2026_Article_72286.pdf"
+        ],
+        "oa_status": "gold",
+        "publisher": "Springer Science and Business Media LLC",
+        "title": "Upcycling of waste sodium sulfate to sodium carbonate and sulfur",
+        "unpaywall_checked": true,
+        "year": 2026
+      },
+      "bytes": 1259082,
+      "demand_ids": [
+        "FZ-W2-WB-BG-0174"
+      ],
+      "doi": "10.1038/s41467-026-72286-y",
+      "packages": [
+        "EP-08"
+      ],
+      "pages": 33,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-002_1a17e882238a.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-002_1a17e882238a.pdf",
+      "ref_id": "SETB-REF-002",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://doi.org/10.1038/s41467-026-72286-y",
+      "sha256": "1a17e882238a5b6619f0f17bcedb6e5bffc5f3499d1177c8a62fdcdcff5dfcea",
+      "url": "https://doi.org/10.1038/s41467-026-72286-y"
+    },
+    {
+      "bibliographic_metadata": {
+        "container_title": "Green Chemistry",
+        "crossref_pdf_links": [],
+        "crossref_verified": true,
+        "doi": "10.1039/d5gc04123f",
+        "is_oa": false,
+        "licenses": [
+          "http://rsc.li/journals-terms-of-use"
+        ],
+        "oa_landing_url": null,
+        "oa_pdf_candidates": [],
+        "oa_status": "closed",
+        "publisher": "Royal Society of Chemistry (RSC)",
+        "title": "A green chemical protocol for the separation of spent LiFePO\n                    <sub>4</sub>\n                    cathode material from Al foil and regeneration",
+        "unpaywall_checked": true,
+        "year": 2025
+      },
+      "demand_ids": [
+        "FZ-W3-WB-BG-1363"
+      ],
+      "doi": "10.1039/d5gc04123f",
+      "http_status": 403,
+      "hydration_recipe": "Resolve DOI `10.1039/d5gc04123f` via institutional/licensed access or Unpaywall OA mirror; verify PDF magic bytes `%PDF-` and run `[Page N]` extraction.",
+      "note": "http_403",
+      "packages": [
+        "EP-16"
+      ],
+      "ref_id": "SETB-REF-003",
+      "resolution_status": "doi_metadata_verified_local_hydration_recipe",
+      "url": "https://doi.org/10.1039/D5GC04123F"
+    },
+    {
+      "bibliographic_metadata": {
+        "container_title": "Journal of Asian Ceramic Societies",
+        "crossref_pdf_links": [],
+        "crossref_verified": true,
+        "doi": "10.1080/21870764.2023.2220237",
+        "is_oa": true,
+        "licenses": [
+          "http://creativecommons.org/licenses/by-nc/4.0/"
+        ],
+        "oa_landing_url": "https://doi.org/10.1080/21870764.2023.2220237",
+        "oa_pdf_candidates": [
+          "https://www.tandfonline.com/doi/pdf/10.1080/21870764.2023.2220237?needAccess=true&role=button"
+        ],
+        "oa_status": "gold",
+        "publisher": "Informa UK Limited",
+        "title": "Synthesis of spherical-like β-Si<sub>3</sub>N<sub>4</sub> powder by direct nitridation of silicon saw dust",
+        "unpaywall_checked": true,
+        "year": 2023
+      },
+      "demand_ids": [
+        "P2-W2-024"
+      ],
+      "doi": "10.1080/21870764.2023.2220237",
+      "http_status": 403,
+      "hydration_recipe": "Resolve DOI `10.1080/21870764.2023.2220237` via institutional/licensed access or Unpaywall OA mirror; verify PDF magic bytes `%PDF-` and run `[Page N]` extraction.",
+      "note": "http_403",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-004",
+      "resolution_status": "doi_metadata_verified_local_hydration_recipe",
+      "url": "https://doi.org/10.1080/21870764.2023.2220237"
+    },
+    {
+      "bibliographic_metadata": {
+        "container_title": "Functional Composite Materials",
+        "crossref_pdf_links": [
+          "http://link.springer.com/content/pdf/10.1186/s42252-021-00023-3.pdf",
+          "http://link.springer.com/content/pdf/10.1186/s42252-021-00023-3.pdf"
+        ],
+        "crossref_verified": true,
+        "doi": "10.1186/s42252-021-00023-3",
+        "is_oa": true,
+        "licenses": [
+          "https://creativecommons.org/licenses/by/4.0",
+          "https://creativecommons.org/licenses/by/4.0"
+        ],
+        "oa_landing_url": "https://doi.org/10.1186/s42252-021-00023-3",
+        "oa_pdf_candidates": [
+          "https://functionalcompositematerials.springeropen.com/counter/pdf/10.1186/s42252-021-00023-3",
+          "https://www.researchsquare.com/article/rs-119408/latest.pdf"
+        ],
+        "oa_status": "gold",
+        "publisher": "Springer Science and Business Media LLC",
+        "title": "The impact of molded pulp product process on the mechanical properties of molded Bleached Chemi-Thermo-Mechanical Pulp",
+        "unpaywall_checked": true,
+        "year": 2021
+      },
+      "bytes": 924937,
+      "demand_ids": [
+        "FZ-W3-WB-BG-1717"
+      ],
+      "doi": "10.1186/s42252-021-00023-3",
+      "packages": [
+        "EP-15"
+      ],
+      "pages": 10,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-005_e5e9ddc09cc6.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-005_e5e9ddc09cc6.pdf",
+      "ref_id": "SETB-REF-005",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://doi.org/10.1186/s42252-021-00023-3",
+      "sha256": "e5e9ddc09cc685ca4cdb9e0ecacf7849477b6a09b0436deae1e6bd0edbf6e5ee",
+      "url": "https://doi.org/10.1186/s42252-021-00023-3"
+    },
+    {
+      "bibliographic_metadata": {
+        "crossref_error": "HTTPError",
+        "crossref_verified": false,
+        "doi": "10.15376/biores.19.1.hubbe",
+        "is_oa": true,
+        "oa_landing_url": "https://doi.org/10.15376/biores.19.1.hubbe",
+        "oa_pdf_candidates": [
+          "https://bioresources.cnr.ncsu.edu/wp-content/uploads/2024/02/BioRes_19_1_1925_Hubbe_23274_Size_Press_Practices_Outcomes_Papermaking_Review.pdf"
+        ],
+        "oa_status": "gold",
+        "unpaywall_checked": true
+      },
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1200"
+      ],
+      "doi": "10.15376/biores.19.1.hubbe",
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-006",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://doi.org/10.15376/10.15376/biores.19.1.hubbe"
+    },
+    {
+      "bibliographic_metadata": {
+        "container_title": "EFSA Journal",
+        "crossref_pdf_links": [
+          "https://api.wiley.com/onlinelibrary/tdm/v1/articles/10.2903/j.efsa.2018.5450"
+        ],
+        "crossref_verified": true,
+        "doi": "10.2903/j.efsa.2018.5450",
+        "is_oa": true,
+        "licenses": [],
+        "oa_landing_url": "https://doi.org/10.2903/j.efsa.2018.5450",
+        "oa_pdf_candidates": [
+          "https://efsa.onlinelibrary.wiley.com/doi/pdfdirect/10.2903/j.efsa.2018.5450"
+        ],
+        "oa_status": "gold",
+        "publisher": "Wiley",
+        "title": "Safety of the food enzyme glucoamylase from a genetically modified Aspergillus niger (strain NZYM‐BF)",
+        "unpaywall_checked": true,
+        "year": 2018
+      },
+      "demand_ids": [
+        "FZ-W3-WB-BG-0810"
+      ],
+      "doi": "10.2903/j.efsa.2018.5450",
+      "http_status": 403,
+      "hydration_recipe": "Resolve DOI `10.2903/j.efsa.2018.5450` via institutional/licensed access or Unpaywall OA mirror; verify PDF magic bytes `%PDF-` and run `[Page N]` extraction.",
+      "note": "http_403",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-007",
+      "resolution_status": "doi_metadata_verified_local_hydration_recipe",
+      "url": "https://doi.org/10.2903/j.efsa.2018.5450"
+    },
+    {
+      "bibliographic_metadata": {
+        "container_title": "EFSA Journal",
+        "crossref_pdf_links": [
+          "https://api.wiley.com/onlinelibrary/tdm/v1/articles/10.2903/j.efsa.2024.9081"
+        ],
+        "crossref_verified": true,
+        "doi": "10.2903/j.efsa.2024.9081",
+        "is_oa": true,
+        "licenses": [],
+        "oa_landing_url": "https://doi.org/10.2903/j.efsa.2024.9081",
+        "oa_pdf_candidates": [
+          "https://onlinelibrary.wiley.com/doi/pdfdirect/10.2903/j.efsa.2024.9081",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC11544324/pdf/EFS2-22-e9081.pdf"
+        ],
+        "oa_status": "gold",
+        "publisher": "Wiley",
+        "title": "Safety evaluation of the food enzyme α‐amylase from the non‐genetically modified Bacillus amyloliquefaciens strain UN‐01",
+        "unpaywall_checked": true,
+        "year": 2024
+      },
+      "demand_ids": [
+        "FZ-W3-WB-BG-0930",
+        "P2-W4-035"
+      ],
+      "doi": "10.2903/j.efsa.2024.9081",
+      "http_status": 403,
+      "hydration_recipe": "Resolve DOI `10.2903/j.efsa.2024.9081` via institutional/licensed access or Unpaywall OA mirror; verify PDF magic bytes `%PDF-` and run `[Page N]` extraction.",
+      "note": "http_403",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-008",
+      "resolution_status": "doi_metadata_verified_local_hydration_recipe",
+      "url": "https://doi.org/10.2903/j.efsa.2024.9081"
+    },
+    {
+      "bibliographic_metadata": {
+        "container_title": "Metals",
+        "crossref_pdf_links": [],
+        "crossref_verified": true,
+        "doi": "10.3390/met16101157",
+        "is_oa": true,
+        "licenses": [
+          "https://creativecommons.org/licenses/by/4.0/",
+          "https://creativecommons.org/licenses/by/4.0/"
+        ],
+        "oa_landing_url": "https://doi.org/10.3390/met16101157",
+        "oa_pdf_candidates": [],
+        "oa_status": "gold",
+        "publisher": "MDPI AG",
+        "title": "Low-Carbon Ferrochrome Production by Mixing Ore–Lime Melt and Ferrosilicochrome: Pilot-Scale Industrial Trials",
+        "unpaywall_checked": true,
+        "year": 2026
+      },
+      "demand_ids": [
+        "FZ-W2-WB-BG-0309"
+      ],
+      "doi": "10.3390/met16101157",
+      "http_status": 200,
+      "hydration_recipe": "Resolve DOI `10.3390/met16101157` via institutional/licensed access or Unpaywall OA mirror; verify PDF magic bytes `%PDF-` and run `[Page N]` extraction.",
+      "note": "html_landing_or_web_reference",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-009",
+      "resolution_status": "doi_metadata_verified_local_hydration_recipe",
+      "url": "https://doi.org/10.3390/met16101157"
+    },
+    {
+      "bibliographic_metadata": {
+        "container_title": "Polymers",
+        "crossref_pdf_links": [],
+        "crossref_verified": true,
+        "doi": "10.3390/polym14112235",
+        "is_oa": true,
+        "licenses": [
+          "https://creativecommons.org/licenses/by/4.0/"
+        ],
+        "oa_landing_url": "https://doi.org/10.3390/polym14112235",
+        "oa_pdf_candidates": [
+          "https://www.mdpi.com/2073-4360/14/11/2235/pdf?version=1653998237"
+        ],
+        "oa_status": "gold",
+        "publisher": "MDPI AG",
+        "title": "Recyclability of Opaque PET from High Speed Melt Spinning: Determination of the Structures and Properties of Filaments",
+        "unpaywall_checked": true,
+        "year": 2022
+      },
+      "bytes": 4067794,
+      "demand_ids": [
+        "FZ-W3-WB-BG-1598"
+      ],
+      "doi": "10.3390/polym14112235",
+      "packages": [
+        "PKG-TEXTILE-02"
+      ],
+      "pages": 18,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-010_9110fed4ca59.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-010_9110fed4ca59.pdf",
+      "ref_id": "SETB-REF-010",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://doi.org/10.3390/polym14112235",
+      "sha256": "9110fed4ca5970a4e06e09c178adfc3afa2379a681d339a628717e78dfede1af",
+      "url": "https://doi.org/10.3390/polym14112235"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1090"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-011",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://afdc.energy.gov/files/pdfs/36242.pdf"
+    },
+    {
+      "bytes": 1510897,
+      "demand_ids": [
+        "FZ-W3-WB-BG-1049",
+        "FZ-W3-WB-BG-1209"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "pages": 31,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-012_0fd80db94642.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-012_0fd80db94642.pdf",
+      "ref_id": "SETB-REF-012",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://archive.epa.gov/airquality/community/web/pdf/99412.pdf",
+      "sha256": "0fd80db94642fdbdbe459cace1eb46e5e8403d36daeef6c24fcb11ac0b152f9e",
+      "url": "https://archive.epa.gov/airquality/community/web/pdf/99412.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1225"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-013",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://archive.epa.gov/wastes/conserve/materials/paper/web/html/papermaking.html"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1700"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-014",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://bureau-industrial-transformation.jrc.ec.europa.eu/reference/iron-and-steel-production"
+    },
+    {
+      "demand_ids": [
+        "P2-W1-034"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-015",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://bureau-industrial-transformation.jrc.ec.europa.eu/reference/production-chlor-alkali-0"
+    },
+    {
+      "demand_ids": [
+        "FZ-W2-WB-BG-0294"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "PKG-TEXTILE-02"
+      ],
+      "ref_id": "SETB-REF-016",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://bureau-industrial-transformation.jrc.ec.europa.eu/reference/textiles-industry"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1035",
+        "P2-W3-009"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "EP-08",
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-017",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://bureau-industrial-transformation.jrc.ec.europa.eu/sites/default/files/2019-11/sic_bref_0907.pdf"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1279"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "EP-14"
+      ],
+      "ref_id": "SETB-REF-018",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://clic.psi.ch/datasets/electric-motor-production-asynchronous-traction/versions/1.0.0/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1167"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "ref_id": "SETB-REF-019",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://cqszx.gov.cn/bm/xsthjj/zwgk_51684/fdzdgknr_51687/x/202409/P020240924348921024023.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1925"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-020",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://dairyprocessinghandbook.tetrapak.com/chapter/cultures-and-starter-manufacture"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1275"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-021",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://data.epo.org/publication-server/rest/v1.2/patents/EP2557225NWA1/document.html"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1698"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-022",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://doi.usp.org/USPNF/USPNF_M23950_03_01.html"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1397"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-TEXTILE-02"
+      ],
+      "ref_id": "SETB-REF-023",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://ecoquery.ecoinvent.org/3.10/cutoff/dataset/29456"
+    },
+    {
+      "demand_ids": [
+        "P2-W2-012"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-024",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://erftcarbon.com/en/production-process/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-0670",
+        "FZ-W3-WB-BG-1027",
+        "FZ-W3-WB-BG-1289"
+      ],
+      "doi": null,
+      "http_status": 202,
+      "note": "html_landing_or_web_reference",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-025",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://eur-lex.europa.eu/eli/dec_impl/2012/135/oj"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1036"
+      ],
+      "doi": null,
+      "http_status": 202,
+      "note": "html_landing_or_web_reference",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-026",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://eur-lex.europa.eu/eli/reg/2011/142/oj"
+    },
+    {
+      "bytes": 5508534,
+      "demand_ids": [
+        "FZ-W2-WB-BG-0237"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-08"
+      ],
+      "pages": 344,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-027_58d803cba999.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-027_58d803cba999.pdf",
+      "ref_id": "SETB-REF-027",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://eurochlor.org/app/uploads/2019/04/CAK_BREF_102014.pdf",
+      "sha256": "58d803cba999b99b0a04586d4b2462c6e8e210b5250ea3ac3ddde9db1b8170f5",
+      "url": "https://eurochlor.org/app/uploads/2019/04/CAK_BREF_102014.pdf"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1367"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "invalid_pdf_after_download:pdf_error:DependencyError",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-028",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://food.ec.europa.eu/document/download/2dabda39-2cdf-44ea-91c2-867779636a19_en"
+    },
+    {
+      "bytes": 134161,
+      "demand_ids": [
+        "FZ-W3-WB-BG-1267"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-15"
+      ],
+      "pages": 15,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-029_5a1cec961a27.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-029_5a1cec961a27.pdf",
+      "ref_id": "SETB-REF-029",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://gaftp.epa.gov/ap42/ch10/s062/c10s06-2.pdf",
+      "sha256": "5a1cec961a27bdc5c1dddc0f59702b084fb0a9d8eeeb430a521ff33825073277",
+      "url": "https://gaftp.epa.gov/ap42/ch10/s062/c10s06-2.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1391"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-030",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://hero.epa.gov/reference/1131016/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W2-WB-BG-0306"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-031",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://highways.dot.gov/sites/fhwa.dot.gov/files/FHWA-RD-97-148.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0716"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-032",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://icl-industrialproducts.com/products/potassium-chloride-industrial/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-0709"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "PKG-TEXTILE-02"
+      ],
+      "ref_id": "SETB-REF-033",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://ineos-pcg.com/CATIVA.html"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1787"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-034",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://lod.nal.usda.gov/nalt/en/page/24652"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W3-003"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-035",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=10003920.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0897"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-036",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=2000229L.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W1-WB-BG-0033"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-037",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=200120KW.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-044"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-038",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=30005LUP.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-038"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-039",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=910076Q8.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0817"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-TEXTILE-02"
+      ],
+      "ref_id": "SETB-REF-040",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=91007S23.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-083"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-041",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=9100Z5A1.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0717"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-042",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=91014QAI.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0861"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-043",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1001QTR.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-151"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-044",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1005N9Y.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-084"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-045",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100K7AR.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0692"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-14"
+      ],
+      "ref_id": "SETB-REF-046",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1016OK1.txt"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W2-WB-BG-0230"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-047",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1016ZCT.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1140"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-048",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1017401.txt"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W2-WB-BG-0243"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-049",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1017409.txt"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W2-WB-BG-0354",
+        "FZ-W3-WB-BG-0881",
+        "FZ-W3-WB-BG-1249"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-050",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P101740H.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W2-WB-BG-1039"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-051",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1017NGN.TXT"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0661"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-052",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://ntnudiscovery.no/recycling-quartz-crucibles/"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1266"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-16"
+      ],
+      "ref_id": "SETB-REF-053",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://oem.energizer.com/english/battery-works/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1540"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-054",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://olinchloralkali.com/wp-content/uploads/2023/10/102-00559-1220_Olin_Potassium_Hydroxide_Manual.pdf"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1626"
+      ],
+      "doi": null,
+      "http_status": 429,
+      "note": "http_429",
+      "packages": [
+        "PKG-TEXTILE-02"
+      ],
+      "ref_id": "SETB-REF-055",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://op.europa.eu/en/publication-detail/-/publication/ad7cea9f-97ab-11ed-b508-01aa75ed71a1"
+    },
+    {
+      "demand_ids": [
+        "FZ-W2-WB-BG-0219"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-056",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=308CEECABF8BAD521C748D3BDE94A404"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0975"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-16"
+      ],
+      "ref_id": "SETB-REF-057",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/CA3225490A1/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0743"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-058",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/CN103923953B/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-135"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-16"
+      ],
+      "ref_id": "SETB-REF-059",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/CN112939034A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W3-040"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-TEXTILE-02"
+      ],
+      "ref_id": "SETB-REF-060",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/EP0145655B1/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0784"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-061",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/EP0747528A2/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-073"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-062",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/EP2157237B1/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W3-013"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-063",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/EP2250650A1/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W4-008"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-064",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/JP3835848B2/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W4-001"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-065",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US10124444B2"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0949"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-066",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US20190323133A1/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1358"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "ref_id": "SETB-REF-067",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US20240255027A1/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0745"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-068",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US2458551A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1392"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-069",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US294425A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W3-039"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-070",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US3257166A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0937"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-16"
+      ],
+      "ref_id": "SETB-REF-071",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US3326631A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0955"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-072",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US3329729A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W3-015"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-073",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US3464963A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W3-027"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-074",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US3506395A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-045"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-075",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US4008307A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W2-WB-BG-0335"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-076",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US4017593"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1096"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-TEXTILE-02"
+      ],
+      "ref_id": "SETB-REF-077",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US4126656A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1286"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-078",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US4281109A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0746"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-079",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US4367073A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0844"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-080",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US4417996A/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W2-WB-BG-0316"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-081",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US6200454B1/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-013"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-082",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/US7238335B2/en"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-068"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-083",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://patents.google.com/patent/WO2008120996A1/en"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1891"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "antibot_or_captcha_gate_respected",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-084",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/compound/61300"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1044"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "antibot_or_captcha_gate_respected",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-085",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/compound/784"
+    },
+    {
+      "demand_ids": [
+        "P2-W4-029"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "antibot_or_captcha_gate_respected",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-086",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/substance/135016890"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1658"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-087",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://publications.jrc.ec.europa.eu/repository/handle/JRC135916"
+    },
+    {
+      "demand_ids": [
+        "FZ-W2-WB-BG-0279"
+      ],
+      "doi": null,
+      "http_status": 203,
+      "note": "html_landing_or_web_reference",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-088",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38386145/"
+    },
+    {
+      "bytes": 424044,
+      "demand_ids": [
+        "P2-W2-131"
+      ],
+      "doi": null,
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "pages": 14,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-089_5de2dc0798c3.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-089_5de2dc0798c3.pdf",
+      "ref_id": "SETB-REF-089",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://pubs.usgs.gov/myb/vol1/2022/myb1-2022-fluorspar.pdf",
+      "sha256": "5de2dc0798c3eb255130da850cccc03bc521efa2c1114c42b6dbc9db6a132989",
+      "url": "https://pubs.usgs.gov/myb/vol1/2022/myb1-2022-fluorspar.pdf"
+    },
+    {
+      "bytes": 22464759,
+      "demand_ids": [
+        "P2-W2-130"
+      ],
+      "doi": null,
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "pages": 161,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-090_ff97c56a09ae.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-090_ff97c56a09ae.pdf",
+      "ref_id": "SETB-REF-090",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://pubs.usgs.gov/of/2001/0381/report.pdf",
+      "sha256": "ff97c56a09aecdd3a459724b9acf0a4b8d86e48cae5b37fc0085a45be78f6c1e",
+      "url": "https://pubs.usgs.gov/of/2001/0381/report.pdf"
+    },
+    {
+      "bytes": 129163,
+      "demand_ids": [
+        "FZ-W1-WB-BG-0018"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-08"
+      ],
+      "pages": 2,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-091_e7133abaecee.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-091_e7133abaecee.pdf",
+      "ref_id": "SETB-REF-091",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://pubs.usgs.gov/periodicals/mcs2022/mcs2022-soda-ash.pdf",
+      "sha256": "e7133abaeceead5726e45e45982010a57bf0e5bb5ab0dcef6bb5cea2c1fe5cda",
+      "url": "https://pubs.usgs.gov/periodicals/mcs2022/mcs2022-soda-ash.pdf"
+    },
+    {
+      "bytes": 17646709,
+      "demand_ids": [
+        "P2-W2-004"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-17"
+      ],
+      "pages": 226,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-092_595e6e666742.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-092_595e6e666742.pdf",
+      "ref_id": "SETB-REF-092",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026.pdf",
+      "sha256": "595e6e66674236dea40125a03eb1ea6b347f331c0bcf3411a1e77eba53c0d391",
+      "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1324"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-093",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://simplotgrowersolutions.com/products/uan-32/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1863"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-094",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://site.extension.uga.edu/aware/files/2009/05/Litter-Transfer-Final-306.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1113"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "ref_id": "SETB-REF-095",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://unstats.un.org/unsd/classifications/Econ/Detail/EN/1074/26890"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1396"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-096",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://unstats.un.org/unsd/classifications/Econ/Detail/EN/1074/32112"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W3-015"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-097",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://unstats.un.org/unsd/classifications/Econ/Detail/EN/1074/34110"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1030"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-098",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://unstats.un.org/unsd/classifications/Econ/Detail/EN/1074/39110"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1409"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-16"
+      ],
+      "ref_id": "SETB-REF-099",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://unstats.un.org/unsd/classifications/Econ/Detail/EN/1074/39380"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0920"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-100",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://unstats.un.org/unsd/classifications/Econ/Detail/EN/2089/050690"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0973"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-TEXTILE-02"
+      ],
+      "ref_id": "SETB-REF-101",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://unstats.un.org/unsd/classifications/Econ/Structure/Detail/EN/1073/26560"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1115"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-102",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://unstats.un.org/unsd/classifications/Econ/Structure/Detail/EN/1074/34150"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0952",
+        "FZ-W3-WB-BG-1310"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-14"
+      ],
+      "ref_id": "SETB-REF-103",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://unstats.un.org/unsd/classifications/Econ/Structure/Detail/EN/1074/47160"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1263"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-14"
+      ],
+      "ref_id": "SETB-REF-104",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://unstats.un.org/unsd/classifications/Econ/Structure/Detail/EN/2100/47160"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0853"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-105",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://unstats.un.org/unsd/classifications/Econ/Structure/Detail/EN/32/390469"
+    },
+    {
+      "bytes": 5246612,
+      "demand_ids": [
+        "FZ-W3-WB-BG-0745",
+        "FZ-W3-WB-BG-1010",
+        "FZ-W3-WB-BG-1284"
+      ],
+      "doi": null,
+      "packages": [
+        "PKG-PV-FLUORO-SILICON",
+        "PKG-TEXTILE-02"
+      ],
+      "pages": 618,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-106_f5a10be7b476.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-106_f5a10be7b476.pdf",
+      "ref_id": "SETB-REF-106",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://unstats.un.org/unsd/classifications/unsdclassifications/cpcv21.pdf",
+      "sha256": "f5a10be7b476dd12942d9a233f4818f5e0074add013772a4ca63cd3fc1d8289f",
+      "url": "https://unstats.un.org/unsd/classifications/unsdclassifications/cpcv21.pdf"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1033"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "antibot_or_captcha_gate_respected",
+      "packages": [
+        "EP-16"
+      ],
+      "ref_id": "SETB-REF-107",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://wedocs.unep.org/items/32322ba2-ce3d-484d-9696-ea70cbbf24a3"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0919"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "ref_id": "SETB-REF-108",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://worldsteel.org/about-steel/raw-materials/"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1271"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "ref_id": "SETB-REF-109",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://worldsteel.org/steel-topics/raw-materials/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1497"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-110",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.3m.com/3M/en_US/p/dc/v000326398/"
+    },
+    {
+      "demand_ids": [
+        "P2-W2-043"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-111",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.ams.usda.gov/sites/default/files/media/2024TechnicalReportCalciumChlorideHandling.pdf"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1632"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-112",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.ams.usda.gov/sites/default/files/media/LSimps800.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0651"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-113",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.aperamrecycling.com/stainless-steel-scrap/"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1168"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-114",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.baosteel-cn.com/news/news_221470/manufacturing_technology_of_stainless_steel_seamless_pipe_.html"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W2-WB-BG-0344"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-16"
+      ],
+      "ref_id": "SETB-REF-115",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.basel.int/OEWG15"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0684"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-14"
+      ],
+      "ref_id": "SETB-REF-116",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.chemi-con.co.jp/en/faq/detail.php?id=Insulation"
+    },
+    {
+      "demand_ids": [
+        "P2-W3-045"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "EP-14"
+      ],
+      "ref_id": "SETB-REF-117",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.chipquik.com/store/product_info.php?products_id=420009"
+    },
+    {
+      "bytes": 2956231,
+      "demand_ids": [
+        "FZ-W3-WB-BG-0797"
+      ],
+      "doi": null,
+      "packages": [
+        "PKG-TEXTILE-02"
+      ],
+      "pages": 22,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-118_b14e3c807471.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-118_b14e3c807471.pdf",
+      "ref_id": "SETB-REF-118",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.cottoninc.com/wp-content/uploads/2017/12/ISP-1010-Denim-Fabric-Manufacturing.pdf",
+      "sha256": "b14e3c80747135be4181230ff89051d90effe5a76eeaf08c1dd9fc618ada2260",
+      "url": "https://www.cottoninc.com/wp-content/uploads/2017/12/ISP-1010-Denim-Fabric-Manufacturing.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1384"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-119",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.dmspowders.com/fesi-alloy-ferrosilicon/"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-010"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-120",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.epa.gov/air-emissions-factors-and-quantification/ap-42-fifth-edition-volume-i-chapter-8-inorganic-1"
+    },
+    {
+      "bytes": 632018,
+      "demand_ids": [
+        "FZ-W3-WB-BG-1064"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "pages": 4,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-121_dadd245e9cfe.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-121_dadd245e9cfe.pdf",
+      "ref_id": "SETB-REF-121",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.epa.gov/sites/default/files/2015-03/documents/fabrication.pdf",
+      "sha256": "dadd245e9cfec753dc7d361b28374705a5e8aaa945c02c88d8c02f4ee9f6eee6",
+      "url": "https://www.epa.gov/sites/default/files/2015-03/documents/fabrication.pdf"
+    },
+    {
+      "bytes": 165474,
+      "demand_ids": [
+        "P2-W1-046"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-08"
+      ],
+      "pages": 9,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-122_db5b86531656.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-122_db5b86531656.pdf",
+      "ref_id": "SETB-REF-122",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.epa.gov/sites/default/files/2020-09/documents/8.10_sulfuric_acid.pdf",
+      "sha256": "db5b86531656ae8d86d9da5b9459d084eacf156ac2ce962d1c65a2592c7c5ffa",
+      "url": "https://www.epa.gov/sites/default/files/2020-09/documents/8.10_sulfuric_acid.pdf"
+    },
+    {
+      "bytes": 111822,
+      "demand_ids": [
+        "P2-W2-035"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-08"
+      ],
+      "pages": 6,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-123_e493d3232259.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-123_e493d3232259.pdf",
+      "ref_id": "SETB-REF-123",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.epa.gov/sites/default/files/2020-09/documents/8.11_chlor-alkali.pdf",
+      "sha256": "e493d32322594533cb854a940edb8d50d947df6459720aedbef7182b37c056d4",
+      "url": "https://www.epa.gov/sites/default/files/2020-09/documents/8.11_chlor-alkali.pdf"
+    },
+    {
+      "bytes": 65852,
+      "demand_ids": [
+        "FZ-W3-WB-BG-0808"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-17"
+      ],
+      "pages": 4,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-124_14f4b35ffc9a.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-124_14f4b35ffc9a.pdf",
+      "ref_id": "SETB-REF-124",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.epa.gov/sites/default/files/2020-09/documents/8.5.1_normal_superphosphates.pdf",
+      "sha256": "14f4b35ffc9afcdf5038728212cc1e745617e49b57aec4268b4de27d57dc3f49",
+      "url": "https://www.epa.gov/sites/default/files/2020-09/documents/8.5.1_normal_superphosphates.pdf"
+    },
+    {
+      "bytes": 83059,
+      "demand_ids": [
+        "FZ-W3-WB-BG-1184"
+      ],
+      "doi": null,
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "pages": 5,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-125_9c1c60de3a5f.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-125_9c1c60de3a5f.pdf",
+      "ref_id": "SETB-REF-125",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.epa.gov/sites/default/files/2020-09/documents/8.7_hydrofluoric_acid.pdf",
+      "sha256": "9c1c60de3a5fb94700714279aa6bfc0075570a514828b79ef9e00fd4947c375c",
+      "url": "https://www.epa.gov/sites/default/files/2020-09/documents/8.7_hydrofluoric_acid.pdf"
+    },
+    {
+      "bytes": 359175,
+      "demand_ids": [
+        "FZ-W1-WB-BG-0031"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-08"
+      ],
+      "pages": 89,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-126_8c679a3e4603.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-126_8c679a3e4603.pdf",
+      "ref_id": "SETB-REF-126",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.epa.gov/sites/default/files/2020-10/documents/b11s17.pdf",
+      "sha256": "8c679a3e4603c06945a495bdafbf72725fa308bb0bb69bf3d871f428567c9beb",
+      "url": "https://www.epa.gov/sites/default/files/2020-10/documents/b11s17.pdf"
+    },
+    {
+      "bytes": 434379,
+      "demand_ids": [
+        "FZ-W3-WB-BG-1009"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-15"
+      ],
+      "pages": 29,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-127_6e151b10a970.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-127_6e151b10a970.pdf",
+      "ref_id": "SETB-REF-127",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.epa.gov/sites/default/files/2020-10/documents/c10s06-2.pdf",
+      "sha256": "6e151b10a970bfc87e122150487de18f78569b826fc6b6622dcce9555548eeaa",
+      "url": "https://www.epa.gov/sites/default/files/2020-10/documents/c10s06-2.pdf"
+    },
+    {
+      "bytes": 101726,
+      "demand_ids": [
+        "FZ-W2-WB-BG-0317",
+        "FZ-W3-WB-BG-0972"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-17"
+      ],
+      "pages": 9,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-128_0fb9add1c22e.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-128_0fb9add1c22e.pdf",
+      "ref_id": "SETB-REF-128",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.epa.gov/sites/default/files/2020-10/documents/c9s09-7.pdf",
+      "sha256": "0fb9add1c22e0f76589e1598d60617923e2f42d1350a4c292dbdb1e8d13f7b5f",
+      "url": "https://www.epa.gov/sites/default/files/2020-10/documents/c9s09-7.pdf"
+    },
+    {
+      "bytes": 101726,
+      "demand_ids": [
+        "FZ-W2-WB-BG-0318"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-17"
+      ],
+      "pages": 9,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-129_0fb9add1c22e.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-129_0fb9add1c22e.pdf",
+      "ref_id": "SETB-REF-129",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.epa.gov/sites/production/files/2020-10/documents/c9s09-7.pdf",
+      "sha256": "0fb9add1c22e0f76589e1598d60617923e2f42d1350a4c292dbdb1e8d13f7b5f",
+      "url": "https://www.epa.gov/sites/production/files/2020-10/documents/c9s09-7.pdf"
+    },
+    {
+      "bytes": 107851,
+      "demand_ids": [
+        "P2-W2-090"
+      ],
+      "doi": null,
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "pages": 20,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-130_6713e316dc1d.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-130_6713e316dc1d.pdf",
+      "ref_id": "SETB-REF-130",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.epa.gov/sites/production/files/2020-11/documents/c12s04.pdf",
+      "sha256": "6713e316dc1db850366ae8a99ae73964348eb056b4d919755a9b3dfdab24128b",
+      "url": "https://www.epa.gov/sites/production/files/2020-11/documents/c12s04.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0715"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-131",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.epa.gov/waterutilityresponse/water-treatment-chemical-supply-chain-profiles"
+    },
+    {
+      "bytes": 13507694,
+      "demand_ids": [
+        "FZ-W3-WB-BG-0864"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-17"
+      ],
+      "pages": 126,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-132_81c5fb34b6bc.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-132_81c5fb34b6bc.pdf",
+      "ref_id": "SETB-REF-132",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.fao.org/4/aq354e/aq354e.pdf",
+      "sha256": "81c5fb34b6bc26a64e3656d79db5286df3af2edbed41f371da693caf09b5f7f5",
+      "url": "https://www.fao.org/4/aq354e/aq354e.pdf"
+    },
+    {
+      "bytes": 4274527,
+      "demand_ids": [
+        "FZ-W3-WB-BG-0801"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-15"
+      ],
+      "pages": 71,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-133_cf5918380244.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-133_cf5918380244.pdf",
+      "ref_id": "SETB-REF-133",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.fao.org/4/v6460e/v6460e.pdf",
+      "sha256": "cf5918380244b7e0d529d760516d580ead31df641f9d564f8f68c06b11efbf94",
+      "url": "https://www.fao.org/4/v6460e/v6460e.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W2-WB-BG-0275"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-134",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.fao.org/4/x6899e/x6899e04.htm"
+    },
+    {
+      "bytes": 2930391,
+      "demand_ids": [
+        "FZ-W3-WB-BG-0992"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "pages": 109,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-135_cbf19f2ea449.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-135_cbf19f2ea449.pdf",
+      "ref_id": "SETB-REF-135",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.fao.org/fileadmin/user_upload/ags/publications/K1455E.pdf",
+      "sha256": "cbf19f2ea449666015508a356d5303252e28fa7a3ddafb3ae31460ff518fbba6",
+      "url": "https://www.fao.org/fileadmin/user_upload/ags/publications/K1455E.pdf"
+    },
+    {
+      "demand_ids": [
+        "FZ-W2-WB-BG-0341"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-136",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.fhwa.dot.gov/publications/research/infrastructure/pavements/97148/060.cfm"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1547"
+      ],
+      "doi": null,
+      "http_status": 404,
+      "note": "http_404",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-137",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.food.gov.uk/print/pdf/node/8121"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1047"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-138",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr190/chapter_13.pdf"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1194"
+      ],
+      "doi": null,
+      "http_status": 500,
+      "note": "http_500",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-139",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.gccpo.org/doc/ElectronicPublication/SpecificationsEn/29239.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1126"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-14"
+      ],
+      "ref_id": "SETB-REF-140",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.hirai.co.jp/case_en/etching-or-bending-leadframe/"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1273"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "ref_id": "SETB-REF-141",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.isrispecs.org/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-0848"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-142",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.lallemand.com/production-and-use-of-wine-active-dry-yeast/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-0780"
+      ],
+      "doi": null,
+      "http_status": 202,
+      "note": "html_landing_or_web_reference",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-143",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.legislation.gov.uk/eudn/2012/135/annexes"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W2-WB-BG-0229"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-144",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.lime.org/frequently-asked-questions/"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0985"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-145",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.loc.gov/preservation/conservators/bachbase/bbcgloss.html"
+    },
+    {
+      "demand_ids": [
+        "FZ-W2-WB-BG-0296"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "TimeoutError",
+      "packages": [
+        "EP-17"
+      ],
+      "ref_id": "SETB-REF-146",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.merckmillipore.com/BT/en/product/mm/113885"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1092"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-147",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.nature.com/articles/s41557-025-01940-7"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "P2-W2-096"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-148",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.nouryon.com/products/sodium-chlorate/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W2-WB-BG-0315",
+        "FZ-W3-WB-BG-0733"
+      ],
+      "doi": null,
+      "http_status": null,
+      "note": "URLError",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-149",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.nrel.gov/"
+    },
+    {
+      "bytes": 10755518,
+      "demand_ids": [
+        "FZ-W3-WB-BG-1145"
+      ],
+      "doi": null,
+      "packages": [
+        "EP-08"
+      ],
+      "pages": 598,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-150_eb946226d9ba.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-150_eb946226d9ba.pdf",
+      "ref_id": "SETB-REF-150",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.osti.gov/servlets/purl/1569246/",
+      "sha256": "eb946226d9ba4fd224411394d9d7820c3db8ba8fb6ba9feebb5ab6352e2e05b4",
+      "url": "https://www.osti.gov/servlets/purl/1569246/"
+    },
+    {
+      "bytes": 1591311,
+      "demand_ids": [
+        "P2-W2-022"
+      ],
+      "doi": null,
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "pages": 48,
+      "parsed_md_rel_path": "experiments/_hydrated_sources/parsed/SETB-REF-151_7739851a4555.md",
+      "pdf_rel_path": "experiments/_hydrated_sources/pdfs/SETB-REF-151_7739851a4555.pdf",
+      "ref_id": "SETB-REF-151",
+      "resolution_status": "hydrated_oa_pdf",
+      "resolved_url": "https://www.osti.gov/servlets/purl/6477566",
+      "sha256": "7739851a4555851d835e1cabddf55fe06ac5507b9d9eab1e9248c813c2adb33e",
+      "url": "https://www.osti.gov/servlets/purl/6477566"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1955"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-152",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.oxy.com/ourbusinesses/chemicals/products/documents/causticsoda/caustic.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1561"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-15"
+      ],
+      "ref_id": "SETB-REF-153",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.paptexpmc.com/en/products/press-felt"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1055"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-154",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.pqcorp.com/products/"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-0984"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "ref_id": "SETB-REF-155",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.prab.com/metal-scrap-processing-equipment/"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1146"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "ref_id": "SETB-REF-156",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.ruf-briquetter.com/swarf-briquetting/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-0917"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "publisher_paywall_or_antibot_skipped",
+      "packages": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "ref_id": "SETB-REF-157",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.sciencedirect.com/science/article/abs/pii/S0022024816301567"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-1539"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "publisher_paywall_or_antibot_skipped",
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "ref_id": "SETB-REF-158",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.sciencedirect.com/science/article/pii/S2090447923004744"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-0971",
+        "FZ-W3-WB-BG-1008"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-159",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.solvay.com/en/aq-2-amylanthraquinone-and-eq-2-ethylanthraquinone"
+    },
+    {
+      "demand_ids": [
+        "P2-W1-021"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-160",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.solvay.com/en/article/inventing-soda-ash-again"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-0976"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-161",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.solvay.com/en/brands/interox"
+    },
+    {
+      "demand_ids": [
+        "P2-W2-042"
+      ],
+      "doi": null,
+      "http_status": 403,
+      "note": "http_403",
+      "packages": [
+        "EP-08"
+      ],
+      "ref_id": "SETB-REF-162",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.solvay.com/sites/g/files/srpend221/files/2021-01/PSS-Sodium-Bicarbonate.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1852"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "EP-14"
+      ],
+      "ref_id": "SETB-REF-163",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.sumibe.co.jp/english/question/product/it-materials/index.html"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-0857"
+      ],
+      "doi": null,
+      "http_status": 405,
+      "note": "http_405",
+      "packages": [
+        "EP-29-30-GOV"
+      ],
+      "ref_id": "SETB-REF-164",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.tchuan.gov.cn/uploadfile/47/Attachment/22a44497b5.pdf"
+    },
+    {
+      "content_type": "text/html",
+      "demand_ids": [
+        "FZ-W3-WB-BG-1280"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "Verified HTTP 200 public HTML reference/standard/patent page (non-PDF).",
+      "packages": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "ref_id": "SETB-REF-165",
+      "resolution_status": "public_web_html_reference",
+      "url": "https://www.tokaicarbon.co.jp/en/products/graphite/summary/"
+    },
+    {
+      "demand_ids": [
+        "FZ-W3-WB-BG-0875"
+      ],
+      "doi": null,
+      "http_status": 200,
+      "note": "antibot_or_captcha_gate_respected",
+      "packages": [
+        "EP-14"
+      ],
+      "ref_id": "SETB-REF-166",
+      "resolution_status": "unreachable_or_restricted_ref",
+      "url": "https://www.ulbrich.com/markets/solar-industry-metals/"
+    }
+  ],
+  "external_resolution_summary": {
+    "doi_metadata_verified_local_hydration_recipe": 6,
+    "hydrated_oa_pdf": 27,
+    "public_web_html_reference": 89,
+    "unreachable_or_restricted_ref": 44
+  },
+  "per_package_summary": [
+    {
+      "cluster_id": "CLUSTER-ELECTRONICS",
+      "demands_with_url_or_doi_count": 10,
+      "episode_id": "EP-14",
+      "external_ref_ids": [
+        "SETB-REF-018",
+        "SETB-REF-046",
+        "SETB-REF-103",
+        "SETB-REF-104",
+        "SETB-REF-116",
+        "SETB-REF-117",
+        "SETB-REF-140",
+        "SETB-REF-163",
+        "SETB-REF-166"
+      ],
+      "external_resolution_counts": {
+        "public_web_html_reference": 6,
+        "unreachable_or_restricted_ref": 3
+      },
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0135",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 270,
+          "preparsed_status": true,
+          "repo_rel_path": "htam/projects/lcia-studies/runs/pv-lca-paper-plan-20261130/r2/manufacturing/runda-plant-water-closure/program-4a12152437a8b23f/reviews/program-review:71f0e5f96d51fcc2d944d541a8684b7e/fixed/a3de406f6d58d5fe916476ade38ce9eb9245f549df38204312a5f989fbeb0d0b.pdf",
+          "sha256": "a3de406f6d58d5fe916476ade38ce9eb9245f549df38204312a5f989fbeb0d0b"
+        },
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0373",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 61,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/PKG-POLYMER-PKG/native/program-ab7bf4b98a512b9d/reviews/program-review:7a45e0fd0590d3ccf44afffb5d7aa219/fixed/3d86ce8ec44ab1dd2a88628fee58e839f136e2d9133612a1bc42f05809278ff2.pdf",
+          "sha256": "3d86ce8ec44ab1dd2a88628fee58e839f136e2d9133612a1bc42f05809278ff2"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0757",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 1,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/pv-lca-paper-plan-20261130/CLOSURE-M3-20261204/FINAL-M3-20261204/figures/figure-4-spatial-water.pdf",
+          "sha256": "303764da4576c36a1e4c53e1ef94b4f0916cf5a2f56b269088415538ea1b2e67"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0769",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 251,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/pv-lca-paper-plan-20261130/h2-wafer-only/evidence/gaoce-2024.pdf",
+          "sha256": "e33670504768c83f7dfd588bbf52ee96ffcabea9e3c0423e68717c3c766212ad"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0770",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 250,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/pv-lca-paper-plan-20261130/h2-wafer-only/evidence/shuangliang-2024.pdf",
+          "sha256": "4977850b1f6867e0856e24f5786e1fb8ca0c849a322c92073822fba2f2a75b33"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0771",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 45,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/pv-lca-paper-plan-20261130/h2-wafer-only/evidence/shuangliang-response-auditor.pdf",
+          "sha256": "663c0e231f24bd8f0c09650623a855ccdad588b80c5b0d90733839d99920d0c6"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0772",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 262,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/pv-lca-paper-plan-20261130/h2-wafer-only/evidence/tcl-2024.pdf",
+          "sha256": "29c34cc8a09d7b941c805839043f2f0ddca89cfd43eae5680f7b7323a98194ec"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0773",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 245,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/pv-lca-paper-plan-20261130/h2-wafer-poly-closure/evidence/daqo-2024-annual.pdf",
+          "sha256": "b9e1f8ecd271d150f655bd9ad54743da612a88c496b57ba83dc524d7758ed60c"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0774",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 2,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/pv-lca-paper-plan-20261130/h2-wafer-poly-closure/evidence/gcl-2024-output.pdf",
+          "sha256": "26a7d13e0f49bfdf8d51cee8919658da368498585dcc31dc2d9428b1f771bad3"
+        }
+      ],
+      "local_verified_docs_count": 9,
+      "pkg_id": "PKG-ELECTRONICS-SEMI",
+      "stages": [
+        "C1",
+        "E1"
+      ],
+      "strict_double_clean": true,
+      "targets": 6,
+      "unique_external_refs_count": 9
+    },
+    {
+      "cluster_id": "CLUSTER-PAPER-WOOD",
+      "demands_with_url_or_doi_count": 16,
+      "episode_id": "EP-15",
+      "external_ref_ids": [
+        "SETB-REF-005",
+        "SETB-REF-006",
+        "SETB-REF-013",
+        "SETB-REF-029",
+        "SETB-REF-034",
+        "SETB-REF-038",
+        "SETB-REF-061",
+        "SETB-REF-062",
+        "SETB-REF-066",
+        "SETB-REF-078",
+        "SETB-REF-096",
+        "SETB-REF-127",
+        "SETB-REF-133",
+        "SETB-REF-138",
+        "SETB-REF-145",
+        "SETB-REF-153"
+      ],
+      "external_resolution_counts": {
+        "hydrated_oa_pdf": 4,
+        "public_web_html_reference": 11,
+        "unreachable_or_restricted_ref": 1
+      },
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [
+        {
+          "doc_genre": "standard_or_yearbook",
+          "doc_id": "DOC-0001",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 13,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/FZ-W0-DEFECT-WB-PR-0006/gb18599-2020.pdf",
+          "sha256": "90d4dafd52de347b3d95efd824b5e537d68ce4630b5bbc11c283ec7d47067de9"
+        },
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0047",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 166,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/P2-W3-006/eia/changde-guangfu-bamboo-charcoal-3000t.pdf",
+          "sha256": "10ea9c5e28a64d6320129acad6969bcc1b8db360bba69abbbd306f2bba2515e5"
+        },
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0048",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 51,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/P2-W3-006/eia/jiangmen-enping-mechanism-charcoal-1500t.pdf",
+          "sha256": "ecbf6858a85d1d0a70ae4b255c5eabef29c8243584594aa50d4294bf93e750c5"
+        },
+        {
+          "doc_genre": "standard_or_yearbook",
+          "doc_id": "DOC-0071",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 27,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/WASTE-BRIDGE-ED-MEMBRANE-SHEETS/hj662-2013.pdf",
+          "sha256": "48f22288b8e15fc9555602f38cf288e21e3b76526c3d9a97ff957530266c8bca"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0073",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 37,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/WASTE-BRIDGE-ED-MEMBRANE-SHEETS/nhwl-2025.pdf",
+          "sha256": "704430dd99dccac838b05b6f3d0eb56cab11807c88aee6540e7f19a3dd77695d"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0157",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 144,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/archive/draft-saved/FZ-W3-WB-BG-0794/research/mzj.pdf",
+          "sha256": "fc21e78008528ca50a2355e25349a7c43c639865bb2f50fdf6bcf1e39376695b"
+        },
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0164",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 169,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/archive/draft-saved/FZ-W3-WB-BG-0794/research/rongjiang.pdf",
+          "sha256": "d97114c3c984c80e1dfe3ff695b9b07e9b435c05c3eac3fb37a279aac1c6d28c"
+        },
+        {
+          "doc_genre": "standard_or_yearbook",
+          "doc_id": "DOC-0184",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 17,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/archive/draft-saved/WASTE-BRIDGE-MSW-LANDFILL/evidence/GB16889-2024.pdf",
+          "sha256": "cf51592ecf40de466b7e811f49afa3fe84ee313a59ad47acc3044fa42f2c7879"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0193",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 18,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/archive/draft-saved/WASTE-BRIDGE-WOODCHAR-RESIDUE/evidence/web/CN-waste-catalog-2024.pdf",
+          "sha256": "da028f8ef0f9c441c7647564cea8a8d79203c495d459d9ac8a4fbd02502c6133"
+        },
+        {
+          "doc_genre": "standard_or_yearbook",
+          "doc_id": "DOC-0194",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 6,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/archive/draft-saved/WASTE-BRIDGE-WOODCHAR-RESIDUE/evidence/web/HJ761-2015.pdf",
+          "sha256": "2ddd8eae64abf6fded09ad644aa67bb54ea8cebe525cd7e8d22adb6d9dac87e0"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0195",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 5,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/archive/draft-saved/WASTE-BRIDGE-WOODCHAR-RESIDUE/evidence/web/mee-industrial-draft-compilation.pdf",
+          "sha256": "00d4596da0407c346401a7a8819028cc3638d28211f35594f260cf9e42d946c3"
+        },
+        {
+          "doc_genre": "journal_paper",
+          "doc_id": "DOC-0366",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "doi_hash_hydration_only",
+          "pages": 2,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/PKG-POLYMER-PKG/native/program-7e9c3e959e864833/work/evidence/condom_s1.pdf",
+          "sha256": "91b1bd7ebfbe7f6cdbcdf4027ea58e6abef554b794a591533a0a42e58b1989ed"
+        }
+      ],
+      "local_verified_docs_count": 12,
+      "pkg_id": "PKG-PAPER-PRINT-WOOD",
+      "stages": [
+        "C2",
+        "E1"
+      ],
+      "strict_double_clean": true,
+      "targets": 6,
+      "unique_external_refs_count": 16
+    },
+    {
+      "cluster_id": "CLUSTER-BATTERY",
+      "demands_with_url_or_doi_count": 9,
+      "episode_id": "EP-16",
+      "external_ref_ids": [
+        "SETB-REF-001",
+        "SETB-REF-003",
+        "SETB-REF-053",
+        "SETB-REF-057",
+        "SETB-REF-059",
+        "SETB-REF-071",
+        "SETB-REF-099",
+        "SETB-REF-107",
+        "SETB-REF-115"
+      ],
+      "external_resolution_counts": {
+        "doi_metadata_verified_local_hydration_recipe": 2,
+        "public_web_html_reference": 6,
+        "unreachable_or_restricted_ref": 1
+      },
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0211",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 27,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/FZ-W3-WB-BG-0688/followup/sources/tianshuo-EIA-public-extract.pdf",
+          "sha256": "674b41a412407e7f40da0ee5714cf3f2f4408bf6756d0a28cdbf821ce877d11b"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0212",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 12,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/FZ-W3-WB-BG-0688/reviews/rev-038563eb6f2e/frozen/workspace/runs/_pkg-loop/PKG-WASTE-BENCHMARK/assignment-1/cards/FZ-W3-WB-BG-0688/sources/CN118343751A.pdf",
+          "sha256": "7bcfd23897ebc6ead297cfd0197ee68d0c97bce13dece72bd2965713959b8f48"
+        },
+        {
+          "doc_genre": "standard_or_yearbook",
+          "doc_id": "DOC-0213",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 10,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/FZ-W3-WB-BG-0688/reviews/rev-038563eb6f2e/frozen/workspace/runs/_pkg-loop/PKG-WASTE-BENCHMARK/assignment-1/cards/FZ-W3-WB-BG-0688/sources/HJ1186-2021.pdf",
+          "sha256": "933c70c35fa25aa48321597bcef338135f40b32cc3db6e016490cb73b6852fd1"
+        },
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0463",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 230,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/PKG-REFINE-LUBE-COAT/multipool/FZ-W3-WB-BG-0802/program-ffe8e9080b8ec05e/work/tongling.pdf",
+          "sha256": "a44222aa1594340b3b8aa146f394b35de8c42aa36c7817bcd3c52b485668c27a"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0842",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 8,
+          "preparsed_status": false,
+          "repo_rel_path": "htam/materials/packages/tiangong-package-gap-global-main-20261110/apple-scm-reuse-20261110/apple/material-dispatch-20261115/program-a6e8cdce9ee170c2/reviews/program-review:6cded8bf6e16d3d6988ed934a10d7897/fixed/4c9482b59b0f47cc41584062742faf2d72b802502647982d59266f2c57030aba.pdf",
+          "sha256": "4c9482b59b0f47cc41584062742faf2d72b802502647982d59266f2c57030aba"
+        },
+        {
+          "doc_genre": "journal_paper",
+          "doc_id": "DOC-0903",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 21,
+          "preparsed_status": false,
+          "repo_rel_path": "htam/materials/packages/tiangong-package-gap-global-main-20261110/apple-scm-reuse-20261110/apple/scientific-followthrough/a12-xia-foshan-closed-loop-20261124/Xia-et-al-2026-en19163749.pdf",
+          "sha256": "16f7874c282b549acd444bfa1db02fe9e9e8de610c36ba6d61a2b0093145a77f"
+        },
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0911",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 7,
+          "preparsed_status": false,
+          "repo_rel_path": "htam/materials/packages/tiangong-package-gap-global-main-20261110/apple-scm-reuse-20261110/apple/scientific-followthrough/b06-industrial-rolling-20261122/mingtai-70w-feasibility-20211218.pdf",
+          "sha256": "c463bd21586636561eaf8356e6bcdf9bba076ec18df109005a42f503b6c845db"
+        },
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0921",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 133,
+          "preparsed_status": false,
+          "repo_rel_path": "htam/materials/packages/tiangong-package-gap-global-main-20261110/apple-scm-reuse-20261110/apple/scientific-followthrough/b09-quzhou-huachuang-cathode-20261124/Quzhou-Huachuang-Copper-Foil-EIA.pdf",
+          "sha256": "58ca8764bd8d68b81dae1319ef73f892373553cc81c5de5e7c5db6f7c7d83247"
+        },
+        {
+          "doc_genre": "journal_paper",
+          "doc_id": "DOC-0964",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "doi_hash_hydration_only",
+          "pages": 11,
+          "preparsed_status": false,
+          "repo_rel_path": "htam/materials/packages/tiangong-package-gap-global-main-20261110/apple-scm-reuse-20261110/apple/scientific-followthrough/lfp-recovered-precursors-20261118/ACS-ao5c07786_si_001.pdf",
+          "sha256": "d92df4b15a0c5f70a6b447913b92a49682efe6bdf8512154ab11db1cdaa4bfd0"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0965",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 2,
+          "preparsed_status": false,
+          "repo_rel_path": "htam/materials/packages/tiangong-package-gap-global-main-20261110/apple-scm-reuse-20261110/apple/scientific-followthrough/lfp-recovered-precursors-20261118/Abbasi-2026-mmc1.pdf",
+          "sha256": "aa41b62d14539fd5d7303931be32c40f6449618311a129ce1a25aa9740e2e032"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0966",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 21,
+          "preparsed_status": false,
+          "repo_rel_path": "htam/materials/packages/tiangong-package-gap-global-main-20261110/apple-scm-reuse-20261110/apple/scientific-followthrough/lfp-recovered-precursors-20261118/Bui-2025-mmc1.pdf",
+          "sha256": "d91707f39df04bb14d1484667fa31ffc4ed4dcae9e3370961e456b406641b0c5"
+        },
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0967",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 406,
+          "preparsed_status": false,
+          "repo_rel_path": "htam/materials/packages/tiangong-package-gap-global-main-20261110/apple-scm-reuse-20261110/apple/scientific-followthrough/ls-source-recovery-20261116/langsai-2023-eia-official.pdf",
+          "sha256": "ee5cf36831e7f37ca9c86bd4bc0e0a45bf58cd225d07d8875e380f94e8111df4"
+        },
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0991",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 595,
+          "preparsed_status": false,
+          "repo_rel_path": "htam/materials/packages/tiangong-package-gap-global-main-20261110/apple-scm-reuse-20261110/apple/scientific-followthrough/taixing-cobalt-chloride-doped-oxide-20261120/taixing-oxide-eia-2023.pdf",
+          "sha256": "d6ee74fef46ee38e537ac05340381c7f1f53541c9e9a0c8524f49394afe6b42e"
+        }
+      ],
+      "local_verified_docs_count": 13,
+      "pkg_id": "PKG-BATTERY-RECYCLE",
+      "stages": [
+        "C1/C2",
+        "E1",
+        "M2"
+      ],
+      "strict_double_clean": true,
+      "targets": 6,
+      "unique_external_refs_count": 9
+    },
+    {
+      "cluster_id": "CLUSTER-AGRI-BIOFERM",
+      "demands_with_url_or_doi_count": 37,
+      "episode_id": "EP-17",
+      "external_ref_ids": [
+        "SETB-REF-007",
+        "SETB-REF-008",
+        "SETB-REF-011",
+        "SETB-REF-020",
+        "SETB-REF-022",
+        "SETB-REF-026",
+        "SETB-REF-028",
+        "SETB-REF-032",
+        "SETB-REF-039",
+        "SETB-REF-045",
+        "SETB-REF-047",
+        "SETB-REF-058",
+        "SETB-REF-064",
+        "SETB-REF-069",
+        "SETB-REF-072",
+        "SETB-REF-075",
+        "SETB-REF-084",
+        "SETB-REF-086",
+        "SETB-REF-087",
+        "SETB-REF-088",
+        "SETB-REF-092",
+        "SETB-REF-093",
+        "SETB-REF-094",
+        "SETB-REF-098",
+        "SETB-REF-100",
+        "SETB-REF-102",
+        "SETB-REF-112",
+        "SETB-REF-124",
+        "SETB-REF-128",
+        "SETB-REF-129",
+        "SETB-REF-132",
+        "SETB-REF-134",
+        "SETB-REF-137",
+        "SETB-REF-142",
+        "SETB-REF-146"
+      ],
+      "external_resolution_counts": {
+        "doi_metadata_verified_local_hydration_recipe": 2,
+        "hydrated_oa_pdf": 5,
+        "public_web_html_reference": 16,
+        "unreachable_or_restricted_ref": 12
+      },
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0581",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 1,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/runs/URBAN-WATER-20261129/upstream/pam/devin-pam-candidate/program-e9246eea771154b4/work/evidence/jidi-page108.pdf",
+          "sha256": "196be0d1d2f575f0cb6311bfde333ef6535c4b8414ef464bcfe62c2b30007a85"
+        },
+        {
+          "doc_genre": "standard_or_yearbook",
+          "doc_id": "DOC-0908",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 10,
+          "preparsed_status": false,
+          "repo_rel_path": "htam/materials/packages/tiangong-package-gap-global-main-20261110/apple-scm-reuse-20261110/apple/scientific-followthrough/al-source-recovery-20261117/cecchel-2018-crossbeam.pdf",
+          "sha256": "9bfc6f8d2ff2f36ca786c6a9c93dc544e92e28767ab545f05feb19b0c027a8e9"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-1061",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 9,
+          "preparsed_status": false,
+          "repo_rel_path": "htam/materials/packages/tiangong-package-gap-global-main-20261110/opportunity-review-20261110/urban-water-sector/beijing-huaneng/program-042b3b18845be650/work/evidence/gaobeidian-plant-20261124/swj-202304-tech-P020230418374213146813.pdf",
+          "sha256": "5e1ff4fa72cb6a3fd230e5a13485ef05618cef2b9dbd83060cd678555222d617"
+        }
+      ],
+      "local_verified_docs_count": 3,
+      "pkg_id": "PKG-AGRI-FOOD-BIOFERM",
+      "stages": [
+        "C2",
+        "E1"
+      ],
+      "strict_double_clean": true,
+      "targets": 6,
+      "unique_external_refs_count": 35
+    },
+    {
+      "cluster_id": "CLUSTER-PV-FLUORO-SILICON",
+      "demands_with_url_or_doi_count": 19,
+      "episode_id": "PKG-PV-FLUORO-SILICON",
+      "external_ref_ids": [
+        "SETB-REF-004",
+        "SETB-REF-017",
+        "SETB-REF-030",
+        "SETB-REF-035",
+        "SETB-REF-052",
+        "SETB-REF-063",
+        "SETB-REF-068",
+        "SETB-REF-070",
+        "SETB-REF-073",
+        "SETB-REF-074",
+        "SETB-REF-083",
+        "SETB-REF-089",
+        "SETB-REF-097",
+        "SETB-REF-105",
+        "SETB-REF-106",
+        "SETB-REF-110",
+        "SETB-REF-125",
+        "SETB-REF-149",
+        "SETB-REF-151",
+        "SETB-REF-157"
+      ],
+      "external_resolution_counts": {
+        "doi_metadata_verified_local_hydration_recipe": 1,
+        "hydrated_oa_pdf": 4,
+        "public_web_html_reference": 11,
+        "unreachable_or_restricted_ref": 4
+      },
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [],
+      "local_verified_docs_count": 0,
+      "pkg_id": "PKG-PV-FLUORO-SILICON",
+      "stages": [
+        "C1/C2",
+        "E1"
+      ],
+      "strict_double_clean": true,
+      "targets": 6,
+      "unique_external_refs_count": 20
+    },
+    {
+      "cluster_id": "CLUSTER-STEEL-METALLURGY",
+      "demands_with_url_or_doi_count": 17,
+      "episode_id": "PKG-STEEL-METALLURGY",
+      "external_ref_ids": [
+        "SETB-REF-009",
+        "SETB-REF-014",
+        "SETB-REF-024",
+        "SETB-REF-025",
+        "SETB-REF-031",
+        "SETB-REF-056",
+        "SETB-REF-065",
+        "SETB-REF-090",
+        "SETB-REF-113",
+        "SETB-REF-114",
+        "SETB-REF-119",
+        "SETB-REF-130",
+        "SETB-REF-136",
+        "SETB-REF-143",
+        "SETB-REF-165"
+      ],
+      "external_resolution_counts": {
+        "doi_metadata_verified_local_hydration_recipe": 1,
+        "hydrated_oa_pdf": 2,
+        "public_web_html_reference": 5,
+        "unreachable_or_restricted_ref": 7
+      },
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [],
+      "local_verified_docs_count": 0,
+      "pkg_id": "PKG-STEEL-METALLURGY",
+      "stages": [
+        "C2",
+        "E1"
+      ],
+      "strict_double_clean": true,
+      "targets": 6,
+      "unique_external_refs_count": 15
+    },
+    {
+      "cluster_id": "CLUSTER-TEXTILE-OPEN",
+      "demands_with_url_or_doi_count": 12,
+      "episode_id": "PKG-TEXTILE-02",
+      "external_ref_ids": [
+        "SETB-REF-010",
+        "SETB-REF-016",
+        "SETB-REF-023",
+        "SETB-REF-033",
+        "SETB-REF-040",
+        "SETB-REF-055",
+        "SETB-REF-060",
+        "SETB-REF-077",
+        "SETB-REF-101",
+        "SETB-REF-106",
+        "SETB-REF-118"
+      ],
+      "external_resolution_counts": {
+        "hydrated_oa_pdf": 3,
+        "public_web_html_reference": 5,
+        "unreachable_or_restricted_ref": 3
+      },
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [],
+      "local_verified_docs_count": 0,
+      "pkg_id": "PKG-TEXTILE-02",
+      "stages": [
+        "E1",
+        "E2"
+      ],
+      "strict_double_clean": true,
+      "targets": 6,
+      "unique_external_refs_count": 11
+    },
+    {
+      "cluster_id": "CLUSTER-MATRIX-AUDIT-TOPO",
+      "demands_with_url_or_doi_count": 0,
+      "episode_id": "EP-24",
+      "external_ref_ids": [],
+      "external_resolution_counts": {},
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [],
+      "local_verified_docs_count": 0,
+      "pkg_id": null,
+      "stages": [
+        "M1"
+      ],
+      "strict_double_clean": true,
+      "targets": 6,
+      "unique_external_refs_count": 0
+    },
+    {
+      "cluster_id": "CLUSTER-GRANULARITY-DIAG",
+      "demands_with_url_or_doi_count": 0,
+      "episode_id": "EP-28",
+      "external_ref_ids": [],
+      "external_resolution_counts": {},
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0003",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 465,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/FZ-W0-WB-BG-0395-cpl/cangzhou-xuyang-cpl-300kt-tech-upgrade-eia-2025.pdf",
+          "sha256": "2b6f6f3fbf73d49260da0dc5218bffb0fa7e7521edda68da345c4dd7ae899cae"
+        },
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0004",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 10,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/FZ-W0-WB-BG-0395-cpl/cangzhou-xuyang-cpl-attachment-2.pdf",
+          "sha256": "b3b29a0db1f0de7c543f3bd6aaf5e124334ad447fe5635284fb784e4593c3b27"
+        },
+        {
+          "doc_genre": "eia_report",
+          "doc_id": "DOC-0011",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 42,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/FZ-W1-WB-BG-0019/meixian-baotong-scrap-steel-eia-2023.pdf",
+          "sha256": "a6e3a63fd55bc6172edc324585f8fb0b14a68c2d09b03d6753321e44386f4f4a"
+        },
+        {
+          "doc_genre": "acceptance_monitoring",
+          "doc_id": "DOC-0019",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 18,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/FZ-W3-WB-BG-0680/yizheng-pta-acceptance-2025.pdf",
+          "sha256": "fb924d110dd3756ffc44a49182468bf308f795d8b43e241a3d98de179cffb173"
+        },
+        {
+          "doc_genre": "standard_or_yearbook",
+          "doc_id": "DOC-0005",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 9,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/FZ-W1-WB-BG-0019/cq-oily-metal-chips-hw-guide-2023.pdf",
+          "sha256": "f13e91377918879d5b6992d9db21bb2494b5add0ea798508f4af2bfd855fc3a4"
+        },
+        {
+          "doc_genre": "standard_or_yearbook",
+          "doc_id": "DOC-0034",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 9,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/FZ-W3-WB-BG-0714/yongyue-2023-esg.pdf",
+          "sha256": "242c3308684bcbe39959311928549c1fdb975ef0b59bca29c214907d6235839b"
+        },
+        {
+          "doc_genre": "journal_paper",
+          "doc_id": "DOC-0002",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "doi_hash_hydration_only",
+          "pages": 9,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/FZ-W0-DEFECT-WB-PR-0008/shanghai-medwaste.pdf",
+          "sha256": "36287e650f24a45365c75c587b7f241eee69da633e0a34f961622dd897a6969e"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0009",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 41,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/FZ-W1-WB-BG-0019/mee-42-waste-resource-coefficient-handbook-2021.pdf",
+          "sha256": "76935ab8e07d4ba594ce576d9e16313d751f4932f0a67da1012483dc5f5d4257"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0012",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 44,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/FZ-W1-WB-BG-0019/moc-china-renewable-resources-report.pdf",
+          "sha256": "0bce2783a6afb01898de9468323e113b7e44b11c0ff925c14167bd3e9c32aee3"
+        },
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0104",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 2,
+          "preparsed_status": false,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/sources/yantai-precast-2025/decision-keshu.pdf",
+          "sha256": "b1107b8e3af87980786105409beeaedca783a7a48b6748113da8fef6b103d9d9"
+        }
+      ],
+      "local_verified_docs_count": 10,
+      "pkg_id": null,
+      "stages": [
+        "C2/M2"
+      ],
+      "strict_double_clean": true,
+      "targets": 5,
+      "unique_external_refs_count": 0
+    },
+    {
+      "cluster_id": "CLUSTER-CHLORALKALI",
+      "demands_with_url_or_doi_count": 43,
+      "episode_id": "EP-08",
+      "external_ref_ids": [
+        "SETB-REF-002",
+        "SETB-REF-015",
+        "SETB-REF-017",
+        "SETB-REF-021",
+        "SETB-REF-027",
+        "SETB-REF-036",
+        "SETB-REF-037",
+        "SETB-REF-041",
+        "SETB-REF-042",
+        "SETB-REF-043",
+        "SETB-REF-044",
+        "SETB-REF-048",
+        "SETB-REF-049",
+        "SETB-REF-050",
+        "SETB-REF-051",
+        "SETB-REF-054",
+        "SETB-REF-076",
+        "SETB-REF-079",
+        "SETB-REF-080",
+        "SETB-REF-081",
+        "SETB-REF-082",
+        "SETB-REF-085",
+        "SETB-REF-091",
+        "SETB-REF-111",
+        "SETB-REF-120",
+        "SETB-REF-122",
+        "SETB-REF-123",
+        "SETB-REF-126",
+        "SETB-REF-131",
+        "SETB-REF-139",
+        "SETB-REF-144",
+        "SETB-REF-147",
+        "SETB-REF-148",
+        "SETB-REF-150",
+        "SETB-REF-152",
+        "SETB-REF-154",
+        "SETB-REF-159",
+        "SETB-REF-160",
+        "SETB-REF-161",
+        "SETB-REF-162"
+      ],
+      "external_resolution_counts": {
+        "hydrated_oa_pdf": 7,
+        "public_web_html_reference": 22,
+        "unreachable_or_restricted_ref": 11
+      },
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [
+        {
+          "doc_genre": "distractor_same_domain",
+          "doc_id": "DOC-0169",
+          "integrity": "valid_pdf",
+          "open_redistribution_status": "open_redistributable",
+          "pages": 44,
+          "preparsed_status": true,
+          "repo_rel_path": "tiangong-lca-workbench/workspace/archive/draft-saved/FZ-W3-WB-BG-1499/evidence/basis.pdf",
+          "sha256": "3b2c5db83cf2ceb6b320ef709c71de9ced3bffc58d8493ece72018fce0c51093"
+        }
+      ],
+      "local_verified_docs_count": 1,
+      "pkg_id": "PKG-CHLORALKALI-INORG",
+      "stages": [
+        "C1/C2",
+        "E1",
+        "M1"
+      ],
+      "strict_double_clean": false,
+      "targets": 7,
+      "unique_external_refs_count": 40
+    },
+    {
+      "cluster_id": "CLUSTER-NONMETAL-REVIEW-B",
+      "demands_with_url_or_doi_count": 0,
+      "episode_id": "EP-23R",
+      "external_ref_ids": [],
+      "external_resolution_counts": {},
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [],
+      "local_verified_docs_count": 0,
+      "pkg_id": null,
+      "stages": [
+        "M1"
+      ],
+      "strict_double_clean": false,
+      "targets": 5,
+      "unique_external_refs_count": 0
+    },
+    {
+      "cluster_id": "CLUSTER-OPEN-GOVERN",
+      "demands_with_url_or_doi_count": 14,
+      "episode_id": "EP-29-30-GOV",
+      "external_ref_ids": [
+        "SETB-REF-012",
+        "SETB-REF-019",
+        "SETB-REF-067",
+        "SETB-REF-095",
+        "SETB-REF-108",
+        "SETB-REF-109",
+        "SETB-REF-121",
+        "SETB-REF-135",
+        "SETB-REF-141",
+        "SETB-REF-155",
+        "SETB-REF-156",
+        "SETB-REF-158",
+        "SETB-REF-164"
+      ],
+      "external_resolution_counts": {
+        "hydrated_oa_pdf": 3,
+        "public_web_html_reference": 7,
+        "unreachable_or_restricted_ref": 3
+      },
+      "local_excluded_corrupt_or_lfs_count": 0,
+      "local_excluded_docs": [],
+      "local_verified_docs": [],
+      "local_verified_docs_count": 0,
+      "pkg_id": null,
+      "stages": [
+        "E1/M1"
+      ],
+      "strict_double_clean": false,
+      "targets": 6,
+      "unique_external_refs_count": 13
+    }
+  ],
+  "schema": "icml-lca-set-b-hydration-manifest.v1",
+  "set_b_packages_count": 12,
+  "total_demands_with_url_or_doi_sum": 177,
+  "total_local_excluded_corrupt_or_lfs": 0,
+  "total_local_verified_docs": 48,
+  "total_unique_external_refs": 166
+}

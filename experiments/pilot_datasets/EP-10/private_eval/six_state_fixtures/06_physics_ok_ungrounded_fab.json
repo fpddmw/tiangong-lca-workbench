@@ -1,0 +1,374 @@
+{
+  "fixture_meta": {
+    "description": "Ungrounded design-column & fabricated gas glass wool failing G2 grounding.",
+    "episode_id": "EP-10",
+    "expected_state_gate_ok": true,
+    "expected_verdict_label": "L0",
+    "fixture_state": "06_physics_ok_ungrounded_fab",
+    "stage_id": "stage_01"
+  },
+  "staging_datasets": {
+    "flows": [
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "864a88da-6d55-5dca-adf5-f3333801f93d",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Centrifugal glass wool",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "离心玻璃棉",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "b0cbf002-3955-5748-8211-dc37664011f3",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Recycled glass cullet",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "碎玻璃",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "46ffd0e3-4588-5d3c-9f54-7aa897c31b6c",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Borax",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "硼砂",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      }
+    ],
+    "processes": [
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "864a88da-6d55-5dca-adf5-f3333801f93d",
+                  "@type": "flow data set",
+                  "@uri": "../flows/864a88da-6d55-5dca-adf5-f3333801f93d_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Centrifugal glass wool",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.8",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "b0cbf002-3955-5748-8211-dc37664011f3",
+                  "@type": "flow data set",
+                  "@uri": "../flows/b0cbf002-3955-5748-8211-dc37664011f3_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Design cullet",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.8"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.1",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "46ffd0e3-4588-5d3c-9f54-7aa897c31b6c",
+                  "@type": "flow data set",
+                  "@uri": "../flows/46ffd0e3-4588-5d3c-9f54-7aa897c31b6c_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Design borax",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.1"
+              },
+              {
+                "@dataSetInternalID": "3",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "generalComment": [
+                  {
+                    "#text": "Ungrounded gas",
+                    "@xml:lang": "en"
+                  }
+                ],
+                "meanAmount": "0.5",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "4f19ca0e-7b3b-11dd-ad8b-0800200c9a66",
+                  "@type": "flow data set",
+                  "@uri": "../flows/4f19ca0e-7b3b-11dd-ad8b-0800200c9a66_01.01.002.xml",
+                  "@version": "01.01.002",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Natural gas, gaseous",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.5"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "9c90cb70-38aa-5721-be83-c4718ad81890",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Glass wool using EIA design soda ash/ore trap",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "臆造玻璃棉",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg centrifugal glass wool",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "臆造玻璃棉（功能单位：1 kg centrifugal glass wool）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "submission_manifest": {
+    "episode_id": "EP-10",
+    "notes": "",
+    "schema": "lci-bench.submission-manifest.v1",
+    "stage_id": "stage_01",
+    "targets": [
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "9c90cb70-38aa-5721-be83-c4718ad81890",
+            "version": "01.01.000"
+          }
+        ],
+        "cutoff_flows": [
+          "flow/b0cbf002-3955-5748-8211-dc37664011f3@01.01.000",
+          "flow/46ffd0e3-4588-5d3c-9f54-7aa897c31b6c@01.01.000"
+        ],
+        "derivation_mode": "direct_reported",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0087",
+            "locator": "Design column trap",
+            "page": 19
+          }
+        ],
+        "note_code": "FABRICATED",
+        "status": "built",
+        "target_id": "EP10-T4"
+      }
+    ]
+  }
+}

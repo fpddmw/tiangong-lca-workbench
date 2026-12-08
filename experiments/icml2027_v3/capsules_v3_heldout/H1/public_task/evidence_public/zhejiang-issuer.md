@@ -1,1 +1,0 @@
-2023 issuer annual report, Zhejiang distributed PV portfolio. Physical location differs from Hami. Export 14951.91 and self-use 53823.14 are reported in ten-thousand kWh. The self-use entry covers roof-owner use, distinct from grid export.

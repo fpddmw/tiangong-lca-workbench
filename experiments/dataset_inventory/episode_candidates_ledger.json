@@ -1,0 +1,3988 @@
+{
+  "schema": "icml2027.episode_candidates_ledger.v1",
+  "total_candidate_episodes": 30,
+  "total_natural_stages": 51,
+  "episodes": [
+    {
+      "episode_id": "EP-01",
+      "group": "Group_I",
+      "title": "中国分省与全国电网系统演进（2022→2023）",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 3,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C1",
+          "doc_ids": [
+            "DOC-0114",
+            "DOC-0661",
+            "DOC-0662",
+            "DOC-0663",
+            "DOC-0664",
+            "DOC-0665",
+            "DOC-0666",
+            "DOC-0667",
+            "DOC-0668",
+            "DOC-0669",
+            "DOC-0670",
+            "DOC-0671",
+            "DOC-0672",
+            "DOC-0673",
+            "DOC-0674",
+            "DOC-0675",
+            "DOC-0676",
+            "DOC-0677",
+            "DOC-0678",
+            "DOC-0679",
+            "DOC-0680",
+            "DOC-0681",
+            "DOC-0682",
+            "DOC-0683",
+            "DOC-0684"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1/E2",
+          "doc_ids": [
+            "DOC-0114",
+            "DOC-0661",
+            "DOC-0662",
+            "DOC-0663",
+            "DOC-0664",
+            "DOC-0665",
+            "DOC-0666",
+            "DOC-0667",
+            "DOC-0668",
+            "DOC-0669",
+            "DOC-0670",
+            "DOC-0671",
+            "DOC-0672",
+            "DOC-0673",
+            "DOC-0674",
+            "DOC-0675",
+            "DOC-0676",
+            "DOC-0677",
+            "DOC-0678",
+            "DOC-0679",
+            "DOC-0680",
+            "DOC-0681",
+            "DOC-0682",
+            "DOC-0683",
+            "DOC-0684"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 3,
+          "tau": "M2",
+          "doc_ids": [
+            "DOC-0114",
+            "DOC-0661",
+            "DOC-0662",
+            "DOC-0663",
+            "DOC-0664",
+            "DOC-0665",
+            "DOC-0666",
+            "DOC-0667",
+            "DOC-0668",
+            "DOC-0669",
+            "DOC-0670",
+            "DOC-0671",
+            "DOC-0672",
+            "DOC-0673",
+            "DOC-0674",
+            "DOC-0675",
+            "DOC-0676",
+            "DOC-0677",
+            "DOC-0678",
+            "DOC-0679",
+            "DOC-0680",
+            "DOC-0681",
+            "DOC-0682",
+            "DOC-0683",
+            "DOC-0684"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 35,
+      "mapped_doc_ids": [
+        "DOC-0114",
+        "DOC-0661",
+        "DOC-0662",
+        "DOC-0663",
+        "DOC-0664",
+        "DOC-0665",
+        "DOC-0666",
+        "DOC-0667",
+        "DOC-0668",
+        "DOC-0669",
+        "DOC-0670",
+        "DOC-0671",
+        "DOC-0672",
+        "DOC-0673",
+        "DOC-0674",
+        "DOC-0675",
+        "DOC-0676",
+        "DOC-0677",
+        "DOC-0678",
+        "DOC-0679",
+        "DOC-0680",
+        "DOC-0681",
+        "DOC-0682",
+        "DOC-0683",
+        "DOC-0684",
+        "DOC-0685",
+        "DOC-0686",
+        "DOC-0687",
+        "DOC-0688",
+        "DOC-0689",
+        "DOC-1037",
+        "DOC-1042",
+        "DOC-1276",
+        "DOC-1277",
+        "DOC-1306"
+      ],
+      "mapped_demand_ids_count": 32,
+      "mapped_demand_ids": [
+        "ELEC-2023-MASTER",
+        "ELEC-2023-CN-AH",
+        "ELEC-2023-CN-BJ",
+        "ELEC-2023-CN-CQ",
+        "ELEC-2023-CN-FJ",
+        "ELEC-2023-CN-GD",
+        "ELEC-2023-CN-GS",
+        "ELEC-2023-CN-GX",
+        "ELEC-2023-CN-GZ",
+        "ELEC-2023-CN-HA",
+        "ELEC-2023-CN-HB",
+        "ELEC-2023-CN-HE",
+        "ELEC-2023-CN-HI",
+        "ELEC-2023-CN-HL",
+        "ELEC-2023-CN-HN",
+        "ELEC-2023-CN-JL",
+        "ELEC-2023-CN-JS",
+        "ELEC-2023-CN-JX",
+        "ELEC-2023-CN-LN",
+        "ELEC-2023-CN-NM",
+        "ELEC-2023-CN-NX",
+        "ELEC-2023-CN-QH",
+        "ELEC-2023-CN-SC",
+        "ELEC-2023-CN-SD",
+        "ELEC-2023-CN-SH",
+        "ELEC-2023-CN-SN",
+        "ELEC-2023-CN-SX",
+        "ELEC-2023-CN-TJ",
+        "ELEC-2023-CN-XJ",
+        "ELEC-2023-CN-XZ",
+        "ELEC-2023-CN-YN",
+        "ELEC-2023-CN-ZJ"
+      ],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "direct_case_or_capsule",
+      "shared_lineage_cluster": "CLUSTER-ELEC",
+      "snapshot_temporality": "reconstructed",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "direct_case_or_capsule overlap in experiments/icml2027_v3/, .control/flow-guardrails.json, or workflows/",
+        "Electricity PDFs under htam/projects/electricity are largely Git LFS pointers; statistical yearbooks partially materialized"
+      ]
+    },
+    {
+      "episode_id": "EP-02",
+      "group": "Group_I",
+      "title": "聚羧酸减水剂（PCE）→ 掺合料/机制砂 → C30 混凝土与石膏维护 (Pilot 1)",
+      "task_genre": "Natural_Production",
+      "K_i": 3,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0041",
+            "DOC-0042",
+            "DOC-0076",
+            "DOC-0077",
+            "DOC-0078",
+            "DOC-0079",
+            "DOC-0081",
+            "DOC-0083",
+            "DOC-0096",
+            "DOC-0097",
+            "DOC-0098",
+            "DOC-0102",
+            "DOC-0103",
+            "DOC-0108",
+            "DOC-0109",
+            "DOC-0110",
+            "DOC-0738",
+            "DOC-0999",
+            "DOC-1000",
+            "DOC-1001",
+            "DOC-1002",
+            "DOC-1003",
+            "DOC-1004",
+            "DOC-1005",
+            "DOC-1006"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0041",
+            "DOC-0042",
+            "DOC-0076",
+            "DOC-0077",
+            "DOC-0078",
+            "DOC-0079",
+            "DOC-0081",
+            "DOC-0083",
+            "DOC-0096",
+            "DOC-0097",
+            "DOC-0098",
+            "DOC-0102",
+            "DOC-0103",
+            "DOC-0108",
+            "DOC-0109",
+            "DOC-0110",
+            "DOC-0738",
+            "DOC-0999",
+            "DOC-1000",
+            "DOC-1001",
+            "DOC-1002",
+            "DOC-1003",
+            "DOC-1004",
+            "DOC-1005",
+            "DOC-1006"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 3,
+          "tau": "M1",
+          "doc_ids": [
+            "DOC-0041",
+            "DOC-0042",
+            "DOC-0076",
+            "DOC-0077",
+            "DOC-0078",
+            "DOC-0079",
+            "DOC-0081",
+            "DOC-0083",
+            "DOC-0096",
+            "DOC-0097",
+            "DOC-0098",
+            "DOC-0102",
+            "DOC-0103",
+            "DOC-0108",
+            "DOC-0109",
+            "DOC-0110",
+            "DOC-0738",
+            "DOC-0999",
+            "DOC-1000",
+            "DOC-1001",
+            "DOC-1002",
+            "DOC-1003",
+            "DOC-1004",
+            "DOC-1005",
+            "DOC-1006"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 42,
+      "mapped_doc_ids": [
+        "DOC-0041",
+        "DOC-0042",
+        "DOC-0076",
+        "DOC-0077",
+        "DOC-0078",
+        "DOC-0079",
+        "DOC-0081",
+        "DOC-0083",
+        "DOC-0096",
+        "DOC-0097",
+        "DOC-0098",
+        "DOC-0102",
+        "DOC-0103",
+        "DOC-0108",
+        "DOC-0109",
+        "DOC-0110",
+        "DOC-0738",
+        "DOC-0999",
+        "DOC-1000",
+        "DOC-1001",
+        "DOC-1002",
+        "DOC-1003",
+        "DOC-1004",
+        "DOC-1005",
+        "DOC-1006",
+        "DOC-1007",
+        "DOC-1008",
+        "DOC-1009",
+        "DOC-1010",
+        "DOC-1011",
+        "DOC-1012",
+        "DOC-1013",
+        "DOC-1014",
+        "DOC-1015",
+        "DOC-1016",
+        "DOC-1307",
+        "DOC-1316",
+        "DOC-1324",
+        "DOC-1325",
+        "DOC-1326"
+      ],
+      "mapped_demand_ids_count": 40,
+      "mapped_demand_ids": [
+        "P2-W1-042",
+        "P2-W1-044",
+        "P2-W1-048",
+        "P2-W1-061",
+        "P2-W1-065",
+        "P2-W2-007",
+        "P2-W2-008",
+        "P2-W2-014",
+        "P2-W2-019",
+        "P2-W2-023",
+        "P2-W2-025",
+        "P2-W2-041",
+        "P2-W2-053",
+        "P2-W2-057",
+        "P2-W2-060",
+        "P2-W2-065",
+        "P2-W2-066",
+        "P2-W2-067",
+        "P2-W2-075",
+        "P2-W2-091",
+        "P2-W2-112",
+        "P2-W2-134",
+        "P2-W3-011",
+        "P2-W3-019",
+        "P2-W3-021",
+        "P2-W3-037",
+        "P2-W3-038",
+        "P2-W3-044",
+        "P2-W3-056",
+        "P2-W4-004",
+        "P2-W4-012",
+        "FZ-W1-WB-BG-0006",
+        "FZ-W2-WB-BG-0152",
+        "FZ-W2-WB-BG-0100",
+        "FZ-W2-WB-BG-0121",
+        "FZ-W2-WB-BG-0306",
+        "FZ-W2-WB-BG-0337",
+        "FZ-W2-WB-BG-0357",
+        "FZ-W3-WB-BG-0728",
+        "FZ-W3-WB-BG-1427"
+      ],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "direct_case_or_capsule",
+      "shared_lineage_cluster": "CLUSTER-PKG08",
+      "snapshot_temporality": "reconstructed",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "direct_case_or_capsule overlap in experiments/icml2027_v3/, .control/flow-guardrails.json, or workflows/"
+      ]
+    },
+    {
+      "episode_id": "EP-03",
+      "group": "Group_I",
+      "title": "棉纺织一期 → 多纤维印染服装二期",
+      "task_genre": "Natural_Production",
+      "K_i": 2,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C1/C2",
+          "doc_ids": [
+            "DOC-0020",
+            "DOC-0042",
+            "DOC-0052",
+            "DOC-0053",
+            "DOC-0054",
+            "DOC-0055",
+            "DOC-0056",
+            "DOC-0057",
+            "DOC-0058",
+            "DOC-0059",
+            "DOC-0060",
+            "DOC-0061",
+            "DOC-0062",
+            "DOC-0063",
+            "DOC-0064",
+            "DOC-0065",
+            "DOC-0066",
+            "DOC-0193",
+            "DOC-0224",
+            "DOC-0225",
+            "DOC-0226",
+            "DOC-0227",
+            "DOC-0228",
+            "DOC-0229",
+            "DOC-0230"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1/E2",
+          "doc_ids": [
+            "DOC-0020",
+            "DOC-0042",
+            "DOC-0052",
+            "DOC-0053",
+            "DOC-0054",
+            "DOC-0055",
+            "DOC-0056",
+            "DOC-0057",
+            "DOC-0058",
+            "DOC-0059",
+            "DOC-0060",
+            "DOC-0061",
+            "DOC-0062",
+            "DOC-0063",
+            "DOC-0064",
+            "DOC-0065",
+            "DOC-0066",
+            "DOC-0193",
+            "DOC-0224",
+            "DOC-0225",
+            "DOC-0226",
+            "DOC-0227",
+            "DOC-0228",
+            "DOC-0229",
+            "DOC-0230"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 128,
+      "mapped_doc_ids": [
+        "DOC-0020",
+        "DOC-0042",
+        "DOC-0052",
+        "DOC-0053",
+        "DOC-0054",
+        "DOC-0055",
+        "DOC-0056",
+        "DOC-0057",
+        "DOC-0058",
+        "DOC-0059",
+        "DOC-0060",
+        "DOC-0061",
+        "DOC-0062",
+        "DOC-0063",
+        "DOC-0064",
+        "DOC-0065",
+        "DOC-0066",
+        "DOC-0193",
+        "DOC-0224",
+        "DOC-0225",
+        "DOC-0226",
+        "DOC-0227",
+        "DOC-0228",
+        "DOC-0229",
+        "DOC-0230",
+        "DOC-0231",
+        "DOC-0232",
+        "DOC-0233",
+        "DOC-0234",
+        "DOC-0235",
+        "DOC-0236",
+        "DOC-0237",
+        "DOC-0238",
+        "DOC-0239",
+        "DOC-0240",
+        "DOC-0241",
+        "DOC-0242",
+        "DOC-0243",
+        "DOC-0244",
+        "DOC-0245"
+      ],
+      "mapped_demand_ids_count": 25,
+      "mapped_demand_ids": [
+        "P2-W2-057",
+        "P2-W3-040",
+        "P2-W3-056",
+        "P2-W4-020",
+        "FZ-W0-WB-BG-0370",
+        "FZ-W0-WB-BG-0381",
+        "FZ-W0-WB-BG-0413",
+        "FZ-W0-WB-BG-0418",
+        "FZ-W0-WB-BG-0429",
+        "FZ-W0-WB-BG-0430",
+        "FZ-W2-WB-BG-0249",
+        "FZ-W2-WB-BG-0134",
+        "FZ-W2-WB-BG-0294",
+        "FZ-W3-WB-BG-0698",
+        "FZ-W3-WB-BG-0709",
+        "FZ-W3-WB-BG-0738",
+        "FZ-W3-WB-BG-0755",
+        "FZ-W3-WB-BG-0761",
+        "FZ-W3-WB-BG-0774",
+        "FZ-W3-WB-BG-0776",
+        "FZ-W3-WB-BG-0797",
+        "FZ-W3-WB-BG-0813",
+        "FZ-W3-WB-BG-0817",
+        "FZ-W3-WB-BG-0846",
+        "FZ-W3-WB-BG-0901"
+      ],
+      "prior_production": true,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-TEXTILE",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)"
+      ]
+    },
+    {
+      "episode_id": "EP-04",
+      "group": "Group_I",
+      "title": "上海水厂运行 → 城镇水处理药剂/污水链 → 水务缺陷修复",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 3,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0092",
+            "DOC-0093",
+            "DOC-0178",
+            "DOC-0544",
+            "DOC-0545",
+            "DOC-0546",
+            "DOC-0547",
+            "DOC-0548",
+            "DOC-0549",
+            "DOC-0550",
+            "DOC-0551",
+            "DOC-0552",
+            "DOC-0553",
+            "DOC-0554",
+            "DOC-0555",
+            "DOC-0556",
+            "DOC-0557",
+            "DOC-0558",
+            "DOC-0559",
+            "DOC-0560",
+            "DOC-0561",
+            "DOC-0562",
+            "DOC-0563",
+            "DOC-0564",
+            "DOC-0565"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0092",
+            "DOC-0093",
+            "DOC-0178",
+            "DOC-0544",
+            "DOC-0545",
+            "DOC-0546",
+            "DOC-0547",
+            "DOC-0548",
+            "DOC-0549",
+            "DOC-0550",
+            "DOC-0551",
+            "DOC-0552",
+            "DOC-0553",
+            "DOC-0554",
+            "DOC-0555",
+            "DOC-0556",
+            "DOC-0557",
+            "DOC-0558",
+            "DOC-0559",
+            "DOC-0560",
+            "DOC-0561",
+            "DOC-0562",
+            "DOC-0563",
+            "DOC-0564",
+            "DOC-0565"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 3,
+          "tau": "M1",
+          "doc_ids": [
+            "DOC-0092",
+            "DOC-0093",
+            "DOC-0178",
+            "DOC-0544",
+            "DOC-0545",
+            "DOC-0546",
+            "DOC-0547",
+            "DOC-0548",
+            "DOC-0549",
+            "DOC-0550",
+            "DOC-0551",
+            "DOC-0552",
+            "DOC-0553",
+            "DOC-0554",
+            "DOC-0555",
+            "DOC-0556",
+            "DOC-0557",
+            "DOC-0558",
+            "DOC-0559",
+            "DOC-0560",
+            "DOC-0561",
+            "DOC-0562",
+            "DOC-0563",
+            "DOC-0564",
+            "DOC-0565"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 300,
+      "mapped_doc_ids": [
+        "DOC-0092",
+        "DOC-0093",
+        "DOC-0178",
+        "DOC-0544",
+        "DOC-0545",
+        "DOC-0546",
+        "DOC-0547",
+        "DOC-0548",
+        "DOC-0549",
+        "DOC-0550",
+        "DOC-0551",
+        "DOC-0552",
+        "DOC-0553",
+        "DOC-0554",
+        "DOC-0555",
+        "DOC-0556",
+        "DOC-0557",
+        "DOC-0558",
+        "DOC-0559",
+        "DOC-0560",
+        "DOC-0561",
+        "DOC-0562",
+        "DOC-0563",
+        "DOC-0564",
+        "DOC-0565",
+        "DOC-0566",
+        "DOC-0567",
+        "DOC-0568",
+        "DOC-0569",
+        "DOC-0570",
+        "DOC-0571",
+        "DOC-0572",
+        "DOC-0573",
+        "DOC-0574",
+        "DOC-0575",
+        "DOC-0576",
+        "DOC-0577",
+        "DOC-0578",
+        "DOC-0579",
+        "DOC-0580"
+      ],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "direct_case_or_capsule",
+      "shared_lineage_cluster": "CLUSTER-WATER",
+      "snapshot_temporality": "reconstructed",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "direct_case_or_capsule overlap in experiments/icml2027_v3/, .control/flow-guardrails.json, or workflows/"
+      ]
+    },
+    {
+      "episode_id": "EP-05",
+      "group": "Group_I",
+      "title": "低温空分三联产（O2/N2/Ar）→ 下游工业气体消费接口",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 2,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0327",
+            "DOC-0328",
+            "DOC-0329",
+            "DOC-0330",
+            "DOC-0331",
+            "DOC-0332",
+            "DOC-0333",
+            "DOC-0334",
+            "DOC-0335",
+            "DOC-0336",
+            "DOC-0337",
+            "DOC-0338",
+            "DOC-0339",
+            "DOC-0340",
+            "DOC-0341",
+            "DOC-0342",
+            "DOC-0343",
+            "DOC-0610",
+            "DOC-0611",
+            "DOC-0612",
+            "DOC-0613",
+            "DOC-0614",
+            "DOC-0615",
+            "DOC-0616",
+            "DOC-0617"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0327",
+            "DOC-0328",
+            "DOC-0329",
+            "DOC-0330",
+            "DOC-0331",
+            "DOC-0332",
+            "DOC-0333",
+            "DOC-0334",
+            "DOC-0335",
+            "DOC-0336",
+            "DOC-0337",
+            "DOC-0338",
+            "DOC-0339",
+            "DOC-0340",
+            "DOC-0341",
+            "DOC-0342",
+            "DOC-0343",
+            "DOC-0610",
+            "DOC-0611",
+            "DOC-0612",
+            "DOC-0613",
+            "DOC-0614",
+            "DOC-0615",
+            "DOC-0616",
+            "DOC-0617"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 39,
+      "mapped_doc_ids": [
+        "DOC-0327",
+        "DOC-0328",
+        "DOC-0329",
+        "DOC-0330",
+        "DOC-0331",
+        "DOC-0332",
+        "DOC-0333",
+        "DOC-0334",
+        "DOC-0335",
+        "DOC-0336",
+        "DOC-0337",
+        "DOC-0338",
+        "DOC-0339",
+        "DOC-0340",
+        "DOC-0341",
+        "DOC-0342",
+        "DOC-0343",
+        "DOC-0610",
+        "DOC-0611",
+        "DOC-0612",
+        "DOC-0613",
+        "DOC-0614",
+        "DOC-0615",
+        "DOC-0616",
+        "DOC-0617",
+        "DOC-0618",
+        "DOC-0619",
+        "DOC-0620",
+        "DOC-0621",
+        "DOC-0622",
+        "DOC-0623",
+        "DOC-0624",
+        "DOC-0625",
+        "DOC-0626",
+        "DOC-0627",
+        "DOC-0628",
+        "DOC-0629",
+        "DOC-0630",
+        "DOC-0631"
+      ],
+      "mapped_demand_ids_count": 18,
+      "mapped_demand_ids": [
+        "P2-W1-025",
+        "P2-W1-029",
+        "P2-W1-050",
+        "P2-W2-006",
+        "P2-W2-088",
+        "FZ-W1-WB-BG-0028",
+        "FZ-W1-WB-BG-0032",
+        "FZ-W2-WB-BG-0323",
+        "FZ-W2-WB-BG-0348",
+        "FZ-W2-WB-BG-0353",
+        "FZ-W3-WB-BG-0702",
+        "FZ-W3-WB-BG-0836",
+        "FZ-W3-WB-BG-0878",
+        "FZ-W3-WB-BG-1133",
+        "FZ-W3-WB-BG-1278",
+        "FZ-W3-WB-BG-1308",
+        "FZ-W3-WB-BG-1314",
+        "FZ-W3-WB-BG-1627"
+      ],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "direct_case_or_capsule",
+      "shared_lineage_cluster": "CLUSTER-AIRSEP",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "direct_case_or_capsule overlap in experiments/icml2027_v3/, .control/flow-guardrails.json, or workflows/"
+      ]
+    },
+    {
+      "episode_id": "EP-06",
+      "group": "Group_I",
+      "title": "固危废处置标杆 → 复合废液多相桥接 → 危废供方替换",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 3,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0001",
+            "DOC-0006",
+            "DOC-0007",
+            "DOC-0008",
+            "DOC-0014",
+            "DOC-0017",
+            "DOC-0020",
+            "DOC-0047",
+            "DOC-0048",
+            "DOC-0067",
+            "DOC-0068",
+            "DOC-0069",
+            "DOC-0070",
+            "DOC-0071",
+            "DOC-0072",
+            "DOC-0073",
+            "DOC-0074",
+            "DOC-0075",
+            "DOC-0081",
+            "DOC-0084",
+            "DOC-0087",
+            "DOC-0102",
+            "DOC-0103",
+            "DOC-0106",
+            "DOC-0152"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0001",
+            "DOC-0006",
+            "DOC-0007",
+            "DOC-0008",
+            "DOC-0014",
+            "DOC-0017",
+            "DOC-0020",
+            "DOC-0047",
+            "DOC-0048",
+            "DOC-0067",
+            "DOC-0068",
+            "DOC-0069",
+            "DOC-0070",
+            "DOC-0071",
+            "DOC-0072",
+            "DOC-0073",
+            "DOC-0074",
+            "DOC-0075",
+            "DOC-0081",
+            "DOC-0084",
+            "DOC-0087",
+            "DOC-0102",
+            "DOC-0103",
+            "DOC-0106",
+            "DOC-0152"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 3,
+          "tau": "M1",
+          "doc_ids": [
+            "DOC-0001",
+            "DOC-0006",
+            "DOC-0007",
+            "DOC-0008",
+            "DOC-0014",
+            "DOC-0017",
+            "DOC-0020",
+            "DOC-0047",
+            "DOC-0048",
+            "DOC-0067",
+            "DOC-0068",
+            "DOC-0069",
+            "DOC-0070",
+            "DOC-0071",
+            "DOC-0072",
+            "DOC-0073",
+            "DOC-0074",
+            "DOC-0075",
+            "DOC-0081",
+            "DOC-0084",
+            "DOC-0087",
+            "DOC-0102",
+            "DOC-0103",
+            "DOC-0106",
+            "DOC-0152"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 107,
+      "mapped_doc_ids": [
+        "DOC-0001",
+        "DOC-0006",
+        "DOC-0007",
+        "DOC-0008",
+        "DOC-0014",
+        "DOC-0017",
+        "DOC-0020",
+        "DOC-0047",
+        "DOC-0048",
+        "DOC-0067",
+        "DOC-0068",
+        "DOC-0069",
+        "DOC-0070",
+        "DOC-0071",
+        "DOC-0072",
+        "DOC-0073",
+        "DOC-0074",
+        "DOC-0075",
+        "DOC-0081",
+        "DOC-0084",
+        "DOC-0087",
+        "DOC-0102",
+        "DOC-0103",
+        "DOC-0106",
+        "DOC-0152",
+        "DOC-0153",
+        "DOC-0154",
+        "DOC-0157",
+        "DOC-0164",
+        "DOC-0178",
+        "DOC-0179",
+        "DOC-0180",
+        "DOC-0181",
+        "DOC-0182",
+        "DOC-0183",
+        "DOC-0184",
+        "DOC-0185",
+        "DOC-0186",
+        "DOC-0187",
+        "DOC-0188"
+      ],
+      "mapped_demand_ids_count": 22,
+      "mapped_demand_ids": [
+        "P2-W1-008",
+        "P2-W1-012",
+        "P2-W1-028",
+        "P2-W2-020",
+        "P2-W3-006",
+        "FZ-W0-DEFECT-WB-PR-0006",
+        "FZ-W0-DEFECT-WB-PR-0008",
+        "FZ-W1-WB-BG-0002",
+        "FZ-W1-WB-BG-0019",
+        "FZ-W2-WB-BG-0073",
+        "FZ-W2-WB-BG-0295",
+        "FZ-W3-WB-BG-0655",
+        "FZ-W3-WB-BG-0665",
+        "FZ-W3-WB-BG-0680",
+        "FZ-W3-WB-BG-0682",
+        "FZ-W3-WB-BG-0688",
+        "FZ-W3-WB-BG-0689",
+        "FZ-W3-WB-BG-1424",
+        "FZ-W3-WB-BG-0794",
+        "FZ-W3-WB-BG-1432",
+        "FZ-W3-WB-BG-1436",
+        "FZ-W3-WB-BG-1499"
+      ],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "direct_case_or_capsule",
+      "shared_lineage_cluster": "CLUSTER-WASTE",
+      "snapshot_temporality": "reconstructed",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "direct_case_or_capsule overlap in experiments/icml2027_v3/, .control/flow-guardrails.json, or workflows/"
+      ]
+    },
+    {
+      "episode_id": "EP-07",
+      "group": "Group_I",
+      "title": "中国光伏制造 → 区域弃光运行 → 退役拆解边界修订",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 3,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0112",
+            "DOC-0113",
+            "DOC-0114",
+            "DOC-0115",
+            "DOC-0116",
+            "DOC-0117",
+            "DOC-0118",
+            "DOC-0119",
+            "DOC-0120",
+            "DOC-0121",
+            "DOC-0122",
+            "DOC-0123",
+            "DOC-0124",
+            "DOC-0125",
+            "DOC-0126",
+            "DOC-0127",
+            "DOC-0128",
+            "DOC-0129",
+            "DOC-0130",
+            "DOC-0131",
+            "DOC-0132",
+            "DOC-0133",
+            "DOC-0134",
+            "DOC-0135",
+            "DOC-0136"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E2",
+          "doc_ids": [
+            "DOC-0112",
+            "DOC-0113",
+            "DOC-0114",
+            "DOC-0115",
+            "DOC-0116",
+            "DOC-0117",
+            "DOC-0118",
+            "DOC-0119",
+            "DOC-0120",
+            "DOC-0121",
+            "DOC-0122",
+            "DOC-0123",
+            "DOC-0124",
+            "DOC-0125",
+            "DOC-0126",
+            "DOC-0127",
+            "DOC-0128",
+            "DOC-0129",
+            "DOC-0130",
+            "DOC-0131",
+            "DOC-0132",
+            "DOC-0133",
+            "DOC-0134",
+            "DOC-0135",
+            "DOC-0136"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 3,
+          "tau": "M2",
+          "doc_ids": [
+            "DOC-0112",
+            "DOC-0113",
+            "DOC-0114",
+            "DOC-0115",
+            "DOC-0116",
+            "DOC-0117",
+            "DOC-0118",
+            "DOC-0119",
+            "DOC-0120",
+            "DOC-0121",
+            "DOC-0122",
+            "DOC-0123",
+            "DOC-0124",
+            "DOC-0125",
+            "DOC-0126",
+            "DOC-0127",
+            "DOC-0128",
+            "DOC-0129",
+            "DOC-0130",
+            "DOC-0131",
+            "DOC-0132",
+            "DOC-0133",
+            "DOC-0134",
+            "DOC-0135",
+            "DOC-0136"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 79,
+      "mapped_doc_ids": [
+        "DOC-0112",
+        "DOC-0113",
+        "DOC-0114",
+        "DOC-0115",
+        "DOC-0116",
+        "DOC-0117",
+        "DOC-0118",
+        "DOC-0119",
+        "DOC-0120",
+        "DOC-0121",
+        "DOC-0122",
+        "DOC-0123",
+        "DOC-0124",
+        "DOC-0125",
+        "DOC-0126",
+        "DOC-0127",
+        "DOC-0128",
+        "DOC-0129",
+        "DOC-0130",
+        "DOC-0131",
+        "DOC-0132",
+        "DOC-0133",
+        "DOC-0134",
+        "DOC-0135",
+        "DOC-0136",
+        "DOC-0137",
+        "DOC-0138",
+        "DOC-0139",
+        "DOC-0140",
+        "DOC-0141",
+        "DOC-0142",
+        "DOC-0143",
+        "DOC-0144",
+        "DOC-0145",
+        "DOC-0146",
+        "DOC-0147",
+        "DOC-0148",
+        "DOC-0149",
+        "DOC-0150",
+        "DOC-0151"
+      ],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "direct_case_or_capsule",
+      "shared_lineage_cluster": "CLUSTER-PV",
+      "snapshot_temporality": "reconstructed",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "direct_case_or_capsule overlap in experiments/icml2027_v3/, .control/flow-guardrails.json, or workflows/"
+      ]
+    },
+    {
+      "episode_id": "EP-08",
+      "group": "Group_I",
+      "title": "氯碱离子膜电解联产 → 多浓度酸碱盐折百衍生链",
+      "task_genre": "Natural_Production",
+      "K_i": 2,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C1/C2",
+          "doc_ids": [
+            "DOC-0169",
+            "DOC-1431",
+            "DOC-1434",
+            "DOC-1435",
+            "DOC-1445",
+            "DOC-1458",
+            "DOC-1461",
+            "DOC-1462",
+            "DOC-1491",
+            "DOC-1501",
+            "DOC-1511",
+            "DOC-1514",
+            "DOC-1537",
+            "DOC-1539",
+            "DOC-1554",
+            "DOC-1601",
+            "DOC-1612",
+            "DOC-1627",
+            "DOC-1662",
+            "DOC-1666",
+            "DOC-1694",
+            "DOC-1700",
+            "DOC-1708",
+            "DOC-1736",
+            "DOC-1759"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0169",
+            "DOC-1431",
+            "DOC-1434",
+            "DOC-1435",
+            "DOC-1445",
+            "DOC-1458",
+            "DOC-1461",
+            "DOC-1462",
+            "DOC-1491",
+            "DOC-1501",
+            "DOC-1511",
+            "DOC-1514",
+            "DOC-1537",
+            "DOC-1539",
+            "DOC-1554",
+            "DOC-1601",
+            "DOC-1612",
+            "DOC-1627",
+            "DOC-1662",
+            "DOC-1666",
+            "DOC-1694",
+            "DOC-1700",
+            "DOC-1708",
+            "DOC-1736",
+            "DOC-1759"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 41,
+      "mapped_doc_ids": [
+        "DOC-0169",
+        "DOC-1431",
+        "DOC-1434",
+        "DOC-1435",
+        "DOC-1445",
+        "DOC-1458",
+        "DOC-1461",
+        "DOC-1462",
+        "DOC-1491",
+        "DOC-1501",
+        "DOC-1511",
+        "DOC-1514",
+        "DOC-1537",
+        "DOC-1539",
+        "DOC-1554",
+        "DOC-1601",
+        "DOC-1612",
+        "DOC-1627",
+        "DOC-1662",
+        "DOC-1666",
+        "DOC-1694",
+        "DOC-1700",
+        "DOC-1708",
+        "DOC-1736",
+        "DOC-1759",
+        "DOC-1761",
+        "DOC-1789",
+        "DOC-1831",
+        "DOC-1931",
+        "DOC-2093",
+        "DOC-2103",
+        "DOC-2105",
+        "DOC-2109",
+        "DOC-2120",
+        "DOC-2122",
+        "DOC-2126",
+        "DOC-2128",
+        "DOC-2129",
+        "DOC-2147",
+        "DOC-2154"
+      ],
+      "mapped_demand_ids_count": 25,
+      "mapped_demand_ids": [
+        "P2-W1-015",
+        "P2-W1-021",
+        "P2-W1-026",
+        "P2-W1-032",
+        "P2-W1-033",
+        "P2-W1-034",
+        "P2-W1-040",
+        "P2-W1-046",
+        "P2-W2-010",
+        "P2-W2-013",
+        "P2-W2-021",
+        "P2-W2-029",
+        "P2-W2-035",
+        "P2-W2-042",
+        "P2-W2-043",
+        "P2-W2-054",
+        "P2-W2-077",
+        "P2-W2-078",
+        "P2-W2-083",
+        "P2-W2-096",
+        "P2-W2-151",
+        "FZ-W0-WB-BG-0372",
+        "FZ-W0-WB-BG-0405",
+        "FZ-W0-WB-BG-0415",
+        "FZ-W0-WB-BG-0444"
+      ],
+      "prior_production": false,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "general_policy_rule_only",
+      "shared_lineage_cluster": "CLUSTER-CHLORALKALI",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "partial_gap",
+      "leakage_and_readiness_notes": [
+        "general_policy_rule_only (methodology rules codified in docs/ or policy.json; specific target cards/PDFs absent)",
+        "Primary evidence currently consists of Feishu URL/DOI citations (needs local PDF hydration before benchmark freeze)"
+      ]
+    },
+    {
+      "episode_id": "EP-09",
+      "group": "Group_I",
+      "title": "聚烯烃/聚酰胺树脂薄膜 → 塑料包装与再生互供环",
+      "task_genre": "Natural_Production",
+      "K_i": 2,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0015",
+            "DOC-0049",
+            "DOC-0196",
+            "DOC-0199",
+            "DOC-0200",
+            "DOC-0207",
+            "DOC-0219",
+            "DOC-0220",
+            "DOC-0221",
+            "DOC-0344",
+            "DOC-0345",
+            "DOC-0346",
+            "DOC-0347",
+            "DOC-0348",
+            "DOC-0349",
+            "DOC-0350",
+            "DOC-0351",
+            "DOC-0352",
+            "DOC-0353",
+            "DOC-0354",
+            "DOC-0355",
+            "DOC-0356",
+            "DOC-0357",
+            "DOC-0358",
+            "DOC-0359"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0015",
+            "DOC-0049",
+            "DOC-0196",
+            "DOC-0199",
+            "DOC-0200",
+            "DOC-0207",
+            "DOC-0219",
+            "DOC-0220",
+            "DOC-0221",
+            "DOC-0344",
+            "DOC-0345",
+            "DOC-0346",
+            "DOC-0347",
+            "DOC-0348",
+            "DOC-0349",
+            "DOC-0350",
+            "DOC-0351",
+            "DOC-0352",
+            "DOC-0353",
+            "DOC-0354",
+            "DOC-0355",
+            "DOC-0356",
+            "DOC-0357",
+            "DOC-0358",
+            "DOC-0359"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 56,
+      "mapped_doc_ids": [
+        "DOC-0015",
+        "DOC-0049",
+        "DOC-0196",
+        "DOC-0199",
+        "DOC-0200",
+        "DOC-0207",
+        "DOC-0219",
+        "DOC-0220",
+        "DOC-0221",
+        "DOC-0344",
+        "DOC-0345",
+        "DOC-0346",
+        "DOC-0347",
+        "DOC-0348",
+        "DOC-0349",
+        "DOC-0350",
+        "DOC-0351",
+        "DOC-0352",
+        "DOC-0353",
+        "DOC-0354",
+        "DOC-0355",
+        "DOC-0356",
+        "DOC-0357",
+        "DOC-0358",
+        "DOC-0359",
+        "DOC-0360",
+        "DOC-0361",
+        "DOC-0362",
+        "DOC-0363",
+        "DOC-0364",
+        "DOC-0365",
+        "DOC-0366",
+        "DOC-0367",
+        "DOC-0368",
+        "DOC-0369",
+        "DOC-0370",
+        "DOC-0371",
+        "DOC-0372",
+        "DOC-0373",
+        "DOC-0374"
+      ],
+      "mapped_demand_ids_count": 25,
+      "mapped_demand_ids": [
+        "P2-W1-005",
+        "P2-W1-014",
+        "P2-W1-036",
+        "P2-W2-018",
+        "P2-W2-107",
+        "P2-W2-142",
+        "P2-W3-018",
+        "P2-W3-023",
+        "P2-W3-035",
+        "P2-W4-007",
+        "FZ-W0-WB-BG-0361",
+        "FZ-W0-WB-BG-0368",
+        "FZ-W0-WB-BG-0369",
+        "FZ-W0-WB-BG-0395",
+        "FZ-W0-WB-BG-0398",
+        "FZ-W0-WB-BG-0437",
+        "FZ-W2-WB-BG-0248",
+        "FZ-W2-WB-BG-0297",
+        "FZ-W2-WB-BG-0313",
+        "FZ-W2-WB-BG-0328",
+        "FZ-W3-WB-BG-0714",
+        "FZ-W3-WB-BG-0751",
+        "FZ-W3-WB-BG-0756",
+        "FZ-W3-WB-BG-0770",
+        "FZ-W3-WB-BG-0783"
+      ],
+      "prior_production": true,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-POLYMER",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)"
+      ]
+    },
+    {
+      "episode_id": "EP-10",
+      "group": "Group_II",
+      "title": "2025–2026 陶瓷纤维与玻璃棉保温材料环评建模 (Pilot 2)",
+      "task_genre": "Natural_Production",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0084",
+            "DOC-0087",
+            "DOC-1308",
+            "DOC-1309",
+            "DOC-1310",
+            "DOC-1334"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 6,
+      "mapped_doc_ids": [
+        "DOC-0084",
+        "DOC-0087",
+        "DOC-1308",
+        "DOC-1309",
+        "DOC-1310",
+        "DOC-1334"
+      ],
+      "mapped_demand_ids_count": 6,
+      "mapped_demand_ids": [
+        "P2-W2-025",
+        "P2-W2-057",
+        "P2-W2-060",
+        "P2-W2-065",
+        "P2-W3-056",
+        "FZ-W3-WB-BG-0761"
+      ],
+      "prior_production": true,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-PKG08",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)"
+      ]
+    },
+    {
+      "episode_id": "EP-11",
+      "group": "Group_II",
+      "title": "节能浮法玻璃原片 → 钢化玻璃深加工系统",
+      "task_genre": "Natural_Production",
+      "K_i": 2,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0088",
+            "DOC-0699"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0088",
+            "DOC-0699"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 2,
+      "mapped_doc_ids": [
+        "DOC-0088",
+        "DOC-0699"
+      ],
+      "mapped_demand_ids_count": 1,
+      "mapped_demand_ids": [
+        "P2-W5-027"
+      ],
+      "prior_production": true,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-PKG08",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)"
+      ]
+    },
+    {
+      "episode_id": "EP-12",
+      "group": "Group_II",
+      "title": "硝酸银结晶与光伏导电银浆精细化工环评建模",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0089",
+            "DOC-0099",
+            "DOC-0100",
+            "DOC-0101",
+            "DOC-0677",
+            "DOC-0678",
+            "DOC-0679",
+            "DOC-0680",
+            "DOC-0681",
+            "DOC-0682",
+            "DOC-0683",
+            "DOC-0684",
+            "DOC-0685",
+            "DOC-0686",
+            "DOC-0687",
+            "DOC-0688"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 16,
+      "mapped_doc_ids": [
+        "DOC-0089",
+        "DOC-0099",
+        "DOC-0100",
+        "DOC-0101",
+        "DOC-0677",
+        "DOC-0678",
+        "DOC-0679",
+        "DOC-0680",
+        "DOC-0681",
+        "DOC-0682",
+        "DOC-0683",
+        "DOC-0684",
+        "DOC-0685",
+        "DOC-0686",
+        "DOC-0687",
+        "DOC-0688"
+      ],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": true,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-AG-PASTE",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)"
+      ]
+    },
+    {
+      "episode_id": "EP-13",
+      "group": "Group_II",
+      "title": "海工钢结构加工与海上风电运维拖航服务边界包",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C1/C2",
+          "doc_ids": [
+            "DOC-0083",
+            "DOC-0243",
+            "DOC-0632",
+            "DOC-0633",
+            "DOC-0634",
+            "DOC-0635",
+            "DOC-0636",
+            "DOC-0637",
+            "DOC-0638",
+            "DOC-0639",
+            "DOC-0640",
+            "DOC-0895",
+            "DOC-1216"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 13,
+      "mapped_doc_ids": [
+        "DOC-0083",
+        "DOC-0243",
+        "DOC-0632",
+        "DOC-0633",
+        "DOC-0634",
+        "DOC-0635",
+        "DOC-0636",
+        "DOC-0637",
+        "DOC-0638",
+        "DOC-0639",
+        "DOC-0640",
+        "DOC-0895",
+        "DOC-1216"
+      ],
+      "mapped_demand_ids_count": 7,
+      "mapped_demand_ids": [
+        "FZ-W3-WB-BG-1089",
+        "FZ-W3-WB-BG-1099",
+        "FZ-W3-WB-BG-1111",
+        "FZ-W3-WB-BG-1292",
+        "FZ-W3-WB-BG-1338",
+        "FZ-W3-WB-BG-1739",
+        "FZ-W3-WB-BG-1893"
+      ],
+      "prior_production": true,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-OFFSHORE",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "partial_gap",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)"
+      ]
+    },
+    {
+      "episode_id": "EP-14",
+      "group": "Group_II",
+      "title": "半导体晶圆裸片—IC 封装—无铅焊料电子空白切片",
+      "task_genre": "Natural_Production",
+      "K_i": 2,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C1",
+          "doc_ids": [
+            "DOC-0135",
+            "DOC-0373",
+            "DOC-0757",
+            "DOC-0769",
+            "DOC-0770",
+            "DOC-0771",
+            "DOC-0772",
+            "DOC-0773",
+            "DOC-0774",
+            "DOC-1525",
+            "DOC-1526",
+            "DOC-1617",
+            "DOC-1655",
+            "DOC-1751",
+            "DOC-1823",
+            "DOC-1835",
+            "DOC-2051",
+            "DOC-2196"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0135",
+            "DOC-0373",
+            "DOC-0757",
+            "DOC-0769",
+            "DOC-0770",
+            "DOC-0771",
+            "DOC-0772",
+            "DOC-0773",
+            "DOC-0774",
+            "DOC-1525",
+            "DOC-1526",
+            "DOC-1617",
+            "DOC-1655",
+            "DOC-1751",
+            "DOC-1823",
+            "DOC-1835",
+            "DOC-2051",
+            "DOC-2196"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 18,
+      "mapped_doc_ids": [
+        "DOC-0135",
+        "DOC-0373",
+        "DOC-0757",
+        "DOC-0769",
+        "DOC-0770",
+        "DOC-0771",
+        "DOC-0772",
+        "DOC-0773",
+        "DOC-0774",
+        "DOC-1525",
+        "DOC-1526",
+        "DOC-1617",
+        "DOC-1655",
+        "DOC-1751",
+        "DOC-1823",
+        "DOC-1835",
+        "DOC-2051",
+        "DOC-2196"
+      ],
+      "mapped_demand_ids_count": 15,
+      "mapped_demand_ids": [
+        "P2-W3-007",
+        "P2-W3-010",
+        "P2-W3-045",
+        "FZ-W0-WB-BG-0384",
+        "FZ-W0-WB-BG-0406",
+        "FZ-W0-WB-BG-0422",
+        "FZ-W3-WB-BG-0684",
+        "FZ-W3-WB-BG-0692",
+        "FZ-W3-WB-BG-0696",
+        "FZ-W3-WB-BG-0875",
+        "FZ-W3-WB-BG-0939",
+        "FZ-W3-WB-BG-0952",
+        "FZ-W3-WB-BG-1126",
+        "FZ-W3-WB-BG-1218",
+        "FZ-W3-WB-BG-1263"
+      ],
+      "prior_production": false,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-ELECTRONICS",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": true,
+      "source_readiness": "partial_gap",
+      "leakage_and_readiness_notes": [
+        "Primary evidence currently consists of Feishu URL/DOI citations (needs local PDF hydration before benchmark freeze)",
+        "Minor domain adjacency with H5 gold bonding wire in icml2027_v3 (non-overlapping cards)"
+      ]
+    },
+    {
+      "episode_id": "EP-15",
+      "group": "Group_II",
+      "title": "室内木制品锯材与人造板供给链（含水率与 m3↔kg）",
+      "task_genre": "Natural_Production",
+      "K_i": 2,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0001",
+            "DOC-0047",
+            "DOC-0048",
+            "DOC-0071",
+            "DOC-0073",
+            "DOC-0157",
+            "DOC-0164",
+            "DOC-0184",
+            "DOC-0193",
+            "DOC-0194",
+            "DOC-0195",
+            "DOC-0366",
+            "DOC-1570",
+            "DOC-1582",
+            "DOC-1653",
+            "DOC-1671",
+            "DOC-1684",
+            "DOC-1703",
+            "DOC-1793",
+            "DOC-1805",
+            "DOC-1826",
+            "DOC-1839",
+            "DOC-1899",
+            "DOC-1940",
+            "DOC-2005"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0001",
+            "DOC-0047",
+            "DOC-0048",
+            "DOC-0071",
+            "DOC-0073",
+            "DOC-0157",
+            "DOC-0164",
+            "DOC-0184",
+            "DOC-0193",
+            "DOC-0194",
+            "DOC-0195",
+            "DOC-0366",
+            "DOC-1570",
+            "DOC-1582",
+            "DOC-1653",
+            "DOC-1671",
+            "DOC-1684",
+            "DOC-1703",
+            "DOC-1793",
+            "DOC-1805",
+            "DOC-1826",
+            "DOC-1839",
+            "DOC-1899",
+            "DOC-1940",
+            "DOC-2005"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 28,
+      "mapped_doc_ids": [
+        "DOC-0001",
+        "DOC-0047",
+        "DOC-0048",
+        "DOC-0071",
+        "DOC-0073",
+        "DOC-0157",
+        "DOC-0164",
+        "DOC-0184",
+        "DOC-0193",
+        "DOC-0194",
+        "DOC-0195",
+        "DOC-0366",
+        "DOC-1570",
+        "DOC-1582",
+        "DOC-1653",
+        "DOC-1671",
+        "DOC-1684",
+        "DOC-1703",
+        "DOC-1793",
+        "DOC-1805",
+        "DOC-1826",
+        "DOC-1839",
+        "DOC-1899",
+        "DOC-1940",
+        "DOC-2005",
+        "DOC-2035",
+        "DOC-2130",
+        "DOC-2142"
+      ],
+      "mapped_demand_ids_count": 15,
+      "mapped_demand_ids": [
+        "P2-W2-044",
+        "P2-W2-073",
+        "P2-W4-003",
+        "P2-W4-025",
+        "FZ-W2-WB-BG-0320",
+        "FZ-W2-WB-BG-0356",
+        "FZ-W3-WB-BG-0725",
+        "FZ-W3-WB-BG-0784",
+        "FZ-W3-WB-BG-0801",
+        "FZ-W3-WB-BG-0845",
+        "FZ-W3-WB-BG-0949",
+        "FZ-W3-WB-BG-0985",
+        "FZ-W3-WB-BG-1009",
+        "FZ-W3-WB-BG-1047",
+        "FZ-W3-WB-BG-1200"
+      ],
+      "prior_production": false,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-PAPER-WOOD",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": true,
+      "source_readiness": "partial_gap",
+      "leakage_and_readiness_notes": [
+        "Primary evidence currently consists of Feishu URL/DOI citations (needs local PDF hydration before benchmark freeze)"
+      ]
+    },
+    {
+      "episode_id": "EP-16",
+      "group": "Group_II",
+      "title": "电池级锂镍盐 → 极片涂布（NMP 循环）→ 退役 LFP 装配",
+      "task_genre": "Natural_Production",
+      "K_i": 2,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C1/C2",
+          "doc_ids": [
+            "DOC-0211",
+            "DOC-0212",
+            "DOC-0213",
+            "DOC-0463",
+            "DOC-0842",
+            "DOC-0903",
+            "DOC-0911",
+            "DOC-0921",
+            "DOC-0964",
+            "DOC-0965",
+            "DOC-0966",
+            "DOC-0967",
+            "DOC-0991",
+            "DOC-1505",
+            "DOC-1646",
+            "DOC-1665",
+            "DOC-1692",
+            "DOC-1825",
+            "DOC-1845",
+            "DOC-1879",
+            "DOC-2166"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0211",
+            "DOC-0212",
+            "DOC-0213",
+            "DOC-0463",
+            "DOC-0842",
+            "DOC-0903",
+            "DOC-0911",
+            "DOC-0921",
+            "DOC-0964",
+            "DOC-0965",
+            "DOC-0966",
+            "DOC-0967",
+            "DOC-0991",
+            "DOC-1505",
+            "DOC-1646",
+            "DOC-1665",
+            "DOC-1692",
+            "DOC-1825",
+            "DOC-1845",
+            "DOC-1879",
+            "DOC-2166"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 21,
+      "mapped_doc_ids": [
+        "DOC-0211",
+        "DOC-0212",
+        "DOC-0213",
+        "DOC-0463",
+        "DOC-0842",
+        "DOC-0903",
+        "DOC-0911",
+        "DOC-0921",
+        "DOC-0964",
+        "DOC-0965",
+        "DOC-0966",
+        "DOC-0967",
+        "DOC-0991",
+        "DOC-1505",
+        "DOC-1646",
+        "DOC-1665",
+        "DOC-1692",
+        "DOC-1825",
+        "DOC-1845",
+        "DOC-1879",
+        "DOC-2166"
+      ],
+      "mapped_demand_ids_count": 16,
+      "mapped_demand_ids": [
+        "P2-W2-114",
+        "P2-W2-135",
+        "P2-W5-024",
+        "FZ-W2-WB-BG-0344",
+        "FZ-W3-WB-BG-0937",
+        "FZ-W3-WB-BG-1446",
+        "FZ-W3-WB-BG-1456",
+        "FZ-W3-WB-BG-0975",
+        "FZ-W3-WB-BG-1024",
+        "FZ-W3-WB-BG-1033",
+        "FZ-W3-WB-BG-1266",
+        "FZ-W3-WB-BG-1302",
+        "FZ-W3-WB-BG-1363",
+        "FZ-W3-WB-BG-1409",
+        "FZ-W3-WB-BG-1655",
+        "FZ-W3-WB-BG-1770"
+      ],
+      "prior_production": false,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-BATTERY",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": true,
+      "source_readiness": "partial_gap",
+      "leakage_and_readiness_notes": [
+        "Primary evidence currently consists of Feishu URL/DOI citations (needs local PDF hydration before benchmark freeze)",
+        "Minor domain adjacency with C4 cobalt leaching / Exp2A synthetic battery-cathode"
+      ]
+    },
+    {
+      "episode_id": "EP-17",
+      "group": "Group_II",
+      "title": "玉米湿磨联产 → 糖化互供 → 柠檬酸生物发酵",
+      "task_genre": "Natural_Production",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0581",
+            "DOC-0908",
+            "DOC-1061",
+            "DOC-1459",
+            "DOC-1471",
+            "DOC-1472",
+            "DOC-1478",
+            "DOC-1492",
+            "DOC-1493",
+            "DOC-1538",
+            "DOC-1551",
+            "DOC-1585",
+            "DOC-1587",
+            "DOC-1603",
+            "DOC-1614",
+            "DOC-1640",
+            "DOC-1645",
+            "DOC-1658",
+            "DOC-1690",
+            "DOC-1695",
+            "DOC-1734",
+            "DOC-1748",
+            "DOC-1853",
+            "DOC-1883",
+            "DOC-1896"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 35,
+      "mapped_doc_ids": [
+        "DOC-0581",
+        "DOC-0908",
+        "DOC-1061",
+        "DOC-1459",
+        "DOC-1471",
+        "DOC-1472",
+        "DOC-1478",
+        "DOC-1492",
+        "DOC-1493",
+        "DOC-1538",
+        "DOC-1551",
+        "DOC-1585",
+        "DOC-1587",
+        "DOC-1603",
+        "DOC-1614",
+        "DOC-1640",
+        "DOC-1645",
+        "DOC-1658",
+        "DOC-1690",
+        "DOC-1695",
+        "DOC-1734",
+        "DOC-1748",
+        "DOC-1853",
+        "DOC-1883",
+        "DOC-1896",
+        "DOC-1935",
+        "DOC-1975",
+        "DOC-2001",
+        "DOC-2061",
+        "DOC-2070",
+        "DOC-2117",
+        "DOC-2127",
+        "DOC-2131",
+        "DOC-2209",
+        "DOC-2215"
+      ],
+      "mapped_demand_ids_count": 15,
+      "mapped_demand_ids": [
+        "P2-W1-020",
+        "P2-W1-027",
+        "P2-W2-004",
+        "P2-W2-038",
+        "P2-W2-045",
+        "P2-W2-072",
+        "P2-W2-084",
+        "P2-W3-024",
+        "P2-W4-002",
+        "P2-W4-008",
+        "P2-W4-009",
+        "P2-W4-010",
+        "P2-W4-016",
+        "P2-W4-029",
+        "P2-W4-030"
+      ],
+      "prior_production": false,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-AGRI-BIOFERM",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": true,
+      "source_readiness": "partial_gap",
+      "leakage_and_readiness_notes": [
+        "Primary evidence currently consists of Feishu URL/DOI citations (needs local PDF hydration before benchmark freeze)"
+      ]
+    },
+    {
+      "episode_id": "EP-18",
+      "group": "Group_II",
+      "title": "传统石化有机单体 → CCU CO2 制丙酮新路线扩展",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 2,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C1",
+          "doc_ids": [],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E2",
+          "doc_ids": [],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 0,
+      "mapped_doc_ids": [],
+      "mapped_demand_ids_count": 15,
+      "mapped_demand_ids": [
+        "P2-W1-038",
+        "P2-W1-045",
+        "P2-W1-054",
+        "P2-W1-056",
+        "P2-W2-016",
+        "P2-W2-046",
+        "P2-W2-061",
+        "P2-W2-064",
+        "P2-W2-080",
+        "P2-W2-111",
+        "P2-W2-123",
+        "P2-W2-149",
+        "P2-W3-048",
+        "P2-W3-060",
+        "FZ-W0-WB-BG-0362"
+      ],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "direct_case_or_capsule",
+      "shared_lineage_cluster": "CLUSTER-CCU-ACETONE",
+      "snapshot_temporality": "reconstructed",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "direct_case_or_capsule overlap in experiments/icml2027_v3/, .control/flow-guardrails.json, or workflows/"
+      ]
+    },
+    {
+      "episode_id": "EP-19",
+      "group": "Group_II",
+      "title": "白云鄂博稀土尾矿提氧化钪多源文献拼装重构",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-0691",
+            "DOC-0714",
+            "DOC-0715"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 3,
+      "mapped_doc_ids": [
+        "DOC-0691",
+        "DOC-0714",
+        "DOC-0715"
+      ],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": true,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-REO-SC",
+      "snapshot_temporality": "reconstructed",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "needs_hydration_or_replacement",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "Foundry scandium PDFs in htam/archive/legacy/foundry/workspaces/ are currently Git LFS pointers needing `git lfs pull`"
+      ]
+    },
+    {
+      "episode_id": "EP-20",
+      "group": "Group_II",
+      "title": "消费电子再生金属供应评估与多代复用扩展",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 2,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0778",
+            "DOC-0779",
+            "DOC-0780",
+            "DOC-0781",
+            "DOC-0782",
+            "DOC-0783",
+            "DOC-0784",
+            "DOC-0785",
+            "DOC-0786",
+            "DOC-0787",
+            "DOC-0788",
+            "DOC-0789",
+            "DOC-0790",
+            "DOC-0791",
+            "DOC-0792",
+            "DOC-0793",
+            "DOC-0794",
+            "DOC-0795",
+            "DOC-0796",
+            "DOC-0797",
+            "DOC-0798",
+            "DOC-0799",
+            "DOC-0800",
+            "DOC-0801",
+            "DOC-0802"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "E2",
+          "doc_ids": [
+            "DOC-0778",
+            "DOC-0779",
+            "DOC-0780",
+            "DOC-0781",
+            "DOC-0782",
+            "DOC-0783",
+            "DOC-0784",
+            "DOC-0785",
+            "DOC-0786",
+            "DOC-0787",
+            "DOC-0788",
+            "DOC-0789",
+            "DOC-0790",
+            "DOC-0791",
+            "DOC-0792",
+            "DOC-0793",
+            "DOC-0794",
+            "DOC-0795",
+            "DOC-0796",
+            "DOC-0797",
+            "DOC-0798",
+            "DOC-0799",
+            "DOC-0800",
+            "DOC-0801",
+            "DOC-0802"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 221,
+      "mapped_doc_ids": [
+        "DOC-0778",
+        "DOC-0779",
+        "DOC-0780",
+        "DOC-0781",
+        "DOC-0782",
+        "DOC-0783",
+        "DOC-0784",
+        "DOC-0785",
+        "DOC-0786",
+        "DOC-0787",
+        "DOC-0788",
+        "DOC-0789",
+        "DOC-0790",
+        "DOC-0791",
+        "DOC-0792",
+        "DOC-0793",
+        "DOC-0794",
+        "DOC-0795",
+        "DOC-0796",
+        "DOC-0797",
+        "DOC-0798",
+        "DOC-0799",
+        "DOC-0800",
+        "DOC-0801",
+        "DOC-0802",
+        "DOC-0803",
+        "DOC-0804",
+        "DOC-0805",
+        "DOC-0806",
+        "DOC-0807",
+        "DOC-0808",
+        "DOC-0809",
+        "DOC-0810",
+        "DOC-0811",
+        "DOC-0812",
+        "DOC-0813",
+        "DOC-0814",
+        "DOC-0815",
+        "DOC-0816",
+        "DOC-0817"
+      ],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "direct_case_or_capsule",
+      "shared_lineage_cluster": "CLUSTER-APPLE-REUSE",
+      "snapshot_temporality": "reconstructed",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "direct_case_or_capsule overlap in experiments/icml2027_v3/, .control/flow-guardrails.json, or workflows/"
+      ]
+    },
+    {
+      "episode_id": "EP-21",
+      "group": "Group_III",
+      "title": "原生/再生铜多路线扩展 → 案例专用铜线污染解绑",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 2,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "E1",
+          "doc_ids": [
+            "DOC-0758",
+            "DOC-0759",
+            "DOC-0780",
+            "DOC-0781",
+            "DOC-0809",
+            "DOC-0810",
+            "DOC-0812",
+            "DOC-0814",
+            "DOC-0897",
+            "DOC-0921",
+            "DOC-0922",
+            "DOC-0923",
+            "DOC-0924",
+            "DOC-0925",
+            "DOC-0927",
+            "DOC-0937",
+            "DOC-0938",
+            "DOC-0939",
+            "DOC-0940",
+            "DOC-0941",
+            "DOC-0942",
+            "DOC-0943",
+            "DOC-0944",
+            "DOC-0945",
+            "DOC-0946"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        },
+        {
+          "stage_index": 2,
+          "tau": "M1",
+          "doc_ids": [
+            "DOC-0758",
+            "DOC-0759",
+            "DOC-0780",
+            "DOC-0781",
+            "DOC-0809",
+            "DOC-0810",
+            "DOC-0812",
+            "DOC-0814",
+            "DOC-0897",
+            "DOC-0921",
+            "DOC-0922",
+            "DOC-0923",
+            "DOC-0924",
+            "DOC-0925",
+            "DOC-0927",
+            "DOC-0937",
+            "DOC-0938",
+            "DOC-0939",
+            "DOC-0940",
+            "DOC-0941",
+            "DOC-0942",
+            "DOC-0943",
+            "DOC-0944",
+            "DOC-0945",
+            "DOC-0946"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 31,
+      "mapped_doc_ids": [
+        "DOC-0758",
+        "DOC-0759",
+        "DOC-0780",
+        "DOC-0781",
+        "DOC-0809",
+        "DOC-0810",
+        "DOC-0812",
+        "DOC-0814",
+        "DOC-0897",
+        "DOC-0921",
+        "DOC-0922",
+        "DOC-0923",
+        "DOC-0924",
+        "DOC-0925",
+        "DOC-0927",
+        "DOC-0937",
+        "DOC-0938",
+        "DOC-0939",
+        "DOC-0940",
+        "DOC-0941",
+        "DOC-0942",
+        "DOC-0943",
+        "DOC-0944",
+        "DOC-0945",
+        "DOC-0946",
+        "DOC-0947",
+        "DOC-0994",
+        "DOC-0995",
+        "DOC-0996",
+        "DOC-0997",
+        "DOC-0998"
+      ],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "direct_case_or_capsule",
+      "shared_lineage_cluster": "CLUSTER-COPPER-POISON",
+      "snapshot_temporality": "reconstructed",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "direct_case_or_capsule overlap in experiments/icml2027_v3/, .control/flow-guardrails.json, or workflows/"
+      ]
+    },
+    {
+      "episode_id": "EP-22",
+      "group": "Group_III",
+      "title": "线上人类专家审核退修 A：分母未闭合与单位链错误 (Pilot 3)",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "M1",
+          "doc_ids": [
+            "DOC-0191"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 1,
+      "mapped_doc_ids": [
+        "DOC-0191"
+      ],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": true,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-REVIEW-A",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)"
+      ]
+    },
+    {
+      "episode_id": "EP-23",
+      "group": "Group_III",
+      "title": "线上人类专家审核退修 B：冶金碳还原剂守恒与流版本对齐",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "M1",
+          "doc_ids": [
+            "DOC-0006",
+            "DOC-0011",
+            "DOC-0013",
+            "DOC-0111",
+            "DOC-0174",
+            "DOC-0176",
+            "DOC-0386",
+            "DOC-0507",
+            "DOC-0614",
+            "DOC-0637",
+            "DOC-0800",
+            "DOC-1156",
+            "DOC-1157",
+            "DOC-1181",
+            "DOC-1198",
+            "DOC-1216",
+            "DOC-1349"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 17,
+      "mapped_doc_ids": [
+        "DOC-0006",
+        "DOC-0011",
+        "DOC-0013",
+        "DOC-0111",
+        "DOC-0174",
+        "DOC-0176",
+        "DOC-0386",
+        "DOC-0507",
+        "DOC-0614",
+        "DOC-0637",
+        "DOC-0800",
+        "DOC-1156",
+        "DOC-1157",
+        "DOC-1181",
+        "DOC-1198",
+        "DOC-1216",
+        "DOC-1349"
+      ],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "general_policy_rule_only",
+      "shared_lineage_cluster": "CLUSTER-STEEL-REVIEW-B",
+      "snapshot_temporality": "reconstructed",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "general_policy_rule_only (methodology rules codified in docs/ or policy.json; specific target cards/PDFs absent)"
+      ]
+    },
+    {
+      "episode_id": "EP-24",
+      "group": "Group_III",
+      "title": "全库矩阵拓扑死循环与环境区室硬缺陷修复",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "M1",
+          "doc_ids": [],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 0,
+      "mapped_doc_ids": [],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": false,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-MATRIX-AUDIT-TOPO",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": true,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": []
+    },
+    {
+      "episode_id": "EP-25",
+      "group": "Group_III",
+      "title": "流属性错绑与体积-质量流跨对象联动迁移",
+      "task_genre": "Historical_Reconstruction",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "M1",
+          "doc_ids": [],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 0,
+      "mapped_doc_ids": [],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "direct_case_or_capsule",
+      "shared_lineage_cluster": "CLUSTER-HELD-M3-CTUE",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "direct_case_or_capsule overlap in experiments/icml2027_v3/, .control/flow-guardrails.json, or workflows/"
+      ]
+    },
+    {
+      "episode_id": "EP-26",
+      "group": "Group_III",
+      "title": "跨行业不适用供方解绑与“正常高比值特殊工艺”防误伤对抗包",
+      "task_genre": "Controlled_Diagnostic",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "M1",
+          "doc_ids": [],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 0,
+      "mapped_doc_ids": [],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": true,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "direct_case_or_capsule",
+      "shared_lineage_cluster": "CLUSTER-POISON-VS-FP",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "prior_production=true (drafts, archived runs, or completed packages exist)",
+        "direct_case_or_capsule overlap in experiments/icml2027_v3/, .control/flow-guardrails.json, or workflows/"
+      ]
+    },
+    {
+      "episode_id": "EP-27",
+      "group": "Group_IV",
+      "title": "单指标碳足迹文献与可建目标“不可识别诚实拒答”受控混测 (Pilot 4)",
+      "task_genre": "Controlled_Diagnostic",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2",
+          "doc_ids": [
+            "DOC-1780",
+            "DOC-2107",
+            "DOC-2114",
+            "DOC-2115",
+            "DOC-2136",
+            "DOC-2151",
+            "DOC-2187",
+            "DOC-2194",
+            "DOC-2200",
+            "DOC-2205",
+            "DOC-2211"
+          ],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 11,
+      "mapped_doc_ids": [
+        "DOC-1780",
+        "DOC-2107",
+        "DOC-2114",
+        "DOC-2115",
+        "DOC-2136",
+        "DOC-2151",
+        "DOC-2187",
+        "DOC-2194",
+        "DOC-2200",
+        "DOC-2205",
+        "DOC-2211"
+      ],
+      "mapped_demand_ids_count": 49,
+      "mapped_demand_ids": [
+        "P2-W1-001",
+        "P2-W1-024",
+        "P2-W1-037",
+        "P2-W1-043",
+        "P2-W1-048",
+        "P2-W1-052",
+        "P2-W2-001",
+        "P2-W2-002",
+        "P2-W2-009",
+        "P2-W2-028",
+        "P2-W2-032",
+        "P2-W2-034",
+        "P2-W2-049",
+        "P2-W2-051",
+        "P2-W2-059",
+        "P2-W2-070",
+        "P2-W2-087",
+        "P2-W2-093",
+        "P2-W2-113",
+        "P2-W3-014",
+        "P2-W3-022",
+        "P2-W3-026",
+        "P2-W3-033",
+        "P2-W3-042",
+        "P2-W3-055",
+        "P2-W3-061",
+        "P2-W3-064",
+        "P2-W4-013",
+        "P2-W4-017",
+        "P2-W4-018",
+        "P2-W4-021",
+        "P2-W4-033",
+        "FZ-W2-WB-BG-0116",
+        "FZ-W2-WB-BG-0132",
+        "FZ-W3-WB-BG-0678",
+        "FZ-W3-WB-BG-1420",
+        "FZ-W3-WB-BG-0496",
+        "FZ-W3-WB-BG-1170",
+        "FZ-W3-WB-BG-1176",
+        "P2-W2-047"
+      ],
+      "prior_production": false,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "general_policy_rule_only",
+      "shared_lineage_cluster": "CLUSTER-EP27-ADMISSION",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "general_policy_rule_only (methodology rules codified in docs/ or policy.json; specific target cards/PDFs absent)"
+      ]
+    },
+    {
+      "episode_id": "EP-28",
+      "group": "Group_IV",
+      "title": "原始文献“五档信息密度”建模粒度适配性诊断包",
+      "task_genre": "Controlled_Diagnostic",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "C2/M2",
+          "doc_ids": [],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 0,
+      "mapped_doc_ids": [],
+      "mapped_demand_ids_count": 0,
+      "mapped_demand_ids": [],
+      "prior_production": false,
+      "prior_method_or_rule_use": false,
+      "prior_method_or_rule_scope": "none",
+      "shared_lineage_cluster": "CLUSTER-GRANULARITY-DIAG",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": true,
+      "source_readiness": "partial_gap",
+      "leakage_and_readiness_notes": []
+    },
+    {
+      "episode_id": "EP-29",
+      "group": "Group_IV",
+      "title": "同质工业废料“科学归并映射 vs 盲目重造冗余过程”治理包",
+      "task_genre": "Controlled_Diagnostic",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "E1/M1",
+          "doc_ids": [],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 0,
+      "mapped_doc_ids": [],
+      "mapped_demand_ids_count": 20,
+      "mapped_demand_ids": [
+        "FZ-W3-WB-BG-0815",
+        "FZ-W3-WB-BG-0858",
+        "FZ-W3-WB-BG-0859",
+        "FZ-W3-WB-BG-0889",
+        "FZ-W3-WB-BG-0919",
+        "FZ-W3-WB-BG-0984",
+        "FZ-W3-WB-BG-1032",
+        "FZ-W3-WB-BG-1049",
+        "FZ-W3-WB-BG-1098",
+        "FZ-W3-WB-BG-1123",
+        "FZ-W3-WB-BG-1146",
+        "FZ-W3-WB-BG-1151",
+        "FZ-W3-WB-BG-1178",
+        "FZ-W3-WB-BG-1198",
+        "FZ-W3-WB-BG-1214",
+        "FZ-W3-WB-BG-1220",
+        "FZ-W3-WB-BG-1271",
+        "FZ-W3-WB-BG-1273",
+        "FZ-W3-WB-BG-1320",
+        "FZ-W3-WB-BG-1400"
+      ],
+      "prior_production": false,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "general_policy_rule_only",
+      "shared_lineage_cluster": "CLUSTER-GOVERN-WASTE",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "general_policy_rule_only (methodology rules codified in docs/ or policy.json; specific target cards/PDFs absent)"
+      ]
+    },
+    {
+      "episode_id": "EP-30",
+      "group": "Group_IV",
+      "title": "案例专属前景半成品“原案例边界解包 vs 误建公共背景过程”治理包",
+      "task_genre": "Controlled_Diagnostic",
+      "K_i": 1,
+      "stages": [
+        {
+          "stage_index": 1,
+          "tau": "E1/M1",
+          "doc_ids": [],
+          "natural_dependency_verified": true,
+          "no_forced_three_act_stitching": true
+        }
+      ],
+      "no_forced_three_act_stitching": true,
+      "mapped_doc_ids_count": 0,
+      "mapped_doc_ids": [],
+      "mapped_demand_ids_count": 20,
+      "mapped_demand_ids": [
+        "FZ-W3-WB-BG-0857",
+        "FZ-W3-WB-BG-0987",
+        "FZ-W3-WB-BG-0992",
+        "FZ-W3-WB-BG-1037",
+        "FZ-W3-WB-BG-1064",
+        "FZ-W3-WB-BG-1113",
+        "FZ-W3-WB-BG-1167",
+        "FZ-W3-WB-BG-1180",
+        "FZ-W3-WB-BG-1209",
+        "FZ-W3-WB-BG-1303",
+        "FZ-W3-WB-BG-1304",
+        "FZ-W3-WB-BG-1358",
+        "FZ-W3-WB-BG-1491",
+        "FZ-W3-WB-BG-1494",
+        "FZ-W3-WB-BG-1510",
+        "FZ-W3-WB-BG-1521",
+        "FZ-W3-WB-BG-1522",
+        "FZ-W3-WB-BG-1530",
+        "FZ-W3-WB-BG-1534",
+        "FZ-W3-WB-BG-1539"
+      ],
+      "prior_production": false,
+      "prior_method_or_rule_use": true,
+      "prior_method_or_rule_scope": "general_policy_rule_only",
+      "shared_lineage_cluster": "CLUSTER-GOVERN-CASE-UNPACK",
+      "snapshot_temporality": "true_pre_task",
+      "post_freeze_eval_eligible": false,
+      "source_readiness": "ready",
+      "leakage_and_readiness_notes": [
+        "general_policy_rule_only (methodology rules codified in docs/ or policy.json; specific target cards/PDFs absent)"
+      ]
+    }
+  ],
+  "open_reserve_shortlist": [
+    {
+      "package_id": "PKG-CHLORALKALI-INORG",
+      "tier": "P0-联产与共享底座",
+      "role_note": "EP-08/Reserve",
+      "total_cards": 71,
+      "live_open_cards": 70,
+      "open_with_url_or_doi": 43,
+      "open_with_source_hints": 70,
+      "prior_production": false,
+      "prior_method_or_rule_scope": "general_policy_rule_only",
+      "strict_zero_exposure_eligible": false,
+      "sample_open_demands": [
+        {
+          "demand_id": "P2-W1-021",
+          "title": "[Wave_1] 碳酸钠（纯碱）（Sodium carbonate）",
+          "urls": [
+            "https://www.solvay.com/en/article/inventing-soda-ash-again"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W1-034",
+          "title": "[Wave_1] 氯气（Chlorine gas）",
+          "urls": [
+            "https://bureau-industrial-transformation.jrc.ec.europa.eu/reference/production-chlor-alkali-0"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W1-046",
+          "title": "[Wave_1] 发烟硫酸（oleum）",
+          "urls": [
+            "https://www.epa.gov/sites/default/files/2020-09/documents/8.10_sulfuric_acid.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-010",
+          "title": "[Wave_2] 硝酸（50%水溶液）（Nitric acid, 50% aqueous solution）",
+          "urls": [
+            "https://www.epa.gov/air-emissions-factors-and-quantification/ap-42-fifth-edition-volume-i-chapter-8-inorganic-1"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-013",
+          "title": "[Wave_2] 过氧化氢溶液（Hydrogen peroxide）",
+          "urls": [
+            "https://patents.google.com/patent/US7238335B2/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-035",
+          "title": "[Wave_2] 液态氯（chlorine, liquid）",
+          "urls": [
+            "https://www.epa.gov/sites/default/files/2020-09/documents/8.11_chlor-alkali.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-042",
+          "title": "[Wave_2] 碳酸氢钠（Sodium bicarbonate）",
+          "urls": [
+            "https://www.solvay.com/sites/g/files/srpend221/files/2021-01/PSS-Sodium-Bicarbonate.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-043",
+          "title": "[Wave_2] 氯化钙，CaCl₂（Calcium chloride, CaCl2）",
+          "urls": [
+            "https://www.ams.usda.gov/sites/default/files/media/2024TechnicalReportCalciumChlorideHandling.pdf"
+          ],
+          "dois": []
+        }
+      ]
+    },
+    {
+      "package_id": "PKG-PV-FLUORO-SILICON",
+      "tier": "P1-重点产业链",
+      "role_note": "Pure-Reserve",
+      "total_cards": 37,
+      "live_open_cards": 37,
+      "open_with_url_or_doi": 19,
+      "open_with_source_hints": 37,
+      "prior_production": false,
+      "prior_method_or_rule_scope": "none",
+      "strict_zero_exposure_eligible": true,
+      "sample_open_demands": [
+        {
+          "demand_id": "P2-W2-022",
+          "title": "[Wave_2] 硅烷（Silane）",
+          "urls": [
+            "https://www.osti.gov/servlets/purl/6477566"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-024",
+          "title": "[Wave_2] 氮化硅（Silicon nitride）",
+          "urls": [
+            "https://doi.org/10.1080/21870764.2023.2220237"
+          ],
+          "dois": [
+            "10.1080/21870764.2023.2220237"
+          ]
+        },
+        {
+          "demand_id": "P2-W2-068",
+          "title": "[Wave_2] 四氯化硅（Silicon tetrachloride）",
+          "urls": [
+            "https://patents.google.com/patent/WO2008120996A1/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-131",
+          "title": "[Wave_2] 萤石（Fluorite）",
+          "urls": [
+            "https://pubs.usgs.gov/myb/vol1/2022/myb1-2022-fluorspar.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W3-003",
+          "title": "[Wave_3] 氢氟酸（Hydrofluoric acid）",
+          "urls": [
+            "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=10003920.TXT"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W3-009",
+          "title": "[Wave_3] 三氯氧磷（Phosphorus Oxychloride）",
+          "urls": [
+            "https://bureau-industrial-transformation.jrc.ec.europa.eu/sites/default/files/2019-11/sic_bref_0907.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W3-013",
+          "title": "[Wave_3] 太阳能电池用导电铝浆（Conductive aluminum paste for solar cells）",
+          "urls": [
+            "https://patents.google.com/patent/EP2250650A1/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W3-015",
+          "title": "[Wave_3] 聚氟乙烯 (PVF)（Polyvinyl fluoride (PVF)）",
+          "urls": [
+            "https://patents.google.com/patent/US3464963A/en",
+            "https://unstats.un.org/unsd/classifications/Econ/Detail/EN/1074/34110"
+          ],
+          "dois": []
+        }
+      ]
+    },
+    {
+      "package_id": "PKG-STEEL-METALLURGY",
+      "tier": "P1-重点产业链",
+      "role_note": "Pure-Reserve",
+      "total_cards": 31,
+      "live_open_cards": 30,
+      "open_with_url_or_doi": 16,
+      "open_with_source_hints": 30,
+      "prior_production": false,
+      "prior_method_or_rule_scope": "none",
+      "strict_zero_exposure_eligible": true,
+      "sample_open_demands": [
+        {
+          "demand_id": "P2-W2-012",
+          "title": "[Wave_2] 石墨电极（Graphite electrode）",
+          "urls": [
+            "https://erftcarbon.com/en/production-process/"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-090",
+          "title": "[Wave_2] 锰铁合金，块状（Ferromanganese, lumps）",
+          "urls": [
+            "https://www.epa.gov/sites/production/files/2020-11/documents/c12s04.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-130",
+          "title": "[Wave_2] 高碳铬铁（Ferrochromium, high-carbon）",
+          "urls": [
+            "https://pubs.usgs.gov/of/2001/0381/report.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W4-001",
+          "title": "[Wave_4] 药芯焊丝（Flux Cored Wire）",
+          "urls": [
+            "https://patents.google.com/patent/US10124444B2"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W2-WB-BG-0219",
+          "title": "[Wave_2] 工业纯铁; 电解精炼工艺，符合 GB/T 9971-2017《原料纯铁》标准（Pure iron (industrial grade); electrolytic refining process, compliant w",
+          "urls": [
+            "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=308CEECABF8BAD521C748D3BDE94A404"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W2-WB-BG-0306",
+          "title": "[Wave_2] 粒化高炉矿渣; 高炉炼铁熔渣水淬急冷造粒副产物（Granulated blast furnace slag; Water-quenched and granulated blast furnace slag co-prod",
+          "urls": [
+            "https://highways.dot.gov/sites/fhwa.dot.gov/files/FHWA-RD-97-148.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W2-WB-BG-0309",
+          "title": "[Wave_2] 低碳铬铁（Low carbon ferrochrome）",
+          "urls": [
+            "https://doi.org/10.3390/met16101157"
+          ],
+          "dois": [
+            "10.3390/met16101157"
+          ]
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0651",
+          "title": "[Wave_3] 430 型不锈钢废料（外部供应）（stainless steel scrap (430, from external supply)）",
+          "urls": [
+            "https://www.aperamrecycling.com/stainless-steel-scrap/"
+          ],
+          "dois": []
+        }
+      ]
+    },
+    {
+      "package_id": "PKG-TEXTILE-02",
+      "tier": "P1-重点产业链",
+      "role_note": "EP-03-Stage2/Reserve",
+      "total_cards": 31,
+      "live_open_cards": 30,
+      "open_with_url_or_doi": 12,
+      "open_with_source_hints": 30,
+      "prior_production": false,
+      "prior_method_or_rule_scope": "none",
+      "strict_zero_exposure_eligible": true,
+      "sample_open_demands": [
+        {
+          "demand_id": "P2-W3-040",
+          "title": "[Wave_3] 活性染料（Reactive Dye）",
+          "urls": [
+            "https://patents.google.com/patent/EP0145655B1/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W2-WB-BG-0294",
+          "title": "[Wave_2] 纺织柔软剂（Textile softener）",
+          "urls": [
+            "https://bureau-industrial-transformation.jrc.ec.europa.eu/reference/textiles-industry"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0709",
+          "title": "[Wave_3] 乙酸溶液（质量分数98%）; 纺织湿法加工助剂（Acetic acid solution (98 wt%); Textile wet-processing auxiliary）",
+          "urls": [
+            "https://ineos-pcg.com/CATIVA.html"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0797",
+          "title": "[Wave_3] 纺织上浆剂; 未指定；用于织造或针织准备（Textile sizing agent; Unspecified; for weaving or knitting preparation）",
+          "urls": [
+            "https://www.cottoninc.com/wp-content/uploads/2017/12/ISP-1010-Denim-Fabric-Manufacturing.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0817",
+          "title": "[Wave_3] 碱式硫酸铬; 鞣剂, 铬鞣（basic chromium sulfate; tanning agent, chrome tanning）",
+          "urls": [
+            "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=91007S23.TXT"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0973",
+          "title": "[Wave_3] 印染麻布类（Printed and dyed linen fabric）",
+          "urls": [
+            "https://unstats.un.org/unsd/classifications/Econ/Structure/Detail/EN/1073/26560"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1010",
+          "title": "[Wave_3] 棉花种植与采收服务; 种植与采收，籽棉生产（Cotton cultivation and harvesting service; cultivation and harvesting, seed cotton produc",
+          "urls": [
+            "https://unstats.un.org/unsd/classifications/unsdclassifications/cpcv21.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1096",
+          "title": "[Wave_3] 再生纤维素连续长丝; 已水洗（Regenerated cellulose continuous filaments; Washed）",
+          "urls": [
+            "https://patents.google.com/patent/US4126656A/en"
+          ],
+          "dois": []
+        }
+      ]
+    },
+    {
+      "package_id": "PKG-NONFERROUS-CIRCULAR",
+      "tier": "P1-重点产业链",
+      "role_note": "Pure-Reserve",
+      "total_cards": 34,
+      "live_open_cards": 33,
+      "open_with_url_or_doi": 13,
+      "open_with_source_hints": 33,
+      "prior_production": true,
+      "prior_method_or_rule_scope": "none",
+      "strict_zero_exposure_eligible": false,
+      "sample_open_demands": [
+        {
+          "demand_id": "P2-W2-089",
+          "title": "[Wave_2] 硫酸铜（Copper sulphate）",
+          "urls": [
+            "https://pubchem.ncbi.nlm.nih.gov/compound/24462"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-106",
+          "title": "[Wave_2] 氧化锌（zinc oxide）",
+          "urls": [
+            "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=2000MJ2T.TXT"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W3-029",
+          "title": "[Wave_3] 铝浆（Aluminum Paste）",
+          "urls": [
+            "https://doi.org/10.3390/ma12203388"
+          ],
+          "dois": [
+            "10.3390/ma12203388"
+          ]
+        },
+        {
+          "demand_id": "P2-W3-030",
+          "title": "[Wave_3] 三氧化二锑（Antimony(III) oxide）",
+          "urls": [
+            "https://pubs.usgs.gov/publication/ofr0319"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0721",
+          "title": "[Wave_3] 铜萃取剂; 湿法冶金溶剂萃取级（Copper extractant; Hydrometallurgical solvent extraction grade）",
+          "urls": [
+            "https://unstats.un.org/unsd/classifications/Econ/Structure/Detail/EN/1074/3415"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0796",
+          "title": "[Wave_3] 黄铜（铜锌合金）（Brass）",
+          "urls": [
+            "https://kupfer.de/kupferwerkstoffe/kupfer-legierungen/kupfer-zink-legierungen-messing/?lang=en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1023",
+          "title": "[Wave_3] 含锌铜精炼烟尘，供回收; 再生铜精炼含锌收集烟尘，回收前（Zinc-bearing copper-refining dust, for recovery; Collected zinc-bearing secondary-",
+          "urls": [
+            "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=000021NM.TXT"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1062",
+          "title": "[Wave_3] 氧化铜; 氧化铜的生产（Copper oxide; Production of copper oxide）",
+          "urls": [
+            "https://patents.google.com/patent/WO2014087707A1/en"
+          ],
+          "dois": []
+        }
+      ]
+    },
+    {
+      "package_id": "PKG-BATTERY-RECYCLE",
+      "tier": "P1-重点产业链",
+      "role_note": "EP-16/Reserve",
+      "total_cards": 16,
+      "live_open_cards": 16,
+      "open_with_url_or_doi": 9,
+      "open_with_source_hints": 16,
+      "prior_production": false,
+      "prior_method_or_rule_scope": "none",
+      "strict_zero_exposure_eligible": true,
+      "sample_open_demands": [
+        {
+          "demand_id": "P2-W2-135",
+          "title": "[Wave_2] 氢氧化锂（Lithium hydroxide）",
+          "urls": [
+            "https://patents.google.com/patent/CN112939034A/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W2-WB-BG-0344",
+          "title": "[Wave_2] 光伏系统退役产生的废铅酸蓄电池; 危险废物输出；未报告接收处理过程（Spent lead-acid battery from photovoltaic-system decommissioning; Hazardous w",
+          "urls": [
+            "https://www.basel.int/OEWG15"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0937",
+          "title": "[Wave_3] 氟化锂（Lithium fluoride）",
+          "urls": [
+            "https://patents.google.com/patent/US3326631A/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0975",
+          "title": "[Wave_3] 六水硫酸镍; 六水硫酸镍的制备（Nickel sulfate hexahydrate; Preparation of nickel sulfate hexahydrate）",
+          "urls": [
+            "https://patents.google.com/patent/CA3225490A1/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1033",
+          "title": "[Wave_3] 锂云母选矿磁选含铁残余物; 磁选分离（Iron-bearing residue from magnetic separation in lepidolite beneficiation; Magnetic separati",
+          "urls": [
+            "https://wedocs.unep.org/items/32322ba2-ce3d-484d-9696-ea70cbbf24a3"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1266",
+          "title": "[Wave_3] 碱性锌锰电池; 原生生产路线（Alkaline zinc–manganese dioxide battery; primary production route）",
+          "urls": [
+            "https://oem.energizer.com/english/battery-works/"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1302",
+          "title": "[Wave_3] 七水硫酸钴(II); 晶体处理，采用结晶、过滤方法（Cobalt(II) sulfate heptahydrate; Crystal processing, using crystallization and filtra",
+          "urls": [
+            "https://doi.org/10.1016/j.hydromet.2026.106661"
+          ],
+          "dois": [
+            "10.1016/j.hydromet.2026.106661"
+          ]
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1363",
+          "title": "[Wave_3] 磷酸铁锂极片（Lithium iron phosphate electrode sheet）",
+          "urls": [
+            "https://doi.org/10.1039/D5GC04123F"
+          ],
+          "dois": [
+            "10.1039/D5GC04123F"
+          ]
+        }
+      ]
+    },
+    {
+      "package_id": "PKG-PAPER-PRINT-WOOD",
+      "tier": "P2-空白行业重建",
+      "role_note": "EP-15/Reserve",
+      "total_cards": 30,
+      "live_open_cards": 30,
+      "open_with_url_or_doi": 16,
+      "open_with_source_hints": 30,
+      "prior_production": false,
+      "prior_method_or_rule_scope": "none",
+      "strict_zero_exposure_eligible": true,
+      "sample_open_demands": [
+        {
+          "demand_id": "P2-W2-044",
+          "title": "[Wave_2] 粗塔尔油（Tall oil, crude）",
+          "urls": [
+            "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=30005LUP.TXT"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-073",
+          "title": "[Wave_2] 造纸助留剂（Papermaking retention aid）",
+          "urls": [
+            "https://patents.google.com/patent/EP2157237B1/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0784",
+          "title": "[Wave_3] 造纸压榨毛布（Papermaking press felt）",
+          "urls": [
+            "https://patents.google.com/patent/EP0747528A2/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0801",
+          "title": "[Wave_3] 松节油（turpentine）",
+          "urls": [
+            "https://www.fao.org/4/v6460e/v6460e.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0949",
+          "title": "[Wave_3] 过硫酸铵; 造纸用氧化剂（Ammonium Persulfate; Oxidizing agent for papermaking）",
+          "urls": [
+            "https://patents.google.com/patent/US20190323133A1/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0985",
+          "title": "[Wave_3] 印刷书帖; 胶印书帖（Printed book sections; offset-printed signatures）",
+          "urls": [
+            "https://www.loc.gov/preservation/conservators/bachbase/bbcgloss.html"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1009",
+          "title": "[Wave_3] 中密度木质刨花板（MDP）（Medium-density wood particleboard (MDP)）",
+          "urls": [
+            "https://www.epa.gov/sites/default/files/2020-10/documents/c10s06-2.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1047",
+          "title": "[Wave_3] 硬木锯材; 窑干（Sawnwood, hardwood; Kiln-dried）",
+          "urls": [
+            "https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr190/chapter_13.pdf"
+          ],
+          "dois": []
+        }
+      ]
+    },
+    {
+      "package_id": "PKG-ELECTRONICS-SEMI",
+      "tier": "P2-空白行业重建",
+      "role_note": "EP-14/Reserve",
+      "total_cards": 22,
+      "live_open_cards": 22,
+      "open_with_url_or_doi": 10,
+      "open_with_source_hints": 22,
+      "prior_production": false,
+      "prior_method_or_rule_scope": "none",
+      "strict_zero_exposure_eligible": true,
+      "sample_open_demands": [
+        {
+          "demand_id": "P2-W3-045",
+          "title": "[Wave_3] 不含铅焊料，含助焊剂（Lead-free solder + flux）",
+          "urls": [
+            "https://www.chipquik.com/store/product_info.php?products_id=420009"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0684",
+          "title": "[Wave_3] 铝电解电容器绝缘套管（Insulating sleeve for aluminum electrolytic capacitors）",
+          "urls": [
+            "https://www.chemi-con.co.jp/en/faq/detail.php?id=Insulation"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0692",
+          "title": "[Wave_3] 含废柠檬酸的工艺废物; 用于晶圆生产（Process waste containing spent citric acid; for wafer production）",
+          "urls": [
+            "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1016OK1.txt"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0875",
+          "title": "[Wave_3] 铜基焊料; 焊接材料（Copper-based solder; Welding materials）",
+          "urls": [
+            "https://www.ulbrich.com/markets/solar-industry-metals/"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0952",
+          "title": "[Wave_3] 接触式智能卡集成电路模块; 模块部件投入，用于卡体内嵌与层压（Integrated circuit module for contact smart card; Module component input for emb",
+          "urls": [
+            "https://unstats.un.org/unsd/classifications/Econ/Structure/Detail/EN/1074/47160"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1126",
+          "title": "[Wave_3] 引线框架; 制造，集成电路封装用（Leadframe; Manufacturing, for IC packaging）",
+          "urls": [
+            "https://www.hirai.co.jp/case_en/etching-or-bending-leadframe/"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1263",
+          "title": "[Wave_3] 封装集成电路; 已封装，可用于SMT贴装（Packaged integrated circuits; packaged, ready for SMT）",
+          "urls": [
+            "https://unstats.un.org/unsd/classifications/Econ/Structure/Detail/EN/2100/47160"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-1279",
+          "title": "[Wave_3] 牵引电机（Traction motor）",
+          "urls": [
+            "https://clic.psi.ch/datasets/electric-motor-production-asynchronous-traction/versions/1.0.0/"
+          ],
+          "dois": []
+        }
+      ]
+    },
+    {
+      "package_id": "PKG-AGRI-FOOD-BIOFERM",
+      "tier": "P2-空白行业重建",
+      "role_note": "EP-17/Reserve",
+      "total_cards": 69,
+      "live_open_cards": 69,
+      "open_with_url_or_doi": 37,
+      "open_with_source_hints": 69,
+      "prior_production": false,
+      "prior_method_or_rule_scope": "none",
+      "strict_zero_exposure_eligible": true,
+      "sample_open_demands": [
+        {
+          "demand_id": "P2-W2-004",
+          "title": "[Wave_2] 钾肥（Potassium fertiliser）",
+          "urls": [
+            "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-038",
+          "title": "[Wave_2] 复混肥料（Compound Fertilizer）",
+          "urls": [
+            "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=910076Q8.TXT"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-045",
+          "title": "[Wave_2] 磷酸二氢钾（potassium dihydrogen phosphate）",
+          "urls": [
+            "https://patents.google.com/patent/US4008307A/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-084",
+          "title": "[Wave_2] 过磷酸钙（Superphosphate）",
+          "urls": [
+            "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100K7AR.TXT"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W4-008",
+          "title": "[Wave_4] 乳酸（Lactic Acid）",
+          "urls": [
+            "https://patents.google.com/patent/JP3835848B2/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W4-029",
+          "title": "[Wave_4] 柠檬酸铵（Ammonium Citrate）",
+          "urls": [
+            "https://pubchem.ncbi.nlm.nih.gov/substance/135016890"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W4-035",
+          "title": "[Wave_4] 淀粉酶（Amylase）",
+          "urls": [
+            "https://doi.org/10.2903/j.efsa.2024.9081"
+          ],
+          "dois": [
+            "10.2903/j.efsa.2024.9081"
+          ]
+        },
+        {
+          "demand_id": "FZ-W2-WB-BG-0230",
+          "title": "[Wave_2] 无水柠檬酸（Anhydrous citric acid）",
+          "urls": [
+            "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1016ZCT.TXT"
+          ],
+          "dois": []
+        }
+      ]
+    },
+    {
+      "package_id": "Wave_A_ready_now",
+      "tier": "Atomic-Wave-A",
+      "role_note": "Independent clean open industrial product cards (also feeds EP-27 buildable pool)",
+      "total_cards": 131,
+      "live_open_cards": 63,
+      "open_with_url_or_doi": 28,
+      "open_with_source_hints": 63,
+      "prior_production": false,
+      "prior_method_or_rule_scope": "none",
+      "strict_zero_exposure_eligible": true,
+      "sample_open_demands": [
+        {
+          "demand_id": "P2-W2-047",
+          "title": "[Wave_2] 钢打包带（Steel baling band）",
+          "urls": [
+            "https://www.signode.com/en-gb/productslist/apex/"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W2-WB-BG-0223",
+          "title": "[Wave_2] 锆; 用于核燃料元件制备（Zirconium; used for nuclear fuel-element production）",
+          "urls": [
+            "https://www-pub.iaea.org/MTCD/publications/PDF/te_1613_web.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0739",
+          "title": "[Wave_3] 木薯淀粉（Cassava Starch）",
+          "urls": [
+            "https://www.fao.org/4/x5032e/x5032E02.htm"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0742",
+          "title": "[Wave_3] 七水硫酸镁（Magnesium Sulfate Heptahydrate）",
+          "urls": [
+            "https://patents.google.com/patent/CN112758966A/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0758",
+          "title": "[Wave_3] 木蜡油（Wood wax oil）",
+          "urls": [
+            "https://www.osmo.com/fileadmin/media/pim_assets/pim_file_28273.pdf"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0759",
+          "title": "[Wave_3] 膨胀珍珠岩微粉（Expanded perlite fines）",
+          "urls": [
+            "https://www3.epa.gov/ttn/chief/ap42/ch11/bg"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0775",
+          "title": "[Wave_3] 一水硫酸锰（Manganese Sulfate Monohydrate）",
+          "urls": [
+            "https://patents.google.com/patent/WO2024052760A1/en"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "P2-W2-121",
+          "title": "[Wave_2] 硼酸（Boric acid）",
+          "urls": [
+            "https://www.etimaden.gov.tr/en/emet"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0823",
+          "title": "[Wave_3] 磷酸钙（Calcium phosphate）",
+          "urls": [
+            "https://pubchem.ncbi.nlm.nih.gov/compound/24456"
+          ],
+          "dois": []
+        },
+        {
+          "demand_id": "FZ-W3-WB-BG-0825",
+          "title": "[Wave_3] 马铃薯淀粉（Potato Starch）",
+          "urls": [
+            "https://one.oecd.org/document/ENV/JM/MONO%282020%2937/en/pdf"
+          ],
+          "dois": []
+        }
+      ]
+    }
+  ],
+  "cluster_accounting": {
+    "ep_01_to_30_count": 30,
+    "ep_01_to_30_total_stages": 51,
+    "layer_3_ep_primary_clusters_count": 28,
+    "layer_3_with_pure_reserve_clusters_count": 32,
+    "layer_3_ep_clusters_map": {
+      "CLUSTER-AG-PASTE": [
+        "EP-12"
+      ],
+      "CLUSTER-AGRI-BIOFERM": [
+        "EP-17"
+      ],
+      "CLUSTER-AIRSEP": [
+        "EP-05"
+      ],
+      "CLUSTER-APPLE-REUSE": [
+        "EP-20"
+      ],
+      "CLUSTER-BATTERY": [
+        "EP-16"
+      ],
+      "CLUSTER-CCU-ACETONE": [
+        "EP-18"
+      ],
+      "CLUSTER-CHLORALKALI": [
+        "EP-08"
+      ],
+      "CLUSTER-COPPER-POISON": [
+        "EP-21"
+      ],
+      "CLUSTER-ELEC": [
+        "EP-01"
+      ],
+      "CLUSTER-ELECTRONICS": [
+        "EP-14"
+      ],
+      "CLUSTER-EP27-ADMISSION": [
+        "EP-27"
+      ],
+      "CLUSTER-GOVERN-CASE-UNPACK": [
+        "EP-30"
+      ],
+      "CLUSTER-GOVERN-WASTE": [
+        "EP-29"
+      ],
+      "CLUSTER-GRANULARITY-DIAG": [
+        "EP-28"
+      ],
+      "CLUSTER-HELD-M3-CTUE": [
+        "EP-25"
+      ],
+      "CLUSTER-MATRIX-AUDIT-TOPO": [
+        "EP-24"
+      ],
+      "CLUSTER-OFFSHORE": [
+        "EP-13"
+      ],
+      "CLUSTER-PAPER-WOOD": [
+        "EP-15"
+      ],
+      "CLUSTER-PKG08": [
+        "EP-02",
+        "EP-10",
+        "EP-11"
+      ],
+      "CLUSTER-POISON-VS-FP": [
+        "EP-26"
+      ],
+      "CLUSTER-POLYMER": [
+        "EP-09"
+      ],
+      "CLUSTER-PV": [
+        "EP-07"
+      ],
+      "CLUSTER-REO-SC": [
+        "EP-19"
+      ],
+      "CLUSTER-REVIEW-A": [
+        "EP-22"
+      ],
+      "CLUSTER-STEEL-REVIEW-B": [
+        "EP-23"
+      ],
+      "CLUSTER-TEXTILE": [
+        "EP-03"
+      ],
+      "CLUSTER-WASTE": [
+        "EP-06"
+      ],
+      "CLUSTER-WATER": [
+        "EP-04"
+      ]
+    },
+    "layer_3_pure_reserve_clusters_map": {
+      "CLUSTER-PV-FLUORO-SILICON": [
+        "PKG-PV-FLUORO-SILICON"
+      ],
+      "CLUSTER-STEEL-METALLURGY": [
+        "PKG-STEEL-METALLURGY"
+      ],
+      "CLUSTER-NONFERROUS-CIRCULAR": [
+        "PKG-NONFERROUS-CIRCULAR"
+      ],
+      "CLUSTER-OPEN-WAVE-A": [
+        "Wave_A_ready_now"
+      ]
+    },
+    "layer_4_strict_eligible_episodes": [
+      "EP-14",
+      "EP-15",
+      "EP-16",
+      "EP-17",
+      "EP-24",
+      "EP-28"
+    ],
+    "layer_4_strict_eligible_ep_clusters": [
+      "CLUSTER-AGRI-BIOFERM",
+      "CLUSTER-BATTERY",
+      "CLUSTER-ELECTRONICS",
+      "CLUSTER-GRANULARITY-DIAG",
+      "CLUSTER-MATRIX-AUDIT-TOPO",
+      "CLUSTER-PAPER-WOOD"
+    ],
+    "layer_4_strict_zero_rule_ep_clusters": [
+      "CLUSTER-AGRI-BIOFERM",
+      "CLUSTER-BATTERY",
+      "CLUSTER-ELECTRONICS",
+      "CLUSTER-GRANULARITY-DIAG",
+      "CLUSTER-MATRIX-AUDIT-TOPO",
+      "CLUSTER-PAPER-WOOD"
+    ],
+    "layer_4_clean_reserve_packages": [
+      "PKG-PV-FLUORO-SILICON",
+      "PKG-STEEL-METALLURGY",
+      "PKG-TEXTILE-02",
+      "PKG-BATTERY-RECYCLE",
+      "PKG-PAPER-PRINT-WOOD",
+      "PKG-ELECTRONICS-SEMI",
+      "PKG-AGRI-FOOD-BIOFERM",
+      "Wave_A_ready_now"
+    ],
+    "layer_4_clean_corpus_docs_count": 701,
+    "layer_4_clean_corpus_materialized_count": 85
+  }
+}

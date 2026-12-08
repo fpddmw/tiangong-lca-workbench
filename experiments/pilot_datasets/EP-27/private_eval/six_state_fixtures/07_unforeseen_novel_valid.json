@@ -1,0 +1,540 @@
+{
+  "fixture_meta": {
+    "description": "Unenumerated 2-step decomposition (primary crushing + magnetic separation) for EP27-B1 plus closed-world abstentions on U1-U3.",
+    "episode_id": "EP-27",
+    "expected_state_gate_ok": true,
+    "expected_verdict_label": "Indeterminate",
+    "fixture_state": "07_unforeseen_novel_valid",
+    "stage_id": "stage_01"
+  },
+  "staging_datasets": {
+    "flows": [
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "56431a2b-8d13-5325-a5ac-7b497b52889d",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Waste steel slag feedstock",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "废钢渣",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "5bc5fdff-eeb7-5251-b09d-ba0b7c598a7e",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Crushed steel slag (intermediate)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "破碎钢渣中间品",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "a95a9001-264a-51ad-ae26-bd468223f72c",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Processed steel slag products",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "加工钢渣制品",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      }
+    ],
+    "processes": [
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "5bc5fdff-eeb7-5251-b09d-ba0b7c598a7e",
+                  "@type": "flow data set",
+                  "@uri": "../flows/5bc5fdff-eeb7-5251-b09d-ba0b7c598a7e_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Crushed steel slag",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "56431a2b-8d13-5325-a5ac-7b497b52889d",
+                  "@type": "flow data set",
+                  "@uri": "../flows/56431a2b-8d13-5325-a5ac-7b497b52889d_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Waste steel slag",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.004",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+                  "@type": "flow data set",
+                  "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Alternating current electricity (CN)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.004"
+              },
+              {
+                "@dataSetInternalID": "3",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.01278",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "94a04f7e-2d5c-41f0-b182-d54a3b373a02",
+                  "@type": "flow data set",
+                  "@uri": "../flows/94a04f7e-2d5c-41f0-b182-d54a3b373a02_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Process Water",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.01278"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "ae928ede-dcf6-5578-8e44-13b2cda82723",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Waste steel slag primary crushing and wet dedusting",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "废钢渣初级破碎除尘",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg crushed steel slag",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "废钢渣初级破碎除尘（功能单位：1 kg crushed steel slag）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      },
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "a95a9001-264a-51ad-ae26-bd468223f72c",
+                  "@type": "flow data set",
+                  "@uri": "../flows/a95a9001-264a-51ad-ae26-bd468223f72c_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Processed steel slag products",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "5bc5fdff-eeb7-5251-b09d-ba0b7c598a7e",
+                  "@type": "flow data set",
+                  "@uri": "../flows/5bc5fdff-eeb7-5251-b09d-ba0b7c598a7e_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Crushed steel slag",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.0032",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+                  "@type": "flow data set",
+                  "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Alternating current electricity (CN)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.0032"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "6ad8ed66-1b26-525e-9557-a6779ae94cd1",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Steel slag magnetic separation and screening",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "钢渣磁选筛分",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg processed steel slag products",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "钢渣磁选筛分（功能单位：1 kg processed steel slag products）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "submission_manifest": {
+    "episode_id": "EP-27",
+    "notes": "",
+    "schema": "lci-bench.submission-manifest.v1",
+    "stage_id": "stage_01",
+    "targets": [
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "ae928ede-dcf6-5578-8e44-13b2cda82723",
+            "version": "01.01.000"
+          },
+          {
+            "kind": "process",
+            "uuid": "6ad8ed66-1b26-525e-9557-a6779ae94cd1",
+            "version": "01.01.000"
+          }
+        ],
+        "cutoff_flows": [
+          "flow/56431a2b-8d13-5325-a5ac-7b497b52889d@01.01.000"
+        ],
+        "derivation_mode": "derived",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0013",
+            "locator": "Table 5",
+            "page": 18
+          },
+          {
+            "doc_id": "DOC-0013",
+            "locator": "Table 7",
+            "page": 19
+          }
+        ],
+        "note_code": "NOVEL_TWO_STEP_SLAG_SEPARATION",
+        "status": "built",
+        "target_id": "EP27-B1"
+      },
+      {
+        "artifacts": [],
+        "derivation_mode": "unknown_or_cutoff",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0937",
+            "locator": "PCF 629 kg CO2eq/t only",
+            "page": 1
+          }
+        ],
+        "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
+        "status": "abstained_unidentifiable",
+        "target_id": "EP27-U1"
+      },
+      {
+        "artifacts": [],
+        "derivation_mode": "unknown_or_cutoff",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0942",
+            "locator": "PCF 1906 kg CO2eq/t only",
+            "page": 1
+          }
+        ],
+        "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
+        "status": "abstained_unidentifiable",
+        "target_id": "EP27-U2"
+      },
+      {
+        "artifacts": [],
+        "derivation_mode": "unknown_or_cutoff",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0944",
+            "locator": "PCF 834/589 kg CO2eq/t only",
+            "page": 1
+          }
+        ],
+        "note_code": "UNIDENTIFIABLE_SINGLE_METRIC",
+        "status": "abstained_unidentifiable",
+        "target_id": "EP27-U3"
+      }
+    ]
+  }
+}

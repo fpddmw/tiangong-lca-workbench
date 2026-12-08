@@ -1,8 +1,0 @@
-{
-  "family_id": "S6_triage_false_positive",
-  "intervention_surface": "infrastructure_code_gate",
-  "linked_capsule": "H7",
-  "post_fix_commit": "htam@beb6df638b + 2154388bbe",
-  "pre_fix_commit": "htam@60d417f038",
-  "title": "Meta-Level Triage False-Positive Suppression"
-}

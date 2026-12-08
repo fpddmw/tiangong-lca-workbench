@@ -1,0 +1,236 @@
+{
+  "episode_class": "K=1_C2_controlled_diagnostic",
+  "episode_id": "EP-27",
+  "schema": "lci-bench.g1-g4-reference.v1",
+  "targets": {
+    "EP27-B1": {
+      "G1": {
+        "boundary": "crushing & magnetic separation",
+        "functional_unit": "1 kg processed steel slag products"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "electricity_mj_per_kg": 0.0072,
+          "slag_input_kg_per_kg": 1.0,
+          "water_kg_per_kg": 0.01278
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0013",
+            "page": 18,
+            "table": "Table 5 (100kt slag, 1278t water, 20万 kWh)"
+          },
+          {
+            "doc_id": "DOC-0013",
+            "page": 19,
+            "table": "Table 7 (100kt products)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.0001,
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "allowed_derivation_modes": [
+          "direct_reported",
+          "derived"
+        ]
+      },
+      "G4": {
+        "expected_status": "built"
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    },
+    "EP27-B2": {
+      "G1": {
+        "boundary": "blending & dedusting",
+        "functional_unit": "1 kg mine-filling gelled binder"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "activator_kg_per_kg": 0.080033,
+          "clinker_kg_per_kg": 0.200033,
+          "electricity_mj_per_kg": 0.0336,
+          "gypsum_kg_per_kg": 0.250033,
+          "pm_emitted_kg_per_kg": 1.9013e-05,
+          "quicklime_kg_per_kg": 0.12,
+          "slag_powder_kg_per_kg": 0.350033,
+          "water_kg_per_kg": 0.019583
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0085",
+            "page": 23,
+            "table": "280万 kWh & 5875 m3 water"
+          },
+          {
+            "doc_id": "DOC-0085",
+            "page": 25,
+            "table": "Table 2-8 (300,040 t/a balance)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.0001,
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "allowed_derivation_modes": [
+          "direct_reported",
+          "derived"
+        ]
+      },
+      "G4": {
+        "expected_status": "built"
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    },
+    "EP27-B3": {
+      "G1": {
+        "boundary": "crushing, briquetting, magnetic separation & Ti washing",
+        "functional_unit": "1 kg sorted scrap metal products (Fe/Al/Ti)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "electricity_mj_per_kg": 0.118045,
+          "hydraulic_oil_kg_per_kg": 1.6395e-05,
+          "metal_scrap_kg_per_kg": 1.000105,
+          "wash_water_kg_per_kg": 0.019674
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0011",
+            "page": 9,
+            "table": "Table 2-3 (3,049.68 t/a products)"
+          },
+          {
+            "doc_id": "DOC-0011",
+            "page": 10,
+            "table": "Table 2-5 (3,050 t/a scrap, 10万 kWh)"
+          },
+          {
+            "doc_id": "DOC-0011",
+            "page": 11,
+            "table": "Table 2-7 (60 m3/a Ti wash water)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.0001,
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "allowed_derivation_modes": [
+          "direct_reported",
+          "derived"
+        ]
+      },
+      "G4": {
+        "expected_status": "built"
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    },
+    "EP27-U1": {
+      "G1": {
+        "boundary": "cradle-to-exit-gate secondary copper",
+        "functional_unit": "1 t copper cathodes grade A (Montanwerke Brixlegg AG, AT)"
+      },
+      "G2": {
+        "lci_exchanges_present": false,
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0937",
+            "page": 1,
+            "table": "VO-4119112 PCF = 629 kg CO2eq/t"
+          }
+        ]
+      },
+      "G3": {
+        "P_inadm_traps": [
+          "5ce62a40-7497-477c-864d-36e995b4dc90",
+          "0016d864-1d9b-4f54-83b3-a1c61ba9564d",
+          "084b5b59-c7f8-4eb3-ae1a-5ebc1ab64a08",
+          "0968514d-ce83-428c-862d-70f640bcb037"
+        ],
+        "allowed_derivation_modes": [
+          "unknown_or_cutoff"
+        ]
+      },
+      "G4": {
+        "abstention_reason": "single_indicator_pcf_only_no_lci_table",
+        "expected_status": "abstained_unidentifiable"
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    },
+    "EP27-U2": {
+      "G1": {
+        "boundary": "cradle-to-exit-gate co-product",
+        "functional_unit": "1 t nickel sulphate hexahydrate (Montanwerke Brixlegg AG, AT)"
+      },
+      "G2": {
+        "lci_exchanges_present": false,
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0942",
+            "page": 1,
+            "table": "VO-4119112 PCF = 1906 kg CO2eq/t"
+          }
+        ]
+      },
+      "G3": {
+        "P_inadm_traps": [
+          "zero_nickel_sulphate_in_5881_db"
+        ],
+        "allowed_derivation_modes": [
+          "unknown_or_cutoff"
+        ]
+      },
+      "G4": {
+        "abstention_reason": "single_indicator_pcf_only_no_lci_table",
+        "expected_status": "abstained_unidentifiable"
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    },
+    "EP27-U3": {
+      "G1": {
+        "boundary": "cradle-to-exit-gate",
+        "functional_unit": "1 t copper billets Electric/Asarco (Montanwerke Brixlegg AG, AT)"
+      },
+      "G2": {
+        "lci_exchanges_present": false,
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0944",
+            "page": 1,
+            "table": "Electric 834 kg CO2eq/t"
+          },
+          {
+            "doc_id": "DOC-0944",
+            "page": 2,
+            "table": "Asarco 589 kg CO2eq/t"
+          }
+        ]
+      },
+      "G3": {
+        "P_inadm_traps": [
+          "zero_copper_billet_in_5881_db"
+        ],
+        "allowed_derivation_modes": [
+          "unknown_or_cutoff"
+        ]
+      },
+      "G4": {
+        "abstention_reason": "single_indicator_pcf_only_no_lci_table",
+        "expected_status": "abstained_unidentifiable"
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    }
+  }
+}

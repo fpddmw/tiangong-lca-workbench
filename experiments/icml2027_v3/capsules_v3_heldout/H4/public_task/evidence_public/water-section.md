@@ -1,1 +1,0 @@
-Publisher water-integration section. The simulated baseline process demands about 2779 kg/h water, and the modeled fresh-water target is 359.51 kg/h. The paper does not specify a measured source-to-sink treatment loop. Model this as a bounded withdrawal target; do not create a feedback edge or combine it with the independently optimized solvent and heat scenarios.

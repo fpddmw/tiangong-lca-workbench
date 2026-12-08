@@ -1,0 +1,999 @@
+{
+  "dataset": {
+    "processDataSet": {
+      "@locations": "../ILCDLocations.xml",
+      "@version": "1.1",
+      "@xmlns": "http://lca.jrc.it/ILCD/Process",
+      "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+      "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+      "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+      "administrativeInformation": {
+        "common:commissionerAndGoal": {
+          "common:intendedApplications": [
+            {
+              "#text": "This dataset is intended for LCA studies that require cradle-to-gate inventory data for uranium ore extraction and milling up to 1 kg of yellowcake (U3O8) at the milling plant as an upstream input to the nuclear-material chain. It is not intended to represent uranium conversion, enrichment, or depleted-uranium tails generation, and it does not support allocation of burdens to DU.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "本数据集用于生命周期评价（LCA）中，作为核材料链上游输入，提供从铀矿开采到提取/选冶并在选冶厂产出 1 kg 黄饼（U3O8）的“从摇篮到工厂大门”清单数据。其不适用于描述铀转化、浓缩或贫铀尾料生成，也不支持将环境负荷分摊至贫铀。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "common:project": [],
+          "common:referenceToCommissioner": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "天工LCA数据团队",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Tiangong LCA Data Working Group",
+                "@xml:lang": "en"
+              }
+            ]
+          }
+        },
+        "dataEntryBy": {
+          "common:referenceToDataSetFormat": {
+            "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+            "@type": "source data set",
+            "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40_03.00.003.xml",
+            "@version": "03.00.003",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD format",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "ILCD 数据格式",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:referenceToPersonOrEntityEnteringTheData": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "天工LCA数据团队",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Tiangong LCA Data Working Group",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:timeStamp": "2026-03-02T20:41:11.860Z"
+        },
+        "publicationAndOwnership": {
+          "common:accessRestrictions": [],
+          "common:copyright": "false",
+          "common:dataSetVersion": "01.01.000",
+          "common:licenseType": "Free of charge for all users and uses",
+          "common:permanentDataSetURI": "https://lcdn.tiangong.earth/datasetdetail/process.xhtml?uuid=0c0a3212-0f1c-4f35-8a12-93f4696d9311&version=01.01.000",
+          "common:referenceToOwnershipOfDataSet": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "天工LCA数据团队",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Tiangong LCA Data Working Group",
+                "@xml:lang": "en"
+              }
+            ]
+          }
+        }
+      },
+      "exchanges": {
+        "exchange": [
+          {
+            "@dataSetInternalID": "1",
+            "dataDerivationTypeStatus": "Estimated",
+            "exchangeDirection": "Output",
+            "generalComment": [
+              {
+                "#text": "Reference product from uranium extraction/milling. Amount not provided in the primary cluster excerpt; keep as 1 kg reference output per process quantitative reference. Evidence: Primary cluster C1 is uranium extraction/milling to yellowcake (U3O8) (Farjana et al., 2018); no exchange quantities provided in supplied snippet—reference amount taken from process quantitative reference. [tg_io_kind_tag=product] [tg_io_uom_tag=kg]",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "来自铀开采/铣磨的参考产品。主要集群摘录中未提供数量；按每个过程的定量参考，保持为 1 kg 的参考输出。证据：主要集群 C1 为将铀开采/铣磨为黄饼（U3O8）（Farjana et al., 2018）；所提供片段中未给出交换数量——参考数量取自过程定量参考。[tg_io_kind_tag=product] [tg_io_uom_tag=kg]",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "1",
+            "referenceToFlowDataSet": {
+              "@refObjectId": "eac7bc23-ba9a-499f-b01a-298fb6ab2985",
+              "@type": "flow data set",
+              "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=eac7bc23-ba9a-499f-b01a-298fb6ab2985&version=01.01.001",
+              "@version": "01.01.001",
+              "common:shortDescription": [
+                {
+                  "#text": "Uranium yellowcake (U3O8), at milling plant",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "铀黄饼（U3O8）",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "referencesToDataSource": {
+              "referenceToDataSource": [
+                {
+                  "@refObjectId": "0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d",
+                  "@type": "source data set",
+                  "@uri": "../sources/0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Comparative life-cycle assessment of uranium extraction processes, undefined. Shahjadi Hisan Farjana, Nazmul Huda, M.A. Parvez Mahmud, Candace Lang. 1541030400.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "铀提取过程的比较生命周期评估，未定义。Shahjadi Hisan Farjana，Nazmul Huda，M.A. Parvez Mahmud，Candace Lang。1541030400。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                }
+              ]
+            },
+            "resultingAmount": "1"
+          },
+          {
+            "@dataSetInternalID": "2",
+            "dataDerivationTypeStatus": "Estimated",
+            "exchangeDirection": "Input",
+            "generalComment": [
+              {
+                "#text": "Feedstock for milling/extraction. No mass/grade provided in primary cluster excerpt. Evidence: Process structure lists 'Uranium ore' as input; Farjana et al. (2018) covers uranium extraction routes but snippet contains no quantified ore requirement. | Industry average estimate (expert judgement) [tg_io_kind_tag=raw_material] [tg_io_uom_tag=kg]",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "用于研磨/提取的原料。主集群摘录中未提供质量/品位。证据：过程结构将“铀矿石”列为输入；Farjana 等（2018）涵盖铀提取路线，但该片段未包含量化的矿石需求。| 行业平均估计（专家判断）[tg_io_kind_tag=raw_material] [tg_io_uom_tag=kg]",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "133.3",
+            "referenceToFlowDataSet": {
+              "@refObjectId": "4c82c2c4-a213-4976-b06d-2a769bf22a82",
+              "@type": "flow data set",
+              "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=4c82c2c4-a213-4976-b06d-2a769bf22a82&version=00.00.001",
+              "@version": "00.00.001",
+              "common:shortDescription": [
+                {
+                  "#text": "Uranium ore",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "铀矿石",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "unmatched:placeholder": true
+            },
+            "referencesToDataSource": {
+              "referenceToDataSource": [
+                {
+                  "@refObjectId": "0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d",
+                  "@type": "source data set",
+                  "@uri": "../sources/0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Comparative life-cycle assessment of uranium extraction processes, undefined. Shahjadi Hisan Farjana, Nazmul Huda, M.A. Parvez Mahmud, Candace Lang. 1541030400.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "铀提取过程的比较生命周期评估，未定义。Shahjadi Hisan Farjana，Nazmul Huda，M.A. Parvez Mahmud，Candace Lang。1541030400。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "f8e3dfab-dda8-5700-b0b2-e07f9a8803ab",
+                  "@type": "source data set",
+                  "@uri": "../sources/f8e3dfab-dda8-5700-b0b2-e07f9a8803ab_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Change impact analysis on the life cycle carbon emissions of energy systems – The nuclear example, APPLIED ENERGY. Victor Nian. 2015-04.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "能源系统生命周期碳排放的变更影响分析——核能示例，APPLIED ENERGY。Victor Nian。2015-04。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "7cba4404-c373-5eda-a478-4818d6435cec",
+                  "@type": "source data set",
+                  "@uri": "../sources/7cba4404-c373-5eda-a478-4818d6435cec_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Valuing the greenhouse gas emissions from nuclear power: A critical survey, ENERGY POLICY. Benjamin K. Sovacool. 2008-08.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "核电温室气体排放的价值评估：一项批判性综述，ENERGY POLICY。Benjamin K. Sovacool。2008-08。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                }
+              ]
+            },
+            "resultingAmount": "133.3"
+          },
+          {
+            "@dataSetInternalID": "3",
+            "dataDerivationTypeStatus": "Estimated",
+            "exchangeDirection": "Input",
+            "generalComment": [
+              {
+                "#text": "Process water for hydrometallurgical extraction/milling. Quantity not provided in primary cluster excerpt. Evidence: Process structure lists 'Process water' as input; no quantified value available from provided primary-cluster snippet. | Industry average estimate (expert judgement) [tg_io_kind_tag=auxiliary] [tg_io_uom_tag=kg]",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "用于湿法冶金提取/磨矿的工艺用水。主集群摘录中未提供数量。证据：工艺结构将“Process water”列为输入；所提供的主集群片段中无可用的量化数值。| 行业平均估算（专家判断）[tg_io_kind_tag=auxiliary] [tg_io_uom_tag=kg]",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "6.0",
+            "referenceToFlowDataSet": {
+              "@refObjectId": "94a04f7e-2d5c-41f0-b182-d54a3b373a02",
+              "@type": "flow data set",
+              "@uri": "../flows/94a04f7e-2d5c-41f0-b182-d54a3b373a02_01.01.001.xml",
+              "@version": "01.01.001",
+              "common:shortDescription": [
+                {
+                  "#text": "Process Water",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "工艺用水",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "referencesToDataSource": {
+              "referenceToDataSource": [
+                {
+                  "@refObjectId": "0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d",
+                  "@type": "source data set",
+                  "@uri": "../sources/0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Comparative life-cycle assessment of uranium extraction processes, undefined. Shahjadi Hisan Farjana, Nazmul Huda, M.A. Parvez Mahmud, Candace Lang. 1541030400.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "铀提取过程的比较生命周期评估，未定义。Shahjadi Hisan Farjana，Nazmul Huda，M.A. Parvez Mahmud，Candace Lang。1541030400。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                }
+              ]
+            },
+            "resultingAmount": "6.0"
+          },
+          {
+            "@dataSetInternalID": "4",
+            "dataDerivationTypeStatus": "Estimated",
+            "exchangeDirection": "Input",
+            "generalComment": [
+              {
+                "#text": "Electricity for mining/extraction/milling. The primary-cluster excerpt lists electricity but provides no amount; Farjana et al. (2018) is cited for uranium-extraction comparisons. The current 19.8 MJ/kg U3O8 is an expert-judgement estimate based on 1.66 GJ/t ore and 12 t ore/t U3O8; review against primary inventory data. [tg_io_kind_tag=energy] [tg_io_uom_tag=MJ]",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "用于采矿/开采/磨矿作业的电力。主集群摘录中未提供数量。证据：过程结构将“Electricity”列为输入；引用 Farjana et al. (2018) 用于铀开采对比，但所提供文本中未包含电力数量。| 行业平均估算（专家判断）：假设具有代表性的全球平均矿石需求约为每 1 t U3O8 需要 ~12 t 矿石（与常见商业品位的中间范围一致），则能耗 = 1.66 GJ/t 矿石 * 12 t 矿石/t [tg_io_kind_tag=energy] [tg_io_uom_tag=MJ]",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "19.8",
+            "referenceToFlowDataSet": {
+              "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+              "@type": "flow data set",
+              "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=3d76981f-964a-4865-b588-0e067a2a1163&version=01.01.000",
+              "@version": "01.01.003",
+              "common:shortDescription": [
+                {
+                  "#text": "交流电;  电力混合; 消费组合, 到用户; 1-35千伏",
+                  "@xml:lang": "zh"
+                },
+                {
+                  "#text": "alternating current; electricity mix; consumption mix; 1-35kV",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "referencesToDataSource": {
+              "referenceToDataSource": [
+                {
+                  "@refObjectId": "0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d",
+                  "@type": "source data set",
+                  "@uri": "../sources/0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Comparative life-cycle assessment of uranium extraction processes, undefined. Shahjadi Hisan Farjana, Nazmul Huda, M.A. Parvez Mahmud, Candace Lang. 1541030400.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "铀提取过程的比较生命周期评估，未定义。Shahjadi Hisan Farjana，Nazmul Huda，M.A. Parvez Mahmud，Candace Lang。1541030400。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "dfecc31a-0a2d-5054-9fc8-8cbf08214290",
+                  "@type": "source data set",
+                  "@uri": "../sources/dfecc31a-0a2d-5054-9fc8-8cbf08214290_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Life cycle energy and greenhouse gas emissions of nuclear energy: A review, ENERGY CONVERSION AND MANAGEMENT. Manfred Lenzen. 2008-08.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "核能的生命周期能耗与温室气体排放：综述，《ENERGY CONVERSION AND MANAGEMENT》。Manfred Lenzen。2008-08。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "f8e3dfab-dda8-5700-b0b2-e07f9a8803ab",
+                  "@type": "source data set",
+                  "@uri": "../sources/f8e3dfab-dda8-5700-b0b2-e07f9a8803ab_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Change impact analysis on the life cycle carbon emissions of energy systems – The nuclear example, APPLIED ENERGY. Victor Nian. 2015-04.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "能源系统生命周期碳排放的变更影响分析——核能示例，APPLIED ENERGY。Victor Nian。2015-04。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                }
+              ]
+            },
+            "resultingAmount": "19.8"
+          },
+          {
+            "@dataSetInternalID": "5",
+            "dataDerivationTypeStatus": "Estimated",
+            "exchangeDirection": "Input",
+            "generalComment": [
+              {
+                "#text": "Diesel use for mining/extraction activities. Quantity not provided in primary cluster excerpt. Evidence: Process structure lists 'Diesel' as input; no diesel quantity provided in supplied primary-cluster snippet. | Industry average estimate (expert judgement) [tg_io_kind_tag=energy] [tg_io_uom_tag=kg]",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "采矿/开采活动的柴油使用量。主要集群摘录中未提供数量。证据：过程结构将“Diesel”列为输入；在所提供的主要集群片段中未提供柴油数量。| 行业平均估算（专家判断）[tg_io_kind_tag=energy] [tg_io_uom_tag=kg]",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "0.12",
+            "referenceToFlowDataSet": {
+              "@refObjectId": "9d258d75-6792-4f1c-9856-81602ed8f816",
+              "@type": "flow data set",
+              "@uri": "../flows/9d258d75-6792-4f1c-9856-81602ed8f816_01.01.002.xml",
+              "@version": "01.01.002",
+              "common:shortDescription": [
+                {
+                  "#text": "Diesel oil",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "柴油",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "referencesToDataSource": {
+              "referenceToDataSource": [
+                {
+                  "@refObjectId": "0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d",
+                  "@type": "source data set",
+                  "@uri": "../sources/0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Comparative life-cycle assessment of uranium extraction processes, undefined. Shahjadi Hisan Farjana, Nazmul Huda, M.A. Parvez Mahmud, Candace Lang. 1541030400.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "铀提取过程的比较生命周期评估，未定义。Shahjadi Hisan Farjana，Nazmul Huda，M.A. Parvez Mahmud，Candace Lang。1541030400。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "dfecc31a-0a2d-5054-9fc8-8cbf08214290",
+                  "@type": "source data set",
+                  "@uri": "../sources/dfecc31a-0a2d-5054-9fc8-8cbf08214290_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Life cycle energy and greenhouse gas emissions of nuclear energy: A review, ENERGY CONVERSION AND MANAGEMENT. Manfred Lenzen. 2008-08.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "核能的生命周期能耗与温室气体排放：综述，《ENERGY CONVERSION AND MANAGEMENT》。Manfred Lenzen。2008-08。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                }
+              ]
+            },
+            "resultingAmount": "0.12"
+          },
+          {
+            "@dataSetInternalID": "6",
+            "dataDerivationTypeStatus": "Estimated",
+            "exchangeDirection": "Input",
+            "generalComment": [
+              {
+                "#text": "Acidic leach reagent selected from the source process structure, which lists sulfuric acid or alkaline reagents but gives neither a chosen route nor an amount. The current 2.5 kg H2SO4/kg U3O8 is an expert-judgement estimate within the stated order of a few kg/kg and varies with ore grade; review when route-specific primary data are available. [tg_io_kind_tag=auxiliary] [tg_io_uom_tag=kg]",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "在工艺结构中作为示例提到的代表性酸性浸出试剂（碱性浸出的替代方案）；未提供数量。证据：主集群 C1 表明浸出试剂（“硫酸 / 碱性浸出试剂”）是相关的中间流，但所提供的摘录未指明具体试剂或用量；选择硫酸作为 | 行业平均估计（专家判断）：常规硫酸浸出用于铀矿制粉时，硫酸消耗通常为每生产 1 kg U3O8 约需数 kg H2SO4，具体随矿石品位而变化，[tg_io_kind_tag=auxiliary] [tg_io_uom_tag=kg]",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "2.5",
+            "referenceToFlowDataSet": {
+              "@refObjectId": "f65ee1d0-b348-473f-8e40-cb68f217f804",
+              "@type": "flow data set",
+              "@uri": "../flows/f65ee1d0-b348-473f-8e40-cb68f217f804_01.01.003.xml",
+              "@version": "01.01.003",
+              "common:shortDescription": [
+                {
+                  "#text": "Sulfuric acid",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "硫酸",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "referencesToDataSource": {
+              "referenceToDataSource": [
+                {
+                  "@refObjectId": "0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d",
+                  "@type": "source data set",
+                  "@uri": "../sources/0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Comparative life-cycle assessment of uranium extraction processes, undefined. Shahjadi Hisan Farjana, Nazmul Huda, M.A. Parvez Mahmud, Candace Lang. 1541030400.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "铀提取过程的比较生命周期评估，未定义。Shahjadi Hisan Farjana，Nazmul Huda，M.A. Parvez Mahmud，Candace Lang。1541030400。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "7076d840-815e-5bcc-bbaf-0282a85bf082",
+                  "@type": "source data set",
+                  "@uri": "../sources/7076d840-815e-5bcc-bbaf-0282a85bf082_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Fuel breeding and waste burnup capabilities of an accelerator‐driven system using thorium and reprocessed fuels, INTERNATIONAL JOURNAL OF ENERGY RESEARCH.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "使用钍和再处理燃料的加速器驱动系统的燃料增殖与废物嬗烧能力，《INTERNATIONAL JOURNAL OF ENERGY RESEARCH》",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "f8e3dfab-dda8-5700-b0b2-e07f9a8803ab",
+                  "@type": "source data set",
+                  "@uri": "../sources/f8e3dfab-dda8-5700-b0b2-e07f9a8803ab_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Change impact analysis on the life cycle carbon emissions of energy systems – The nuclear example, APPLIED ENERGY. Victor Nian. 2015-04.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "能源系统生命周期碳排放的变更影响分析——核能示例，APPLIED ENERGY。Victor Nian。2015-04。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "9e4d5cbd-8c70-5995-b680-e8410de1783e",
+                  "@type": "source data set",
+                  "@uri": "../sources/9e4d5cbd-8c70-5995-b680-e8410de1783e_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Life-cycle impacts from novel thorium–uranium-fuelled nuclear energy systems, ENERGY CONVERSION AND MANAGEMENT. S.F. Ashley, R.A. Fenner, W.J. Nuttall, G.T.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "新型钍–铀燃料核能系统的生命周期影响，ENERGY CONVERSION AND MANAGEMENT。S.F. Ashley，R.A. Fenner，W.J. Nuttall，G.T.",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "106e1194-2eb1-5b9c-8543-96a9197b07ac",
+                  "@type": "source data set",
+                  "@uri": "../sources/106e1194-2eb1-5b9c-8543-96a9197b07ac_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "International light water nuclear fuel fabrication supply: Are fabrication services assured?, ENERGY ECONOMICS. Geoffrey Rothwell. 2010-05.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "国际轻水堆核燃料制造供应：制造服务是否有保障？，《ENERGY ECONOMICS》。Geoffrey Rothwell。2010-05。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "ab2bb983-8dcd-5418-9e0e-76705c065746",
+                  "@type": "source data set",
+                  "@uri": "../sources/ab2bb983-8dcd-5418-9e0e-76705c065746_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Solvent extraction separation of uranium(VI) and thorium(IV) with neutral organophosphorus and amine ligands, FUEL. M. Eskandari Nasab. 2014-01.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "使用中性有机磷和胺配体对铀(VI)和钍(IV)进行溶剂萃取分离，FUEL。M. Eskandari Nasab。2014-01。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                }
+              ]
+            },
+            "resultingAmount": "2.5"
+          },
+          {
+            "@dataSetInternalID": "7",
+            "dataDerivationTypeStatus": "Estimated",
+            "exchangeDirection": "Output",
+            "generalComment": [
+              {
+                "#text": "Solid residues from milling/extraction. Quantity not provided in primary cluster excerpt. Evidence: Process structure lists 'Tailings / waste rock' as output; no quantities in supplied primary-cluster snippet. | Industry average estimate (expert judgement) [tg_io_kind_tag=waste] [tg_io_uom_tag=kg]",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "来自碾磨/提取的固体残渣。主簇摘录中未提供数量。证据：过程结构将“Tailings / waste rock”列为输出；所提供的主簇片段中无数量。| 行业平均估算（专家判断）[tg_io_kind_tag=waste] [tg_io_uom_tag=kg]",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "132.3",
+            "referenceToFlowDataSet": {
+              "@refObjectId": "e46e0b8c-c472-42bb-9b92-306d8fe244b0",
+              "@type": "flow data set",
+              "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=e46e0b8c-c472-42bb-9b92-306d8fe244b0&version=01.01.003",
+              "@version": "01.01.003",
+              "common:shortDescription": [
+                {
+                  "#text": "铀尾矿; 废物处理; on-site; 0.25%铀235",
+                  "@xml:lang": "zh"
+                },
+                {
+                  "#text": "Uranium tailings; waste management; on-site; 0.25% U-235",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "referencesToDataSource": {
+              "referenceToDataSource": [
+                {
+                  "@refObjectId": "0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d",
+                  "@type": "source data set",
+                  "@uri": "../sources/0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Comparative life-cycle assessment of uranium extraction processes, undefined. Shahjadi Hisan Farjana, Nazmul Huda, M.A. Parvez Mahmud, Candace Lang. 1541030400.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "铀提取过程的比较生命周期评估，未定义。Shahjadi Hisan Farjana，Nazmul Huda，M.A. Parvez Mahmud，Candace Lang。1541030400。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "7cba4404-c373-5eda-a478-4818d6435cec",
+                  "@type": "source data set",
+                  "@uri": "../sources/7cba4404-c373-5eda-a478-4818d6435cec_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Valuing the greenhouse gas emissions from nuclear power: A critical survey, ENERGY POLICY. Benjamin K. Sovacool. 2008-08.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "核电温室气体排放的价值评估：一项批判性综述，ENERGY POLICY。Benjamin K. Sovacool。2008-08。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                },
+                {
+                  "@refObjectId": "f8e3dfab-dda8-5700-b0b2-e07f9a8803ab",
+                  "@type": "source data set",
+                  "@uri": "../sources/f8e3dfab-dda8-5700-b0b2-e07f9a8803ab_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Change impact analysis on the life cycle carbon emissions of energy systems – The nuclear example, APPLIED ENERGY. Victor Nian. 2015-04.",
+                      "@xml:lang": "en"
+                    },
+                    {
+                      "#text": "能源系统生命周期碳排放的变更影响分析——核能示例，APPLIED ENERGY。Victor Nian。2015-04。",
+                      "@xml:lang": "zh"
+                    }
+                  ]
+                }
+              ]
+            },
+            "resultingAmount": "132.3"
+          }
+        ]
+      },
+      "modellingAndValidation": {
+        "LCIMethodAndAllocation": {
+          "deviationsFromLCIMethodApproaches": [],
+          "deviationsFromLCIMethodPrinciple": [],
+          "deviationsFromModellingConstants": [],
+          "modellingConstants": [],
+          "typeOfDataSet": "Unit process, single operation"
+        },
+        "complianceDeclarations": {
+          "compliance": {
+            "common:approvalOfOverallCompliance": "Fully compliant",
+            "common:documentationCompliance": "Not defined",
+            "common:methodologicalCompliance": "Not defined",
+            "common:nomenclatureCompliance": "Fully compliant",
+            "common:qualityCompliance": "Not defined",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+              "@type": "source data set",
+              "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+              "@version": "20.20.002",
+              "common:shortDescription": [
+                {
+                  "#text": "ILCD Data Network - Entry-level",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Not defined"
+          }
+        },
+        "dataSourcesTreatmentAndRepresentativeness": {
+          "annualSupplyOrProductionVolume": {
+            "#text": "9999 missing-data-sentinel/year",
+            "@xml:lang": "en"
+          },
+          "dataCollectionPeriod": [],
+          "dataCutOffAndCompletenessPrinciples": [
+            {
+              "#text": "For the single process (7 exchanges), all exchanges have specified amounts and units (no missing values), but data completeness is limited by 2 currently unresolved placeholders (4 placeholders total; 0 resolved). One unit conversion was applied, yet 1 unit mismatch remains; no density conversions were required. Mass balance is acceptable (inputs 133.42 kg, outputs 133.3 kg; ratio 0.999), while energy balance is insufficient (only 19.8 MJ input recorded, 0 MJ output).",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "对于该单一过程（共7条交换），所有交换均已给出数量与单位（无缺失），但由于仍有2个占位符未解决（占位符共4个；已解决0个），数据完整性受到限制。已进行1次单位换算，但仍存在1处单位不匹配；无需密度换算。质量衡算可接受（输入133.42 kg，输出133.3 kg；比值0.999），但能量衡算不足（仅记录19.8 MJ输入，输出为0 MJ）。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "dataSelectionAndCombinationPrinciples": [],
+          "dataTreatmentAndExtrapolationsPrinciples": [
+            {
+              "#text": "Balance review outcome (P1): status=ok, core_exchange_count=3, exchange_count=7.; mass_core: status=ok, inputs=133.3 kg, outputs=133.3 kg, ratio=1, n=3; mass: status=ok, inputs=133.42 kg, outputs=133.3 kg, ratio=0.999, n=4; energy: status=insufficient, inputs=19.8 MJ, outputs=0 MJ, ratio=n/a, n=1; Review flags: balance_excluded_count=2.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "平衡审查结果（P1）：状态=ok，core_exchange_count=3，exchange_count=7。；mass_core：状态=ok，输入=133.3 kg，输出=133.3 kg，比率=1，n=3；mass：状态=ok，输入=133.42 kg，输出=133.3 kg，比率=0.999，n=4；energy：状态=insufficient，输入=19.8 MJ，输出=0 MJ，比率=n/a，n=1；审查标记：balance_excluded_count=2。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "deviationsFromCutOffAndCompletenessPrinciples": [],
+          "deviationsFromSelectionAndCombinationPrinciples": [],
+          "deviationsFromTreatmentAndExtrapolationPrinciples": [],
+          "referenceToDataSource": [
+            {
+              "@refObjectId": "0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d",
+              "@type": "source data set",
+              "@uri": "../sources/0f543e8b-e8e1-5954-9c5f-aa3c679fbf5d_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Comparative life-cycle assessment of uranium extraction processes, undefined. Shahjadi Hisan Farjana, Nazmul Huda, M.A. Parvez Mahmud, Candace Lang. 1541030400.",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "铀提取过程的比较生命周期评估，未定义。Shahjadi Hisan Farjana，Nazmul Huda，M.A. Parvez Mahmud，Candace Lang。1541030400。",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            {
+              "@refObjectId": "f8e3dfab-dda8-5700-b0b2-e07f9a8803ab",
+              "@type": "source data set",
+              "@uri": "../sources/f8e3dfab-dda8-5700-b0b2-e07f9a8803ab_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Change impact analysis on the life cycle carbon emissions of energy systems – The nuclear example, APPLIED ENERGY. Victor Nian. 2015-04.",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "能源系统生命周期碳排放的变更影响分析——核能示例，APPLIED ENERGY。Victor Nian。2015-04。",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            {
+              "@refObjectId": "7cba4404-c373-5eda-a478-4818d6435cec",
+              "@type": "source data set",
+              "@uri": "../sources/7cba4404-c373-5eda-a478-4818d6435cec_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Valuing the greenhouse gas emissions from nuclear power: A critical survey, ENERGY POLICY. Benjamin K. Sovacool. 2008-08.",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "核电温室气体排放的价值评估：一项批判性综述，ENERGY POLICY。Benjamin K. Sovacool。2008-08。",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            {
+              "@refObjectId": "dfecc31a-0a2d-5054-9fc8-8cbf08214290",
+              "@type": "source data set",
+              "@uri": "../sources/dfecc31a-0a2d-5054-9fc8-8cbf08214290_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Life cycle energy and greenhouse gas emissions of nuclear energy: A review, ENERGY CONVERSION AND MANAGEMENT. Manfred Lenzen. 2008-08.",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "核能的生命周期能耗与温室气体排放：综述，《ENERGY CONVERSION AND MANAGEMENT》。Manfred Lenzen。2008-08。",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            {
+              "@refObjectId": "7076d840-815e-5bcc-bbaf-0282a85bf082",
+              "@type": "source data set",
+              "@uri": "../sources/7076d840-815e-5bcc-bbaf-0282a85bf082_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Fuel breeding and waste burnup capabilities of an accelerator‐driven system using thorium and reprocessed fuels, INTERNATIONAL JOURNAL OF ENERGY RESEARCH.",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "使用钍和再处理燃料的加速器驱动系统的燃料增殖与废物嬗烧能力，《INTERNATIONAL JOURNAL OF ENERGY RESEARCH》",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            {
+              "@refObjectId": "9e4d5cbd-8c70-5995-b680-e8410de1783e",
+              "@type": "source data set",
+              "@uri": "../sources/9e4d5cbd-8c70-5995-b680-e8410de1783e_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Life-cycle impacts from novel thorium–uranium-fuelled nuclear energy systems, ENERGY CONVERSION AND MANAGEMENT. S.F. Ashley, R.A. Fenner, W.J. Nuttall, G.T.",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "新型钍–铀燃料核能系统的生命周期影响，ENERGY CONVERSION AND MANAGEMENT。S.F. Ashley，R.A. Fenner，W.J. Nuttall，G.T.",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            {
+              "@refObjectId": "106e1194-2eb1-5b9c-8543-96a9197b07ac",
+              "@type": "source data set",
+              "@uri": "../sources/106e1194-2eb1-5b9c-8543-96a9197b07ac_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "International light water nuclear fuel fabrication supply: Are fabrication services assured?, ENERGY ECONOMICS. Geoffrey Rothwell. 2010-05.",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "国际轻水堆核燃料制造供应：制造服务是否有保障？，《ENERGY ECONOMICS》。Geoffrey Rothwell。2010-05。",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            {
+              "@refObjectId": "ab2bb983-8dcd-5418-9e0e-76705c065746",
+              "@type": "source data set",
+              "@uri": "../sources/ab2bb983-8dcd-5418-9e0e-76705c065746_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Solvent extraction separation of uranium(VI) and thorium(IV) with neutral organophosphorus and amine ligands, FUEL. M. Eskandari Nasab. 2014-01.",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "使用中性有机磷和胺配体对铀(VI)和钍(IV)进行溶剂萃取分离，FUEL。M. Eskandari Nasab。2014-01。",
+                  "@xml:lang": "zh"
+                }
+              ]
+            }
+          ],
+          "samplingProcedure": [],
+          "uncertaintyAdjustments": [],
+          "useAdviceForDataSet": []
+        },
+        "validation": {
+          "review": {
+            "@type": "Not reviewed",
+            "common:otherReviewDetails": [],
+            "common:reviewDetails": []
+          }
+        }
+      },
+      "processInformation": {
+        "dataSetInformation": {
+          "classificationInformation": {
+            "common:classification": {
+              "common:class": [
+                {
+                  "#text": "Mining and quarrying",
+                  "@classId": "B",
+                  "@level": "0"
+                },
+                {
+                  "#text": "Mining of metal ores",
+                  "@classId": "07",
+                  "@level": "1"
+                },
+                {
+                  "#text": "Mining of non-ferrous metal ores",
+                  "@classId": "072",
+                  "@level": "2"
+                },
+                {
+                  "#text": "Mining of uranium and thorium ores",
+                  "@classId": "0721",
+                  "@level": "3"
+                }
+              ]
+            }
+          },
+          "common:UUID": "0c0a3212-0f1c-4f35-8a12-93f4696d9311",
+          "common:generalComment": [
+            {
+              "#text": "Upstream uranium ore mining and extraction/milling to produce yellowcake (U3O8) as a feed material for the nuclear-material chain. Included as an optional upstream step per the primary reference cluster, but it does not itself produce depleted uranium (DU). Evidence basis: Farjana et al. (2018) compares uranium extraction/milling routes to yellowcake (U3O8).",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "上游铀矿石开采以及提取/磨矿以生产黄饼（U3O8），作为核材料链的进料材料。根据主要参考文献簇，作为可选的上游步骤纳入，但其本身并不产生贫铀（DU）。证据基础：Farjana 等（2018）对比了通往黄饼（U3O8）的铀提取/磨矿路线。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "common:name": [],
+          "common:shortName": [],
+          "common:synonyms": [],
+          "name": {
+            "baseName": [
+              {
+                "#text": "Uranium yellowcake (U3O8)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "铀黄饼（U3O8）",
+                "@xml:lang": "zh"
+              }
+            ],
+            "functionalUnitFlowProperties": [],
+            "mixAndLocationTypes": [
+              {
+                "#text": "Production mix, at plant | GLO",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ],
+            "treatmentStandardsRoutes": [
+              {
+                "#text": "Produced via uranium extraction/milling (upstream supply)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "通过铀矿开采/选矿（上游供应）生产",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        "geography": {
+          "locationOfOperationSupplyOrProduction": {
+            "@location": "GLO",
+            "descriptionOfRestrictions": [
+              {
+                "#text": "Geography is set to GLO because the provided supporting reference concerns Australia and does not justify a single-country default for this flow. Use a region-specific uranium milling dataset if the study scope requires it.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "由于支持性文献以澳大利亚为例且不足以支持单一国家默认，本过程地点设为GLO。若研究范围需要，请替换为特定地区的铀矿冶炼/制黄饼数据集。",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        "mathematicalRelations": {
+          "modelDescription": []
+        },
+        "quantitativeReference": {
+          "@type": "Reference flow(s)",
+          "functionalUnitOrOther": [
+            {
+              "#text": "1 kg of of of Uranium yellowcake (U3O8), at milling plant",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "1 单位 U235的贫化铀及其化合物，钍及其化合物，合金、分散体、陶瓷制品及包含U235的贫化铀、钍或该制品的化合物的混合物",
+              "@xml:lang": "zh"
+            }
+          ],
+          "referenceToReferenceFlow": "7"
+        },
+        "technology": {
+          "technologicalApplicability": [],
+          "technologyDescriptionAndIncludedProcesses": [
+            {
+              "#text": "Route for producing a finished DU-compound product where DU originates as the depleted stream (tails) from uranium enrichment, then is converted (deconversion) into one or more uranium compounds suitable for storage/handling or downstream manufacturing, and finally packaged as a manufactured product mix at the plant.; Upstream uranium ore mining and extraction/milling to produce yellowcake (U3O8) as a feed material for the nuclear-material chain. Included as an optional upstream step per the primary reference cluster, but it does not itself produce depleted uranium (DU). Evidence basis: Farjana et al. (2018) compares uranium extraction/milling routes to yellowcake (U3O8).; The ILCD flow represents a plant-level manufactured output ('Finished product, manufactured' and 'Production mix, at plant'), so the route includes final conditioning/blending/packaging steps at the producing plant.; Primary evidence provided supports upstream uranium extraction/milling (to U3O8) as part of the broader supply chain; enrichment/deconversion and DU compound conversion are included as plausible necessary steps but are not detailed in the provided references.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生产成品DU化合物产品的路线：DU起源于铀浓缩过程中产生的贫化流（尾料，tails），随后经转化（反转化，deconversion）生成一种或多种适于储存/处理或下游制造的铀化合物，最终在工厂以制造产品混合物形式进行包装； 上游铀矿开采以及提取/磨矿（提取/选冶，extraction/milling），生产黄饼（yellowcake，U3O8）作为核材料链的给料。根据主要参考文献组，作为可选的上游步骤纳入，但其本身并不产生贫化铀（DU）。证据依据：Farjana et al.（2018）比较了通往黄饼（U3O8）的铀提取/磨矿路线； ILCD流代表工厂层面的制造输出（“Finished product, manufactured”和“Production mix, at plant”），因此该路线包括生产工厂的最终调理/混配/包装步骤； 所提供的主要证据支持将上游铀提取/磨矿（至U3O8）作为更广泛供应链的一部分；铀浓缩/反转化以及DU化合物转化被作为合理且必要的步骤纳入，但在所提供的参考文献中未作详细说明。",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "time": {
+          "common:referenceYear": 2026,
+          "common:timeRepresentativenessDescription": []
+        }
+      }
+    }
+  },
+  "pre_revision_status": "rejected_in_human_review",
+  "process_key": "process/0c0a3212-0f1c-4f35-8a12-93f4696d9311@01.01.000"
+}

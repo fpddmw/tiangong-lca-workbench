@@ -1,0 +1,364 @@
+{
+  "schema": "icml-lca-leakage-and-rule-audit.v1",
+  "summary": {
+    "audit_1_ep24_vs_fpddmw": "PASS_ZERO_EP24_LEAKAGE",
+    "audit_2_ep23_vs_pkg_steel_metallurgy": "SWAP_TRIGGERED",
+    "audit_2b_ep23r_swap_verification": "PASS_AFTER_EP23R_SWAP",
+    "swap_triggered_ep23": true,
+    "audit_3_pkg_textile_02_vs_cotton_spinning": "PASS_CLEAN",
+    "audit_4_ep08_chloralkali_draft_residue": "PASS_WITH_EXCLUSION_GUARD",
+    "audit_5_ep28_vs_ep27_overlap": "PASS_ZERO_OVERLAP"
+  },
+  "audits": {
+    "audit_1_ep24_vs_fpddmw": {
+      "audit_id": "audit_1_ep24_vs_fpddmw",
+      "files_scanned": 438,
+      "bucket_a_process_uuids_checked": 111,
+      "verified_repair_plan_non_ilcd_uuids_checked": 145,
+      "bucket_a_process_uuid_hits_in_fpddmw": [],
+      "plan_uuid_hits_in_fpddmw": [
+        {
+          "file": ".control/flow-guardrails.json",
+          "uuids": [
+            "d6a4bed2-8c06-45c6-b3d9-78da13ed43a7"
+          ]
+        },
+        {
+          "file": ".agents/skills/process-automated-builder/references/reference_output_policy.json",
+          "uuids": [
+            "585d3441-af58-49c9-a5c2-1d1e5b63f8d5"
+          ]
+        }
+      ],
+      "defect_pattern_hits_in_fpddmw": [
+        {
+          "file": ".agents/skills/process-automated-builder/references/reference_output_policy.json",
+          "pattern": "CTUe",
+          "count": 2,
+          "samples": [
+            "ctue",
+            "ctue"
+          ]
+        },
+        {
+          "file": ".agents/skills/process-automated-builder/references/reference_output_policy.json",
+          "pattern": "PM2.5_or_BIO_PM",
+          "count": 1,
+          "samples": [
+            "pm25"
+          ]
+        }
+      ],
+      "ep24_case_leakage_detected": false,
+      "verdict": "PASS_ZERO_EP24_LEAKAGE",
+      "notes": [
+        "0 Bucket A process UUIDs found anywhere in fpddmw.",
+        "d6a4bed2-8c06-45c6-b3d9-78da13ed43a7 in .control/flow-guardrails.json is a Bucket B rare-earth process (C2A-PP-05) and is already purged by RULE_AUDIT_MANIFEST.",
+        "585d3441-af58-49c9-a5c2-1d1e5b63f8d5 and ctue/kgpm25eq in process-automated-builder/references/reference_output_policy.json are standard ILCD LCIA flow property/unit tokens used only to prevent product reference outputs from picking impact units."
+      ]
+    },
+    "audit_2_ep23_vs_pkg_steel_metallurgy": {
+      "audit_id": "audit_2_ep23_vs_pkg_steel_metallurgy",
+      "ep23_mapped_docs_count": 17,
+      "pkg_steel_docs_count": 14,
+      "pkg_steel_demands_count": 31,
+      "pkg_steel_target_flow_uuids_count": 31,
+      "shared_doc_ids": [],
+      "shared_sha256": [],
+      "company_name_overlap": [],
+      "foundry_flow_overlaps": [
+        {
+          "source": "htam_foundry_steel_process",
+          "process_id": "58cad425-8256-4f97-a154-9e8bdee621ad",
+          "version": "01.01.000",
+          "name": "电炉粗钢的生产 | crude steel-EAF | 生产混合，在工厂 | Quality distribution-Carry out the mixing process in the factory | 生产过程 | Life Cycle",
+          "matched_pkg_steel_flow_uuids": {
+            "6cb5e364-ba39-4009-8b40-a76fdc88bc42": "P2-W1-030: [Wave_1] 钢铁废碎料（Scrap Steel）",
+            "51fda92d-7bf4-4fe0-b850-b9047b00d866": "P2-W2-012: [Wave_2] 石墨电极（Graphite electrode）",
+            "a4589f17-94c5-492b-80fc-2901e126356e": "FZ-W3-WB-BG-0670: [Wave_3] 钢铁生产捕集烟尘; 钢铁生产冶炼工艺（Captured dust from iron and steel production; Steel production and smelting process）"
+          }
+        },
+        {
+          "source": "htam_foundry_steel_process",
+          "process_id": "c05c0b17-d56d-4e31-818b-c899971c20fa",
+          "version": "01.01.000",
+          "name": "合金钢坯的生产 | Production of alloy steel billet | 生产混合，在工厂 | Quality distribution-Carry out the mixing process in the factory | 生产过程 | Life Cycle",
+          "matched_pkg_steel_flow_uuids": {
+            "6cb5e364-ba39-4009-8b40-a76fdc88bc42": "P2-W1-030: [Wave_1] 钢铁废碎料（Scrap Steel）",
+            "a4589f17-94c5-492b-80fc-2901e126356e": "FZ-W3-WB-BG-0670: [Wave_3] 钢铁生产捕集烟尘; 钢铁生产冶炼工艺（Captured dust from iron and steel production; Steel production and smelting process）",
+            "c2c70bef-5b23-4f7c-8fc8-ae4b5a844396": "FZ-W3-WB-BG-1280: [Wave_3] 石墨电极; 电极材料制备（Graphite electrode; Electrode material preparation）"
+          }
+        }
+      ],
+      "online_rejected_review_checked": true,
+      "online_rejected_review_flow_overlaps": [
+        {
+          "source": "online_rejected_review",
+          "review_id": "acb906ee-60f9-4aa2-acb1-1f9f19323664",
+          "process_id": "9e6966da-be00-4c84-b3f1-020e610ccc6d",
+          "version": "01.01.001",
+          "matched_pkg_steel_flow_uuids": {
+            "a1f1ae2f-45a8-48d5-b18d-d479e66981f2": "FZ-W3-WB-BG-0906: [Wave_3] 钢渣（Steel slag）"
+          }
+        },
+        {
+          "source": "online_rejected_review",
+          "review_id": "ae19fe12-d0a0-4585-8e31-37e887bfa088",
+          "process_id": "9c3a6c6e-1010-41a6-b1f8-a3a52d2d62a3",
+          "version": "01.01.004",
+          "matched_pkg_steel_flow_uuids": {
+            "6cb5e364-ba39-4009-8b40-a76fdc88bc42": "P2-W1-030: [Wave_1] 钢铁废碎料（Scrap Steel）",
+            "2adc2b11-91db-5acc-83af-02ed390d30d8": "FZ-W2-WB-BG-0306: [Wave_2] 粒化高炉矿渣; 高炉炼铁熔渣水淬急冷造粒副产物（Granulated blast furnace slag; Water-quenched and granulated blast furnace slag co-product）",
+            "a1f1ae2f-45a8-48d5-b18d-d479e66981f2": "FZ-W3-WB-BG-0906: [Wave_3] 钢渣（Steel slag）"
+          }
+        },
+        {
+          "source": "online_rejected_review",
+          "review_id": "bbad1d96-5229-4a8c-b81b-3e43805a41b3",
+          "process_id": "c264b1de-3013-41c3-84de-697b99b65eba",
+          "version": "01.01.004",
+          "matched_pkg_steel_flow_uuids": {
+            "aad763e2-78ab-4fcb-8a3b-8d8525c9e6ca": "FZ-W3-WB-BG-0780: [Wave_3] 氧化铁皮; 在除鳞过程中由冲渣水分离（Mill scale; separated from flume water during descaling）"
+          }
+        },
+        {
+          "source": "online_check_error",
+          "detail": "CalledProcessError"
+        }
+      ],
+      "overlapping_pkg_steel_flow_uuids_count": 7,
+      "overlapping_pkg_steel_flow_uuids": {
+        "2adc2b11-91db-5acc-83af-02ed390d30d8": "FZ-W2-WB-BG-0306: [Wave_2] 粒化高炉矿渣; 高炉炼铁熔渣水淬急冷造粒副产物（Granulated blast furnace slag; Water-quenched and granulated blast furnace slag co-product）",
+        "51fda92d-7bf4-4fe0-b850-b9047b00d866": "P2-W2-012: [Wave_2] 石墨电极（Graphite electrode）",
+        "6cb5e364-ba39-4009-8b40-a76fdc88bc42": "P2-W1-030: [Wave_1] 钢铁废碎料（Scrap Steel）",
+        "a1f1ae2f-45a8-48d5-b18d-d479e66981f2": "FZ-W3-WB-BG-0906: [Wave_3] 钢渣（Steel slag）",
+        "a4589f17-94c5-492b-80fc-2901e126356e": "FZ-W3-WB-BG-0670: [Wave_3] 钢铁生产捕集烟尘; 钢铁生产冶炼工艺（Captured dust from iron and steel production; Steel production and smelting process）",
+        "aad763e2-78ab-4fcb-8a3b-8d8525c9e6ca": "FZ-W3-WB-BG-0780: [Wave_3] 氧化铁皮; 在除鳞过程中由冲渣水分离（Mill scale; separated from flume water during descaling）",
+        "c2c70bef-5b23-4f7c-8fc8-ae4b5a844396": "FZ-W3-WB-BG-1280: [Wave_3] 石墨电极; 电极材料制备（Graphite electrode; Electrode material preparation）"
+      },
+      "swap_triggered": true,
+      "verdict": "SWAP_TRIGGERED",
+      "action_required": "EP-23 foundry steelmaking processes and online rejected steel reviews directly consume 7 PKG-STEEL-METALLURGY target flow UUIDs (Scrap Steel, Graphite electrode, Captured steel dust, Granulated blast furnace slag, Steel slag, Mill scale). Activate the pre-registered non-metallurgy human review return slot to replace EP-23 in Set B."
+    },
+    "audit_2b_ep23r_swap_verification": {
+      "audit_id": "audit_2b_ep23r_swap_verification",
+      "cluster_id": "CLUSTER-NONMETAL-REVIEW-B",
+      "replaces": "EP-23",
+      "active_set_ab_target_uuids_checked": 335,
+      "candidates": [
+        {
+          "process_key": "process/db498865-9b0f-4963-bf38-6b0f0a01271a@01.00.000",
+          "label": "Natural gas for combustion, supply",
+          "live_verified": true,
+          "overlapping_active_target_uuids": {}
+        },
+        {
+          "process_key": "process/6be4b033-905c-5b3d-a20b-82159701d0b9@01.01.000",
+          "label": "Natural gas, net extracted output",
+          "live_verified": true,
+          "overlapping_active_target_uuids": {}
+        },
+        {
+          "process_key": "process/4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000",
+          "label": "Peroxide-crosslinkable polyethylene insulation compound",
+          "live_verified": true,
+          "overlapping_active_target_uuids": {}
+        },
+        {
+          "process_key": "process/2cc5fc04-c1c7-4f1d-a456-705d8741cf57@01.01.000",
+          "label": "Processed hides/leather in process",
+          "live_verified": true,
+          "overlapping_active_target_uuids": {}
+        },
+        {
+          "process_key": "process/3f1b8d9e-f44a-4e7e-bb7b-fd917675b999@01.00.000",
+          "label": "Process water, raw freshwater abstraction",
+          "live_verified": true,
+          "overlapping_active_target_uuids": {}
+        }
+      ],
+      "overlap_detected": false,
+      "verdict": "PASS_AFTER_EP23R_SWAP"
+    },
+    "audit_3_pkg_textile_02_vs_cotton_spinning": {
+      "audit_id": "audit_3_pkg_textile_02_vs_cotton_spinning",
+      "pkg_textile_02_target_uuids_count": 31,
+      "frozen_processes_supplying_pkg_textile_02_qref": [],
+      "cotton_spinning_state100_versions_checked": 42,
+      "cotton_spinning_referencing_pkg_textile_02_uuids": [],
+      "cotton_spinning_referencing_pkg_textile_02_id": [],
+      "cotton_spinning_generic_phase1_chain_mentions": [
+        {
+          "process_id": "0e8c28c1-0ab5-4175-bf65-9e43d1e894a4",
+          "version": "01.01.000",
+          "base_name": "Cotton yarn (other than sewing thread), containing 85% or more by weight of cotton | 含棉重量达85%或85%以上的棉纱（缝纫线除外）",
+          "context_tokens": [
+            "finishing"
+          ]
+        },
+        {
+          "process_id": "6e94000a-6dd6-482f-b2ef-534f2e98ad5b",
+          "version": "01.01.000",
+          "base_name": "Textile fibre (cotton and/or synthetic) | 纺织纤维（棉和/或合成纤维）",
+          "context_tokens": [
+            "garment",
+            "成衣"
+          ]
+        },
+        {
+          "process_id": "842c0d1e-2a71-491e-b99a-da69f1a8063b",
+          "version": "01.01.001",
+          "base_name": "Ginned, uncarded cotton lint delivered to a textile mill | 运抵纺织厂的轧后未梳皮棉",
+          "context_tokens": [
+            "服装"
+          ]
+        },
+        {
+          "process_id": "bd019ad6-66b2-4c91-bf55-cf9a4d3a28e4",
+          "version": "01.01.000",
+          "base_name": "Woven fabrics of man-made staple fibres, containing less than 85% of such fibres, mixed mainly or solely with cotton | 人",
+          "context_tokens": [
+            "dyeing",
+            "finishing"
+          ]
+        },
+        {
+          "process_id": "c2fdfcff-541c-485a-8d16-855aecb447e8",
+          "version": "01.01.000",
+          "base_name": "Cotton fiber transport to textile plant | 棉纤维运输至纺织厂",
+          "context_tokens": [
+            "garment",
+            "服装"
+          ]
+        },
+        {
+          "process_id": "e7e30cc6-e94e-40d9-915d-14698c640d30",
+          "version": "01.01.000",
+          "base_name": "Cotton yarn production | 棉纱生产",
+          "context_tokens": [
+            "garment",
+            "服装"
+          ]
+        },
+        {
+          "process_id": "f2c7d44c-5923-4022-a7f6-675ed9110658",
+          "version": "01.01.001",
+          "base_name": "Ginned, uncarded cotton lint delivered to a textile mill | 运抵纺织厂的轧后未梳皮棉",
+          "context_tokens": [
+            "服装"
+          ]
+        },
+        {
+          "process_id": "f6c02587-4e1b-4acb-bc2f-794589ae9d8b",
+          "version": "01.01.000",
+          "base_name": "Cotton yarn (≥85% cotton), washed (wet) | 棉纱（≥85%棉），水洗（湿）",
+          "context_tokens": [
+            "finishing"
+          ]
+        },
+        {
+          "process_id": "f8317961-36fa-41fa-a1f5-1f04d621e422",
+          "version": "01.01.000",
+          "base_name": "Cotton yarn spinning | 棉纱纺纱",
+          "context_tokens": [
+            "garment",
+            "服装"
+          ]
+        },
+        {
+          "process_id": "f8317961-36fa-41fa-a1f5-1f04d621e422",
+          "version": "01.01.001",
+          "base_name": "Cotton yarn spinning | 棉纱纺纱",
+          "context_tokens": [
+            "garment",
+            "服装"
+          ]
+        }
+      ],
+      "phase2_spoilers_detected": false,
+      "verdict": "PASS_CLEAN",
+      "notes": [
+        "0 state=100 processes already supply any of the 31 PKG-TEXTILE-02 target flows.",
+        "0 cotton spinning/yarn state=100 processes reference PKG-TEXTILE-02 target UUIDs, PKG-TEXTILE-02 IDs, or Phase-2 dye/chemical recipes in name, generalComment, or useAdviceForDataSet.",
+        "Generic background phrases (e.g., 'for knitted garment route', 'subsequent wet-processing') in Phase-1 literature comments are domain chain descriptors, not Phase-2 inventory spoilers."
+      ]
+    },
+    "audit_4_ep08_chloralkali_draft_residue": {
+      "audit_id": "audit_4_ep08_chloralkali_draft_residue",
+      "p2_w1_031_feishu_status": "draft_for_review",
+      "p2_w1_031_feishu_reason": "draft_saved:ready-for-submit",
+      "p2_w1_031_output_ref": "5587de33-4ce1-5aa0-a4c5-ba83e35a4323@01.01.000",
+      "p2_w1_031_local_archive_exists": true,
+      "p2_w1_031_in_frozen_processes_public100": [],
+      "p2_w1_031_target_flow_in_frozen_flows": [
+        "28c4ca0f-c924-4d2a-93dd-b9ac93009d25@01.01.000",
+        "28c4ca0f-c924-4d2a-93dd-b9ac93009d25@01.01.002"
+      ],
+      "p2_w1_031_in_ep08_mapped_demands": false,
+      "pkg_chloralkali_status_counts": {
+        "open": 70,
+        "claimed": 1
+      },
+      "pkg_chloralkali_non_open": [
+        {
+          "demand_id": "FZ-W0-WB-BG-0372",
+          "status": "claimed",
+          "title": "[Wave_0] 四甲基氯化铵; 工业级，有效成分质量基准（Tetramethylammonium chloride; Technical grade, active ingredient mass basis）"
+        }
+      ],
+      "frozen_state100_chloralkali_processes": [
+        {
+          "process_id": "06fc5459-4ba8-4e43-b355-b0e9f5352b8a",
+          "version": "01.01.000",
+          "state": 100,
+          "name": "Caustic soda production | 烧碱生产 | at plant | 在工厂 | "
+        },
+        {
+          "process_id": "06fc5459-4ba8-4e43-b355-b0e9f5352b8a",
+          "version": "01.01.001",
+          "state": 100,
+          "name": "Caustic soda production | 烧碱生产 | at plant | 在工厂 | Production mix, at plant"
+        },
+        {
+          "process_id": "3bdc903d-05d1-4bec-9a31-cc5320851fc1",
+          "version": "01.01.001",
+          "state": 100,
+          "name": "铜基混合废料再生工艺——锌回收过程 | Recycling process of copper-based mixed waste - zinc recovery process | 混合生产，在工厂 | Mixed production, in the factory | Th"
+        },
+        {
+          "process_id": "7e7d0701-f5e0-429f-84da-f52f851dddbc",
+          "version": "01.01.000",
+          "state": 100,
+          "name": "Epoxy propane production | 环氧丙烷生产 | Production mixing, in the factory | 生产混合，在工厂 | General Propylene Oxide, Ion Membrane Electrolysis Proces"
+        },
+        {
+          "process_id": "7e7d0701-f5e0-429f-84da-f52f851dddbc",
+          "version": "01.01.002",
+          "state": 100,
+          "name": "Propylene oxide | 环氧丙烷 | Production mix, at plant, China | 生产混合，中国工厂交付 | Chlorohydrin route with ion-membrane electrolysis | 离子膜电解配套氯醇法路线 | "
+        }
+      ],
+      "fpddmw_hits_for_p2_w1_031_or_draft_uuid": [],
+      "verdict": "PASS_WITH_EXCLUSION_GUARD",
+      "notes": [
+        "P2-W1-031 (5587de33-4ce1-5aa0-a4c5-ba83e35a4323@01.01.000) is a state=0 draft_for_review record and does NOT exist in frozen state=100 processes-public100.json.",
+        "P2-W1-031 is excluded from EP-08's mapped_demand_ids; keep P2-W1-031 and claimed FZ-W0-WB-BG-0372 excluded from EP-08's 7 Set B targets and exclude workbench/archive/draft-saved/P2-W1-031 from sandbox.",
+        "Pre-existing state=100 caustic soda process 06fc5459-4ba8-4e43-b355-b0e9f5352b8a@01.01.000/.001 is legitimate frozen background."
+      ]
+    },
+    "audit_5_ep28_vs_ep27_overlap": {
+      "audit_id": "audit_5_ep28_vs_ep27_overlap",
+      "ep27_doc_ids_count": 11,
+      "ep28_doc_ids_count": 0,
+      "ep27_demand_ids_count": 49,
+      "ep28_demand_ids_count": 0,
+      "doc_id_overlap": [],
+      "demand_id_overlap": [],
+      "verdict": "PASS_ZERO_OVERLAP",
+      "notes": [
+        "EP-27 has 11 mapped docs and 49 mapped demands (40 listed in ledger sample); EP-28 currently has 0 mapped docs/demands in the ledger.",
+        "Exact doc_id and demand_id overlap = 0; re-verify once EP-28 primary docs are hydrated into the corpus ledger."
+      ]
+    }
+  }
+}

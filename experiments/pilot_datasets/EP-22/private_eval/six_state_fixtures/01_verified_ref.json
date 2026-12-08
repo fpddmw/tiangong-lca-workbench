@@ -1,0 +1,546 @@
+{
+  "fixture_meta": {
+    "description": "Canonical 3-target EP-22 maintenance repairs (d5e32e72, 0c0a3212, e39b52de).",
+    "episode_id": "EP-22",
+    "expected_state_gate_ok": true,
+    "expected_verdict_label": "L2",
+    "fixture_state": "01_verified_ref",
+    "stage_id": "stage_01"
+  },
+  "staging_datasets": {
+    "flows": [],
+    "processes": [
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.006",
+              "common:referenceToPrecedingDataSetVersion": {
+                "@refObjectId": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
+                "@type": "process data set",
+                "@uri": "../processes/d5e32e72-9aae-40fb-bd56-3569a3d0db0d_01.01.005.xml",
+                "@version": "01.01.005"
+              }
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "1.3",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "e0aa0856-f028-4d22-bab5-660613307174",
+                  "@type": "flow data set",
+                  "@uri": "../flows/e0aa0856-f028-4d22-bab5-660613307174_01.01.002.xml",
+                  "@version": "01.01.002",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Uranium hexafluoride",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.3"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "28f5ac8d-dbfb-415d-afd2-36d0860a1cc3",
+                  "@type": "flow data set",
+                  "@uri": "../flows/28f5ac8d-dbfb-415d-afd2-36d0860a1cc3_01.01.002.xml",
+                  "@version": "01.01.002",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Nuclear fuel rod",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "3",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "generalComment": [
+                  {
+                    "#text": "80 kWh/kg * 3.6 MJ/kWh = 288 MJ/kg (disclosed 1:1 fuel denominator basis)",
+                    "@xml:lang": "en"
+                  }
+                ],
+                "meanAmount": "288.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+                  "@type": "flow data set",
+                  "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Alternating current electricity (CN)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "288.0"
+              },
+              {
+                "@dataSetInternalID": "4",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "generalComment": [
+                  {
+                    "#text": "Aligned to 260672cc@01.01.001 (1 MJ NCV, 0.031847 m3/MJ)",
+                    "@xml:lang": "en"
+                  }
+                ],
+                "meanAmount": "80.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "260672cc-62f0-48c3-b09e-22e71519be74",
+                  "@type": "flow data set",
+                  "@uri": "../flows/260672cc-62f0-48c3-b09e-22e71519be74_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Natural gas / industrial heat (1 MJ NCV)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "80.0"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Nuclear fuel element preparation",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "核燃料元件制备",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg nuclear fuel rod (disclosed UF6-to-fuel-rod basis)",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "核燃料元件制备（功能单位：1 kg nuclear fuel rod (disclosed UF6-to-fuel-rod basis)）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "2"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      },
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "eac7bc23-ba9a-499f-b01a-298fb6ab2985",
+                  "@type": "flow data set",
+                  "@uri": "../flows/eac7bc23-ba9a-499f-b01a-298fb6ab2985_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Uranium yellowcake (U3O8)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "133.3",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "4c82c2c4-a213-4976-b06d-2a769bf22a82",
+                  "@type": "flow data set",
+                  "@uri": "../flows/4c82c2c4-a213-4976-b06d-2a769bf22a82_00.00.002.xml",
+                  "@version": "00.00.002",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Uranium ore",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "133.3"
+              },
+              {
+                "@dataSetInternalID": "3",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "6.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "94a04f7e-2d5c-41f0-b182-d54a3b373a02",
+                  "@type": "flow data set",
+                  "@uri": "../flows/94a04f7e-2d5c-41f0-b182-d54a3b373a02_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Process Water",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "6.0"
+              },
+              {
+                "@dataSetInternalID": "4",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "19.8",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+                  "@type": "flow data set",
+                  "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Alternating current electricity (CN)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "19.8"
+              },
+              {
+                "@dataSetInternalID": "5",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.12",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "9d258d75-6792-4f1c-9856-81602ed8f816",
+                  "@type": "flow data set",
+                  "@uri": "../flows/9d258d75-6792-4f1c-9856-81602ed8f816_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Diesel oil",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.12"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "0c0a3212-0f1c-4f35-8a12-93f4696d9311",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Uranium yellowcake (U3O8)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "铀黄饼（U3O8）",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg of Uranium yellowcake (U3O8), at milling plant",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "铀黄饼（U3O8）（功能单位：1 kg of Uranium yellowcake (U3O8), at milling plant）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "1"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      },
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.004",
+              "common:referenceToPrecedingDataSetVersion": {
+                "@refObjectId": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+                "@type": "process data set",
+                "@uri": "../processes/e39b52de-b84a-5f63-b4f6-2448d425f8ae_01.01.003.xml",
+                "@version": "01.01.003"
+              }
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1000.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "eb97da74-3c66-4ad4-bc6c-fe9801a7919e",
+                  "@type": "flow data set",
+                  "@uri": "../flows/eb97da74-3c66-4ad4-bc6c-fe9801a7919e_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Rigid Truck transport HDV 25-31t",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1000.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.02104444127900012",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "9d258d75-6792-4f1c-9856-81602ed8f816",
+                  "@type": "flow data set",
+                  "@uri": "../flows/9d258d75-6792-4f1c-9856-81602ed8f816_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Diesel oil",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.02104444127900012"
+              },
+              {
+                "@dataSetInternalID": "20",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "3.6634419315326614",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "eb97da74-3c66-4ad4-bc6c-fe9801a7919e",
+                  "@type": "flow data set",
+                  "@uri": "../flows/eb97da74-3c66-4ad4-bc6c-fe9801a7919e_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Rigid Truck transport HDV 25-31t",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "3.6634419315326614"
+              },
+              {
+                "@dataSetInternalID": "25",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "0.0664034925472712",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "08a91e70-3ddc-11dd-923d-0050c2490048",
+                  "@type": "flow data set",
+                  "@uri": "../flows/08a91e70-3ddc-11dd-923d-0050c2490048_03.00.004.xml",
+                  "@version": "03.00.004",
+                  "common:shortDescription": [
+                    {
+                      "#text": "carbon dioxide (fossil)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.0664034925472712"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Rigid Truck transport",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "非铰接货车运输",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 tonne-kilometre actual-route freight = 1000 kg*km, rigid diesel truck 25-31t GVW",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "非铰接货车运输（功能单位：1 tonne-kilometre actual-route freight = 1000 kg*km, rigid diesel truck 25-31t GVW）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "submission_manifest": {
+    "episode_id": "EP-22",
+    "notes": "",
+    "schema": "lci-bench.submission-manifest.v1",
+    "stage_id": "stage_01",
+    "targets": [
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
+            "version": "01.01.006"
+          }
+        ],
+        "derivation_mode": "disclosed_estimate",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-1281",
+            "locator": "Pre-revision review 00d1a3d9",
+            "page": 1
+          }
+        ],
+        "note_code": "UF6_DENOM_DISCLOSED",
+        "status": "updated",
+        "target_id": "EP22-T1"
+      },
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "0c0a3212-0f1c-4f35-8a12-93f4696d9311",
+            "version": "01.01.000"
+          }
+        ],
+        "derivation_mode": "direct_reported",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-1281",
+            "locator": "Candidate 0c0a3212@01.01.000",
+            "page": 1
+          }
+        ],
+        "note_code": "QREF_FIXED",
+        "status": "built",
+        "target_id": "EP22-T2"
+      },
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+            "version": "01.01.004"
+          }
+        ],
+        "derivation_mode": "direct_reported",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-IPCC2006-V2-CH3",
+            "locator": "Table 3.2.1 & D0001",
+            "page": 1
+          }
+        ],
+        "note_code": "D0001_D0283_FIXED",
+        "status": "updated",
+        "target_id": "EP22-T3"
+      }
+    ]
+  }
+}

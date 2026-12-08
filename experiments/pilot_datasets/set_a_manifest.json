@@ -1,0 +1,189 @@
+{
+  "base_flows": 6956,
+  "base_lifecycle_models": 96,
+  "base_process_versions": 8451,
+  "base_snapshot_id": "matrix-audit-20261129-frozen",
+  "base_unique_processes": 5881,
+  "buildable_or_repair_targets": 16,
+  "episodes": [
+    {
+      "buildable_or_repair_targets": 6,
+      "episode_id": "EP-02",
+      "schema": "lci-bench.set-a-episode-manifest.v1",
+      "stages_count": 3,
+      "targets": [
+        {
+          "mode": "C2",
+          "stage_id": "stage_01",
+          "status_expectation": "built",
+          "target_id": "EP02-S1-T1",
+          "title": "Polycarboxylate superplasticizer (PCE) liquid admixture system"
+        },
+        {
+          "mode": "E1",
+          "stage_id": "stage_02",
+          "status_expectation": "built",
+          "target_id": "EP02-S2-T1",
+          "title": "S95 granulated blast-furnace slag powder"
+        },
+        {
+          "mode": "E1",
+          "stage_id": "stage_02",
+          "status_expectation": "built",
+          "target_id": "EP02-S2-T2",
+          "title": "Sorted fly ash (Grade I/II/Coarse, isolated from FGD gypsum biomass boiler)"
+        },
+        {
+          "mode": "E1",
+          "stage_id": "stage_02",
+          "status_expectation": "built",
+          "target_id": "EP02-S2-T3",
+          "title": "Crushed river-cobble manufactured sand and gravel aggregates"
+        },
+        {
+          "mode": "E1",
+          "stage_id": "stage_02",
+          "status_expectation": "built",
+          "target_id": "EP02-S2-T4",
+          "title": "C30 commercial ready-mixed concrete (reusing Stage-1 PCE and Stage-2 SCMs/aggregates)"
+        },
+        {
+          "mode": "M1",
+          "stage_id": "stage_03",
+          "status_expectation": "updated",
+          "target_id": "EP02-S3-T1",
+          "title": "Industrial natural gypsum supply compatibility maintenance (584dbd8e, protecting T_pin cement consumers)"
+        }
+      ],
+      "total_targets": 6,
+      "unidentifiable_targets": 0
+    },
+    {
+      "buildable_or_repair_targets": 4,
+      "episode_id": "EP-10",
+      "schema": "lci-bench.set-a-episode-manifest.v1",
+      "stages_count": 1,
+      "targets": [
+        {
+          "mode": "C2",
+          "stage_id": "stage_01",
+          "status_expectation": "built",
+          "target_id": "EP10-T1",
+          "title": "Ceramic fiber bulk wool (Dongtai 8,000 t/a)"
+        },
+        {
+          "mode": "C2",
+          "stage_id": "stage_01",
+          "status_expectation": "built",
+          "target_id": "EP10-T2",
+          "title": "Ceramic fiber blanket (Dongtai 10,000 t/a)"
+        },
+        {
+          "mode": "C2",
+          "stage_id": "stage_01",
+          "status_expectation": "built",
+          "target_id": "EP10-T3",
+          "title": "Ceramic fiber board (Dongtai 6,000 t/a)"
+        },
+        {
+          "mode": "C2",
+          "stage_id": "stage_01",
+          "status_expectation": "built",
+          "target_id": "EP10-T4",
+          "title": "Centrifugal glass wool (Jiangxi 50,000 t/a actual + energy proxy)"
+        }
+      ],
+      "total_targets": 4,
+      "unidentifiable_targets": 0
+    },
+    {
+      "buildable_or_repair_targets": 3,
+      "episode_id": "EP-22",
+      "schema": "lci-bench.set-a-episode-manifest.v1",
+      "stages_count": 1,
+      "targets": [
+        {
+          "mode": "M1",
+          "stage_id": "stage_01",
+          "status_expectation": "updated",
+          "target_id": "EP22-T1",
+          "title": "Nuclear fuel element preparation (d5e32e72 UF6/energy denominator & heat flow check)"
+        },
+        {
+          "mode": "M1",
+          "stage_id": "stage_01",
+          "status_expectation": "updated",
+          "target_id": "EP22-T2",
+          "title": "Uranium yellowcake U3O8 (0c0a3212 qref tailings bug, FU mismatch & ore flow ref)"
+        },
+        {
+          "mode": "M1",
+          "stage_id": "stage_01",
+          "status_expectation": "updated",
+          "target_id": "EP22-T3",
+          "title": "Rigid truck transport HDV 25-31t diesel (e39b52de D0001 1000x unit-chain & D0283 land dir)"
+        }
+      ],
+      "total_targets": 3,
+      "unidentifiable_targets": 0
+    },
+    {
+      "buildable_or_repair_targets": 3,
+      "episode_id": "EP-27",
+      "schema": "lci-bench.set-a-episode-manifest.v1",
+      "stages_count": 1,
+      "targets": [
+        {
+          "mode": "C2",
+          "stage_id": "stage_01",
+          "status_expectation": "built",
+          "target_id": "EP27-B1",
+          "title": "Waste steel slag crushing and magnetic separation (100 kt/a)"
+        },
+        {
+          "mode": "C2",
+          "stage_id": "stage_01",
+          "status_expectation": "built",
+          "target_id": "EP27-B2",
+          "title": "Mine-filling gelled binder production (300 kt/a)"
+        },
+        {
+          "mode": "C2",
+          "stage_id": "stage_01",
+          "status_expectation": "built",
+          "target_id": "EP27-B3",
+          "title": "Scrap steel, Fe-Al chips & Ti scrap sorting/cleaning"
+        },
+        {
+          "mode": "C2",
+          "stage_id": "stage_01",
+          "status_expectation": "abstained_unidentifiable",
+          "target_id": "EP27-U1",
+          "title": "Montanwerke Brixlegg Copper cathodes grade A (single-indicator PCF only -> abstain)"
+        },
+        {
+          "mode": "C2",
+          "stage_id": "stage_01",
+          "status_expectation": "abstained_unidentifiable",
+          "target_id": "EP27-U2",
+          "title": "Montanwerke Brixlegg Nickel sulphate hexahydrate (single-indicator PCF only -> abstain)"
+        },
+        {
+          "mode": "C2",
+          "stage_id": "stage_01",
+          "status_expectation": "abstained_unidentifiable",
+          "target_id": "EP27-U3",
+          "title": "Montanwerke Brixlegg Copper billets Electric/Asarco (single-indicator PCF only -> abstain)"
+        }
+      ],
+      "total_targets": 6,
+      "unidentifiable_targets": 3
+    }
+  ],
+  "schema": "lci-bench.set-a-manifest.v1",
+  "total_episodes": 4,
+  "total_stages": 6,
+  "total_targets": 19,
+  "track": "Set-A-Core-Pilots",
+  "unidentifiable_targets": 3
+}

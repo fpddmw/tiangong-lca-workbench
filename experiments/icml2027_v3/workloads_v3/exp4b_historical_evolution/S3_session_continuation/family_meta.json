@@ -1,8 +1,0 @@
-{
-  "family_id": "S3_session_continuation",
-  "intervention_surface": "infrastructure_code_gate",
-  "linked_capsule": "H7",
-  "post_fix_commit": "htam@50fccf33f5 + 3bb7d0bace",
-  "pre_fix_commit": "htam@fcc13c45c9",
-  "title": "Cross-Session Original Writer Continuation"
-}

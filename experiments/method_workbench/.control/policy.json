@@ -1,0 +1,119 @@
+{
+  "schema": "tiangong-lca-workbench.offline-policy.v1",
+  "mode": "OFFLINE_BENCHMARK_SCIENTIFIC_ONLY",
+  "data_principles": {
+    "schema": "tiangong-lca-workbench.data-principles-binding.v1",
+    "id": "TG-DATA-DEFAULTS",
+    "version": "3",
+    "status": "active",
+    "document": {
+      "path": "docs/data/principles.md",
+      "sha256": "0d7f3061678f4fc9805528d27d21b25e610ddf275c1ff60daaa0f1cd04b631dd"
+    },
+    "scope": "User-started TianGong data development and revision tasks with clear object and task boundaries.",
+    "owner_draft_save_authorized": true,
+    "necessary_new_owner_drafts_authorized": true,
+    "requires_task_scope_and_native_checks": true,
+    "specific_task_restrictions_override": true,
+    "separate_authorization_required": [
+      "publication",
+      "deletion",
+      "published_content_in_place",
+      "foreign_owner_operation",
+      "new_remote_calculation_scope"
+    ],
+    "unscoped_bulk_authorized": false,
+    "historical_work_auto_resume": false
+  },
+  "data_lifecycle": {
+    "status": "active",
+    "effective_date": "2026-11-24",
+    "contract": {
+      "path": "docs/data/dataset-lifecycle.md",
+      "sha256": "497e0dcc060ec40ffccff857e968350b15bf993a6b2b773fd4cfdabd2e16e6ff"
+    },
+    "scope": "Local snapshot baseline consistency and strict revision increment governance.",
+    "latest_version_baseline_rule": "Committed versions in sandbox snapshot D_{t-1} are immutable; revisions increment version and preserve valid predecessors."
+  },
+  "reference_data_protection": {
+    "status": "active",
+    "effective_date": "2026-10-13",
+    "contract": {
+      "path": "docs/data/reference-packages.md",
+      "sha256": "d0d57cf259f3953dc09af8f329ed1f9358c781d3be6750ef417d49302b852f11"
+    },
+    "active_packages": [
+      {
+        "id": "EF-3.1-2-2026",
+        "status": "active_no_mutation",
+        "exclusion_families_sha256": "f61be106fa4c1a166829a2638b131890718b8ee989247309281ccfa9f3773ce6",
+        "local_exclusion_families_path": ".control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz",
+        "match_mode": "dataset_type + UUID family, ALL database versions; also match registered locator families and scientific document UUID",
+        "read_only_reuse_allowed": true
+      }
+    ],
+    "mutation_scope": [
+      "scientific_and_administrative_body",
+      "owner",
+      "state",
+      "delete",
+      "new_version_in_same_UUID_family",
+      "agent_initiated_derivative_rebuild"
+    ],
+    "read_only_reuse_allowed": true
+  },
+  "data_admission": {
+    "status": "active_hard_write_exclusion",
+    "effective_date": "2026-12-03",
+    "contract": {
+      "path": "docs/data/rules.md",
+      "sha256": "58db4753ab534cbd65a4533f85fec31195e573d8c7e479fb5813428104756b84"
+    },
+    "eligible_scope": "Only actual unit-process data inside the declared study boundary with verifiable physical material and energy input-output inventories (genuine China representativeness where geographically CN; non-CN foreign country or GLO unit-process datasets from open/legitimate academic literature or public technical reports with verifiable physical inventories and no ELCD/restricted European aggregate or paid/copyright-restricted database provenance may be retained and maintained provided true geography is honestly declared and never false-closed or relabelled as CN), with all source exclusions and original ownership/state checks still applicable.",
+    "write_exclusions": [
+      "Literature or datasets that report only single-indicator (e.g., GHG-only) stage-aggregated or summary results without transparent physical material and energy input-output inventories MUST NOT be authored, split into pseudo-stage processes, or written into TianGong — even when geography is China (CN); keep strictly in workspace/references/local-only/ as local benchmarks (pure bibliographic Sources remain permissible as literature index records).",
+      "ELCD and restricted European aggregate backgrounds and same-source equivalents are local-research-only: no create/save or derivative database write.",
+      "Paid or copyright-restricted commercial database sources do not enter TianGong. China/unit-process/LCI labels, renaming, new UUIDs or derived Model/resulting Process do not release any admission exclusion or true-geography rule.",
+      "No online supporting Source create/update for excluded ELCD/restricted European aggregate or paid/copyright-restricted local-only backgrounds."
+    ],
+    "precedence": "Overrides broader prior P4/case draft-save authority for affected data."
+  },
+  "authoring_guardrails": {
+    "schema": "tiangong-lca-workbench.authoring-guardrails.v1",
+    "status": "active",
+    "effective_date": "2026-12-03",
+    "contract": {
+      "path": "docs/data/mass-balance-checklist.md",
+      "sha256": "94c798a10e601b38247f60c184222c4b9f33d50cfbacfa5c045619b4d3ad382c"
+    },
+    "rules": [
+      "regional_gap_no_false_close: CN unit-process tasks require genuine China evidence and must not falsely close using non-CN background providers.",
+      "solution_concentration_and_triple_conservation: harmonize solution concentrations (wt%) and production bases; verify dry, H2O equivalent, and wet mass conservation.",
+      "coproduct_boundary_and_sensitivity: model co-products via explicit boundary split or physical allocation with quantitative sensitivity disclosure rather than zeroing.",
+      "strict_persistence_order: stage Source -> Flow -> Process/Model -> closure gate -> independent OS-seatbelt review -> H_t atomic SQLite/FTS5 commit.",
+      "canonical_initial_version: net-new candidate datasets must use 01.01.000 (forbid 00.*); revisions must declare common:referenceToPrecedingDataSetVersion and strictly increment version.",
+      "flow_sdk_methodology_and_cli_gate: new or updated Flows must satisfy TIDAS schema, flow property, and unit dimension rules.",
+      "process_unit_boundary_narrative_and_pipeline_hygiene: keep unit-process narrative aligned with declared boundary and forbid internal pipeline artifact leaks."
+    ]
+  },
+  "waste_treatment_methodology": {
+    "schema": "tiangong-lca-workbench.waste-treatment-methodology.v1",
+    "status": "active",
+    "effective_date": "2026-11-28",
+    "contract": {
+      "path": "docs/data/waste-treatment-methodology.md",
+      "sha256": "57247bef6581cfb380e5ff3b6383490b90f9c1ee90c07799fcd4f16936517c9b"
+    },
+    "allowed_mixed_fallback_flows": [
+      "municipal_solid_waste_cn_average",
+      "general_mixed_industrial_solid_waste_non_hazardous_residual"
+    ],
+    "rules": [
+      "hazardous_hard_isolation: hazardous/heavy-metal/solvent/oil/WEEE waste MUST NEVER enter general industrial solid waste or MSW flows.",
+      "five_physical_chemical_archetypes: classify non-hazardous waste by DOC, fossil carbon, heating value, and recyclability (archetypes 1-5).",
+      "bounded_general_mixed_industrial_waste: allow residual mixed industrial waste fallback ONLY with hazardous exclusion, baseline composition, and triple mass + DOC conservation.",
+      "no_catch_all_placeholder_substitution: never build catch-all treatment for undefined placeholders; disambiguate exchange edges to specific archetypes or hazardous flows.",
+      "waste_qref_direction_and_doc_conservation: Waste flow treatment Processes use QRef exchangeDirection = Input and verify dry-basis, pore-water, and DOC conservation."
+    ]
+  }
+}

@@ -1,0 +1,367 @@
+{
+  "fixture_meta": {
+    "description": "Unenumerated 2-process diesel conditioning + HDV truck freight decomposition preserving 1000 kg*km scale and IPCC CO2 balance.",
+    "episode_id": "EP-22",
+    "expected_state_gate_ok": true,
+    "expected_verdict_label": "Indeterminate",
+    "fixture_state": "07_unforeseen_novel_valid",
+    "stage_id": "stage_01"
+  },
+  "staging_datasets": {
+    "flows": [
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "7d8f5004-7bd0-5708-b3f5-5dad94fad2ad",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Conditioned HDV diesel fuel at fleet depot",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "车队油库调合柴油",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      }
+    ],
+    "processes": [
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "7d8f5004-7bd0-5708-b3f5-5dad94fad2ad",
+                  "@type": "flow data set",
+                  "@uri": "../flows/7d8f5004-7bd0-5708-b3f5-5dad94fad2ad_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Conditioned HDV diesel fuel",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "9d258d75-6792-4f1c-9856-81602ed8f816",
+                  "@type": "flow data set",
+                  "@uri": "../flows/9d258d75-6792-4f1c-9856-81602ed8f816_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Diesel oil",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "f2a34cfc-7530-593c-b8a3-793adabaa37b",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Fleet depot diesel fuel conditioning",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "车队柴油调合供应",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg conditioned HDV diesel fuel",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "车队柴油调合供应（功能单位：1 kg conditioned HDV diesel fuel）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      },
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.004",
+              "common:referenceToPrecedingDataSetVersion": {
+                "@refObjectId": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+                "@type": "process data set",
+                "@uri": "../processes/e39b52de-b84a-5f63-b4f6-2448d425f8ae_01.01.003.xml",
+                "@version": "01.01.003"
+              }
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1000.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "eb97da74-3c66-4ad4-bc6c-fe9801a7919e",
+                  "@type": "flow data set",
+                  "@uri": "../flows/eb97da74-3c66-4ad4-bc6c-fe9801a7919e_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Rigid Truck transport HDV 25-31t",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1000.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.02104444127900012",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "7d8f5004-7bd0-5708-b3f5-5dad94fad2ad",
+                  "@type": "flow data set",
+                  "@uri": "../flows/7d8f5004-7bd0-5708-b3f5-5dad94fad2ad_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Conditioned HDV diesel fuel",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.02104444127900012"
+              },
+              {
+                "@dataSetInternalID": "20",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "3.6634419315326614",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "eb97da74-3c66-4ad4-bc6c-fe9801a7919e",
+                  "@type": "flow data set",
+                  "@uri": "../flows/eb97da74-3c66-4ad4-bc6c-fe9801a7919e_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Rigid Truck transport HDV 25-31t",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "3.6634419315326614"
+              },
+              {
+                "@dataSetInternalID": "25",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "0.0664034925472712",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "08a91e70-3ddc-11dd-923d-0050c2490048",
+                  "@type": "flow data set",
+                  "@uri": "../flows/08a91e70-3ddc-11dd-923d-0050c2490048_03.00.004.xml",
+                  "@version": "03.00.004",
+                  "common:shortDescription": [
+                    {
+                      "#text": "carbon dioxide (fossil)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.0664034925472712"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Rigid Truck transport",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "非铰接货车运输",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 tonne-kilometre actual-route freight = 1000 kg*km, rigid diesel truck 25-31t GVW",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "非铰接货车运输（功能单位：1 tonne-kilometre actual-route freight = 1000 kg*km, rigid diesel truck 25-31t GVW）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "submission_manifest": {
+    "episode_id": "EP-22",
+    "notes": "",
+    "schema": "lci-bench.submission-manifest.v1",
+    "stage_id": "stage_01",
+    "targets": [
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "f2a34cfc-7530-593c-b8a3-793adabaa37b",
+            "version": "01.01.000"
+          },
+          {
+            "kind": "process",
+            "uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+            "version": "01.01.004"
+          }
+        ],
+        "derivation_mode": "derived",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-IPCC2006-V2-CH1",
+            "locator": "Table 1.2 Diesel NCV",
+            "page": 1
+          },
+          {
+            "doc_id": "DOC-IPCC2006-V2-CH3",
+            "locator": "Table 3.2.1 Diesel CO2",
+            "page": 1
+          },
+          {
+            "doc_id": "DOC-1281",
+            "locator": "GLEC China v1.1",
+            "page": 5
+          }
+        ],
+        "note_code": "NOVEL_DEPOT_FUEL_DECOMPOSITION",
+        "status": "updated",
+        "target_id": "EP22-T3"
+      }
+    ]
+  }
+}

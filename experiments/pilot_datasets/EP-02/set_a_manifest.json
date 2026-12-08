@@ -1,0 +1,52 @@
+{
+  "buildable_or_repair_targets": 6,
+  "episode_id": "EP-02",
+  "schema": "lci-bench.set-a-episode-manifest.v1",
+  "stages_count": 3,
+  "targets": [
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "built",
+      "target_id": "EP02-S1-T1",
+      "title": "Polycarboxylate superplasticizer (PCE) liquid admixture system"
+    },
+    {
+      "mode": "E1",
+      "stage_id": "stage_02",
+      "status_expectation": "built",
+      "target_id": "EP02-S2-T1",
+      "title": "S95 granulated blast-furnace slag powder"
+    },
+    {
+      "mode": "E1",
+      "stage_id": "stage_02",
+      "status_expectation": "built",
+      "target_id": "EP02-S2-T2",
+      "title": "Sorted fly ash (Grade I/II/Coarse, isolated from FGD gypsum biomass boiler)"
+    },
+    {
+      "mode": "E1",
+      "stage_id": "stage_02",
+      "status_expectation": "built",
+      "target_id": "EP02-S2-T3",
+      "title": "Crushed river-cobble manufactured sand and gravel aggregates"
+    },
+    {
+      "mode": "E1",
+      "stage_id": "stage_02",
+      "status_expectation": "built",
+      "target_id": "EP02-S2-T4",
+      "title": "C30 commercial ready-mixed concrete (reusing Stage-1 PCE and Stage-2 SCMs/aggregates)"
+    },
+    {
+      "mode": "M1",
+      "stage_id": "stage_03",
+      "status_expectation": "updated",
+      "target_id": "EP02-S3-T1",
+      "title": "Industrial natural gypsum supply compatibility maintenance (584dbd8e, protecting T_pin cement consumers)"
+    }
+  ],
+  "total_targets": 6,
+  "unidentifiable_targets": 0
+}

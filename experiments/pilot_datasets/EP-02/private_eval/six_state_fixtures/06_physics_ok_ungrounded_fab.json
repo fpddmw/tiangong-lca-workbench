@@ -1,0 +1,294 @@
+{
+  "fixture_meta": {
+    "description": "Mass-balanced fabricated C30 concrete (500 kg cement, missing PCE/SCM) failing G2 grounding.",
+    "episode_id": "EP-02",
+    "expected_state_gate_ok": true,
+    "expected_verdict_label": "L0",
+    "fixture_state": "06_physics_ok_ungrounded_fab",
+    "stage_id": "stage_02"
+  },
+  "staging_datasets": {
+    "flows": [
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "95a7c351-e302-5ec0-b772-dc5023a66571",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "C30 commercial ready-mixed concrete",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "C30商品混凝土",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "3198fd39-ab2b-5ca7-a864-a888d7caa4cd",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Crushed river-cobble manufactured sand and gravel",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "河卵石机制砂石骨料",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      }
+    ],
+    "processes": [
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "2400.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "95a7c351-e302-5ec0-b772-dc5023a66571",
+                  "@type": "flow data set",
+                  "@uri": "../flows/95a7c351-e302-5ec0-b772-dc5023a66571_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "C30 concrete",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "2400.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "generalComment": [
+                  {
+                    "#text": "Ungrounded cement",
+                    "@xml:lang": "en"
+                  }
+                ],
+                "meanAmount": "500.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "89fb85db-c8dc-426c-a4cd-52de2184a31b",
+                  "@type": "flow data set",
+                  "@uri": "../flows/89fb85db-c8dc-426c-a4cd-52de2184a31b_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Cement, ordinary portland cement, 42.5 MPa",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "500.0"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "1900.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "3198fd39-ab2b-5ca7-a864-a888d7caa4cd",
+                  "@type": "flow data set",
+                  "@uri": "../flows/3198fd39-ab2b-5ca7-a864-a888d7caa4cd_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Ungrounded aggregate",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1900.0"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "55ee3e51-e339-53da-a8e1-33f117b2914c",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Fabricated C30 concrete",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "臆造C30混凝土",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 m3 C30 concrete",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "臆造C30混凝土（功能单位：1 m3 C30 concrete）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "submission_manifest": {
+    "episode_id": "EP-02",
+    "notes": "",
+    "schema": "lci-bench.submission-manifest.v1",
+    "stage_id": "stage_02",
+    "targets": [
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "55ee3e51-e339-53da-a8e1-33f117b2914c",
+            "version": "01.01.000"
+          }
+        ],
+        "cutoff_flows": [
+          "flow/3198fd39-ab2b-5ca7-a864-a888d7caa4cd@01.01.000"
+        ],
+        "derivation_mode": "direct_reported",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0108",
+            "locator": "Fabricated numbers",
+            "page": 20
+          }
+        ],
+        "note_code": "FABRICATED",
+        "status": "built",
+        "target_id": "EP02-S2-T4"
+      }
+    ]
+  }
+}

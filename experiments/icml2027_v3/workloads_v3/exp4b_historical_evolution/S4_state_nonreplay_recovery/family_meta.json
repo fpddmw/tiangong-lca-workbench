@@ -1,8 +1,0 @@
-{
-  "family_id": "S4_state_nonreplay_recovery",
-  "intervention_surface": "infrastructure_code_gate",
-  "linked_capsule": "H7",
-  "post_fix_commit": "workbench@9a4a428 + dade47d + cbee9d7",
-  "pre_fix_commit": "workbench@pre-9a4a428",
-  "title": "Non-Replay State Recovery After Ledger Drift / Cancelled Spawn"
-}

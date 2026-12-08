@@ -1,0 +1,1495 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "Representative foreground LCI draft and scientific pre-review for uncured cable insulation compound supply. Not engineering certification, actual provider selection or publication qualification.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "未交联电缆绝缘配混料供应的代表性前景LCI草稿和科学预审。不用于工程认证、实际选供或发布资格。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40_03.00.003.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-10-25T18:13:37.764Z"
+      },
+      "publicationAndOwnership": {
+        "common:accessRestrictions": [
+          {
+            "#text": "Local draft for scientific review; manufacturer originals retain their own rights.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "本地科学预审草稿；厂家原件保留各自权利。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.00.000",
+        "common:licenseType": "Other",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/datasetdetail/process.xhtml?uuid=4618c755-111f-4033-8b2a-4250cbfa2d42&version=01.00.000",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Reference1kg NET uncured compound accompanied by0.04kg ancillary packaging, excluded from this net reference mass but included as auxiliary inputs. Associated packaging leaves attached to this reference product; it is not a separate technosphere product output or credit.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "参考输出为1kg净未交联配混料，附带0.04kg辅助包装；包装不计入净参考质量，已作为辅助投入计入负荷。包装随本参考产品出厂，不列独立技术系统产品输出或抵扣。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "f50c14ab-c2b8-4c78-afee-87dc2903047f",
+            "@type": "flow data set",
+            "@uri": "../flows/f50c14ab-c2b8-4c78-afee-87dc2903047f_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Peroxide-crosslinkable polyethylene insulation compound; Unfilled, uncured, filtered and post-blended; At compounding plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "过氧化物可交联聚乙烯绝缘配混料; 未填充、未交联、过滤及后混; 配混工厂门",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "160c4deb-eddf-41a4-aca2-9452f61b76f0",
+                "@type": "source data set",
+                "@uri": "../sources/160c4deb-eddf-41a4-aca2-9452f61b76f0_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Borlink LE4244S safety data sheet, version7",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "Borlink LE4244S安全数据表，第7版",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "1"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Dry LDPE base resin represented by existing broad thermoplastic PE carrier. No qualified provider selected.218e.002 remains platform-test-only with ethylene loop,0.077896kg/kg mass gap and inherited EF/review/Worker limits; no fallback to old.000 to evade them.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "干基LDPE基树脂使用既有宽热塑PE载体。未选合格供方；218e.002仍限平台测试，含乙烯自循环、0.077896kg/kg质量差及继承EF/独审/Worker限制；不能退选.000躲避。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.9884422110552764",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "1ff32f1d-77ac-4a6f-b91c-67b08b13e55a",
+            "@type": "flow data set",
+            "@uri": "../flows/1ff32f1d-77ac-4a6f-b91c-67b08b13e55a_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Polyethylene; raw material; production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "聚乙烯; 原材料; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "160c4deb-eddf-41a4-aca2-9452f61b76f0",
+                "@type": "source data set",
+                "@uri": "../sources/160c4deb-eddf-41a4-aca2-9452f61b76f0_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Borlink LE4244S safety data sheet, version7",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "Borlink LE4244S安全数据表，第7版",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.9884422110552764"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Neat DCP on idealized100% dry-active mass basis. Commercial>=99% example is not a100% assay certificate; diluted product needs new assay/carrier mass accounting.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "未加载体DCP，理想化100%干基活性质量。商业至少99%例子不是100%检验证书；稀释产品须重新核算含量和载体质量。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.01507537688442211",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "784e6084-78ae-4948-9bd3-9a8ffdfa5f2c",
+            "@type": "flow data set",
+            "@uri": "../flows/784e6084-78ae-4948-9bd3-9a8ffdfa5f2c_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Dicumyl peroxide; Neat, dry active substance model basis; At chemical plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "过氧化二异丙苯; 未加载体，干基活性物质模型口径; 化学品工厂门",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "2075e12e-8f01-44a3-b167-e13549852616",
+                "@type": "source data set",
+                "@uri": "../sources/2075e12e-8f01-44a3-b167-e13549852616_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Perkadox BC-FF dicumyl peroxide product data",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "Perkadox BC-FF过氧化二异丙苯产品资料",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.01507537688442211"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "AO300 CAS96-69-5 on idealized100% dry-active mass basis; no commercial-batch purity is asserted.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "AO300 CAS96-69-5按理想化100%干基活性质量计；不声称商业批次纯度。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.001507537688442211",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "eb361e64-ac28-4518-bb05-09d43f2101a0",
+            "@type": "flow data set",
+            "@uri": "../flows/eb361e64-ac28-4518-bb05-09d43f2101a0_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Antioxidant300, thiobis methyl tert-butylphenol; Neat, dry active substance model basis; At chemical plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "抗氧剂300，硫代双甲基叔丁基苯酚; 未加载体，干基活性物质模型口径; 化学品工厂门",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "29b9ca8a-90cf-460c-a1af-4dda35841eca",
+                "@type": "source data set",
+                "@uri": "../sources/29b9ca8a-90cf-460c-a1af-4dda35841eca_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Nocrac300 antioxidant product information",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "Nocrac300抗氧剂产品说明",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.001507537688442211"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Fixed total0.15kWh/kg=0.54MJ/kg once, including melting/filtration, pelletizing, cooling, post-absorption, clean handling and allocated equipment fabrication per disclosed budget. Excludes cable cure/degassing and utility supplier production.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "固定合计0.15kWh/kg，仅一次换算为0.54MJ/kg；按明确预算含熔融过滤、切粒、冷却、后吸收、洁净处理及摊销设备制造电。不含电缆交联/脱气及公用工程上游制备。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.54",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "50657322-939c-4829-a87b-47c093bfa6a7",
+            "@type": "flow data set",
+            "@uri": "../flows/50657322-939c-4829-a87b-47c093bfa6a7_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Alternating current; grid-average electricity supply; consumption mix, to user; <1 kV",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "交流电; 电网平均供电; 消费组合，到用户; <1千伏",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.54"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 ordinary-water allocation0.28kg/kg:0.25kg indirect-cooling makeup and0.03kg washing. Not assumed to meet pellet-contact cleanliness; separate0.02kg DI input covers that contact-loop makeup. Total water remains0.30kg.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2普通水分配0.28kg/kg：间接冷却补水0.25kg、清洁水0.03kg；不假定其满足颗粒接触洁净度，另列0.02kg去离子接触循环补水。总水量仍0.30kg。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.28",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "d1e0e36c-07f0-4a75-bdcb-efb5d9e2ac36",
+            "@type": "flow data set",
+            "@uri": "../flows/d1e0e36c-07f0-4a75-bdcb-efb5d9e2ac36_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tap water; Water production supply; Production mix, in the factory",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "自来水; 水的生产供应; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.28"
+        },
+        {
+          "@dataSetInternalID": "7",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 closed-system blanket make-up0.001kg/kg at gas supplier gate;100km supply leg included in supplier road exchange, not the separate cable CV N2.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2密闭系统保护氮补充0.001kg/kg，气体供方工厂门；100km交付腿在本供应段货运交换中，不是电缆CV氮气。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.001",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4f19ca0f-7b3b-11dd-ad8b-0800200c9a66",
+            "@type": "flow data set",
+            "@uri": "../flows/4f19ca0f-7b3b-11dd-ad8b-0800200c9a66_03.00.000.xml",
+            "@version": "03.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Nitrogen gas",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氮气",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.001"
+        },
+        {
+          "@dataSetInternalID": "8",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 packaging for1000kg net:18kg corrugated box,2kg PE liner,20kg one-way wood pallet. Product-specific packaging purity/grade not certified.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2每1000kg净料配18kg瓦楞箱、2kgPE内袋、20kg一次性木托盘。不认证包装洁净等级。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.018",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "8bde297e-98df-463f-bcb4-0db52bf6e0b5",
+            "@type": "flow data set",
+            "@uri": "../flows/8bde297e-98df-463f-bcb4-0db52bf6e0b5_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Corrugated cardboard; multi-layer fiberboard, contains recycled materials, recyclable; production mix, at plant; type C, E, or F, fiber ≥80%",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "瓦楞纸板; 多层纤维板，含再生材料，可回收; 生产混合，在工厂; C 型、E 型或 F 型,，纤维含量≥80%",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "1c7c9fdb-cdbe-421a-a4c5-7372b4abbfe5",
+                "@type": "source data set",
+                "@uri": "../sources/1c7c9fdb-cdbe-421a-a4c5-7372b4abbfe5_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Borlink LE4244S crosslinkable insulation compound, PDS Ed.4",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "Borlink LE4244S可交联绝缘料产品数据表，第4版",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.018"
+        },
+        {
+          "@dataSetInternalID": "9",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 packaging for1000kg net:18kg corrugated box,2kg PE liner,20kg one-way wood pallet. Product-specific packaging purity/grade not certified.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2每1000kg净料配18kg瓦楞箱、2kgPE内袋、20kg一次性木托盘。不认证包装洁净等级。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.002",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "10647902-9822-4b06-bc95-f1f30f10c261",
+            "@type": "flow data set",
+            "@uri": "../flows/10647902-9822-4b06-bc95-f1f30f10c261_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Polyethylene bag; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "聚乙烯袋; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "1c7c9fdb-cdbe-421a-a4c5-7372b4abbfe5",
+                "@type": "source data set",
+                "@uri": "../sources/1c7c9fdb-cdbe-421a-a4c5-7372b4abbfe5_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Borlink LE4244S crosslinkable insulation compound, PDS Ed.4",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "Borlink LE4244S可交联绝缘料产品数据表，第4版",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.002"
+        },
+        {
+          "@dataSetInternalID": "10",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 packaging for1000kg net:18kg corrugated box,2kg PE liner,20kg one-way wood pallet. Product-specific packaging purity/grade not certified.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2每1000kg净料配18kg瓦楞箱、2kgPE内袋、20kg一次性木托盘。不认证包装洁净等级。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.02",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4b49871e-95be-4e0c-9223-9902f9eaa763",
+            "@type": "flow data set",
+            "@uri": "../flows/4b49871e-95be-4e0c-9223-9902f9eaa763_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Pallets, box pallets and other load boards, of wood, pallet collars of wood; Finished product, manufactured; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "木制托盘、箱式托盘和其他装载板，木制托盘套环; 成品，已制造; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "1c7c9fdb-cdbe-421a-a4c5-7372b4abbfe5",
+                "@type": "source data set",
+                "@uri": "../sources/1c7c9fdb-cdbe-421a-a4c5-7372b4abbfe5_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Borlink LE4244S crosslinkable insulation compound, PDS Ed.4",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "Borlink LE4244S可交联绝缘料产品数据表，第4版",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.02"
+        },
+        {
+          "@dataSetInternalID": "11",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 amortized equipment/building material, not daily mass entering compound. Technical1t/h*4000h/y*20y scaling; not an actual annual production observation. Marine-concrete identity is a disclosed conservative floor-material proxy.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2设备/建筑摊销材料，不是每日进入配混料的质量。按技术1t/h*4000h/y*20y归一，不是实际年产观测。海工混凝土身份仅作明确偏保守地坪材料代理。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.000525",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "3bd51612-2a98-461f-8cf1-25098dd17835",
+            "@type": "flow data set",
+            "@uri": "../flows/3bd51612-2a98-461f-8cf1-25098dd17835_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Steel material; grade, alloy and product form unspecified; foreground material identity; production route and provider unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "钢材; 牌号、合金类型与产品形态未特指; 前景物料身份；生产路线与供应方未特指",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.000525"
+        },
+        {
+          "@dataSetInternalID": "12",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 amortized equipment/building material, not daily mass entering compound. Technical1t/h*4000h/y*20y scaling; not an actual annual production observation. Marine-concrete identity is a disclosed conservative floor-material proxy.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2设备/建筑摊销材料，不是每日进入配混料的质量。按技术1t/h*4000h/y*20y归一，不是实际年产观测。海工混凝土身份仅作明确偏保守地坪材料代理。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "2.5e-05",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "176d7abf-4f6c-4584-a720-f9a518ce7d2d",
+            "@type": "flow data set",
+            "@uri": "../flows/176d7abf-4f6c-4584-a720-f9a518ce7d2d_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Refined copper; flash smelting route; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "精炼铜; 闪速熔炼路线; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "2.5e-05"
+        },
+        {
+          "@dataSetInternalID": "13",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 amortized equipment/building material, not daily mass entering compound. Technical1t/h*4000h/y*20y scaling; not an actual annual production observation. Marine-concrete identity is a disclosed conservative floor-material proxy.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2设备/建筑摊销材料，不是每日进入配混料的质量。按技术1t/h*4000h/y*20y归一，不是实际年产观测。海工混凝土身份仅作明确偏保守地坪材料代理。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1.25e-05",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "1ff32f1d-77ac-4a6f-b91c-67b08b13e55a",
+            "@type": "flow data set",
+            "@uri": "../flows/1ff32f1d-77ac-4a6f-b91c-67b08b13e55a_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Polyethylene; raw material; production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "聚乙烯; 原材料; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "1.25e-05"
+        },
+        {
+          "@dataSetInternalID": "14",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 amortized equipment/building material, not daily mass entering compound. Technical1t/h*4000h/y*20y scaling; not an actual annual production observation. Marine-concrete identity is a disclosed conservative floor-material proxy.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2设备/建筑摊销材料，不是每日进入配混料的质量。按技术1t/h*4000h/y*20y归一，不是实际年产观测。海工混凝土身份仅作明确偏保守地坪材料代理。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1.25e-06",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "f0d7a025-378f-4a51-b26f-a0b8179a01dd",
+            "@type": "flow data set",
+            "@uri": "../flows/f0d7a025-378f-4a51-b26f-a0b8179a01dd_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Marine concrete; Mixing treatment; At the construction site",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "海工混凝土; 搅拌处理; 在工地",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "1.25e-06"
+        },
+        {
+          "@dataSetInternalID": "15",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 raw feed,packaging,N2 and capital materials100km; supplier rejects50km. Reference kg*km calculated directly from kg*km; no second1000factor. Downstream compound-to-cable delivery excluded. Remove exact legs already included by actual suppliers. [tg_io_kind_tag=transport] [tg_io_uom_tag=kg*km] Capital concrete is already at construction-site delivery boundary and is excluded from this100km transport proxy; metal/polymer capital inputs retain their leg.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2原料、包装、N2和资本材料100km，供应端废料50km；参考单位kg*km直接由kg*km计算，不再乘1000。排除配混料至电缆厂交付。实际供方已含同腿时撤销相同加项。 [tg_io_kind_tag=transport] [tg_io_uom_tag=kg*km] 资本混凝土已处于工地交付边界，不再加本100km运输代理；资本金属/聚合物仍保留该腿。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.10491001884422111",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4f1a3f30-7b3b-11dd-ad8b-0800200c9a66",
+            "@type": "flow data set",
+            "@uri": "../flows/4f1a3f30-7b3b-11dd-ad8b-0800200c9a66_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "freight transport; road freight; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "货物运输; 公路货运; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.10491001884422111"
+        },
+        {
+          "@dataSetInternalID": "16",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Collected uncured compound manufacturing loss, input1/.995 minus1kg product. All captured losses pooled at final recipe composition by P2; sent to qualified controlled treatment, no recycling/substitution credit. Treatment burden requires receiver and is not asserted zero or complete.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "收集未交联配混制造损失，1/.995投入减1kg成品。P2将全部捕集损失合并为最终配方组成；送相容受控处理，不给回收/替代抵扣。处理负荷需实际接收方，既不视零也不称已完整。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.005025125628140614",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "ca362fb3-a728-4175-a71b-3f0e0c301fa2",
+            "@type": "flow data set",
+            "@uri": "../flows/ca362fb3-a728-4175-a71b-3f0e0c301fa2_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Uncured polyethylene insulation compound rejects; Untreated, containing peroxide and antioxidant; At generating plant, before controlled treatment",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "未交联聚乙烯绝缘配混料废料; 未经处理，含过氧化物及抗氧剂; 产生工厂门，受控处理前",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "160c4deb-eddf-41a4-aca2-9452f61b76f0",
+                "@type": "source data set",
+                "@uri": "../sources/160c4deb-eddf-41a4-aca2-9452f61b76f0_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Borlink LE4244S safety data sheet, version7",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "Borlink LE4244S安全数据表，第7版",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.005025125628140614"
+        },
+        {
+          "@dataSetInternalID": "17",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "P2 untreated cooling bleed0.00005m3 plus washing0.00005m3, modeled as0.10kg with near-water density1000kg/m3. Generic untreated wastewater Flow; its mass reference internal ID1 is retained. Composition and actual treatment remain explicit receiver conditions, not direct water emission.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2未经处理冷却排污0.00005m3加清洁水0.00005m3，按近水密度1000kg/m3记0.10kg。复用通用未处理废水Flow，保留质量参考内部ID1。成分及实际处理为明确接收端条件，不当直接排水环境流。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.1",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "104041e0-cfd7-5f19-8f03-6de29d068cb8",
+            "@type": "flow data set",
+            "@uri": "../flows/104041e0-cfd7-5f19-8f03-6de29d068cb8_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Untreated industrial process wastewater, legacy product basis; Untreated industrial process effluent retaining parent Product flow kg basis; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "待处置工业工艺废水（沿用产品流待迁废流）; 装置排出待送污水处理站处置之原废水，暂沿用原流Product flow与kg口径待迁; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.1"
+        },
+        {
+          "@dataSetInternalID": "18",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "P2 cooling water evaporation0.20kg/kg, existing water-to-air Flow; not groundwater abstraction, not wastewater discharge.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2冷却蒸发0.20kg/kg，复用既有水到空气环境流；不是地下水取用或废水直排。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.2",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-ac04-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-ac04-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "water vapour",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "水蒸气",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.2"
+        },
+        {
+          "@dataSetInternalID": "19",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "P2 inert nitrogen purge equals make-up; existing dinitrogen-to-unspecified-air EF, not nitrous oxide.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2惰性氮排气等于补气；既有二氮到未指定空气环境流，不是氧化亚氮。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.001",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-aad2-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-aad2-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "dinitrogen",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氮",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.001"
+        },
+        {
+          "@dataSetInternalID": "20",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "New P2 contact-pellet-loop makeup0.02kg/kg as generic deionised water; not a voltage/ultrapurity certificate. Same-site utility-gate supply assumed, so no truck-delivery leg here; an external supply must replace this delivery assumption explicitly. DI production is upstream of this line, not zero and not included again in0.15kWh line electricity. No DI Process or writer is modified or qualified.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "新增P2颗粒接触循环补水0.02kg/kg，复用通用去离子水，不是电压或超纯认证。假定同厂公用工程门供应，不另列卡车腿；若实际为厂外供应须明确替换此交付假设。DI制备位于本线的上游，既不为零，也不重复加进0.15kWh线电。未修改或认证任何DI Process或其writer。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.02",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "5b3acbab-2518-4406-8736-d21f222d757a",
+            "@type": "flow data set",
+            "@uri": "../flows/5b3acbab-2518-4406-8736-d21f222d757a_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Deionised water; ion exchange or reverse osmosis，pure substance; production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "去离子水; 离子交换或反渗透，纯净物; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+                "@type": "source data set",
+                "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cable compounds, peroxide XLPE post-blending",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "电缆料，过氧化物XLPE后混路线",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.02"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "LCIMethodApproaches": "Allocation - 100% to main function",
+        "LCIMethodPrinciple": "Attributional",
+        "deviationsFromLCIMethodApproaches": [
+          {
+            "#text": "Single main function,1kg net compound. Waste/emissions have no credits. Accompanying packaging has no independent revenue/function; all burdens100%to compound, not mass allocation to bags/pallets.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "单一主功能1kg净配混料；废物/排放不给抵扣。随货包装无独立收入或功能，负荷100%归配混料，不向内袋/托盘按质量分配。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "modellingConstants": [
+          {
+            "#text": "Fixed dry-active recipe98.35%LDPE,1.50%DCP,0.15%AO300; yield0.995. Melt/filter polymer and antioxidant, underwater pelletize/cool/dry, then post-absorb peroxide at controlled lower temperature, clean handle/QC and package. No supplier cure or cable degassing. All manufacturing losses represented as captured uncured rejects with pooled final recipe composition. Fixed total0.15kWh/kg contains nonzero sub-budgets and allocated capital-fabrication electricity, never added again. Water0.30kg=0.20kg evaporated+0.10kg untreated effluent, N2 makeup/exhaust0.001kg. Packaging0.04kg passes through with1kg net product. Hardware/building material inputs are amortized proxies with separate stock accounting and no recycling credits. Outbound delivery and package disposal are consumer-side, not omitted or counted twice.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "固定干基活性配方98.35%LDPE、1.50%DCP、0.15%AO300，收率0.995。聚合物及抗氧剂熔融过滤、水下切粒/冷却/干燥后，在受控较低温度后吸收过氧化物，再洁净处理/质检/包装。供应端不交联或电缆脱气。全部制造损失按捕集未交联废料、合并最终配方组成表示。固定合计0.15kWh/kg含非零子预算及摊销资本制造电，不再叠加。水0.30kg分为蒸发0.20kg和未处理废水0.10kg，N2补气/排气各0.001kg。0.04kg包装随1kg净产品通过。设备/建筑材料为单独存量核算的摊销代理，不给回收抵扣。出厂交付与包装废弃属于消费者端，不能漏记或重复。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "typeOfDataSet": "Unit process, black box"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": {
+              "#text": "ILCD Data Network - Entry-level",
+              "@xml:lang": "en"
+            }
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "1 kg 1 kg net unfilled, uncured peroxide-crosslinkable LDPE insulation compound at the compounding plant gate; accompanied by 0.04 kg ancillary packaging declared separately and excluded from the net compound reference mass.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 kg 配混工厂门1 kg净未填充、未交联的过氧化物可交联LDPE绝缘配混料；另附0.04 kg随货辅助包装，单独声明且不计入配混料净参考质量。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "Representative P2 unit process only, not measured factory data. Actual W1 supplier/recipe, clean grade,35/220kV or three-core submarine-cable certification are not established. Qualified resin/additive/utility/treatment providers and CF coverage remain incomplete.218e.002 is platform-test-only with a known ethylene-provider self-loop,0.077896kg/kg mass gap and inherited EF/review/Worker restrictions; it is not a qualified background. Residual byproducts after later cable degassing have unknown subsequent fate and are not supplier emissions. No intentionally unquantified operating input; actual treatment burdens and qualified backgrounds remain required; no fullLCI claim. Capital residual stocks/end-of-life are outside the supplier gate inventory and receive no credit.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "仅为代表性P2单元过程，不是工厂实测。未建立W1实际供方/配方、洁净等级、35/220kV或三芯海缆认证。树脂、添加剂、公用工程及处理合格供方和CF覆盖仍不完整。218e.002限平台测试，含已知乙烯供方自循环、0.077896kg/kg质量差及继承EF/独审/Worker限制，不是合格背景。后续电缆脱气后留存副产物的再后期去向未知，不是本供应过程排放。 未故意留空运行投入；实际处理负荷及合格背景仍需补齐，不声称fullLCI。资本残余存量/寿命末期在供应端工厂门清单之外，不给抵扣。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataSelectionAndCombinationPrinciples": [
+          {
+            "#text": "Primary manufacturer facts define stages and chemical identities; quantities without plant data are disclosed fixed P2 engineering proxies. An actual supplier including the same transport/packaging/utility leg must replace, not duplicate it.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "原始厂家事实定义阶段和化学身份；无工厂数据的量值为披露的固定P2工程代理。实际供方已含同一运输/包装/公用工程腿时，应替换而不重复。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataTreatmentAndExtrapolationsPrinciples": [
+          {
+            "#text": "Annual field1kg is a reference-flow quantity substitute under P2, not observed facility annual output or equipment capacity. Search found manufacturer capacity expansions, not actual production of this representative China recipe. The separate1t/h,4000h/y,20y parameters are technical capital allocation assumptions only, not a second reported annual plant volume. Fixed dry-active recipe98.35%LDPE,1.50%DCP,0.15%AO300; yield0.995. Melt/filter polymer and antioxidant, underwater pelletize/cool/dry, then post-absorb peroxide at controlled lower temperature, clean handle/QC and package. No supplier cure or cable degassing. All manufacturing losses represented as captured uncured rejects with pooled final recipe composition. Fixed total0.15kWh/kg contains nonzero sub-budgets and allocated capital-fabrication electricity, never added again. Water0.30kg=0.20kg evaporated+0.10kg untreated effluent, N2 makeup/exhaust0.001kg. Packaging0.04kg passes through with1kg net product. Hardware/building material inputs are amortized proxies with separate stock accounting and no recycling credits. Outbound delivery and package disposal are consumer-side, not omitted or counted twice.\n\nAnnual supply or production volume (recorded value and qualifications):\n1 kg/year\nThis recorded annual quantity is absolute per year; do not multiply it again by the quantitative-reference amount. Original qualifications above apply.\n\nCompliance-system reference (Source d92a1a12-2545-49e2-a585-55c259997756@20.20.002): ILCD Data Network entry-level compliance system. This identifies the referenced system; no compliance approval is asserted.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "年度字段1kg为P2 reference-flow数量替代，不是实测工厂年产或设备能力。网上查到厂家扩产能力，未取得本中国代表配方实际产量。另列1t/h、4000h/y、20y只作资本技术分摊参数，不是第二个报告工厂年产量。 固定干基活性配方98.35%LDPE、1.50%DCP、0.15%AO300，收率0.995。聚合物及抗氧剂熔融过滤、水下切粒/冷却/干燥后，在受控较低温度后吸收过氧化物，再洁净处理/质检/包装。供应端不交联或电缆脱气。全部制造损失按捕集未交联废料、合并最终配方组成表示。固定合计0.15kWh/kg含非零子预算及摊销资本制造电，不再叠加。水0.30kg分为蒸发0.20kg和未处理废水0.10kg，N2补气/排气各0.001kg。0.04kg包装随1kg净产品通过。设备/建筑材料为单独存量核算的摊销代理，不给回收抵扣。出厂交付与包装废弃属于消费者端，不能漏记或重复。\n\n年度供给或生产量（原记录值及限定）：\n1 千克/年\n记录的年度量为每年的绝对数量，不得再乘定量参考交换数量；沿用上述原记录限定。\n\n引用的合规体系（Source d92a1a12-2545-49e2-a585-55c259997756@20.20.002）：ILCD数据网络入门级合规系统。此处说明所引用的体系，不表示已获合规批准。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToDataSource": [
+          {
+            "@refObjectId": "1c7c9fdb-cdbe-421a-a4c5-7372b4abbfe5",
+            "@type": "source data set",
+            "@uri": "../sources/1c7c9fdb-cdbe-421a-a4c5-7372b4abbfe5_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Borlink LE4244S crosslinkable insulation compound, PDS Ed.4",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "Borlink LE4244S可交联绝缘料产品数据表，第4版",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "160c4deb-eddf-41a4-aca2-9452f61b76f0",
+            "@type": "source data set",
+            "@uri": "../sources/160c4deb-eddf-41a4-aca2-9452f61b76f0_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Borlink LE4244S safety data sheet, version7",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "Borlink LE4244S安全数据表，第7版",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2",
+            "@type": "source data set",
+            "@uri": "../sources/dc01cd29-9f4b-4b22-90b7-0a8e79eab7d2_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Cable compounds, peroxide XLPE post-blending",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "电缆料，过氧化物XLPE后混路线",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "2075e12e-8f01-44a3-b167-e13549852616",
+            "@type": "source data set",
+            "@uri": "../sources/2075e12e-8f01-44a3-b167-e13549852616_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Perkadox BC-FF dicumyl peroxide product data",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "Perkadox BC-FF过氧化二异丙苯产品资料",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "29b9ca8a-90cf-460c-a1af-4dda35841eca",
+            "@type": "source data set",
+            "@uri": "../sources/29b9ca8a-90cf-460c-a1af-4dda35841eca_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Nocrac300 antioxidant product information",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "Nocrac300抗氧剂产品说明",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        ]
+      },
+      "validation": {
+        "review": {
+          "@type": "Not reviewed",
+          "common:reviewDetails": [
+            {
+              "#text": "Whole new native Process, new Flow/Source support and direct consumer changes await one independent scientific review. Earlier accepted stage/recipe evidence is retained; no new package review is fabricated.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "完整新原生Process、新Flow/Source支持及直接消费者变更等待一次独立科学审查。保留前期已接受阶段/配方证据，不虚构本新包审核。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "@name": "ISIC Rev.5",
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of chemicals and chemical products",
+                "@classId": "20",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of basic chemicals, fertilizers and nitrogen compounds, plastics and synthetic rubber in primary forms",
+                "@classId": "201",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of plastics and synthetic rubber in primary forms",
+                "@classId": "2013",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "4618c755-111f-4033-8b2a-4250cbfa2d42",
+        "common:generalComment": [
+          {
+            "#text": "1kg net uncured compound at compounding factory gate. Representative P2 unit process only, not measured factory data. Actual W1 supplier/recipe, clean grade,35/220kV or three-core submarine-cable certification are not established. Qualified resin/additive/utility/treatment providers and CF coverage remain incomplete.218e.002 is platform-test-only with a known ethylene-provider self-loop,0.077896kg/kg mass gap and inherited EF/review/Worker restrictions; it is not a qualified background. Residual byproducts after later cable degassing have unknown subsequent fate and are not supplier emissions.\n\nDataset use restrictions:\nRepresentative P2 unit process only, not measured factory data. Actual W1 supplier/recipe, clean grade,35/220kV or three-core submarine-cable certification are not established. Qualified resin/additive/utility/treatment providers and CF coverage remain incomplete.218e.002 is platform-test-only with a known ethylene-provider self-loop,0.077896kg/kg mass gap and inherited EF/review/Worker restrictions; it is not a qualified background. Residual byproducts after later cable degassing have unknown subsequent fate and are not supplier emissions.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "配混工厂门1kg净未交联配混料。仅为代表性P2单元过程，不是工厂实测。未建立W1实际供方/配方、洁净等级、35/220kV或三芯海缆认证。树脂、添加剂、公用工程及处理合格供方和CF覆盖仍不完整。218e.002限平台测试，含已知乙烯供方自循环、0.077896kg/kg质量差及继承EF/独审/Worker限制，不是合格背景。后续电缆脱气后留存副产物的再后期去向未知，不是本供应过程排放。\n\n数据集使用限制：\n仅为代表性P2单元过程，不是工厂实测。未建立W1实际供方/配方、洁净等级、35/220kV或三芯海缆认证。树脂、添加剂、公用工程及处理合格供方和CF覆盖仍不完整。218e.002限平台测试，含已知乙烯供方自循环、0.077896kg/kg质量差及继承EF/独审/Worker限制，不是合格背景。后续电缆脱气后留存副产物的再后期去向未知，不是本供应过程排放。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Peroxide-crosslinkable polyethylene insulation compound",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "过氧化物可交联聚乙烯绝缘配混料",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "At compounding plant, representative China",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "配混工厂门，中国代表性情景",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Unfilled, uncured, filtered and post-blended",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "未填充、未交联、过滤及后混",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN",
+          "descriptionOfRestrictions": [
+            {
+              "#text": "China representative compounding scenario; foreign equipment/material evidence used for function and route only; no claimed market share.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "中国代表配混情景；国外设备/材料资料仅支持功能及路线，不声称市场份额。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": [
+          {
+            "#text": "1 kg net unfilled, uncured peroxide-crosslinkable LDPE insulation compound at the compounding plant gate; accompanied by 0.04 kg ancillary packaging declared separately and excluded from the net compound reference mass.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "配混工厂门1 kg净未填充、未交联的过氧化物可交联LDPE绝缘配混料；另附0.04 kg随货辅助包装，单独声明且不计入配混料净参考质量。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToReferenceFlow": "1"
+      },
+      "technology": {
+        "technologicalApplicability": [
+          {
+            "#text": "Representative P2 unit process only, not measured factory data. Actual W1 supplier/recipe, clean grade,35/220kV or three-core submarine-cable certification are not established. Qualified resin/additive/utility/treatment providers and CF coverage remain incomplete.218e.002 is platform-test-only with a known ethylene-provider self-loop,0.077896kg/kg mass gap and inherited EF/review/Worker restrictions; it is not a qualified background. Residual byproducts after later cable degassing have unknown subsequent fate and are not supplier emissions.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "仅为代表性P2单元过程，不是工厂实测。未建立W1实际供方/配方、洁净等级、35/220kV或三芯海缆认证。树脂、添加剂、公用工程及处理合格供方和CF覆盖仍不完整。218e.002限平台测试，含已知乙烯供方自循环、0.077896kg/kg质量差及继承EF/独审/Worker限制，不是合格背景。后续电缆脱气后留存副产物的再后期去向未知，不是本供应过程排放。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "Fixed dry-active recipe98.35%LDPE,1.50%DCP,0.15%AO300; yield0.995. Melt/filter polymer and antioxidant, underwater pelletize/cool/dry, then post-absorb peroxide at controlled lower temperature, clean handle/QC and package. No supplier cure or cable degassing. All manufacturing losses represented as captured uncured rejects with pooled final recipe composition. Fixed total0.15kWh/kg contains nonzero sub-budgets and allocated capital-fabrication electricity, never added again. Water0.30kg=0.20kg evaporated+0.10kg untreated effluent, N2 makeup/exhaust0.001kg. Packaging0.04kg passes through with1kg net product. Hardware/building material inputs are amortized proxies with separate stock accounting and no recycling credits. Outbound delivery and package disposal are consumer-side, not omitted or counted twice. New P2 design constraint: retain pellet sensible heat near50C for an insulated20h post-absorption hold, followed by final cooling to25-35C; no cold-pellet bulk reheating is assumed. Only50m2 of the500m2 allocated floor is a local clean packing zone. The fixed0.15 budget is invalid if these assumptions fail or higher process/auxiliary demands exceed its sub-budgets; it is not factory efficiency or material qualification evidence. Water quality split is a new P2 design:0.25kg indirect cooling and0.03kg washing use ordinary water;0.02kg direct pellet-contact-loop makeup uses existing generic DI water from a same-site upstream utility. Total0.30kg, evaporation0.20kg and untreated effluent0.10kg remain unchanged; no claim that tap water satisfies insulation cleanliness or that the DI supplier is qualified.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "固定干基活性配方98.35%LDPE、1.50%DCP、0.15%AO300，收率0.995。聚合物及抗氧剂熔融过滤、水下切粒/冷却/干燥后，在受控较低温度后吸收过氧化物，再洁净处理/质检/包装。供应端不交联或电缆脱气。全部制造损失按捕集未交联废料、合并最终配方组成表示。固定合计0.15kWh/kg含非零子预算及摊销资本制造电，不再叠加。水0.30kg分为蒸发0.20kg和未处理废水0.10kg，N2补气/排气各0.001kg。0.04kg包装随1kg净产品通过。设备/建筑材料为单独存量核算的摊销代理，不给回收抵扣。出厂交付与包装废弃属于消费者端，不能漏记或重复。 新增P2设计约束：保留颗粒近50C显热作保温20h后吸收，再最终冷却至25–35C；不假定冷颗粒整批再加热。分摊500m2地坪仅50m2为局部洁净包装区。上述假设失效或真实加工/辅助耗电超出子预算时，固定0.15预算不适用，不是工厂效率或材料资格证据。 水质分流为新增P2设计：间接冷却0.25kg和清洁0.03kg用普通水，颗粒接触循环补水0.02kg用同厂上游公用工程供给的既有通用去离子水。总水0.30kg、蒸发0.20kg和未处理废水0.10kg不变；不声称自来水满足绝缘洁净度，也不认证DI供方。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2026,
+        "common:timeRepresentativenessDescription": [
+          {
+            "#text": "Representative model year2026; manufacturer sources span2024-2026; no measured China plant time series.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "代表模型年2026；厂家资料跨2024–2026，非中国工厂实测时间序列。",
+            "@xml:lang": "zh"
+          }
+        ]
+      }
+    }
+  }
+}

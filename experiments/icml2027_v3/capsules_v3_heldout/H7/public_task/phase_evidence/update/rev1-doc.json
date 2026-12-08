@@ -1,7 +1,0 @@
-{
-  "direct_fossil_CO2_kg_per_kWh": "0.5989393433873037",
-  "raw_note": "Revised national mix direct fossil CO2 emission (0.5989393433873037 kg CO2/kWh) while unlinked background edges remain unresolved horizon.",
-  "region": "CN",
-  "title": "China <1 kV Consumption Mix Revised Inventory (v01.00.001 raw excerpt)",
-  "unit_basis": "1 kWh (= 3.6 MJ delivered alternating current)"
-}

@@ -1,0 +1,790 @@
+{
+  "cluster_id": "CLUSTER-NONMETAL-REVIEW-B",
+  "episode_id": "EP-23R",
+  "replaces_episode": "EP-23",
+  "schema": "lci-bench.ep23r-review-audit-records.v1",
+  "targets": [
+    {
+      "d0_rollback_required": false,
+      "label": "Natural gas for combustion, supply",
+      "opinions": [
+        {
+          "comments": [],
+          "opinion_scope": "returned",
+          "rejection_message": "Path B 受控撤回（ZMB-136 | 2-3 未分配僵尸审单清理）：dbcf5d8a 名下 state_code=20 数据集关联全部活跃审单均为未分配（state_code=0、0 审稿人、0 评语），按合规契约关闭 root 审单并撤回草稿 state_code=0（零删除、零改 JSON）。",
+          "review_id": "1d624678-a052-4c36-86a4-03bec19c44bb",
+          "submitted_revision_checksum": "11be0cff5a0737225a4add5ef91f2f149dec5e295a234f0e04cc4c40e1f2d65a"
+        }
+      ],
+      "pre_revision_archive_snapshot": null,
+      "process_key": "process/db498865-9b0f-4963-bf38-6b0f0a01271a@01.00.000",
+      "review_ids": [
+        "1d624678-a052-4c36-86a4-03bec19c44bb"
+      ],
+      "review_records_count": 1,
+      "target_id": "EP23R-T1"
+    },
+    {
+      "d0_rollback_required": true,
+      "label": "Natural gas, net extracted output",
+      "opinions": [
+        {
+          "comments": [
+            {
+              "created_at": "2026-09-29T03:22:35.333594+00:00",
+              "json": {
+                "modellingAndValidation": {
+                  "complianceDeclarations": {
+                    "compliance": [
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Not defined",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Not defined",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "1ea48531-e397-4ca7-ac08-056e4fa11826",
+                          "@type": "source data set",
+                          "@uri": "../sources/1ea48531-e397-4ca7-ac08-056e4fa11826.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ISO 14040 Environmental Management – Life Cycle Assessment – Principles and Framework, 2006",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Not defined",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "1adb438d-4a8b-4919-885e-0a66da3c0f2a",
+                          "@type": "source data set",
+                          "@uri": "../sources/1adb438d-4a8b-4919-885e-0a66da3c0f2a.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ISO 14044:2006. Environmental Management – Life Cycle Assessment – Requirements and guidelines.",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Not defined"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+                          "@type": "source data set",
+                          "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ILCD Data Network - Entry-level",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Not defined",
+                        "common:methodologicalCompliance": "Not defined",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "c84c4185-d1b0-44fc-823e-d2ec630c7906",
+                          "@type": "source data set",
+                          "@uri": "../sources/c84c4185-d1b0-44fc-823e-d2ec630c7906.xml",
+                          "@version": "00.00.001",
+                          "common:shortDescription": [
+                            {
+                              "#text": "Environmental Footprint (EF) 3.1",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Not defined"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Fully compliant",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "779fb9ea-de54-4707-b7fc-6154661552b5",
+                          "@type": "source data set",
+                          "@uri": "../sources/779fb9ea-de54-4707-b7fc-6154661552b5.xml",
+                          "@version": "01.00.000",
+                          "common:shortDescription": [
+                            {
+                              "#text": "Commission Recommendation (EU) 2021/2279. (Annex I. Product Environmental Footprint Method)",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      }
+                    ]
+                  },
+                  "validation": {
+                    "review": [
+                      {
+                        "@type": "Independent external review",
+                        "common:dataQualityIndicators": {
+                          "common:dataQualityIndicator": [
+                            {
+                              "@name": "Completeness",
+                              "@value": "Poor"
+                            },
+                            {
+                              "@name": "Methodological appropriateness and consistency",
+                              "@value": "Poor"
+                            },
+                            {
+                              "@name": "Time representativeness",
+                              "@value": "Fair"
+                            }
+                          ]
+                        },
+                        "common:referenceToNameOfReviewerAndInstitution": {
+                          "@refObjectId": "00000000-0000-0000-0000-000000000000",
+                          "@type": "contact data set",
+                          "@version": "01.00.000",
+                          "common:shortDescription": [
+                            {
+                              "#text": "[REDACTED_REVIEWER]",
+                              "@xml:lang": "en"
+                            },
+                            {
+                              "#text": "[REDACTED_REVIEWER]",
+                              "@xml:lang": "zh"
+                            }
+                          ]
+                        },
+                        "common:reviewDetails": [
+                          {
+                            "#text": "已审阅2002年中国天然气直接开采历史清单（1来源m3净产出为参考，3项输入、9项输出）。建议驳回：重要排放覆盖与能源归属未厘清。\n1、甲烷可能仅覆盖燃料燃烧。\"输入/输出\"输出第6项\"甲烷（化石源），1.9514E-6 kg，Calculated\"。IPCC气体生产逸散筛查范围为3.8E-4至2.4E-2 kg/m3，高约195-12299倍（筛查对照，非替代因子）。技术描述称以历史工业锅炉近似柴油、燃料油燃烧；用公开热值与锅炉甲烷因子诊断性测算，0.01117 kg柴油加0.0117 kg燃料油约产生1.56E-6 kg甲烷，与记录同量级，提示该值可能仅为燃烧甲烷。请提供甲烷项来源公式，分别说明设备泄漏、放空、火炬与燃料燃烧是否覆盖；逸散未计入的，补充清单或明确限定为排放子清单。\n2、能源与企业统计边界待定。\"建模和验证\"完整性说明称电力、煤炭、焦炭、汽油、煤油等\"外购与自产电划分、能源与非能源用途、分配及企业与开采边界仍待审查\"。请将待定项转为可解释的边界决定（纳入/排除/重复/界外），明确自产能源与油气共同统计的归属。\n",
+                            "@xml:lang": "zh"
+                          },
+                          {
+                            "#text": "The 2002 Chinese natural gas extraction inventory (1 source-m3 net output; 3 inputs, 9 outputs) was reviewed. Rejection is recommended: emission coverage and energy attribution are unresolved.\n(1) Output 6 reports 1.9514E-6 kg fossil methane (Calculated). IPCC gas-production fugitive screening range is 3.8E-4 to 2.4E-2 kg/m3. A diagnostic check using public heating values and boiler methane factors for the recorded diesel/fuel-oil inputs yields about 1.56E-6 kg, suggesting the recorded value may cover combustion methane only. Please document the source equation and coverage of leaks, venting, flaring and combustion.\n(2) The completeness statement leaves electricity, coal, coke, gasoline, kerosene, self-generation and establishment-vs-extraction boundaries \"under review\". Please resolve into documented boundary decisions.",
+                            "@xml:lang": "en"
+                          }
+                        ],
+                        "common:scope": [
+                          {
+                            "@name": "Documentation",
+                            "common:method": {
+                              "@name": "Documentation"
+                            }
+                          },
+                          {
+                            "@name": "Goal and scope definition",
+                            "common:method": {
+                              "@name": "Expert judgement"
+                            }
+                          },
+                          {
+                            "@name": "Life cycle inventory methods",
+                            "common:method": {
+                              "@name": "Expert judgement"
+                            }
+                          },
+                          {
+                            "@name": "Unit process(es), black box",
+                            "common:method": {
+                              "@name": "Sample tests on calculations"
+                            }
+                          },
+                          {
+                            "@name": "Unit process(es), black box",
+                            "common:method": {
+                              "@name": "Cross-check with other source"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              "json_digest": "cd84dc07defb427cbe029fcc195b675237a22d796c37f9623bcfd7b9bb6d4102",
+              "review_id": "2d437366-f1ad-4ce9-973c-97c3e72d6cae"
+            },
+            {
+              "created_at": "2026-09-29T03:22:35.333594+00:00",
+              "json": {
+                "modellingAndValidation": {
+                  "complianceDeclarations": {
+                    "compliance": [
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Not defined",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Not defined",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "1ea48531-e397-4ca7-ac08-056e4fa11826",
+                          "@type": "source data set",
+                          "@uri": "../sources/1ea48531-e397-4ca7-ac08-056e4fa11826.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ISO 14040 Environmental Management – Life Cycle Assessment – Principles and Framework, 2006",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Not defined",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "1adb438d-4a8b-4919-885e-0a66da3c0f2a",
+                          "@type": "source data set",
+                          "@uri": "../sources/1adb438d-4a8b-4919-885e-0a66da3c0f2a.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ISO 14044:2006. Environmental Management – Life Cycle Assessment – Requirements and guidelines.",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Not defined"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+                          "@type": "source data set",
+                          "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ILCD Data Network - Entry-level",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Not defined",
+                        "common:methodologicalCompliance": "Not defined",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "c84c4185-d1b0-44fc-823e-d2ec630c7906",
+                          "@type": "source data set",
+                          "@uri": "../sources/c84c4185-d1b0-44fc-823e-d2ec630c7906.xml",
+                          "@version": "00.00.001",
+                          "common:shortDescription": [
+                            {
+                              "#text": "Environmental Footprint (EF) 3.1",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Not defined"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Fully compliant",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "779fb9ea-de54-4707-b7fc-6154661552b5",
+                          "@type": "source data set",
+                          "@uri": "../sources/779fb9ea-de54-4707-b7fc-6154661552b5.xml",
+                          "@version": "01.00.000",
+                          "common:shortDescription": [
+                            {
+                              "#text": "Commission Recommendation (EU) 2021/2279. (Annex I. Product Environmental Footprint Method)",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      }
+                    ]
+                  }
+                }
+              },
+              "json_digest": "0be442e9750ed963d2aa7ebabb46f4914d4d109a2abc5e46f32b92b2fda7a2d6",
+              "review_id": "2d437366-f1ad-4ce9-973c-97c3e72d6cae"
+            },
+            {
+              "created_at": "2026-09-29T03:22:35.333594+00:00",
+              "json": {
+                "modellingAndValidation": {
+                  "complianceDeclarations": {
+                    "compliance": [
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Not defined",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Not defined",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "1ea48531-e397-4ca7-ac08-056e4fa11826",
+                          "@type": "source data set",
+                          "@uri": "../sources/1ea48531-e397-4ca7-ac08-056e4fa11826.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ISO 14040 Environmental Management – Life Cycle Assessment – Principles and Framework, 2006",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Not defined",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "1adb438d-4a8b-4919-885e-0a66da3c0f2a",
+                          "@type": "source data set",
+                          "@uri": "../sources/1adb438d-4a8b-4919-885e-0a66da3c0f2a.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ISO 14044:2006. Environmental Management – Life Cycle Assessment – Requirements and guidelines.",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Not defined"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+                          "@type": "source data set",
+                          "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ILCD Data Network - Entry-level",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Not defined",
+                        "common:methodologicalCompliance": "Not defined",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "c84c4185-d1b0-44fc-823e-d2ec630c7906",
+                          "@type": "source data set",
+                          "@uri": "../sources/c84c4185-d1b0-44fc-823e-d2ec630c7906.xml",
+                          "@version": "00.00.001",
+                          "common:shortDescription": [
+                            {
+                              "#text": "Environmental Footprint (EF) 3.1",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Not defined"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Fully compliant",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "779fb9ea-de54-4707-b7fc-6154661552b5",
+                          "@type": "source data set",
+                          "@uri": "../sources/779fb9ea-de54-4707-b7fc-6154661552b5.xml",
+                          "@version": "01.00.000",
+                          "common:shortDescription": [
+                            {
+                              "#text": "Commission Recommendation (EU) 2021/2279. (Annex I. Product Environmental Footprint Method)",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      }
+                    ]
+                  },
+                  "validation": {
+                    "review": [
+                      {
+                        "@type": "Independent external review",
+                        "common:referenceToNameOfReviewerAndInstitution": {
+                          "@refObjectId": "00000000-0000-0000-0000-000000000000",
+                          "@type": "contact data set",
+                          "@version": "01.00.000",
+                          "common:shortDescription": [
+                            {
+                              "#text": "[REDACTED_REVIEWER]",
+                              "@xml:lang": "en"
+                            },
+                            {
+                              "#text": "[REDACTED_REVIEWER]",
+                              "@xml:lang": "zh"
+                            }
+                          ]
+                        },
+                        "common:reviewDetails": [
+                          {
+                            "#text": "审查“目标和范围定义”，用途、对象、参考单位、时间、地域与系统边界描述清晰。\n输入和输出的质量平衡无法判断。",
+                            "@xml:lang": "zh"
+                          },
+                          {
+                            "#text": "The \"Goal and Scope Definition\" clearly describes the purpose, target, reference unit, time frame, geographical boundaries, and system boundaries.  \nThe mass balance of the input and output cannot be determined.",
+                            "@xml:lang": "en"
+                          }
+                        ],
+                        "common:scope": [
+                          {
+                            "@name": "Goal and scope definition",
+                            "common:method": {
+                              "@name": "Expert judgement"
+                            }
+                          },
+                          {
+                            "@name": "LCI results or Partly terminated system",
+                            "common:method": {
+                              "@name": "Mass balance"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              "json_digest": "87893813d6de9a76b58fd5a1a9974b61be9027d444d37e7dfa01028018a8a945",
+              "review_id": "2d437366-f1ad-4ce9-973c-97c3e72d6cae"
+            }
+          ],
+          "opinion_scope": "returned",
+          "rejection_message": "Return to state_code=0 for 2023 electricity release scientific & CLI 0.4.0 remediation writeback",
+          "review_id": "2d437366-f1ad-4ce9-973c-97c3e72d6cae",
+          "submitted_revision_checksum": "6b3ebd04eb025f285590eced5acb9b8ec7de06bffd3f82031a1dae2ef2be99f5"
+        }
+      ],
+      "pre_revision_archive_snapshot": null,
+      "process_key": "process/6be4b033-905c-5b3d-a20b-82159701d0b9@01.01.000",
+      "review_ids": [
+        "2d437366-f1ad-4ce9-973c-97c3e72d6cae"
+      ],
+      "review_records_count": 1,
+      "target_id": "EP23R-T2"
+    },
+    {
+      "d0_rollback_required": true,
+      "label": "Peroxide-crosslinkable polyethylene insulation compound",
+      "opinions": [
+        {
+          "comments": [
+            {
+              "created_at": "2026-10-25T18:18:31.632619+00:00",
+              "json": {
+                "modellingAndValidation": {}
+              },
+              "json_digest": "22e24bfe5ae50baef28a5654d280eda725f591e25329e2555fc6a6f778a9da77",
+              "review_id": "3d308883-67cc-4927-9819-1a958b278608"
+            },
+            {
+              "created_at": "2026-10-25T18:18:31.632619+00:00",
+              "json": {
+                "modellingAndValidation": {}
+              },
+              "json_digest": "22e24bfe5ae50baef28a5654d280eda725f591e25329e2555fc6a6f778a9da77",
+              "review_id": "3d308883-67cc-4927-9819-1a958b278608"
+            },
+            {
+              "created_at": "2026-10-25T18:18:31.632619+00:00",
+              "json": {
+                "modellingAndValidation": {}
+              },
+              "json_digest": "22e24bfe5ae50baef28a5654d280eda725f591e25329e2555fc6a6f778a9da77",
+              "review_id": "3d308883-67cc-4927-9819-1a958b278608"
+            }
+          ],
+          "opinion_scope": "returned",
+          "rejection_message": "Task B 目标货运流已迁至 t·km。退回至 state_code = 0 后，对交换 #15 的交换量按 1/1000 修正，消除 1,000 倍量纲错位，再由作者重新提交审核。",
+          "review_id": "3d308883-67cc-4927-9819-1a958b278608",
+          "submitted_revision_checksum": "b42bdb85f2af1d3481be1ce8ca84856a5143126e340daaf8869e9861f4e98eb8"
+        }
+      ],
+      "pre_revision_archive_snapshot": "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]_revision_20261025.json",
+      "process_key": "process/4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000",
+      "review_ids": [
+        "3d308883-67cc-4927-9819-1a958b278608"
+      ],
+      "review_records_count": 1,
+      "target_id": "EP23R-T3"
+    },
+    {
+      "d0_rollback_required": false,
+      "label": "Processed hides/leather in process",
+      "opinions": [
+        {
+          "comments": [
+            {
+              "created_at": "2026-10-25T17:03:25.515674+00:00",
+              "json": {
+                "modellingAndValidation": {
+                  "complianceDeclarations": {
+                    "compliance": [
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Not defined",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Not defined",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "1ea48531-e397-4ca7-ac08-056e4fa11826",
+                          "@type": "source data set",
+                          "@uri": "../sources/1ea48531-e397-4ca7-ac08-056e4fa11826.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ISO 14040 Environmental Management – Life Cycle Assessment – Principles and Framework, 2006",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Not defined",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "1adb438d-4a8b-4919-885e-0a66da3c0f2a",
+                          "@type": "source data set",
+                          "@uri": "../sources/1adb438d-4a8b-4919-885e-0a66da3c0f2a.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ISO 14044:2006. Environmental Management – Life Cycle Assessment – Requirements and guidelines.",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Not defined"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+                          "@type": "source data set",
+                          "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756.xml",
+                          "@version": "20.20.002",
+                          "common:shortDescription": [
+                            {
+                              "#text": "ILCD Data Network - Entry-level",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Not defined",
+                        "common:methodologicalCompliance": "Not defined",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Not defined",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "c84c4185-d1b0-44fc-823e-d2ec630c7906",
+                          "@type": "source data set",
+                          "@uri": "../sources/c84c4185-d1b0-44fc-823e-d2ec630c7906.xml",
+                          "@version": "00.00.001",
+                          "common:shortDescription": [
+                            {
+                              "#text": "Environmental Footprint (EF) 3.1",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Not defined"
+                      },
+                      {
+                        "common:approvalOfOverallCompliance": "Fully compliant",
+                        "common:documentationCompliance": "Fully compliant",
+                        "common:methodologicalCompliance": "Fully compliant",
+                        "common:nomenclatureCompliance": "Fully compliant",
+                        "common:qualityCompliance": "Fully compliant",
+                        "common:referenceToComplianceSystem": {
+                          "@refObjectId": "779fb9ea-de54-4707-b7fc-6154661552b5",
+                          "@type": "source data set",
+                          "@uri": "../sources/779fb9ea-de54-4707-b7fc-6154661552b5.xml",
+                          "@version": "01.00.000",
+                          "common:shortDescription": [
+                            {
+                              "#text": "Commission Recommendation (EU) 2021/2279. (Annex I. Product Environmental Footprint Method)",
+                              "@xml:lang": "en"
+                            }
+                          ]
+                        },
+                        "common:reviewCompliance": "Fully compliant"
+                      }
+                    ]
+                  },
+                  "validation": {
+                    "review": [
+                      {
+                        "@type": "Independent external review",
+                        "common:dataQualityIndicators": {
+                          "common:dataQualityIndicator": [
+                            {
+                              "@name": "Overall quality",
+                              "@value": "Fair"
+                            }
+                          ]
+                        },
+                        "common:referenceToNameOfReviewerAndInstitution": {
+                          "@refObjectId": "00000000-0000-0000-0000-000000000000",
+                          "@type": "contact data set",
+                          "@version": "01.00.000",
+                          "common:shortDescription": [
+                            {
+                              "#text": "[REDACTED_REVIEWER]",
+                              "@xml:lang": "en"
+                            },
+                            {
+                              "#text": "[REDACTED_REVIEWER]",
+                              "@xml:lang": "zh"
+                            }
+                          ]
+                        },
+                        "common:reviewDetails": [
+                          {
+                            "#text": "1、过程信息：参考年份是2026年，请确认是否正确。\n2、输入/输出：原料和辅料投入共0.12kg，但产品产出1kg，产出量远大于投入量，请检查修改。\n3、输入/输出：辅料投入种类较少，应包括脱脂剂、食盐、鞣剂等。若使用特殊工艺，比如无铬等环保工艺，需要在过程信息中体现与传统工艺的区别，便于数据集使用。",
+                            "@xml:lang": "zh"
+                          },
+                          {
+                            "#text": "1. Process Information: The reference year is listed as 2026; please verify if this is correct.\n2. Inputs/Outputs: The total inputs of raw and auxiliary materials amount to 0.12 kg, but the product output is 1 kg. The output is far greater than the input; please check and revise.\n3. Inputs/Outputs: The variety of auxiliary materials listed is insufficient and should include degreasing agents, salt, tanning agents, etc. If a special process (such as chrome-free or other eco-friendly processes) is used, the differences from traditional processes must be specified in the process information to facilitate the use of the dataset.",
+                            "@xml:lang": "en"
+                          }
+                        ],
+                        "common:scope": [
+                          {
+                            "@name": "Goal and scope definition",
+                            "common:method": {
+                              "@name": "Expert judgement"
+                            }
+                          },
+                          {
+                            "@name": "Unit process(es), single operation",
+                            "common:method": {
+                              "@name": "Cross-check with other source"
+                            }
+                          },
+                          {
+                            "@name": "Unit process(es), single operation",
+                            "common:method": {
+                              "@name": "Mass balance"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              "json_digest": "18b2a7b04bb62c930a54c524b76fb16d9429e857b662c2f1289d269a21ffed7f",
+              "review_id": "35b3aaeb-0a92-4afa-9d5f-1a32d3848391"
+            },
+            {
+              "created_at": "2026-10-25T17:03:25.515674+00:00",
+              "json": {
+                "modellingAndValidation": {}
+              },
+              "json_digest": "22e24bfe5ae50baef28a5654d280eda725f591e25329e2555fc6a6f778a9da77",
+              "review_id": "35b3aaeb-0a92-4afa-9d5f-1a32d3848391"
+            },
+            {
+              "created_at": "2026-10-25T17:03:25.515674+00:00",
+              "json": {
+                "modellingAndValidation": {}
+              },
+              "json_digest": "22e24bfe5ae50baef28a5654d280eda725f591e25329e2555fc6a6f778a9da77",
+              "review_id": "35b3aaeb-0a92-4afa-9d5f-1a32d3848391"
+            }
+          ],
+          "opinion_scope": "returned",
+          "rejection_message": "引用已公开的同 UUID Flow 技术修订版本，保留原 Process 数量、方向及分配。本次仅返修精确引用，原意见留存供复核。",
+          "review_id": "35b3aaeb-0a92-4afa-9d5f-1a32d3848391",
+          "submitted_revision_checksum": "3ca21c9eb868923938211a87f50f901b07e0bc962af60f45ba8064d9660d56bd"
+        }
+      ],
+      "pre_revision_archive_snapshot": null,
+      "process_key": "process/2cc5fc04-c1c7-4f1d-a456-705d8741cf57@01.01.000",
+      "review_ids": [
+        "35b3aaeb-0a92-4afa-9d5f-1a32d3848391"
+      ],
+      "review_records_count": 1,
+      "target_id": "EP23R-T4"
+    },
+    {
+      "d0_rollback_required": false,
+      "label": "Process water, raw freshwater abstraction",
+      "opinions": [
+        {
+          "comments": [],
+          "opinion_scope": "returned",
+          "rejection_message": "[DRAFT_ST20_PATH_B] The positive Product flow output matches the 1 kg functional unit. The active submission needs evidence for the conversion and abstraction boundary, and both suppliers serve the same published demand.",
+          "review_id": "100a8e67-4fc3-4670-b030-46e877061372",
+          "submitted_revision_checksum": "4531e9122c8e0ba34eab948e0834c26c1ee42c837959da1b842f36ca5b06fa01"
+        }
+      ],
+      "pre_revision_archive_snapshot": null,
+      "process_key": "process/3f1b8d9e-f44a-4e7e-bb7b-fd917675b999@01.00.000",
+      "review_ids": [
+        "100a8e67-4fc3-4670-b030-46e877061372"
+      ],
+      "review_records_count": 1,
+      "target_id": "EP23R-T5"
+    }
+  ],
+  "zero_overlap_verified_against_active_uuids": 335
+}

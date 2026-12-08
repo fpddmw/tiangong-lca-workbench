@@ -1,0 +1,2570 @@
+{
+  "schema": "icml-lca-skills-partition-manifest.v1",
+  "source_root": "tiangong-lca-workbench-fpddmw/.agents/skills",
+  "non_skill_helper_dirs": [
+    "scripts"
+  ],
+  "summary": {
+    "total_skill_dirs_with_skill_md": 31,
+    "shared_scientific_count": 17,
+    "workbench_orchestration_count": 2,
+    "excluded_platform_ops_count": 12,
+    "arithmetic_sum_verified": true,
+    "shared_17_flagged_lines_total": 207
+  },
+  "partitions": {
+    "shared_17_scientific": [
+      {
+        "skill_name": "document-granular-decompose",
+        "partition": "shared_17_scientific",
+        "rationale": "Domain-neutral PDF/document parsing helper.",
+        "skill_md_sha256": "d43b9d64657e675f254b178a18536175587b0220f7c8975e5037fd3f44f03947",
+        "file_count": 7,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3894,
+            "sha256": "d43b9d64657e675f254b178a18536175587b0220f7c8975e5037fd3f44f03947"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 260,
+            "sha256": "7e5a5e27b1a2df0e40432a0bba333c0ea3a13fe264ad5acd4d3a31fc6ae8cddb"
+          },
+          {
+            "rel_path": "assets/config.example.env",
+            "size_bytes": 256,
+            "sha256": "94ff325b66cd3a5732be5f3bd9b319d31b1c2d0ba2fa1bfd174c0c80d01a259a"
+          },
+          {
+            "rel_path": "references/env.md",
+            "size_bytes": 810,
+            "sha256": "9eb2d7ed801bf515f3c3e57461678c6669673f82a1652ab69accfe2b10793f05"
+          },
+          {
+            "rel_path": "references/request-response.md",
+            "size_bytes": 1106,
+            "sha256": "343286831d9983cc6a90a8f38df2feba5c50eccb9d8bcdef05ae0da56a4375fc"
+          },
+          {
+            "rel_path": "scripts/mineru_fulltext_extract.py",
+            "size_bytes": 9049,
+            "sha256": "b1e4442a0bb73602bf4e5010c996256094f54acc2d894d295d1906da611f3b2b"
+          },
+          {
+            "rel_path": "scripts/tests/test_mineru_fulltext_extract.py",
+            "size_bytes": 2241,
+            "sha256": "d6f797e52760fd52ab011070ab59ffdf769c4777a519acc6e32d27ebcbae4334"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 0,
+        "cli_platform_lines_requiring_neutral_aliasing": []
+      },
+      {
+        "skill_name": "flow-governance-review",
+        "partition": "shared_17_scientific",
+        "rationale": "Scientific Flow identity, classification, and reference governance check.",
+        "skill_md_sha256": "df4273d43c4a67aedf7abfd834a8e19e13178e3299799a7acc8a5b19b164a33d",
+        "file_count": 15,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3747,
+            "sha256": "df4273d43c4a67aedf7abfd834a8e19e13178e3299799a7acc8a5b19b164a33d"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 652,
+            "sha256": "c765c64e0be0c364724b12729cf77ec59bd57dd175dc68b0d0faf4bf201c4b28"
+          },
+          {
+            "rel_path": "assets/example-flow.json",
+            "size_bytes": 3507,
+            "sha256": "d0cbd9975aa8da0788ed7f357cc2f5ee9442218930674ea2a2d72eaac715a2c4"
+          },
+          {
+            "rel_path": "assets/tidas-public-rules/public-rules.source.json",
+            "size_bytes": 329,
+            "sha256": "d122e43a081bc28cbd751b9a6b7ce78d5fe39fde741b637cb69820945a2f96b5"
+          },
+          {
+            "rel_path": "assets/tidas-public-rules/public-rules.v1.json",
+            "size_bytes": 8919,
+            "sha256": "d8f1e90777fe0c675d1e24cbd7f1141ee776d3ebda9d8b24c91f714779540dec"
+          },
+          {
+            "rel_path": "references/decision-schema.md",
+            "size_bytes": 770,
+            "sha256": "fca243f0351c91fb84d62cca4a00037654aa31d01d9487fe8f2ec2c58e373d1d"
+          },
+          {
+            "rel_path": "references/env.md",
+            "size_bytes": 2407,
+            "sha256": "3a3f4c0a632db9d8770c9c6dea9c12d5005a72a10e02af5dc09df1c0a3df12a7"
+          },
+          {
+            "rel_path": "references/real-db-first-runbook.md",
+            "size_bytes": 880,
+            "sha256": "b2872d9e6304cda848a7110c6e97fc8f02b8dd6867e748098fed48b06f600760"
+          },
+          {
+            "rel_path": "references/tidas_flows.yaml",
+            "size_bytes": 20638,
+            "sha256": "c7eadc36124e0f9294c846be72fbd7b59776a3bf1213ee969b85df553fa06029"
+          },
+          {
+            "rel_path": "references/workflow.md",
+            "size_bytes": 653,
+            "sha256": "b9e5dd444461e23bf17e7d72ca28abea9163bf176b1b0cacf028019f9c26db88"
+          },
+          {
+            "rel_path": "scripts/lib/cli-command-manifest.mjs",
+            "size_bytes": 1516,
+            "sha256": "24baf7446c4f2717a08e5ba7d4594aa68b7e9b01ec19e40b9243975f04aed290"
+          },
+          {
+            "rel_path": "scripts/read-public-rule.mjs",
+            "size_bytes": 2209,
+            "sha256": "1201097a4a37a83894737dc0972606cf69e4d06320d0e6c01b1d0be286d04936"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/run-flow-governance-review-fixture.mjs",
+            "size_bytes": 2528,
+            "sha256": "0191b8e7f4a9d02f4e441bb0d7c5d859497e1a6a970f09a84897ad3671ea02d5"
+          },
+          {
+            "rel_path": "scripts/run-flow-governance-review.mjs",
+            "size_bytes": 1073,
+            "sha256": "5e913cab4f105056545c5c0430592f76bb5fce3ddb1d76743f39cb1b1a9f531c"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 8,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 20,
+            "text": "Call `tiangong-lca` directly and read the needed command’s `--help --json`; preserve its current input format. Local validation and content processing do not require login. Before remote reads run `ti"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 26,
+            "text": "Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 28,
+            "text": "If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity "
+          },
+          {
+            "file": "assets/tidas-public-rules/public-rules.source.json",
+            "line": 2,
+            "text": "\"package\": \"@tiangong-lca/tidas-spec\","
+          },
+          {
+            "file": "references/env.md",
+            "line": 24,
+            "text": "Run `tiangong-lca auth status --json` before remote reads and `tiangong-lca auth doctor-auth --json` before commits. A `login-required` result is a human handoff to `auth login`; the skill must not co"
+          },
+          {
+            "file": "references/env.md",
+            "line": 59,
+            "text": "- The wrapper does not load `.env` files. It forwards the current process environment to `tiangong-lca`."
+          },
+          {
+            "file": "references/real-db-first-runbook.md",
+            "line": 3,
+            "text": "Begin with the qualified CLI's auth status and exact scope. Search returns candidates; use `dataset flow get --id <id> --version <version> --output flow.json --json` to retrieve canonical content. Pre"
+          },
+          {
+            "file": "scripts/read-public-rule.mjs",
+            "line": 8,
+            "text": "package: '@tiangong-lca/tidas-spec',"
+          }
+        ]
+      },
+      {
+        "skill_name": "flow-hybrid-search",
+        "partition": "shared_17_scientific",
+        "rationale": "Flow catalog discovery and version inspection.",
+        "skill_md_sha256": "9d95dd35beb0420a964cc88874783ed0ee5e1db1d37aeb62ddfed1f70c4ce7a0",
+        "file_count": 12,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3435,
+            "sha256": "9d95dd35beb0420a964cc88874783ed0ee5e1db1d37aeb62ddfed1f70c4ce7a0"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 559,
+            "sha256": "d4b790719ba8086f671970df3aad43b6577fa8e1895fdcb3ed6849d938dffe0c"
+          },
+          {
+            "rel_path": "references/env.md",
+            "size_bytes": 804,
+            "sha256": "c94abd500495e234cae00fe802a11279c61fe54e265ab9b26d7652ad861f291f"
+          },
+          {
+            "rel_path": "references/prompts.md",
+            "size_bytes": 476,
+            "sha256": "326b681b496c88c027ea04d4e02f0089ce75cfb0a6091133521ca58ada248f42"
+          },
+          {
+            "rel_path": "references/request-response.md",
+            "size_bytes": 1028,
+            "sha256": "f6c487c667041b726f6e3a6c55a0da2cedbdff601a7ca62d576facb3bd9fca68"
+          },
+          {
+            "rel_path": "references/testing.md",
+            "size_bytes": 697,
+            "sha256": "af1d9a8e1501f655a0c47eb1d514751235430e5e71d734d32d47eea7bfd029da"
+          },
+          {
+            "rel_path": "scripts/lib/cli-command.mjs",
+            "size_bytes": 2521,
+            "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef"
+          },
+          {
+            "rel_path": "scripts/lib/cli-development.mjs",
+            "size_bytes": 27391,
+            "sha256": "5156e4e46d5f68eaf89705b6cf44f990111ae99483dbbfe95df9f24cd59fc244"
+          },
+          {
+            "rel_path": "scripts/lib/cli-installed.mjs",
+            "size_bytes": 2745,
+            "sha256": "de3d3bb63c57d796c3dae2cd00674d2d619506d2bdcbc4f8750ca56211fff32d"
+          },
+          {
+            "rel_path": "scripts/lib/cli-launcher.mjs",
+            "size_bytes": 8673,
+            "sha256": "ae8ca56c040abd931c0678db95403e3e73f518f860f3e227eece1e728cbc11c8"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 1394,
+            "sha256": "0a911bafcfb2347d045da700f002f90da60c3fc99c439b5ad8b4161ed1f36879"
+          },
+          {
+            "rel_path": "scripts/run-flow-hybrid-search.mjs",
+            "size_bytes": 555,
+            "sha256": "f3e7a82f63bb4649b4c258ef03551259bd74948e9cde9d8d408c763e3a3b2dee"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 28,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 8,
+            "text": "Use `node scripts/run-flow-hybrid-search.mjs` for `tiangong-lca dataset flow search`, or the bundled `scripts/run-cli.mjs` for other atomic operations. Read `--help --json` from the installed CLI befo"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 10,
+            "text": "1. Run `tiangong-lca auth status --json` through the launcher before remote reads. If login is required, ask the human user to run `auth login` in a trusted terminal. Never collect a password or token"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 31,
+            "text": "Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 33,
+            "text": "If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity "
+          },
+          {
+            "file": "agents/openai.yaml",
+            "line": 4,
+            "text": "default_prompt: \"Call tiangong-lca directly from PATH; check required command help and install through official guidance if missing. Use $flow-hybrid-search with the installed CLI's dataset flow searc"
+          },
+          {
+            "file": "references/env.md",
+            "line": 3,
+            "text": "Use `tiangong-lca` on PATH. Run `tiangong-lca --help` to verify installation and the relevant command’s `--help --json` to inspect its capabilities. Optional Node wrappers use the same command; `--cli"
+          },
+          {
+            "file": "references/env.md",
+            "line": 5,
+            "text": "CLI owns its official public environment profile. Custom environments require the complete matching configuration described by CLI help. The Skill does not accept a raw endpoint override, read session"
+          },
+          {
+            "file": "scripts/lib/cli-command.mjs",
+            "line": 24,
+            "text": "const selected = options.cliCommand || 'tiangong-lca';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 9,
+            "text": "export const missingCliMessage = 'tiangong-lca was not found. Install the CLI using https://github.com/tiangong-lca/cli#readme and make it available on PATH, or pass --cli-command /absolute/path/to/ti"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 11,
+            "text": "const expectedCliPackageName = '@tiangong-lca/cli';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 16,
+            "text": "schema: 'tiangong-lca.cli-tidas-spec-source.v1',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 17,
+            "text": "spec_repository: 'tiangong-lca/tidas-spec',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 20,
+            "text": "source_repository: 'https://github.com/tiangong-lca/tidas-toolkit',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 45,
+            "text": "export const localCliCandidateSchema = 'tiangong-lca.skills-local-cli-candidate.v1';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 123,
+            "text": "if (!['https://github.com/tiangong-lca/cli.git', 'https://github.com/tiangong-lca/cli',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 124,
+            "text": "'[REDACTED_EMAIL]:tiangong-lca/cli.git', 'ssh://[REDACTED_EMAIL]/tiangong-lca/cli.git'].includes(remote)) {"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 125,
+            "text": "candidateError('selected source origin must identify canonical tiangong-lca/cli');"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 154,
+            "text": "if (record?.schema !== localCliCandidateSchema || record.cli?.repository !== 'tiangong-lca/cli' ||"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 179,
+            "text": "if (manifest.repository?.url !== 'git+https://github.com/tiangong-lca/cli.git') {"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 180,
+            "text": "candidateError('package repository must identify canonical tiangong-lca/cli');"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 200,
+            "text": "cli: { repository: 'tiangong-lca/cli', ...source, packageVersion: evidence.packageVersion,"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 428,
+            "text": "const cliBin = path.join(cliDir, 'bin', 'tiangong-lca.js');"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 10,
+            "text": "const api = await import('@tiangong-lca/cli/runtime');"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 40,
+            "text": "if (runtime?.schema !== 'tiangong-lca.cli-runtime-descriptor.v1' ||"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 41,
+            "text": "runtime.package?.name !== '@tiangong-lca/cli' ||"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 101,
+            "text": "return runtime.cliDir ? runtime : { ...runtime, cliCommand: cliCommand || 'tiangong-lca', cliSelectionSource: cliCommand ? 'environment' : 'path' };"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 140,
+            "text": "if (!options.cliInstallation && !cliDir && options.cliCommand && options.cliCommand !== 'tiangong-lca') env.TIANGONG_LCA_CLI_COMMAND = options.cliCommand;"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 153,
+            "text": "return `Uses ${selected.cliCommand || 'tiangong-lca'} from PATH by default. Optional --cli-command <executable> selects another command. If missing, follow https://github.com/tiangong-lca/cli#readme. "
+          }
+        ]
+      },
+      {
+        "skill_name": "lca-study",
+        "partition": "shared_17_scientific",
+        "rationale": "Goal/scope, foreground modeling, calculation, and interpretation workflow.",
+        "skill_md_sha256": "de8f7dee8094da6c7722bf2df5699f910652e50c3f40dbb507f10e765fc1d733",
+        "file_count": 20,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 10819,
+            "sha256": "de8f7dee8094da6c7722bf2df5699f910652e50c3f40dbb507f10e765fc1d733"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 2570,
+            "sha256": "d83889fe0df79a0fb8aa06e5a8a00bfd980bf0b669eb211aa986887a55aa3e00"
+          },
+          {
+            "rel_path": "assets/proxy-example/README.md",
+            "size_bytes": 2130,
+            "sha256": "b799f7a7b46e16bf3427de5d222237818b82fdbb5d097f03c3b2e1eacf170e69"
+          },
+          {
+            "rel_path": "assets/proxy-example/request.json",
+            "size_bytes": 14364,
+            "sha256": "5e7ba88692f9f143c7acc18932afab2a692114739e2c230e6cfde903e3c27a08"
+          },
+          {
+            "rel_path": "references/advanced-analysis.md",
+            "size_bytes": 10510,
+            "sha256": "c3e75c777b81dcf3334ebe0fd06267aad5bcff7e156d56c343bb4b5ddfe2fb18"
+          },
+          {
+            "rel_path": "references/background-modeling.md",
+            "size_bytes": 6190,
+            "sha256": "5a11e84806d4340816d14a971c0628fb921267e3e78748c7ae755a1f59226306"
+          },
+          {
+            "rel_path": "references/evidence-extraction.md",
+            "size_bytes": 1977,
+            "sha256": "4d6f4132be1bfcac8c7e1d9e59c75ad517bfa4ec16a317be0ce041f200a39798"
+          },
+          {
+            "rel_path": "references/evidence-intake.md",
+            "size_bytes": 6234,
+            "sha256": "41f2c500c25715445c0008be14be19161963aef97de2fa2bacdbc5006a490a81"
+          },
+          {
+            "rel_path": "references/getting-started.md",
+            "size_bytes": 7824,
+            "sha256": "918a65c0752360cde8fc52be59e98897371d1d6499a2f3199c4806ed0e9361d7"
+          },
+          {
+            "rel_path": "references/hosted-study.md",
+            "size_bytes": 9393,
+            "sha256": "ee960f6e81409071ec9dfceb81527bcb0113d188733ed3a67281e973fa6d17e7"
+          },
+          {
+            "rel_path": "references/method-assessment.md",
+            "size_bytes": 9922,
+            "sha256": "f6c010236e70cf0c776e328b8fdcc901fca11e95db4616ccb10af61c02bfee94"
+          },
+          {
+            "rel_path": "references/model-calculation.md",
+            "size_bytes": 5836,
+            "sha256": "b3cb3a9bdc4e13f2d9e9013082e42ac0f3ab579fb2894df11562cf68e3559a80"
+          },
+          {
+            "rel_path": "references/operations.md",
+            "size_bytes": 10051,
+            "sha256": "483c3b16071a68365d85e63b1117c6278e27c66c1ef8b45e34c5220f051edb3f"
+          },
+          {
+            "rel_path": "references/report.md",
+            "size_bytes": 5621,
+            "sha256": "eaaf2673275a9beb598d04b49b73e76fba351caf342972cec8d588522e0f4139"
+          },
+          {
+            "rel_path": "references/review-sharing.md",
+            "size_bytes": 9827,
+            "sha256": "e7f2093ac9131bb697902ba120e67bc720cbd5f6de10721354113ce3ad7cd776"
+          },
+          {
+            "rel_path": "scripts/lib/cli-command.mjs",
+            "size_bytes": 2521,
+            "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef"
+          },
+          {
+            "rel_path": "scripts/lib/cli-development.mjs",
+            "size_bytes": 27391,
+            "sha256": "5156e4e46d5f68eaf89705b6cf44f990111ae99483dbbfe95df9f24cd59fc244"
+          },
+          {
+            "rel_path": "scripts/lib/cli-installed.mjs",
+            "size_bytes": 2745,
+            "sha256": "de3d3bb63c57d796c3dae2cd00674d2d619506d2bdcbc4f8750ca56211fff32d"
+          },
+          {
+            "rel_path": "scripts/lib/cli-launcher.mjs",
+            "size_bytes": 8673,
+            "sha256": "ae8ca56c040abd931c0678db95403e3e73f518f860f3e227eece1e728cbc11c8"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 1394,
+            "sha256": "0a911bafcfb2347d045da700f002f90da60c3fc99c439b5ad8b4161ed1f36879"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 83,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 18,
+            "text": "For a first-time user without the Skill, CLI or calculation environment, read [getting started](references/getting-started.md). Complete available installation steps and verify readiness before CLI wo"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 22,
+            "text": "Call `tiangong-lca` directly. At setup or the start of a new study, check the installed version and recommend the latest stable CLI using [getting started](references/getting-started.md). A compatible"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 24,
+            "text": "Local preparation, calculation and saved-result reads do not need authentication. Before remote discovery or reads, use `auth status --json`; if login is required, hand `auth login` to the user in a t"
+          },
+          {
+            "file": "agents/openai.yaml",
+            "line": 4,
+            "text": "default_prompt: \"Before any setup or research reply, follow my explicit language preference or infer Chinese/English from my conversation; reply in one language, switch on request, and keep command an"
+          },
+          {
+            "file": "assets/proxy-example/README.md",
+            "line": 18,
+            "text": "tiangong-lca dataset model prepare --input request.json --output input.json --json"
+          },
+          {
+            "file": "assets/proxy-example/README.md",
+            "line": 19,
+            "text": "tiangong-lca dataset model calculate --file input.json --output-dir run-1 --json"
+          },
+          {
+            "file": "assets/proxy-example/README.md",
+            "line": 20,
+            "text": "tiangong-lca calculation result --dir run-1 --kind lci --json"
+          },
+          {
+            "file": "assets/proxy-example/README.md",
+            "line": 21,
+            "text": "tiangong-lca calculation result --dir run-1 --kind lcia --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 12,
+            "text": "tiangong-lca study analysis parameters --api-version 5 --input baseline-selector.json --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 31,
+            "text": "tiangong-lca study analysis request --api-version 5 --input advanced-request.json --state-dir private-original-state --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 32,
+            "text": "tiangong-lca study analysis get --api-version 5 --input analysis-selector.json --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 33,
+            "text": "tiangong-lca study analysis task wait --api-version 5 --input analysis-task.json --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 47,
+            "text": "tiangong-lca study report create --api-version 5 --input advanced-report.json --state-dir private-original-state --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 48,
+            "text": "tiangong-lca study report freeze --api-version 5 --input fresh-report-cas.json --state-dir private-original-state --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 49,
+            "text": "tiangong-lca study actions --api-version 5 --input report-resource.json --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 50,
+            "text": "tiangong-lca study report current --api-version 5 --input report-selector.json --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 60,
+            "text": "tiangong-lca study export request --api-version 5 --input finalized-export-request.json --state-dir private-original-state --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 61,
+            "text": "tiangong-lca study export download --api-version 5 --input export-selector.json --output-dir new-export-directory --anchors trusted-anchors.json --expected selected-export.json --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 62,
+            "text": "tiangong-lca study share download --api-version 5 --input share-selector.json --output-dir new-share-directory --anchors trusted-anchors.json --expected selected-export.json --json"
+          },
+          {
+            "file": "references/advanced-analysis.md",
+            "line": 63,
+            "text": "tiangong-lca study export verify --api-version 5 --directory new-export-directory --anchors trusted-anchors.json --expected selected-export.json --json"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 16,
+            "text": "Read https://raw.githubusercontent.com/tiangong-lca/agent-skills/main/lca-study/references/getting-started.md, follow its setup instructions, and guide me through starting an LCA study."
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 22,
+            "text": "请阅读 https://raw.githubusercontent.com/tiangong-lca/agent-skills/main/lca-study/references/getting-started.md，按说明完成安装和配置，然后引导我开始一项 LCA 研究。"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 51,
+            "text": "npx skills add https://github.com/tiangong-lca/agent-skills --skill lca-study"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 63,
+            "text": "Use the [official CLI installation guidance](https://github.com/tiangong-lca/cli#readme)"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 64,
+            "text": "and its [published releases](https://github.com/tiangong-lca/cli/releases)."
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 65,
+            "text": "Check the installed version with `tiangong-lca --version` and the latest stable"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 66,
+            "text": "version using the official release source or `npm view @tiangong-lca/cli dist-tags.latest`."
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 74,
+            "text": "Make `tiangong-lca` available on the"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 78,
+            "text": "tiangong-lca --help"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 79,
+            "text": "tiangong-lca dataset process search --help --json"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 80,
+            "text": "tiangong-lca dataset process get-result --help --json"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 81,
+            "text": "tiangong-lca dataset model prepare --help --json"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 82,
+            "text": "tiangong-lca dataset model calculate --help --json"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 83,
+            "text": "tiangong-lca calculation result --help --json"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 84,
+            "text": "tiangong-lca report render --help --json"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 101,
+            "text": "For a custom location use `--cli-command /absolute/path/to/tiangong-lca`;"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 111,
+            "text": "tiangong-lca setup model-calculation --install /absolute/path/to/model-runtime-package --json"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 112,
+            "text": "tiangong-lca setup model-calculation --check --json"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 123,
+            "text": "Before online background discovery, run `auth status --json` directly."
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 124,
+            "text": "If login is required, give the user the installed CLI’s `auth login` command"
+          },
+          {
+            "file": "references/getting-started.md",
+            "line": 127,
+            "text": "CLI; no dashboard setup is required. Use `auth doctor-auth --json` before"
+          },
+          {
+            "file": "references/hosted-study.md",
+            "line": 10,
+            "text": "Call the installed `tiangong-lca` command directly. Inspect the required command’s `--help --json`, then run `tiangong-lca auth status --json`. No runtime expectation variables are required for ordina"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 14,
+            "text": "tiangong-lca study method evidence register --api-version 6 --input method-evidence.json --state-dir private-original-state --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 15,
+            "text": "tiangong-lca study method evidence get --api-version 6 --input evidence-selector.json --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 25,
+            "text": "tiangong-lca study method assessment request --api-version 6 --input method-request.json --state-dir private-original-state --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 26,
+            "text": "tiangong-lca study method assessment get --api-version 6 --input assessment-selector.json --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 27,
+            "text": "tiangong-lca study method assessment task wait --api-version 6 --input assessment-task.json --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 41,
+            "text": "tiangong-lca study report create --api-version 6 --input method-report.json --state-dir private-original-state --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 42,
+            "text": "tiangong-lca study report save --api-version 6 --input fresh-method-draft-cas.json --state-dir private-original-state --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 43,
+            "text": "tiangong-lca study report freeze --api-version 6 --input fresh-method-freeze-cas.json --state-dir private-original-state --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 44,
+            "text": "tiangong-lca study report view --api-version 6 --input exact-report-selector.json --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 45,
+            "text": "tiangong-lca study actions --api-version 6 --input report-resource.json --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 46,
+            "text": "tiangong-lca study report current --api-version 6 --input exact-report-selector.json --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 56,
+            "text": "tiangong-lca study export request --api-version 6 --input finalized-method-export.json --state-dir private-original-state --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 57,
+            "text": "tiangong-lca study export download --api-version 6 --input export-selector.json --output-dir new-export-directory --anchors trusted-anchors.json --expected selected-export.json --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 58,
+            "text": "tiangong-lca study share download --api-version 6 --input share-selector.json --output-dir new-share-directory --anchors trusted-anchors.json --expected selected-export.json --json"
+          },
+          {
+            "file": "references/method-assessment.md",
+            "line": 59,
+            "text": "tiangong-lca study export verify --api-version 6 --directory new-export-directory --anchors trusted-anchors.json --expected selected-export.json --json"
+          },
+          {
+            "file": "references/model-calculation.md",
+            "line": 3,
+            "text": "Call `tiangong-lca` directly with the following CLI arguments. Read help from the installed command before using a new capability; source changes are not proof that an installed release supports it."
+          },
+          {
+            "file": "references/report.md",
+            "line": 3,
+            "text": "The Skill owns research meaning and content selection. The CLI owns deterministic JSON-to-HTML rendering. Use `tiangong-lca report render --help --json` to discover the actual input contract before co"
+          },
+          {
+            "file": "references/report.md",
+            "line": 11,
+            "text": "tiangong-lca report render --input report.json --output report.html --json"
+          },
+          {
+            "file": "references/review-sharing.md",
+            "line": 56,
+            "text": "tiangong-lca study export download --api-version 4 --input export-request.json --output-dir new-export-directory --anchors trusted-anchors.json --expected selected-export.json --json"
+          },
+          {
+            "file": "references/review-sharing.md",
+            "line": 62,
+            "text": "tiangong-lca study share download --input share-request.json --output-dir new-share-directory --anchors trusted-anchors.json --expected selected-export.json --json"
+          },
+          {
+            "file": "scripts/lib/cli-command.mjs",
+            "line": 24,
+            "text": "const selected = options.cliCommand || 'tiangong-lca';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 9,
+            "text": "export const missingCliMessage = 'tiangong-lca was not found. Install the CLI using https://github.com/tiangong-lca/cli#readme and make it available on PATH, or pass --cli-command /absolute/path/to/ti"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 11,
+            "text": "const expectedCliPackageName = '@tiangong-lca/cli';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 16,
+            "text": "schema: 'tiangong-lca.cli-tidas-spec-source.v1',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 17,
+            "text": "spec_repository: 'tiangong-lca/tidas-spec',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 20,
+            "text": "source_repository: 'https://github.com/tiangong-lca/tidas-toolkit',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 45,
+            "text": "export const localCliCandidateSchema = 'tiangong-lca.skills-local-cli-candidate.v1';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 123,
+            "text": "if (!['https://github.com/tiangong-lca/cli.git', 'https://github.com/tiangong-lca/cli',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 124,
+            "text": "'[REDACTED_EMAIL]:tiangong-lca/cli.git', 'ssh://[REDACTED_EMAIL]/tiangong-lca/cli.git'].includes(remote)) {"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 125,
+            "text": "candidateError('selected source origin must identify canonical tiangong-lca/cli');"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 154,
+            "text": "if (record?.schema !== localCliCandidateSchema || record.cli?.repository !== 'tiangong-lca/cli' ||"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 179,
+            "text": "if (manifest.repository?.url !== 'git+https://github.com/tiangong-lca/cli.git') {"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 180,
+            "text": "candidateError('package repository must identify canonical tiangong-lca/cli');"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 200,
+            "text": "cli: { repository: 'tiangong-lca/cli', ...source, packageVersion: evidence.packageVersion,"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 428,
+            "text": "const cliBin = path.join(cliDir, 'bin', 'tiangong-lca.js');"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 10,
+            "text": "const api = await import('@tiangong-lca/cli/runtime');"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 40,
+            "text": "if (runtime?.schema !== 'tiangong-lca.cli-runtime-descriptor.v1' ||"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 41,
+            "text": "runtime.package?.name !== '@tiangong-lca/cli' ||"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 101,
+            "text": "return runtime.cliDir ? runtime : { ...runtime, cliCommand: cliCommand || 'tiangong-lca', cliSelectionSource: cliCommand ? 'environment' : 'path' };"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 140,
+            "text": "if (!options.cliInstallation && !cliDir && options.cliCommand && options.cliCommand !== 'tiangong-lca') env.TIANGONG_LCA_CLI_COMMAND = options.cliCommand;"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 153,
+            "text": "return `Uses ${selected.cliCommand || 'tiangong-lca'} from PATH by default. Optional --cli-command <executable> selects another command. If missing, follow https://github.com/tiangong-lca/cli#readme. "
+          }
+        ]
+      },
+      {
+        "skill_name": "lifecycleinventory-review",
+        "partition": "shared_17_scientific",
+        "rationale": "Scientific Process/Flow/Model inventory review and validation.",
+        "skill_md_sha256": "d709b9f7b350a2526770361e61d26ad9acfd8e298ad4316b1d5cec0d8682fd70",
+        "file_count": 10,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3507,
+            "sha256": "d709b9f7b350a2526770361e61d26ad9acfd8e298ad4316b1d5cec0d8682fd70"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 628,
+            "sha256": "b9297ae123a4b7546847a30d341a027278b764ad162391f43750a27f217ce5c3"
+          },
+          {
+            "rel_path": "assets/tidas-public-rules/public-rules.source.json",
+            "size_bytes": 329,
+            "sha256": "d122e43a081bc28cbd751b9a6b7ce78d5fe39fde741b637cb69820945a2f96b5"
+          },
+          {
+            "rel_path": "assets/tidas-public-rules/public-rules.v1.json",
+            "size_bytes": 8919,
+            "sha256": "d8f1e90777fe0c675d1e24cbd7f1141ee776d3ebda9d8b24c91f714779540dec"
+          },
+          {
+            "rel_path": "profiles/lifecyclemodel/README.md",
+            "size_bytes": 620,
+            "sha256": "2777d1b682aa73b5c1c9d7d8d7a851732469b42ee636f067d4481bbabe04d559"
+          },
+          {
+            "rel_path": "profiles/process/references/process-review-rules.md",
+            "size_bytes": 16596,
+            "sha256": "b3a8e1bd231936990c4f76e1ed6639e8a5f1f206b107e593508034617b66efc3"
+          },
+          {
+            "rel_path": "scripts/read-public-rule.mjs",
+            "size_bytes": 2209,
+            "sha256": "1201097a4a37a83894737dc0972606cf69e4d06320d0e6c01b1d0be286d04936"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/run-remote-process-review.mjs",
+            "size_bytes": 560,
+            "sha256": "d7683e36e16d1b4520cb676817cf6e0f779d8ef12245714546a1507fe79d227c"
+          },
+          {
+            "rel_path": "scripts/run-review.mjs",
+            "size_bytes": 1059,
+            "sha256": "9ec5e9d4494fcae0271e646dab230eb46cedd644d1e3c8dc42cd4a3c40479b02"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 6,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 18,
+            "text": "Call `tiangong-lca` directly and read the needed command’s `--help --json`; preserve its current input format. Local validation and content processing do not require login. Before remote reads run `ti"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 24,
+            "text": "Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 26,
+            "text": "If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity "
+          },
+          {
+            "file": "assets/tidas-public-rules/public-rules.source.json",
+            "line": 2,
+            "text": "\"package\": \"@tiangong-lca/tidas-spec\","
+          },
+          {
+            "file": "profiles/process/references/process-review-rules.md",
+            "line": 73,
+            "text": "公共定义由已发布 `@tiangong-lca/tidas-spec@0.2.1` 的版本化索引承担，不由本文件重新定义。先在本技能包中运行："
+          },
+          {
+            "file": "scripts/read-public-rule.mjs",
+            "line": 8,
+            "text": "package: '@tiangong-lca/tidas-spec',"
+          }
+        ]
+      },
+      {
+        "skill_name": "lifecyclemodel-automated-builder",
+        "partition": "shared_17_scientific",
+        "rationale": "Explicit LifecycleModel graph construction and validation.",
+        "skill_md_sha256": "9c683f7859b7c7969a79f8f758688dfd84498a8ab69a5806e6209343cd12407c",
+        "file_count": 7,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3474,
+            "sha256": "9c683f7859b7c7969a79f8f758688dfd84498a8ab69a5806e6209343cd12407c"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 672,
+            "sha256": "c215f3de3723329348b031bde95c5f37092a990792ab244311a80a42742afe46"
+          },
+          {
+            "rel_path": "references/model-contract.md",
+            "size_bytes": 2206,
+            "sha256": "807209d3ae60caf80a5143af7f566cccb2ed8ba88c7e9e81d73fa4dd830f244f"
+          },
+          {
+            "rel_path": "references/source-analysis.md",
+            "size_bytes": 597,
+            "sha256": "556ae5e1992c7feb4525458f4fef528235cf29cb36aeae5f32a7fc8268435bad"
+          },
+          {
+            "rel_path": "references/workflow.md",
+            "size_bytes": 708,
+            "sha256": "9ebe455e902684be4cd799ec837fef8a2fb9d9102b73f3c38aa518b3caa48b0f"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/run-lifecyclemodel-automated-builder.mjs",
+            "size_bytes": 558,
+            "sha256": "0a5119bace7372a0fa44796aeebe3da5021802cc784e5b76f6ef5433852285c8"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 3,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 18,
+            "text": "Call `tiangong-lca` directly and read the needed command’s `--help --json`; preserve its current input format. Local validation and content processing do not require login. Before remote reads run `ti"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 24,
+            "text": "Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 26,
+            "text": "If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity "
+          }
+        ]
+      },
+      {
+        "skill_name": "lifecyclemodel-hybrid-search",
+        "partition": "shared_17_scientific",
+        "rationale": "LifecycleModel discovery and version comparison.",
+        "skill_md_sha256": "382acda02d31700954fa00889417bdf246f47bc9a7df0b5893c39073b12a6a3e",
+        "file_count": 12,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3480,
+            "sha256": "382acda02d31700954fa00889417bdf246f47bc9a7df0b5893c39073b12a6a3e"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 572,
+            "sha256": "55d7e1ed9b42249042a6ab358e879d940a4af3f42906eb37d729610906ed1b31"
+          },
+          {
+            "rel_path": "references/env.md",
+            "size_bytes": 804,
+            "sha256": "c94abd500495e234cae00fe802a11279c61fe54e265ab9b26d7652ad861f291f"
+          },
+          {
+            "rel_path": "references/prompts.md",
+            "size_bytes": 476,
+            "sha256": "326b681b496c88c027ea04d4e02f0089ce75cfb0a6091133521ca58ada248f42"
+          },
+          {
+            "rel_path": "references/request-response.md",
+            "size_bytes": 1030,
+            "sha256": "2a94449385ed0d4848718c6ac257e1640aefdae0a7064eed889d5cf7df72507c"
+          },
+          {
+            "rel_path": "references/testing.md",
+            "size_bytes": 707,
+            "sha256": "4a0cd317e06eb6015b75357a03fcdbe966b3e4aacd5bb084a8f8da9aacbb4dcc"
+          },
+          {
+            "rel_path": "scripts/lib/cli-command.mjs",
+            "size_bytes": 2521,
+            "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef"
+          },
+          {
+            "rel_path": "scripts/lib/cli-development.mjs",
+            "size_bytes": 27391,
+            "sha256": "5156e4e46d5f68eaf89705b6cf44f990111ae99483dbbfe95df9f24cd59fc244"
+          },
+          {
+            "rel_path": "scripts/lib/cli-installed.mjs",
+            "size_bytes": 2745,
+            "sha256": "de3d3bb63c57d796c3dae2cd00674d2d619506d2bdcbc4f8750ca56211fff32d"
+          },
+          {
+            "rel_path": "scripts/lib/cli-launcher.mjs",
+            "size_bytes": 8673,
+            "sha256": "ae8ca56c040abd931c0678db95403e3e73f518f860f3e227eece1e728cbc11c8"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 1394,
+            "sha256": "0a911bafcfb2347d045da700f002f90da60c3fc99c439b5ad8b4161ed1f36879"
+          },
+          {
+            "rel_path": "scripts/run-lifecyclemodel-hybrid-search.mjs",
+            "size_bytes": 556,
+            "sha256": "9303c9c1991813dd9f47219a92e45770da4a4354da90919951c6f8712975b204"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 28,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 8,
+            "text": "Use `node scripts/run-lifecyclemodel-hybrid-search.mjs` for `tiangong-lca dataset model search`, or the bundled `scripts/run-cli.mjs` for other atomic operations. Read `--help --json` from the install"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 10,
+            "text": "1. Run `tiangong-lca auth status --json` through the launcher before remote reads. If login is required, ask the human user to run `auth login` in a trusted terminal. Never collect a password or token"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 31,
+            "text": "Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 33,
+            "text": "If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity "
+          },
+          {
+            "file": "agents/openai.yaml",
+            "line": 4,
+            "text": "default_prompt: \"Call tiangong-lca directly from PATH; check required command help and install through official guidance if missing. Use $lifecyclemodel-hybrid-search with the installed CLI's dataset "
+          },
+          {
+            "file": "references/env.md",
+            "line": 3,
+            "text": "Use `tiangong-lca` on PATH. Run `tiangong-lca --help` to verify installation and the relevant command’s `--help --json` to inspect its capabilities. Optional Node wrappers use the same command; `--cli"
+          },
+          {
+            "file": "references/env.md",
+            "line": 5,
+            "text": "CLI owns its official public environment profile. Custom environments require the complete matching configuration described by CLI help. The Skill does not accept a raw endpoint override, read session"
+          },
+          {
+            "file": "scripts/lib/cli-command.mjs",
+            "line": 24,
+            "text": "const selected = options.cliCommand || 'tiangong-lca';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 9,
+            "text": "export const missingCliMessage = 'tiangong-lca was not found. Install the CLI using https://github.com/tiangong-lca/cli#readme and make it available on PATH, or pass --cli-command /absolute/path/to/ti"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 11,
+            "text": "const expectedCliPackageName = '@tiangong-lca/cli';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 16,
+            "text": "schema: 'tiangong-lca.cli-tidas-spec-source.v1',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 17,
+            "text": "spec_repository: 'tiangong-lca/tidas-spec',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 20,
+            "text": "source_repository: 'https://github.com/tiangong-lca/tidas-toolkit',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 45,
+            "text": "export const localCliCandidateSchema = 'tiangong-lca.skills-local-cli-candidate.v1';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 123,
+            "text": "if (!['https://github.com/tiangong-lca/cli.git', 'https://github.com/tiangong-lca/cli',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 124,
+            "text": "'[REDACTED_EMAIL]:tiangong-lca/cli.git', 'ssh://[REDACTED_EMAIL]/tiangong-lca/cli.git'].includes(remote)) {"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 125,
+            "text": "candidateError('selected source origin must identify canonical tiangong-lca/cli');"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 154,
+            "text": "if (record?.schema !== localCliCandidateSchema || record.cli?.repository !== 'tiangong-lca/cli' ||"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 179,
+            "text": "if (manifest.repository?.url !== 'git+https://github.com/tiangong-lca/cli.git') {"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 180,
+            "text": "candidateError('package repository must identify canonical tiangong-lca/cli');"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 200,
+            "text": "cli: { repository: 'tiangong-lca/cli', ...source, packageVersion: evidence.packageVersion,"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 428,
+            "text": "const cliBin = path.join(cliDir, 'bin', 'tiangong-lca.js');"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 10,
+            "text": "const api = await import('@tiangong-lca/cli/runtime');"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 40,
+            "text": "if (runtime?.schema !== 'tiangong-lca.cli-runtime-descriptor.v1' ||"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 41,
+            "text": "runtime.package?.name !== '@tiangong-lca/cli' ||"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 101,
+            "text": "return runtime.cliDir ? runtime : { ...runtime, cliCommand: cliCommand || 'tiangong-lca', cliSelectionSource: cliCommand ? 'environment' : 'path' };"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 140,
+            "text": "if (!options.cliInstallation && !cliDir && options.cliCommand && options.cliCommand !== 'tiangong-lca') env.TIANGONG_LCA_CLI_COMMAND = options.cliCommand;"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 153,
+            "text": "return `Uses ${selected.cliCommand || 'tiangong-lca'} from PATH by default. Optional --cli-command <executable> selects another command. If missing, follow https://github.com/tiangong-lca/cli#readme. "
+          }
+        ]
+      },
+      {
+        "skill_name": "lifecyclemodel-recursive-orchestrator",
+        "partition": "shared_17_scientific",
+        "rationale": "Multi-level LifecycleModel dependency decomposition.",
+        "skill_md_sha256": "84c44ce4dbe591abcafcf5bb1af7e35d769d1154adab97cbff4888f2ad3a5c8e",
+        "file_count": 8,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3375,
+            "sha256": "84c44ce4dbe591abcafcf5bb1af7e35d769d1154adab97cbff4888f2ad3a5c8e"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 654,
+            "sha256": "edd5376af9c05649e8d28f1afe2086bbc107f0baf2690c09acd734dfc4360969"
+          },
+          {
+            "rel_path": "references/data-model.md",
+            "size_bytes": 927,
+            "sha256": "78907983bca5dd2bc1ecc836d22bdbc40e0c2cd162d1ed7f0822e706d7fe6c7d"
+          },
+          {
+            "rel_path": "references/invocation-contracts.md",
+            "size_bytes": 931,
+            "sha256": "d73cb9a784309b6049435eaf7b40d43ab1f0c677832ae6aaca6c6c8c76274a3f"
+          },
+          {
+            "rel_path": "references/minimal-relation-fields.md",
+            "size_bytes": 607,
+            "sha256": "bc63d35eba21a2765a76af30c60c91a1480aaebc08c902bb42046d7b3e881cb3"
+          },
+          {
+            "rel_path": "references/workflow.md",
+            "size_bytes": 711,
+            "sha256": "cec0fba9ab7ee6b4681888239d1ca86d8c19f1ce4e08c064767a40918ad09179"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/run-lifecyclemodel-recursive-orchestrator.mjs",
+            "size_bytes": 558,
+            "sha256": "0a5119bace7372a0fa44796aeebe3da5021802cc784e5b76f6ef5433852285c8"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 3,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 18,
+            "text": "Call `tiangong-lca` directly and read the needed command’s `--help --json`; preserve its current input format. Local validation and content processing do not require login. Before remote reads run `ti"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 24,
+            "text": "Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 26,
+            "text": "If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity "
+          }
+        ]
+      },
+      {
+        "skill_name": "lifecyclemodel-resulting-process-builder",
+        "partition": "shared_17_scientific",
+        "rationale": "Resulting Process candidate derivation from LifecycleModel.",
+        "skill_md_sha256": "fc7642659c241a0ccc7e95b0c4e002faa3d6b3e7fb5dd634e25a9d2efb6aa002",
+        "file_count": 11,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 2781,
+            "sha256": "fc7642659c241a0ccc7e95b0c4e002faa3d6b3e7fb5dd634e25a9d2efb6aa002"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 486,
+            "sha256": "dc531c3e5b3e66f1d0b9add5953ccfb59a2751d807fb39d80436fab7ccef867e"
+          },
+          {
+            "rel_path": "assets/example-model.json",
+            "size_bytes": 5698,
+            "sha256": "ecfe88fea9127c6f36d4c305ec3df961ba9898cc638f3741fab332a679f780d0"
+          },
+          {
+            "rel_path": "assets/example-processes/process.json",
+            "size_bytes": 8537,
+            "sha256": "59387b05b030bb96e6a286b4fadb6deea29e500ace317956c3f48f8517bb04dc"
+          },
+          {
+            "rel_path": "assets/example-request.json",
+            "size_bytes": 462,
+            "sha256": "3a8945af1e9fc07ba40cb3c561f97d6cb8ae49343774887c7c5cd9fe95341521"
+          },
+          {
+            "rel_path": "references/builder-invocation-contract.md",
+            "size_bytes": 323,
+            "sha256": "e121d3143f169535ef55d4011158dcaea0e27f3c78c3c38934875e9ede17e756"
+          },
+          {
+            "rel_path": "references/integration-notes.md",
+            "size_bytes": 371,
+            "sha256": "0591b14ae195036dc0ddb74a1f80a9a8abfb2c79edc589efd103376537323a98"
+          },
+          {
+            "rel_path": "references/projection-contract.md",
+            "size_bytes": 401,
+            "sha256": "0e6c3cb1e4dbfaa0fb7ab45286fe14d90d4e6d1dc82038016d42c1e73c49863d"
+          },
+          {
+            "rel_path": "references/projection-workflow.md",
+            "size_bytes": 374,
+            "sha256": "4defefd03f0c1502c3f9c72d7a3fc14bb1fee6202eb6d0ecfa3f43158fb02f57"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/run-lifecyclemodel-resulting-process-builder.mjs",
+            "size_bytes": 719,
+            "sha256": "76476ec91d2af28bf174cbc6a7b483c11547bd796ed4dffa1f8b5a7a9a18b3e7"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 3,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 8,
+            "text": "Read `tiangong-lca dataset model --help --json` and the needed action's help from the installed CLI. Check `tiangong-lca --version` when diagnosing a missing capability. If the required action is abse"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 12,
+            "text": "For an authorized remote save, use `dataset model result-group`. For an existing draft, inspect it before preparing edits and pass the resulting artifact as the save baseline. For creation, specify th"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 22,
+            "text": "Use the public `tiangong-lca` in PATH. Before authorized remote mutations, use `tiangong-lca auth status --json` and `tiangong-lca auth doctor-auth --json`. When login is needed, tell the human user t"
+          }
+        ]
+      },
+      {
+        "skill_name": "process-automated-builder",
+        "partition": "shared_17_scientific",
+        "rationale": "Evidence-supported canonical Process dataset authoring and validation.",
+        "skill_md_sha256": "c878411216397d87dd967d8a29b0ac54700bd3ff73e12332713434edb925bf0c",
+        "file_count": 8,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 7633,
+            "sha256": "c878411216397d87dd967d8a29b0ac54700bd3ff73e12332713434edb925bf0c"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 802,
+            "sha256": "c3f32bddda5b80b5d99b1bfc93354e923a5d5dec44eaaae60848f92f4105b58d"
+          },
+          {
+            "rel_path": "references/ilcd_method_guardrails.md",
+            "size_bytes": 5790,
+            "sha256": "6403ba0f97ff17af6056a836ff8f5f59fa11e1d671070903a7db5eb23e1e7161"
+          },
+          {
+            "rel_path": "references/operations-playbook.md",
+            "size_bytes": 1352,
+            "sha256": "8c7efd2014c5bdd76cb698d648cb6acda9879f458a35a64dbc11001f608d07cf"
+          },
+          {
+            "rel_path": "references/reference_output_policy.json",
+            "size_bytes": 1054,
+            "sha256": "8cb6e6bb4920096715ea6582215cf341305ce414a440f70d7fe7e7d9b55fb029"
+          },
+          {
+            "rel_path": "references/workflow-map.md",
+            "size_bytes": 622,
+            "sha256": "c323b09fe14b98deecc3fea9c5998c8cf19bab460ffa3f51724e2c5a226371f7"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/run-process-automated-builder.mjs",
+            "size_bytes": 560,
+            "sha256": "d7683e36e16d1b4520cb676817cf6e0f779d8ef12245714546a1507fe79d227c"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 4,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 32,
+            "text": "Call `tiangong-lca` directly and read the needed command’s `--help --json`; preserve its current input format. Local validation and content processing do not require login. Before remote reads run `ti"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 38,
+            "text": "Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 40,
+            "text": "If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity "
+          },
+          {
+            "file": "agents/openai.yaml",
+            "line": 4,
+            "text": "default_prompt: \"Call tiangong-lca directly from PATH; check required command help and install through official guidance if missing. Use $process-automated-builder to establish the scientific unit and"
+          }
+        ]
+      },
+      {
+        "skill_name": "process-dedup-review",
+        "partition": "shared_17_scientific",
+        "rationale": "Scientific equivalence / duplicate review across Process candidates.",
+        "skill_md_sha256": "05433eded2d7a4101e0cf059170c4a5fc949dfa1d7d6ebe97bfa2607270d9cbd",
+        "file_count": 5,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 2999,
+            "sha256": "05433eded2d7a4101e0cf059170c4a5fc949dfa1d7d6ebe97bfa2607270d9cbd"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 630,
+            "sha256": "9190e237a24ca7241999c50ea9243229047297803b4ddd4cf03f052084a679a3"
+          },
+          {
+            "rel_path": "references/review-rules.md",
+            "size_bytes": 2267,
+            "sha256": "1a1023912c03a5b79d13733cfa29a55ea3c14c73f5b6235af8bd5d0b1227bda5"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/run-process-dedup-review.mjs",
+            "size_bytes": 568,
+            "sha256": "1ad65ef39ecb938e472d0ad3912ab85b414e06a275a8d54a8517147226859009"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 4,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 10,
+            "text": "Use `tiangong-lca dataset process diff --input comparison.json --json`, where the native request contains `before` and `after` canonical content. `run-process-dedup-review.mjs` forwards this diff oper"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 16,
+            "text": "Call `tiangong-lca` directly and read the needed command’s `--help --json`; preserve its current input format. Local validation and content processing do not require login. Before remote reads run `ti"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 22,
+            "text": "Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 24,
+            "text": "If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity "
+          }
+        ]
+      },
+      {
+        "skill_name": "process-hybrid-search",
+        "partition": "shared_17_scientific",
+        "rationale": "Process discovery and background selection.",
+        "skill_md_sha256": "8e778f9f2b605dd61d88e1829543714c86a117a70785a19146632cd27918d0ba",
+        "file_count": 12,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3462,
+            "sha256": "8e778f9f2b605dd61d88e1829543714c86a117a70785a19146632cd27918d0ba"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 571,
+            "sha256": "b9826878c6a0264ff8cac81cddf4672c5547891ee8109d4f173c770514ea02b9"
+          },
+          {
+            "rel_path": "references/env.md",
+            "size_bytes": 804,
+            "sha256": "c94abd500495e234cae00fe802a11279c61fe54e265ab9b26d7652ad861f291f"
+          },
+          {
+            "rel_path": "references/prompts.md",
+            "size_bytes": 476,
+            "sha256": "326b681b496c88c027ea04d4e02f0089ce75cfb0a6091133521ca58ada248f42"
+          },
+          {
+            "rel_path": "references/request-response.md",
+            "size_bytes": 1034,
+            "sha256": "e4aee18be824c7a5f554750ede37484f653687749bdde8d2a695126350f0bbf9"
+          },
+          {
+            "rel_path": "references/testing.md",
+            "size_bytes": 700,
+            "sha256": "97a75ae006a8722a361d1911ba2fe734732ae5d3f7646a166e7efac2fe030051"
+          },
+          {
+            "rel_path": "scripts/lib/cli-command.mjs",
+            "size_bytes": 2521,
+            "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef"
+          },
+          {
+            "rel_path": "scripts/lib/cli-development.mjs",
+            "size_bytes": 27391,
+            "sha256": "5156e4e46d5f68eaf89705b6cf44f990111ae99483dbbfe95df9f24cd59fc244"
+          },
+          {
+            "rel_path": "scripts/lib/cli-installed.mjs",
+            "size_bytes": 2745,
+            "sha256": "de3d3bb63c57d796c3dae2cd00674d2d619506d2bdcbc4f8750ca56211fff32d"
+          },
+          {
+            "rel_path": "scripts/lib/cli-launcher.mjs",
+            "size_bytes": 8673,
+            "sha256": "ae8ca56c040abd931c0678db95403e3e73f518f860f3e227eece1e728cbc11c8"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 1394,
+            "sha256": "0a911bafcfb2347d045da700f002f90da60c3fc99c439b5ad8b4161ed1f36879"
+          },
+          {
+            "rel_path": "scripts/run-process-hybrid-search.mjs",
+            "size_bytes": 558,
+            "sha256": "bd2faae8b75a9cbb963bdc61d13504bb910b7ae8512a8190d4aa54937be577a7"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 28,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 8,
+            "text": "Use `node scripts/run-process-hybrid-search.mjs` for `tiangong-lca dataset process search`, or the bundled `scripts/run-cli.mjs` for other atomic operations. Read `--help --json` from the installed CL"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 10,
+            "text": "1. Run `tiangong-lca auth status --json` through the launcher before remote reads. If login is required, ask the human user to run `auth login` in a trusted terminal. Never collect a password or token"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 31,
+            "text": "Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 33,
+            "text": "If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity "
+          },
+          {
+            "file": "agents/openai.yaml",
+            "line": 4,
+            "text": "default_prompt: \"Call tiangong-lca directly from PATH; check required command help and install through official guidance if missing. Use $process-hybrid-search with the installed CLI's dataset process"
+          },
+          {
+            "file": "references/env.md",
+            "line": 3,
+            "text": "Use `tiangong-lca` on PATH. Run `tiangong-lca --help` to verify installation and the relevant command’s `--help --json` to inspect its capabilities. Optional Node wrappers use the same command; `--cli"
+          },
+          {
+            "file": "references/env.md",
+            "line": 5,
+            "text": "CLI owns its official public environment profile. Custom environments require the complete matching configuration described by CLI help. The Skill does not accept a raw endpoint override, read session"
+          },
+          {
+            "file": "scripts/lib/cli-command.mjs",
+            "line": 24,
+            "text": "const selected = options.cliCommand || 'tiangong-lca';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 9,
+            "text": "export const missingCliMessage = 'tiangong-lca was not found. Install the CLI using https://github.com/tiangong-lca/cli#readme and make it available on PATH, or pass --cli-command /absolute/path/to/ti"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 11,
+            "text": "const expectedCliPackageName = '@tiangong-lca/cli';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 16,
+            "text": "schema: 'tiangong-lca.cli-tidas-spec-source.v1',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 17,
+            "text": "spec_repository: 'tiangong-lca/tidas-spec',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 20,
+            "text": "source_repository: 'https://github.com/tiangong-lca/tidas-toolkit',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 45,
+            "text": "export const localCliCandidateSchema = 'tiangong-lca.skills-local-cli-candidate.v1';"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 123,
+            "text": "if (!['https://github.com/tiangong-lca/cli.git', 'https://github.com/tiangong-lca/cli',"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 124,
+            "text": "'[REDACTED_EMAIL]:tiangong-lca/cli.git', 'ssh://[REDACTED_EMAIL]/tiangong-lca/cli.git'].includes(remote)) {"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 125,
+            "text": "candidateError('selected source origin must identify canonical tiangong-lca/cli');"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 154,
+            "text": "if (record?.schema !== localCliCandidateSchema || record.cli?.repository !== 'tiangong-lca/cli' ||"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 179,
+            "text": "if (manifest.repository?.url !== 'git+https://github.com/tiangong-lca/cli.git') {"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 180,
+            "text": "candidateError('package repository must identify canonical tiangong-lca/cli');"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 200,
+            "text": "cli: { repository: 'tiangong-lca/cli', ...source, packageVersion: evidence.packageVersion,"
+          },
+          {
+            "file": "scripts/lib/cli-development.mjs",
+            "line": 428,
+            "text": "const cliBin = path.join(cliDir, 'bin', 'tiangong-lca.js');"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 10,
+            "text": "const api = await import('@tiangong-lca/cli/runtime');"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 40,
+            "text": "if (runtime?.schema !== 'tiangong-lca.cli-runtime-descriptor.v1' ||"
+          },
+          {
+            "file": "scripts/lib/cli-installed.mjs",
+            "line": 41,
+            "text": "runtime.package?.name !== '@tiangong-lca/cli' ||"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 101,
+            "text": "return runtime.cliDir ? runtime : { ...runtime, cliCommand: cliCommand || 'tiangong-lca', cliSelectionSource: cliCommand ? 'environment' : 'path' };"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 140,
+            "text": "if (!options.cliInstallation && !cliDir && options.cliCommand && options.cliCommand !== 'tiangong-lca') env.TIANGONG_LCA_CLI_COMMAND = options.cliCommand;"
+          },
+          {
+            "file": "scripts/lib/cli-launcher.mjs",
+            "line": 153,
+            "text": "return `Uses ${selected.cliCommand || 'tiangong-lca'} from PATH by default. Optional --cli-command <executable> selects another command. If missing, follow https://github.com/tiangong-lca/cli#readme. "
+          }
+        ]
+      },
+      {
+        "skill_name": "process-scope-statistics",
+        "partition": "shared_17_scientific",
+        "rationale": "Process dataset scope and classification summary statistics.",
+        "skill_md_sha256": "49ebdd36fdde60d785724a15ab68fe6444951ac8cc7e76f2eff083860fe04d72",
+        "file_count": 5,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 2789,
+            "sha256": "49ebdd36fdde60d785724a15ab68fe6444951ac8cc7e76f2eff083860fe04d72"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 615,
+            "sha256": "4d71a8466b8ff156982c5de03c8de22a41f64ca9216dbb6fc6655562673a3208"
+          },
+          {
+            "rel_path": "references/metric-definitions.md",
+            "size_bytes": 3487,
+            "sha256": "73118dda481bb39fe6f8cbdd5ea9205e3bb3e6a6a2768e54ee1520db2612607f"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/run-process-scope-statistics.mjs",
+            "size_bytes": 574,
+            "sha256": "5ab71e5fe4c1f68e57ac7c118dba81d12fef16e4bd9f5f1a01f0679a6ef7b729"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 4,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 8,
+            "text": "Use `tiangong-lca dataset process statistics` through `node scripts/run-process-scope-statistics.mjs`. Read help for supported scope, owner, state, grouping and maximum-row limits. For example `--scop"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 16,
+            "text": "Call `tiangong-lca` directly and read the needed command’s `--help --json`; preserve its current input format. Local validation and content processing do not require login. Before remote reads run `ti"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 22,
+            "text": "Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 24,
+            "text": "If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity "
+          }
+        ]
+      },
+      {
+        "skill_name": "source-evidence-dataset-development",
+        "partition": "shared_17_scientific",
+        "rationale": "Evidence-driven TIDAS dataset development from literature/reports.",
+        "skill_md_sha256": "dee64cbb72c4c2f0ded21f892b8337896560b3f584ee2c70d1ad95554354091d",
+        "file_count": 2,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 7955,
+            "sha256": "dee64cbb72c4c2f0ded21f892b8337896560b3f584ee2c70d1ad95554354091d"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 1265,
+            "sha256": "aadcc48c5e6c23db170f093b2f6a5162ab124a00a3f4a2e7d2de696923c638d8"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 4,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 25,
+            "text": "- Do not write database rows. Remote write remains a later CLI/Foundry handoff after deterministic gates pass."
+          },
+          {
+            "file": "SKILL.md",
+            "line": 91,
+            "text": "Use the installed `tiangong-lca` or the environment's configured `run-cli.mjs` entry. Resolve file parameters to absolute paths from the intended caller directory before an outer controlled host chang"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 93,
+            "text": "Before any remote account read or write in steps 8-10, run `tiangong-lca auth status --json`; before commit, require `tiangong-lca auth doctor-auth --json`. A `login-required` result is a human handof"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 104,
+            "text": "- a remote write lacks explicit authorization, native preconditions or original-intent recovery."
+          }
+        ]
+      },
+      {
+        "skill_name": "tidas-bilingual-transcreation",
+        "partition": "shared_17_scientific",
+        "rationale": "Evidence-preserving bilingual field translation helper.",
+        "skill_md_sha256": "b183e7fc6da294a49064be648d149db99e2d33cf9bcd6f6215bfa8ae9023a037",
+        "file_count": 2,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 2612,
+            "sha256": "b183e7fc6da294a49064be648d149db99e2d33cf9bcd6f6215bfa8ae9023a037"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 517,
+            "sha256": "d984cd1bb5faa7f33b3afe60e161edfc456f1e18582d62fbe660f1c527ec515e"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 1,
+        "cli_platform_lines_requiring_neutral_aliasing": [
+          {
+            "file": "SKILL.md",
+            "line": 18,
+            "text": "`applied.json` contains `{content, changes}`. Extract its `content` to `candidate.json`, then run `dataset process validate --input candidate.json --json`. Do not pass the apply result envelope as can"
+          }
+        ]
+      },
+      {
+        "skill_name": "tidas-contract-context",
+        "partition": "shared_17_scientific",
+        "rationale": "Read typed TIDAS schema and public methodology contracts.",
+        "skill_md_sha256": "1b12518621dc7e290546c4a67366ce8514a9dd5ad707bc96ce9b91d9728047db",
+        "file_count": 2,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 1018,
+            "sha256": "1b12518621dc7e290546c4a67366ce8514a9dd5ad707bc96ce9b91d9728047db"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 503,
+            "sha256": "0299310dd0adb2417c06f5f3809c920cc88417af352cbf386d59e1fda0f1801f"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 0,
+        "cli_platform_lines_requiring_neutral_aliasing": []
+      },
+      {
+        "skill_name": "tidas-data-import",
+        "partition": "shared_17_scientific",
+        "rationale": "Structured LCA package import and TIDAS contract routing.",
+        "skill_md_sha256": "82543492f586c6e4781156ca8b38bc61d2cb61e9d818aac8984d50f301860640",
+        "file_count": 2,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 2231,
+            "sha256": "82543492f586c6e4781156ca8b38bc61d2cb61e9d818aac8984d50f301860640"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 493,
+            "sha256": "5d07aeb22fc09aec043e1752c2c509b49cf478033d382b98efceaaf732f43ec4"
+          }
+        ],
+        "cli_platform_lines_requiring_neutral_aliasing_count": 0,
+        "cli_platform_lines_requiring_neutral_aliasing": []
+      }
+    ],
+    "workbench_orchestration_2": [
+      {
+        "skill_name": "workbench-card-runner",
+        "partition": "workbench_orchestration_2",
+        "rationale": "StateGatedWorkbench single-card Author/Reviewer/persist_card orchestration.",
+        "skill_md_sha256": "a12759880d5f57cfeac9dfe8ba5d10a4062b1300a007610ac8154fb59a12c27d",
+        "file_count": 1,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 1398,
+            "sha256": "a12759880d5f57cfeac9dfe8ba5d10a4062b1300a007610ac8154fb59a12c27d"
+          }
+        ]
+      },
+      {
+        "skill_name": "workbench-package-lead",
+        "partition": "workbench_orchestration_2",
+        "rationale": "StateGatedWorkbench multi-process scenario package Lead orchestration.",
+        "skill_md_sha256": "4cb1aafd94a8483fc19deefd57b07ca010fdeb007ce3807d0b9a4a6f09361012",
+        "file_count": 1,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 4928,
+            "sha256": "4cb1aafd94a8483fc19deefd57b07ca010fdeb007ce3807d0b9a4a6f09361012"
+          }
+        ]
+      }
+    ],
+    "excluded_platform_ops_12": [
+      {
+        "skill_name": "academic-paper-download",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "External network/publisher PDF scraping & browser handoff; prohibited under frozen offline corpus.",
+        "skill_md_sha256": "6774345df6aaf50da1502a43432c3f08f8bc972516ec77095bfdea3baf40ed9d",
+        "file_count": 46,
+        "files": [
+          {
+            "rel_path": "LICENSE.paper-fetch.txt",
+            "size_bytes": 1069,
+            "sha256": "0d43b46456eda48a9054fbfa915ac80e150f5db5cf90714eda710c02e1df461a"
+          },
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 5129,
+            "sha256": "6774345df6aaf50da1502a43432c3f08f8bc972516ec77095bfdea3baf40ed9d"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 327,
+            "sha256": "9d33038f1b3e77ae9f5cf7743c615714e1923366e715cacd994baa19385850f5"
+          },
+          {
+            "rel_path": "pyproject.toml",
+            "size_bytes": 217,
+            "sha256": "e6245976005588f635bd615be625c3d9cae60608a56a677d82b22d770bd06d68"
+          },
+          {
+            "rel_path": "references/browser-handoff.md",
+            "size_bytes": 4221,
+            "sha256": "581cb5fdd6da2f0aece03f6965657ed98fa0eaaa07021896928c2009e4a9666f"
+          },
+          {
+            "rel_path": "references/cloakbrowser-handoff.md",
+            "size_bytes": 6885,
+            "sha256": "d1a9fac17439ffe0294d4b6ea66a1161040fcff749504612214e7a5d7caecea8"
+          },
+          {
+            "rel_path": "references/env.md",
+            "size_bytes": 3689,
+            "sha256": "eef2b1cc81b109209c5687d701ec1833a349136aea850f977a59cfc2cca39c4b"
+          },
+          {
+            "rel_path": "references/integration.md",
+            "size_bytes": 3326,
+            "sha256": "dbec65b6e673109d68b8b366c18ba86b09b38132f789cb3e3090524f9b4339f6"
+          },
+          {
+            "rel_path": "requirements-cloakbrowser.txt",
+            "size_bytes": 559,
+            "sha256": "35364685fd89469296d66900a5637a6bb4e9b819545dfa7d3a0678c473ca3ce5"
+          },
+          {
+            "rel_path": "requirements.lock",
+            "size_bytes": 243,
+            "sha256": "1aca232249376d40760d01362fa63e652ae2ac2115c9c2cb4249e777faae5250"
+          },
+          {
+            "rel_path": "scripts/cloakbrowser_handoff.py",
+            "size_bytes": 4217,
+            "sha256": "57ae52b0d6eab08d3bb19cc1cbb1fb226489a0c52204911e1894544889f1398c"
+          },
+          {
+            "rel_path": "scripts/fetch.py",
+            "size_bytes": 211,
+            "sha256": "da15588c0844a67dc5d5d08082879ff8cc3bc0e6e66cb68908311cd50014b2f3"
+          },
+          {
+            "rel_path": "scripts/finalize_browser_download.py",
+            "size_bytes": 18409,
+            "sha256": "a286ebad8c7fa3a9f2aff1b2199a27447d8a0fba1a633fb6b3c1e4d0f2136aaa"
+          },
+          {
+            "rel_path": "scripts/notify_human.py",
+            "size_bytes": 5996,
+            "sha256": "b1407b3279c366a6803946a00bc29d55049b82108b7b6d55623fdb0f50455cf6"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/__init__.py",
+            "size_bytes": 288,
+            "sha256": "6e68a22cfdb4f823e88d884038c8826e30601393dafb4991f8a49dc5a09557b2"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/api.py",
+            "size_bytes": 4429,
+            "sha256": "e57d71e15697a15b0ba353edf33b69e0528d13fd3dca7303368dd0536a329c7c"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/artifact.py",
+            "size_bytes": 11026,
+            "sha256": "40aaa905aadbb50e05eda0c17de32133dc3931ae570b4ce6698200dd431c940b"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/cli.py",
+            "size_bytes": 10545,
+            "sha256": "77129604352f55df19acbc07ad8b40256c7be1f1043a5e7df6efbfd7334539db"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/cloakbrowser_handoff.py",
+            "size_bytes": 26599,
+            "sha256": "9d77e21ccbff844c62963a612d3a7bd6ee77b2f7718118fc97b4ceb97fc20c22"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/errors.py",
+            "size_bytes": 736,
+            "sha256": "a7544321e0e965c59eb16cc50a6569d5dfd23d50a795383d8f96bb9de8e30a58"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/http.py",
+            "size_bytes": 5822,
+            "sha256": "bdd1fa0b4ba6018b0d4d2e36872959cc81e92d41e31412501bc7483caf63ae7a"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/idempotency.py",
+            "size_bytes": 2410,
+            "sha256": "6c5aaef109dda71ac0be08948f1d901ec17fc2328cfeb15b54714b487d96b2e0"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/identity.py",
+            "size_bytes": 23647,
+            "sha256": "603dfecfd04a1a4749c374670c35b9bd387dfc7c1d2a1678ccb562d8e25511c5"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/models.py",
+            "size_bytes": 1829,
+            "sha256": "4bf39f024a36a90ca802779fa7f7e7076e502620af995212a21d476f14eaf818"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/normalize.py",
+            "size_bytes": 1368,
+            "sha256": "15b20d6b983db29ab18f06c45905952b624be9d722b38f06e666d3c7bc46c2f3"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/pipeline.py",
+            "size_bytes": 8272,
+            "sha256": "60f8045db41ebc8725ae40e1ee6ce77ee73cd3a84437dcb42da8bc9aac1ffaf0"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/resolvers.py",
+            "size_bytes": 14832,
+            "sha256": "1c08d93bcc1ad53de804beed24713533b768772d8d625bf984372ef3ac825551"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/sanitize.py",
+            "size_bytes": 3513,
+            "sha256": "78db05aaa763cd05344330dd78436553391ebb619e1bde10b5bc5adbb1f5816e"
+          },
+          {
+            "rel_path": "scripts/paper_fetch/security.py",
+            "size_bytes": 3060,
+            "sha256": "0dec95d1cdd4e680fb9dcd9d5284b368d8370302ffadeacc43b636f117413a81"
+          },
+          {
+            "rel_path": "scripts/runtime.py",
+            "size_bytes": 12358,
+            "sha256": "8fddb1fce185f505dba6f2986dd2daf210eeaf47520fde46f0514b4ebe0d75b2"
+          },
+          {
+            "rel_path": "scripts/smoke_test.py",
+            "size_bytes": 3206,
+            "sha256": "7fa26f99e1eeb12155055199838c780d117b6a2d4ea75df165b16c523617871c"
+          },
+          {
+            "rel_path": "scripts/tests/__init__.py",
+            "size_bytes": 50,
+            "sha256": "b24534d509bd5e398a153e371b67498b40928c08c6ad4949c3c7e17103c9f61a"
+          },
+          {
+            "rel_path": "scripts/tests/helpers.py",
+            "size_bytes": 4280,
+            "sha256": "a9389cf7b502c2159d3814be2e2710382a23705e4a3e4ac21236dcc5e0869ba9"
+          },
+          {
+            "rel_path": "scripts/tests/test_artifacts.py",
+            "size_bytes": 21587,
+            "sha256": "c4d0fd30c031a9eb4df51391bf8056960831456f030063677ec34215373ed349"
+          },
+          {
+            "rel_path": "scripts/tests/test_browser_finalizer.py",
+            "size_bytes": 10946,
+            "sha256": "6371d630701c5ef2104b339c8c3d33c9cd73f34109a3657a1cfe514d04176a7b"
+          },
+          {
+            "rel_path": "scripts/tests/test_channels.py",
+            "size_bytes": 11203,
+            "sha256": "de495cf1c6c920869954f390ee98393bf1a688289e1c9429699696828826aaaa"
+          },
+          {
+            "rel_path": "scripts/tests/test_cli.py",
+            "size_bytes": 4744,
+            "sha256": "cb249ce7b282f09361a9e0722051cdfd51ea4aa3bd9af52d6424a0195d13cd26"
+          },
+          {
+            "rel_path": "scripts/tests/test_cloakbrowser_handoff.py",
+            "size_bytes": 17207,
+            "sha256": "369d31db2177f9c0411ef5bc21161993541bb837c8d597d72a4751c3ea1fbd7d"
+          },
+          {
+            "rel_path": "scripts/tests/test_idempotency.py",
+            "size_bytes": 2831,
+            "sha256": "cc1aa543a55ace35dd197de13ec9e20422b97f98b9256e74b3accb3adc737203"
+          },
+          {
+            "rel_path": "scripts/tests/test_install_smoke.py",
+            "size_bytes": 4208,
+            "sha256": "650e7239adcfecc3b667be3cc11d96da4e5efb43855ac6685b3454c14742737f"
+          },
+          {
+            "rel_path": "scripts/tests/test_normalize.py",
+            "size_bytes": 672,
+            "sha256": "4080992106abe73f7cc0e172b21de62c69a7d9ad81072e389b0dc8d905fc4dee"
+          },
+          {
+            "rel_path": "scripts/tests/test_notify_human.py",
+            "size_bytes": 3514,
+            "sha256": "b2c0214034cf39a215c6fd094d090dbf4104383d67d7ed8c3b93e31e710bfcc3"
+          },
+          {
+            "rel_path": "scripts/tests/test_resolvers.py",
+            "size_bytes": 7369,
+            "sha256": "a03bb3ba55a75c8da1e383bcfeac53fa8b442653b3d25be82f126794ad45a204"
+          },
+          {
+            "rel_path": "scripts/tests/test_runtime.py",
+            "size_bytes": 3657,
+            "sha256": "1a908bf740bd02fd7b0ed710d676a3129fb1d615747e4b8d8b1d6fc1a21ceb76"
+          },
+          {
+            "rel_path": "scripts/tests/test_sanitization.py",
+            "size_bytes": 4749,
+            "sha256": "add80e115d021737125d3c6e7ae7e8c200b38c0afa059ca275ae446035380eab"
+          },
+          {
+            "rel_path": "scripts/tests/test_security.py",
+            "size_bytes": 2230,
+            "sha256": "02ab884b02675c2084f55fa241c0b65351f1c6100d36d28f7575ecef885b24d0"
+          }
+        ]
+      },
+      {
+        "skill_name": "current-account-dataset-review",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "Live TianGong remote account RLS draft inspection and save; platform-specific ops.",
+        "skill_md_sha256": "fb1f39c3fe80313f4548eb0064c96a797d5911d032dbf3d2d5e58c10c17f9a44",
+        "file_count": 4,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3810,
+            "sha256": "fb1f39c3fe80313f4548eb0064c96a797d5911d032dbf3d2d5e58c10c17f9a44"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 881,
+            "sha256": "de7476d5ef9746f2c60c24f146ee40f69ff9dc401260f33ba13b6ddcf7618cdd"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/run-current-account-dataset-review.mjs",
+            "size_bytes": 549,
+            "sha256": "9963a494671faeda7dbd85fbd21313b9625efdbbaab416960fba023e6adfde86"
+          }
+        ]
+      },
+      {
+        "skill_name": "dataset-rls-maintenance",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "Live TianGong RLS-scoped cleanup/delete/retirement/redo ops; platform-specific ops.",
+        "skill_md_sha256": "badc26b1da1bd3e89daf8ec9efa7c2ca9e75878e175a2e352bed2eec73843e80",
+        "file_count": 2,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 6016,
+            "sha256": "badc26b1da1bd3e89daf8ec9efa7c2ca9e75878e175a2e352bed2eec73843e80"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 505,
+            "sha256": "25fa8159d4262c618e1169904d18a5758717e0564bb993331954e00ceb42486e"
+          }
+        ]
+      },
+      {
+        "skill_name": "embedding-ft",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "Supabase edge function & AWS SageMaker vector embedding ops; infrastructure ops.",
+        "skill_md_sha256": "21f1e68fa54a2c9b32262f101778618ad247ae77387d9a55bf0e9fc2d3e67591",
+        "file_count": 8,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3443,
+            "sha256": "21f1e68fa54a2c9b32262f101778618ad247ae77387d9a55bf0e9fc2d3e67591"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 880,
+            "sha256": "bbbaba6b042130049c0721f2986c971bea7d9b8414658c7f65f49d5ba93efb79"
+          },
+          {
+            "rel_path": "assets/example-jobs.json",
+            "size_bytes": 237,
+            "sha256": "85923bdc62e8beea5240c835d4934ba253a6050f543be44921058f728b223d97"
+          },
+          {
+            "rel_path": "references/env.md",
+            "size_bytes": 1196,
+            "sha256": "ae1c9a27fb8180d2cb9d681e01ea9b581609f0f16d0c41ffafa3d7221479c88e"
+          },
+          {
+            "rel_path": "references/job-contract.md",
+            "size_bytes": 978,
+            "sha256": "5c08738297c37af0796bba771e794bd859954ddea934a1c0390b5d365f143f02"
+          },
+          {
+            "rel_path": "references/testing.md",
+            "size_bytes": 1360,
+            "sha256": "1ab11967f6994931ddc9572fac49948592ef716fbfe8455924b8910024a963c2"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/run-embedding-ft.mjs",
+            "size_bytes": 1678,
+            "sha256": "b0ea7c4a2890d3ea0230bab59d48fc3ce8ed6665a668f0459c0c184057a9b4e3"
+          }
+        ]
+      },
+      {
+        "skill_name": "external-dataset-curated-import",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "Managed Foundry / live platform bulk package import orchestration; platform ops.",
+        "skill_md_sha256": "63d87624c67365045358b65262bdc06c31288c53cf2bdc7b2e8ae3d32c427f98",
+        "file_count": 2,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 5643,
+            "sha256": "63d87624c67365045358b65262bdc06c31288c53cf2bdc7b2e8ae3d32c427f98"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 1370,
+            "sha256": "bdec18081575d96e8286991a4a7436b4fb6be3dbfb68f4c3acd2389b5fccfe9b"
+          }
+        ]
+      },
+      {
+        "skill_name": "foundry-tidas-authoring",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "Foundry managed task work-item authoring protocol; legacy platform workflow.",
+        "skill_md_sha256": "316cdec3c22537ac87995133bf33468fe05449c8c88d106403ea7dedf47645b1",
+        "file_count": 3,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 4212,
+            "sha256": "316cdec3c22537ac87995133bf33468fe05449c8c88d106403ea7dedf47645b1"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 1014,
+            "sha256": "f5f383f92bf549ffeee2d0beafcb7e76fec86042835f0342db65a512cacf0fe1"
+          },
+          {
+            "rel_path": "references/semantic-work.md",
+            "size_bytes": 9904,
+            "sha256": "68ff65c50b954af974b434863a26b6b0a1a2399f4fe992e6205f23b9ed33a52b"
+          }
+        ]
+      },
+      {
+        "skill_name": "foundry-tidas-import",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "Foundry managed task import & checkpoint protocol; legacy platform workflow.",
+        "skill_md_sha256": "19984200c2a1aa34ac8bb7bee11884bd3e5f881bb182b703f69c9fddd9df5b77",
+        "file_count": 10,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 16514,
+            "sha256": "19984200c2a1aa34ac8bb7bee11884bd3e5f881bb182b703f69c9fddd9df5b77"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 2842,
+            "sha256": "6f4e0d0b9ca05bab716e9a7f7a5c716f70b66462eec243a8d28458918e569ec1"
+          },
+          {
+            "rel_path": "assets/licenses/tiangong-cli-LICENSE",
+            "size_bytes": 1077,
+            "sha256": "5ca31e8840557caad889b275beef7c9d56e67efede031e71228c5ff8f0d4135e"
+          },
+          {
+            "rel_path": "references/runtime-setup.md",
+            "size_bytes": 6389,
+            "sha256": "05b31521e49643ad579141cd6c065340c4db4c79c0b3f95c9859d48ffbea51f1"
+          },
+          {
+            "rel_path": "references/task-workflow.md",
+            "size_bytes": 23983,
+            "sha256": "7a572cb7ec5ab7c747ed5c25569b42f2b6fbf2cc8a7eca41a77dabab0b63e63f"
+          },
+          {
+            "rel_path": "scripts/bootstrap-lock.json",
+            "size_bytes": 3344,
+            "sha256": "afdec0b1597f3c5e130ac70f4952af0e9793d2861448d014bf8962ebcc8731d8"
+          },
+          {
+            "rel_path": "scripts/lib/cli-command.mjs",
+            "size_bytes": 2521,
+            "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef"
+          },
+          {
+            "rel_path": "scripts/run-foundry.mjs",
+            "size_bytes": 3431,
+            "sha256": "44ce11507c70a4f66faa124390d0d25ee8eae8157d92fc6e0701f3ad0d9e2a20"
+          },
+          {
+            "rel_path": "scripts/tiangong-runtime-bootstrap.ps1",
+            "size_bytes": 13126,
+            "sha256": "a797bc5269386a0f45fbc5bebb7d634b37fc8a164500aaaa4905be5e61bf8f65"
+          },
+          {
+            "rel_path": "scripts/tiangong-runtime-bootstrap.sh",
+            "size_bytes": 11742,
+            "sha256": "7aa826448f7b0e1d25f59a19a6f8c906621a82f0ee956124d9f93484885b9fac"
+          }
+        ]
+      },
+      {
+        "skill_name": "lca-publish-executor",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "Remote TianGong review submission and publication executor; prohibited platform mutation.",
+        "skill_md_sha256": "667f0c506ecfa69b91ac01ca600c90f757d40cae29351ef27c6f87e991babe8c",
+        "file_count": 5,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3262,
+            "sha256": "667f0c506ecfa69b91ac01ca600c90f757d40cae29351ef27c6f87e991babe8c"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 636,
+            "sha256": "3dfdd1afcf460c988f50e2d351286ae3e276a1a524d8894e21a6bfd09f1fea53"
+          },
+          {
+            "rel_path": "references/publish-contract.md",
+            "size_bytes": 754,
+            "sha256": "0cc9eefe3e807b632ad34105a50670f1ce4d2f97b61475d0fac4d875714121a8"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/run-lca-publish-executor.mjs",
+            "size_bytes": 548,
+            "sha256": "22346165b200a9e3bf3da8f5fbcaea06e4bd9fb1f146c15e4304514204d15503"
+          }
+        ]
+      },
+      {
+        "skill_name": "tiangong-kb-report-search",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "Live remote TianGong report knowledge-base API; breaks frozen offline corpus isolation.",
+        "skill_md_sha256": "5f36781a85ec081d62e2a2092714be3a04a5680885d0fef602606c36570b4fcb",
+        "file_count": 4,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 4313,
+            "sha256": "5f36781a85ec081d62e2a2092714be3a04a5680885d0fef602606c36570b4fcb"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 335,
+            "sha256": "62eee5ac4b8dc89c1297adb02dd1499282f806d7e04e7bdaa851dde1fdade50e"
+          },
+          {
+            "rel_path": "scripts/report_search.sh",
+            "size_bytes": 9870,
+            "sha256": "c8ddb4473e69809a718ed5ca0b5e047558cada341883080859988cb35cf913c5"
+          },
+          {
+            "rel_path": "scripts/test-report-search.sh",
+            "size_bytes": 3477,
+            "sha256": "a2c94f640167cd7a52dd96452e18ad684400d68a3a499c8247c393162b17e190"
+          }
+        ]
+      },
+      {
+        "skill_name": "tiangong-kb-sci-search",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "Live remote TianGong SCI knowledge-base API; breaks frozen offline corpus isolation.",
+        "skill_md_sha256": "7cf7a4660098fc1ca5db5922bad602daea8188e31d8a19a5660507741527d8a2",
+        "file_count": 4,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 5910,
+            "sha256": "7cf7a4660098fc1ca5db5922bad602daea8188e31d8a19a5660507741527d8a2"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 323,
+            "sha256": "c900105333a3b913523ee75d0134e646ea7f3ec960f4a8ebd53487547298a4a1"
+          },
+          {
+            "rel_path": "scripts/sci_search.sh",
+            "size_bytes": 10091,
+            "sha256": "559ecd7e8b442874afe10889e62358d779bf1041349928a87cf5c1338d7a6741"
+          },
+          {
+            "rel_path": "scripts/test-sci-search.sh",
+            "size_bytes": 6154,
+            "sha256": "a48c674c23aa236686566f4569b7b83a7c6043f1bdbcc3642722ec9962874ac6"
+          }
+        ]
+      },
+      {
+        "skill_name": "tiangong-lca-remote-ops",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "Live remote TianGong dataset create/save/patch/readback ops; platform-specific ops.",
+        "skill_md_sha256": "983c71e0a80c9190704197eb2cdd3105831157dcda70c12c2d088c3d473c5061",
+        "file_count": 6,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 3014,
+            "sha256": "983c71e0a80c9190704197eb2cdd3105831157dcda70c12c2d088c3d473c5061"
+          },
+          {
+            "rel_path": "agents/openai.yaml",
+            "size_bytes": 796,
+            "sha256": "5c4562c9a313ed806f5ed06f8dc8a2cd77916e004e0ba7e32a1d586045318950"
+          },
+          {
+            "rel_path": "references/process-write-routing.md",
+            "size_bytes": 5234,
+            "sha256": "2e4c6644e4d09d3fdf408ec7c2eb6c6b680a4d207b6bfea1531e6977105d128e"
+          },
+          {
+            "rel_path": "scripts/run-cli.mjs",
+            "size_bytes": 117,
+            "sha256": "a80d4c02e8f1975f91cf61d4c86e14fb8dd33caf81a4c65fe943979de210ef61"
+          },
+          {
+            "rel_path": "scripts/update-process-references.mjs",
+            "size_bytes": 569,
+            "sha256": "9dddfa1a97aa85383fb0aabec6afbcb4b75b2231d22b851cb5aaaec24f850aaf"
+          },
+          {
+            "rel_path": "scripts/verify-process-rows.mjs",
+            "size_bytes": 572,
+            "sha256": "9762d0e9fa5fb13ac2c895e534e599b219730015f2c53105fe9d2541fe45e6b1"
+          }
+        ]
+      },
+      {
+        "skill_name": "workbench-coordinator",
+        "partition": "excluded_platform_ops_12",
+        "rationale": "Live Feishu demand backlog claiming & worker pool capacity coordinator; platform ops.",
+        "skill_md_sha256": "58fbf02bc6067b72aa11902f4b2342d46eb20ba48a4e0d9c16674bf4e58fe5b1",
+        "file_count": 1,
+        "files": [
+          {
+            "rel_path": "SKILL.md",
+            "size_bytes": 1490,
+            "sha256": "58fbf02bc6067b72aa11902f4b2342d46eb20ba48a4e0d9c16674bf4e58fe5b1"
+          }
+        ]
+      }
+    ]
+  }
+}

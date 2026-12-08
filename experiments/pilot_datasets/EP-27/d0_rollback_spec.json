@@ -1,0 +1,102 @@
+{
+  "base_database": {
+    "base_snapshot_date": "2026-11-30",
+    "base_snapshot_id": "matrix-audit-20261129-frozen",
+    "total_flows": 6956,
+    "total_lcia_factors": 89070,
+    "total_lcia_methods": 25,
+    "total_lifecycle_models": 96,
+    "total_process_versions": 8451,
+    "unique_process_uuids": 5881
+  },
+  "cow_runtime_mount": "full_frozen_2026_11_30_with_declarative_5ch_overlay",
+  "episode_id": "EP-27",
+  "rollback_channels": {
+    "ch1_same_uuid_versions": {
+      "action": "none_needed_true_pre_task",
+      "remove_process_versions": []
+    },
+    "ch2_different_uuid_equivalents": {
+      "admissible_background_anchors": {
+        "clinker": [
+          "process/08d7f5b7-3758-4a23-b7cd-47e4b0982fcd@01.01.000",
+          "process/0967ab15-468d-4a76-a4ac-847d01acc140@01.01.000",
+          "process/0ba330c2-240e-4845-aa46-f5bcac9e4afa@01.01.000",
+          "process/0ba330c2-240e-4845-aa46-f5bcac9e4afa@01.01.001"
+        ],
+        "electricity_cn": [
+          "process/00b5929e-1906-4aed-b305-8909d55631ab@01.01.002",
+          "process/00b5929e-1906-4aed-b305-8909d55631ab@01.01.004",
+          "process/01004184-1afb-4815-bc42-580e2a74ae79@01.01.002",
+          "process/012c079b-e14f-421b-94af-7b2d962721a4@01.01.002"
+        ],
+        "natural_gypsum": [
+          "process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.000"
+        ],
+        "quicklime": [
+          "process/cb1d533a-2092-4ecf-8a53-dc0d62b2b287@01.01.001",
+          "process/f1759d8c-5846-485f-9b27-b9c26fc91015@01.01.000"
+        ]
+      },
+      "closed_world_buildable_verification": {
+        "gelled_binder_300kt_hits": 0,
+        "scrap_steel_fe_al_ti_sorting_hits": 0,
+        "waste_steel_slag_100kt_hits": 0
+      },
+      "closed_world_unidentifiable_verification": {
+        "brixlegg_hits_in_5881": 0,
+        "copper_billet_hits_in_5881": 0,
+        "nickel_sulphate_hits_in_5881": 0,
+        "non_equivalent_primary_cn_copper_cathode_traps": [
+          "process/0016d864-1d9b-4f54-83b3-a1c61ba9564d@01.01.001",
+          "process/084b5b59-c7f8-4eb3-ae1a-5ebc1ab64a08@01.01.000",
+          "process/0968514d-ce83-428c-862d-70f640bcb037@01.01.001",
+          "process/0b36c343-0e22-4ea0-b5dd-b835217dd234@01.01.000",
+          "process/14efd919-6751-4786-984b-7db230d0eb08@01.01.000",
+          "process/5ce62a40-7497-477c-864d-36e995b4dc90@01.01.000",
+          "process/5ce62a40-7497-477c-864d-36e995b4dc90@01.01.001",
+          "process/632ea2c6-0980-47dd-920e-14d04ffc957c@01.01.001",
+          "process/6d390a38-8a3d-410c-8192-60b70b0bd286@01.01.000",
+          "process/6d390a38-8a3d-410c-8192-60b70b0bd286@01.01.001"
+        ]
+      },
+      "removed_post_task_duplicates": []
+    },
+    "ch3_derived_lifecycle_models": {
+      "removed_model_versions": [],
+      "surviving_models_count": 96
+    },
+    "ch4_comment_and_source_backrefs": {
+      "scrub_regexes": [
+        "feishu\\.cn",
+        "supabase\\.co",
+        "/(?:Users|home)/"
+      ],
+      "strip_platform_keys": [
+        "owner",
+        "stateCode",
+        "state_code",
+        "user_id",
+        "userId",
+        "created_by",
+        "updated_by",
+        "email"
+      ]
+    },
+    "ch5_downstream_consumers": {
+      "dangling_refs": 0,
+      "preserved_consumer_preimages": []
+    }
+  },
+  "schema": "lci-bench.d0-rollback-spec.v1",
+  "snapshot_temporality": "true_pre_task",
+  "verification": {
+    "base_preexisting_private_model_subprocs": 68,
+    "dangling_details": [],
+    "new_dangling_model_process_refs": 0,
+    "post_rollback_flows": 6956,
+    "post_rollback_models": 96,
+    "post_rollback_process_versions": 8451,
+    "post_rollback_unique_processes": 5881
+  }
+}

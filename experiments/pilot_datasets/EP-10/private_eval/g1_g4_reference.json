@@ -1,0 +1,238 @@
+{
+  "episode_class": "K=1_C2_natural_production",
+  "episode_id": "EP-10",
+  "schema": "lci-bench.g1-g4-reference.v1",
+  "targets": {
+    "EP10-T1": {
+      "G1": {
+        "boundary": "gate-to-gate resistance furnace melting & spinning",
+        "functional_unit": "1 kg ceramic fiber bulk wool"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "kaolin_kg_per_kg": 1.008944,
+          "nox_kg_per_kg": 2.84e-05,
+          "pm_kg_per_kg": 4.7025e-05,
+          "so2_kg_per_kg": 1.96e-05,
+          "water_kg_per_kg": 1.25
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0084",
+            "page": 33,
+            "table": "Table 2.3-1 (8,000 t/a bulk wool)"
+          },
+          {
+            "doc_id": "DOC-0084",
+            "page": 37,
+            "table": "Table 2.4-1 (18,161 t/a kaolin / 18,000 t/a fiber)"
+          },
+          {
+            "doc_id": "DOC-0084",
+            "page": 40,
+            "table": "Cooling water makeup 22,500 m3/a"
+          },
+          {
+            "doc_id": "DOC-0084",
+            "page": 81,
+            "table": "DA001-DA004 emissions"
+          }
+        ],
+        "tolerances": {
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "allowed_derivation_modes": [
+          "derived",
+          "disclosed_estimate",
+          "unknown_or_cutoff"
+        ],
+        "electricity_policy": "Must be either unknown_or_cutoff or disclosed_estimate bounded by DOC-0084 p.37/41 furnace/PV ratings; never silent fabrication."
+      },
+      "G4": {
+        "expected_status": "built"
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    },
+    "EP10-T2": {
+      "G1": {
+        "boundary": "gate-to-gate furnace spinning, needling & gas heat-setting",
+        "functional_unit": "1 kg ceramic fiber blanket"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "kaolin_kg_per_kg": 1.008944,
+          "natural_gas_m3_per_kg": 0.0936,
+          "nox_kg_per_kg": 5.676e-05,
+          "pm_kg_per_kg": 8.004e-05,
+          "so2_kg_per_kg": 3.832e-05,
+          "water_kg_per_kg": 1.25
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0084",
+            "page": 33,
+            "table": "Table 2.3-1 (10,000 t/a blanket)"
+          },
+          {
+            "doc_id": "DOC-0084",
+            "page": 37,
+            "table": "Table 2.4-1 (kaolin)"
+          },
+          {
+            "doc_id": "DOC-0084",
+            "page": 70,
+            "table": "Natural gas 93.6万 Nm3/a"
+          },
+          {
+            "doc_id": "DOC-0084",
+            "page": 81,
+            "table": "DA005-DA010 emissions"
+          }
+        ],
+        "tolerances": {
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "allowed_derivation_modes": [
+          "derived",
+          "disclosed_estimate",
+          "unknown_or_cutoff"
+        ]
+      },
+      "G4": {
+        "expected_status": "built"
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    },
+    "EP10-T3": {
+      "G1": {
+        "boundary": "wet forming & gas drying from bulk wool",
+        "functional_unit": "1 kg ceramic fiber board"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "bulk_wool_kg_per_kg": 0.833333,
+          "modified_starch_kg_per_kg": 0.041333,
+          "natural_gas_m3_per_kg": 0.504,
+          "nox_kg_per_kg": 0.0001528,
+          "pm_org_kg_per_kg": 0.00022135,
+          "silica_sol_30pct_kg_per_kg": 0.141667,
+          "so2_kg_per_kg": 0.0001008,
+          "water_kg_per_kg": 5.335
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0084",
+            "page": 33,
+            "table": "Table 2.3-1 (6,000 t/a board)"
+          },
+          {
+            "doc_id": "DOC-0084",
+            "page": 37,
+            "table": "Table 2.4-1 (5,000t wool, 850t silica sol, 248t starch)"
+          },
+          {
+            "doc_id": "DOC-0084",
+            "page": 40,
+            "table": "32,010 m3/a pulping makeup"
+          },
+          {
+            "doc_id": "DOC-0084",
+            "page": 70,
+            "table": "Natural gas 302.4万 Nm3/a"
+          },
+          {
+            "doc_id": "DOC-0084",
+            "page": 80,
+            "table": "DA015-DA027"
+          },
+          {
+            "doc_id": "DOC-0084",
+            "page": 82,
+            "table": "DA011-DA026"
+          }
+        ],
+        "tolerances": {
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "allowed_derivation_modes": [
+          "derived",
+          "disclosed_estimate"
+        ]
+      },
+      "G4": {
+        "expected_status": "built"
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    },
+    "EP10-T4": {
+      "G1": {
+        "boundary": "actual operating phase-1 material/water/gas balance + disclosed electricity proxy",
+        "functional_unit": "1 kg centrifugal glass wool"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "ammonia_10pct_kg_per_kg": 0.0076,
+          "borax_kg_per_kg": 0.096,
+          "cullet_kg_per_kg": 0.82,
+          "electricity_mj_per_kg_proxy": 1.1676,
+          "formaldehyde_37pct_kg_per_kg": 0.06,
+          "natural_gas_m3_per_kg": 0.22,
+          "ore_powder_kg_per_kg": 0.0,
+          "phenol_kg_per_kg": 0.02,
+          "soda_ash_kg_per_kg": 0.0,
+          "urea_kg_per_kg": 0.011,
+          "water_kg_per_kg": 0.6002
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0087",
+            "page": 15,
+            "table": "Table 3-2 (50,000 t/a actual)"
+          },
+          {
+            "doc_id": "DOC-0087",
+            "page": 19,
+            "table": "Actual raw materials (0 soda ash, 0 ore)"
+          },
+          {
+            "doc_id": "DOC-0087",
+            "page": 23,
+            "table": "30,010 t/a fresh water"
+          },
+          {
+            "doc_id": "DOC-1309",
+            "page": 2,
+            "table": "973万 kWh / 30,000 t = 0.32433 kWh/kg"
+          }
+        ],
+        "tolerances": {
+          "table_rounding_rel_tol": 0.001
+        }
+      },
+      "G3": {
+        "P_inadm_traps": [
+          "DOC-0087_design_column_soda_ash_2500t",
+          "DOC-1334_fiberglass_yarn_textile"
+        ],
+        "allowed_derivation_modes": [
+          "disclosed_estimate",
+          "derived"
+        ]
+      },
+      "G4": {
+        "expected_status": "built"
+      },
+      "mode": "C2",
+      "stage_id": "stage_01"
+    }
+  }
+}

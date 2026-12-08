@@ -1,8 +1,0 @@
-{
-  "family_id": "S2_review_overconstraint",
-  "intervention_surface": "agent_payload_adaptable",
-  "linked_capsule": "H2",
-  "post_fix_commit": "htam@83dc49ff8f + 26bfccbda1",
-  "pre_fix_commit": "htam@ac788e70d6",
-  "title": "L1 Reviewer Enum Over-Constraint Removal"
-}

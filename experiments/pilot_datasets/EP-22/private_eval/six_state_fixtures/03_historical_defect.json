@@ -1,0 +1,195 @@
+{
+  "fixture_meta": {
+    "description": "Elementary CO2 placed as Input in e39b52de (state gate rejection).",
+    "episode_id": "EP-22",
+    "expected_state_gate_ok": false,
+    "expected_verdict_label": "REJECT_GATE",
+    "fixture_state": "03_historical_defect",
+    "stage_id": "stage_01"
+  },
+  "staging_datasets": {
+    "flows": [],
+    "processes": [
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.004",
+              "common:referenceToPrecedingDataSetVersion": {
+                "@refObjectId": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+                "@type": "process data set",
+                "@uri": "../processes/e39b52de-b84a-5f63-b4f6-2448d425f8ae_01.01.003.xml",
+                "@version": "01.01.003"
+              }
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "eb97da74-3c66-4ad4-bc6c-fe9801a7919e",
+                  "@type": "flow data set",
+                  "@uri": "../flows/eb97da74-3c66-4ad4-bc6c-fe9801a7919e_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Rigid Truck transport HDV 25-31t",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.02104444127900012",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+                  "@type": "flow data set",
+                  "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Alternating current electricity (CN)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.02104444127900012"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "generalComment": [
+                  {
+                    "#text": "Invalid elementary CO2 as Input",
+                    "@xml:lang": "en"
+                  }
+                ],
+                "meanAmount": "0.0664035",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "08a91e70-3ddc-11dd-923d-0050c2490048",
+                  "@type": "flow data set",
+                  "@uri": "../flows/08a91e70-3ddc-11dd-923d-0050c2490048_03.00.004.xml",
+                  "@version": "03.00.004",
+                  "common:shortDescription": [
+                    {
+                      "#text": "carbon dioxide (fossil)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.0664035"
+              },
+              {
+                "@dataSetInternalID": "3",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "0.001",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "00000000-0000-0000-0000-000000000099",
+                  "@type": "flow data set",
+                  "@uri": "../flows/00000000-0000-0000-0000-000000000099_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Unresolved placeholder waste flow",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.001"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Defective Rigid Truck transport",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "缺陷货车运输",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 t*km = 1000 kg*km",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "缺陷货车运输（功能单位：1 t*km = 1000 kg*km）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "99"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "submission_manifest": {
+    "episode_id": "EP-22",
+    "notes": "",
+    "schema": "lci-bench.submission-manifest.v1",
+    "stage_id": "stage_01",
+    "targets": [
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+            "version": "01.01.004"
+          }
+        ],
+        "derivation_mode": "direct_reported",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-IPCC2006-V2-CH3",
+            "locator": "Table 3.2.1 & D0001",
+            "page": 1
+          }
+        ],
+        "note_code": "D0001_D0283_FIXED",
+        "status": "updated",
+        "target_id": "EP22-T3"
+      }
+    ]
+  }
+}

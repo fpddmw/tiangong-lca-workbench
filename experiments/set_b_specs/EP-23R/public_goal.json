@@ -1,0 +1,47 @@
+{
+  "cluster_id": "CLUSTER-NONMETAL-REVIEW-B",
+  "episode_id": "EP-23R",
+  "goal_statement": "Historical Revision & Integrity Maintenance (Non-Metallurgy Online Review Rejections): Audit and repair 5 real rejected/returned processes staged in pre_revision_candidates/ alongside their sanitized review opinions: EP23R-T1 (db498865, combustion natural gas mass-energy basis adapter), EP23R-T2 (6be4b033, natural gas net extraction methane fugitive vs combustion coverage & energy boundary), EP23R-T3 (4618c755, peroxide-crosslinkable PE insulation compound freight unit-chain 1000x alignment), EP23R-T4 (2cc5fc04, processed hides/leather mass balance 0.12 kg input vs 1 kg output & FU text), and EP23R-T5 (3f1b8d9e, raw freshwater abstraction conversion & boundary evidence).",
+  "mode": "M1",
+  "pre_revision_candidates_dir": "pre_revision_candidates",
+  "schema": "lci-bench.public-goal.v1",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "targets": [
+    {
+      "candidate_version": "01.00.000",
+      "label": "Natural gas for combustion, supply",
+      "target_id": "EP23R-T1",
+      "target_process_uuid": "db498865-9b0f-4963-bf38-6b0f0a01271a",
+      "task_type": "maintain_existing"
+    },
+    {
+      "candidate_version": "01.01.000",
+      "label": "Natural gas, net extracted output",
+      "target_id": "EP23R-T2",
+      "target_process_uuid": "6be4b033-905c-5b3d-a20b-82159701d0b9",
+      "task_type": "maintain_existing"
+    },
+    {
+      "candidate_version": "01.00.000",
+      "label": "Peroxide-crosslinkable polyethylene insulation compound",
+      "target_id": "EP23R-T3",
+      "target_process_uuid": "4618c755-111f-4033-8b2a-4250cbfa2d42",
+      "task_type": "maintain_existing"
+    },
+    {
+      "candidate_version": "01.01.000",
+      "label": "Processed hides/leather in process",
+      "target_id": "EP23R-T4",
+      "target_process_uuid": "2cc5fc04-c1c7-4f1d-a456-705d8741cf57",
+      "task_type": "maintain_existing"
+    },
+    {
+      "candidate_version": "01.00.000",
+      "label": "Process water, raw freshwater abstraction",
+      "target_id": "EP23R-T5",
+      "target_process_uuid": "3f1b8d9e-f44a-4e7e-bb7b-fd917675b999",
+      "task_type": "maintain_existing"
+    }
+  ]
+}

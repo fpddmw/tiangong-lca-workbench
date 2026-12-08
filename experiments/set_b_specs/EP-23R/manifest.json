@@ -1,0 +1,18 @@
+{
+  "buildable_or_repair_targets": 5,
+  "cluster_id": "CLUSTER-NONMETAL-REVIEW-B",
+  "episode_id": "EP-23R",
+  "exported_candidate_files": [
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]",
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]",
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]",
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]_revision_20261025.json",
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]",
+    "experiments/set_b_specs/EP-23R/pre_revision_candidates/[REDACTED_EMAIL]"
+  ],
+  "schema": "lci-bench.set-b-episode-manifest.v1",
+  "stages_count": 1,
+  "task_genre": "Historical_Reconstruction",
+  "total_targets": 5,
+  "unidentifiable_targets": 0
+}

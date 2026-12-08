@@ -1,0 +1,458 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "Minimal-bound producer of flow 2f102a77 (process water) for consumers whose scenario accepts raw freshwater supply or needs the documented lower bound; complements the corrected municipal chain - pick exactly one supplier per demand.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "流 2f102a77（工艺水）的下限档供方：供接受原淡水供给解读或需文档化下限的消费者；与经修正市政链互补——同一需求选一。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:project": [],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40_03.00.003.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-11-17T20:05:00Z"
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.00.000",
+        "common:dateOfLastRevision": "2026-11-17T20:05:00Z",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://data.tiangong.earth/processes/3f1b8d9e-f44a-4e7e-bb7b-fd917675b999.xml",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Raw freshwater abstraction 0.001 m3 per kg (Volume-referenced elementary flow). Lossless minimal bound: no treatment, pumping or distribution is modelled - the withdrawal IS the inventory. For scenarios where untreated or minimally-treated supply is realistic (e.g. groundwater-fed Icelandic municipal supply) or as the documented lower bound next to the corrected municipal branch.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "原淡水取用每 kg 0.001 m3（体积基准基本流）。无损下限：不建模处理、泵送与管网——取水量即清单。适用于未处理或低处理供给现实的情景（如地下水市政供水的冰岛），或作为经修正市政分支旁的下限档。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.001",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "5fdac403-9f2c-4a10-b8d6-5367cc9d2d9b",
+            "@type": "flow data set",
+            "@uri": "../flows/5fdac403-9f2c-4a10-b8d6-5367cc9d2d9b_00.00.002.xml",
+            "@version": "00.00.002",
+            "common:shortDescription": [
+              {
+                "#text": "freshwater",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "淡水",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.001"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "allocations": {
+            "allocation": {
+              "@allocatedFraction": "100"
+            }
+          },
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Reference product: 1 kg process water (2f102a77, Mass) from raw freshwater abstraction. Minimal-bound producer - do NOT attach alongside the adapter or the corrected municipal chain to the same demand (would double count the supply); pick one supplier per scenario judgement. Supplies water only - no wastewater endpoint.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "参考产品：1 kg 工艺水（2f102a77，质量），源自原淡水取用。下限档供方——**不得**与适配器或经修正市政链并挂同一需求（供水将双计）；按情景判断选一。仅供水——不涉废水终点。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "2f102a77-b596-4289-8a8d-ce7d6e347a2d",
+            "@type": "flow data set",
+            "@uri": "../flows/2f102a77-b596-4289-8a8d-ce7d6e347a2d_00.00.001.xml",
+            "@version": "00.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "water, process",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "水，工艺",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.0"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "LCIMethodApproaches": "Allocation - 100% to main function",
+        "LCIMethodPrinciple": "Attributional",
+        "deviationsFromLCIMethodPrinciple": [
+          {
+            "#text": "Single output; nominal attribution only.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "单一输出；仅名义归属。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromModellingConstants": [
+          {
+            "#text": "Density 1000 kg/m3 assumed; lossless 1:1 pass-through by design.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "密度假定 1000 kg/m3；按设计无损 1:1 直通。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "typeOfDataSet": "Unit process, black box"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Fully compliant",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "ILCD 数据网络入门级",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "1 kg/year per demand (interface branch - no own capacity; deliverable equals consumer demand)",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 kg/年 按需求（接口分支——无自有产能；交付量等于消费者需求）",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCollectionPeriod": [
+          {
+            "#text": "Interface-level branch composed 2026-11-17; no plant data.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "接口级分支，2026-11-17 组合；无工厂数据。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "Included: the freshwater withdrawal (0.001 m3/kg) as the entire inventory. Excluded by design: treatment, pumping, distribution, on-site handling, all discharge-side fate.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "计入：淡水取用（0.001 m3/kg）为全部清单。按设计排除：处理、泵送、管网、厂内处理及全部排放侧。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataSelectionAndCombinationPrinciples": [
+          {
+            "#text": "Minimal branch only; complements rather than replaces the corrected municipal chain.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "仅下限分支；补充而非替代经修正市政链。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataTreatmentAndExtrapolationsPrinciples": [
+          {
+            "#text": "No derivation beyond the definitional 1 kg = 0.001 m3 at 1000 kg/m3.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "除定义性 1 kg＝0.001 m3（1000 kg/m3）外无推导。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromCutOffAndCompletenessPrinciples": [],
+        "deviationsFromSelectionAndCombinationPrinciples": [],
+        "deviationsFromTreatmentAndExtrapolationPrinciples": [],
+        "referenceToDataSource": [],
+        "samplingProcedure": [
+          {
+            "#text": "Not applicable.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "不适用。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "uncertaintyAdjustments": [
+          {
+            "#text": "Zero treatment burden is a designed bound, not an estimate - true supply for a given consumer lies between this and the corrected municipal chain.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "零处理负担为设计边界而非估计——特定消费者的真实供给介于本分支与经修正市政链之间。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "useAdviceForDataSet": [
+          {
+            "#text": "USE LIMITATIONS. (1) Attach as the supplier of a 2f102a77 input only when raw freshwater is the intended supply interpretation or the lower bound is wanted; for municipal treatment burdens use adapter d3f2b741 fed by corrected producer 76df5dc6 - never both on one demand. (2) The inventory is the withdrawal itself: no treatment energy, chemicals, pumping or distribution is included - a designed minimal bound, not an omission. (3) Scenario-neutral; consumers may localize. (4) No water-quality claim and no wastewater endpoint - the consuming model owns the effluent side.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "用途限制。(1) 仅当原淡水为预期供给解读或需下限时，作 2f102a77 投入之供方；需市政处理负担时用由经修正供方 76df5dc6 承接的适配器 d3f2b741——同一需求不得并挂。(2) 清单即取用本身：不含处理能耗、药剂、泵送与管网——设计下限而非遗漏。(3) 情景中性；消费者可本地化。(4) 不作水质声称、不涉废水终点——排放侧归消费模型。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "validation": {
+        "review": {
+          "@type": "Not reviewed",
+          "common:otherReviewDetails": [],
+          "common:reviewDetails": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "@name": "ISIC rev.4 ecoinvent",
+            "common:class": [
+              {
+                "#text": "Water supply; sewerage, waste management and remediation activities",
+                "@classId": "E",
+                "@level": "0"
+              },
+              {
+                "#text": "Water collection, treatment and supply",
+                "@classId": "36",
+                "@level": "1"
+              },
+              {
+                "#text": "Water collection, treatment and supply",
+                "@classId": "360",
+                "@level": "2"
+              },
+              {
+                "#text": "Water collection, treatment and supply",
+                "@classId": "3600",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "3f1b8d9e-f44a-4e7e-bb7b-fd917675b999",
+        "common:generalComment": [
+          {
+            "#text": "WHY THIS RECORD EXISTS: consumers of flow 2f102a77 need a defensible lower-bound supply branch. This process supplies it directly from the elementary freshwater flow - the inventory is just the withdrawal (0.001 m3/kg), correct for water-footprint use and for scenarios where untreated supply is realistic (Icelandic groundwater-fed systems). It is NOT a treatment model: energy and chemical burdens are zero here, so municipal-supply consumers must instead use the adapter d3f2b741 fed by the corrected producer 76df5dc6. Two producers of 2f102a77 now coexist - the interface adapter d3f2b741 (municipal tap interpretation; its upstream is selectable between corrected producer 76df5dc6 and published 5c69ffe0-as-interface-comparison) and this raw-abstraction branch (minimal bound). Pick exactly one per demand; attaching two double counts the supply. Supplies water only - no wastewater or discharge endpoint is modelled.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "本记录为何存在：2f102a77 的消费者需要可辩护的供给下限分支。本过程由淡水基本流直接供水——清单仅取用（0.001 m3/kg），水足迹核算正确，亦适用于未处理供给现实的情景（冰岛地下水市政体系）。**这不是处理模型**：能耗药剂负担为零，需市政供给的消费者应改用由经修正供方 76df5dc6 承接的适配器 d3f2b741。2f102a77 现有两位供方——接口适配器 d3f2b741（市政自来水解读；其上游可在经修正供方 76df5dc6 与已发布 5c69ffe0（仅接口对照）间选择）与本取用分支（下限）。同一需求选一；并挂将双计供水。仅供水——不建模废水或排放终点。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Process water, raw freshwater abstraction",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "工艺水，原淡水取用",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Production mix, at plant",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生产混合，在工厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "untreated; minimal-bound supply branch",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "未处理；供给下限分支",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "GLO",
+          "descriptionOfRestrictions": [
+            {
+              "#text": "Scenario-neutral minimal bound; not bound to a plant or region. Consumers may localize the abstraction context - for the named consumers (IS pozzolan washing, RER fines) raw freshwater is at least as realistic as treated municipal water.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "情景中性的下限分支；不绑定厂址或地区。消费者可本地化取用情景——对具名消费者（冰岛火山灰洗涤、RER 细粉）原淡水至少与处理市政水同样现实。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": [
+          {
+            "#text": "1 kg process water supplied by raw abstraction",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 kg 工艺水由原取用供给",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToReferenceFlow": "1"
+      },
+      "technology": {
+        "technologicalApplicability": [
+          {
+            "#text": "Applicable wherever a 2f102a77 consumer accepts raw freshwater as its supply interpretation or needs the minimal-bound water branch; not applicable where treatment burdens or municipal-quality water are required.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "适用于 2f102a77 消费者接受原淡水为供给解读或需水供给下限分支处；不适用于需处理负担或市政品质水的场景。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "Raw freshwater abstraction, lossless by definition: 1 kg process water (Mass) is supplied from 0.001 m3 freshwater (Volume elementary flow) at 1000 kg/m3. No treatment, energy, chemicals, pumping or distribution - the withdrawal itself is the entire inventory, which is exactly what water-footprint accounting needs from a minimal branch.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "原淡水取用，定义上无损：1 kg 工艺水（质量）由 0.001 m3 淡水（体积基本流）按 1000 kg/m3 供出。不含处理、能耗、药剂、泵送与管网——取用水本身即全部清单，恰是水足迹核算所需的下限分支。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2026,
+        "common:timeRepresentativenessDescription": [
+          {
+            "#text": "Interface-level branch composed 2026-11-17; carries no plant data of its own - quantities are definitional (1:1 abstraction).",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "接口级分支，2026-11-17 组合；不自带工厂数据——量为定义性（1:1 取用）。",
+            "@xml:lang": "zh"
+          }
+        ]
+      }
+    }
+  }
+}

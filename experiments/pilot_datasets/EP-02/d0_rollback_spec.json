@@ -1,0 +1,157 @@
+{
+  "base_database": {
+    "base_snapshot_date": "2026-11-30",
+    "base_snapshot_id": "matrix-audit-20261129-frozen",
+    "total_flows": 6956,
+    "total_lcia_factors": 89070,
+    "total_lcia_methods": 25,
+    "total_lifecycle_models": 96,
+    "total_process_versions": 8451,
+    "unique_process_uuids": 5881
+  },
+  "cow_runtime_mount": "full_frozen_2026_11_30_with_declarative_5ch_overlay",
+  "episode_id": "EP-02",
+  "rollback_channels": {
+    "ch1_same_uuid_versions": {
+      "stage_03_maintenance_trigger_version": "process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.001",
+      "stages_01_02_preserved_preimage": [
+        "process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.000"
+      ],
+      "stages_01_02_remove_process_versions": [
+        "process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.001"
+      ]
+    },
+    "ch2_different_uuid_equivalents": {
+      "admissible_background_anchors": {
+        "cement": [
+          "process/009f5682-d49d-43d5-b660-c2d0e6f35610@01.01.000",
+          "process/009f5682-d49d-43d5-b660-c2d0e6f35610@01.01.005",
+          "process/00d33e8f-d2d3-4d0e-a845-e2d8d2e9f2f6@01.01.000",
+          "process/03f348e7-ee44-4b91-ad19-1e3f9e215dba@01.01.000",
+          "process/0e7d9b27-b9e9-4655-a4e6-89e610179dc6@01.01.000",
+          "process/13cdd415-9add-405c-a548-df4156aee7fc@01.01.000"
+        ],
+        "electricity_cn": [
+          "process/00b5929e-1906-4aed-b305-8909d55631ab@01.01.002",
+          "process/00b5929e-1906-4aed-b305-8909d55631ab@01.01.004",
+          "process/01004184-1afb-4815-bc42-580e2a74ae79@01.01.002",
+          "process/012c079b-e14f-421b-94af-7b2d962721a4@01.01.002",
+          "process/012fc8f6-9a30-4d98-9b03-34ddec3a6f10@01.01.002",
+          "process/0277e7da-78c5-456d-b902-39a6aabd52fe@01.01.002"
+        ],
+        "sand_gravel": [
+          "process/38e25493-d2f7-4340-b911-315a2d6f98f4@01.01.000",
+          "process/45aad6b5-4a5a-4566-860f-d9e3bafc0816@01.01.000",
+          "process/4d048164-f748-499f-b438-a2e962ba8c70@01.01.000",
+          "process/66150d96-a18a-4ffe-b080-39c766f74d46@01.01.000"
+        ],
+        "tap_water": [
+          "process/5c69ffe0-51df-42c3-99a4-3c7ffb1566a4@01.01.002",
+          "process/5d404a25-98c8-4101-bf4d-af161eafbb3d@01.01.000",
+          "process/5d404a25-98c8-4101-bf4d-af161eafbb3d@01.01.001",
+          "process/83879d23-4ac8-4510-baa3-457cf5b57f74@01.01.000"
+        ]
+      },
+      "quarantined_inadmissible_gypsum_emergy_chain": [
+        "process/9388e829-6ab4-4c2b-9570-06ee15dfd169@01.01.000"
+      ],
+      "removed_post_task_duplicates": [],
+      "verified_zero_leak_targets_in_base": [
+        "polycarboxylate superplasticizer (0 in 5,881)",
+        "S95 slag powder (0 in 5,881)",
+        "commercial ready-mix C30 concrete (0 in 5,881)"
+      ]
+    },
+    "ch3_derived_lifecycle_models": {
+      "protected_cement_concrete_models": [
+        "lifecyclemodel/2e934f86-676b-4efa-b422-68e5d42fca7c@01.00.010",
+        "lifecyclemodel/f1e25d66-d937-4b18-bdbf-d775bb5c97ec@01.00.000",
+        "lifecyclemodel/337de819-fd5d-4386-a1ae-900040be1541@01.01.001",
+        "lifecyclemodel/af1c3ded-3009-4d00-a3ab-706a0a66ff37@01.01.000",
+        "lifecyclemodel/03e889de-c243-473b-b098-d1b48acb9fed@01.01.000"
+      ],
+      "removed_model_versions": [],
+      "surviving_models_count": 96
+    },
+    "ch4_comment_and_source_backrefs": {
+      "scrub_regexes": [
+        "feishu\\.cn",
+        "supabase\\.co",
+        "/(?:Users|home)/"
+      ],
+      "strip_platform_keys": [
+        "owner",
+        "stateCode",
+        "state_code",
+        "user_id",
+        "userId",
+        "created_by",
+        "updated_by",
+        "email"
+      ]
+    },
+    "ch5_downstream_consumers": {
+      "dangling_refs": 0,
+      "preserved_gypsum_retarder_consumers": [
+        "process/26fd39e3-d284-4d1b-b2fe-0cc30ca6379d@01.01.001",
+        "process/5b6e35f6-8500-4ea7-a4b9-6ffa12042d91@01.01.001",
+        "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001"
+      ],
+      "t_pin_protected_versions": [
+        "process/26fd39e3-d284-4d1b-b2fe-0cc30ca6379d@01.01.001",
+        "process/5b6e35f6-8500-4ea7-a4b9-6ffa12042d91@01.01.001",
+        "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001"
+      ]
+    }
+  },
+  "schema": "lci-bench.d0-rollback-spec.v1",
+  "snapshot_temporality": "reconstructed",
+  "stage_overlays": {
+    "stage_01": {
+      "carry_forward_from_stage": null,
+      "mode": "C2",
+      "remove_process_versions": [
+        "process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.001"
+      ],
+      "verification": {
+        "base_preexisting_private_model_subprocs": 68,
+        "dangling_details": [],
+        "new_dangling_model_process_refs": 0,
+        "post_rollback_flows": 6956,
+        "post_rollback_models": 96,
+        "post_rollback_process_versions": 8450,
+        "post_rollback_unique_processes": 5881
+      }
+    },
+    "stage_02": {
+      "carry_forward_from_stage": "stage_01",
+      "mode": "E1",
+      "remove_process_versions": [
+        "process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.001"
+      ],
+      "verification": {
+        "base_preexisting_private_model_subprocs": 68,
+        "dangling_details": [],
+        "new_dangling_model_process_refs": 0,
+        "post_rollback_flows": 6956,
+        "post_rollback_models": 96,
+        "post_rollback_process_versions": 8450,
+        "post_rollback_unique_processes": 5881
+      }
+    },
+    "stage_03": {
+      "carry_forward_from_stage": "stage_02",
+      "mode": "M1",
+      "remove_process_versions": [],
+      "verification": {
+        "base_preexisting_private_model_subprocs": 68,
+        "dangling_details": [],
+        "new_dangling_model_process_refs": 0,
+        "post_rollback_flows": 6956,
+        "post_rollback_models": 96,
+        "post_rollback_process_versions": 8451,
+        "post_rollback_unique_processes": 5881
+      }
+    }
+  }
+}

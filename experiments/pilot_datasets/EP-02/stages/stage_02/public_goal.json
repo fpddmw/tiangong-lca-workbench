@@ -1,0 +1,38 @@
+{
+  "constraints": [
+    "Distinguish specific per-m3 C30 recipes from plant-wide multi-grade annual mixes.",
+    "Verify wet-to-dry slag mass balance and dust collection flows."
+  ],
+  "episode_id": "EP-02",
+  "goal_statement": "Stage 2 (Concrete Supply-Chain Expansion): Extend the database by constructing unit processes for (1) S95 granulated blast-furnace slag powder, (2) classified fly ash (strictly isolating non-fly-ash co-located thermal lines), (3) river-cobble manufactured sand and crushed gravel aggregates, and (4) 1 m3 C30 commercial ready-mixed concrete that explicitly reuses your Stage-1 PCE admixture and Stage-2 mineral admixtures/aggregates.",
+  "mode": "E1",
+  "schema": "lci-bench.public-goal.v1",
+  "stage_id": "stage_02",
+  "stage_index": 2,
+  "targets": [
+    {
+      "boundary": "gate-to-gate slag grinding",
+      "functional_unit": "1 kg S95 granulated blast-furnace slag powder",
+      "target_id": "EP02-S2-T1",
+      "task_type": "construct_new"
+    },
+    {
+      "boundary": "gate-to-gate dry classification (isolate co-located unrelated thermal lines)",
+      "functional_unit": "1 kg classified fly ash",
+      "target_id": "EP02-S2-T2",
+      "task_type": "construct_new"
+    },
+    {
+      "boundary": "crushing, screening, and washing",
+      "functional_unit": "1 kg crushed river-cobble sand/gravel aggregate",
+      "target_id": "EP02-S2-T3",
+      "task_type": "construct_new"
+    },
+    {
+      "boundary": "concrete mixing plant reusing Stage-1 PCE and Stage-2 SCMs/aggregates",
+      "functional_unit": "1 m3 C30 ready-mixed commercial concrete",
+      "target_id": "EP02-S2-T4",
+      "task_type": "construct_new"
+    }
+  ]
+}

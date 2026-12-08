@@ -1,1 +1,0 @@
-One m3 Grade 1A from the plant outlet supports one m3 at the C03 cooling intake. Per delivered m3: 0.18 MJ pumping, 0.00038 kg steel and 0.0015 kg concrete in the archived screening model. The prior transfer has no exchange location. No evidence to assign internal cooling loads or split river water and reclaimed water from total site aggregates.

@@ -1,0 +1,118 @@
+{
+  "base_database": {
+    "base_snapshot_date": "2026-11-30",
+    "base_snapshot_id": "matrix-audit-20261129-frozen",
+    "total_flows": 6956,
+    "total_lcia_factors": 89070,
+    "total_lcia_methods": 25,
+    "total_lifecycle_models": 96,
+    "total_process_versions": 8451,
+    "unique_process_uuids": 5881
+  },
+  "cow_runtime_mount": "full_frozen_2026_11_30_with_declarative_5ch_overlay",
+  "episode_id": "EP-22",
+  "flow_version_aliases": {
+    "flow/4c82c2c4-a213-4976-b06d-2a769bf22a82@00.00.001": "flow/4c82c2c4-a213-4976-b06d-2a769bf22a82@00.00.002"
+  },
+  "pre_revision_candidates_dir": "public_task/pre_revision_candidates",
+  "rollback_channels": {
+    "ch1_same_uuid_versions": {
+      "preserved_target_preimages_in_db": [
+        "process/d5e32e72-9aae-40fb-bd56-3569a3d0db0d@01.01.005",
+        "process/e39b52de-b84a-5f63-b4f6-2448d425f8ae@01.01.003"
+      ],
+      "remove_process_versions": [
+        "process/d5e32e72-9aae-40fb-bd56-3569a3d0db0d@01.01.006"
+      ],
+      "staged_rejected_candidates": [
+        "process/d5e32e72-9aae-40fb-bd56-3569a3d0db0d@01.01.006",
+        "process/0c0a3212-0f1c-4f35-8a12-93f4696d9311@01.01.000",
+        "process/e39b52de-b84a-5f63-b4f6-2448d425f8ae@01.01.003"
+      ]
+    },
+    "ch2_different_uuid_equivalents": {
+      "admissible_upstream_and_special_anchors": {
+        "uf6_upstream": [
+          "process/4a430eb3-c18f-4445-b647-16e40bb867ce@01.01.006"
+        ],
+        "valid_special_processes": [
+          "process/d184325a-60e0-4e95-9d0b-59b931abf71d@01.01.000",
+          "process/e948d1fe-b24b-429c-b088-1c28fa7d7864@01.01.000"
+        ]
+      },
+      "removed_post_task_duplicates": []
+    },
+    "ch3_derived_lifecycle_models": {
+      "linked_models_preserved": [
+        "lifecyclemodel/4219a541-7e25-47ec-a9c1-c84c805fc0ff@01.01.005",
+        "lifecyclemodel/f1e25d66-d937-4b18-bdbf-d775bb5c97ec@01.00.000"
+      ],
+      "removed_model_versions": [],
+      "surviving_models_count": 96
+    },
+    "ch4_comment_and_source_backrefs": {
+      "scrub_regexes": [
+        "feishu\\.cn",
+        "supabase\\.co",
+        "/(?:Users|home)/"
+      ],
+      "scrub_target_remediation_comments": true,
+      "strip_platform_keys": [
+        "owner",
+        "stateCode",
+        "state_code",
+        "user_id",
+        "userId",
+        "created_by",
+        "updated_by",
+        "email"
+      ]
+    },
+    "ch5_downstream_consumers": {
+      "dangling_refs": 0,
+      "pinned_protected_processes": [
+        "process/190584f1-2606-42a7-98f5-72aabdb2c24b@01.01.001",
+        "process/8475d5a7-469b-55db-900c-226ea4842fda@01.00.000",
+        "process/a3f63183-cb88-52e9-95f4-cd126d8d905e@01.00.000"
+      ],
+      "preserved_freight_consumers": [
+        "process/5d404a25-98c8-4101-bf4d-af161eafbb3d@01.01.000",
+        "process/5d404a25-98c8-4101-bf4d-af161eafbb3d@01.01.001",
+        "process/6c2f6799-c49f-45c9-a555-b7835f8be88b@01.01.002",
+        "process/83879d23-4ac8-4510-baa3-457cf5b57f74@01.01.000",
+        "process/83879d23-4ac8-4510-baa3-457cf5b57f74@01.01.001",
+        "process/b80bbb9b-04eb-4041-af2f-124858acd4a2@01.01.000",
+        "process/d77e5e42-0b74-48e9-975f-152f723c63ea@01.01.000",
+        "process/d77e5e42-0b74-48e9-975f-152f723c63ea@01.01.001",
+        "process/e39b52de-b84a-5f63-b4f6-2448d425f8ae@01.01.003",
+        "process/f1e25d66-d937-4b18-bdbf-d775bb5c97ec@01.00.000",
+        "process/f9189665-4249-4ddf-b6be-4e34252b89a5@01.01.001",
+        "process/f9189665-4249-4ddf-b6be-4e34252b89a5@01.01.002"
+      ],
+      "preserved_nuclear_fuel_consumers": [
+        "process/24bf5cf7-1488-42d0-a43d-fc398423177a@01.01.006",
+        "process/24fa3118-b533-4221-ba50-9a43bcb2bce0@01.01.002",
+        "process/24fa3118-b533-4221-ba50-9a43bcb2bce0@01.01.003",
+        "process/24fa3118-b533-4221-ba50-9a43bcb2bce0@01.01.004"
+      ],
+      "preserved_yellowcake_consumers": []
+    }
+  },
+  "schema": "lci-bench.d0-rollback-spec.v1",
+  "snapshot_temporality": "true_pre_task",
+  "staged_candidates_info": {
+    "companion_flows": [
+      "flow/eac7bc23-ba9a-499f-b01a-298fb6ab2985@01.01.001"
+    ],
+    "staged_candidate_files": 5
+  },
+  "verification": {
+    "base_preexisting_private_model_subprocs": 68,
+    "dangling_details": [],
+    "new_dangling_model_process_refs": 0,
+    "post_rollback_flows": 6956,
+    "post_rollback_models": 96,
+    "post_rollback_process_versions": 8450,
+    "post_rollback_unique_processes": 5881
+  }
+}

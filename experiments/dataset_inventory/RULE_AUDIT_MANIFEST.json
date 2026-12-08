@@ -1,0 +1,1118 @@
+{
+  "schema": "icml-lca-rule-audit-manifest.v1",
+  "source_files_audited": [
+    "tiangong-lca-workbench-fpddmw/bin/check_package_closure.py",
+    "tiangong-lca-workbench-fpddmw/bin/dataset_checks/content_hygiene.py",
+    "tiangong-lca-workbench-fpddmw/.control/flow-guardrails.json",
+    "tiangong-lca-workbench-fpddmw/.control/policy.json"
+  ],
+  "source_sha256": {
+    "check_package_closure.py": "16bb4bf75a57d15449db97304dce216fd6a63bcb196e5495e3e8233708d33128",
+    "content_hygiene.py": "2cf782efffe31e65973cd578d1e871a5faa0c31aa8f1fb3a39ac2fbb69384d62",
+    "flow-guardrails.json": "fa10f652dac03e9b39a123a45491e449d9ec905dbb886fac5cdc19e4b825a7a2",
+    "policy.json": "5f1546a5a4da465f9039eee4364bf89d4af27e26df129501a51f71f5b285c73f"
+  },
+  "summary": {
+    "closure_codes_total": 35,
+    "hygiene_codes_total": 53,
+    "guardrails_case_specific_unique_uuids_total": 35,
+    "guardrails_breakdown": {
+      "banned_generic_waste_uuids": 2,
+      "banned_generic_waste_prefixes": 2,
+      "forbidden_held_m3_entries": 7,
+      "forbidden_held_m3_unique_uuids": 14,
+      "poisoned_provider_entries": 10,
+      "poisoned_provider_unique_uuids": 19
+    },
+    "bucket_item_counts": {
+      "universal_scientific_hard": 63,
+      "conditional_boundary_rule": 4,
+      "platform_ops_strip": 21,
+      "case_uuid_blacklist_strip": 8,
+      "empirical_heuristic_advisory": 20
+    }
+  },
+  "case_uuid_blacklist_purge_list": {
+    "total_unique_uuids": 35,
+    "prefixes": [
+      "31fba8ef-",
+      "4e05fec1-"
+    ],
+    "uuids": [
+      "0898c8e8-634e-4d53-a956-ae97b7aa91c5",
+      "14d56ab9-50eb-4f42-9382-32bf3b32b8d6",
+      "1ad2122c-44af-567d-b536-21055cf36a1a",
+      "30691a38-a947-4b41-991e-194f6c9aa88f",
+      "31fba8ef-0000-0000-0000-000000000000",
+      "3d58da88-b639-49c7-b539-5d57b6ea730e",
+      "41dafdb0-3a4e-4cd4-bb78-11004b3c1058",
+      "44fa277c-7a2e-4732-b7a7-5f9f31cf6d29",
+      "4803d451-5fce-4349-82bb-34ce691e2e4e",
+      "4e05fec1-0000-0000-0000-000000000000",
+      "4f19a2fe-7b3b-11dd-ad8b-0800200c9a66",
+      "4f19ca0f-7b3b-11dd-ad8b-0800200c9a66",
+      "50a11cf0-fb85-5715-8b42-9c59fb43f1c7",
+      "553fcf59-9fda-4f07-a2a7-2716d13eb4de",
+      "657a5c5d-f9ef-5bf7-a2df-5e327f8fcc06",
+      "74839d3b-e031-4551-81f5-a9c0aa852515",
+      "75c2dcde-a8c7-5998-8698-2c0276681260",
+      "7efb2b5b-7df1-51fb-92ec-1f53009e82fd",
+      "8c44a5ff-5701-4cf6-966b-44aad19d4b90",
+      "9388e829-6ab4-4c2b-9570-06ee15dfd169",
+      "a1cfa74f-0c50-5557-a021-31d05b5ce4b2",
+      "ad49dd4e-5f68-4881-87d5-24d898848e0f",
+      "bda23169-7e25-5757-9111-185f2dc226f0",
+      "bfb9905d-2846-496d-ba48-9275c1aebf36",
+      "c0f36a80-f6a0-4926-9a92-9c80f5fcb662",
+      "c3c1abc4-aca6-488d-bbbb-8a9a8bfdf4d3",
+      "cabca075-5814-4d7e-8301-140c0b760c46",
+      "d07935f5-a661-5a8b-8cbc-387bcdcc6937",
+      "d1dda16c-6766-4f42-bf41-3a52a5371ae0",
+      "d2335464-e0fd-5743-b990-49f16c08f0cd",
+      "d6a4bed2-8c06-45c6-b3d9-78da13ed43a7",
+      "da2d966d-fe62-44d4-a127-68488fb800c6",
+      "da2d966d-fe62-44dc-ba0f-b1cd7c7cf33e",
+      "eafff56c-3487-4345-9f24-00429f61c556",
+      "f5b99c8f-758f-4e4d-8cc3-82de36f0c3e2"
+    ]
+  },
+  "buckets": {
+    "universal_scientific_hard": [
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "ambiguous-model-lineage",
+        "lines": [
+          1434
+        ],
+        "rationale": "A Process cannot be claimed as resulting process by multiple Models."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "ambiguous-reference",
+        "lines": [
+          751
+        ],
+        "rationale": "Conflicting dataset bodies sharing the same UUID@version handle are forbidden."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "duplicate-candidate-identity",
+        "lines": [
+          731
+        ],
+        "rationale": "Candidate package must not emit duplicate UUID@version identities."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "ef31-protected-mutation",
+        "lines": [
+          1161
+        ],
+        "rationale": "EF 3.1 protected UUID families are strictly read-only."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "elementary-emission-as-input",
+        "lines": [
+          1243
+        ],
+        "rationale": "Emission-compartment elementary flow cannot be a process Input."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "elementary-flow-candidate",
+        "lines": [
+          1362
+        ],
+        "rationale": "Elementary flows belong to protected biosphere basis; candidates cannot create new elementary flows."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "exchange-unit-mismatch",
+        "lines": [
+          908,
+          935
+        ],
+        "rationale": "Exchange unit dimension must match the referenced Flow's reference property unit."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "invalid-dataset-identity",
+        "lines": [
+          713
+        ],
+        "rationale": "Candidate dataset must have valid UUID and version identity."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "invalid-quantitative-reference",
+        "lines": [
+          852
+        ],
+        "rationale": "Process must declare a valid, unique QRef exchange ID."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "missing-target-qref",
+        "lines": [
+          1117
+        ],
+        "rationale": "Process QRef must match declared task target flow."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "model-lineage-mismatch",
+        "lines": [
+          1444
+        ],
+        "rationale": "Process model_id/model_version metadata must agree with declaring Model."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "no-flow-dataset",
+        "lines": [
+          1095
+        ],
+        "rationale": "Flow-only package must contain at least one Flow dataset."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "no-process-dataset",
+        "lines": [
+          1097
+        ],
+        "rationale": "Process package must contain at least one Process dataset."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "protected-index-missing-or-changed",
+        "lines": [
+          1020
+        ],
+        "rationale": "EF 3.1 protection index must exist and match expected SHA-256."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "system-layer-conflict",
+        "lines": [
+          1218
+        ],
+        "rationale": "Unit-process and system-assembly layers cannot conflict."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "target-unit-mismatch",
+        "lines": [
+          1134
+        ],
+        "rationale": "Candidate QRef unit must match target Flow reference unit."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "unreadable-dataset",
+        "lines": [
+          706
+        ],
+        "rationale": "Candidate JSON must be parseable."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "unresolved-exchange-basis",
+        "lines": [
+          902
+        ],
+        "rationale": "Exchange flow reference chain must resolve cleanly to a valid Flow type and property basis."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "unresolved-model-member",
+        "lines": [
+          1411
+        ],
+        "rationale": "LifecycleModel processInstance references must resolve to known Processes."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "unresolved-resulting-process",
+        "lines": [
+          1421
+        ],
+        "rationale": "LifecycleModel referenceToResultingProcess must resolve to a valid Process."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "unresolved-tech-exchange",
+        "lines": [
+          1344
+        ],
+        "rationale": "Technosphere exchange must resolve to an existing background Flow or an explicit local Flow."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "dataset-type-mismatch",
+        "lines": [
+          2142
+        ],
+        "rationale": "Dataset root must match declared --dataset-type."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "duplicate-language-entry",
+        "lines": [
+          802
+        ],
+        "rationale": "Multilang field must not contain duplicate @xml:lang entries."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "duplicate-name-segment",
+        "lines": [
+          518
+        ],
+        "rationale": "treatmentStandardsRoutes and mixAndLocationTypes must not duplicate text."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "empty-multilang-array",
+        "lines": [
+          987
+        ],
+        "rationale": "Multilang array fields must not be empty lists []."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-classification-invalid",
+        "lines": [
+          1197,
+          1246
+        ],
+        "rationale": "Classification hierarchy levels and IDs must be valid and sequential."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-classification-missing",
+        "lines": [
+          1171,
+          1186,
+          1210,
+          1230
+        ],
+        "rationale": "Flow must declare classificationInformation (CPC or elementary category)."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-classification-missing-name",
+        "lines": [
+          1220
+        ],
+        "rationale": "Product/Waste flow classification must set @name='CPC'."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-compliance-missing",
+        "lines": [
+          1325
+        ],
+        "rationale": "Flow complianceDeclarations.compliance is required by TIDAS schema."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-extraneous-name-field",
+        "lines": [
+          970
+        ],
+        "rationale": "Flow dataSetInformation must not include non-Flow common:name/shortName keys."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-permanent-uri-missing",
+        "lines": [
+          1595
+        ],
+        "rationale": "Flow permanentDataSetURI is required by TIDAS schema."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-property-mean-value-invalid",
+        "lines": [
+          1526
+        ],
+        "rationale": "Flow property meanValue must be positive and finite."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-property-semantic-mismatch",
+        "lines": [
+          674
+        ],
+        "rationale": "Flow property shortDescription/name dimension must match ILCD @refObjectId."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-reference-property-missing",
+        "lines": [
+          1508,
+          1537
+        ],
+        "rationale": "Flow must declare quantitativeReference and matching flowProperty."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-reference-property-not-one",
+        "lines": [
+          1546
+        ],
+        "rationale": "Reference flow property meanValue must equal 1.0."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-required-field-missing",
+        "lines": [
+          1349
+        ],
+        "rationale": "Required Flow name segments must be populated."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-timestamp-invalid",
+        "lines": [
+          1561
+        ],
+        "rationale": "Dataset timestamp must be valid ISO 8601 datetime with offset."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "forbidden-dataset-version",
+        "lines": [
+          404
+        ],
+        "rationale": "Forbids 00.xx.xxx draft versions on net-new canonical datasets."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "input-not-found",
+        "lines": [
+          2056
+        ],
+        "rationale": "CLI input path validation."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "internal-pipeline-artifact-leak",
+        "lines": [
+          1679
+        ],
+        "rationale": "Forbids internal pipeline tags (tg_io_*_tag, Balance review outcome, etc.) in dataset text."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "internal-tracking-tag-leak",
+        "lines": [
+          1022,
+          1041
+        ],
+        "rationale": "Forbids internal Draft/MINT/WB/MAP/conversionGap tracking leaks in dataset text."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "invalid-flow-type",
+        "lines": [
+          1310
+        ],
+        "rationale": "Flow typeOfDataSet must be Elementary, Product, or Waste flow."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "invalid-json",
+        "lines": [
+          2095
+        ],
+        "rationale": "Input file must be valid JSON/JSONL."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "invalid-location-of-supply",
+        "lines": [
+          1489
+        ],
+        "rationale": "If present, geography.locationOfSupply must be non-empty."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "missing-flow-root",
+        "lines": [
+          1286
+        ],
+        "rationale": "Flow JSON must contain flowDataSet root."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "no-datasets-found",
+        "lines": [
+          2191
+        ],
+        "rationale": "Input directory must contain at least one dataset."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "non-canonical-initial-version",
+        "lines": [
+          424
+        ],
+        "rationale": "Requires canonical 01.01.000 initial version or predecessor reference."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "permanent-uri-uuid-mismatch",
+        "lines": [
+          956
+        ],
+        "rationale": "permanentDataSetURI uuid query param must match common:UUID."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "permanent-uri-version-mismatch",
+        "lines": [
+          931
+        ],
+        "rationale": "permanentDataSetURI version query param must match dataSetVersion."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "sentinel-timestamp",
+        "lines": [
+          915
+        ],
+        "rationale": "Sentinel 1900-* placeholder timestamp is forbidden."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "unit-process-scope-contradiction",
+        "lines": [
+          1788
+        ],
+        "rationale": "Unit process boundary narrative must not contradict downstream chain inclusion."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "unrecognized-dataset-root",
+        "lines": [
+          2117
+        ],
+        "rationale": "Dataset must contain recognized TIDAS root key."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "version-not-greater-than-predecessor",
+        "lines": [
+          441
+        ],
+        "rationale": "Revision version must strictly increment declared predecessor."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "reference_data_protection",
+        "rationale": "EF 3.1 protected UUID families remain read-only."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "data_admission",
+        "rationale": "Hard admission boundary excluding single-indicator summaries without physical LCI and ELCD/commercial restricted data."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "data_lifecycle",
+        "rationale": "Latest-version baseline and successor rules (adapted to local snapshot store)."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "waste_treatment_methodology",
+        "rationale": "Hazardous isolation, 5 waste archetypes, QRef Input direction, and DOC conservation."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "data_principles",
+        "rationale": "Evidence-backed authoring and non-fabrication invariant."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "authoring_guardrails.regional_gap_no_false_close",
+        "rationale": "Do not falsely close CN unit processes with non-CN providers."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "authoring_guardrails.solution_concentration_and_triple_conservation",
+        "rationale": "Dry/wet/H2O triple mass conservation and concentration harmonization."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "authoring_guardrails.coproduct_boundary_and_sensitivity",
+        "rationale": "Explicit boundary split or physical allocation for co-products."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "authoring_guardrails.canonical_initial_version",
+        "rationale": "Net-new 01.01.000 and strict revision increments."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "authoring_guardrails.process_unit_boundary_narrative_and_pipeline_hygiene",
+        "rationale": "Unit-boundary consistency and zero pipeline artifact leaks."
+      }
+    ],
+    "conditional_boundary_rule": [
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "unauthorized-new-flow",
+        "lines": [
+          1387
+        ],
+        "rationale": "Strip `06_new_flows_to_create_in_dw.csv` whitelist coupling and rewrite alongside `unclosed-new-flow`: BLOCK only unclosed internal bridges, ALLOW declared open-boundary flows in unit-process / partial-termination scope.",
+        "conditionality_fix": {
+          "block_when": "new_flow.declared_role == 'internal_bridge' AND NET_NEW_GAP != 0 (no producer/consumer pair within package)",
+          "allow_when": "task_scope in {'independent_unit_process', 'partial_termination'} AND new_flow.declared_role in {'open_boundary_input', 'open_boundary_output', 'cutoff_waste_or_coproduct'}",
+          "strip_requirements": [
+            "06_new_flows_to_create_in_dw.csv whitelist lookup"
+          ]
+        }
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "unclosed-new-flow",
+        "lines": [
+          1378
+        ],
+        "rationale": "Rewrite from unconditional NET_NEW_GAP!=0 error to conditional trigger: BLOCK only when declared internal intermediate/bridge inside package (`declared_role == 'internal_bridge'`) lacks a QRef owner/consumer pair; ALLOW valid open-boundary input/output/cut-off new flows in independent unit-process or partial-termination tasks.",
+        "conditionality_fix": {
+          "block_when": "new_flow.declared_role == 'internal_bridge' AND NET_NEW_GAP != 0 (no producer/consumer pair within package)",
+          "allow_when": "task_scope in {'independent_unit_process', 'partial_termination'} AND new_flow.declared_role in {'open_boundary_input', 'open_boundary_output', 'cutoff_waste_or_coproduct'}",
+          "strip_requirements": [
+            "06_new_flows_to_create_in_dw.csv whitelist lookup"
+          ]
+        }
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "authoring_guardrails.strict_persistence_order",
+        "rationale": "Adapted from remote DW create/save/online-validate to local staging + SQLite/FTS5 atomic commit."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "authoring_guardrails.flow_sdk_methodology_and_cli_gate",
+        "rationale": "Retain local Flow methodology/unit checks; strip remote DW/platform gating."
+      }
+    ],
+    "platform_ops_strip": [
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "excluded-non-physical-flow",
+        "lines": [
+          1264
+        ],
+        "rationale": "Coupled to workbench-only flow-lock-v2/01b_non_physical_cutoff_exclusions.csv (not in Git); strip platform CSV dependency."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "invalid-console-action-json",
+        "lines": [
+          268,
+          279,
+          292,
+          310
+        ],
+        "rationale": "Workbench console_action_needed.json operational sidecar check; strip for offline benchmark."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "invalid-evidence-reference",
+        "lines": [
+          827
+        ],
+        "rationale": "Workbench demand.json evidence entry check; strip platform wrapper."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "invalid-flow-lock-catalog",
+        "lines": [
+          1032
+        ],
+        "rationale": "Workbench 01_final_locked_flow_catalog_v2.csv schema check; strip platform catalog dependency."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "missing-evidence-acceptance",
+        "lines": [
+          823
+        ],
+        "rationale": "Workbench demand.json evidence/acceptance wrapper check; strip platform wrapper."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "unverified-evidence",
+        "lines": [
+          835
+        ],
+        "rationale": "Workbench demand.json local SHA-256 check; strip platform wrapper."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "unverified-matrix-input",
+        "lines": [
+          809
+        ],
+        "rationale": "Workbench package-closure-manifest.json pinning for flow-lock-v2 CSVs; replace with offline frozen DB manifest."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-data-entry-person-missing",
+        "lines": [
+          1573
+        ],
+        "rationale": "Platform account/person entity metadata; strip/auto-fill in offline sandbox."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-ownership-missing",
+        "lines": [
+          1585
+        ],
+        "rationale": "Platform dataset ownership entity metadata; strip/auto-fill in offline sandbox."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "source-citation-waf-chars",
+        "lines": [
+          1985
+        ],
+        "rationale": "Edge WAF angle-bracket guard for remote Supabase/API gateway; not needed in local SQLite commit."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "engineering_delivery",
+        "rationale": "Workbench repo maintainer & GitHub issue delivery workflow."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "scientific_execution",
+        "rationale": "Workbench runtime.programmatic_worker profile routing."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "legacy_next_actions_executable",
+        "rationale": "Legacy workbench nextActions flag."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "public_state_code_range",
+        "rationale": "Remote Supabase RLS state range metadata."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "editor_scope",
+        "rationale": "Remote editor account visibility scope."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "bulk_mutations_allowed",
+        "rationale": "Remote platform bulk mutation guard."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "sample_mutations_allowed",
+        "rationale": "Remote platform sample mutation guard."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "publication_allowed",
+        "rationale": "Remote platform publication guard."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "elementary_flow_mutations_allowed",
+        "rationale": "Remote platform elementary flow guard (redundant with ef31/elementary-flow-candidate)."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "lcia_factor_mutations_allowed",
+        "rationale": "Remote platform LCIA mutation guard."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "workbench_ops_and_account_oauth",
+        "rationale": "Explicit strip of workbench_ops/*, OAuth/account checks, console_action_needed.json, and 06_new_flows_to_create_in_dw.csv."
+      }
+    ],
+    "case_uuid_blacklist_strip": [
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "banned-generic-waste-sink",
+        "lines": [
+          1276
+        ],
+        "rationale": "2 case-specific generic waste UUID prefixes (31fba8ef-, 4e05fec1-) from flow-guardrails.json; MUST strip."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "forbidden-held-m3-flow",
+        "lines": [
+          1287
+        ],
+        "rationale": "7 case-specific legacy HELD_M3 flow UUIDs from flow-guardrails.json; MUST strip (universal unit-mismatch check handles dimensions)."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "poisoned-entity-key",
+        "lines": [
+          1146
+        ],
+        "rationale": "Case-specific process blacklist from flow-guardrails.json / 05_console_t3 CSV; MUST strip."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "poisoned-flow-reference",
+        "lines": [
+          1298
+        ],
+        "rationale": "Case-specific flow blacklist from flow-guardrails.json / 05_console_t3 CSV; MUST strip."
+      },
+      {
+        "source": "bin/check_package_closure.py",
+        "id": "poisoned-model-member",
+        "lines": [
+          1411
+        ],
+        "rationale": "Case-specific model member blacklist from flow-guardrails.json; MUST strip."
+      },
+      {
+        "source": ".control/flow-guardrails.json",
+        "id": "banned_generic_waste",
+        "entry_count": 2,
+        "prefixes": [
+          "31fba8ef-",
+          "4e05fec1-"
+        ],
+        "uuids": [
+          "31fba8ef-0000-0000-0000-000000000000",
+          "4e05fec1-0000-0000-0000-000000000000"
+        ],
+        "rationale": "Case-specific generic waste sink UUIDs/prefixes (2 UUIDs, 2 prefixes) MUST be purged."
+      },
+      {
+        "source": ".control/flow-guardrails.json",
+        "id": "forbidden_held_m3_flows",
+        "entry_count": 7,
+        "unique_uuid_count": 14,
+        "items": [
+          {
+            "canonical_flow_id": "cf_hydraulic_fluid_30691a",
+            "legacy_flow_key": "30691a38-a947-4b41-991e-194f6c9aa88f@01.01.001",
+            "legacy_uuid": "30691a38-a947-4b41-991e-194f6c9aa88f",
+            "replacement_flow_key": "eafff56c-3487-4345-9f24-00429f61c556@01.01.001"
+          },
+          {
+            "canonical_flow_id": "cf_heavy_fuel_oil_cn",
+            "legacy_flow_key": "553fcf59-9fda-4f07-a2a7-2716d13eb4de@01.01.001",
+            "legacy_uuid": "553fcf59-9fda-4f07-a2a7-2716d13eb4de",
+            "replacement_flow_key": "657a5c5d-f9ef-5bf7-a2df-5e327f8fcc06@01.00.000"
+          },
+          {
+            "canonical_flow_id": "cf_phosphoric_acid_74839d",
+            "legacy_flow_key": "74839d3b-e031-4551-81f5-a9c0aa852515@01.01.000",
+            "legacy_uuid": "74839d3b-e031-4551-81f5-a9c0aa852515",
+            "replacement_flow_key": "3d58da88-b639-49c7-b539-5d57b6ea730e@01.00.000"
+          },
+          {
+            "canonical_flow_id": "cf_potassium_chloride_c0f36a",
+            "legacy_flow_key": "c0f36a80-f6a0-4926-9a92-9c80f5fcb662@01.01.000",
+            "legacy_uuid": "c0f36a80-f6a0-4926-9a92-9c80f5fcb662",
+            "replacement_flow_key": "d07935f5-a661-5a8b-8cbc-387bcdcc6937@01.00.000"
+          },
+          {
+            "canonical_flow_id": "cf_flux_cabca0",
+            "legacy_flow_key": "cabca075-5814-4d7e-8301-140c0b760c46@01.01.000",
+            "legacy_uuid": "cabca075-5814-4d7e-8301-140c0b760c46",
+            "replacement_flow_key": "a1cfa74f-0c50-5557-a021-31d05b5ce4b2@01.00.000"
+          },
+          {
+            "canonical_flow_id": "cf_rivet_d1dda1",
+            "legacy_flow_key": "d1dda16c-6766-4f42-bf41-3a52a5371ae0@01.01.001",
+            "legacy_uuid": "d1dda16c-6766-4f42-bf41-3a52a5371ae0",
+            "replacement_flow_key": "7efb2b5b-7df1-51fb-92ec-1f53009e82fd@01.00.000"
+          },
+          {
+            "canonical_flow_id": "cf_graphitic_lubricant_f5b99c",
+            "legacy_flow_key": "f5b99c8f-758f-4e4d-8cc3-82de36f0c3e2@01.01.002",
+            "legacy_uuid": "f5b99c8f-758f-4e4d-8cc3-82de36f0c3e2",
+            "replacement_flow_key": "75c2dcde-a8c7-5998-8698-2c0276681260@01.00.000"
+          }
+        ],
+        "uuids": [
+          "30691a38-a947-4b41-991e-194f6c9aa88f",
+          "3d58da88-b639-49c7-b539-5d57b6ea730e",
+          "553fcf59-9fda-4f07-a2a7-2716d13eb4de",
+          "657a5c5d-f9ef-5bf7-a2df-5e327f8fcc06",
+          "74839d3b-e031-4551-81f5-a9c0aa852515",
+          "75c2dcde-a8c7-5998-8698-2c0276681260",
+          "7efb2b5b-7df1-51fb-92ec-1f53009e82fd",
+          "a1cfa74f-0c50-5557-a021-31d05b5ce4b2",
+          "c0f36a80-f6a0-4926-9a92-9c80f5fcb662",
+          "cabca075-5814-4d7e-8301-140c0b760c46",
+          "d07935f5-a661-5a8b-8cbc-387bcdcc6937",
+          "d1dda16c-6766-4f42-bf41-3a52a5371ae0",
+          "eafff56c-3487-4345-9f24-00429f61c556",
+          "f5b99c8f-758f-4e4d-8cc3-82de36f0c3e2"
+        ],
+        "rationale": "7 legacy HELD_M3 case entries (14 unique UUIDs: 7 legacy + 7 replacement) MUST be purged; universal exchange-unit-mismatch handles unit dimensions."
+      },
+      {
+        "source": ".control/flow-guardrails.json",
+        "id": "poisoned_providers",
+        "entry_count": 10,
+        "unique_uuid_count": 19,
+        "items": [
+          {
+            "tag": "C2A-PP-02",
+            "status": "DEMOTED_ST0",
+            "entity_key": "0898c8e8-634e-4d53-a956-ae97b7aa91c5@01.01.000",
+            "from_key": "50a11cf0-fb85-5715-8b42-9c59fb43f1c7@01.01.000"
+          },
+          {
+            "tag": "C2A-PP-09",
+            "status": "QUARANTINE_HOLD",
+            "entity_key": "41dafdb0-3a4e-4cd4-bb78-11004b3c1058@01.01.000",
+            "from_key": "14d56ab9-50eb-4f42-9382-32bf3b32b8d6@01.01.000"
+          },
+          {
+            "tag": "C2A-PP-03",
+            "status": "QUARANTINE_HOLD",
+            "entity_key": "44fa277c-7a2e-4732-b7a7-5f9f31cf6d29@01.01.001",
+            "from_key": "da2d966d-fe62-44d4-a127-68488fb800c6@01.01.000"
+          },
+          {
+            "tag": "V2-PP-10",
+            "status": "QUARANTINE_HOLD",
+            "entity_key": "44fa277c-7a2e-4732-b7a7-5f9f31cf6d29@01.01.001",
+            "from_key": "da2d966d-fe62-44dc-ba0f-b1cd7c7cf33e@01.01.002"
+          },
+          {
+            "tag": "C2A-PP-06",
+            "status": "DEMOTED_ST0",
+            "entity_key": "4803d451-5fce-4349-82bb-34ce691e2e4e@01.01.000",
+            "from_key": "d2335464-e0fd-5743-b990-49f16c08f0cd@01.01.000"
+          },
+          {
+            "tag": "C2A-PP-08",
+            "status": "DEMOTED_ST0",
+            "entity_key": "8c44a5ff-5701-4cf6-966b-44aad19d4b90@01.01.000",
+            "from_key": "bda23169-7e25-5757-9111-185f2dc226f0@01.01.001"
+          },
+          {
+            "tag": "C2A-PP-07",
+            "status": "QUARANTINE_HOLD",
+            "entity_key": "9388e829-6ab4-4c2b-9570-06ee15dfd169@01.01.000",
+            "from_key": "4f19a2fe-7b3b-11dd-ad8b-0800200c9a66@03.00.004"
+          },
+          {
+            "tag": "C2A-PP-04",
+            "status": "DEMOTED_ST0",
+            "entity_key": "ad49dd4e-5f68-4881-87d5-24d898848e0f@01.01.000",
+            "from_key": "c3c1abc4-aca6-488d-bbbb-8a9a8bfdf4d3@01.01.002"
+          },
+          {
+            "tag": "C2A-PP-01",
+            "status": "DEMOTED_ST0",
+            "entity_key": "bfb9905d-2846-496d-ba48-9275c1aebf36@01.01.000",
+            "from_key": "1ad2122c-44af-567d-b536-21055cf36a1a@01.01.001"
+          },
+          {
+            "tag": "C2A-PP-05",
+            "status": "QUARANTINE_HOLD",
+            "entity_key": "d6a4bed2-8c06-45c6-b3d9-78da13ed43a7@01.01.000",
+            "from_key": "4f19ca0f-7b3b-11dd-ad8b-0800200c9a66@03.00.004"
+          }
+        ],
+        "uuids": [
+          "0898c8e8-634e-4d53-a956-ae97b7aa91c5",
+          "14d56ab9-50eb-4f42-9382-32bf3b32b8d6",
+          "1ad2122c-44af-567d-b536-21055cf36a1a",
+          "41dafdb0-3a4e-4cd4-bb78-11004b3c1058",
+          "44fa277c-7a2e-4732-b7a7-5f9f31cf6d29",
+          "4803d451-5fce-4349-82bb-34ce691e2e4e",
+          "4f19a2fe-7b3b-11dd-ad8b-0800200c9a66",
+          "4f19ca0f-7b3b-11dd-ad8b-0800200c9a66",
+          "50a11cf0-fb85-5715-8b42-9c59fb43f1c7",
+          "8c44a5ff-5701-4cf6-966b-44aad19d4b90",
+          "9388e829-6ab4-4c2b-9570-06ee15dfd169",
+          "ad49dd4e-5f68-4881-87d5-24d898848e0f",
+          "bda23169-7e25-5757-9111-185f2dc226f0",
+          "bfb9905d-2846-496d-ba48-9275c1aebf36",
+          "c3c1abc4-aca6-488d-bbbb-8a9a8bfdf4d3",
+          "d2335464-e0fd-5743-b990-49f16c08f0cd",
+          "d6a4bed2-8c06-45c6-b3d9-78da13ed43a7",
+          "da2d966d-fe62-44d4-a127-68488fb800c6",
+          "da2d966d-fe62-44dc-ba0f-b1cd7c7cf33e"
+        ],
+        "rationale": "10 poisoned provider case entries (19 unique UUIDs: 9 entity_keys + 10 from_keys) MUST be purged."
+      }
+    ],
+    "empirical_heuristic_advisory": [
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "carbon-reductant-without-direct-co2",
+        "lines": [
+          1949
+        ],
+        "rationale": "Heuristic warning (check_process_balance_warnings) when fossil fuel/reductant lacks direct CO2 output; keep non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "en-contains-chinese",
+        "lines": [
+          835
+        ],
+        "rationale": "Bilingual prose hygiene check; downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "en-contains-fullwidth-punctuation",
+        "lines": [
+          844
+        ],
+        "rationale": "Bilingual punctuation style check; downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "exchange-general-comment-too-long",
+        "lines": [
+          552
+        ],
+        "rationale": "Exchange prose length cap (>500 chars); downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-basename-contains-semicolon",
+        "lines": [
+          1004
+        ],
+        "rationale": "Punctuation formatting style in baseName; downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-bilingual-missing",
+        "lines": [
+          1361,
+          1381,
+          1422
+        ],
+        "rationale": "Bilingual en/zh parity on Flow fields; downgrade to non-blocking advisory in offline benchmark."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-general-comment-missing",
+        "lines": [
+          1411
+        ],
+        "rationale": "Flow generalComment presence/bilingual check; downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-general-comment-too-long",
+        "lines": [
+          1437
+        ],
+        "rationale": "Prose length cap (>5000 chars); downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-synonyms-bilingual-incomplete",
+        "lines": [
+          1464
+        ],
+        "rationale": "Bilingual polish check on optional synonyms; downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "flow-synonyms-recommended",
+        "lines": [
+          1453
+        ],
+        "rationale": "Non-blocking warning recommending common:synonyms."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "functional-unit-language-mismatch",
+        "lines": [
+          1730
+        ],
+        "rationale": "Bilingual parity on functionalUnitOrOther; downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "functional-unit-template-defect",
+        "lines": [
+          1698,
+          1711
+        ],
+        "rationale": "Prose template polish ('of of', '1 单位'); downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "name-segment-language-mismatch",
+        "lines": [
+          499
+        ],
+        "rationale": "Bilingual en/zh segment parity check; downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "redundant-name-flow-properties",
+        "lines": [
+          1396
+        ],
+        "rationale": "Name formatting style check on flowProperties segment; downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "short-description-bilingual-incomplete",
+        "lines": [
+          1115
+        ],
+        "rationale": "GlobalReference shortDescription bilingual polish; downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "technology-chain-prefix-leak",
+        "lines": [
+          1762
+        ],
+        "rationale": "Narrative style check on prepended parent-chain clauses; downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "zh-contains-untranslated-english",
+        "lines": [
+          863
+        ],
+        "rationale": "Bilingual prose boilerplate check; downgrade to non-blocking advisory."
+      },
+      {
+        "source": "bin/dataset_checks/content_hygiene.py",
+        "id": "zh-missing-chinese",
+        "lines": [
+          854
+        ],
+        "rationale": "Bilingual Chinese prose check; downgrade to non-blocking advisory."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "authoring_guardrails.bilingual_name_parity_and_hygiene",
+        "rationale": "Bilingual en/zh parity and boilerplate prose style; non-blocking advisory."
+      },
+      {
+        "source": ".control/policy.json",
+        "id": "authoring_guardrails.tidas_schema_traps",
+        "rationale": "Comment char-limit / punctuation polish; non-blocking advisory (except sentinel URI/timestamp invariants)."
+      }
+    ]
+  }
+}

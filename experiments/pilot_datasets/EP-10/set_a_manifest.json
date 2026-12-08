@@ -1,0 +1,38 @@
+{
+  "buildable_or_repair_targets": 4,
+  "episode_id": "EP-10",
+  "schema": "lci-bench.set-a-episode-manifest.v1",
+  "stages_count": 1,
+  "targets": [
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "built",
+      "target_id": "EP10-T1",
+      "title": "Ceramic fiber bulk wool (Dongtai 8,000 t/a)"
+    },
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "built",
+      "target_id": "EP10-T2",
+      "title": "Ceramic fiber blanket (Dongtai 10,000 t/a)"
+    },
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "built",
+      "target_id": "EP10-T3",
+      "title": "Ceramic fiber board (Dongtai 6,000 t/a)"
+    },
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "built",
+      "target_id": "EP10-T4",
+      "title": "Centrifugal glass wool (Jiangxi 50,000 t/a actual + energy proxy)"
+    }
+  ],
+  "total_targets": 4,
+  "unidentifiable_targets": 0
+}

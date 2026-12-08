@@ -1,0 +1,659 @@
+{
+  "a_empirical_production_vs_offline_baseline": {
+    "calibration_requirement": "Empirical workbench.sqlite Author-succeeded median is 29.27 min (mean 53.73 min) and persisted_draft active units average 2.44 author runs / 6.94 reviews / 122.5 min median wall-clock under 3000ms HTTPS and unbounded review rounds. Offline slimming replaces HTTPS with ~3.35 ms FTS5 + ~366.55 ms APFS CoW + preparsed [Page N] + max_review_rounds=2, but Set A (6 stages) live agent calibration is mandatory before locking budgets.",
+    "expected_offline_slimmed_range_min": {
+      "conservative": 25.0,
+      "nominal": 18.0,
+      "optimistic": 12.0
+    },
+    "local_sandbox_infrastructure_benchmarks": {
+      "cow_clone_apfs_incremental_ms": {
+        "max": 369.34,
+        "mean": 366.84,
+        "median": 366.55,
+        "min": 364.91,
+        "n": 4,
+        "p25": 364.91,
+        "p75": 367.22,
+        "p90": 367.22
+      },
+      "cow_clone_with_root_verify_ms": {
+        "max": 365.58,
+        "mean": 365.58,
+        "median": 365.58,
+        "min": 365.58,
+        "n": 1,
+        "p25": 365.58,
+        "p75": 365.58,
+        "p90": 365.58
+      },
+      "delta_scanner_full_store_ms": {
+        "max": 634.93,
+        "mean": 609.6,
+        "median": 596.94,
+        "min": 596.92,
+        "n": 3,
+        "p25": 596.92,
+        "p75": 596.94,
+        "p90": 596.94
+      },
+      "snapshot_entities": {
+        "flows": 6956,
+        "models": 96,
+        "process_versions": 8451,
+        "processes_unique": 5881
+      },
+      "sqlite_fts5_search_ms": {
+        "max": 95.88,
+        "mean": 15.13,
+        "median": 3.35,
+        "min": 1.48,
+        "n": 12,
+        "p25": 1.97,
+        "p75": 14.07,
+        "p90": 17.74
+      },
+      "sqlite_lookup_entity_ms": {
+        "max": 1.42,
+        "mean": 0.76,
+        "median": 0.7,
+        "min": 0.51,
+        "n": 25,
+        "p25": 0.61,
+        "p75": 0.82,
+        "p90": 0.95
+      }
+    },
+    "workbench_sqlite_empirical": {
+      "active_unit_aggregates": {
+        "open": {
+          "author_min": {
+            "max": 467.07,
+            "mean": 89.96,
+            "median": 65.31,
+            "min": 0.81,
+            "n": 32,
+            "p25": 23.34,
+            "p75": 131.52,
+            "p90": 152.46
+          },
+          "author_runs": {
+            "max": 5.0,
+            "mean": 1.62,
+            "median": 1.0,
+            "min": 1.0,
+            "n": 32,
+            "p25": 1.0,
+            "p75": 2.0,
+            "p90": 3.0
+          },
+          "review_rounds": {
+            "max": 9.0,
+            "mean": 2.25,
+            "median": 1.5,
+            "min": 0.0,
+            "n": 32,
+            "p25": 0.0,
+            "p75": 3.0,
+            "p90": 5.0
+          },
+          "total_min": {
+            "max": 471.74,
+            "mean": 93.01,
+            "median": 65.34,
+            "min": 0.81,
+            "n": 32,
+            "p25": 26.46,
+            "p75": 132.51,
+            "p90": 155.83
+          }
+        },
+        "persisted_draft": {
+          "author_min": {
+            "max": 594.38,
+            "mean": 193.14,
+            "median": 118.27,
+            "min": 13.11,
+            "n": 18,
+            "p25": 28.9,
+            "p75": 311.36,
+            "p90": 435.05
+          },
+          "author_runs": {
+            "max": 6.0,
+            "mean": 2.44,
+            "median": 2.0,
+            "min": 1.0,
+            "n": 18,
+            "p25": 1.0,
+            "p75": 3.0,
+            "p90": 4.0
+          },
+          "review_rounds": {
+            "max": 23.0,
+            "mean": 6.94,
+            "median": 3.5,
+            "min": 1.0,
+            "n": 18,
+            "p25": 2.0,
+            "p75": 9.0,
+            "p90": 14.0
+          },
+          "total_min": {
+            "max": 669.22,
+            "mean": 205.57,
+            "median": 122.49,
+            "min": 15.44,
+            "n": 18,
+            "p25": 32.24,
+            "p75": 335.17,
+            "p90": 456.95
+          }
+        }
+      },
+      "duration_minutes_by_role_status": {
+        "author:failed": {
+          "max": 253.37,
+          "mean": 109.53,
+          "median": 112.78,
+          "min": 0.0,
+          "n": 25,
+          "p25": 44.58,
+          "p75": 151.06,
+          "p90": 223.63
+        },
+        "author:stopped": {
+          "max": 46.58,
+          "mean": 14.19,
+          "median": 5.53,
+          "min": 0.81,
+          "n": 5,
+          "p25": 5.49,
+          "p75": 12.51,
+          "p90": 12.51
+        },
+        "author:succeeded": {
+          "max": 307.46,
+          "mean": 53.73,
+          "median": 29.27,
+          "min": 7.95,
+          "n": 66,
+          "p25": 21.45,
+          "p75": 62.65,
+          "p90": 116.73
+        },
+        "reviewer:failed": {
+          "max": 8.45,
+          "mean": 0.98,
+          "median": 0.02,
+          "min": 0.0,
+          "n": 28,
+          "p25": 0.02,
+          "p75": 0.03,
+          "p90": 3.63
+        },
+        "reviewer:running": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 1,
+          "p25": 0.0,
+          "p75": 0.0,
+          "p90": 0.0
+        },
+        "reviewer:succeeded": {
+          "max": 9.75,
+          "mean": 1.94,
+          "median": 1.81,
+          "min": 0.19,
+          "n": 152,
+          "p25": 1.37,
+          "p75": 2.34,
+          "p90": 2.71
+        }
+      },
+      "duration_seconds_by_role_status": {
+        "author:failed": {
+          "max": 15202.25,
+          "mean": 6571.64,
+          "median": 6767.07,
+          "min": 0.04,
+          "n": 25,
+          "p25": 2674.96,
+          "p75": 9063.45,
+          "p90": 13418.08
+        },
+        "author:stopped": {
+          "max": 2794.85,
+          "mean": 851.11,
+          "median": 331.64,
+          "min": 48.68,
+          "n": 5,
+          "p25": 329.61,
+          "p75": 750.77,
+          "p90": 750.77
+        },
+        "author:succeeded": {
+          "max": 18447.35,
+          "mean": 3223.65,
+          "median": 1756.5,
+          "min": 477.24,
+          "n": 66,
+          "p25": 1287.02,
+          "p75": 3758.77,
+          "p90": 7003.92
+        },
+        "reviewer:failed": {
+          "max": 507.01,
+          "mean": 58.79,
+          "median": 1.34,
+          "min": 0.0,
+          "n": 28,
+          "p25": 1.16,
+          "p75": 1.85,
+          "p90": 217.74
+        },
+        "reviewer:running": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 1,
+          "p25": 0.0,
+          "p75": 0.0,
+          "p90": 0.0
+        },
+        "reviewer:succeeded": {
+          "max": 584.81,
+          "mean": 116.1,
+          "median": 108.43,
+          "min": 11.48,
+          "n": 152,
+          "p25": 82.41,
+          "p75": 140.31,
+          "p90": 162.64
+        }
+      },
+      "pool_usage_counts": {
+        "codex-sub-sol": 37,
+        "devin-pro": 26,
+        "dsh-cluster": 39,
+        "openai-grant-review": 175
+      },
+      "review_duration_seconds": {
+        "max": 880.43,
+        "mean": 94.27,
+        "median": 92.45,
+        "min": 0.0,
+        "n": 197,
+        "p25": 44.26,
+        "p75": 130.4,
+        "p90": 160.57
+      },
+      "review_kind_counts": {
+        "boundary_dispute": 36,
+        "delivery_ready": 97,
+        "partial_revision": 55,
+        "scientific": 9
+      },
+      "review_status_counts": {
+        "completed": 174,
+        "failed": 22,
+        "running": 1
+      },
+      "review_verdict_counts": {
+        "blocked": 24,
+        "needs_revision": 136,
+        "pass": 36,
+        "pending": 1
+      },
+      "reviews_total": 197,
+      "run_role_status_counts": {
+        "author:failed": 25,
+        "author:stopped": 5,
+        "author:succeeded": 66,
+        "reviewer:failed": 28,
+        "reviewer:running": 1,
+        "reviewer:succeeded": 152
+      },
+      "run_status_counts": {
+        "failed": 53,
+        "running": 1,
+        "stopped": 5,
+        "succeeded": 218
+      },
+      "runs_total": 277,
+      "unit_status_counts": {
+        "open": 76,
+        "persisted_draft": 18
+      },
+      "units_total": 94
+    }
+  },
+  "b_stage_execution_budget_tiers": {
+    "grand_total_stage_executions": {
+      "tier1_plus_tier2": [
+        320,
+        390
+      ],
+      "tier1_to_tier3": [
+        364,
+        434
+      ]
+    },
+    "tier_1": {
+      "core_2_methods_r3_extra_2_reps_6cluster": 48,
+      "core_2_methods_r3_extra_2_reps_full": 88,
+      "main_4_methods_x_22_stages": 88,
+      "rq3_arms_a_and_c_x_10_transitions_x_2_core": 40,
+      "rq4_deterministic_and_noop_baselines": 4,
+      "total_range": [
+        180,
+        220
+      ]
+    },
+    "tier_2": {
+      "3_single_factor_ablations_x_12_stage_subset": 36,
+      "3_single_factor_ablations_x_22_stages": 66,
+      "d_plus_d_minus_paired_injection": 12,
+      "oracle_assisted_2_core_x_22_stages": 44,
+      "second_model_and_budget_gradients_6cluster_subset": 48,
+      "total_range": [
+        140,
+        170
+      ]
+    },
+    "tier_3": {
+      "additional_stage_executions": 44,
+      "frozen_rule_transfer_2x2_set_b": 44,
+      "set_a_distillation_calibration_note": "Offline rule distillation uses Set A trajectories only (6 stages / 19 targets)"
+    }
+  },
+  "c_critical_path_wall_clock": {
+    "dag_sequential_waves": {
+      "critical_path_floor_waves": 3,
+      "rq3_10_transitions_2x_lpt": 5,
+      "rq3_10_transitions_4x_lpt": 3,
+      "set_b_22_stages_1x": 22,
+      "set_b_22_stages_2x_lpt": 11,
+      "set_b_22_stages_4x_lpt": 6
+    },
+    "scenarios": {
+      "conservative_25m": {
+        "all_tiers_with_t3_hours_4x": 45.83,
+        "assumed_stage_latency_min": 25.0,
+        "note": "Conservative offline stage latency with 2-round review revisions",
+        "single_22stage_sweep_hours": {
+          "concurrency_1x": 9.17,
+          "concurrency_2x": 4.58,
+          "concurrency_4x": 2.5
+        },
+        "tier1_compact_180_hours": {
+          "concurrency_2x": 36.67,
+          "concurrency_4x": 21.67
+        },
+        "tier1_full_220_hours": {
+          "concurrency_2x": 45.0,
+          "concurrency_4x": 25.0
+        },
+        "tier1_plus_tier2_compact_320_hours_4x": 40.83
+      },
+      "empirical_prod_p50_31m": {
+        "all_tiers_with_t3_hours_4x": 57.02,
+        "assumed_stage_latency_min": 31.1,
+        "note": "Production workbench.sqlite Author-succeeded median (29.27m) + Reviewer-succeeded median (1.81m)",
+        "single_22stage_sweep_hours": {
+          "concurrency_1x": 11.4,
+          "concurrency_2x": 5.7,
+          "concurrency_4x": 3.11
+        },
+        "tier1_compact_180_hours": {
+          "concurrency_2x": 45.61,
+          "concurrency_4x": 26.95
+        },
+        "tier1_full_220_hours": {
+          "concurrency_2x": 55.98,
+          "concurrency_4x": 31.1
+        },
+        "tier1_plus_tier2_compact_320_hours_4x": 50.8
+      },
+      "nominal_slim_18m": {
+        "all_tiers_with_t3_hours_4x": 33.0,
+        "assumed_stage_latency_min": 18.0,
+        "note": "Nominal expected offline multi-role/autonomous stage latency",
+        "single_22stage_sweep_hours": {
+          "concurrency_1x": 6.6,
+          "concurrency_2x": 3.3,
+          "concurrency_4x": 1.8
+        },
+        "tier1_compact_180_hours": {
+          "concurrency_2x": 26.4,
+          "concurrency_4x": 15.6
+        },
+        "tier1_full_220_hours": {
+          "concurrency_2x": 32.4,
+          "concurrency_4x": 18.0
+        },
+        "tier1_plus_tier2_compact_320_hours_4x": 29.4
+      },
+      "optimistic_slim_12m": {
+        "all_tiers_with_t3_hours_4x": 22.0,
+        "assumed_stage_latency_min": 12.0,
+        "note": "Offline slimmed CoW+FTS5+preparsed [Page N] + max_review_rounds=2",
+        "single_22stage_sweep_hours": {
+          "concurrency_1x": 4.4,
+          "concurrency_2x": 2.2,
+          "concurrency_4x": 1.2
+        },
+        "tier1_compact_180_hours": {
+          "concurrency_2x": 17.6,
+          "concurrency_4x": 10.4
+        },
+        "tier1_full_220_hours": {
+          "concurrency_2x": 21.6,
+          "concurrency_4x": 12.0
+        },
+        "tier1_plus_tier2_compact_320_hours_4x": 19.6
+      }
+    }
+  },
+  "d_multi_role_token_and_cost_scenarios": {
+    "economy_180k_tokens_per_stage": {
+      "blended_usd_per_1m_tokens_if_api": 4.0,
+      "full_with_tier3_364_to_434_api_usd": [
+        262.08,
+        312.48
+      ],
+      "tier1_180_to_220_tokens_M": [
+        32.4,
+        39.6
+      ],
+      "tier1_api_equivalent_usd": [
+        129.6,
+        158.4
+      ],
+      "tier1_plus_tier2_320_to_390_tokens_M": [
+        57.6,
+        70.2
+      ],
+      "tier1_plus_tier2_api_equivalent_usd": [
+        230.4,
+        280.8
+      ],
+      "tokens_per_stage": {
+        "author": 135000,
+        "lead": 15000,
+        "reviewer_up_to_2_rounds": 30000,
+        "total": 180000
+      }
+    },
+    "evaluator_cost_separation_policy": "Independent Q-C-E deterministic evaluator has zero LLM-as-a-Judge API cost and is accounted separately from method efficiency denominators.",
+    "heavy_500k_tokens_per_stage": {
+      "blended_usd_per_1m_tokens_if_api": 6.0,
+      "full_with_tier3_364_to_434_api_usd": [
+        1092.0,
+        1302.0
+      ],
+      "tier1_180_to_220_tokens_M": [
+        90.0,
+        110.0
+      ],
+      "tier1_api_equivalent_usd": [
+        540.0,
+        660.0
+      ],
+      "tier1_plus_tier2_320_to_390_tokens_M": [
+        160.0,
+        195.0
+      ],
+      "tier1_plus_tier2_api_equivalent_usd": [
+        960.0,
+        1170.0
+      ],
+      "tokens_per_stage": {
+        "author": 380000,
+        "lead": 40000,
+        "reviewer_up_to_2_rounds": 80000,
+        "total": 500000
+      }
+    },
+    "nominal_320k_tokens_per_stage": {
+      "blended_usd_per_1m_tokens_if_api": 5.0,
+      "full_with_tier3_364_to_434_api_usd": [
+        582.4,
+        694.4
+      ],
+      "tier1_180_to_220_tokens_M": [
+        57.6,
+        70.4
+      ],
+      "tier1_api_equivalent_usd": [
+        288.0,
+        352.0
+      ],
+      "tier1_plus_tier2_320_to_390_tokens_M": [
+        102.4,
+        124.8
+      ],
+      "tier1_plus_tier2_api_equivalent_usd": [
+        512.0,
+        624.0
+      ],
+      "tokens_per_stage": {
+        "author": 240000,
+        "lead": 25000,
+        "reviewer_up_to_2_rounds": 55000,
+        "total": 320000
+      }
+    },
+    "subscription_vs_api_note": "Subscription/grant pools absorb primary Author+Reviewer runs; API-equivalent USD represents upper-bound unsubsidized cloud cost."
+  },
+  "e_human_blind_audit_time": {
+    "combined_human_blind_audit_person_hours": [
+      22.7,
+      45.5
+    ],
+    "indeterminate_pool_blind_dual_audit": {
+      "annotators_per_case": 2,
+      "assumed_indeterminate_rate_range": [
+        0.05,
+        0.15
+      ],
+      "expected_indeterminate_cases": [
+        14,
+        43
+      ],
+      "minutes_per_case_per_annotator": [
+        10,
+        15
+      ],
+      "tier1_target_outcomes_4_methods_x_71": 284,
+      "total_person_hours": [
+        4.7,
+        21.5
+      ]
+    },
+    "overlapping_dual_annotator_tier1_kappa_audit": {
+      "annotators_per_target": 2,
+      "minutes_per_target_per_annotator": [
+        15,
+        20
+      ],
+      "stratified_targets_audited": 36,
+      "total_person_hours": [
+        18.0,
+        24.0
+      ]
+    },
+    "scope_claim_boundary": "Scoped purely to evaluator fairness verification (Cohen's kappa & blind Indeterminate audit); not claimed as a large-scale human production trial."
+  },
+  "f_preregistered_cut_triggers": {
+    "calibration_gate": "Run Set A (4 episodes, 6 stages, 19 targets) live agent calibration across DirectAutonomous and StateGatedWorkbench BEFORE locking final Tier 1-3 execution matrix.",
+    "regime_a_green": {
+      "action": "Execute full Tier 1 (220 stage-execs, full 12-cluster R=3) + full Tier 2 (170 stage-execs) + Tier 3 (+44 stage-execs).",
+      "condition": "Set A live median stage latency <= 20.0 min"
+    },
+    "regime_b_amber": {
+      "action": "Preserve full Tier 1 main matrix & RQ3/RQ4, switch R=3 core repetitions to pre-registered 6-cluster stratified subset (Tier 1 = 180 stage-execs); run Tier 2 with 6-cluster ablation subset (140 stage-execs); defer Tier 3 unless spare wall-clock remains.",
+      "condition": "20.0 min < Set A live median stage latency <= 30.0 min"
+    },
+    "regime_c_red": {
+      "action": "Hard-protect Tier 1 (180 stage-execs with 6-cluster R=3); restrict Tier 2 strictly to D+/D- injection (12) + 6-cluster Oracle/model/ablation slices (<= 96 stage-execs); drop Tier 3 Frozen-rule transfer completely.",
+      "condition": "Set A live median stage latency > 30.0 min (or single-stage p90 > 75 min)"
+    }
+  },
+  "roster_anchor": {
+    "set_a": {
+      "buildable_or_repair": 16,
+      "clusters": 3,
+      "episodes": 4,
+      "multi_stage_episodes": 1,
+      "stages": 6,
+      "targets_total": 19,
+      "unidentifiable": 3
+    },
+    "set_b": {
+      "anti_false_refusal_controls": 6,
+      "buildable_or_repair": 65,
+      "clusters": 12,
+      "complementary_zero_case_leakage_clusters": 3,
+      "episodes": 12,
+      "multi_stage_episodes": 8,
+      "rq3_post_stage1_transitions": 10,
+      "stages": 22,
+      "standalone_diagnostic_episodes": 2,
+      "standalone_m1_episodes": 2,
+      "strict_double_clean_clusters": 9,
+      "targets_total": 71,
+      "three_stage_cross_maintenance_episodes": 2,
+      "two_stage_episodes": 6,
+      "unidentifiable": 6
+    },
+    "set_b_episode_stage_lengths": [
+      2,
+      2,
+      3,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1,
+      3,
+      1,
+      1
+    ],
+    "set_b_rq3_post_s1_lengths": [
+      1,
+      1,
+      2,
+      1,
+      1,
+      1,
+      1,
+      2
+    ]
+  },
+  "schema": "icml-lca-compute-budget-calibration.v1"
+}

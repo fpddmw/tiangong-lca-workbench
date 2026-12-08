@@ -1,0 +1,55 @@
+{
+  "documents": [
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-0084",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 141,
+      "parsed_pages": 141,
+      "sector": "insulation_materials",
+      "sha256_prefix": "9b1c5bf8bc9b",
+      "title": "dongtai ceramic fiber eia 2024"
+    },
+    {
+      "doc_genre": "acceptance_report",
+      "doc_id": "DOC-0087",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 81,
+      "parsed_pages": 81,
+      "sector": "insulation_materials",
+      "sha256_prefix": "556c4c0c623f",
+      "title": "huamei jiangxi glass wool acceptance 2020"
+    },
+    {
+      "doc_genre": "acceptance_report",
+      "doc_id": "DOC-1308",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 69,
+      "parsed_pages": 69,
+      "sector": "insulation_materials",
+      "sha256_prefix": "98748eca3417",
+      "title": "yinchuan glass wool acceptance review"
+    },
+    {
+      "doc_genre": "energy_audit",
+      "doc_id": "DOC-1309",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 4,
+      "parsed_pages": 4,
+      "sector": "insulation_materials",
+      "sha256_prefix": "dd4f1310ab44",
+      "title": "yinchuan glass wool energy conservation approval"
+    },
+    {
+      "doc_genre": "distractor_same_domain",
+      "doc_id": "DOC-1334",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 94,
+      "parsed_pages": 94,
+      "sector": "insulation_materials",
+      "sha256_prefix": "f07fc81f3077",
+      "title": "pengzhou fiberglass reinforcement textile eia"
+    }
+  ],
+  "episode_id": "EP-10"
+}

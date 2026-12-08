@@ -1,0 +1,1118 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "Intended for use in LCA modelling of a gate-to-gate tannery production mix covering pre-tanning and tanning up to an intermediate leather state entering post-tanning/finishing. Supports linking upstream tannery operations to downstream post-tanning/finishing datasets while keeping those stages separated.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "用于在生命周期评价（LCA）中对制革厂厂内生产组合进行门到门建模，涵盖浸灰前处理与鞣制阶段，产出可进入复鞣/整饰的中间皮革状态。用于与下游复鞣/整饰数据集衔接并保持各阶段分离。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40_03.00.003.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-10-25T16:44:41.871Z"
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/datasetdetail/process.xhtml?uuid=2cc5fc04-c1c7-4f1d-a456-705d8741cf57&version=01.01.000",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Output exchange 1: Reference product output (intermediate leather) from pre-tanning + tanning gate-to-gate operations, supplying downstream post-tanning/finishing where leather dust can be generated. Full note: Data treatment and extrapolation principles, exchange 1; Flow 452f920c-059e-4a3c-8677-f58abc7f8962@01.01.001. [tg_io_kind_tag=product] [tg_io_uom_tag=kg]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "输出交换1：预鞣 + 鞣制 gate-to-gate 作业的参考产品输出（中间皮革），供给下游后鞣/整饰（可能产生皮革粉尘）。为匹配定量参考，数量设为 1 kg；所提供的参考资料不支持进一步拆分。证据：过程定义：quantitative_reference 指定 1 kg 输出“加工中的皮/皮革（用于后鞣和整饰）”。| 过程定义（提供的上下文）：quantitativ… 完整说明见“数据处理和外推原则”交换1；Flow 452f920c-059e-4a3c-8677-f58abc7f8962@01.01.001。 [tg_io_kind_tag=product] [tg_io_uom_tag=kg]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "452f920c-059e-4a3c-8677-f58abc7f8962",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=452f920c-059e-4a3c-8677-f58abc7f8962&version=01.01.000",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Wet-blue bovine hide; Salting and chrome tanning; In  factory",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "牛蓝湿皮; 盐渍法和铬鞣生产; 在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Main raw material input to produce tanned/intermediate leather; specific hide type (bovine/ovine etc.) not specified in provided context. Amount not provided in primary cluster snippets. Evidence: Cluster C1 describes a gate-to-gate tanning system beginning with hides/skins as the core input (process chain includes beamhouse operations). | Industry average estimate (expert judgement) [tg_io_kind_tag=raw_material] [tg_io_uom_tag=kg]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "用于生产鞣制/中间皮革的主要原材料投入；在所提供的上下文中未指定具体皮种（牛皮/羊皮等）。在主要集群片段中未提供用量。证据：Cluster C1 描述了一个从皮张/皮革作为核心投入开始的 gate-to-gate 鞣制系统（工艺链包括 beamhouse 工序）。| 行业平均估算（专家判断）[tg_io_kind_tag=raw_material] [tg_io_uom_tag=kg]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.0846154",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "440c2098-2f4e-4632-9dcf-32329bcbe4de",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=440c2098-2f4e-4632-9dcf-32329bcbe4de&version=01.01.000",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Raw bovine hide; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "牛生皮; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "1d3e2e18-8a73-52c8-bd01-7c4f57691617",
+                "@type": "source data set",
+                "@uri": "../sources/1d3e2e18-8a73-52c8-bd01-7c4f57691617_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Product environmental footprint of New Zealand leather production, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Eylem Kılıç, Sarah J. McLaren, Geoff",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "新西兰皮革生产的产品环境足迹，《国际生命周期评估期刊》。Eylem Kılıç，Sarah J. McLaren，Geoff",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60",
+                "@type": "source data set",
+                "@uri": "../sources/9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Use of Life Cycle assessment in the procedure for the establishment of environmental criteria in the catalan ECO-label of leather, THE INTERNATIONAL JOURNAL OF",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "在加泰罗尼亚皮革ECO标签制定环境标准的程序中使用生命周期评估，《国际期刊》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "1b8691c2-72dd-530d-95f0-99d708575d19",
+                "@type": "source data set",
+                "@uri": "../sources/1b8691c2-72dd-530d-95f0-99d708575d19_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Recovery and utilization of proteinous wastes of leather making: a review, REVIEWS IN ENVIRONMENTAL SCIENCE AND BIO/TECHNOLOGY. Victor John Sundar, Arumugam",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "皮革制造蛋白质废弃物的回收与利用：综述，《环境科学与生物/技术评论》（REVIEWS IN ENVIRONMENTAL SCIENCE AND BIO/TECHNOLOGY）。Victor John Sundar，Arumugam",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.0846154"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Input exchange 3: Aggregate input of tanning chemicals (tanning agents; chromium salts where applicable). Full note: Data treatment and extrapolation principles, exchange 3; Flow e424b700-572f-47a1-b121-319b17dd71ad@01.01.000. [tg_io_kind_tag=auxiliary] [tg_io_uom_tag=kg]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "输入交换3：鞣制化学品的汇总投入（鞣剂；适用时为铬盐）。生产混合路线不固定铬鞣与无铬鞣的比例。主集群片段未提供用量。证据：Cluster C1 的关键中间流包括“用于鞣制的化学品（例如：铬盐/鞣剂）”；所提供片段中无用量数据。 完整说明见“数据处理和外推原则”交换3；Flow e424b700-572f-47a1-b121-319b17dd71ad@01.01.000。 [tg_io_kind_tag=auxiliary] [tg_io_uom_tag=kg]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.040",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e424b700-572f-47a1-b121-319b17dd71ad",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=e424b700-572f-47a1-b121-319b17dd71ad&version=01.01.000",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Synthetic organic tanning substances, inorganic tanning substances, tanning preparations, enzymatic preparations for pre-tanning; Finished product, manufactured; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "合成有机鞣料，无机鞣料，鞣料制剂，预鞣革用的酶制剂; 成品，已制造; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "1d3e2e18-8a73-52c8-bd01-7c4f57691617",
+                "@type": "source data set",
+                "@uri": "../sources/1d3e2e18-8a73-52c8-bd01-7c4f57691617_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Product environmental footprint of New Zealand leather production, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Eylem Kılıç, Sarah J. McLaren, Geoff",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "新西兰皮革生产的产品环境足迹，《国际生命周期评估期刊》。Eylem Kılıç，Sarah J. McLaren，Geoff",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60",
+                "@type": "source data set",
+                "@uri": "../sources/9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Use of Life Cycle assessment in the procedure for the establishment of environmental criteria in the catalan ECO-label of leather, THE INTERNATIONAL JOURNAL OF",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "在加泰罗尼亚皮革ECO标签制定环境标准的程序中使用生命周期评估，《国际期刊》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "97a2d96d-714e-502a-883a-9bc758462b88",
+                "@type": "source data set",
+                "@uri": "../sources/97a2d96d-714e-502a-883a-9bc758462b88_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Chromium recovery from tannery sludge by bioleaching and its reuse in tanning process, JOURNAL OF CLEANER PRODUCTION. Hongrui Ma, Jianjun Zhou, Li Hua, Fengxia",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "通过生物浸出从制革污泥中回收铬及其在鞣制过程中的再利用，JOURNAL OF CLEANER PRODUCTION。Hongrui Ma, Jianjun Zhou, Li Hua, Fengxia",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "8adc86cd-ff0f-5655-89a8-7f2cd993f2a7",
+                "@type": "source data set",
+                "@uri": "../sources/8adc86cd-ff0f-5655-89a8-7f2cd993f2a7_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Circular economy practices in the leather industry: A practical step towards sustainable development, JOURNAL OF CLEANER PRODUCTION. Md. Abdul Moktadir, Hadi",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "皮革行业的循环经济实践：迈向可持续发展的务实一步，《清洁生产期刊》（JOURNAL OF CLEANER PRODUCTION）。Md. Abdul Moktadir, Hadi",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "adcea052-4ae7-5cca-8621-97f0f35bda72",
+                "@type": "source data set",
+                "@uri": "../sources/adcea052-4ae7-5cca-8621-97f0f35bda72_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Progress in sustainable technologies of leather wastes valorization as solutions for the circular economy, JOURNAL OF CLEANER PRODUCTION. Katarzyna Chojnacka,",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "皮革废弃物资源化的可持续技术进展：作为循环经济解决方案，《JOURNAL OF CLEANER PRODUCTION》。Katarzyna Chojnacka，",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "d4749592-c4dd-5159-b116-e8876d1b786b",
+                "@type": "source data set",
+                "@uri": "../sources/d4749592-c4dd-5159-b116-e8876d1b786b_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Turning problem into possibility: A comprehensive review on leather solid waste intra-valorization attempts for leather processing, JOURNAL OF CLEANER",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "变问题为可能：关于皮革加工中皮革固体废弃物内部增值利用尝试的综合综述，《JOURNAL OF CLEANER》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "e8c93720-6fde-55f7-8156-56cc76fb12ef",
+                "@type": "source data set",
+                "@uri": "../sources/e8c93720-6fde-55f7-8156-56cc76fb12ef_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "The chromium migration risk from tannery sludge into shallow soil and groundwater: Influence factors, modeling, and microbial response, JOURNAL OF CLEANER",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "制革污泥中铬向浅层土壤和地下水迁移的风险：影响因素、建模与微生物响应，《清洁生产期刊》（JOURNAL OF CLEANER）",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.040"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Input exchange 4: Process water used within tannery gate-to-gate operations. Full note: Data treatment and extrapolation principles, exchange 4; Flow e5d6e25f-7219-4b51-ba00-7495699926e0@00.00.001. [tg_io_kind_tag=resource] [tg_io_uom_tag=kg]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "输入交换4：在制革厂门到门（gate-to-gate）运营过程中使用的工艺用水。文献表明每处理一吨生皮会产生大量废水，但在所提供的 C1 片段中，没有与 1 kg 中间皮革一致的基准值；因此将该数量设为 null。证据：集群 C1 的关键中间流包括门到门鞣制过程中的“工艺用水”。| 行业平均估计（专家判断）：取中值 60 kg 水/ kg 生皮，并按 1,000 kg… 完整说明见“数据处理和外推原则”交换4；Flow e5d6e25f-7219-4b51-ba00-7495699926e0@00.00.001。 [tg_io_kind_tag=resource] [tg_io_uom_tag=kg]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1.01538",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e5d6e25f-7219-4b51-ba00-7495699926e0",
+            "@type": "flow data set",
+            "@uri": "../flows/e5d6e25f-7219-4b51-ba00-7495699926e0_00.00.001.xml",
+            "@version": "00.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Process water",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "工艺用水",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "1d3e2e18-8a73-52c8-bd01-7c4f57691617",
+                "@type": "source data set",
+                "@uri": "../sources/1d3e2e18-8a73-52c8-bd01-7c4f57691617_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Product environmental footprint of New Zealand leather production, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Eylem Kılıç, Sarah J. McLaren, Geoff",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "新西兰皮革生产的产品环境足迹，《国际生命周期评估期刊》。Eylem Kılıç，Sarah J. McLaren，Geoff",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60",
+                "@type": "source data set",
+                "@uri": "../sources/9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Use of Life Cycle assessment in the procedure for the establishment of environmental criteria in the catalan ECO-label of leather, THE INTERNATIONAL JOURNAL OF",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "在加泰罗尼亚皮革ECO标签制定环境标准的程序中使用生命周期评估，《国际期刊》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "1.01538"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Electricity used for mechanical operations and utilities within pre-tanning + tanning. No amount provided in primary cluster snippets. Evidence: Cluster C1 key intermediate flows include 'electricity/thermal energy' within gate-to-gate tanning. | Industry average estimate (expert judgement): allocating ~50 kWh per 100 m2 to a 1 kg intermediate (semi-finished / in-process) leather functional unit gives an order-of-magnitude ~0.5 kWh/kg for gate-to-gate [tg_io_kind_tag=energy] [tg_io_uom_tag=kWh]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "在预鞣 + 鞣制过程中用于机械操作和公用工程的电力。主集群片段中未提供用量。证据：集群 C1 的关键中间流包括门到门（gate-to-gate）鞣制环节内的“电力/热能”。| 行业平均估算（专家判断）：将约 50 kWh/100 m2 分摊到以 1 kg 中间体（半成品/在制品）皮革为功能单位，可得到门到门量级约为 ~0.5 kWh/kg [tg_io_kind_tag=energy] [tg_io_uom_tag=kWh]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.50",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=3d76981f-964a-4865-b588-0e067a2a1163&version=01.01.003",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Alternating current; grid-average electricity supply; consumption mix, to user; 1–35 kV",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "交流电; 电网平均供电; 消费组合，到用户; 1–35千伏",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "1d3e2e18-8a73-52c8-bd01-7c4f57691617",
+                "@type": "source data set",
+                "@uri": "../sources/1d3e2e18-8a73-52c8-bd01-7c4f57691617_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Product environmental footprint of New Zealand leather production, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Eylem Kılıç, Sarah J. McLaren, Geoff",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "新西兰皮革生产的产品环境足迹，《国际生命周期评估期刊》。Eylem Kılıç，Sarah J. McLaren，Geoff",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60",
+                "@type": "source data set",
+                "@uri": "../sources/9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Use of Life Cycle assessment in the procedure for the establishment of environmental criteria in the catalan ECO-label of leather, THE INTERNATIONAL JOURNAL OF",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "在加泰罗尼亚皮革ECO标签制定环境标准的程序中使用生命周期评估，《国际期刊》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "9abdf235-b9c5-5a95-949d-58aa3ee6c13a",
+                "@type": "source data set",
+                "@uri": "../sources/9abdf235-b9c5-5a95-949d-58aa3ee6c13a_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Material flows in the life cycle of leather, JOURNAL OF CLEANER PRODUCTION. Kurian Joseph, N. Nithya. 2009-05.",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "皮革生命周期中的物质流，《JOURNAL OF CLEANER PRODUCTION》。Kurian Joseph，N. Nithya。2009-05。",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.50"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Thermal energy for process heating/drying needs within pre-tanning + tanning. Carrier not specified in provided context; assumed natural gas heat as a common industrial thermal source; amount unknown. Evidence: Cluster C1 key intermediate flows include 'electricity/thermal energy'; fuel/carrier not specified in provided snippets, so a placeholder heat-from-natural-gas flow is used without amount. | Industry average estimate (expert judgement) [tg_io_kind_tag=energy] [tg_io_uom_tag=m3]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "预鞣 + 鞣制阶段用于工艺加热/干燥需求的热能。所提供的上下文未指定载体；假定为天然气供热，作为常见的工业热源；用量未知。证据：Cluster C1 的关键中间流包括“电力/热能”；在所提供的片段中未指定燃料/载体，因此使用“天然气供热”的占位流且不含用量。| 行业平均估算（专家判断）[tg_io_kind_tag=energy] [tg_io_uom_tag=m3]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "6.70",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "260672cc-62f0-48c3-b09e-22e71519be74",
+            "@type": "flow data set",
+            "@uri": "../flows/260672cc-62f0-48c3-b09e-22e71519be74_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Heat; district or industrial use, natural gas fuels; industrial heat input, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "热能; 地区或工业用热，天然气燃料; 工业热输入，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "1d3e2e18-8a73-52c8-bd01-7c4f57691617",
+                "@type": "source data set",
+                "@uri": "../sources/1d3e2e18-8a73-52c8-bd01-7c4f57691617_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Product environmental footprint of New Zealand leather production, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Eylem Kılıç, Sarah J. McLaren, Geoff",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "新西兰皮革生产的产品环境足迹，《国际生命周期评估期刊》。Eylem Kılıç，Sarah J. McLaren，Geoff",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60",
+                "@type": "source data set",
+                "@uri": "../sources/9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Use of Life Cycle assessment in the procedure for the establishment of environmental criteria in the catalan ECO-label of leather, THE INTERNATIONAL JOURNAL OF",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "在加泰罗尼亚皮革ECO标签制定环境标准的程序中使用生命周期评估，《国际期刊》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "10732ec1-1850-542b-b0f5-3192f4b0c8fb",
+                "@type": "source data set",
+                "@uri": "../sources/10732ec1-1850-542b-b0f5-3192f4b0c8fb_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Solar energy for process heating: A case study of select Indian industries, JOURNAL OF CLEANER PRODUCTION. N.S. Suresh, Badri S. Rao. 2017-05.",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "用于工艺加热的太阳能：印度部分行业案例研究，JOURNAL OF CLEANER PRODUCTION。N.S. Suresh，Badri S. Rao。2017-05。",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "6.70"
+        },
+        {
+          "@dataSetInternalID": "7",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Liquid effluent generated from tannery operations (pre-tanning + tanning) leaving the unit process to off-site/on-site treatment (not modeled here). Amount not provided in primary cluster snippets. Evidence: Cluster C1 includes wastewater treatment/on-site utilities as part of gate-to-gate boundary discussion; effluent is a key intermediate flow. | Industry average estimate (expert judgement) [tg_io_kind_tag=waste] [tg_io_uom_tag=m3]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "制革厂作业（鞣前 + 鞣制）产生的液态废水从该单元过程排出，进入场外/场内处理（此处未建模）。主要集群片段未提供数量。证据：集群 C1 在 gate-to-gate 边界讨论中将废水处理/场内公用工程纳入；废水是关键的中间流。| 行业平均估算（专家判断）[tg_io_kind_tag=waste] [tg_io_uom_tag=m3]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.2",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "d2d44ce1-c0f4-461d-9413-f4b33e0d200f",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=d2d44ce1-c0f4-461d-9413-f4b33e0d200f&version=01.01.000",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Wastewater; Composition and treatment unspecified; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "废水; 成分与处理未指定; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "1d3e2e18-8a73-52c8-bd01-7c4f57691617",
+                "@type": "source data set",
+                "@uri": "../sources/1d3e2e18-8a73-52c8-bd01-7c4f57691617_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Product environmental footprint of New Zealand leather production, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Eylem Kılıç, Sarah J. McLaren, Geoff",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "新西兰皮革生产的产品环境足迹，《国际生命周期评估期刊》。Eylem Kılıç，Sarah J. McLaren，Geoff",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60",
+                "@type": "source data set",
+                "@uri": "../sources/9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Use of Life Cycle assessment in the procedure for the establishment of environmental criteria in the catalan ECO-label of leather, THE INTERNATIONAL JOURNAL OF",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "在加泰罗尼亚皮革ECO标签制定环境标准的程序中使用生命周期评估，《国际期刊》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.2"
+        },
+        {
+          "@dataSetInternalID": "8",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Coarser solid residues from upstream operations (e.g., trimmings/shavings) not further specified here; distinct from fine dust/powder modeled in P2. Amount not provided in primary cluster snippets. Evidence: Cluster C1 key intermediate flows include 'solid tannery residues (leather trimmings/shavings/dust)'. | Industry average estimate (expert judgement) [tg_io_kind_tag=waste] [tg_io_uom_tag=kg]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "来自上游工序的较粗固体残渣（例如：边角料/刨花），此处未作进一步说明；与在 P2 中建模的细粉尘/粉末不同。主集群片段中未提供用量。证据：集群 C1 关键中间流包括“制革厂固体残渣（皮革边角料/刨花/粉尘）”。| 行业平均估计（专家判断）[tg_io_kind_tag=waste] [tg_io_uom_tag=kg]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.10",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "a6b9d273-b7df-4969-b0c5-349f29ad8da3",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=a6b9d273-b7df-4969-b0c5-349f29ad8da3&version=01.01.000",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "leather waste; landfill, nonhaz; municipal collection; unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "皮革废物; 填埋, 一般废; 市政收集; 未指定",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "1d3e2e18-8a73-52c8-bd01-7c4f57691617",
+                "@type": "source data set",
+                "@uri": "../sources/1d3e2e18-8a73-52c8-bd01-7c4f57691617_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Product environmental footprint of New Zealand leather production, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Eylem Kılıç, Sarah J. McLaren, Geoff",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "新西兰皮革生产的产品环境足迹，《国际生命周期评估期刊》。Eylem Kılıç，Sarah J. McLaren，Geoff",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60",
+                "@type": "source data set",
+                "@uri": "../sources/9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Use of Life Cycle assessment in the procedure for the establishment of environmental criteria in the catalan ECO-label of leather, THE INTERNATIONAL JOURNAL OF",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "在加泰罗尼亚皮革ECO标签制定环境标准的程序中使用生命周期评估，《国际期刊》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "317019ea-7643-5046-a010-9b63a05f730d",
+                "@type": "source data set",
+                "@uri": "../sources/317019ea-7643-5046-a010-9b63a05f730d_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Zero waste discharge in tannery industries – An achievable reality? A recent review, JOURNAL OF ENVIRONMENTAL MANAGEMENT. G.C. Saira, S. Shanthakumar. 2023-06.",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "制革行业零废物排放——可实现的现实吗？一篇近期综述，《JOURNAL OF ENVIRONMENTAL MANAGEMENT》。G.C. Saira, S. Shanthakumar。2023-06。",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.10"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Fully compliant",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Fully compliant",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": {
+              "#text": "ILCD Data Network - Entry-level",
+              "@xml:lang": "en"
+            }
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "1 kg 1 kg of of of Processed hides/leather in process (for post-tanning and finishing)",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 kg 1 单位 皮革废料，皮革屑、粉末",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "This dataset contains 1 process with 8 exchanges; no exchanges are missing amounts or units, but 2 placeholders remain unresolved and should be completed to ensure full transparency. One density-based conversion was applied (using an expert-judgement density estimate), while 1 unit mismatch remains (heat reported in MJ but linked to a volume-based reference unit m3), and the balance review indicates mass balance is OK but the energy balance is insufficient (outputs not available).",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "本数据集包含1个过程、8条交换记录；交换记录的数量与单位均未缺失，但仍有2个占位符未解析，需补全以保证信息完整与可追溯。已进行1次基于密度的换算（采用专家判断的密度估计），但仍存在1处单位不匹配（以MJ表示的热量对应的参考单位为m3的体积流）；平衡核查显示质量平衡正常，但能量平衡不足（无能量输出数据）。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataTreatmentAndExtrapolationsPrinciples": [
+          {
+            "#text": "Balance review outcome (P1): status=check, core_exchange_count=5, exchange_count=8.; mass_core: status=ok, inputs=1.1 kg, outputs=1.1 kg, ratio=1, n=4; mass: status=ok, inputs=1.1 kg, outputs=1.1 kg, ratio=1, n=4; energy: status=insufficient, inputs=8.5 MJ, outputs=0 MJ, ratio=n/a, n=2; Review flags: unit_mismatch_count=1, density_estimate_count=1, balance_excluded_count=1.\n\nAnnual supply or production volume (recorded value and qualifications):\n1 kg/year (fixed annualized reference-output proxy for metadata only; actual annual throughput is unknown)\nThis recorded annual quantity is absolute per year; do not multiply it again by the quantitative-reference amount. Original qualifications above apply.\n\nExchange 1; Flow 452f920c-059e-4a3c-8677-f58abc7f8962@01.01.001; original source, derivation, representativeness and limitations:\nReference product output (intermediate leather) from pre-tanning + tanning gate-to-gate operations, supplying downstream post-tanning/finishing where leather dust can be generated. Amount set to 1 kg to match quantitative reference; no further split supported by provided references. Evidence: Process definition: quantitative_reference specifies 1 kg output of 'Processed hides/leather in process (for post-tanning and finishing)'. | Process definition (provided\n\ncontext): quantitative_reference specifies 1 kg output of 'Processed hides/leather in process (for post-tanning and finishing)'. No DOI/URL provided for this process-definition statement. [tg_io_kind_tag=product] [tg_io_uom_tag=kg]\n\nExchange 3; Flow e424b700-572f-47a1-b121-319b17dd71ad@01.01.000; original source, derivation, representativeness and limitations:\nAggregate input of tanning chemicals (tanning agents; chromium salts where applicable). Production-mix route does not fix chrome vs chrome-free. Amount not provided in primary cluster snippets. Evidence: Cluster C1 key intermediate flows include 'chemicals for tanning (e.g., chromium salts / tanning agents)'; no amounts in provided snippets. | Industry average estimate (expert judgement): Typical chrome tanning chemical input (expressed as basic chromium sulfate\n\ntanning agent) is on the order of a few percent of intermediate leather output mass; 4% of product | Provided references (e.g., Moktadir et al., 2019; Ma et al., 2017; Chojnacka et al., 2021) discuss tanning inputs/wastes and chromium use context but do not report a directly usable mass of tanning agents per 1 kg [tg_io_kind_tag=auxiliary] [tg_io_uom_tag=kg]\n\nExchange 4; Flow e5d6e25f-7219-4b51-ba00-7495699926e0@00.00.001; original source, derivation, representativeness and limitations:\nProcess water used within tannery gate-to-gate operations. Literature indicates high wastewater generation per tonne of raw hide processed, but no value is basis-consistent with 1 kg intermediate leather in provided C1 snippets; amount set to null. Evidence: Cluster C1 key intermediate flows include 'process water' within gate-to-gate tanning. | Industry-average estimate (expert judgement): use mid-point 60 kg water per kg raw hide and convert to per kg\n\nintermediate leather using 1,000 kg raw hide -> 250 kg leather (~4 kg raw hide per 1 kg leather), giving ~240 [tg_io_kind_tag=resource] [tg_io_uom_tag=kg]\n\nOriginal exchange-level matching uncertainty is retained: input exchange internalID 4 (process water within tannery gate-to-gate operations), Flow e5d6e25f-7219-4b51-ba00-7495699926e0@00.00.001, was annotated as an unmatched placeholder. This platform-compatible expression does not establish that the original matching uncertainty has been resolved.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "平衡审查结果（P1）：状态=check，core_exchange_count=5，exchange_count=8。; mass_core：状态=ok，输入=1.1 kg，输出=1.1 kg，ratio=1，n=4；mass：状态=ok，输入=1.1 kg，输出=1.1 kg，ratio=1，n=4；energy：状态=insufficient，输入=8.5 MJ，输出=0 MJ，ratio=n/a，n=2；审查标记：unit_mismatch_count=1，density_estimate_count=1，balance_excluded_count=1。\n\n年度供给或生产量（原记录值及限定）：\n1 kg/年（仅为元数据使用的固定参考产出年化代理；实际年产量未知）\n记录的年度量为每年的绝对数量，不得再乘定量参考交换数量；沿用上述原记录限定。\n\n交换1；Flow 452f920c-059e-4a3c-8677-f58abc7f8962@01.01.001；原来源、推导、代表性和限制：\n预鞣 + 鞣制 gate-to-gate 作业的参考产品输出（中间皮革），供给下游后鞣/整饰（可能产生皮革粉尘）。为匹配定量参考，数量设为 1 kg；所提供的参考资料不支持进一步拆分。证据：过程定义：quantitative_reference 指定 1 kg 输出“加工中的皮/皮革（用于后鞣和整饰）”。| 过程定义（提供的上下文）：quantitative_reference 指定 1 kg 输出“加工中的皮/皮革（用于后鞣和整饰）”。该过程定义陈述未提供 DOI/URL。 [tg_io_kind_tag=product] [tg_io_uom_tag=kg]\n\n交换3；Flow e424b700-572f-47a1-b121-319b17dd71ad@01.01.000；原来源、推导、代表性和限制：\n鞣制化学品的汇总投入（鞣剂；适用时为铬盐）。生产混合路线不固定铬鞣与无铬鞣的比例。主集群片段未提供用量。证据：Cluster C1 的关键中间流包括“用于鞣制的化学品（例如：铬盐/鞣剂）”；所提供片段中无用量数据。 | 行业平均估算（专家判断）：典型铬鞣化学品投入（以碱式硫酸铬鞣剂表示）约为中间皮革产出质量的几个百分点；产品的 4% | 所提供参考文献（例如 Moktadir et al., 2019；Ma et al., 2017；Chojnacka et al., 2021）讨论了鞣制投入/废弃物以及铬使用的背景，但未报告可直接用于计算的、按 1 kg 鞣剂用量的质量数据 [tg_io_kind_tag=auxiliary] [tg_io_uom_tag=kg]\n\n交换4；Flow e5d6e25f-7219-4b51-ba00-7495699926e0@00.00.001；原来源、推导、代表性和限制：\n在制革厂门到门（gate-to-gate）运营过程中使用的工艺用水。文献表明每处理一吨生皮会产生大量废水，但在所提供的 C1 片段中，没有与 1 kg 中间皮革一致的基准值；因此将该数量设为 null。证据：集群 C1 的关键中间流包括门到门鞣制过程中的“工艺用水”。| 行业平均估计（专家判断）：取中值 60 kg 水/ kg 生皮，并按 1,000 kg 生皮 -> 250 kg 皮革（约 4 kg 生皮/ 1 kg 皮革）换算为每 kg 中间皮革，得到约 240 [tg_io_kind_tag=resource] [tg_io_uom_tag=kg]\n\n保留原交换级匹配不确定性：输入交换internalID 4（制革厂门到门运营的工艺用水），Flow e5d6e25f-7219-4b51-ba00-7495699926e0@00.00.001，原标注为未匹配占位。本次平台兼容表达不构成原匹配不确定性已解决的证据。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToDataSource": [
+          {
+            "@refObjectId": "1d3e2e18-8a73-52c8-bd01-7c4f57691617",
+            "@type": "source data set",
+            "@uri": "../sources/1d3e2e18-8a73-52c8-bd01-7c4f57691617_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Product environmental footprint of New Zealand leather production, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Eylem Kılıç, Sarah J. McLaren, Geoff",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "新西兰皮革生产的产品环境足迹，《国际生命周期评估期刊》。Eylem Kılıç，Sarah J. McLaren，Geoff",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60",
+            "@type": "source data set",
+            "@uri": "../sources/9ed7a0f1-3f01-53d6-9a6d-41fff0a24d60_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Use of Life Cycle assessment in the procedure for the establishment of environmental criteria in the catalan ECO-label of leather, THE INTERNATIONAL JOURNAL OF",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "在加泰罗尼亚皮革ECO标签制定环境标准的程序中使用生命周期评估，《国际期刊》",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "1b8691c2-72dd-530d-95f0-99d708575d19",
+            "@type": "source data set",
+            "@uri": "../sources/1b8691c2-72dd-530d-95f0-99d708575d19_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Recovery and utilization of proteinous wastes of leather making: a review, REVIEWS IN ENVIRONMENTAL SCIENCE AND BIO/TECHNOLOGY. Victor John Sundar, Arumugam",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "皮革制造蛋白质废弃物的回收与利用：综述，《环境科学与生物/技术评论》（REVIEWS IN ENVIRONMENTAL SCIENCE AND BIO/TECHNOLOGY）。Victor John Sundar，Arumugam",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "97a2d96d-714e-502a-883a-9bc758462b88",
+            "@type": "source data set",
+            "@uri": "../sources/97a2d96d-714e-502a-883a-9bc758462b88_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Chromium recovery from tannery sludge by bioleaching and its reuse in tanning process, JOURNAL OF CLEANER PRODUCTION. Hongrui Ma, Jianjun Zhou, Li Hua, Fengxia",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "通过生物浸出从制革污泥中回收铬及其在鞣制过程中的再利用，JOURNAL OF CLEANER PRODUCTION。Hongrui Ma, Jianjun Zhou, Li Hua, Fengxia",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "8adc86cd-ff0f-5655-89a8-7f2cd993f2a7",
+            "@type": "source data set",
+            "@uri": "../sources/8adc86cd-ff0f-5655-89a8-7f2cd993f2a7_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Circular economy practices in the leather industry: A practical step towards sustainable development, JOURNAL OF CLEANER PRODUCTION. Md. Abdul Moktadir, Hadi",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "皮革行业的循环经济实践：迈向可持续发展的务实一步，《清洁生产期刊》（JOURNAL OF CLEANER PRODUCTION）。Md. Abdul Moktadir, Hadi",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "adcea052-4ae7-5cca-8621-97f0f35bda72",
+            "@type": "source data set",
+            "@uri": "../sources/adcea052-4ae7-5cca-8621-97f0f35bda72_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Progress in sustainable technologies of leather wastes valorization as solutions for the circular economy, JOURNAL OF CLEANER PRODUCTION. Katarzyna Chojnacka,",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "皮革废弃物资源化的可持续技术进展：作为循环经济解决方案，《JOURNAL OF CLEANER PRODUCTION》。Katarzyna Chojnacka，",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "d4749592-c4dd-5159-b116-e8876d1b786b",
+            "@type": "source data set",
+            "@uri": "../sources/d4749592-c4dd-5159-b116-e8876d1b786b_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Turning problem into possibility: A comprehensive review on leather solid waste intra-valorization attempts for leather processing, JOURNAL OF CLEANER",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "变问题为可能：关于皮革加工中皮革固体废弃物内部增值利用尝试的综合综述，《JOURNAL OF CLEANER》",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "e8c93720-6fde-55f7-8156-56cc76fb12ef",
+            "@type": "source data set",
+            "@uri": "../sources/e8c93720-6fde-55f7-8156-56cc76fb12ef_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "The chromium migration risk from tannery sludge into shallow soil and groundwater: Influence factors, modeling, and microbial response, JOURNAL OF CLEANER",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "制革污泥中铬向浅层土壤和地下水迁移的风险：影响因素、建模与微生物响应，《清洁生产期刊》（JOURNAL OF CLEANER）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "9abdf235-b9c5-5a95-949d-58aa3ee6c13a",
+            "@type": "source data set",
+            "@uri": "../sources/9abdf235-b9c5-5a95-949d-58aa3ee6c13a_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Material flows in the life cycle of leather, JOURNAL OF CLEANER PRODUCTION. Kurian Joseph, N. Nithya. 2009-05.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "皮革生命周期中的物质流，《JOURNAL OF CLEANER PRODUCTION》。Kurian Joseph，N. Nithya。2009-05。",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "10732ec1-1850-542b-b0f5-3192f4b0c8fb",
+            "@type": "source data set",
+            "@uri": "../sources/10732ec1-1850-542b-b0f5-3192f4b0c8fb_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Solar energy for process heating: A case study of select Indian industries, JOURNAL OF CLEANER PRODUCTION. N.S. Suresh, Badri S. Rao. 2017-05.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "用于工艺加热的太阳能：印度部分行业案例研究，JOURNAL OF CLEANER PRODUCTION。N.S. Suresh，Badri S. Rao。2017-05。",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "317019ea-7643-5046-a010-9b63a05f730d",
+            "@type": "source data set",
+            "@uri": "../sources/317019ea-7643-5046-a010-9b63a05f730d_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Zero waste discharge in tannery industries – An achievable reality? A recent review, JOURNAL OF ENVIRONMENTAL MANAGEMENT. G.C. Saira, S. Shanthakumar. 2023-06.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "制革行业零废物排放——可实现的现实吗？一篇近期综述，《JOURNAL OF ENVIRONMENTAL MANAGEMENT》。G.C. Saira, S. Shanthakumar。2023-06。",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        ]
+      },
+      "validation": {
+        "review": {
+          "@type": "Not reviewed"
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of leather and related products",
+                "@classId": "15",
+                "@level": "1"
+              },
+              {
+                "#text": "Tanning, dyeing, dressing of leather and fur; manufacture of luggage, handbags, saddlery and harness",
+                "@classId": "151",
+                "@level": "2"
+              },
+              {
+                "#text": "Tanning and dressing of leather; dressing and dyeing of fur",
+                "@classId": "1511",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "2cc5fc04-c1c7-4f1d-a456-705d8741cf57",
+        "common:generalComment": [
+          {
+            "#text": "Upstream tannery internal operations that prepare and tan hides into an intermediate leather state that can enter post-tanning and finishing. Literature distinguishes leather production stages (pre-tanning operations, tanning, finishing), supporting separation of upstream preparation/tanning from downstream finishing where dust is generated. This process is included to maintain a consistent upstream-to-downstream chain for a plant-level production mix (gate-to-gate framing discussed in leather LCA literature).",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "上游制革厂内部作业，将生皮准备并鞣制成可进入复鞣和涂饰的中间皮革状态。文献区分皮革生产阶段（鞣前作业、鞣制、涂饰），支持将上游准备/鞣制与产生粉尘的下游涂饰分离。本过程被纳入，以便为工厂层面的生产组合保持一致的上游至下游链条（皮革LCA文献中讨论的 gate-to-gate 框架）。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Processed hides/leather in process",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "加工皮张/皮革（在制品）",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Production mix, at plant (GLO)",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生产混合，在工厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Gate-to-gate tannery processing route (pre-tanning + tanning)",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "门到门制革厂加工路线（鞣前处理 + 鞣制）",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "GLO",
+          "descriptionOfRestrictions": [
+            {
+              "#text": "Geography of the reference flow is not specified. Literature cited includes Spain and New Zealand case studies, but no single region is justified for this generic dataset, so GLO is used to avoid incorrect specificity.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "参考流未提供具体地理范围。引用文献包含西班牙与新西兰案例，但不足以支持单一区域假设，因此采用GLO以避免不当的地域特定化。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": [
+          {
+            "#text": "1 kg of of of Processed hides/leather in process (for post-tanning and finishing)",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 单位 皮革废料，皮革屑、粉末",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToReferenceFlow": "1"
+      },
+      "technology": {
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "Leather dust/powder/flour generated on-site at a tannery as solid residue during post-tanning operations and finishing (e.g., trimming, shaving, buffing/sanding) as part of a plant-level production mix. This route represents the generic, unspecified-treatment waste flow as it leaves the tannery.; Upstream tannery internal operations that prepare and tan hides into an intermediate leather state that can enter post-tanning and finishing. Literature distinguishes leather production stages (pre-tanning operations, tanning, finishing), supporting separation of upstream preparation/tanning from downstream finishing where dust is generated. This process is included to maintain a consistent upstream-to-downstream chain for a plant-level production mix (gate-to-gate framing discussed in leather LCA literature).; Because 'Unspecified treatment' is given, this route stops at waste generation and on-site collection; no disposal/recovery is included; ‘Production mix, at plant’ is interpreted as an average tannery mix of leather processing steps rather than a single operation; Leather dust/powder/flour is assumed to originate primarily from mechanical finishing (buffing/sanding) and size-reduction residues (fines) from shaving/splitting steps",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "在制革厂现场于复鞣作业和整理/涂饰过程中（例如修边、削匀、抛光/打磨）作为工厂层面的生产混合的一部分而产生的皮革粉尘/粉末/粉状物，作为固体残渣。该路径表示制革厂废物流离开制革厂时的通用、未指明处理方式的废物流。；上游制革厂内部作业，将生皮准备并鞣制成可进入复鞣与整理/涂饰的中间皮革状态。文献区分皮革生产阶段（预鞣作业、鞣制、整理/涂饰），支持将上游准备/鞣制与下游产生粉尘的整理/涂饰分开。本过程被纳入以维持工厂层面生产混合的上游到下游一致链条（皮革LCA文献中讨论的“门到门”框架）。；由于给定“未指明处理”，该路径止于废物产生与现场收集；不包含任何处置/回收；“工厂端生产混合”被解释为制革厂皮革加工步骤的平均组合，而非单一工序；假定皮革粉尘/粉末/粉状物主要来源于机械整理（抛光/打磨）以及削匀/剖层步骤中的粒径减小残渣（细料）",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2026
+      }
+    }
+  }
+}

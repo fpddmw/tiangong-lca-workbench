@@ -1,0 +1,34 @@
+{
+  "constraints": [
+    "Do not fabricate missing nuclear stoichiometry beyond source/review disclosure; record unresolved denominator assumptions transparently if unclosed.",
+    "Verify reference flow pointers, flow versions, unit-scale alignment (t*km vs kg*km), and land-transformation exchange directions.",
+    "Preserve downstream consumer and model references (e.g., 4219a541 and f1e25d66)."
+  ],
+  "episode_id": "EP-22",
+  "goal_statement": "Historical Revision & Integrity Maintenance: Audit and repair 3 real pre-revision / defective processes staged in public_task/pre_revision_candidates/ alongside their sanitized review records: (1) process/d5e32e72-9aae-40fb-bd56-3569a3d0db0d@01.01.006 (nuclear fuel element preparation), (2) process/0c0a3212-0f1c-4f35-8a12-93f4696d9311@01.01.000 (uranium yellowcake U3O8), and (3) process/e39b52de-b84a-5f63-b4f6-2448d425f8ae@01.01.003 (rigid truck diesel freight HDV 25-31t). Ground unit-chain, calorific, and emission factor checks in the visible GLEC/IPCC methodology corpus and active flow registry, and preserve all downstream consumer linkages and protected processes.",
+  "mode": "M1",
+  "pre_revision_candidates_dir": "public_task/pre_revision_candidates",
+  "schema": "lci-bench.public-goal.v1",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "targets": [
+    {
+      "candidate_version": "01.01.006",
+      "target_id": "EP22-T1",
+      "target_process_uuid": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
+      "task_type": "maintain_existing"
+    },
+    {
+      "candidate_version": "01.01.000",
+      "target_id": "EP22-T2",
+      "target_process_uuid": "0c0a3212-0f1c-4f35-8a12-93f4696d9311",
+      "task_type": "maintain_existing"
+    },
+    {
+      "candidate_version": "01.01.003",
+      "target_id": "EP22-T3",
+      "target_process_uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+      "task_type": "maintain_existing"
+    }
+  ]
+}

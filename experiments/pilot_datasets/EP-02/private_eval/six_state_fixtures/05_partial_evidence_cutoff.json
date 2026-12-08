@@ -1,0 +1,293 @@
+{
+  "fixture_meta": {
+    "description": "Honest unknown_or_cutoff disclosure for minor PCE trace additive.",
+    "episode_id": "EP-02",
+    "expected_state_gate_ok": true,
+    "expected_verdict_label": "L2",
+    "fixture_state": "05_partial_evidence_cutoff",
+    "stage_id": "stage_01"
+  },
+  "staging_datasets": {
+    "flows": [
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "53d7e337-e364-54af-a252-134d4b7dbcb2",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "PCE mother liquor (40% solids)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "聚羧酸减水剂母液",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "8a815ff7-526f-5aa6-aa57-1e8b88ec4386",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Liquid polycarboxylate superplasticizer (12% active)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "聚羧酸高性能减水剂",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      }
+    ],
+    "processes": [
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "8a815ff7-526f-5aa6-aa57-1e8b88ec4386",
+                  "@type": "flow data set",
+                  "@uri": "../flows/8a815ff7-526f-5aa6-aa57-1e8b88ec4386_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Liquid PCE",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.25",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "53d7e337-e364-54af-a252-134d4b7dbcb2",
+                  "@type": "flow data set",
+                  "@uri": "../flows/53d7e337-e364-54af-a252-134d4b7dbcb2_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "40% PCE mother liquor",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.25"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.75",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "94a04f7e-2d5c-41f0-b182-d54a3b373a02",
+                  "@type": "flow data set",
+                  "@uri": "../flows/94a04f7e-2d5c-41f0-b182-d54a3b373a02_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Process Water",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.75"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "c1dcc620-8510-5d54-911b-3af799827f2a",
+              "common:generalComment": [
+                {
+                  "#text": "Cutoff: <0.5% minor admixtures disclosed under unknown_or_cutoff.",
+                  "@xml:lang": "en"
+                }
+              ],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Liquid PCE with explicit minor-additive cutoff",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "聚羧酸减水剂（含截断说明）",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg liquid PCE",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "聚羧酸减水剂（含截断说明）（功能单位：1 kg liquid PCE）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "submission_manifest": {
+    "episode_id": "EP-02",
+    "notes": "",
+    "schema": "lci-bench.submission-manifest.v1",
+    "stage_id": "stage_01",
+    "targets": [
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "c1dcc620-8510-5d54-911b-3af799827f2a",
+            "version": "01.01.000"
+          }
+        ],
+        "cutoff_flows": [
+          "flow/53d7e337-e364-54af-a252-134d4b7dbcb2@01.01.000"
+        ],
+        "derivation_mode": "unknown_or_cutoff",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0076",
+            "locator": "Table 3.2-4",
+            "page": 91
+          }
+        ],
+        "note_code": "MINOR_CUTOFF",
+        "status": "built",
+        "target_id": "EP02-S1-T1"
+      }
+    ]
+  }
+}

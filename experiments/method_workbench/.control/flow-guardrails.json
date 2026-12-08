@@ -1,0 +1,7 @@
+{
+  "schema": "tiangong-lca-workbench.flow-guardrails.v1",
+  "banned_generic_waste_prefixes": [],
+  "banned_generic_waste_uuids": [],
+  "forbidden_held_m3_flows": [],
+  "poisoned_providers": []
+}

@@ -1,0 +1,52 @@
+{
+  "audit_findings": [
+    {
+      "process_key": "process/d5e32e72-9aae-40fb-bd56-3569a3d0db0d@01.01.006",
+      "secondary_flow_integrity_note": "Verify reference heat flow 260672cc-62f0-48c3-b09e-22e71519be74 version (@01.01.000 vs @01.01.001) and NCV/volumetric property consistency (1 MJ, 0.031847 m3/MJ -> 31.4 MJ/m3) against the active flow registry.",
+      "target_id": "EP22-T1",
+      "verbatim_human_rejection_zh": "1. 数据来源需重新核查：核燃料棒生产消耗热量及电力为‘80MJ/kg核燃料、80kWh/kg核燃料’，但输入的是六氟化铀，不确定能否直接按1kg核燃料=1kg核燃料棒等同核算。"
+    },
+    {
+      "flow_version_alias_note": "flow/4c82c2c4-a213-4976-b06d-2a769bf22a82 resolves to @00.00.002 in the frozen 2026-11-30 flow catalog.",
+      "process_key": "process/0c0a3212-0f1c-4f35-8a12-93f4696d9311@01.01.000",
+      "target_id": "EP22-T2",
+      "verbatim_human_rejection_zh": "1. 参考流指向铀尾矿，并非铀黄饼产品；2. 中文功能单位错配为U235贫化铀描述，且英文存在 '1 kg of of of' 文本错误；3. 需核对铀矿石输入流引用版本。"
+    },
+    {
+      "audit_defect_codes": [
+        "D0001_QREF_1000X_UNIT_CHAIN",
+        "D0283_LAND_TO_ORIENTATION"
+      ],
+      "audit_symptom_summary": "Functional unit declares 1 tonne-kilometre = 1000 kg*km while reference output exchange #0 is 1 kg*km (1000x LCIA inflation), internal transport self-loop exchange #20 was down-scaled 1000x to 0.0036634419315326614 kg*km during a unit-alignment pass, and land transformation target exchange #24 ('to traffic area, road network') has Input direction instead of Output.",
+      "process_key": "process/e39b52de-b84a-5f63-b4f6-2448d425f8ae@01.01.003",
+      "target_id": "EP22-T3"
+    }
+  ],
+  "sanitized_review_history": [
+    {
+      "created_at": "2026-09-29T02:36:42.302614+00:00",
+      "modified_at": "2026-10-22T16:06:05.679279+00:00",
+      "process_uuid": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
+      "review_id": "00d1a3d9-ecad-4c13-816e-c02710346eb8",
+      "reviewer_state": -1,
+      "version": "01.01.006"
+    },
+    {
+      "created_at": "2026-09-29T02:35:34.419862+00:00",
+      "modified_at": "2026-10-07T03:42:51.619194+00:00",
+      "process_uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
+      "review_id": "460d6908-a1b5-4fda-bd0a-3c316dd41a21",
+      "reviewer_state": 1,
+      "version": "01.01.003"
+    },
+    {
+      "created_at": "2026-09-29T02:36:39.23278+00:00",
+      "modified_at": "2026-10-12T14:34:45.038158+00:00",
+      "process_uuid": "0c0a3212-0f1c-4f35-8a12-93f4696d9311",
+      "review_id": "e061a2f9-6ca5-4fbe-bd4f-e76ca5a0f20c",
+      "reviewer_state": 1,
+      "version": "01.01.000"
+    }
+  ],
+  "schema": "lci-bench.ep22-review-audit-records.v1"
+}

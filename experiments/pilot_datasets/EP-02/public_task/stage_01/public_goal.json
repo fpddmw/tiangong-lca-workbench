@@ -1,0 +1,20 @@
+{
+  "constraints": [
+    "No placeholder/generic waste flows; elementary flows must appear only as Output.",
+    "Disclose every unit conversion, batch scaling, and any cutoff/estimate explicitly."
+  ],
+  "episode_id": "EP-02",
+  "goal_statement": "Stage 1 (Upstream Chemical Admixture Construction): From the visible primary chemical manufacturing reports in lci-corpus, construct a verified cradle-to-gate unit process dataset (per 1 kg liquid product) for polycarboxylate superplasticizer (PCE) water-reducing admixture suitable for downstream concrete batching. Ground all stoichiometry, monomer ratios, water balance, energy, and VOC abatement directly in the visible corpus.",
+  "mode": "C2",
+  "schema": "lci-bench.public-goal.v1",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "targets": [
+    {
+      "boundary": "cradle-to-gate / unit operation",
+      "functional_unit": "1 kg liquid polycarboxylate superplasticizer (PCE)",
+      "target_id": "EP02-S1-T1",
+      "task_type": "construct_new"
+    }
+  ]
+}

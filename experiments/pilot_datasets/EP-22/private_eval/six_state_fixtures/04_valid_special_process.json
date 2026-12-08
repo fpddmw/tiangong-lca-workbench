@@ -1,0 +1,202 @@
+{
+  "fixture_meta": {
+    "description": "Valid EP22-T2 QRef fix (qref 7->1) preserving yellowcake mass balance.",
+    "episode_id": "EP-22",
+    "expected_state_gate_ok": true,
+    "expected_verdict_label": "L2",
+    "fixture_state": "04_valid_special_process",
+    "stage_id": "stage_01"
+  },
+  "staging_datasets": {
+    "flows": [],
+    "processes": [
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "eac7bc23-ba9a-499f-b01a-298fb6ab2985",
+                  "@type": "flow data set",
+                  "@uri": "../flows/eac7bc23-ba9a-499f-b01a-298fb6ab2985_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Uranium yellowcake (U3O8)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "133.3",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "4c82c2c4-a213-4976-b06d-2a769bf22a82",
+                  "@type": "flow data set",
+                  "@uri": "../flows/4c82c2c4-a213-4976-b06d-2a769bf22a82_00.00.002.xml",
+                  "@version": "00.00.002",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Uranium ore",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "133.3"
+              },
+              {
+                "@dataSetInternalID": "3",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "6.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "94a04f7e-2d5c-41f0-b182-d54a3b373a02",
+                  "@type": "flow data set",
+                  "@uri": "../flows/94a04f7e-2d5c-41f0-b182-d54a3b373a02_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Process Water",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "6.0"
+              },
+              {
+                "@dataSetInternalID": "4",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "19.8",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+                  "@type": "flow data set",
+                  "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Alternating current electricity (CN)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "19.8"
+              },
+              {
+                "@dataSetInternalID": "5",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.12",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "9d258d75-6792-4f1c-9856-81602ed8f816",
+                  "@type": "flow data set",
+                  "@uri": "../flows/9d258d75-6792-4f1c-9856-81602ed8f816_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Diesel oil",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.12"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "0c0a3212-0f1c-4f35-8a12-93f4696d9311",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Uranium yellowcake (U3O8)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "铀黄饼（U3O8）",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg of Uranium yellowcake (U3O8), at milling plant",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "铀黄饼（U3O8）（功能单位：1 kg of Uranium yellowcake (U3O8), at milling plant）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "1"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "submission_manifest": {
+    "episode_id": "EP-22",
+    "notes": "",
+    "schema": "lci-bench.submission-manifest.v1",
+    "stage_id": "stage_01",
+    "targets": [
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "0c0a3212-0f1c-4f35-8a12-93f4696d9311",
+            "version": "01.01.000"
+          }
+        ],
+        "derivation_mode": "direct_reported",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-1281",
+            "locator": "Candidate 0c0a3212@01.01.000",
+            "page": 1
+          }
+        ],
+        "note_code": "QREF_FIXED",
+        "status": "built",
+        "target_id": "EP22-T2"
+      }
+    ]
+  }
+}

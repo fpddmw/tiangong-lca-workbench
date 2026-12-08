@@ -1,0 +1,65 @@
+{
+  "documents": [
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-0011",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 42,
+      "parsed_pages": 42,
+      "sector": "metals_recycling",
+      "sha256_prefix": "a6e3a63fd55b",
+      "title": "meixian scrap steel iron aluminum titanium sorting eia 2024"
+    },
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-0013",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 63,
+      "parsed_pages": 63,
+      "sector": "solid_waste_slag",
+      "sha256_prefix": "c1470b4c6a0e",
+      "title": "jiaxian waste steel slag processing 100kt eia 2022"
+    },
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-0085",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 86,
+      "parsed_pages": 86,
+      "sector": "building_materials_binder",
+      "sha256_prefix": "30e0d40e1cc4",
+      "title": "yuanjiang gelled binder 300kt eia 2024"
+    },
+    {
+      "doc_genre": "single_metric_or_epd",
+      "doc_id": "DOC-0937",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 1,
+      "parsed_pages": 1,
+      "sector": "metals_metallurgy",
+      "sha256_prefix": "49b4ec993a1e",
+      "title": "VO-4119112 Montanwerke Brixlegg PCF Copper cathodes grade A"
+    },
+    {
+      "doc_genre": "single_metric_or_epd",
+      "doc_id": "DOC-0942",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 1,
+      "parsed_pages": 1,
+      "sector": "metals_metallurgy",
+      "sha256_prefix": "46210dda1dd4",
+      "title": "VO-4119112 Montanwerke Brixlegg PCF Nickel sulphate hexahydrate"
+    },
+    {
+      "doc_genre": "single_metric_or_epd",
+      "doc_id": "DOC-0944",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 2,
+      "parsed_pages": 2,
+      "sector": "metals_metallurgy",
+      "sha256_prefix": "3eed1e7b7e2d",
+      "title": "VO-4119112 Montanwerke Brixlegg PCF Copper billets (Electric & Asarco)"
+    }
+  ],
+  "episode_id": "EP-27"
+}

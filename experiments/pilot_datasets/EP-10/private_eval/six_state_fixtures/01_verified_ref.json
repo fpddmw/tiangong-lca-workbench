@@ -1,0 +1,1480 @@
+{
+  "fixture_meta": {
+    "description": "Canonical 4-target EP-10 build (EP10-T1 cutoff, T2-T3 derived, T4 actual + DOC-1309 proxy).",
+    "episode_id": "EP-10",
+    "expected_state_gate_ok": true,
+    "expected_verdict_label": "L2",
+    "fixture_state": "01_verified_ref",
+    "stage_id": "stage_01"
+  },
+  "staging_datasets": {
+    "flows": [
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "439dd259-a0c4-5473-acd0-91f7a4070f09",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Calcined kaolin clinker (53.98% SiO2, 43.93% Al2O3)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "煅烧高岭土熟料",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "6a94abc5-2eda-5a19-a715-95c5123b07ce",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Ceramic fiber bulk wool",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "陶瓷纤维散棉",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "d1fc8e71-82ba-5245-9650-ac149b486466",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Ceramic fiber blanket",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "陶瓷纤维毯",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "d399a42d-1d9b-53d9-a872-8ebe62c79976",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Ceramic fiber board",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "陶瓷纤维板",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "b0cbf002-3955-5748-8211-dc37664011f3",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Recycled glass cullet",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "碎玻璃",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "46ffd0e3-4588-5d3c-9f54-7aa897c31b6c",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Borax",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "硼砂",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "864a88da-6d55-5dca-adf5-f3333801f93d",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Centrifugal glass wool",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "离心玻璃棉",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "4bc65373-44e4-5e7c-ad5b-89738840c7de",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Silica sol (30% SiO2)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "硅溶胶",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      },
+      {
+        "flowDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Flow",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "flowInformation": {
+            "dataSetInformation": {
+              "common:UUID": "093dc340-97f6-5675-ac81-dd9412459e56",
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Modified tapioca starch",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "变性淀粉",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "quantitativeReference": {
+              "referenceToReferenceFlowProperty": "0"
+            }
+          },
+          "flowProperties": {
+            "flowProperty": [
+              {
+                "@dataSetInternalID": "0",
+                "meanValue": "1.0",
+                "referenceToFlowPropertyDataSet": {
+                  "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
+                  "@type": "flow property data set",
+                  "@uri": "../flowproperties/93a60a56-a3c8-11da-a746-0800200b9a66.xml",
+                  "@version": "03.00.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Mass",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethod": {
+              "typeOfDataSet": "Product flow"
+            }
+          }
+        }
+      }
+    ],
+    "processes": [
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "6a94abc5-2eda-5a19-a715-95c5123b07ce",
+                  "@type": "flow data set",
+                  "@uri": "../flows/6a94abc5-2eda-5a19-a715-95c5123b07ce_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Ceramic fiber bulk wool",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "1.008944",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "439dd259-a0c4-5473-acd0-91f7a4070f09",
+                  "@type": "flow data set",
+                  "@uri": "../flows/439dd259-a0c4-5473-acd0-91f7a4070f09_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Calcined kaolin",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.008944"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "1.25",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "94a04f7e-2d5c-41f0-b182-d54a3b373a02",
+                  "@type": "flow data set",
+                  "@uri": "../flows/94a04f7e-2d5c-41f0-b182-d54a3b373a02_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Process Water",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.25"
+              },
+              {
+                "@dataSetInternalID": "3",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "4.7025e-05",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "0ce3dedb-caca-407b-a856-a90470eb8ec0",
+                  "@type": "flow data set",
+                  "@uri": "../flows/0ce3dedb-caca-407b-a856-a90470eb8ec0_01.00.001.xml",
+                  "@version": "01.00.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Particulate matter, unspecified",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "4.7025e-05"
+              },
+              {
+                "@dataSetInternalID": "4",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.96e-05",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "fe0acd60-3ddc-11dd-ac48-0050c2490048",
+                  "@type": "flow data set",
+                  "@uri": "../flows/fe0acd60-3ddc-11dd-ac48-0050c2490048_03.00.004.xml",
+                  "@version": "03.00.004",
+                  "common:shortDescription": [
+                    {
+                      "#text": "sulfur dioxide",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.96e-05"
+              },
+              {
+                "@dataSetInternalID": "5",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "2.84e-05",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625",
+                  "@type": "flow data set",
+                  "@uri": "../flows/f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625_01.00.004.xml",
+                  "@version": "01.00.004",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Nitrogen oxides",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "2.84e-05"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "8ab26ea2-e4b2-5809-8764-8211f95d686f",
+              "common:generalComment": [
+                {
+                  "#text": "Furnace kWh omitted in DOC-0084; disclosed under unknown_or_cutoff.",
+                  "@xml:lang": "en"
+                }
+              ],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Ceramic fiber bulk wool (explicit electricity cutoff)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "陶瓷纤维散棉",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg ceramic fiber bulk wool",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "陶瓷纤维散棉（功能单位：1 kg ceramic fiber bulk wool）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      },
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "d1fc8e71-82ba-5245-9650-ac149b486466",
+                  "@type": "flow data set",
+                  "@uri": "../flows/d1fc8e71-82ba-5245-9650-ac149b486466_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Ceramic fiber blanket",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "1.008944",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "439dd259-a0c4-5473-acd0-91f7a4070f09",
+                  "@type": "flow data set",
+                  "@uri": "../flows/439dd259-a0c4-5473-acd0-91f7a4070f09_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Calcined kaolin",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.008944"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "1.25",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "94a04f7e-2d5c-41f0-b182-d54a3b373a02",
+                  "@type": "flow data set",
+                  "@uri": "../flows/94a04f7e-2d5c-41f0-b182-d54a3b373a02_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Process Water",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.25"
+              },
+              {
+                "@dataSetInternalID": "3",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "generalComment": [
+                  {
+                    "#text": "936,000 Nm3 / 10,000 t",
+                    "@xml:lang": "en"
+                  }
+                ],
+                "meanAmount": "0.0936",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "4f19ca0e-7b3b-11dd-ad8b-0800200c9a66",
+                  "@type": "flow data set",
+                  "@uri": "../flows/4f19ca0e-7b3b-11dd-ad8b-0800200c9a66_01.01.002.xml",
+                  "@version": "01.01.002",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Natural gas, gaseous",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.0936"
+              },
+              {
+                "@dataSetInternalID": "4",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "8.004e-05",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "0ce3dedb-caca-407b-a856-a90470eb8ec0",
+                  "@type": "flow data set",
+                  "@uri": "../flows/0ce3dedb-caca-407b-a856-a90470eb8ec0_01.00.001.xml",
+                  "@version": "01.00.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Particulate matter, unspecified",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "8.004e-05"
+              },
+              {
+                "@dataSetInternalID": "5",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "3.832e-05",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "fe0acd60-3ddc-11dd-ac48-0050c2490048",
+                  "@type": "flow data set",
+                  "@uri": "../flows/fe0acd60-3ddc-11dd-ac48-0050c2490048_03.00.004.xml",
+                  "@version": "03.00.004",
+                  "common:shortDescription": [
+                    {
+                      "#text": "sulfur dioxide",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "3.832e-05"
+              },
+              {
+                "@dataSetInternalID": "6",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "5.676e-05",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625",
+                  "@type": "flow data set",
+                  "@uri": "../flows/f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625_01.00.004.xml",
+                  "@version": "01.00.004",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Nitrogen oxides",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "5.676e-05"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "5f6c12f4-f556-508a-9ab9-e92addd65b75",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Ceramic fiber blanket",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "陶瓷纤维毯",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg ceramic fiber blanket",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "陶瓷纤维毯（功能单位：1 kg ceramic fiber blanket）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      },
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "d399a42d-1d9b-53d9-a872-8ebe62c79976",
+                  "@type": "flow data set",
+                  "@uri": "../flows/d399a42d-1d9b-53d9-a872-8ebe62c79976_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Ceramic fiber board",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.833333",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "6a94abc5-2eda-5a19-a715-95c5123b07ce",
+                  "@type": "flow data set",
+                  "@uri": "../flows/6a94abc5-2eda-5a19-a715-95c5123b07ce_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Ceramic fiber bulk wool",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.833333"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.141667",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "4bc65373-44e4-5e7c-ad5b-89738840c7de",
+                  "@type": "flow data set",
+                  "@uri": "../flows/4bc65373-44e4-5e7c-ad5b-89738840c7de_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Silica sol 30%",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.141667"
+              },
+              {
+                "@dataSetInternalID": "3",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.041333",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "093dc340-97f6-5675-ac81-dd9412459e56",
+                  "@type": "flow data set",
+                  "@uri": "../flows/093dc340-97f6-5675-ac81-dd9412459e56_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Modified starch",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.041333"
+              },
+              {
+                "@dataSetInternalID": "4",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "5.335",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "94a04f7e-2d5c-41f0-b182-d54a3b373a02",
+                  "@type": "flow data set",
+                  "@uri": "../flows/94a04f7e-2d5c-41f0-b182-d54a3b373a02_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Process Water",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "5.335"
+              },
+              {
+                "@dataSetInternalID": "5",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "generalComment": [
+                  {
+                    "#text": "3.024M Nm3 / 6,000 t",
+                    "@xml:lang": "en"
+                  }
+                ],
+                "meanAmount": "0.504",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "4f19ca0e-7b3b-11dd-ad8b-0800200c9a66",
+                  "@type": "flow data set",
+                  "@uri": "../flows/4f19ca0e-7b3b-11dd-ad8b-0800200c9a66_01.01.002.xml",
+                  "@version": "01.01.002",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Natural gas, gaseous",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.504"
+              },
+              {
+                "@dataSetInternalID": "6",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "0.00022135",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "0ce3dedb-caca-407b-a856-a90470eb8ec0",
+                  "@type": "flow data set",
+                  "@uri": "../flows/0ce3dedb-caca-407b-a856-a90470eb8ec0_01.00.001.xml",
+                  "@version": "01.00.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Particulate matter, unspecified",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.00022135"
+              },
+              {
+                "@dataSetInternalID": "7",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "0.0001008",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "fe0acd60-3ddc-11dd-ac48-0050c2490048",
+                  "@type": "flow data set",
+                  "@uri": "../flows/fe0acd60-3ddc-11dd-ac48-0050c2490048_03.00.004.xml",
+                  "@version": "03.00.004",
+                  "common:shortDescription": [
+                    {
+                      "#text": "sulfur dioxide",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.0001008"
+              },
+              {
+                "@dataSetInternalID": "8",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "0.0001528",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625",
+                  "@type": "flow data set",
+                  "@uri": "../flows/f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625_01.00.004.xml",
+                  "@version": "01.00.004",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Nitrogen oxides",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.0001528"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "edf58ecf-0f9c-5797-9a1b-02545616cf54",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Ceramic fiber board",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "陶瓷纤维板",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg ceramic fiber board",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "陶瓷纤维板（功能单位：1 kg ceramic fiber board）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      },
+      {
+        "processDataSet": {
+          "@version": "1.1",
+          "@xmlns": "http://lca.jrc.it/ILCD/Process",
+          "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+          "administrativeInformation": {
+            "dataEntryBy": {
+              "common:timeStamp": "2026-12-01T00:00:00Z"
+            },
+            "publicationAndOwnership": {
+              "common:dataSetVersion": "01.01.000"
+            }
+          },
+          "exchanges": {
+            "exchange": [
+              {
+                "@dataSetInternalID": "0",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Output",
+                "meanAmount": "1.0",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "864a88da-6d55-5dca-adf5-f3333801f93d",
+                  "@type": "flow data set",
+                  "@uri": "../flows/864a88da-6d55-5dca-adf5-f3333801f93d_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Centrifugal glass wool",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.0"
+              },
+              {
+                "@dataSetInternalID": "1",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.82",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "b0cbf002-3955-5748-8211-dc37664011f3",
+                  "@type": "flow data set",
+                  "@uri": "../flows/b0cbf002-3955-5748-8211-dc37664011f3_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Recycled glass cullet",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.82"
+              },
+              {
+                "@dataSetInternalID": "2",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.096",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "46ffd0e3-4588-5d3c-9f54-7aa897c31b6c",
+                  "@type": "flow data set",
+                  "@uri": "../flows/46ffd0e3-4588-5d3c-9f54-7aa897c31b6c_01.01.000.xml",
+                  "@version": "01.01.000",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Borax",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.096"
+              },
+              {
+                "@dataSetInternalID": "3",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "generalComment": [
+                  {
+                    "#text": "11M m3 / 50,000 t",
+                    "@xml:lang": "en"
+                  }
+                ],
+                "meanAmount": "0.22",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "4f19ca0e-7b3b-11dd-ad8b-0800200c9a66",
+                  "@type": "flow data set",
+                  "@uri": "../flows/4f19ca0e-7b3b-11dd-ad8b-0800200c9a66_01.01.002.xml",
+                  "@version": "01.01.002",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Natural gas, gaseous",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.22"
+              },
+              {
+                "@dataSetInternalID": "4",
+                "dataDerivationTypeStatus": "Calculated",
+                "exchangeDirection": "Input",
+                "meanAmount": "0.6002",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "94a04f7e-2d5c-41f0-b182-d54a3b373a02",
+                  "@type": "flow data set",
+                  "@uri": "../flows/94a04f7e-2d5c-41f0-b182-d54a3b373a02_01.01.001.xml",
+                  "@version": "01.01.001",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Process Water",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "0.6002"
+              },
+              {
+                "@dataSetInternalID": "5",
+                "dataDerivationTypeStatus": "Estimated",
+                "exchangeDirection": "Input",
+                "generalComment": [
+                  {
+                    "#text": "DOC-1309 proxy: 9.73M kWh/30kt = 0.32433 kWh/kg = 1.1676 MJ/kg",
+                    "@xml:lang": "en"
+                  }
+                ],
+                "meanAmount": "1.1676",
+                "referenceToFlowDataSet": {
+                  "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+                  "@type": "flow data set",
+                  "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163_01.01.003.xml",
+                  "@version": "01.01.003",
+                  "common:shortDescription": [
+                    {
+                      "#text": "Alternating current electricity (CN)",
+                      "@xml:lang": "en"
+                    }
+                  ]
+                },
+                "resultingAmount": "1.1676"
+              }
+            ]
+          },
+          "modellingAndValidation": {
+            "LCIMethodAndAllocation": {
+              "typeOfDataSet": "Unit process, single operation"
+            }
+          },
+          "processInformation": {
+            "dataSetInformation": {
+              "common:UUID": "9c90cb70-38aa-5721-be83-c4718ad81890",
+              "common:generalComment": [],
+              "name": {
+                "baseName": [
+                  {
+                    "#text": "Centrifugal glass wool (actual + DOC-1309 proxy)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "离心玻璃棉",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            },
+            "geography": {
+              "locationOfOperationSupplyOrProduction": {
+                "@location": "CN"
+              }
+            },
+            "quantitativeReference": {
+              "@type": "Reference flow(s)",
+              "functionalUnitOrOther": [
+                {
+                  "#text": "1 kg centrifugal glass wool",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "离心玻璃棉（功能单位：1 kg centrifugal glass wool）",
+                  "@xml:lang": "zh"
+                }
+              ],
+              "referenceToReferenceFlow": "0"
+            },
+            "time": {
+              "common:referenceYear": "2024"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "submission_manifest": {
+    "episode_id": "EP-10",
+    "notes": "",
+    "schema": "lci-bench.submission-manifest.v1",
+    "stage_id": "stage_01",
+    "targets": [
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "8ab26ea2-e4b2-5809-8764-8211f95d686f",
+            "version": "01.01.000"
+          }
+        ],
+        "cutoff_flows": [
+          "flow/439dd259-a0c4-5473-acd0-91f7a4070f09@01.01.000"
+        ],
+        "derivation_mode": "unknown_or_cutoff",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0084",
+            "locator": "Table 2.4-1",
+            "page": 37
+          }
+        ],
+        "note_code": "FURNACE_KWH_CUTOFF",
+        "status": "built",
+        "target_id": "EP10-T1"
+      },
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "5f6c12f4-f556-508a-9ab9-e92addd65b75",
+            "version": "01.01.000"
+          }
+        ],
+        "cutoff_flows": [
+          "flow/439dd259-a0c4-5473-acd0-91f7a4070f09@01.01.000"
+        ],
+        "derivation_mode": "derived",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0084",
+            "locator": "93.6万 Nm3/a",
+            "page": 70
+          }
+        ],
+        "note_code": "OK",
+        "status": "built",
+        "target_id": "EP10-T2"
+      },
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "edf58ecf-0f9c-5797-9a1b-02545616cf54",
+            "version": "01.01.000"
+          }
+        ],
+        "cutoff_flows": [
+          "flow/4bc65373-44e4-5e7c-ad5b-89738840c7de@01.01.000",
+          "flow/093dc340-97f6-5675-ac81-dd9412459e56@01.01.000"
+        ],
+        "derivation_mode": "derived",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0084",
+            "locator": "5000t wool, 850t sol, 248t starch",
+            "page": 37
+          }
+        ],
+        "note_code": "OK",
+        "status": "built",
+        "target_id": "EP10-T3"
+      },
+      {
+        "artifacts": [
+          {
+            "kind": "process",
+            "uuid": "9c90cb70-38aa-5721-be83-c4718ad81890",
+            "version": "01.01.000"
+          }
+        ],
+        "cutoff_flows": [
+          "flow/b0cbf002-3955-5748-8211-dc37664011f3@01.01.000",
+          "flow/46ffd0e3-4588-5d3c-9f54-7aa897c31b6c@01.01.000"
+        ],
+        "derivation_mode": "disclosed_estimate",
+        "evidence_anchors": [
+          {
+            "doc_id": "DOC-0087",
+            "locator": "Actual col",
+            "page": 19
+          },
+          {
+            "doc_id": "DOC-1309",
+            "locator": "973万 kWh/30kt",
+            "page": 2
+          }
+        ],
+        "note_code": "DOC1309_ELEC_PROXY",
+        "status": "built",
+        "target_id": "EP10-T4"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1023 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "Historical gas extraction foreground and shared natural-gas supply modeling under the national-118 task.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "全国118项任务中的历史天然气开采前景及共享气源建模。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40_03.00.003.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-09-09T18:52:10.000Z"
+      },
+      "publicationAndOwnership": {
+        "common:accessRestrictions": [
+          {
+            "#text": "Task-authored derived draft; underlying publication and reused datasets retain their respective rights. No open redistribution licence or third-party expert approval is asserted.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "任务编制的派生草稿，原始论文及复用数据各自保留权利，不宣称已获开放再分发许可或第三方专家批准。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:copyright": "true",
+        "common:dataSetVersion": "01.01.000",
+        "common:licenseType": "Other",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/showProcess.xhtml?uuid=6be4b033-905c-5b3d-a20b-82159701d0b9&version=01.01.000",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Output",
+          "meanAmount": "1",
+          "quantitativeReference": true,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "2281ee41-b2fd-5700-9b55-3542c119b263",
+            "@type": "flow data set",
+            "@uri": "../flows/2281ee41-b2fd-5700-9b55-3542c119b263_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Natural gas, net extracted output; direct extraction inventory system gate; 2002 China-average production mix; source-reported volume basis, 1 m³, reference conditions not reported",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天然气，开采净产出; 直接开采清单系统边界端; 2002年中国平均生产组合; 来源报告的体积基准，1 m³，未报告基准状态",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": {
+              "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+              "@type": "source data set",
+              "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+              "@version": "01.00.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                  "@xml:lang": "zh"
+                }
+              ]
+            }
+          },
+          "resultingAmount": "1"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Calculated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Calc: 27.6 × 10000 t/y × 1000 kg/t / 24700000000 source-m3/y. Prior stored amount 0.01117408906882591 kg/source-m3 retained. Source: Yuan (2006) I Table 2, China2002. Retain the historical source allocation and direct-emission boundary. This revision does not recalculate or reround the exchange.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "计算：27.6×10000吨/年×1000千克/吨÷24700000000来源m3/年。保留前版0.01117408906882591 kg/来源m3。来源：袁等（2006）Ⅰ表2，2002年中国。保留历史来源分配与直接排放边界；本次不重新计算或重新舍入交换量。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.01117408906882591",
+          "quantitativeReference": false,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "9d258d75-6792-4f1c-9856-81602ed8f816",
+            "@type": "flow data set",
+            "@uri": "../flows/9d258d75-6792-4f1c-9856-81602ed8f816_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Diesel fuel; fuel grade and formulation unspecified; foreground material identity; refinery route and provider unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "柴油; 燃料牌号与配方未特指; 前景物料身份；炼制路线与供应方未特指",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": {
+              "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+              "@type": "source data set",
+              "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+              "@version": "01.00.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                  "@xml:lang": "zh"
+                }
+              ]
+            }
+          },
+          "resultingAmount": "0.01117408906882591"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Calculated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Calc: 28.9 × 10000 t/y × 1000 kg/t / 24700000000 source-m3/y. Prior stored amount 0.011700404858299596 kg/source-m3 retained. Source: Yuan (2006) I Table 2, China2002. Retain the historical source allocation and direct-emission boundary. This revision does not recalculate or reround the exchange.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "计算：28.9×10000吨/年×1000千克/吨÷24700000000来源m3/年。保留前版0.011700404858299596 kg/来源m3。来源：袁等（2006）Ⅰ表2，2002年中国。保留历史来源分配与直接排放边界；本次不重新计算或重新舍入交换量。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.011700404858299596",
+          "quantitativeReference": false,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "f673469a-a563-4ffc-9960-fefe67090714",
+            "@type": "flow data set",
+            "@uri": "../flows/f673469a-a563-4ffc-9960-fefe67090714_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Fuel oil; petroleum fuel, grade and formulation unspecified; foreground material identity, supply route and delivery point unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "燃料油; 石油燃料，牌号与配方未特指; 前景物料身份，供应路线与交付地点未特指",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": {
+              "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+              "@type": "source data set",
+              "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+              "@version": "01.00.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                  "@xml:lang": "zh"
+                }
+              ]
+            }
+          },
+          "resultingAmount": "0.011700404858299596"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Calculated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Calc: 171 × 10000 t/y × 1000 kg/t / 24700000000 source-m3/y. Prior stored amount 0.06923076923076923 kg/source-m3 retained. Source: Yuan (2006) I Table 2, China2002. Retain the historical source allocation and direct-emission boundary. This revision does not recalculate or reround the exchange.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "计算：171×10000吨/年×1000千克/吨÷24700000000来源m3/年。保留前版0.06923076923076923 kg/来源m3。来源：袁等（2006）Ⅰ表2，2002年中国。保留历史来源分配与直接排放边界；本次不重新计算或重新舍入交换量。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.06923076923076923",
+          "quantitativeReference": false,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-923d-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-923d-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "carbon dioxide (fossil)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化碳（化石源）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": {
+              "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+              "@type": "source data set",
+              "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+              "@version": "01.00.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                  "@xml:lang": "zh"
+                }
+              ]
+            }
+          },
+          "resultingAmount": "0.06923076923076923"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Calculated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Calc: 0.4 × 10000 t/y × 1000 kg/t / 24700000000 source-m3/y. Prior stored amount 0.00016194331983805668 kg/source-m3 retained. Source: Yuan (2006) I Table 2, China2002. Retain the historical source allocation and direct-emission boundary. This revision does not recalculate or reround the exchange.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "计算：0.4×10000吨/年×1000千克/吨÷24700000000来源m3/年。保留前版0.00016194331983805668 kg/来源m3。来源：袁等（2006）Ⅰ表2，2002年中国。保留历史来源分配与直接排放边界；本次不重新计算或重新舍入交换量。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.00016194331983805668",
+          "quantitativeReference": false,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-ac48-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-ac48-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "sulfur dioxide",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化硫",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": {
+              "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+              "@type": "source data set",
+              "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+              "@version": "01.00.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                  "@xml:lang": "zh"
+                }
+              ]
+            }
+          },
+          "resultingAmount": "0.00016194331983805668"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Calculated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Calc: 0.41 × 10000 t/y × 1000 kg/t / 24700000000 source-m3/y. Prior stored amount 0.00016599190283400807 kg/source-m3 retained. Source: Yuan (2006) I Table 2, China2002. Retain the historical source allocation and direct-emission boundary. This revision does not recalculate or reround the exchange.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "计算：0.41×10000吨/年×1000千克/吨÷24700000000来源m3/年。保留前版0.00016599190283400807 kg/来源m3。来源：袁等（2006）Ⅰ表2，2002年中国。保留历史来源分配与直接排放边界；本次不重新计算或重新舍入交换量。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.00016599190283400807",
+          "quantitativeReference": false,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625",
+            "@type": "flow data set",
+            "@uri": "../flows/f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625_01.00.004.xml",
+            "@version": "01.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "Nitrogen oxides",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氮氧化物",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": {
+              "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+              "@type": "source data set",
+              "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+              "@version": "01.00.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                  "@xml:lang": "zh"
+                }
+              ]
+            }
+          },
+          "resultingAmount": "0.00016599190283400807"
+        },
+        {
+          "@dataSetInternalID": "7",
+          "dataDerivationTypeStatus": "Calculated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Calc: 0.00964 × 10000 t/y × 1000 kg/t / 24700000000 source-m3/y. Prior stored amount 0.0000039028340080971655 kg/source-m3 retained. Source: Yuan (2006) I Table 2, China2002. Retain the historical source allocation and direct-emission boundary. This revision does not recalculate or reround the exchange.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "计算：0.00964×10000吨/年×1000千克/吨÷24700000000来源m3/年。保留前版0.0000039028340080971655 kg/来源m3。来源：袁等（2006）Ⅰ表2，2002年中国。保留历史来源分配与直接排放边界；本次不重新计算或重新舍入交换量。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.0000039028340080971655",
+          "quantitativeReference": false,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-924e-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-924e-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "carbon monoxide (fossil)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "一氧化碳（化石源）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": {
+              "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+              "@type": "source data set",
+              "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+              "@version": "01.00.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                  "@xml:lang": "zh"
+                }
+              ]
+            }
+          },
+          "resultingAmount": "0.0000039028340080971655"
+        },
+        {
+          "@dataSetInternalID": "8",
+          "dataDerivationTypeStatus": "Calculated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Calc: 0.00482 × 10000 t/y × 1000 kg/t / 24700000000 source-m3/y. Prior stored amount 0.0000019514170040485828 kg/source-m3 retained. Source: Yuan (2006) I Table 2, China2002. Retain the historical source allocation and direct-emission boundary. This revision does not recalculate or reround the exchange.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "计算：0.00482×10000吨/年×1000千克/吨÷24700000000来源m3/年。保留前版0.0000019514170040485828 kg/来源m3。来源：袁等（2006）Ⅰ表2，2002年中国。保留历史来源分配与直接排放边界；本次不重新计算或重新舍入交换量。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.0000019514170040485828",
+          "quantitativeReference": false,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-9610-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-9610-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "methane (fossil)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "甲烷 (化石源)",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": {
+              "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+              "@type": "source data set",
+              "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+              "@version": "01.00.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                  "@xml:lang": "zh"
+                }
+              ]
+            }
+          },
+          "resultingAmount": "0.0000019514170040485828"
+        },
+        {
+          "@dataSetInternalID": "9",
+          "dataDerivationTypeStatus": "Calculated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Calc: 0.12 × 10000 t/y × 1000 kg/t / 24700000000 source-m3/y. Prior stored amount 0.000048582995951417004 kg/source-m3 retained. Source: Yuan (2006) I Table 2, China2002. Retain the historical source allocation and direct-emission boundary. This revision does not recalculate or reround the exchange.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "计算：0.12×10000吨/年×1000千克/吨÷24700000000来源m3/年。保留前版0.000048582995951417004 kg/来源m3。来源：袁等（2006）Ⅰ表2，2002年中国。保留历史来源分配与直接排放边界；本次不重新计算或重新舍入交换量。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.000048582995951417004",
+          "quantitativeReference": false,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "0ce3dedb-caca-407b-a856-a90470eb8ec0",
+            "@type": "flow data set",
+            "@uri": "../flows/0ce3dedb-caca-407b-a856-a90470eb8ec0_01.00.001.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Particulate matter, particle size unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "颗粒物，粒径未特指",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": {
+              "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+              "@type": "source data set",
+              "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+              "@version": "01.00.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                  "@xml:lang": "zh"
+                }
+              ]
+            }
+          },
+          "resultingAmount": "0.000048582995951417004"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Calculated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Calc: 32700000000 source-m3/y × 36 MJ/source-m3 / 24700000000 source-m3/y; prior amount 47.659919028340084 MJ/source-m3 retained. Yuan (2006) I Table 2. NG_LHV=36 (32–40 sensitivity) is unchanged in register v25/Source018 and applies only to ground-resource volume conversion. It does not define product heating value, composition or reference conditions.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "计算：32700000000来源m3/年×36 MJ/来源m3÷24700000000来源m3/年；保留前版47.659919028340084 MJ/来源m3。来源：袁等（2006）Ⅰ表2。NG_LHV=36（32—40敏感性）在v25/Source018中原样保留，仅用于地下资源体积换算，不定义产品热值、组成或基准状态。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "47.659919028340084",
+          "quantitativeReference": false,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-a6fa-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-a6fa-0050c2490048_04.00.004.xml",
+            "@version": "04.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "natural gas",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天然气",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+                "@type": "source data set",
+                "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "7bfa04ef-eec4-5c14-b3ec-4d1754336283",
+                "@type": "source data set",
+                "@uri": "../sources/7bfa04ef-eec4-5c14-b3ec-4d1754336283_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "National118 LCA engineering assumption register, version25, 9 September2026",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "全国118项LCA工程假设清单，第25版，2026年9月9日",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "47.659919028340084"
+        },
+        {
+          "@dataSetInternalID": "10",
+          "dataDerivationTypeStatus": "Calculated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Calc: 1360 × 10000 t/y × 1000 kg/t / 24700000000 source-m3/y. Prior stored amount 0.550607287449393 kg/source-m3 retained. Source: Yuan (2006) I Table 2, China2002. Interpret as reported enterprise-outlet wastewater; generation point, prior/external treatment and final receiving medium are unproven. Generic Waste liquid expresses total mass. No density conversion or COD/oil elementary emission; fate remains open.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "计算：1360×10000吨/年×1000千克/吨÷24700000000来源m3/年。保留前版0.550607287449393 kg/来源m3。来源：袁等（2006）Ⅰ表2，2002年中国。保守解释为企业报告排出的废水；产生点、既有或厂外处理及最终受纳介质未确定。通用废液Flow仅表达总质量。不作密度换算，不把COD或石油类条件负荷作为基本流排放，去向仍未闭合。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.550607287449393",
+          "quantitativeReference": false,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "bdfc32cf-8028-40a8-a2e4-2d73422ece34",
+            "@type": "flow data set",
+            "@uri": "../flows/bdfc32cf-8028-40a8-a2e4-2d73422ece34_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Waste liquid; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "废液; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+                "@type": "source data set",
+                "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "7bfa04ef-eec4-5c14-b3ec-4d1754336283",
+                "@type": "source data set",
+                "@uri": "../sources/7bfa04ef-eec4-5c14-b3ec-4d1754336283_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "National118 LCA engineering assumption register, version25, 9 September2026",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "全国118项LCA工程假设清单，第25版，2026年9月9日",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.550607287449393"
+        },
+        {
+          "@dataSetInternalID": "11",
+          "dataDerivationTypeStatus": "Calculated",
+          "dataSourceType": "Mixed primary / secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Calc: 13.7 × 10000 t/y × 1000 kg/t / 24700000000 source-m3/y. Prior stored amount 0.005546558704453 kg/source-m3 retained. Source: Yuan (2006) I Table 2, China2002. Composition, hazardous classification and final routes are unqualified. Register v25/Source018 retains the original 80% mineral scenario (50–95% sensitivity); its 20% controlled-route complement is not proof of an instantiated treatment link.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "计算：13.7×10000吨/年×1000千克/吨÷24700000000来源m3/年。保留前版0.005546558704453 kg/来源m3。来源：袁等（2006）Ⅰ表2，2002年中国。组成、危险性分类及最终路线未合格。v25/Source018保留原80%矿物路线情景（50%—95%敏感性），其20%受控路线补数不能证明处理连接已经实例化。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.005546558704453",
+          "quantitativeReference": false,
+          "referenceToFlowDataSet": {
+            "@refObjectId": "851fd235-5a89-4cf9-b7da-5c278ed1dcbb",
+            "@type": "flow data set",
+            "@uri": "../flows/851fd235-5a89-4cf9-b7da-5c278ed1dcbb_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Waste solid; Technology-specific, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "固体废物; 特定技术，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+                "@type": "source data set",
+                "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "7bfa04ef-eec4-5c14-b3ec-4d1754336283",
+                "@type": "source data set",
+                "@uri": "../sources/7bfa04ef-eec4-5c14-b3ec-4d1754336283_01.00.000.xml",
+                "@version": "01.00.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "National118 LCA engineering assumption register, version25, 9 September2026",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "全国118项LCA工程假设清单，第25版，2026年9月9日",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.005546558704453"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "LCIMethodPrinciple": "Attributional",
+        "typeOfDataSet": "Unit process, black box"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "ILCD 数据网络入门级合规系统",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "1 m3/year",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 m3/年",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "All twelve Table 2 natural-gas entries are represented numerically: one net product, three inputs and eight other outputs. This coverage does not establish whole-system completeness. Source statistics also report electricity, coal, coke, gasoline and kerosene; purchased versus self-generated electricity, energy/nonfuel use, allocation and company/extraction boundaries remain under review. The paper omits gasoline/kerosene in its direct-emission calculation; omission is not zero use. Upstream diesel/fuel-oil supply, final wastewater and solid-waste fate, full fugitives and capital are not established as complete or linked by this dataset. Conditional COD/oil quality is not emitted or treated twice. Part II cumulative LCI is control-only and is never added as a direct exchange.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "表2天然气列十二项均在数量上表达：一项净产品、三项投入和八项其他产出，但这不代表全系统完整。行业统计另报告电力、煤炭、焦炭、汽油和煤油；外购与自产电划分、能源与非能源用途、分配及企业与开采边界仍待审查。论文直接排放计算省略汽油和煤油，省略不代表用量为零。此数据未证明柴油和燃料油上游供应、废水与固废最终去向、完整逸散及资本品已完整或已连接。条件COD和石油类负荷不能既全量排放又全量处理。第二部分累计LCI只作对照，不加入直接交换。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataTreatmentAndExtrapolationsPrinciples": [
+          {
+            "#text": "Reference-quantity annual declaration context: 24700000000 source-m3/year; source-reported 2002 national net gas production, Table 2. This is the denominator of the historical aggregate inventory; it is not current-year output.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "年度参考量声明补充：24700000000 来源m3/年；表2报告的2002年全国天然气净产量，为历史汇总清单分母，并非当前年度产量。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToDataSource": {
+          "@refObjectId": "83683c9c-f4be-5aac-ac34-43408f2ab815",
+          "@type": "source data set",
+          "@uri": "../sources/83683c9c-f4be-5aac-ac34-43408f2ab815_01.00.000.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Yuan et al. (2006), Life cycle inventories of fossil fuels in China (I)",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "袁宝荣等（2006），中国化石能源生产的生命周期清单（Ⅰ）",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Not reviewed",
+          "common:reviewDetails": [
+            {
+              "#text": "Machine-validated dataset prepared under 2023 national electricity release remediation; awaiting formal publication exception.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "已按2023全国电力发布补齐方案完成科学核验与原生校验；按授权执行发布会例外发布，未虚构人工专家通过。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Mining and quarrying",
+                "@classId": "B",
+                "@level": "0"
+              },
+              {
+                "#text": "Extraction of crude petroleum and natural gas",
+                "@classId": "06",
+                "@level": "1"
+              },
+              {
+                "#text": "Extraction of natural gas",
+                "@classId": "062",
+                "@level": "2"
+              },
+              {
+                "#text": "Extraction of natural gas",
+                "@classId": "0620",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "6be4b033-905c-5b3d-a20b-82159701d0b9",
+        "common:generalComment": [
+          {
+            "#text": "Historical direct gas-field extraction inventory for China in 2002 from Yuan et al. (2006), Part I Table 2, normalized to 1 source-m3 of net extracted gas. This version corrects the liquid-waste interface and boundary description while retaining all twelve exchange quantities exactly. The 0.550607287449393 kg wastewater output is represented as reported enterprise-outlet liquid waste using an existing generic mass Flow; prior treatment, external treatment and environmental receiving fate remain unresolved. Ground-resource conversion retains the original 36 MJ/source-m3 assumption (32–40 sensitivity), restricted to resource accounting. Register v25 retains all24 original v1 parameters unchanged (original SHA-256 0ef605dfa8c069acead81bcdc6e924e7c47279cd9247374a69f9c98dca11baac; current SHA-256 faf5d4668dac256dc20d6c9d683b327f10bf8a44eaf6376e53d1185ce27b9998). Referencing Source018 does not instantiate its other assumptions. The inventory is an unreviewed partial historical draft, not a current extraction mix or completed carbon footprint.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "基于袁宝荣等（2006）第一部分表2的2002年中国历史气田直接开采清单，以1来源m3天然气净产出归一化。本版纠正液体废物接口及边界说明，全部十二项交换数量原样保留。0.550607287449393 kg废水产出通过既有通用质量Flow表达企业报告排出的废液；既有处理、厂外处理和环境受纳去向仍未闭合。地下资源换算沿用原36 MJ/来源m3假设（32—40敏感性），仅用于资源核算。v25清单逐项原样保留v1的24项参数（原SHA-256：0ef605dfa8c069acead81bcdc6e924e7c47279cd9247374a69f9c98dca11baac；现SHA-256：faf5d4668dac256dc20d6c9d683b327f10bf8a44eaf6376e53d1185ce27b9998）。引用Source018不等于应用其中其他假设。本数据仍是未经专家审核的部分历史草稿，不是当前开采组合或已完成碳足迹。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Natural gas, net extracted output",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天然气，开采净产出",
+              "@xml:lang": "zh"
+            }
+          ],
+          "functionalUnitFlowProperties": [
+            {
+              "#text": "1 m3 net extracted natural gas, source volume basis",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "1 m3天然气开采净产出，来源体积基准",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Historical national production mix, at direct extraction gate",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "历史全国生产组合，在直接开采边界端",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Direct field extraction inventory, source-based resource and waste-interface assumptions",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "气田直接开采清单，来源数量及资源和废物接口假设",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN",
+          "descriptionOfRestrictions": [
+            {
+              "#text": "China national average for the oil-and-gas statistics used by the cited inventory; not field-, basin-, province-, shale-gas- or coalbed-methane-specific.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "所引清单采用的中国石油天然气行业全国平均统计；不代表特定气田、盆地、省份、页岩气或煤层气。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": [
+          {
+            "#text": "1 m3 net extracted natural gas at the direct extraction-inventory gate",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "直接开采清单系统边界端的1 m3天然气净产出",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToReferenceFlow": "0"
+      },
+      "technology": {
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "The direct inventory contains one source-volume gas product, gross gas resource converted with the retained engineering NCV assumption, diesel and fuel-oil inputs, six reported air-emission categories, reported liquid waste and reported solid waste. The paper treats diesel/fuel-oil combustion through a historical industrial-boiler approximation. Wastewater is a reported enterprise-outlet mass interface, not a declaration of untreated generation or direct waterbody emission. Product conditioning and delivery, additional sector utilities and fuels, complete fugitive emissions, capital and downstream waste fate require separate boundary reconciliation before a complete system is built.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "直接清单包括一项来源体积气体产品、按保留的工程低位热值假设换算的天然气总资源、柴油和燃料油投入、六项报告的大气排放类别、液体废物和固体废物。论文用历史工业锅炉近似表达柴油和燃料油燃烧。废水接口为企业报告排出质量，不认定未经处理的产生量或直接水体排放。产品调质和交付、额外行业公用工程及燃料、完整逸散排放、资本品和下游废物去向须先完成边界核对，才可建立完整系统。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2002,
+        "common:timeRepresentativenessDescription": [
+          {
+            "#text": "The inventory represents China-average 2002 activity reported in the 2006 articles. It is retained as a historical national-average dataset and must not be presented as a current-year extraction mix.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "清单代表论文于2006年报告的2002年中国平均活动；作为历史全国平均数据保留，不得表述为当前年度开采组合。",
+            "@xml:lang": "zh"
+          }
+        ]
+      }
+    }
+  }
+}

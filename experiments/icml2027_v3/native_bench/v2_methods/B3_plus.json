@@ -1,1 +1,0 @@
-{"name": "B3+", "architecture": "parallel_prompt", "build_turns": 4, "routine_turns": 2, "coordination": true, "prompt": "Coordinate branch fragments with common canonical keys, compatible physical reference bases and explicit predecessor pins. Use the same shared supplier identity wherever the evidence supports reuse."}

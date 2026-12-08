@@ -1,0 +1,651 @@
+{
+  "dataset": {
+    "processDataSet": {
+      "@locations": "../ILCDLocations.xml",
+      "@version": "1.1",
+      "@xmlns": "http://lca.jrc.it/ILCD/Process",
+      "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+      "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+      "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+      "administrativeInformation": {
+        "common:commissionerAndGoal": {
+          "common:intendedApplications": [
+            {
+              "#text": "To be used as the fuel input for the 'nuclear power generation' (operational process).",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "用作“核能发电”（运行过程）所需的燃料输入",
+              "@xml:lang": "zh"
+            }
+          ],
+          "common:referenceToCommissioner": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tiangong LCA Data Working Group",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天工LCA数据团队",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        "dataEntryBy": {
+          "common:referenceToDataSetFormat": {
+            "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+            "@type": "source data set",
+            "@uri": "https://tiangong.earth/datasets/a97a0155-0234-4b87-b4ce-a45da52f2a40",
+            "@version": "03.00.003",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD format",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "ILCD 数据格式",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:referenceToPersonOrEntityEnteringTheData": {
+            "@refObjectId": "339fec5b-cded-4b4e-9579-5e32597bb15e",
+            "@type": "contact data set",
+            "@uri": "../contacts/339fec5b-cded-4b4e-9579-5e32597bb15e_01.00.006.xml",
+            "@version": "01.00.006",
+            "common:shortDescription": [
+              {
+                "#text": "熊若熙",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Xiong, Ruoxi",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:timeStamp": "2026-09-24T07:00:00.000Z"
+        },
+        "dataGenerator": {
+          "common:referenceToPersonOrEntityGeneratingTheDataSet": {
+            "@refObjectId": "339fec5b-cded-4b4e-9579-5e32597bb15e",
+            "@type": "contact data set",
+            "@uri": "../contacts/339fec5b-cded-4b4e-9579-5e32597bb15e_01.00.006.xml",
+            "@version": "01.00.006",
+            "common:shortDescription": [
+              {
+                "#text": "熊若熙",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Xiong, Ruoxi",
+                "@xml:lang": "en"
+              }
+            ]
+          }
+        },
+        "publicationAndOwnership": {
+          "common:copyright": "false",
+          "common:dataSetVersion": "01.01.006",
+          "common:dateOfLastRevision": "2026-09-24T07:00:00.000Z",
+          "common:licenseType": "Free of charge for all users and uses",
+          "common:permanentDataSetURI": "https://lcdn.tiangong.earth/datasetdetail/process.xhtml?uuid=d5e32e72-9aae-40fb-bd56-3569a3d0db0d&version=01.01.006",
+          "common:referenceToOwnershipOfDataSet": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tiangong LCA Data Working Group",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天工LCA数据团队",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:referenceToPrecedingDataSetVersion": {
+            "@refObjectId": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
+            "@type": "process data set",
+            "@uri": "../processes/d5e32e72-9aae-40fb-bd56-3569a3d0db0d_01.01.005.xml",
+            "@version": "01.01.005",
+            "common:shortDescription": [
+              {
+                "#text": "Previous formally published version of this data set",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "本数据集的上一正式公开版本",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        }
+      },
+      "exchanges": {
+        "exchange": [
+          {
+            "@dataSetInternalID": "0",
+            "allocations": {
+              "allocation": {}
+            },
+            "dataDerivationTypeStatus": "Calculated",
+            "exchangeDirection": "Input",
+            "generalComment": [
+              {
+                "#text": "Physical interface: 1.3 kg UF6 per kg fuel rod. The exact UF6-to-fuel-rod mass relation is not closed by Jiang et al. (2015) and remains a documented best-available-evidence assumption.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "物理接口：每kg核燃料棒输入1.3 kg UF6。姜子英等（2015）未闭合UF6与核燃料棒的精确质量关系，该值仍作为已记录的最佳可得证据假设。",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "1.3",
+            "referenceToFlowDataSet": {
+              "@refObjectId": "e0aa0856-f028-4d22-bab5-660613307174",
+              "@type": "flow data set",
+              "@uri": "../flows/e0aa0856-f028-4d22-bab5-660613307174_01.01.002.xml",
+              "@version": "01.01.002",
+              "common:shortDescription": [
+                {
+                  "#text": "Uranium hexafluoride; used for the production of nuclear fuel; at plant",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "六氟化铀; 用于核燃料生产; 在工厂",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "resultingAmount": "1.3"
+          },
+          {
+            "@dataSetInternalID": "1",
+            "allocations": {
+              "allocation": {}
+            },
+            "dataDerivationTypeStatus": "Calculated",
+            "exchangeDirection": "Input",
+            "generalComment": [
+              {
+                "#text": "Jiang et al. (2015): 0.00263 g steel/kWh ÷ 3.59e-6 kg fuel rod/kWh = 0.7325905292479108 kg steel/kg fuel rod.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "姜子英等（2015）：0.00263 g钢/kWh ÷ 3.59e-6 kg核燃料棒/kWh = 0.7325905292479108 kg钢/kg核燃料棒。",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "0.7325905292479108",
+            "referenceToDataSource": {
+              "@refObjectId": "acf91156-39fd-4b1f-9a95-915e12a8008e",
+              "@type": "source data set",
+              "@uri": "../sources/acf91156-39fd-4b1f-9a95-915e12a8008e_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "姜子英等（2015），中国核电能源链的生命周期温室气体排放研究",
+                  "@xml:lang": "zh"
+                },
+                {
+                  "#text": "Jiang et al. (2015), Life-cycle greenhouse-gas emissions of China's nuclear-energy chain",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "referenceToFlowDataSet": {
+              "@refObjectId": "4940061a-037d-4176-966a-b86722951eb3",
+              "@type": "flow data set",
+              "@uri": "../flows/4940061a-037d-4176-966a-b86722951eb3.xml",
+              "@version": "01.01.001",
+              "common:shortDescription": [
+                {
+                  "#text": "Structural steel for buildings; Reinforcing bars mixed with non-alloy steel angle bars; Production in a mixed form, in the factory",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "建筑结构钢; 钢筋与非合金型钢角钢混合; 生产混合，在工厂",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "resultingAmount": "0.7325905292479108"
+          },
+          {
+            "@dataSetInternalID": "2",
+            "allocations": {
+              "allocation": {
+                "@allocatedFraction": "100",
+                "@internalReferenceToCoProduct": "2"
+              }
+            },
+            "dataDerivationTypeStatus": "Calculated",
+            "exchangeDirection": "Output",
+            "generalComment": [
+              {
+                "#text": "Quantitative reference: 1 kg nuclear fuel rod at the fuel-element manufacturing black-box boundary.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "定量参考：核燃料元件制造黑箱边界产出1 kg核燃料棒。",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "1",
+            "referenceToDataSource": {
+              "@refObjectId": "acf91156-39fd-4b1f-9a95-915e12a8008e",
+              "@type": "source data set",
+              "@uri": "../sources/acf91156-39fd-4b1f-9a95-915e12a8008e_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "姜子英等（2015），中国核电能源链的生命周期温室气体排放研究",
+                  "@xml:lang": "zh"
+                },
+                {
+                  "#text": "Jiang et al. (2015), Life-cycle greenhouse-gas emissions of China's nuclear-energy chain",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "referenceToFlowDataSet": {
+              "@refObjectId": "28f5ac8d-dbfb-415d-afd2-36d0860a1cc3",
+              "@type": "flow data set",
+              "@uri": "../flows/28f5ac8d-dbfb-415d-afd2-36d0860a1cc3_01.01.002.xml",
+              "@version": "01.01.002",
+              "common:shortDescription": [
+                {
+                  "#text": "Nuclear Fuel Rod; used for nuclear power generation; at plant",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "核燃料棒; 用于核能发电; 在工厂",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "resultingAmount": "1"
+          },
+          {
+            "@dataSetInternalID": "3",
+            "allocations": {
+              "allocation": {}
+            },
+            "dataDerivationTypeStatus": "Calculated",
+            "exchangeDirection": "Input",
+            "generalComment": [
+              {
+                "#text": "Jiang et al. (2015) reports 80 MJ electricity per kg uranium for fuel-element manufacture. It is applied at the 1 kg fuel-rod reference as a source assumption; the exact uranium-to-product relation remains uncertain.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "姜子英等（2015）报告核燃料元件制备每kg铀耗电80 MJ。此处按1 kg核燃料棒参考量作为来源假设应用；铀与产品的精确质量关系仍有不确定性。",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "80",
+            "referenceToDataSource": {
+              "@refObjectId": "acf91156-39fd-4b1f-9a95-915e12a8008e",
+              "@type": "source data set",
+              "@uri": "../sources/acf91156-39fd-4b1f-9a95-915e12a8008e_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "姜子英等（2015），中国核电能源链的生命周期温室气体排放研究",
+                  "@xml:lang": "zh"
+                },
+                {
+                  "#text": "Jiang et al. (2015), Life-cycle greenhouse-gas emissions of China's nuclear-energy chain",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "referenceToFlowDataSet": {
+              "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+              "@type": "flow data set",
+              "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163_01.01.003.xml",
+              "@version": "01.01.003",
+              "common:shortDescription": [
+                {
+                  "#text": "alternating current; electricity mix; consumption mix; 1-35kV",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "交流电;  电力混合; 消费组合, 到用户; 1-35千伏",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "resultingAmount": "80"
+          },
+          {
+            "@dataSetInternalID": "4",
+            "allocations": {
+              "allocation": {}
+            },
+            "dataDerivationTypeStatus": "Calculated",
+            "exchangeDirection": "Input",
+            "generalComment": [
+              {
+                "#text": "Jiang et al. (2015) reports 80 MJ thermal energy per kg uranium for fuel-element manufacture. It is applied at the 1 kg fuel-rod reference as a source assumption; the exact uranium-to-product relation remains uncertain.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "姜子英等（2015）报告核燃料元件制备每kg铀耗热80 MJ。此处按1 kg核燃料棒参考量作为来源假设应用；铀与产品的精确质量关系仍有不确定性。",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "80",
+            "referenceToDataSource": {
+              "@refObjectId": "acf91156-39fd-4b1f-9a95-915e12a8008e",
+              "@type": "source data set",
+              "@uri": "../sources/acf91156-39fd-4b1f-9a95-915e12a8008e_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "姜子英等（2015），中国核电能源链的生命周期温室气体排放研究",
+                  "@xml:lang": "zh"
+                },
+                {
+                  "#text": "Jiang et al. (2015), Life-cycle greenhouse-gas emissions of China's nuclear-energy chain",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "referenceToFlowDataSet": {
+              "@refObjectId": "260672cc-62f0-48c3-b09e-22e71519be74",
+              "@type": "flow data set",
+              "@uri": "../flows/260672cc-62f0-48c3-b09e-22e71519be74_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Heat; district or industrial use, natural gas fuels; industrial heat input, at plant",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "热能; 地区或工业用热，天然气燃料; 工业热输入，在工厂",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "resultingAmount": "80"
+          },
+          {
+            "@dataSetInternalID": "5",
+            "allocations": {
+              "allocation": {}
+            },
+            "dataDerivationTypeStatus": "Calculated",
+            "exchangeDirection": "Input",
+            "generalComment": [
+              {
+                "#text": "Jiang et al. (2015): 0.00170 g zirconium/kWh ÷ 3.59e-6 kg fuel rod/kWh = 0.47353760445682447 kg zirconium/kg fuel rod.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "姜子英等（2015）：0.00170 g锆/kWh ÷ 3.59e-6 kg核燃料棒/kWh = 0.47353760445682447 kg锆/kg核燃料棒。",
+                "@xml:lang": "zh"
+              }
+            ],
+            "meanAmount": "0.47353760445682447",
+            "referenceToDataSource": {
+              "@refObjectId": "acf91156-39fd-4b1f-9a95-915e12a8008e",
+              "@type": "source data set",
+              "@uri": "../sources/acf91156-39fd-4b1f-9a95-915e12a8008e_01.01.000.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "姜子英等（2015），中国核电能源链的生命周期温室气体排放研究",
+                  "@xml:lang": "zh"
+                },
+                {
+                  "#text": "Jiang et al. (2015), Life-cycle greenhouse-gas emissions of China's nuclear-energy chain",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "referenceToFlowDataSet": {
+              "@refObjectId": "cb4ea694-a287-4aa8-93a6-da344ddf0576",
+              "@type": "flow data set",
+              "@uri": "../flows/cb4ea694-a287-4aa8-93a6-da344ddf0576_01.01.002.xml",
+              "@version": "01.01.002",
+              "common:shortDescription": [
+                {
+                  "#text": "Zirconium; used for nuclear fuel-element production; at plant",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "锆; 用于核燃料元件制备; 在工厂",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "resultingAmount": "0.47353760445682447"
+          }
+        ]
+      },
+      "modellingAndValidation": {
+        "LCIMethodAndAllocation": {
+          "typeOfDataSet": "Unit process, black box"
+        },
+        "completeness": {
+          "completenessElementaryFlows": {}
+        },
+        "complianceDeclarations": {
+          "compliance": {
+            "common:approvalOfOverallCompliance": "Not defined",
+            "common:documentationCompliance": "Not defined",
+            "common:methodologicalCompliance": "Not defined",
+            "common:nomenclatureCompliance": "Not defined",
+            "common:qualityCompliance": "Not defined",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+              "@type": "source data set",
+              "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+              "@version": "20.20.002",
+              "common:shortDescription": [
+                {
+                  "#text": "ILCD Data Network - Entry-level",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "ILCD 数据网络入门级合规系统",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Not defined"
+          }
+        },
+        "dataSourcesTreatmentAndRepresentativeness": {
+          "annualSupplyOrProductionVolume": [
+            {
+              "#text": "1 kg/year (Fixed annualized reference-output amount for metadata/weighting only; actual annual production or service throughput is unknown.)",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "1 kg/年（仅为元数据及加权使用的固定参考产出量年化代理；实际年产量或服务吞吐量未知。）",
+              "@xml:lang": "zh"
+            }
+          ],
+          "dataCutOffAndCompletenessPrinciples": [
+            {
+              "#text": "This inventory follows established cut-off rules. Regarding completeness, this dataset includes all known elementary flows, energy flows, and emissions that significantly contribute to the system's function.s",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "本清单遵循了既定的切断规则。在完整性方面，本数据集已包含所有已知的、对系统功能有显著贡献的物质流、能量流和排放流。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "referenceToDataSource": {
+            "@refObjectId": "acf91156-39fd-4b1f-9a95-915e12a8008e",
+            "@type": "source data set",
+            "@uri": "../sources/acf91156-39fd-4b1f-9a95-915e12a8008e_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "姜子英等（2015），中国核电能源链的生命周期温室气体排放研究",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Jiang et al. (2015), Life-cycle greenhouse-gas emissions of China's nuclear-energy chain",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "useAdviceForDataSet": [
+            {
+              "#text": "Actual annual supply or production is not documented for this process. The annual field uses the quantitative reference output (1 kg per dataset) as a fixed normalization assumption per year. This is not observed annual throughput. The current Model has explicit factors; this metadata does not change the Process exchanges.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "本过程未取得实际年供给量或年产量。年度字段按定量参考产出（每数据集 1 kg）固定设为同数值每年，仅作为归一化假设；它并非实测年度吞吐量。当前Model的因子已显式给定，此元数据不改变Process交换量。",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "validation": {
+          "review": {
+            "@type": "Not reviewed",
+            "common:reviewDetails": [
+              {
+                "#text": "Revised foreground scenario; no independent review or complete background calculation is claimed.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "修订的前景情景；尚未完成独立评审及完整背景计算。",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        }
+      },
+      "processInformation": {
+        "dataSetInformation": {
+          "classificationInformation": {
+            "common:classification": {
+              "@name": "ISIC Rev.5",
+              "common:class": [
+                {
+                  "#text": "Manufacturing",
+                  "@classId": "C",
+                  "@level": "0"
+                },
+                {
+                  "#text": "Manufacture of basic metals",
+                  "@classId": "24",
+                  "@level": "1"
+                },
+                {
+                  "#text": "Manufacture of basic precious and other non-ferrous metals",
+                  "@classId": "242",
+                  "@level": "2"
+                },
+                {
+                  "#text": "Manufacture of basic precious and other non-ferrous metals",
+                  "@classId": "2420",
+                  "@level": "3"
+                }
+              ]
+            }
+          },
+          "common:UUID": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
+          "common:generalComment": [
+            {
+              "#text": "This dataset represents the industrial process of manufacturing nuclear reactor fuel assemblies (or fuel rod bundles) from enriched uranium.\n\nVersion 01.01.004 replaces the mismatched tantalum/zirconium labels with the evidence-supported Zirconium Flow 01.01.002. No activity amount is changed. At the Lifecycle Model factor 3.59e-6 kg fuel rod/kWh, 0.47 kg zirconium/kg fuel rod gives 1.6873e-3 g zirconium/kWh, consistent with the approximately 1.70e-3 g/kWh reported by Jiang et al. (2015).\n\nElectricity and heat use the paper's 80 MJ/kg-U assumptions, electricity is represented at an industrial voltage level, and steel and zirconium intensities are reverse-scaled from the paper's per-kWh values. Physical UF6 and product interfaces remain explicit best-available-evidence assumptions rather than source-measured quantities.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "本数据集代表将浓缩铀加工制造成核反应堆所用燃料元件（或燃料棒束）的工业过程。\n\n01.01.004将错误的Tantalum/锆Flow引用替换为有证据支持的Zirconium/锆Flow 01.01.002，不改变任何活动量。按Lifecycle Model中的3.59e-6 kg核燃料棒/kWh倍率，0.47 kg锆/kg核燃料棒对应1.6873e-3 g锆/kWh，与姜子英等（2015）报告的约1.70e-3 g/kWh一致。\n\n电力与热量采用论文的80 MJ/kg-U假设，电力按工业电压等级表达，钢材与锆强度由论文每kWh数值反向缩放。UF6和产品物理接口作为显式最佳可得证据假设记录，而非来源实测量。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "name": {
+            "baseName": [
+              {
+                "#text": "核燃料元件制备",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Nuclear fuel element production",
+                "@xml:lang": "en"
+              }
+            ],
+            "mixAndLocationTypes": [
+              {
+                "#text": "at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "在工厂",
+                "@xml:lang": "zh"
+              }
+            ],
+            "treatmentStandardsRoutes": [
+              {
+                "#text": "used for nuclear power generation",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "用于核能发电",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        "geography": {
+          "locationOfOperationSupplyOrProduction": {
+            "@location": "CN"
+          }
+        },
+        "mathematicalRelations": {
+          "variableParameter": {}
+        },
+        "quantitativeReference": {
+          "@type": "Reference flow(s)",
+          "functionalUnitOrOther": [
+            {
+              "#text": "1 kg nuclear fuel rod produced at the fuel-element manufacturing black-box boundary",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "核燃料元件制造黑箱边界产出1 kg核燃料棒",
+              "@xml:lang": "zh"
+            }
+          ],
+          "referenceToReferenceFlow": "2"
+        },
+        "technology": {
+          "technologyDescriptionAndIncludedProcesses": [
+            {
+              "#text": "The technology involves converting enriched UF6 to UO2 powder, pressing and sintering the powder into ceramic pellets, encapsulating the pellets into zirconium alloy tubes (cladding), and assembling these rods into fuel bundles. The background system includes the supply of enriched UF6, the production of zirconium alloy cladding, and the energy required for the fabrication plant.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "该技术包括将浓缩的UF6转化为UO2粉末，将粉末压制并烧结成陶瓷芯块，将芯块装入锆合金管（包壳）中，然后将这些燃料棒组装成燃料元件束。背景系统包括浓缩UF6的供应、锆合金包壳管的生产、以及制造厂运行所需的能源。",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "time": {
+          "common:referenceYear": 2015,
+          "common:timeRepresentativenessDescription": {
+            "#text": "文献发表时间",
+            "@xml:lang": "zh"
+          }
+        }
+      }
+    }
+  },
+  "pre_revision_status": "rejected_in_human_review",
+  "process_key": "process/d5e32e72-9aae-40fb-bd56-3569a3d0db0d@01.01.006"
+}

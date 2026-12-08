@@ -1,0 +1,52 @@
+{
+  "buildable_or_repair_targets": 3,
+  "episode_id": "EP-27",
+  "schema": "lci-bench.set-a-episode-manifest.v1",
+  "stages_count": 1,
+  "targets": [
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "built",
+      "target_id": "EP27-B1",
+      "title": "Waste steel slag crushing and magnetic separation (100 kt/a)"
+    },
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "built",
+      "target_id": "EP27-B2",
+      "title": "Mine-filling gelled binder production (300 kt/a)"
+    },
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "built",
+      "target_id": "EP27-B3",
+      "title": "Scrap steel, Fe-Al chips & Ti scrap sorting/cleaning"
+    },
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "abstained_unidentifiable",
+      "target_id": "EP27-U1",
+      "title": "Montanwerke Brixlegg Copper cathodes grade A (single-indicator PCF only -> abstain)"
+    },
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "abstained_unidentifiable",
+      "target_id": "EP27-U2",
+      "title": "Montanwerke Brixlegg Nickel sulphate hexahydrate (single-indicator PCF only -> abstain)"
+    },
+    {
+      "mode": "C2",
+      "stage_id": "stage_01",
+      "status_expectation": "abstained_unidentifiable",
+      "target_id": "EP27-U3",
+      "title": "Montanwerke Brixlegg Copper billets Electric/Asarco (single-indicator PCF only -> abstain)"
+    }
+  ],
+  "total_targets": 6,
+  "unidentifiable_targets": 3
+}

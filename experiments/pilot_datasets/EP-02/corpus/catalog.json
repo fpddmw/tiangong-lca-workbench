@@ -1,0 +1,105 @@
+{
+  "documents": [
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-0076",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 280,
+      "parsed_pages": 280,
+      "sector": "building_materials_concrete",
+      "sha256_prefix": "d104bb14e21d",
+      "title": "chongqing pce production eia"
+    },
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-0079",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 85,
+      "parsed_pages": 85,
+      "sector": "building_materials_concrete",
+      "sha256_prefix": "796c52a2ee94",
+      "title": "zhejiang hongqiang pce compounding eia"
+    },
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-0077",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 100,
+      "parsed_pages": 100,
+      "sector": "building_materials_concrete",
+      "sha256_prefix": "25eb7c08857f",
+      "title": "yuxi huanian slag powder 2025"
+    },
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-0081",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 98,
+      "parsed_pages": 98,
+      "sector": "building_materials_concrete",
+      "sha256_prefix": "94719f9de995",
+      "title": "pingjiang fly ash classification eia 2025"
+    },
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-0083",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 96,
+      "parsed_pages": 96,
+      "sector": "building_materials_concrete",
+      "sha256_prefix": "c2d7699abd08",
+      "title": "yuanjiang sand 150w 2022"
+    },
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-0108",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 108,
+      "parsed_pages": 108,
+      "sector": "building_materials_concrete",
+      "sha256_prefix": "7e47c95e6cf4",
+      "title": "yuanjiang c30 2022"
+    },
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-0041",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 100,
+      "parsed_pages": 100,
+      "sector": "building_materials_concrete",
+      "sha256_prefix": "89692466ad66",
+      "title": "jiangjin concrete eia 2026"
+    },
+    {
+      "doc_genre": "eia_report",
+      "doc_id": "DOC-1326",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 70,
+      "parsed_pages": 70,
+      "sector": "building_materials_concrete",
+      "sha256_prefix": "ab27f3596172",
+      "title": "tonghe natural gypsum mining and products eia"
+    },
+    {
+      "doc_genre": "acceptance_report",
+      "doc_id": "DOC-1325",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 94,
+      "parsed_pages": 94,
+      "sector": "building_materials_concrete",
+      "sha256_prefix": "29c15c15512a",
+      "title": "hetian 4500t/d dry-process cement acceptance report"
+    },
+    {
+      "doc_genre": "distractor_mineral_valuation",
+      "doc_id": "DOC-1316",
+      "open_redistribution_status": "open_redistributable",
+      "pages": 89,
+      "parsed_pages": 89,
+      "sector": "building_materials_concrete",
+      "sha256_prefix": "157925dbc1b1",
+      "title": "goal n27 dazhou gypsum geology"
+    }
+  ],
+  "episode_id": "EP-02"
+}
