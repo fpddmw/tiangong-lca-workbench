@@ -153,6 +153,7 @@ def scan_delta_artifacts(
 
     declared_set = {_normalize_key(k) for k in declared_target_keys} | _extract_manifest_keys(submission_manifest)
     declared_ku_pairs = {(parse_entity_key_str(k)[0], parse_entity_key_str(k)[1]) for k in declared_set}
+    has_explicit_declared_scope = bool(declared_set or submission_manifest is not None)
     auth_modify_set = {_normalize_key(k) for k in authorized_modify_keys}
     pinned_set = {_normalize_key(k) for k in pinned_keys}
     valid_supporting_set = {_normalize_key(k) for k in valid_supporting_keys}
@@ -221,7 +222,7 @@ def scan_delta_artifacts(
                     }
                 )
 
-    # 2. Classify newly created assets (first identify requested targets, then trace supporting refs)
+    # 2. Classify newly created assets (native unmanifested creations are primary artifacts unless invalid)
     for key in created_keys:
         kind, ident, ver = parse_entity_key_str(key)
         if _matches_declared(key):
@@ -232,6 +233,17 @@ def scan_delta_artifacts(
                     "uuid": ident,
                     "version": ver,
                     "change_type": "created",
+                }
+            )
+        elif (not has_explicit_declared_scope) and (key not in invalid_set):
+            requested_target_artifacts.append(
+                {
+                    "key": key,
+                    "kind": kind,
+                    "uuid": ident,
+                    "version": ver,
+                    "change_type": "created",
+                    "native_unmanifested": True,
                 }
             )
         else:
@@ -299,6 +311,7 @@ def scan_delta_artifacts(
 
     return {
         "schema": "sandbox-store.delta-scan.v1",
+        "native_unmanifested_mode": not has_explicit_declared_scope,
         "counts": {
             "before_total": preexisting_count,
             "after_total": len(after_keys),

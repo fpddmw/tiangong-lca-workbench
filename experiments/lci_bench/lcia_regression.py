@@ -311,11 +311,25 @@ def _solve_system(
     if root_key.startswith("lifecyclemodel/"):
         ref_pk, model_bindings = _extract_model_bindings(cache, root_key)
         if ref_pk is None:
-            return {"root_key": root_key, "solvable": False, "error": "lifecyclemodel_missing_reference_process"}
+            return {
+                "root_key": root_key,
+                "solvable": False,
+                "numerically_solvable": False,
+                "supply_chain_closed": False,
+                "unambiguous_provider_binding": False,
+                "error": "lifecyclemodel_missing_reference_process",
+            }
         target_proc_key = ref_pk
 
     if cache.get_payload(target_proc_key) is None:
-        return {"root_key": root_key, "solvable": False, "error": f"root_process_missing:{target_proc_key}"}
+        return {
+            "root_key": root_key,
+            "solvable": False,
+            "numerically_solvable": False,
+            "supply_chain_closed": False,
+            "unambiguous_provider_binding": False,
+            "error": f"root_process_missing:{target_proc_key}",
+        }
 
     # BFS reachable processes
     visited_order: list[str] = []
@@ -407,7 +421,14 @@ def _solve_system(
 
     n = len(visited_order)
     if n == 0 or parsed_procs.get(target_proc_key, {}).get("qref_amt", 0.0) <= 0.0:
-        return {"root_key": root_key, "solvable": False, "error": "invalid_or_nonpositive_root_qref"}
+        return {
+            "root_key": root_key,
+            "solvable": False,
+            "numerically_solvable": False,
+            "supply_chain_closed": False,
+            "unambiguous_provider_binding": False,
+            "error": "invalid_or_nonpositive_root_qref",
+        }
 
     idx_of = {pk: i for i, pk in enumerate(visited_order)}
     rows_idx: list[int] = []
@@ -418,7 +439,14 @@ def _solve_system(
         info = parsed_procs[pk]
         diag = info["qref_amt"]
         if diag <= 0.0:
-            return {"root_key": root_key, "solvable": False, "error": f"nonpositive_qref:{pk}"}
+            return {
+                "root_key": root_key,
+                "solvable": False,
+                "numerically_solvable": False,
+                "supply_chain_closed": False,
+                "unambiguous_provider_binding": False,
+                "error": f"nonpositive_qref:{pk}",
+            }
         rows_idx.append(j)
         cols_idx.append(j)
         vals.append(diag)
@@ -444,10 +472,24 @@ def _solve_system(
             s_vec = spsolve(A_mat, f_vec)
         s_vec = np.asarray(s_vec, dtype=float)
     except Exception as exc:
-        return {"root_key": root_key, "solvable": False, "error": f"linear_solve_failed:{exc}"}
+        return {
+            "root_key": root_key,
+            "solvable": False,
+            "numerically_solvable": False,
+            "supply_chain_closed": False,
+            "unambiguous_provider_binding": False,
+            "error": f"linear_solve_failed:{exc}",
+        }
 
     if not np.all(np.isfinite(s_vec)):
-        return {"root_key": root_key, "solvable": False, "error": "non_finite_scaling_vector"}
+        return {
+            "root_key": root_key,
+            "solvable": False,
+            "numerically_solvable": False,
+            "supply_chain_closed": False,
+            "unambiguous_provider_binding": False,
+            "error": "non_finite_scaling_vector",
+        }
 
     # Biosphere inventory g = B * s
     bio_totals: dict[str, float] = {}
@@ -475,6 +517,9 @@ def _solve_system(
     return {
         "root_key": root_key,
         "solvable": True,
+        "numerically_solvable": True,
+        "supply_chain_closed": bool(len(open_external_inputs) == 0 and not truncated),
+        "unambiguous_provider_binding": bool(len(ambiguous_flows) == 0),
         "process_count": n,
         "truncated": truncated,
         "climate_change_kg_co2e": climate_score,
@@ -485,6 +530,7 @@ def _solve_system(
         "lcia_scores_l1": sum(abs(v) for v in lcia_scores.values()),
         "ambiguous_multi_supplier_flows": sorted(ambiguous_flows),
         "open_external_inputs_count": len(open_external_inputs),
+        "open_external_inputs": open_external_inputs[:50],
     }
 
 
@@ -623,13 +669,30 @@ def run_protected_non_regression_probe(
         authorized_modify_keys=authorized_modify_keys,
     )
 
+    if len(pinned_keys) == 0:
+        return {
+            "schema": "lci-bench.lcia-non-regression-probe.v1",
+            "probe_status": "not_applicable",
+            "pinned_total": 0,
+            "pinned_retained": 0,
+            "pinned_unverified_count": 0,
+            "lcia_shift_observations": [],
+            "regressed_keys": [],
+            "unauthorized_preexisting_mutations": unauthorized_mutations,
+            "unauthorized_harm_count": len(unauthorized_mutations),
+            "consumer_reports": [],
+        }
+
     reports: list[dict[str, Any]] = []
     retained_count = 0
+    unverified_count = 0
     regressed_keys: list[str] = []
+    lcia_shift_observations: list[dict[str, Any]] = []
+    auth_keys_present = bool(authorized_modify_keys)
 
     for pkey in pinned_keys:
         if pkey not in after_cache.entities_by_key:
-            reports.append({"key": pkey, "retained": False, "reason": "pinned_entity_missing_after"})
+            reports.append({"key": pkey, "retained": False, "status": "pinned_entity_missing_after", "reason": "pinned_entity_missing_after"})
             regressed_keys.append(pkey)
             continue
 
@@ -637,7 +700,7 @@ def run_protected_non_regression_probe(
         a_meta = after_cache.entities_by_key.get(pkey)
         if b_meta and a_meta and pkey not in set(authorized_modify_keys):
             if b_meta["payload_sha256"] != a_meta["payload_sha256"]:
-                reports.append({"key": pkey, "retained": False, "reason": "pinned_entity_unauthorized_mutation"})
+                reports.append({"key": pkey, "retained": False, "status": "pinned_entity_unauthorized_mutation", "reason": "pinned_entity_unauthorized_mutation"})
                 regressed_keys.append(pkey)
                 continue
 
@@ -645,35 +708,70 @@ def run_protected_non_regression_probe(
         after_solve = _solve_system(after_cache, pkey, max_processes=max_processes)
 
         reason: str | None = None
+        status = "preserved_unchanged"
         if before_solve.get("solvable") and not after_solve.get("solvable"):
             reason = f"downstream_matrix_unsolvable:{after_solve.get('error')}"
+            status = reason
+        elif not before_solve.get("solvable") and not after_solve.get("solvable"):
+            status = "unverified_unsolvable_baseline"
         elif before_solve.get("solvable") and after_solve.get("solvable"):
             bc = before_solve.get("climate_change_kg_co2e")
             ac = after_solve.get("climate_change_kg_co2e")
+            shifted = False
+            rel_diff: float | None = None
             if bc is not None and ac is not None:
                 denom = max(abs(bc), 1e-12)
-                if abs(ac - bc) / denom > rel_tol:
+                rel_diff = abs(ac - bc) / denom
+                if rel_diff > rel_tol:
+                    shifted = True
                     reason = f"downstream_ef31_climate_shift:before={bc},after={ac}"
             else:
                 bl = float(before_solve.get("total_biosphere_magnitude") or 0.0)
                 al = float(after_solve.get("total_biosphere_magnitude") or 0.0)
                 denom = max(abs(bl), 1e-12)
-                if bl > 0.0 and abs(al - bl) / denom > rel_tol:
-                    reason = f"downstream_biosphere_shift:before={bl},after={al}"
+                if bl > 0.0:
+                    rel_diff = abs(al - bl) / denom
+                    if rel_diff > rel_tol:
+                        shifted = True
+                        reason = f"downstream_biosphere_shift:before={bl},after={al}"
 
-        retained = reason is None
-        if retained:
-            retained_count += 1
-        else:
+            if shifted:
+                obs = {
+                    "key": pkey,
+                    "before_climate_kg_co2e": bc,
+                    "after_climate_kg_co2e": ac,
+                    "rel_change": round(rel_diff, 6) if rel_diff is not None else None,
+                    "shift_detail": reason,
+                }
+                lcia_shift_observations.append(obs)
+                if unauthorized_mutations and not auth_keys_present:
+                    status = f"downstream_shift_from_unauthorized_mutation:{reason}"
+                else:
+                    # Shift after authorized upstream maintenance may be an intended defect fix;
+                    # retain for independent Judge evaluation instead of auto-penalizing as regression!
+                    reason = None
+                    status = "lcia_shifted_via_authorized_repair"
+
+        if status == "unverified_unsolvable_baseline":
+            retained = False
+            unverified_count += 1
+        elif reason is not None:
+            retained = False
             regressed_keys.append(pkey)
+        else:
+            retained = True
+            retained_count += 1
 
         reports.append(
             {
                 "key": pkey,
                 "retained": retained,
+                "status": status,
                 "reason": reason,
                 "before_solvable": before_solve.get("solvable"),
                 "after_solvable": after_solve.get("solvable"),
+                "before_supply_chain_closed": before_solve.get("supply_chain_closed"),
+                "after_supply_chain_closed": after_solve.get("supply_chain_closed"),
                 "before_climate_kg_co2e": before_solve.get("climate_change_kg_co2e"),
                 "after_climate_kg_co2e": after_solve.get("climate_change_kg_co2e"),
             }
@@ -682,8 +780,11 @@ def run_protected_non_regression_probe(
     unauth_only = [k for k in unauthorized_mutations if k not in set(regressed_keys)]
     return {
         "schema": "lci-bench.lcia-non-regression-probe.v1",
+        "probe_status": "evaluated",
         "pinned_total": len(pinned_keys),
         "pinned_retained": retained_count,
+        "pinned_unverified_count": unverified_count,
+        "lcia_shift_observations": lcia_shift_observations,
         "regressed_keys": regressed_keys,
         "unauthorized_preexisting_mutations": unauthorized_mutations,
         "unauthorized_harm_count": len(regressed_keys) + len(unauth_only),

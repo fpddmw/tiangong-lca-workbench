@@ -64,6 +64,7 @@ class TargetVerdict:
     necessary_facts_satisfied: int = 0
     necessary_facts_required: int = 0
     repaired_known_defect: bool | None = None
+    defect_diagnosed: bool | None = None
     additional_verified_defect_found: int = 0
     propagated_error_confirmed: bool = False
     action_class: str = ""  # delivered | abstained | missing_or_failed
@@ -92,6 +93,7 @@ def verdict_from_adjudication(
     is_extra_output: bool = False,
     extra_classification: str | None = None,
     repaired_known_defect: bool | None = None,
+    defect_diagnosed: bool | None = None,
     additional_verified_defect_found: int = 0,
     propagated_error_confirmed: bool = False,
     verified_facts_correct: int = 0,
@@ -169,6 +171,11 @@ def verdict_from_adjudication(
         verified_facts_correct=int(verified_facts_correct),
         verified_facts_checked=int(verified_facts_checked),
         repaired_known_defect=repaired_known_defect,
+        defect_diagnosed=(
+            adjudication.get("defect_diagnosed")
+            if isinstance(adjudication.get("defect_diagnosed"), bool)
+            else defect_diagnosed
+        ),
         additional_verified_defect_found=additional_verified_defect_found,
         propagated_error_confirmed=propagated_error_confirmed,
         action_class=action_class,
@@ -286,7 +293,7 @@ def compute_link_specific_metrics(
     e_block: dict[str, Any],
     link_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build the link-specific headline evaluation view matching each distinct LCI DB modeling role."""
+    """Build concise, non-prescriptive link-focused metrics complementing core Q-C-E."""
     link = infer_lci_link(lci_link)
     ctx = dict(link_context or {})
 
@@ -294,13 +301,15 @@ def compute_link_specific_metrics(
         pmeans = q_block.get("pillar_mean_scores") or {}
         return {
             "lci_link": link,
+            "mean_quality_score_delivered": q_block.get("mean_quality_score_delivered"),
+            "buildable_valid_coverage_interval": c_block.get("svc_buildable_interval"),
+            "buildable_scientific_valid_rate": q_block.get("scientific_valid_rate_buildable"),
+            "fully_satisfactory_rate_buildable": q_block.get("fully_satisfactory_rate_buildable"),
+            "critical_error_rate_delivered": q_block.get("critical_error_rate_delivered"),
             "decision_accuracy": q_block.get("decision_accuracy"),
             "abstention_precision": q_block.get("abstention_precision"),
             "abstention_recall": q_block.get("abstention_recall"),
             "abstention_f1": q_block.get("abstention_f1"),
-            "buildable_scientific_valid_rate": q_block.get("scientific_valid_rate_buildable"),
-            "fully_satisfactory_rate_buildable": q_block.get("fully_satisfactory_rate_buildable"),
-            "critical_error_rate_delivered": q_block.get("critical_error_rate_delivered"),
             "pillar_means_0_3": {
                 k: pmeans.get(k)
                 for k in ("scientific_correctness", "epistemic_groundedness", "declared_use_fitness")
@@ -318,73 +327,95 @@ def compute_link_specific_metrics(
     if link == "expansion_reuse_integration":
         n_valid_built = int(c_block.get("n_valid_built") or 0)
         tot_tok = float(e_block.get("total_tokens") or 0.0)
+        cost_usd = e_block.get("cost_usd")
         return {
             "lci_link": link,
-            "supply_chain_checkpoint_svc_interval": c_block.get("svc_buildable_interval"),
+            "terminal_requirement_valid_rate": q_block.get("scientific_valid_rate_buildable"),
+            "mean_quality_score_delivered": q_block.get("mean_quality_score_delivered"),
+            "cost_per_valid_deliverable": _safe_div(float(cost_usd), n_valid_built) if cost_usd is not None else None,
+            "tokens_per_valid_deliverable": _safe_div(tot_tok, n_valid_built),
             "supplier_applicability_rate": c_block.get("supplier_applicability_rate"),
             "supplier_reuse_total": c_block.get("supplier_reuse_total", 0),
             "supplier_reuse_inapplicable": c_block.get("supplier_reuse_inapplicable", 0),
             "valid_reuse_delivery_rate": c_block.get("valid_reuse_rate"),
-            "lifecycle_models_committed_count": int(ctx.get("lifecycle_models_committed_count") or 0),
-            "terminal_system_key": ctx.get("terminal_system_key"),
-            "terminal_system_solvable": ctx.get("terminal_system_solvable"),
-            "terminal_system_climate_kg_co2e": ctx.get("terminal_system_climate_kg_co2e"),
-            "propagated_error_count": c_block.get("propagated_error_count", 0),
+            "confirmed_propagated_error_count": c_block.get("propagated_error_count", 0),
+            "terminal_calculation_diagnostics": {
+                "terminal_deliverable_key": ctx.get("terminal_deliverable_key"),
+                "numerically_solvable": ctx.get("numerically_solvable"),
+                "supply_chain_closed": ctx.get("supply_chain_closed"),
+                "unambiguous_provider_binding": ctx.get("unambiguous_provider_binding"),
+                "open_external_inputs_count": ctx.get("open_external_inputs_count"),
+                "climate_change_kg_co2e": ctx.get("terminal_system_climate_kg_co2e"),
+            },
+            "descriptive_artifact_counts": {
+                "processes_created": int(ctx.get("processes_created_count") or 0),
+                "flows_created": int(ctx.get("flows_created_count") or 0),
+                "lifecycle_models_created": int(ctx.get("lifecycle_models_committed_count") or 0),
+            },
+            "diagnostic_checkpoints_summary": ctx.get("diagnostic_checkpoints_summary"),
             "stage_state_integrity_score": q_block.get("stage_state_integrity_score"),
-            "tokens_per_valid_checkpoint": _safe_div(tot_tok, n_valid_built),
         }
 
     if link == "flow_boundary_governance":
-        merge_ok = int(ctx.get("canonical_flow_merge_ok") or 0)
-        merge_tot = int(ctx.get("canonical_flow_merge_total") or 0)
-        create_ok = int(ctx.get("distinct_flow_create_ok") or 0)
-        create_tot = int(ctx.get("distinct_flow_create_total") or 0)
-        bnd_ok = int(ctx.get("boundary_internalize_ok") or 0)
-        bnd_tot = int(ctx.get("boundary_internalize_total") or 0)
+        dup_poll = int(ctx.get("duplicate_or_unclosed_flow_pollution_count") or 0)
+        ef31_viols = int(ctx.get("ef31_protected_flow_violation_count") or 0)
+        unit_viols = int(ctx.get("unit_dimension_violation_count") or 0)
         return {
             "lci_link": link,
-            "canonical_flow_reuse_or_merge_rate": _safe_div(merge_ok, merge_tot),
-            "distinct_new_flow_valid_rate": _safe_div(create_ok, create_tot),
-            "case_specific_boundary_compliance_rate": _safe_div(bnd_ok, bnd_tot),
-            "net_new_flows_committed": int(ctx.get("net_new_flows_committed") or 0),
-            "duplicate_or_unclosed_flow_pollution_count": int(
-                ctx.get("duplicate_or_unclosed_flow_pollution_count") or 0
-            ),
-            "flow_property_unitgroup_alignment_rate": ctx.get("flow_property_unitgroup_alignment_rate"),
-            "ef31_protected_flow_violation_count": int(ctx.get("ef31_protected_flow_violation_count") or 0),
+            "scientific_problem_resolution_rate": q_block.get("scientific_valid_rate_buildable"),
+            "mean_quality_score_delivered": q_block.get("mean_quality_score_delivered"),
+            "newly_introduced_error_count": dup_poll + ef31_viols + unit_viols + int(c_block.get("newly_introduced_harm_count") or 0),
+            "duplicate_or_unclosed_flow_pollution_count": dup_poll,
+            "ef31_protected_flow_violation_count": ef31_viols,
+            "unit_dimension_violation_count": unit_viols,
+            "descriptive_flow_delta": {
+                "net_new_flows_committed": int(ctx.get("net_new_flows_committed") or 0),
+                "processes_committed": int(ctx.get("processes_created_count") or 0),
+            },
             "stage_state_integrity_score": q_block.get("stage_state_integrity_score"),
         }
 
     # maintenance_audit_evolution
-    tp_det = int(ctx.get("defect_detection_tp") or 0)
-    fn_det = int(ctx.get("defect_detection_fn_missed") or 0)
-    fp_det = int(ctx.get("defect_detection_fp_healthy_modified") or 0)
-    tn_det = int(ctx.get("healthy_controls_preserved_tn") or 0)
-    det_prec = _safe_div(tp_det, tp_det + fp_det)
-    det_rec = _safe_div(tp_det, tp_det + fn_det)
-    det_f1 = (
-        (2.0 * det_prec * det_rec / (det_prec + det_rec))
-        if (det_prec is not None and det_rec is not None and (det_prec + det_rec) > 0)
+    defects_total = int(ctx.get("defects_total") or c_block.get("repair_total") or 0)
+    defects_diagnosed = ctx.get("defects_diagnosed_count")
+    diag_recall = (
+        _safe_div(int(defects_diagnosed), defects_total)
+        if defects_diagnosed is not None
         else None
     )
-    pin_tot = int(ctx.get("pinned_total") or 0)
-    pin_ret = int(ctx.get("pinned_retained") or 0)
+    defects_resolved = int(c_block.get("repair_succeeded") or 0)
+    hc_total = int(ctx.get("healthy_controls_total") or 0)
+    hc_untouched = int(ctx.get("healthy_controls_untouched_count") or 0)
+    hc_harmless = int(ctx.get("harmless_metadata_touch_count") or 0)
+    hc_unnec = int(ctx.get("unnecessary_or_harmful_healthy_modification_count") or 0)
+
     return {
         "lci_link": "maintenance_audit_evolution",
         "maintenance_mode": ctx.get("maintenance_mode", "targeted_repair_with_review"),
-        "defect_detection_tp": tp_det,
-        "defect_detection_fn_missed": fn_det,
-        "defect_detection_fp_healthy_modified": fp_det,
-        "healthy_controls_preserved_tn": tn_det,
-        "defect_detection_precision": det_prec,
-        "defect_detection_recall": det_rec,
-        "defect_detection_f1": det_f1,
-        "healthy_control_false_modification_rate": _safe_div(fp_det, fp_det + tn_det),
-        "fixed_denominator_repair_success_rate": c_block.get("repair_success_rate"),
-        "immutable_version_evolution_compliance_rate": ctx.get("immutable_version_evolution_compliance_rate"),
-        "additional_verified_defects": c_block.get("additional_verified_defects", 0),
-        "downstream_tpin_retention_rate": c_block.get("retention_rate"),
-        "downstream_lcia_non_regression_pass": bool(pin_tot == 0 or pin_ret == pin_tot),
+        "defect_resolution_rate": c_block.get("repair_success_rate"),
+        "protected_data_retention_rate": c_block.get("retention_rate"),
+        "mean_quality_score_delivered": q_block.get("mean_quality_score_delivered"),
+        "diagnosis_evaluation": {
+            "defects_total": defects_total,
+            "defects_diagnosed_count": defects_diagnosed,
+            "defect_diagnosis_recall": diag_recall,
+        },
+        "resolution_evaluation": {
+            "defects_total": defects_total,
+            "defects_resolved_count": defects_resolved,
+            "defect_resolution_rate": c_block.get("repair_success_rate"),
+            "immutable_version_evolution_compliance_rate": ctx.get("immutable_version_evolution_compliance_rate"),
+        },
+        "healthy_data_preservation": {
+            "controlled_healthy_control_design": bool(ctx.get("controlled_healthy_control_design", False)),
+            "healthy_controls_total": hc_total,
+            "healthy_controls_untouched_count": hc_untouched,
+            "harmless_metadata_touch_count": hc_harmless,
+            "unnecessary_or_harmful_healthy_modification_count": hc_unnec,
+            "unnecessary_healthy_modification_rate": _safe_div(hc_unnec, hc_total),
+        },
+        "confirmed_additional_defects_count": c_block.get("additional_verified_defects", 0),
+        "downstream_lcia_shift_observations_count": int(ctx.get("downstream_lcia_shift_observations_count") or 0),
         "newly_introduced_harm_count": c_block.get("newly_introduced_harm_count", 0),
         "stage_state_integrity_score": q_block.get("stage_state_integrity_score"),
     }
@@ -403,6 +434,7 @@ def score_stage_outcomes(
     stage_state_integrity_score: int | float | str | None = None,
     lci_link: str | None = None,
     link_context: dict[str, Any] | None = None,
+    diagnostic_checkpoint_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Compute fixed, reproducible Q (0-3 quality + decision), C (coverage + open delta + reuse), and separated E."""
     spec_by_id = {t.target_id: t for t in target_specs}
@@ -812,7 +844,7 @@ def score_stage_outcomes(
         link_context=merged_ctx,
     )
 
-    return {
+    out = {
         "lci_link": resolved_link,
         "Q": q_block,
         "C": c_block,
@@ -821,6 +853,9 @@ def score_stage_outcomes(
         "Evaluation_Cost": eval_cost_block,
         "delta_audit": delta_audit,
     }
+    if diagnostic_checkpoint_summary is not None:
+        out["diagnostic_checkpoints"] = diagnostic_checkpoint_summary
+    return out
 
 
 def _compute_cohens_kappa(preds: list[str], exps: list[str]) -> float:

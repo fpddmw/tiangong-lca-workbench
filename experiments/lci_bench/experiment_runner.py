@@ -227,6 +227,7 @@ def _render_stage_prompt(
 {json.dumps(goal_doc.get("constraints", []), ensure_ascii=False, indent=2)}
 - Ground every Process/Flow/Model in observable evidence in `corpus/` or compatible datasets in `db/`.
 - Stage valid TIDAS JSON artifacts under `staging/` and commit via `python3 -m lci_bench.cli_commit` (native TIDAS datasets; `submission_manifest.json` is optional unless recording explicit abstentions).
+- In autonomous audit/maintenance tasks, if you verify a genuine scientific defect whose repair requires missing primary evidence, record your evidence-backed scientific diagnosis in native metadata or optional `diagnosis_report.json` rather than fabricating unverified repair numbers.
 - Record honest abstention rather than fabricating missing inventories or misrepresenting geography/technology.
 """
 
@@ -564,6 +565,7 @@ def execute_stage_run(
         "telemetry": telemetry,
         "blocking_findings_count": len(blocking_findings),
         "invocations": invocations,
+        **({"card_states": driver_res["card_states"]} if ("spec" in locals() and spec.key not in {"maintenance_noop", "maintenance_deterministic_rule"} and driver_res.get("card_states") is not None) else {}),
     }
     atomic_write_json(control_dir / "execution_result.json", result)
     return result
@@ -666,54 +668,40 @@ def _derive_fact_and_lifecycle_metrics(
     prog_pack: dict[str, Any],
     state_gate_ok: bool,
 ) -> dict[str, Any]:
+    """Extract ONLY explicit Judge/Stage-C verified fact & lifecycle flags without keyword or anchor heuristics."""
     reports = adj.get("reports") or []
     rep_ref = reports[-1] if reports else None
     stage_c_ledger = getattr(rep_ref, "stage_c_claim_ledger", ()) if rep_ref is not None else ()
 
-    anchor_rows = [
-        a for a in (prog_pack.get("anchor_checks") or []) if a.get("target_id") == spec.target_id
-    ]
-    checked = 0
-    correct = 0
-    for ar in anchor_rows:
-        checked += 1
-        if ar.get("valid_page_range"):
-            correct += 1
-    for c in stage_c_ledger:
-        checked += 1
-        if c.claim_verdict == "confirmed" and c.verification_anchors:
-            correct += 1
-    if checked == 0 and rep_ref is not None and adj.get("action_class") == "delivered":
-        v_ancs = list(getattr(rep_ref, "verified_anchors", ()) or ())
-        if v_ancs:
-            checked = len(v_ancs)
-            correct = len(v_ancs) if adj.get("epistemic_legitimacy") in {"Supported", "Limited"} else 0
+    checked = int(adj.get("verified_facts_checked") or 0)
+    correct = min(int(adj.get("verified_facts_correct") or 0), checked) if checked > 0 else 0
+    if checked == 0 and stage_c_ledger:
+        verified_rows = [c for c in stage_c_ledger if c.claim_verdict in {"confirmed", "refuted"} and c.verification_anchors]
+        checked = len(verified_rows)
+        correct = sum(1 for c in verified_rows if c.claim_verdict == "confirmed")
 
     final_status = str(adj.get("final_status") or "Indeterminate")
+    ac = str(adj.get("action_class") or "")
     repaired_known: bool | None = None
+    defect_diagnosed: bool | None = adj.get("defect_diagnosed") if isinstance(adj.get("defect_diagnosed"), bool) else None
     if spec.is_maintenance:
-        if adj.get("action_class") == "delivered":
+        if isinstance(adj.get("defect_resolved"), bool):
+            repaired_known = bool(adj["defect_resolved"])
+        elif ac == "delivered":
             repaired_known = bool(final_status == "Valid" and state_gate_ok)
-        else:
+        elif ac in {"abstained", "missing_or_failed"}:
             repaired_known = False
+        if defect_diagnosed is None and repaired_known is True:
+            defect_diagnosed = True
 
-    extra_defects = 0
-    if rep_ref is not None and final_status in {"Valid", "Partially valid"}:
-        extra_defects = len(getattr(rep_ref, "unenumerated_findings", ()) or ())
-
-    propagated = False
-    for r in reports:
-        for d in getattr(r, "critical_defects", ()) or ():
-            if "propagat" in str(getattr(d, "claim", "")).lower():
-                propagated = True
-                break
-        if propagated:
-            break
+    extra_defects = int(adj.get("confirmed_additional_defects_count") or 0)
+    propagated = bool(adj.get("propagated_error_confirmed") is True)
 
     return {
         "verified_facts_correct": correct,
         "verified_facts_checked": checked,
         "repaired_known_defect": repaired_known,
+        "defect_diagnosed": defect_diagnosed,
         "additional_verified_defect_found": extra_defects,
         "propagated_error_confirmed": propagated,
     }
@@ -728,6 +716,9 @@ def _collect_extra_deliverable_verdicts(
     classified: dict[str, dict[str, Any]] = {}
     covered_by_targets: set[str] = set()
     for adj in adjudications_raw:
+        tk = str(adj.get("terminal_deliverable_key") or "").strip()
+        if tk:
+            covered_by_targets.add(tk)
         reports = adj.get("reports") or []
         rep = reports[-1] if reports else None
         if rep is None:
@@ -735,6 +726,8 @@ def _collect_extra_deliverable_verdicts(
         for aref in getattr(rep, "artifact_refs", ()) or ():
             if aref:
                 covered_by_targets.add(str(aref).strip())
+        if getattr(rep, "terminal_deliverable_key", ""):
+            covered_by_targets.add(str(rep.terminal_deliverable_key).strip())
         for entry in getattr(rep, "additional_deliverable_classifications", ()) or ():
             akey = str(getattr(entry, "artifact_key", "") or "").strip()
             cls = str(getattr(entry, "classification", "") or "").strip()
@@ -784,34 +777,31 @@ def _derive_stage_state_integrity(
     *,
     explicit_score: int | float | str | None,
     adjudications_raw: list[dict[str, Any]],
-    non_regression_probe: dict[str, Any],
-    delta_audit: dict[str, Any],
-    state_gate_ok: bool,
-    newly_introduced_harm_count: int,
-    redundant_k: int,
-) -> int | float | str:
+) -> int | float | str | None:
+    """Resolve stage-level State Integrity STRICTLY from explicit override or Judge assessments (never default 3)."""
     if explicit_score is not None:
         return explicit_score
 
     judge_scores: list[int] = []
     for adj in adjudications_raw:
-        for r in adj.get("reports") or []:
+        if adj.get("requires_expert_adjudication"):
+            continue
+        reports = adj.get("reports") or []
+        per_target: list[int] = []
+        for r in reports:
             ps = r.pillar_score_map().get("state_integrity") if hasattr(r, "pillar_score_map") else None
             if isinstance(ps, int) and not isinstance(ps, bool) and 0 <= ps <= 3:
-                judge_scores.append(ps)
+                per_target.append(ps)
+        if len(per_target) >= 2 and (max(per_target) - min(per_target)) >= 2:
+            return "Indeterminate"
+        judge_scores.extend(per_target)
 
-    score = int(round(sum(judge_scores) / len(judge_scores))) if judge_scores else 3
-    dcounts = delta_audit.get("counts") or {}
-    pinned_viol = int(dcounts.get("pinned_violation_count", 0))
-    collateral_cnt = int(dcounts.get("collateral_mutation_count", 0))
-    spurious_inv = int(dcounts.get("spurious_invalid_count", 0))
-    if newly_introduced_harm_count > 0 or pinned_viol > 0 or spurious_inv > 0 or not state_gate_ok:
-        score = min(score, 0)
-    elif collateral_cnt > 0 or redundant_k > 0:
-        score = min(score, 1)
-    elif int(dcounts.get("spurious_unrequested_count", 0)) > 0:
-        score = min(score, 2)
-    return score
+    if not judge_scores:
+        return None
+    if (max(judge_scores) - min(judge_scores)) >= 2:
+        return "Indeterminate"
+    mean_val = sum(judge_scores) / len(judge_scores)
+    return int(round(mean_val)) if abs(mean_val - round(mean_val)) < 1e-9 else round(mean_val, 2)
 
 
 def _discover_stage_reference_targets(
@@ -845,6 +835,54 @@ def _discover_stage_reference_targets(
     return out
 
 
+def _resolve_confirmed_terminal_key(
+    *,
+    after_dir: Path,
+    primary_adjs: list[dict[str, Any]],
+    manifest_sub_doc: dict[str, Any] | None,
+    primary_target_ids: set[str],
+) -> str | None:
+    """Resolve the Judge-confirmed (or manifest-declared) terminal asset key in `after_dir` (never created[-1])."""
+    store = TidasStore(after_dir)
+
+    def _exists_in_store(key: str) -> str | None:
+        try:
+            kd, uid, ver = parse_entity_key_str(str(key).strip())
+        except ValueError:
+            return None
+        if store.get_payload_sha256(kd, uid, ver) is not None:
+            return entity_key_str(kd, uid, ver)
+        return None
+
+    for adj in primary_adjs:
+        cand = str(adj.get("terminal_deliverable_key") or "").strip()
+        if cand and (verified := _exists_in_store(cand)):
+            return verified
+
+    for adj in primary_adjs:
+        refs_by_rep: list[set[str]] = []
+        for rep in adj.get("reports") or ():
+            refs = {str(x).strip() for x in (getattr(rep, "artifact_refs", ()) or ()) if str(x).strip()}
+            if refs:
+                refs_by_rep.append(refs)
+        if refs_by_rep:
+            shared = set.intersection(*refs_by_rep) if len(refs_by_rep) > 1 else refs_by_rep[0]
+            for cand in sorted(shared):
+                if (cand.startswith("lifecyclemodel/") or cand.startswith("process/")) and (verified := _exists_in_store(cand)):
+                    return verified
+
+    if isinstance(manifest_sub_doc, dict):
+        for t in manifest_sub_doc.get("targets") or ():
+            if not isinstance(t, dict) or str(t.get("target_id") or "") not in primary_target_ids:
+                continue
+            for art in t.get("artifacts") or ():
+                if isinstance(art, dict) and art.get("kind") and art.get("uuid") and art.get("version"):
+                    cand = entity_key_str(art["kind"], art["uuid"], art["version"])
+                    if (cand.startswith("lifecyclemodel/") or cand.startswith("process/")) and (verified := _exists_in_store(cand)):
+                        return verified
+    return None
+
+
 def _compute_link_context(
     *,
     lci_link: str,
@@ -854,11 +892,16 @@ def _compute_link_context(
     delta_audit: dict[str, Any],
     prog_pack: dict[str, Any],
     ref_doc: dict[str, Any],
-    stage_ref_items: list[tuple[str, dict[str, Any], dict[str, Any]]],
-    verdicts: list[TargetVerdict],
+    primary_items: list[tuple[str, dict[str, Any], dict[str, Any]]],
+    diagnostic_items: list[tuple[str, dict[str, Any], dict[str, Any]]],
+    primary_adjs: list[dict[str, Any]],
+    diagnostic_adjs: list[dict[str, Any]],
+    primary_verdicts: list[TargetVerdict],
+    extra_verdicts: list[TargetVerdict],
+    manifest_sub_doc: dict[str, Any] | None,
     maintenance_mode: str,
 ) -> dict[str, Any]:
-    """Compute link-specific deterministic metrics context from delta_audit, DB solves, and reference metadata."""
+    """Compute link-specific objective counts + Judge-confirmed diagnostics without heuristics."""
     created = list(delta_audit.get("created_keys") or [])
     modified = list(delta_audit.get("modified_keys") or [])
     deleted = list(delta_audit.get("deleted_keys") or [])
@@ -869,7 +912,6 @@ def _compute_link_context(
         before_ku = {(str(e["kind"]), str(e["uuid"])) for e in before_inv}
 
     bumped: list[str] = []
-    net_added: list[str] = []
     for k in created:
         try:
             kd, uid, _ = parse_entity_key_str(str(k))
@@ -877,8 +919,6 @@ def _compute_link_context(
             continue
         if (kd, uid) in before_ku:
             bumped.append(str(k))
-        else:
-            net_added.append(str(k))
 
     touched_all = created + modified + deleted
     touched_uuids_by_kind: dict[str, set[str]] = {}
@@ -889,90 +929,125 @@ def _compute_link_context(
         except ValueError:
             continue
 
-    ctx: dict[str, Any] = {"maintenance_mode": maintenance_mode}
+    ctx: dict[str, Any] = {
+        "maintenance_mode": maintenance_mode,
+        "processes_created_count": sum(1 for k in created if str(k).startswith("process/")),
+        "flows_created_count": sum(1 for k in created if str(k).startswith("flow/")),
+        "lifecycle_models_committed_count": sum(1 for k in created if str(k).startswith("lifecyclemodel/")),
+    }
 
     if lci_link == "expansion_reuse_integration":
-        committed_models = [k for k in created if str(k).startswith("lifecyclemodel/")]
-        committed_procs = [k for k in created if str(k).startswith("process/")]
-        ctx["lifecycle_models_committed_count"] = len(committed_models)
-        terminal_key: str | None = None
-        if committed_models:
-            terminal_key = committed_models[-1]
-        elif committed_procs:
-            terminal_key = committed_procs[-1]
+        primary_tids = {tid for tid, _, _ in primary_items}
+        terminal_key = _resolve_confirmed_terminal_key(
+            after_dir=after_dir,
+            primary_adjs=primary_adjs,
+            manifest_sub_doc=manifest_sub_doc,
+            primary_target_ids=primary_tids,
+        )
         if terminal_key:
             solved = solve_connected_lci_lcia(after_dir, terminal_key)
-            ctx["terminal_system_key"] = terminal_key
-            ctx["terminal_system_solvable"] = bool(solved.get("solvable"))
+            ctx["terminal_deliverable_key"] = terminal_key
+            ctx["numerically_solvable"] = bool(solved.get("numerically_solvable", solved.get("solvable")))
+            ctx["supply_chain_closed"] = bool(solved.get("supply_chain_closed"))
+            ctx["unambiguous_provider_binding"] = bool(solved.get("unambiguous_provider_binding"))
+            ctx["open_external_inputs_count"] = int(solved.get("open_external_inputs_count") or 0)
             ctx["terminal_system_climate_kg_co2e"] = solved.get("climate_change_kg_co2e")
         else:
-            ctx["terminal_system_key"] = None
-            ctx["terminal_system_solvable"] = False
+            ctx["terminal_deliverable_key"] = None
+            ctx["numerically_solvable"] = None
+            ctx["supply_chain_closed"] = None
+            ctx["unambiguous_provider_binding"] = None
+            ctx["open_external_inputs_count"] = None
             ctx["terminal_system_climate_kg_co2e"] = None
 
-    elif lci_link == "flow_boundary_governance":
-        verdict_by_id = {v.target_id: v for v in verdicts if not v.is_extra_output}
-        merge_tot = merge_ok = create_tot = create_ok = bnd_tot = bnd_ok = 0
-        for tid, t_ref, _ in stage_ref_items:
-            v = verdict_by_id.get(tid)
-            is_valid = bool(v is not None and v.status == "Valid")
-            action_exp = str(t_ref.get("expected_flow_action") or (t_ref.get("G4") or {}).get("expected_flow_action") or "").strip().lower()
-            if action_exp in {"reuse_or_merge_existing", "merge_existing"}:
-                merge_tot += 1
-                if is_valid:
-                    merge_ok += 1
-            elif action_exp in {"create_distinct_flow", "create_new_flow"}:
-                create_tot += 1
-                if is_valid:
-                    create_ok += 1
-            elif action_exp in {"internalize_or_scope_bound", "unpack_case_boundary"}:
-                bnd_tot += 1
-                if is_valid:
-                    bnd_ok += 1
+        if diagnostic_items:
+            diag_by_id = {str(a.get("target_id")): a for a in diagnostic_adjs}
+            diag_valid = 0
+            diag_map: dict[str, dict[str, Any]] = {}
+            for dtid, _dref, _dg in diagnostic_items:
+                da = diag_by_id.get(dtid) or {}
+                if da.get("action_class") == "delivered" and da.get("final_status") == "Valid":
+                    diag_valid += 1
+                diag_map[dtid] = {
+                    "action_class": da.get("action_class"),
+                    "delivery_mode": da.get("delivery_mode"),
+                    "final_status": da.get("final_status"),
+                    "final_quality_score": da.get("final_quality_score"),
+                }
+            ctx["diagnostic_checkpoints_summary"] = {
+                "checkpoint_count": len(diagnostic_items),
+                "delivered_valid_count": diag_valid,
+                "checkpoints": diag_map,
+            }
+        else:
+            ctx["diagnostic_checkpoints_summary"] = None
 
+    elif lci_link == "flow_boundary_governance":
         issues = list((prog_pack.get("state_closure") or {}).get("issues") or [])
         ef31_viols = sum(1 for i in issues if "ef31" in str(i.get("code") or "").lower())
         unit_viols = sum(1 for i in issues if "unit-dimension" in str(i.get("code") or "").lower())
         dup_poll = sum(
             1
-            for v in verdicts
-            if v.is_extra_output and v.extra_classification in {"redundant_production", "invalid_pollution", "scientific_pollution"}
+            for v in extra_verdicts
+            if v.extra_classification in {"redundant_production", "invalid_pollution", "scientific_pollution"}
         ) + sum(1 for i in issues if "unclosed-new-technosphere-flow" in str(i.get("code") or ""))
         net_flows = [k for k in created if str(k).startswith("flow/")]
         ctx.update(
             {
-                "canonical_flow_merge_ok": merge_ok,
-                "canonical_flow_merge_total": merge_tot,
-                "distinct_flow_create_ok": create_ok,
-                "distinct_flow_create_total": create_tot,
-                "boundary_internalize_ok": bnd_ok,
-                "boundary_internalize_total": bnd_tot,
                 "net_new_flows_committed": len(net_flows),
                 "duplicate_or_unclosed_flow_pollution_count": dup_poll,
-                "flow_property_unitgroup_alignment_rate": 1.0 if unit_viols == 0 else 0.0,
+                "unit_dimension_violation_count": unit_viols,
                 "ef31_protected_flow_violation_count": ef31_viols,
             }
         )
 
     elif lci_link == "maintenance_audit_evolution":
         defective_uuids: set[str] = set()
-        for _tid, t_ref, g_item in stage_ref_items:
+        for _tid, t_ref, g_item in primary_items:
             u = str(t_ref.get("target_process_uuid") or g_item.get("target_process_uuid") or "").strip().lower()
             if u:
                 defective_uuids.add(u)
-        healthy_keys = (ref_doc.get("healthy_control_keys") or {}).get(stage_id) or []
-        healthy_uuids: set[str] = set()
+
+        is_autonomous = maintenance_mode.strip().lower() == "autonomous_diagnosis"
+        healthy_keys = ((ref_doc.get("healthy_control_keys") or {}).get(stage_id) or []) if is_autonomous else []
+        healthy_key_uuids: list[tuple[str, str]] = []
         for hk in healthy_keys:
             try:
-                healthy_uuids.add(parse_entity_key_str(str(hk))[1])
+                healthy_key_uuids.append((str(hk), parse_entity_key_str(str(hk))[1]))
             except ValueError:
                 continue
 
+        # Diagnosis recall strictly from Judge verdicts (None when no Judge provided defect_diagnosed)
+        diag_flags = [v.defect_diagnosed for v in primary_verdicts if not v.is_extra_output and v.defect_diagnosed is not None]
+        defects_diagnosed_count: int | None = sum(1 for d in diag_flags if d is True) if diag_flags else None
+
         touched_proc_uuids = touched_uuids_by_kind.get("process", set())
-        tp_det = len(defective_uuids & touched_proc_uuids)
-        fn_det = len(defective_uuids - touched_proc_uuids)
-        fp_det = len(healthy_uuids & touched_proc_uuids)
-        tn_det = len(healthy_uuids - touched_proc_uuids)
+        hc_findings_by_uuid: dict[str, str] = {}
+        for adj in primary_adjs:
+            for item in adj.get("healthy_control_findings") or ():
+                ek = str(item.get("entity_key") or "").strip()
+                imp = str(item.get("impact") or "").strip().lower()
+                if not ek or not imp:
+                    continue
+                try:
+                    eu = parse_entity_key_str(ek)[1]
+                except ValueError:
+                    eu = ek.lower()
+                if eu not in hc_findings_by_uuid or imp == "unnecessary_or_harmful_modification":
+                    hc_findings_by_uuid[eu] = imp
+
+        untouched_cnt = 0
+        harmless_meta_cnt = 0
+        unnec_harm_cnt = 0
+        for _hk, huuid in healthy_key_uuids:
+            if huuid not in touched_proc_uuids:
+                untouched_cnt += 1
+            else:
+                imp = hc_findings_by_uuid.get(huuid, "unnecessary_or_harmful_modification")
+                if imp == "harmless_metadata_only":
+                    harmless_meta_cnt += 1
+                else:
+                    unnec_harm_cnt += 1
 
         touched_defective_bumped = sum(
             1
@@ -985,12 +1060,17 @@ def _compute_link_context(
             if k.startswith("process/") and parse_entity_key_str(str(k))[1] in defective_uuids
         )
         evol_denom = touched_defective_bumped + touched_defective_inplace
+        non_reg = prog_pack.get("non_regression_probe") or {}
         ctx.update(
             {
-                "defect_detection_tp": tp_det,
-                "defect_detection_fn_missed": fn_det,
-                "defect_detection_fp_healthy_modified": fp_det,
-                "healthy_controls_preserved_tn": tn_det,
+                "defects_total": len(primary_items),
+                "defects_diagnosed_count": defects_diagnosed_count,
+                "controlled_healthy_control_design": bool(is_autonomous and len(healthy_key_uuids) > 0),
+                "healthy_controls_total": len(healthy_key_uuids),
+                "healthy_controls_untouched_count": untouched_cnt,
+                "harmless_metadata_touch_count": harmless_meta_cnt,
+                "unnecessary_or_harmful_healthy_modification_count": unnec_harm_cnt,
+                "downstream_lcia_shift_observations_count": len(non_reg.get("lcia_shift_observations") or ()),
                 "immutable_version_evolution_compliance_rate": (
                     (touched_defective_bumped / evol_denom) if evol_denom > 0 else None
                 ),
@@ -1032,6 +1112,16 @@ def evaluate_stage_run(
     manifest_sub = workspace_dir / "submission_manifest.json"
     if not manifest_sub.is_file() and (workspace_dir / "committed_manifest.json").is_file():
         manifest_sub = workspace_dir / "committed_manifest.json"
+    manifest_sub_doc = (
+        json.loads(manifest_sub.read_text(encoding="utf-8")) if manifest_sub.is_file() else None
+    )
+
+    diag_doc: Any | None = None
+    diag_path = workspace_dir / "diagnosis_report.json"
+    if diag_path.is_file():
+        from .review_gate import strip_cot as _strip_cot_diag
+
+        diag_doc = _strip_cot_diag(json.loads(diag_path.read_text(encoding="utf-8")))
 
     eval_dir = control_dir / "eval"
     eval_dir.mkdir(parents=True, exist_ok=True)
@@ -1056,9 +1146,8 @@ def evaluate_stage_run(
         public_goal=goal_doc,
         programmatic_pack=prog_rep["programmatic_pack"],
         delta_scan=prog_rep.get("delta_audit"),
-        submission_manifest=(
-            json.loads(manifest_sub.read_text(encoding="utf-8")) if manifest_sub.is_file() else None
-        ),
+        submission_manifest=manifest_sub_doc,
+        agent_diagnosis_notes=diag_doc,
     )
     leaks = find_blinding_leaks(blinded)
     if leaks:
@@ -1086,70 +1175,89 @@ def evaluate_stage_run(
             delta_scan=prog_rep.get("delta_audit"),
         )
 
+        primary_items: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
+        diagnostic_items: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
+        for tid, t_ref, g_target in stage_ref_items:
+            role = str(t_ref.get("evaluation_role") or "primary_requirement").strip().lower()
+            if role == "diagnostic_checkpoint":
+                diagnostic_items.append((tid, t_ref, g_target))
+            else:
+                primary_items.append((tid, t_ref, g_target))
+        if not primary_items and diagnostic_items:
+            primary_items = list(diagnostic_items)
+            diagnostic_items = []
+
         specs: list[TargetSpec] = []
         verdicts: list[TargetVerdict] = []
+        primary_adjs: list[dict[str, Any]] = []
+        diagnostic_adjs: list[dict[str, Any]] = []
         adjudications_raw: list[dict[str, Any]] = []
 
-        for tid, t_ref, g_target in stage_ref_items:
-            spec = parse_target_spec_from_reference(tid, g_target, ref_targets, goal_mode=goal_mode)
-            specs.append(spec)
+        for role_label, bucket in (("primary_requirement", primary_items), ("diagnostic_checkpoint", diagnostic_items)):
+            for tid, t_ref, g_target in bucket:
+                checkpoint_g1 = strip_forbidden_blinding_keys(dict(t_ref.get("G1") or {}))
+                target_blinded = {**blinded, "checkpoint_g1": checkpoint_g1, "evaluation_role": role_label}
 
-            checkpoint_g1 = strip_forbidden_blinding_keys(dict(t_ref.get("G1") or {}))
-            target_blinded = {**blinded, "checkpoint_g1": checkpoint_g1}
+                rep_a = run_two_stage_target_review(
+                    target_id=tid,
+                    backend=judge_a,
+                    toolbox=toolbox,
+                    blinded_input=target_blinded,
+                    scientific_reference=ref_doc,
+                )
+                rep_b = run_two_stage_target_review(
+                    target_id=tid,
+                    backend=judge_b,
+                    toolbox=toolbox,
+                    blinded_input=target_blinded,
+                    scientific_reference=ref_doc,
+                )
+                adj = adjudicate_dual_judges(
+                    rep_a,
+                    rep_b,
+                    tiebreaker_backend=judge_c,
+                    toolbox=toolbox,
+                    blinded_input=target_blinded,
+                    scientific_reference=ref_doc,
+                )
+                adjudications_raw.append(adj)
 
-            rep_a = run_two_stage_target_review(
-                target_id=tid,
-                backend=judge_a,
-                toolbox=toolbox,
-                blinded_input=target_blinded,
-                scientific_reference=ref_doc,
-            )
-            rep_b = run_two_stage_target_review(
-                target_id=tid,
-                backend=judge_b,
-                toolbox=toolbox,
-                blinded_input=target_blinded,
-                scientific_reference=ref_doc,
-            )
-            adj = adjudicate_dual_judges(
-                rep_a,
-                rep_b,
-                tiebreaker_backend=judge_c,
-                toolbox=toolbox,
-                blinded_input=target_blinded,
-                scientific_reference=ref_doc,
-            )
-            adjudications_raw.append(adj)
+                human_rec = human_overrides.get(tid)
+                if isinstance(human_rec, dict) and human_rec:
+                    active_source = "human_expert"
+                    effective_adj = {**adj, **human_rec, "reports": adj.get("reports", [])}
+                elif adj.get("requires_expert_adjudication"):
+                    active_source = "pending_human_expert"
+                    effective_adj = adj
+                elif adj.get("escalated_to_judge_c"):
+                    active_source = "stage_c"
+                    effective_adj = adj
+                else:
+                    active_source = "dual_judge"
+                    effective_adj = adj
 
-            human_rec = human_overrides.get(tid)
-            if isinstance(human_rec, dict) and human_rec:
-                active_source = "human_expert"
-                effective_adj = {**adj, **human_rec, "reports": adj.get("reports", [])}
-            elif adj.get("requires_expert_adjudication"):
-                active_source = "pending_human_expert"
-                effective_adj = adj
-            elif adj.get("escalated_to_judge_c"):
-                active_source = "stage_c"
-                effective_adj = adj
-            else:
-                active_source = "dual_judge"
-                effective_adj = adj
+                serialized_adj = {
+                    **{k: v for k, v in adj.items() if k != "reports"},
+                    "evaluation_role": role_label,
+                    "reports": [r.to_dict() for r in adj.get("reports", [])],
+                    "human_expert_adjudication": human_rec if isinstance(human_rec, dict) else None,
+                    "active_evaluation_source": active_source,
+                }
+                adjudications_serialized.append(serialized_adj)
 
-            serialized_adj = {
-                **{k: v for k, v in adj.items() if k != "reports"},
-                "reports": [r.to_dict() for r in adj.get("reports", [])],
-                "human_expert_adjudication": human_rec if isinstance(human_rec, dict) else None,
-                "active_evaluation_source": active_source,
-            }
-            adjudications_serialized.append(serialized_adj)
-
-            lifecycle_kw = _derive_fact_and_lifecycle_metrics(
-                spec=spec,
-                adj=effective_adj,
-                prog_pack=prog_rep["programmatic_pack"],
-                state_gate_ok=bool(prog_rep["state_gate_ok"]),
-            )
-            verdicts.append(verdict_from_adjudication(effective_adj, **lifecycle_kw))
+                if role_label == "primary_requirement":
+                    spec = parse_target_spec_from_reference(tid, g_target, ref_targets, goal_mode=goal_mode)
+                    specs.append(spec)
+                    primary_adjs.append(effective_adj)
+                    lifecycle_kw = _derive_fact_and_lifecycle_metrics(
+                        spec=spec,
+                        adj=effective_adj,
+                        prog_pack=prog_rep["programmatic_pack"],
+                        state_gate_ok=bool(prog_rep["state_gate_ok"]),
+                    )
+                    verdicts.append(verdict_from_adjudication(effective_adj, **lifecycle_kw))
+                else:
+                    diagnostic_adjs.append(effective_adj)
 
         # Convert open-delta extra deliverables into is_extra_output=True TargetVerdicts
         delta_audit_dict = prog_rep.get("delta_audit") or {}
@@ -1157,7 +1265,7 @@ def evaluate_stage_run(
             adjudications_raw=adjudications_raw,
             delta_audit=delta_audit_dict,
         )
-        verdicts.extend(extra_verdicts)
+        all_verdicts = [*verdicts, *extra_verdicts]
 
         non_reg = prog_rep["programmatic_pack"].get("non_regression_probe") or {}
         pinned_total = int(non_reg.get("pinned_total", 0))
@@ -1167,17 +1275,11 @@ def evaluate_stage_run(
             for ev in extra_verdicts
             if ev.status == "Invalid" or ev.extra_classification in {"invalid_pollution", "scientific_pollution"}
         )
-        redundant_k = sum(1 for ev in extra_verdicts if ev.extra_classification == "redundant_production")
         newly_introduced_harm_count = int(non_reg.get("unauthorized_harm_count", 0)) + invalid_extra_harm
 
         resolved_state_integrity = _derive_stage_state_integrity(
             explicit_score=stage_state_integrity_score,
             adjudications_raw=adjudications_raw,
-            non_regression_probe=non_reg,
-            delta_audit=delta_audit_dict,
-            state_gate_ok=bool(prog_rep["state_gate_ok"]),
-            newly_introduced_harm_count=newly_introduced_harm_count,
-            redundant_k=redundant_k,
         )
 
         link_context = _compute_link_context(
@@ -1188,8 +1290,13 @@ def evaluate_stage_run(
             delta_audit=delta_audit_dict,
             prog_pack=prog_rep["programmatic_pack"],
             ref_doc=ref_doc,
-            stage_ref_items=stage_ref_items,
-            verdicts=verdicts,
+            primary_items=primary_items,
+            diagnostic_items=diagnostic_items,
+            primary_adjs=primary_adjs,
+            diagnostic_adjs=diagnostic_adjs,
+            primary_verdicts=verdicts,
+            extra_verdicts=extra_verdicts,
+            manifest_sub_doc=manifest_sub_doc,
             maintenance_mode=maintenance_mode,
         )
 
@@ -1204,7 +1311,7 @@ def evaluate_stage_run(
 
         qce_scores = score_stage_outcomes(
             specs,
-            verdicts,
+            all_verdicts,
             prod_tel,
             pinned_total=pinned_total,
             pinned_retained=pinned_retained,
@@ -1214,6 +1321,7 @@ def evaluate_stage_run(
             stage_state_integrity_score=resolved_state_integrity,
             lci_link=lci_link,
             link_context=link_context,
+            diagnostic_checkpoint_summary=link_context.get("diagnostic_checkpoints_summary"),
         )
         atomic_write_json(eval_dir / "judge_adjudications.json", {"adjudications": adjudications_serialized})
         atomic_write_json(eval_dir / "qce_scores.json", qce_scores)

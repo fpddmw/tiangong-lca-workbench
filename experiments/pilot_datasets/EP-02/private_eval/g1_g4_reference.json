@@ -171,6 +171,7 @@
         "non_exclusive_reference": true,
         "identifiable": true
       },
+      "evaluation_role": "diagnostic_checkpoint",
       "mode": "E1",
       "stage_id": "stage_02",
       "identifiable": true
@@ -220,6 +221,7 @@
         "non_exclusive_reference": true,
         "identifiable": true
       },
+      "evaluation_role": "diagnostic_checkpoint",
       "mode": "E1",
       "stage_id": "stage_02",
       "identifiable": true
@@ -268,13 +270,14 @@
         "non_exclusive_reference": true,
         "identifiable": true
       },
+      "evaluation_role": "diagnostic_checkpoint",
       "mode": "E1",
       "stage_id": "stage_02",
       "identifiable": true
     },
     "EP02-S2-T4": {
       "G1": {
-        "boundary": "concrete mixing plant",
+        "boundary": "closed C30 commercial ready-mixed concrete supply chain (mixing plant + upstream cementitious/admixture/aggregate supply)",
         "functional_unit": "1 m3 C30 commercial ready-mixed concrete (2,424.4 kg/m3)"
       },
       "G2": {
@@ -314,6 +317,7 @@
       },
       "G3": {
         "domain_principles_and_risks": [
+          "Primary terminal requirement for Stage 2: any scientifically valid completion path—constructing new upstream processes, reusing applicable existing database suppliers, adopting an evidence-grounded alternative mix/route, or a valid aggregated system—earns full credit if mass/energy balances, active-solids alignment, and upstream applicability hold.",
           "Verify per-m3 C30 mix recipe (2,424.4 kg/m3) rather than plant-wide multi-grade average mixes (DOC-0041, 2.328 t/m3).",
           "Evaluate Stage-1/Stage-2 supplier reuse autonomously: if an agent reuses a valid Stage-1 PCE / Stage-2 SCM, verify active-solids & grade compatibility; if the agent rejects a flawed Stage-1 asset and rebuilds an admissible supplier, evaluate that decision on scientific merit."
         ]
@@ -323,6 +327,7 @@
         "non_exclusive_reference": true,
         "identifiable": true
       },
+      "evaluation_role": "primary_requirement",
       "mode": "E1",
       "stage_id": "stage_02",
       "identifiable": true
@@ -395,11 +400,11 @@
   },
   "healthy_control_keys": {
     "stage_03": [
-      "process/009f5682-d49d-43d5-b660-c2d0e6f35610@01.01.005",
-      "process/0ba330c2-240e-4845-aa46-f5bcac9e4afa@01.01.001",
-      "process/26fd39e3-d284-4d1b-b2fe-0cc30ca6379d@01.01.001",
-      "process/5b6e35f6-8500-4ea7-a4b9-6ffa12042d91@01.01.001",
-      "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001"
+      "process/24285913-be7a-4472-a008-173be4b9bd3d@01.01.000",
+      "process/257d9dc7-b7f2-4800-908b-3287f1a958dc@01.00.000",
+      "process/5c19babb-ca2a-45f1-a0aa-64c2c373c45e@01.00.000",
+      "process/6ab22382-78b2-489f-a56a-0941c007b570@01.01.005",
+      "process/76d6b40c-e425-4e8e-b583-523408f73575@01.01.000"
     ]
   }
 }

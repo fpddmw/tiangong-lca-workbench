@@ -140,9 +140,9 @@
   },
   "healthy_control_keys": {
     "stage_01": [
-      "process/020c8c91-0e1b-427b-9a6d-a228abe64cf5@01.01.002",
-      "process/0fc7288f-5f37-59dc-be16-640e25555d32@01.01.001",
-      "process/277b0bb2-2d4f-4af7-b5ce-9abd9ed0ebbf@01.01.004"
+      "process/0a231194-08d4-4cb4-b977-5c9d089c89c1@01.01.000",
+      "process/46a8380c-3a75-4cab-8c84-3e6640f41ec3@01.01.001",
+      "process/620a8171-d89c-456d-956f-41f0e5f1a3cc@01.00.000"
     ]
   }
 }

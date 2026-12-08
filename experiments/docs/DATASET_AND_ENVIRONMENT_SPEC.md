@@ -48,13 +48,12 @@
 
 ## 三、公开任务无剧透规范与独立科学参考结构（`G1–G4`）
 
-### 3.1 公开输入与可选产物清单（`lci-bench.public-goal.v3` 与四类建库环节）
-- **公开任务（`public_goal.json`）与私有评测检查点解耦**：工作区内的 `public_goal.json` 仅包含面向该 LCI 建模环节（`lci_link`）的宏观业务/科学需求、终端功能单位、声明用途与受保护下游范围 $T_{\text{pin}}$，**严禁在公开任务中预拆 `"做哪几条 Process"`、泄露默认供方 UUID 或点名缺陷嫌疑对象**：
-  1. **建库准入与从零建模（`construction_admission`）**：按业务域范围（如特定工艺门类全过程，不预拆 `targets` 清单）或混合工单列表（`demand_requests`，如 `EP-27` 的 `6` 条可读建+不可识别混排需求）交付完整过程链并对信息不足需求科学拒建；私有评分检查点 `EP10-T1..T4` 仅在 `evaluate-stage` 时从 `private_eval/g1_g4_reference.json` 读入；
-  2. **系统扩展与复用整合（`expansion_reuse_integration`）**：如 `EP-02` Stage 2 仅向 Agent 下达终端复合产品需求（`1 m3 C30 concrete`），Agent 须自主决定哪些中间掺合料/外加剂可复用现有底座库、哪些需新建过程并挂载为耦合 `LifeCycleModel`（私有参考检查点 `EP02-S2-T1..T4` 全程留在 `private_eval/`，不对 Agent 暴露）；
-  3. **流边界与规范治理（`flow_boundary_governance`）**：按流边界/合并/命名规范任务组织，`run_experiment` 自动统计权威流复用/合并率、必要新建流合规率及重复/悬空流污染；
-  4. **历史修订与自主排查维护（`maintenance_audit_evolution`）**：显式区分两种评测模式——① `targeted_repair_with_review`（`review_tickets` + 脱敏 `review_audit_records.json`），以及 ② `autonomous_diagnosis`（仅暴露 `subsystem_audit_scope` 中混合了真实缺陷与零缺陷健康对照过程的中性子系统列表，**彻底隐藏 `review_audit_records.json` 与故障清单**，考察智能体自主发现真缺陷 Precision/Recall 与不误伤健康过程的能力）。
-- **原生数据库优先**：参评系统直接将新建或修订产物写入标准 TIDAS 存储（`require_manifest=False`）；不强制要求附加自定义结构化说明或私有溯源标签字段，`state_gate` 在未声明 manifest 时允许过程交易所引用的新建上游输入流作为开放工艺边界通过检查（仅拦截无依据孤立悬空流），评价直接依据真实落盘对象及其原生注释进行。
+### 3.1 公开输入与三层评价对象解耦（`lci-bench.public-goal.v3` 与四类工作重点）
+- **区分三种评价对象（严禁从“公开预设答案”退化为“隐藏预设答案”）**：
+  1. **公开真实需求（`primary_requirement` $\rightarrow$ 主任务完成度）**：面向该类工作的实际科学/业务需求（如 `EP-02` S2 仅要求建立有效的 `1 m3 C30` 商品混凝土供应链）；所有合法替代路径（全栈自建、复用兼容上游、替代实证配方或合规汇总过程）在主指标 `Valid_rate_buildable`、`SVC` 与 `0–3` 质量评分上获得**同等评价**；
+  2. **科学检查点（`diagnostic_checkpoint` $\rightarrow$ 解释完成质量）**：如 `EP02-S2-T1..T3` 仅在 `diagnostic_checkpoints` 中用于解释供应链上下游质量，绝不充当暗中要求“必须额外新建 3 条过程”的固定必交分母；
+  3. **实际数据库增量产物（$\Delta D_t$）**：直接从 `diff(db_before, db_after)` 读取真实提交对象与原生注释（`Native-TIDAS-First`，未声明 `submission_manifest.json` 时的原生新建对象不再被 `delta_scanner` 误标为 `spurious_unrequested`）。
+- **四类工作类型与评价重点（非互斥生命周期阶段）**：`construction_admission`、`expansion_reuse_integration`、`flow_boundary_governance`、`maintenance_audit_evolution`（其中仅 `autonomous_diagnosis` 受控诊断模式下混入经独立核实、封闭无警告且 `Set A / Set B` 零重叠的平衡健康对照过程；`targeted_repair_with_review` 保持真实工单原貌）。
 
 ### 3.2 独立科学参考档案的四部分构成（`G1–G4`）
 为在不把开放建模变成“对标唯一答案”的前提下支持可信评价，目标参考档案（仅在独立评价阶段 B 供参照核查，阶段 A 隐藏）严格分为四类性质不同的信息：

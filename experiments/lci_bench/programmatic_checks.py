@@ -574,13 +574,49 @@ def build_programmatic_verification_pack(
             except (OSError, ValueError):
                 continue
 
+    delta_scan: dict[str, Any] | None = None
+    non_regression_probe: dict[str, Any] | None = None
+    committed_delta_records: dict[str, dict[str, Any]] = {}
+    if before_store is not None and after_store is not None:
+        from sandbox_store.delta_scanner import scan_delta_artifacts
+
+        delta_scan = scan_delta_artifacts(
+            before_store,
+            after_store,
+            submission_manifest=manifest_doc,
+            authorized_modify_keys=authorized_modify_keys,
+            pinned_keys=pinned_keys,
+        )
+        if isinstance(after_store, Path):
+            from .schemas import parse_entity_key_str
+
+            after_tidas = TidasStore(after_store)
+            for dk in list(delta_scan.get("created_keys") or []) + list(delta_scan.get("modified_keys") or []):
+                try:
+                    dk_kind, dk_uuid, dk_ver = parse_entity_key_str(str(dk))
+                    payload = after_tidas.get(dk_kind, dk_uuid, dk_ver)
+                    committed_delta_records[str(dk)] = extract_dataset_summary(payload)
+                except (KeyError, ValueError):
+                    continue
+            if isinstance(before_store, Path):
+                from .lcia_regression import run_protected_non_regression_probe
+
+                non_regression_probe = run_protected_non_regression_probe(
+                    before_store,
+                    after_store,
+                    explicit_pinned_keys=pinned_keys,
+                    authorized_modify_keys=authorized_modify_keys,
+                )
+
+    active_deliverable_records: dict[str, dict[str, Any]] = {**committed_delta_records, **staged_records}
+
     tpin_issues = [
         {"code": "t-pin-mutated-in-staging", "key": pk}
         for pk in pinned_keys
         if pk in staged_records
     ]
 
-    flow_meta = load_flow_metadata(db_dir, staged_records)
+    flow_meta = load_flow_metadata(db_dir, active_deliverable_records)
     corpus_store = CorpusStore(corpus_dir)
     catalog = corpus_store.load_catalog()
 
@@ -620,7 +656,7 @@ def build_programmatic_verification_pack(
     if proc_keys_by_target:
         for tid, pks in proc_keys_by_target.items():
             other = all_declared_proc_keys - set(pks)
-            proj = project_deliverable_subgraph(pks, other, staged_records, flow_meta)
+            proj = project_deliverable_subgraph(pks, other, active_deliverable_records, flow_meta)
             cc_est = estimate_direct_biosphere_climate_ef31(proj.get("projected_exchanges", []), db_dir)
             subgraph_projections[tid] = {
                 "diagnostic_scope": proj["diagnostic_scope"],
@@ -639,10 +675,10 @@ def build_programmatic_verification_pack(
                 "direct_biosphere_climate_estimate": cc_est,
             }
     else:
-        # Native-only fallback (no manifest provided): summarize every staged process directly
-        for key, rec in sorted(staged_records.items()):
+        # Native-only fallback (no manifest provided): summarize every active deliverable (committed delta + staged) process
+        for key, rec in sorted(active_deliverable_records.items()):
             if rec["kind"] == "process":
-                proj = project_deliverable_subgraph([key], set(), staged_records, flow_meta)
+                proj = project_deliverable_subgraph([key], set(), active_deliverable_records, flow_meta)
                 cc_est = estimate_direct_biosphere_climate_ef31(proj.get("projected_exchanges", []), db_dir)
                 subgraph_projections[key] = {
                     "diagnostic_scope": proj["diagnostic_scope"],
@@ -661,29 +697,7 @@ def build_programmatic_verification_pack(
                     "direct_biosphere_climate_estimate": cc_est,
                 }
 
-    native_notes = [extract_native_provenance_notes(rec) for rec in sorted(staged_records.values(), key=lambda r: r["key"])]
-
-    delta_scan: dict[str, Any] | None = None
-    non_regression_probe: dict[str, Any] | None = None
-    if before_store is not None and after_store is not None:
-        from sandbox_store.delta_scanner import scan_delta_artifacts
-
-        delta_scan = scan_delta_artifacts(
-            before_store,
-            after_store,
-            submission_manifest=manifest_doc,
-            authorized_modify_keys=authorized_modify_keys,
-            pinned_keys=pinned_keys,
-        )
-        if isinstance(before_store, Path) and isinstance(after_store, Path):
-            from .lcia_regression import run_protected_non_regression_probe
-
-            non_regression_probe = run_protected_non_regression_probe(
-                before_store,
-                after_store,
-                explicit_pinned_keys=pinned_keys,
-                authorized_modify_keys=authorized_modify_keys,
-            )
+    native_notes = [extract_native_provenance_notes(rec) for rec in sorted(active_deliverable_records.values(), key=lambda r: r["key"])]
 
     return {
         "schema": "lci-bench.programmatic-verification-pack.v1",
@@ -697,6 +711,7 @@ def build_programmatic_verification_pack(
         "subgraph_projections": subgraph_projections,
         "native_provenance_notes": native_notes,
         "staged_entity_keys": sorted(staged_records.keys()),
+        "delivered_entity_keys": sorted(active_deliverable_records.keys()),
         "delta_scan": delta_scan,
         "non_regression_probe": non_regression_probe,
     }

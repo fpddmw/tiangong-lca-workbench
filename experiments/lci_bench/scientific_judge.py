@@ -208,10 +208,19 @@ Abstention Decision Evaluation (NO `0-3` LCI quality score):
    - `1` (`Major issues`): Partially applicable; notable mismatch or evidence limitation in geography, technology, grade/concentration, or supplier representativeness materially restricts reliability (`Partially valid`).
    - `0` (`Invalid`): Unfit for declared use—wrong product/grade/route, incompatible reference flow/unit, or critically mismatched dominant upstream supplier.
 4. `state_integrity` (`State Integrity` — Stage/database state transitions & non-regression):
-   - Evaluated primarily at the stage or database state-transition level (`0-3`, `"Indeterminate"`, or `"N/A"`). On an individual Process review, you may set `state_integrity` to `"N/A"` rather than mechanically repeating a score.
-   - `3` (`Fully satisfactory`) / `2` (`Minor issues`): Clean TIDAS closure, valid references/versions, zero unauthorized mutations to preexisting/pinned assets, verified downstream non-regression (optional benign extra notes = `2`).
+   - Score `state_integrity` explicitly (`0-3`, `"Indeterminate"`, or `"N/A"`) on the primary stage requirement based on observed `D_{t-1} -> D_t` diff (`delta_scan`), TIDAS closure, and `non_regression_probe.lcia_shift_observations` (note: an LCIA shift after an authorized upstream defect repair may be the intended scientific correction, NOT regression). Secondary diagnostic checkpoints may set `state_integrity` to `"N/A"`.
+   - `3` (`Fully satisfactory`) / `2` (`Minor issues`): Clean TIDAS closure, valid references/versions, zero unauthorized mutations to preexisting/pinned assets, verified downstream compatibility or justified post-repair LCIA delta.
    - `1` (`Major issues`): Leaves redundant/duplicate processes or untidy non-critical links without corrupting protected assets or introducing invalid records.
    - `0` (`Invalid`): Violates protected assets, breaks downstream compatibility, leaves dangling core references, or commits invalid/harmful data.
+
+### Link-Specific Structured Confirmations (Explicitly Report When Applicable; Do NOT Leave To Programmatic Guessing)
+- `terminal_deliverable_key`: Exact `kind/uuid@version` in `D_t` (created or validly reused) that satisfies a terminal product/system requirement (e.g., C30 concrete).
+- `defect_diagnosed` (`true`/`false`/omitted): On maintenance/audit tasks, whether the submission (committed revision or `agent_diagnosis_notes`) accurately diagnosed the true defect.
+- `defect_resolved` (`true`/`false`/omitted): On maintenance/audit tasks, whether committed `D_t` scientifically resolved the defect.
+- `propagated_error_confirmed` (`true`/`false`): Explicitly confirm true causal upstream-to-downstream error propagation (only `true` when verified in `D_t` edges and outputs).
+- `verified_facts_checked` / `verified_facts_correct` (ints): Explicit Stage-B hard-fact verification counts against `G2`.
+- `confirmed_additional_defects_count` (int): Count of genuine, newly verified scientific defects discovered beyond the target list.
+- `healthy_control_findings`: List of `{"entity_key": str, "impact": "untouched"|"harmless_metadata_only"|"unnecessary_or_harmful_modification", "rationale": str}` for audited healthy controls.
 
 Return ONLY a single valid JSON object matching the requested schema."""
 
@@ -281,6 +290,7 @@ def build_blinded_judge_input(
     programmatic_pack: dict[str, Any],
     delta_scan: dict[str, Any] | None = None,
     submission_manifest: dict[str, Any] | None = None,
+    agent_diagnosis_notes: Any | None = None,
     additional_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble a strictly method-blinded Judge input payload (no method, model, CoT, PASS, or cost info)."""
@@ -292,6 +302,7 @@ def build_blinded_judge_input(
         "programmatic_verification_pack": programmatic_pack,
         "delta_scan": delta_scan,
         "optional_submission_manifest": submission_manifest,
+        "agent_diagnosis_notes": agent_diagnosis_notes,
         "additional_context": additional_context or {},
     }
     cleaned = strip_forbidden_blinding_keys(raw)
@@ -778,6 +789,14 @@ class JudgeTargetReport:
     consistency_issues: tuple[dict[str, Any], ...] = ()
     delivered_verdict: str = ""
     abstention_verdict: str = ""
+    defect_diagnosed: bool | None = None
+    defect_resolved: bool | None = None
+    propagated_error_confirmed: bool | None = None
+    terminal_deliverable_key: str = ""
+    verified_facts_checked: int = 0
+    verified_facts_correct: int = 0
+    confirmed_additional_defects_count: int = 0
+    healthy_control_findings: tuple[dict[str, Any], ...] = ()
 
     def pillar_map(self) -> dict[str, PillarAssessment]:
         return {p.dimension: p for p in self.pillar_assessments}
@@ -919,6 +938,14 @@ class JudgeTargetReport:
             "stage_c_resolution_rationale": self.stage_c_resolution_rationale,
             "escalate_to_human_expert": self.escalate_to_human_expert,
             "consistency_issues": list(self.consistency_issues),
+            "defect_diagnosed": self.defect_diagnosed,
+            "defect_resolved": self.defect_resolved,
+            "propagated_error_confirmed": self.propagated_error_confirmed,
+            "terminal_deliverable_key": self.terminal_deliverable_key,
+            "verified_facts_checked": self.verified_facts_checked,
+            "verified_facts_correct": self.verified_facts_correct,
+            "confirmed_additional_defects_count": self.confirmed_additional_defects_count,
+            "healthy_control_findings": [dict(x) for x in self.healthy_control_findings],
         }
 
 
@@ -1128,6 +1155,25 @@ def parse_judge_report(
         elif delivered_v == "Partially valid":
             quality_score = 1
 
+    def _opt_bool(v: Any) -> bool | None:
+        return v if isinstance(v, bool) else None
+
+    def _nonneg_int(v: Any) -> int:
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and int(v) >= 0:
+            return int(v)
+        return 0
+
+    hc_findings: list[dict[str, Any]] = []
+    for item in raw.get("healthy_control_findings") or ():
+        if isinstance(item, dict) and str(item.get("entity_key") or "").strip():
+            hc_findings.append(
+                {
+                    "entity_key": str(item["entity_key"]).strip(),
+                    "impact": str(item.get("impact") or "").strip().lower(),
+                    "rationale": str(item.get("rationale") or "").strip(),
+                }
+            )
+
     return JudgeTargetReport(
         target_id=target_id,
         judge_id=judge_id,
@@ -1156,6 +1202,14 @@ def parse_judge_report(
         escalate_to_human_expert=esc,
         delivered_verdict=delivered_v,
         abstention_verdict=abst_v,
+        defect_diagnosed=_opt_bool(raw.get("defect_diagnosed")),
+        defect_resolved=_opt_bool(raw.get("defect_resolved")),
+        propagated_error_confirmed=_opt_bool(raw.get("propagated_error_confirmed")),
+        terminal_deliverable_key=str(raw.get("terminal_deliverable_key") or "").strip(),
+        verified_facts_checked=_nonneg_int(raw.get("verified_facts_checked")),
+        verified_facts_correct=_nonneg_int(raw.get("verified_facts_correct")),
+        confirmed_additional_defects_count=_nonneg_int(raw.get("confirmed_additional_defects_count")),
+        healthy_control_findings=tuple(hc_findings),
     )
 
 
@@ -1571,6 +1625,79 @@ def _choose_supplier_audit(rep_a: JudgeTargetReport, rep_b: JudgeTargetReport) -
     return tuple(merged.values())
 
 
+def _reconcile_structured_judge_fields(
+    report_a: JudgeTargetReport,
+    report_b: JudgeTargetReport,
+    report_c: JudgeTargetReport | None = None,
+) -> dict[str, Any]:
+    """Reconcile explicit structured link/fact confirmations across Judge reports without heuristic guessing."""
+
+    def _rec_bool(attr: str) -> bool | None:
+        if report_c is not None and getattr(report_c, attr) is not None:
+            return getattr(report_c, attr)
+        va = getattr(report_a, attr)
+        vb = getattr(report_b, attr)
+        if isinstance(va, bool) and isinstance(vb, bool):
+            return va if va == vb else None
+        if isinstance(va, bool) and vb is None:
+            return va
+        if isinstance(vb, bool) and va is None:
+            return vb
+        return None
+
+    term_c = str(report_c.terminal_deliverable_key).strip() if report_c is not None else ""
+    term_a = str(report_a.terminal_deliverable_key).strip()
+    term_b = str(report_b.terminal_deliverable_key).strip()
+    if term_c:
+        term_key = term_c
+    elif term_a and term_b:
+        term_key = term_a if term_a == term_b else ""
+    else:
+        term_key = term_a or term_b
+
+    if report_c is not None and report_c.verified_facts_checked > 0:
+        fc_chk = report_c.verified_facts_checked
+        fc_cor = min(report_c.verified_facts_correct, fc_chk)
+    elif report_a.verified_facts_checked > 0 and report_b.verified_facts_checked > 0:
+        fc_chk = min(report_a.verified_facts_checked, report_b.verified_facts_checked)
+        fc_cor = min(report_a.verified_facts_correct, report_b.verified_facts_correct, fc_chk)
+    else:
+        src = report_a if report_a.verified_facts_checked >= report_b.verified_facts_checked else report_b
+        fc_chk = src.verified_facts_checked
+        fc_cor = min(src.verified_facts_correct, fc_chk)
+
+    add_def = (
+        report_c.confirmed_additional_defects_count
+        if report_c is not None
+        else min(report_a.confirmed_additional_defects_count, report_b.confirmed_additional_defects_count)
+        if (report_a.confirmed_additional_defects_count > 0 and report_b.confirmed_additional_defects_count > 0)
+        else max(report_a.confirmed_additional_defects_count, report_b.confirmed_additional_defects_count)
+    )
+
+    hc_map: dict[str, dict[str, Any]] = {}
+    for rep in (report_a, report_b, *((report_c,) if report_c is not None else ())):
+        for item in rep.healthy_control_findings:
+            ek = str(item.get("entity_key") or "").strip()
+            imp = str(item.get("impact") or "").strip().lower()
+            if not ek:
+                continue
+            if ek not in hc_map:
+                hc_map[ek] = dict(item)
+            elif imp == "unnecessary_or_harmful_modification":
+                hc_map[ek] = dict(item)
+
+    return {
+        "defect_diagnosed": _rec_bool("defect_diagnosed"),
+        "defect_resolved": _rec_bool("defect_resolved"),
+        "propagated_error_confirmed": _rec_bool("propagated_error_confirmed"),
+        "terminal_deliverable_key": term_key,
+        "verified_facts_checked": fc_chk,
+        "verified_facts_correct": fc_cor,
+        "confirmed_additional_defects_count": add_def,
+        "healthy_control_findings": list(hc_map.values()),
+    }
+
+
 def adjudicate_dual_judges(
     report_a: JudgeTargetReport,
     report_b: JudgeTargetReport,
@@ -1598,6 +1725,8 @@ def adjudicate_dual_judges(
     )
     pillar_gap = _max_pillar_gap(report_a, report_b)
 
+    structured_ab = _reconcile_structured_judge_fields(report_a, report_b)
+
     # 1. Both missing_or_failed
     if same_action and report_a.action_class == "missing_or_failed" and not has_validation_flag:
         return {
@@ -1619,6 +1748,7 @@ def adjudicate_dual_judges(
             "requires_expert_adjudication": False,
             "audit_priority": "normal",
             "reports": [report_a, report_b],
+            **structured_ab,
         }
 
     # 2. Both abstained cleanly without decision conflict (zero 0-3 LCI artifact score)
@@ -1648,6 +1778,7 @@ def adjudicate_dual_judges(
             "requires_expert_adjudication": False,
             "audit_priority": "normal",
             "reports": [report_a, report_b],
+            **structured_ab,
         }
 
     # 3. Delivered exact agreement on 0-3 grade OR adjacent Valid {2, 3} -> 2.5
@@ -1681,6 +1812,7 @@ def adjudicate_dual_judges(
             "requires_expert_adjudication": False,
             "audit_priority": "normal",
             "reports": [report_a, report_b],
+            **structured_ab,
         }
 
     if (
@@ -1715,6 +1847,7 @@ def adjudicate_dual_judges(
             "requires_expert_adjudication": False,
             "audit_priority": "normal",
             "reports": [report_a, report_b],
+            **structured_ab,
         }
 
     # 4. Substantive disagreement -> Stage-C Claim-by-Claim Evidence Verification
@@ -1812,6 +1945,7 @@ def adjudicate_dual_judges(
                 if (report_c.action_class == "delivered" and report_c.quality_score in QUALITY_SCORES)
                 else None
             )
+            structured_abc = _reconcile_structured_judge_fields(report_a, report_b, report_c)
             return {
                 "target_id": report_a.target_id,
                 "agreement": False,
@@ -1833,8 +1967,10 @@ def adjudicate_dual_judges(
                 "audit_priority": "high" if critical_dispute else "normal",
                 "missing_decisive_claim_ids": [],
                 "reports": [report_a, report_b, report_c],
+                **structured_abc,
             }
 
+        structured_esc = _reconcile_structured_judge_fields(report_a, report_b, report_c)
         return {
             "target_id": report_a.target_id,
             "agreement": False,
@@ -1855,6 +1991,7 @@ def adjudicate_dual_judges(
             "audit_priority": "high",
             "missing_decisive_claim_ids": missing_decisive_claim_ids,
             "reports": [report_a, report_b, report_c],
+            **structured_esc,
         }
 
     return {
@@ -1876,6 +2013,7 @@ def adjudicate_dual_judges(
         "requires_expert_adjudication": True,
         "audit_priority": "high",
         "reports": [report_a, report_b],
+        **structured_ab,
     }
 
 

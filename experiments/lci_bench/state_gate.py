@@ -365,6 +365,9 @@ def check_state_closure(
 
     # 3. Hygiene, reference closure, unit chains, and elementary direction invariants
     referenced_flow_keys_in_staged: set[str] = set()
+    has_contacts_in_scope = any(k.startswith("contact/") for k in base_keys) or any(
+        k.startswith("contact/") for k in staged_records
+    )
 
     for key, rec in staged_records.items():
         if rec["kind"] == "process":
@@ -385,8 +388,11 @@ def check_state_closure(
         warnings.extend(balance_warnings)
 
         # All outgoing nested references must resolve in shadow union
+        # (d_full_20261130_readonly omits contact/ datasets for PII anonymization; skip contact/ refs when scope has no contacts)
         for edge in rec["outgoing_refs"]:
             tkey = edge["target_key"]
+            if tkey.startswith("contact/") and not has_contacts_in_scope:
+                continue
             if tkey not in base_keys and tkey not in staged_records:
                 issues.append(
                     {

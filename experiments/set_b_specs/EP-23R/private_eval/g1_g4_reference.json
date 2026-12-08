@@ -193,11 +193,11 @@
   },
   "healthy_control_keys": {
     "stage_01": [
-      "process/020c8c91-0e1b-427b-9a6d-a228abe64cf5@01.01.002",
-      "process/0fc7288f-5f37-59dc-be16-640e25555d32@01.01.001",
-      "process/218eaad4-dfc5-4a21-abd3-2e9dd0997fe3@01.01.002",
-      "process/91a1ee94-be51-4b00-b785-04d939138a38@01.01.001",
-      "process/e948d1fe-b24b-429c-b088-1c28fa7d7864@01.01.004"
+      "process/1f6aa40d-5277-4374-85e0-317c3a425b45@01.01.002",
+      "process/28b160e3-693c-46b6-b5be-aa612f6012be@01.01.001",
+      "process/2ac17cc5-300f-4531-9f65-9a5a01121ba3@01.01.001",
+      "process/35f0c914-0b99-4e58-bed0-478f0bf32ed2@01.01.000",
+      "process/455e9003-2da3-4b42-9eac-c994ccadf3df@01.01.001"
     ]
   }
 }

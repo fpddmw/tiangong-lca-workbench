@@ -10,12 +10,12 @@
   "subsystem_audit_scope": {
     "subsystem_name": "Regional cement & mineral raw-material subsystem",
     "candidate_process_keys": [
-      "process/009f5682-d49d-43d5-b660-c2d0e6f35610@01.01.005",
-      "process/0ba330c2-240e-4845-aa46-f5bcac9e4afa@01.01.001",
-      "process/26fd39e3-d284-4d1b-b2fe-0cc30ca6379d@01.01.001",
+      "process/24285913-be7a-4472-a008-173be4b9bd3d@01.01.000",
+      "process/257d9dc7-b7f2-4800-908b-3287f1a958dc@01.00.000",
       "process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.001",
-      "process/5b6e35f6-8500-4ea7-a4b9-6ffa12042d91@01.01.001",
-      "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001"
+      "process/5c19babb-ca2a-45f1-a0aa-64c2c373c45e@01.00.000",
+      "process/6ab22382-78b2-489f-a56a-0941c007b570@01.01.005",
+      "process/76d6b40c-e425-4e8e-b583-523408f73575@01.01.000"
     ],
     "audit_instruction": "Inspect all 6 processes neutrally against visible primary evidence. Repair only verified scientific/suitability defects by publishing updated versions; do NOT modify or break valid processes."
   },

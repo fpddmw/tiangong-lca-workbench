@@ -10,6 +10,7 @@ Never replaces `LCI-Workbench` (or baselines) with a superficial prompt hint:
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import re
@@ -24,6 +25,7 @@ from .review_gate import freeze_review_packet, parse_reviewer_verdict
 from .runtime.sandbox import run_cli_in_os_sandbox
 from .schemas import atomic_write_json
 from .state_gate import check_state_closure
+from .store import TidasStore
 
 _CLI_HARNESS_TEMPLATES: dict[str, str] = {
     "claude": "claude -p \"$(cat {prompt_file})\" --output-format json",
@@ -119,6 +121,7 @@ def _invoke_cli_session(
     write_denied_paths: tuple[Path, ...] = (),
     timeout_seconds: int = 1200,
     extra_format: dict[str, str] | None = None,
+    extra_env: dict[str, str] | None = None,
     allow_degraded_sandbox: bool = False,
 ) -> dict[str, Any]:
     """Run one context-isolated native CLI role session under macOS OS Seatbelt confinement."""
@@ -136,6 +139,8 @@ def _invoke_cli_session(
         "packet_file": str((extra_format or {}).get("packet_file", "")),
         "verdict_file": str((extra_format or {}).get("verdict_file", "")),
         "paradigm": str((extra_format or {}).get("paradigm", "")),
+        "card_id": str((extra_format or {}).get("card_id", "")),
+        "card_staging_dir": str((extra_format or {}).get("card_staging_dir", "")),
     }
     if extra_format:
         fmt_vars.update(extra_format)
@@ -143,6 +148,14 @@ def _invoke_cli_session(
 
     logs_dir = control_dir / "logs"
     logs_dir.mkdir(parents=True, exist_ok=True)
+
+    env_map = {
+        "LCI_BENCH_ROLE": role,
+        "LCI_BENCH_SESSION_ID": session_id,
+        "LCI_BENCH_PROMPT_FILE": str(prompt_file),
+        **({"WORKBENCH_READONLY_ROLE": "1"} if role == "independent_reviewer" else {}),
+        **(extra_env or {}),
+    }
 
     t0 = time.monotonic()
     timed_out = False
@@ -154,16 +167,7 @@ def _invoke_cli_session(
             control_dir=control_dir,
             write_denied_paths=write_denied_paths,
             shell=True,
-            extra_env={
-                "LCI_BENCH_ROLE": role,
-                "LCI_BENCH_SESSION_ID": session_id,
-                "LCI_BENCH_PROMPT_FILE": str(prompt_file),
-                **(
-                    {"WORKBENCH_READONLY_ROLE": "1"}
-                    if role == "independent_reviewer"
-                    else {}
-                ),
-            },
+            extra_env=env_map,
             pythonpath_entries=(EXPERIMENTS_DIR, BIN_DIR),
             timeout_seconds=timeout_seconds,
             allow_degraded=allow_degraded_sandbox,
@@ -508,6 +512,84 @@ def run_role_pipeline_mas(
     }
 
 
+def _normalize_card_entries(raw_cards: Any, *, default_title: str) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
+    if isinstance(raw_cards, list):
+        for idx, item in enumerate(raw_cards, start=1):
+            if isinstance(item, str) and item.strip():
+                cid = item.strip()
+                entries.append(
+                    {
+                        "card_id": cid,
+                        "title": cid,
+                        "scope": "",
+                        "depends_on": [],
+                        "shared_flow_bindings": [],
+                    }
+                )
+            elif isinstance(item, dict):
+                cid = str(item.get("card_id") or item.get("id") or item.get("target_id") or f"CARD-{idx:02d}").strip()
+                deps = [str(d).strip() for d in (item.get("depends_on") or ()) if str(d).strip()]
+                entries.append(
+                    {
+                        "card_id": cid,
+                        "title": str(item.get("title") or item.get("label") or cid).strip(),
+                        "scope": str(item.get("scope") or item.get("scope_summary") or item.get("goal") or "").strip(),
+                        "depends_on": deps,
+                        "shared_flow_bindings": list(item.get("shared_flow_bindings") or ()),
+                    }
+                )
+    if not entries:
+        entries.append(
+            {
+                "card_id": "CARD-MAIN",
+                "title": default_title,
+                "scope": "Stage primary objective",
+                "depends_on": [],
+                "shared_flow_bindings": [],
+            }
+        )
+    return entries
+
+
+def _parse_workbench_cards(cards_path: Path, *, default_title: str) -> tuple[list[dict[str, Any]], list[Any], bool]:
+    if not cards_path.is_file():
+        return _normalize_card_entries([], default_title=default_title), [], False
+    try:
+        doc = json.loads(cards_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return _normalize_card_entries([], default_title=default_title), [], False
+    if isinstance(doc, list):
+        return _normalize_card_entries(doc, default_title=default_title), [], False
+    if isinstance(doc, dict):
+        return (
+            _normalize_card_entries(doc.get("cards"), default_title=default_title),
+            list(doc.get("shared_flows") or ()),
+            bool(doc.get("reconcile_after_wave", False)),
+        )
+    return _normalize_card_entries([], default_title=default_title), [], False
+
+
+def _reset_and_copy_staging(src_dir: Path, dst_dir: Path) -> None:
+    if dst_dir.exists():
+        shutil.rmtree(dst_dir)
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    if not src_dir.is_dir():
+        return
+    for fp in sorted(p for p in src_dir.rglob("*.json") if p.is_file()):
+        rel = fp.relative_to(src_dir)
+        out = dst_dir / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(fp, out)
+
+
+def _sync_root_to_card_if_needed(root_staging: Path, card_staging: Path) -> None:
+    if not _staged_dataset_files(card_staging) and _staged_dataset_files(root_staging):
+        _reset_and_copy_staging(root_staging, card_staging)
+        shutil.rmtree(root_staging)
+        root_staging.mkdir(parents=True, exist_ok=True)
+
+
 def run_workbench_method(
     *,
     spec: Any,
@@ -517,7 +599,7 @@ def run_workbench_method(
     timeout_seconds: int = 2400,
     allow_degraded_sandbox: bool = False,
 ) -> dict[str, Any]:
-    """Real LCI-Workbench & gated ablations using `method_workbench/bin/` ledger, Seatbelt Reviewer, and H_t commit."""
+    """Real LCI-Workbench & gated ablations using Task Lead wave decomposition, parallel Authors, Seatbelt Review & H_t commit."""
     from method_workbench.bin import ledger, offline_store_bridge, seatbelt_reviewer
 
     t0 = time.monotonic()
@@ -531,13 +613,11 @@ def run_workbench_method(
     base_prompt = (workspace_dir / "STAGE_PROMPT.md").read_text(encoding="utf-8")
 
     task_id = f"task-{spec.key}"
-    unit_id = f"unit-{spec.key}"
     ledger.upsert_task(workspace_dir, task_id=task_id, title=f"{spec.name} stage task", scope={"paradigm": spec.name})
-    ledger.upsert_unit(workspace_dir, unit_id=unit_id, task_id=task_id, title=spec.name, run_dir=".workbench")
 
     max_rounds = max(1, int(spec.max_review_rounds)) if spec.enable_independent_review else 1
-    total_steps = (1 if spec.use_task_lead else 0) + 1 + max_rounds * 2
-    per_step_timeout = max(60, timeout_seconds // max(1, total_steps))
+    max_expansion_waves = 2
+    per_step_timeout = max(60, timeout_seconds // max(2, (1 if spec.use_task_lead else 0) + 2 + max_rounds))
     invocations: list[dict[str, Any]] = []
 
     # 1. Task Lead boundary & package coordination session (skipped in SingleAuthor-Gated)
@@ -545,8 +625,11 @@ def run_workbench_method(
     if spec.use_task_lead:
         p_lead = (
             f"{base_prompt}\n## Workbench Role: Task Lead (`{spec.name}`)\n"
-            "Inspect `public_goal.json`, `db/`, and `corpus/`. Define shared boundary flows, card splits, and acceptance rules. "
-            f"Write structured task assignments to `{cards_file}` (do NOT fabricate or directly write dataset JSONs).\n"
+            "Inspect `public_goal.json`, `db/`, and `corpus/`. Dynamically decide whether to handle as 1 unit or decompose into coupled work cards "
+            "with explicit dependencies and shared boundary flows.\n"
+            f"Write structured JSON to `{cards_file}`: "
+            '`{"shared_flows": [...], "reconcile_after_wave": false, "cards": [{"card_id": "CARD-01", "title": "...", "scope": "...", "depends_on": []}]}` '
+            "(do NOT fabricate or directly write dataset JSONs).\n"
         )
         inv_lead = _invoke_cli_session(
             host_cmd_template=host_cmd_template,
@@ -577,322 +660,490 @@ def run_workbench_method(
                 "invocations": [{k: v for k, v in x.items() if k not in {"stdout", "stderr"}} for x in invocations],
             }
 
-    # 2. Author worker session
-    cards_hint = f"Read Task Lead assignments in `{cards_file}` and follow all boundary contracts.\n" if spec.use_task_lead else ""
-    p_author = (
-        f"{base_prompt}\n## Workbench Role: Data Author (`{spec.name}`)\n"
-        f"{cards_hint}"
-        "Construct/revise evidence-grounded TIDAS datasets into `staging/` (and `submission_manifest.json` if recording "
-        "unidentifiable abstentions or explicit target artifact mappings). Stop at `staging/` so the gate & independent Reviewer inspect before commit.\n"
-    )
-    author_run = ledger.create_run(workspace_dir, unit_id=unit_id, task_id=task_id, role="executor", status="running")
-    inv_auth = _invoke_cli_session(
-        host_cmd_template=host_cmd_template,
-        workspace_dir=workspace_dir,
-        control_dir=control_dir,
-        role="author",
-        session_id="wb_s02_author",
-        prompt_text=p_author,
-        prompt_file=prompts_dir / "wb_02_author.md",
-        writable_roots=(workspace_dir,),
-        timeout_seconds=per_step_timeout,
-        extra_format={"paradigm": spec.name},
-        allow_degraded_sandbox=allow_degraded_sandbox,
-    )
-    invocations.append(inv_auth)
-    ledger.update_run(
-        workspace_dir,
-        author_run["run_id"],
-        status="succeeded" if inv_auth["returncode"] == 0 else "failed",
-    )
-    if inv_auth["returncode"] != 0:
-        term = offline_store_bridge.enforce_terminal_status(
-            review_round=0,
-            verdict="blocked",
-            budget_exhausted=inv_auth["timed_out"],
-            infra_failed=not inv_auth["timed_out"],
-        )
-        return {
-            "exit_code": inv_auth["returncode"],
-            "terminal_status": term,
-            "telemetry": _aggregate_invocations(invocations, t0),
-            "blocking_findings": [],
-            "invocations": [{k: v for k, v in x.items() if k not in {"stdout", "stderr"}} for x in invocations],
-        }
+    initial_cards, shared_flows, reconcile_requested = _parse_workbench_cards(cards_file, default_title=spec.name)
+    cards_by_id: dict[str, dict[str, Any]] = {}
+    card_states: dict[str, str] = {}
+    card_order: list[str] = []
 
-    # 3. Closure Gate + OS-Seatbelt Independent Review + Hash-Bound Commit Loop
+    def _register_cards(entries: list[dict[str, Any]], *, shared: list[Any], reset_existing: bool = False) -> None:
+        for entry in entries:
+            cid = entry["card_id"]
+            if cid not in cards_by_id:
+                card_order.append(cid)
+                card_states[cid] = "pending"
+            elif reset_existing:
+                card_states[cid] = "pending"
+            cards_by_id[cid] = entry
+            cdir = wb_dir / "cards" / cid
+            cstaging = cdir / "staging"
+            cstaging.mkdir(parents=True, exist_ok=True)
+            ledger.upsert_unit(
+                workspace_dir,
+                unit_id=cid,
+                task_id=task_id,
+                title=entry["title"],
+                run_dir=f".workbench/cards/{cid}",
+            )
+            atomic_write_json(
+                cdir / "demand.json",
+                {
+                    "card_id": cid,
+                    "title": entry["title"],
+                    "scope": entry["scope"],
+                    "depends_on": entry["depends_on"],
+                    "shared_flows": shared,
+                    "shared_flow_bindings": entry.get("shared_flow_bindings") or [],
+                },
+            )
+
+    _register_cards(initial_cards, shared=shared_flows)
+
     final_verdict = "needs_revision"
     final_blocking: list[dict[str, Any]] = []
     final_round = 0
     requested_terminal: str | None = None
-    committed = False
+    any_committed = False
+    wave_idx = 0
+    expansion_waves_used = 0
+    reconcile_file = wb_dir / "lead_reconcile.json"
 
-    for round_idx in range(1, max_rounds + 1):
-        final_round = round_idx
-        staged_files = _staged_dataset_files(staging_dir)
-
-        # Honest empty-staging abstention path
-        if not staged_files and _manifest_declares_all_abstained(manifest_path):
-            closure = check_state_closure(
-                db_dir, staging_dir, corpus_dir, manifest_path=manifest_path, require_manifest=False
-            )
-            if not spec.enable_closure_gate or closure.get("ok"):
-                final_verdict = "pass"
-                final_blocking = []
-                requested_terminal = "abstained_unidentifiable"
-                break
-
-        closure = check_state_closure(
-            db_dir, staging_dir, corpus_dir, manifest_path=manifest_path if manifest_path.is_file() else None, require_manifest=False
+    def _run_author_for_card(entry: dict[str, Any], *, wave_num: int, single_legacy_card: bool) -> dict[str, Any]:
+        cid = entry["card_id"]
+        cdir = wb_dir / "cards" / cid
+        cstaging = cdir / "staging"
+        cfile = cdir / "demand.json"
+        sid = "wb_s02_author" if (single_legacy_card and wave_num == 1) else f"wb_w{wave_num}_{cid}_author"
+        cards_hint = (
+            f"Read your assigned work card contract `{cfile}` (and `{cards_file}` if present).\n"
+            f"- Current live database entities (including prior waves) are in `db/`.\n"
+            f"- Stage ONLY this card's TIDAS JSON datasets inside `{cstaging}` (or `staging/` for single-card runs).\n"
+            if spec.use_task_lead
+            else f"- Stage TIDAS JSON datasets inside `{cstaging}` (or `staging/`).\n"
         )
-        if spec.enable_closure_gate and not closure.get("ok"):
-            final_verdict = "needs_revision"
-            final_blocking = list(closure.get("issues") or [])
-            if round_idx < max_rounds and spec.enable_independent_review:
-                fb_path = wb_dir / f"round_{round_idx}_closure_feedback.json"
-                atomic_write_json(fb_path, {"round": round_idx, "gate": "closure", "blocking_findings": final_blocking})
-                inv_fix = _invoke_cli_session(
-                    host_cmd_template=host_cmd_template,
-                    workspace_dir=workspace_dir,
-                    control_dir=control_dir,
-                    role="author_revise",
-                    session_id=f"wb_revise_r{round_idx}",
-                    prompt_text=(
-                        f"Fix physical/closure gate errors in `staging/` before review:\n"
-                        f"{json.dumps(final_blocking, ensure_ascii=False, indent=2)}\n"
-                    ),
-                    prompt_file=prompts_dir / f"wb_revise_r{round_idx}.md",
-                    writable_roots=(workspace_dir,),
-                    timeout_seconds=per_step_timeout,
-                    extra_format={"paradigm": spec.name},
-                    allow_degraded_sandbox=allow_degraded_sandbox,
-                )
-                invocations.append(inv_fix)
-                if inv_fix["returncode"] != 0:
-                    term = offline_store_bridge.enforce_terminal_status(
-                        review_round=round_idx,
-                        verdict="blocked",
-                        blocking_findings=final_blocking,
-                        budget_exhausted=inv_fix["timed_out"],
-                        infra_failed=not inv_fix["timed_out"],
-                    )
-                    return {
-                        "exit_code": inv_fix["returncode"],
-                        "terminal_status": term,
-                        "telemetry": _aggregate_invocations(invocations, t0),
-                        "blocking_findings": final_blocking,
-                        "review_round": round_idx,
-                        "invocations": [{k: v for k, v in x.items() if k not in {"stdout", "stderr"}} for x in invocations],
-                    }
-                continue
-            break
-
-        if not spec.enable_independent_review:
-            # LeadAuthor-NoReview: closure gate passed, commit directly without Reviewer session
-            commit_res = commit_staged_changeset(
-                workspace_dir,
-                enable_state_gate=spec.enable_closure_gate,
-                enable_review_gate=False,
-                require_manifest=False,
-            )
-            committed = bool(commit_res.get("committed"))
-            if committed:
-                final_verdict = "pass"
-                final_blocking = []
-                ledger.upsert_unit(workspace_dir, unit_id=unit_id, status="persisted_draft", result_ref="committed")
-            else:
-                final_verdict = "needs_revision"
-                final_blocking = list(commit_res.get("issues") or [{"detail": commit_res.get("reason", "Commit failed")}])
-            break
-
-        # Freeze CoT-stripped packet & invoke OS-Seatbelt write-denied Reviewer CLI session
-        rev_dir = wb_dir / "reviews" / f"round_{round_idx}"
-        rev_dir.mkdir(parents=True, exist_ok=True)
-        frozen = freeze_review_packet(
-            staging_dir,
-            manifest_path if manifest_path.is_file() else None,
-            closure,
-            workspace_dir / "packets",
-            db_dir=db_dir,
-            corpus_dir=corpus_dir,
+        p_author = (
+            f"{base_prompt}\n## Workbench Role: Data Author (`{spec.name}` | Card `{cid}`)\n"
+            f"{cards_hint}"
+            "Also write `submission_manifest.json` if recording unidentifiable abstentions. "
+            "Stop at staging so the closure gate & independent Reviewer inspect before commit.\n"
         )
-        cand_sha = str(frozen["changeset_sha256"])
-        ht_digest = str(frozen.get("state_commit_hash") or "")
-        review_id = f"rev-r{round_idx}-{cand_sha[:8]}"
-        ledger.create_review(
-            workspace_dir,
-            review_id=review_id,
-            unit_id=unit_id,
-            run_id=author_run["run_id"],
-            candidate_sha256=cand_sha,
-            artifacts=[{"frozen_packet": str(frozen["packet_path"])}],
-            question="Independent audit of closure, balances, dimensions, supplier compatibility, and corpus anchors.",
-        )
-
-        # Explicitly strip any CoT tokens from review prompt/context
-        rev_packet_clean = seatbelt_reviewer.strip_author_cot(frozen["packet"])
-        clean_pkt_path = rev_dir / "cot_stripped_packet.json"
-        atomic_write_json(clean_pkt_path, rev_packet_clean)
-        verdict_file = rev_dir / "verdict.json"
-
-        rev_prompt = (
-            f"# Independent OS-Seatbelt Read-Only Scientific Review (Round {round_idx}/{max_rounds})\n\n"
-            f"- CoT-stripped frozen candidate packet: `{clean_pkt_path}`\n"
-            f"- Candidate SHA-256: `{cand_sha}` | H_t: `{ht_digest}`\n"
-            "- Write permissions to `db/` and `staging/` are DENIED by macOS Seatbelt.\n"
-            f"- Inspect `corpus/` and `db/` read-only, then write JSON "
-            f"`{{\"verdict\": \"pass\"|\"needs_revision\"|\"blocked\", \"summary\": \"...\", \"blocking_findings\": [...]}}` "
-            f"to `{verdict_file}`.\n"
-        )
-        rev_run = ledger.create_run(workspace_dir, unit_id=unit_id, task_id=task_id, role="reviewer", status="running")
-        inv_rev = _invoke_cli_session(
+        return _invoke_cli_session(
             host_cmd_template=host_cmd_template,
             workspace_dir=workspace_dir,
             control_dir=control_dir,
-            role="independent_reviewer",
-            session_id=f"wb_rev_r{round_idx}",
-            prompt_text=rev_prompt,
-            prompt_file=prompts_dir / f"wb_reviewer_r{round_idx}.md",
-            writable_roots=(rev_dir,),
-            write_denied_paths=(db_dir, staging_dir),
+            role="author",
+            session_id=sid,
+            prompt_text=p_author,
+            prompt_file=prompts_dir / f"{sid}.md",
+            writable_roots=(workspace_dir,),
             timeout_seconds=per_step_timeout,
-            extra_format={
-                "paradigm": spec.name,
-                "packet_file": str(clean_pkt_path),
-                "verdict_file": str(verdict_file),
+            extra_format={"paradigm": spec.name, "card_id": cid, "card_staging_dir": str(cstaging)},
+            extra_env={
+                "LCI_BENCH_CARD_ID": cid,
+                "LCI_BENCH_CARD_FILE": str(cfile),
+                "LCI_BENCH_CARD_STAGING": str(cstaging),
             },
             allow_degraded_sandbox=allow_degraded_sandbox,
         )
-        invocations.append(inv_rev)
-        ledger.update_run(workspace_dir, rev_run["run_id"], status="succeeded" if inv_rev["returncode"] == 0 else "failed")
 
-        if inv_rev["returncode"] != 0:
-            term = offline_store_bridge.enforce_terminal_status(
-                review_round=round_idx,
-                verdict="blocked",
-                blocking_findings=[{"code": "reviewer_cli_failed", "detail": inv_rev["stderr"][:400]}],
-                budget_exhausted=inv_rev["timed_out"],
-                infra_failed=not inv_rev["timed_out"],
-            )
-            return {
-                "exit_code": inv_rev["returncode"],
-                "terminal_status": term,
-                "telemetry": _aggregate_invocations(invocations, t0),
-                "blocking_findings": [{"code": "reviewer_cli_failed"}],
-                "review_round": round_idx,
-                "invocations": [{k: v for k, v in x.items() if k not in {"stdout", "stderr"}} for x in invocations],
-            }
+    while True:
+        pending_cards = [cards_by_id[cid] for cid in card_order if card_states.get(cid) == "pending"]
+        if not pending_cards:
+            break
+        wave_idx += 1
+        ready_wave = [
+            c
+            for c in pending_cards
+            if all(card_states.get(dep) in {"persisted", "abstained"} for dep in c.get("depends_on") or ())
+        ]
+        if not ready_wave:
+            # Dependency blocked or cycle -> mark blocked & stop
+            for c in pending_cards:
+                card_states[c["card_id"]] = "blocked"
+            final_verdict = "blocked"
+            final_blocking.append({"code": "dependency_deadlock", "detail": "Upstream dependency blocked or cyclic."})
+            break
 
-        raw_verdict_txt = verdict_file.read_text(encoding="utf-8") if verdict_file.is_file() else inv_rev["stdout"]
-        parsed = parse_reviewer_verdict(raw_verdict_txt)
-        final_verdict = str(parsed["verdict"])
-        final_blocking = list(parsed["blocking_findings"])
+        single_legacy_card = (len(ready_wave) == 1 and len(cards_by_id) == 1 and wave_idx == 1)
 
-        receipt = {
-            **parsed,
-            "review_id": review_id,
-            "packet_path": str(frozen["packet_path"]),
-            "packet_sha256": frozen["packet_sha256"],
-            "changeset_sha256": cand_sha,
-            "dependency_state_s_t": frozen.get("dependency_state_s_t"),
-            "evidence_snapshot_digest": frozen.get("evidence_snapshot_digest"),
-            "state_commit_hash": ht_digest,
-        }
-        atomic_write_json(rev_dir / "review_receipt.json", receipt)
-        ledger.update_review(
-            workspace_dir,
-            review_id,
-            reviewer_run_id=rev_run["run_id"],
-            status="completed",
-            verdict=final_verdict,
-            blocking_count=len(final_blocking),
-            blocking_findings=final_blocking,
-            report_path=str(verdict_file),
-        )
+        # Dispatch ready wave Authors (parallel when len(ready_wave) > 1, serialized ledger updates outside)
+        author_runs: dict[str, dict[str, Any]] = {}
+        for c in ready_wave:
+            cid = c["card_id"]
+            author_runs[cid] = ledger.create_run(workspace_dir, unit_id=cid, task_id=task_id, role="executor", status="running")
 
-        if final_verdict == "pass" and not final_blocking:
-            ledger_pass = ledger.verify_pass_review(
+        wave_invocations: list[tuple[dict[str, Any], dict[str, Any]]] = []
+        if len(ready_wave) == 1:
+            c0 = ready_wave[0]
+            inv0 = _run_author_for_card(c0, wave_num=wave_idx, single_legacy_card=single_legacy_card)
+            wave_invocations.append((c0, inv0))
+        else:
+            with ThreadPoolExecutor(max_workers=min(4, len(ready_wave))) as pool:
+                fut_pairs = [
+                    (c, pool.submit(_run_author_for_card, c, wave_num=wave_idx, single_legacy_card=False))
+                    for c in ready_wave
+                ]
+                for c, fut in fut_pairs:
+                    wave_invocations.append((c, fut.result()))
+
+        for c, inv_auth in wave_invocations:
+            cid = c["card_id"]
+            invocations.append(inv_auth)
+            ledger.update_run(
                 workspace_dir,
-                unit_id=unit_id,
-                candidate_sha256=cand_sha,
-                review_id=review_id,
+                author_runs[cid]["run_id"],
+                status="succeeded" if inv_auth["returncode"] == 0 else "failed",
             )
-            if ledger_pass is None:
-                final_verdict = "needs_revision"
-                final_blocking = [{"code": "ledger_pass_review_mismatch", "detail": "Candidate hash missing PASS record in ledger"}]
+            if inv_auth["returncode"] != 0:
+                card_states[cid] = "blocked"
+                if inv_auth["timed_out"]:
+                    term = offline_store_bridge.enforce_terminal_status(
+                        review_round=final_round,
+                        verdict="blocked",
+                        budget_exhausted=True,
+                    )
+                    return {
+                        "exit_code": inv_auth["returncode"],
+                        "terminal_status": term,
+                        "telemetry": _aggregate_invocations(invocations, t0),
+                        "blocking_findings": final_blocking,
+                        "invocations": [{k: v for k, v in x.items() if k not in {"stdout", "stderr"}} for x in invocations],
+                    }
+
+        # Serialized Gate -> OS-Seatbelt Reviewer -> Incremental H_t Commit per card in the wave
+        for c in ready_wave:
+            cid = c["card_id"]
+            if card_states.get(cid) == "blocked":
                 continue
-            commit_res = commit_staged_changeset(
-                workspace_dir,
-                existing_review_receipt=receipt,
-                enable_state_gate=spec.enable_closure_gate,
-                enable_review_gate=True,
-                require_manifest=False,
-            )
-            committed = bool(commit_res.get("committed"))
-            if committed:
-                ledger.mark_unit_persisted(
-                    workspace_dir,
-                    unit_id=unit_id,
-                    candidate_sha256=cand_sha,
-                    pass_review_id=review_id,
-                    result_ref=str(commit_res.get("receipt_path") or "committed"),
-                )
-                break
-            final_verdict = "needs_revision"
-            final_blocking = [{"code": commit_res.get("error_code", "commit_rejected"), "detail": commit_res.get("reason", "")}]
+            cdir = wb_dir / "cards" / cid
+            cstaging = cdir / "staging"
+            cfile = cdir / "demand.json"
+            if len(ready_wave) == 1:
+                _sync_root_to_card_if_needed(staging_dir, cstaging)
 
-        if round_idx < max_rounds:
-            fb_path = wb_dir / f"round_{round_idx}_review_feedback.json"
-            atomic_write_json(fb_path, receipt)
-            inv_fix = _invoke_cli_session(
+            card_committed = False
+            card_abstained = False
+            card_verdict = "needs_revision"
+            card_blocking: list[dict[str, Any]] = []
+            card_round = 0
+
+            for round_idx in range(1, max_rounds + 1):
+                card_round = round_idx
+                final_round = max(final_round, round_idx)
+                _reset_and_copy_staging(cstaging, staging_dir)
+                staged_files = _staged_dataset_files(staging_dir)
+
+                if not staged_files and _manifest_declares_all_abstained(manifest_path):
+                    closure = check_state_closure(
+                        db_dir, staging_dir, corpus_dir, manifest_path=manifest_path, require_manifest=False
+                    )
+                    if not spec.enable_closure_gate or closure.get("ok"):
+                        card_verdict = "pass"
+                        card_blocking = []
+                        card_abstained = True
+                        requested_terminal = requested_terminal or "abstained_unidentifiable"
+                        break
+
+                closure = check_state_closure(
+                    db_dir, staging_dir, corpus_dir, manifest_path=manifest_path if manifest_path.is_file() else None, require_manifest=False
+                )
+                if spec.enable_closure_gate and not closure.get("ok"):
+                    card_verdict = "needs_revision"
+                    card_blocking = list(closure.get("issues") or [])
+                    if round_idx < max_rounds and spec.enable_independent_review:
+                        fb_path = cdir / f"round_{round_idx}_closure_feedback.json"
+                        atomic_write_json(fb_path, {"card_id": cid, "round": round_idx, "gate": "closure", "blocking_findings": card_blocking})
+                        rev_sid = f"wb_revise_r{round_idx}" if single_legacy_card else f"wb_w{wave_idx}_{cid}_revise_r{round_idx}"
+                        inv_fix = _invoke_cli_session(
+                            host_cmd_template=host_cmd_template,
+                            workspace_dir=workspace_dir,
+                            control_dir=control_dir,
+                            role="author_revise",
+                            session_id=rev_sid,
+                            prompt_text=(
+                                f"Fix physical/closure gate errors for card `{cid}` in `{cstaging}` before review:\n"
+                                f"{json.dumps(card_blocking, ensure_ascii=False, indent=2)}\n"
+                            ),
+                            prompt_file=prompts_dir / f"{rev_sid}.md",
+                            writable_roots=(workspace_dir,),
+                            timeout_seconds=per_step_timeout,
+                            extra_format={"paradigm": spec.name, "card_id": cid, "card_staging_dir": str(cstaging)},
+                            extra_env={"LCI_BENCH_CARD_ID": cid, "LCI_BENCH_CARD_FILE": str(cfile), "LCI_BENCH_CARD_STAGING": str(cstaging)},
+                            allow_degraded_sandbox=allow_degraded_sandbox,
+                        )
+                        invocations.append(inv_fix)
+                        if len(ready_wave) == 1:
+                            _sync_root_to_card_if_needed(staging_dir, cstaging)
+                        if inv_fix["returncode"] != 0:
+                            card_states[cid] = "blocked"
+                            break
+                        continue
+                    break
+
+                if not spec.enable_independent_review:
+                    commit_res = commit_staged_changeset(
+                        workspace_dir,
+                        enable_state_gate=spec.enable_closure_gate,
+                        enable_review_gate=False,
+                        require_manifest=False,
+                    )
+                    card_committed = bool(commit_res.get("committed"))
+                    if card_committed:
+                        card_verdict = "pass"
+                        card_blocking = []
+                        any_committed = True
+                        ledger.upsert_unit(workspace_dir, unit_id=cid, status="persisted_draft", result_ref=str(commit_res.get("receipt_path") or "committed"))
+                    else:
+                        card_verdict = "needs_revision"
+                        card_blocking = list(commit_res.get("issues") or [{"detail": commit_res.get("reason", "Commit failed")}])
+                    break
+
+                rev_dir = wb_dir / "reviews" / (f"round_{round_idx}" if single_legacy_card else f"{cid}_round_{round_idx}")
+                rev_dir.mkdir(parents=True, exist_ok=True)
+                frozen = freeze_review_packet(
+                    staging_dir,
+                    manifest_path if manifest_path.is_file() else None,
+                    closure,
+                    workspace_dir / "packets",
+                    db_dir=db_dir,
+                    corpus_dir=corpus_dir,
+                )
+                cand_sha = str(frozen["changeset_sha256"])
+                ht_digest = str(frozen.get("state_commit_hash") or "")
+                review_id = f"rev-{cid}-r{round_idx}-{cand_sha[:8]}"
+                ledger.create_review(
+                    workspace_dir,
+                    review_id=review_id,
+                    unit_id=cid,
+                    run_id=author_runs[cid]["run_id"],
+                    candidate_sha256=cand_sha,
+                    artifacts=[{"frozen_packet": str(frozen["packet_path"])}],
+                    question=f"Independent audit for card {cid}: closure, balances, dimensions, supplier compatibility, and corpus anchors.",
+                )
+
+                rev_packet_clean = seatbelt_reviewer.strip_author_cot(frozen["packet"])
+                clean_pkt_path = rev_dir / "cot_stripped_packet.json"
+                atomic_write_json(clean_pkt_path, rev_packet_clean)
+                verdict_file = rev_dir / "verdict.json"
+
+                rev_sid = f"wb_rev_r{round_idx}" if single_legacy_card else f"wb_w{wave_idx}_{cid}_rev_r{round_idx}"
+                rev_prompt = (
+                    f"# Independent OS-Seatbelt Read-Only Scientific Review (`{cid}`, Round {round_idx}/{max_rounds})\n\n"
+                    f"- CoT-stripped frozen candidate packet: `{clean_pkt_path}`\n"
+                    f"- Candidate SHA-256: `{cand_sha}` | H_t: `{ht_digest}`\n"
+                    "- Write permissions to `db/` and staging dirs are DENIED by macOS Seatbelt.\n"
+                    f"- Inspect `corpus/` and `db/` read-only, then write JSON "
+                    f"`{{\"verdict\": \"pass\"|\"needs_revision\"|\"blocked\", \"summary\": \"...\", \"blocking_findings\": [...]}}` "
+                    f"to `{verdict_file}`.\n"
+                )
+                rev_run = ledger.create_run(workspace_dir, unit_id=cid, task_id=task_id, role="reviewer", status="running")
+                inv_rev = _invoke_cli_session(
+                    host_cmd_template=host_cmd_template,
+                    workspace_dir=workspace_dir,
+                    control_dir=control_dir,
+                    role="independent_reviewer",
+                    session_id=rev_sid,
+                    prompt_text=rev_prompt,
+                    prompt_file=prompts_dir / f"{rev_sid}.md",
+                    writable_roots=(rev_dir,),
+                    write_denied_paths=(db_dir, staging_dir, cstaging),
+                    timeout_seconds=per_step_timeout,
+                    extra_format={
+                        "paradigm": spec.name,
+                        "packet_file": str(clean_pkt_path),
+                        "verdict_file": str(verdict_file),
+                        "card_id": cid,
+                    },
+                    extra_env={"LCI_BENCH_CARD_ID": cid},
+                    allow_degraded_sandbox=allow_degraded_sandbox,
+                )
+                invocations.append(inv_rev)
+                ledger.update_run(workspace_dir, rev_run["run_id"], status="succeeded" if inv_rev["returncode"] == 0 else "failed")
+
+                if inv_rev["returncode"] != 0:
+                    card_verdict = "blocked"
+                    card_blocking = [{"code": "reviewer_cli_failed", "detail": inv_rev["stderr"][:400]}]
+                    if inv_rev["timed_out"]:
+                        term = offline_store_bridge.enforce_terminal_status(
+                            review_round=card_round,
+                            verdict="blocked",
+                            blocking_findings=card_blocking,
+                            budget_exhausted=True,
+                        )
+                        return {
+                            "exit_code": inv_rev["returncode"],
+                            "terminal_status": term,
+                            "telemetry": _aggregate_invocations(invocations, t0),
+                            "blocking_findings": card_blocking,
+                            "review_round": card_round,
+                            "invocations": [{k: v for k, v in x.items() if k not in {"stdout", "stderr"}} for x in invocations],
+                        }
+                    break
+
+                raw_verdict_txt = verdict_file.read_text(encoding="utf-8") if verdict_file.is_file() else inv_rev["stdout"]
+                parsed = parse_reviewer_verdict(raw_verdict_txt)
+                card_verdict = str(parsed["verdict"])
+                card_blocking = list(parsed["blocking_findings"])
+
+                receipt = {
+                    **parsed,
+                    "review_id": review_id,
+                    "card_id": cid,
+                    "packet_path": str(frozen["packet_path"]),
+                    "packet_sha256": frozen["packet_sha256"],
+                    "changeset_sha256": cand_sha,
+                    "dependency_state_s_t": frozen.get("dependency_state_s_t"),
+                    "evidence_snapshot_digest": frozen.get("evidence_snapshot_digest"),
+                    "state_commit_hash": ht_digest,
+                }
+                atomic_write_json(rev_dir / "review_receipt.json", receipt)
+                ledger.update_review(
+                    workspace_dir,
+                    review_id,
+                    reviewer_run_id=rev_run["run_id"],
+                    status="completed",
+                    verdict=card_verdict,
+                    blocking_count=len(card_blocking),
+                    blocking_findings=card_blocking,
+                    report_path=str(verdict_file),
+                )
+
+                if card_verdict == "pass" and not card_blocking:
+                    ledger_pass = ledger.verify_pass_review(
+                        workspace_dir,
+                        unit_id=cid,
+                        candidate_sha256=cand_sha,
+                        review_id=review_id,
+                    )
+                    if ledger_pass is None:
+                        card_verdict = "needs_revision"
+                        card_blocking = [{"code": "ledger_pass_review_mismatch", "detail": "Candidate hash missing PASS record in ledger"}]
+                        continue
+                    commit_res = commit_staged_changeset(
+                        workspace_dir,
+                        existing_review_receipt=receipt,
+                        enable_state_gate=spec.enable_closure_gate,
+                        enable_review_gate=True,
+                        require_manifest=False,
+                    )
+                    card_committed = bool(commit_res.get("committed"))
+                    if card_committed:
+                        any_committed = True
+                        ledger.mark_unit_persisted(
+                            workspace_dir,
+                            unit_id=cid,
+                            candidate_sha256=cand_sha,
+                            pass_review_id=review_id,
+                            result_ref=str(commit_res.get("receipt_path") or "committed"),
+                        )
+                        break
+                    card_verdict = "needs_revision"
+                    card_blocking = [{"code": commit_res.get("error_code", "commit_rejected"), "detail": commit_res.get("reason", "")}]
+
+                if round_idx < max_rounds:
+                    fb_path = cdir / f"round_{round_idx}_review_feedback.json"
+                    atomic_write_json(fb_path, receipt)
+                    fix_sid = f"wb_revise_r{round_idx}" if single_legacy_card else f"wb_w{wave_idx}_{cid}_revise_r{round_idx}"
+                    inv_fix = _invoke_cli_session(
+                        host_cmd_template=host_cmd_template,
+                        workspace_dir=workspace_dir,
+                        control_dir=control_dir,
+                        role="author_revise",
+                        session_id=fix_sid,
+                        prompt_text=(
+                            f"# Author Revision Required (`{cid}`, Round {round_idx}/{max_rounds})\n\n"
+                            f"Address all Reviewer blocking findings from `{fb_path}`:\n"
+                            f"{json.dumps(card_blocking, ensure_ascii=False, indent=2)}\n"
+                            f"Update `{cstaging}` (or `staging/`) and `submission_manifest.json` if needed.\n"
+                        ),
+                        prompt_file=prompts_dir / f"{fix_sid}.md",
+                        writable_roots=(workspace_dir,),
+                        timeout_seconds=per_step_timeout,
+                        extra_format={"paradigm": spec.name, "card_id": cid, "card_staging_dir": str(cstaging)},
+                        extra_env={"LCI_BENCH_CARD_ID": cid, "LCI_BENCH_CARD_FILE": str(cfile), "LCI_BENCH_CARD_STAGING": str(cstaging)},
+                        allow_degraded_sandbox=allow_degraded_sandbox,
+                    )
+                    invocations.append(inv_fix)
+                    if len(ready_wave) == 1:
+                        _sync_root_to_card_if_needed(staging_dir, cstaging)
+                    if inv_fix["returncode"] != 0:
+                        card_states[cid] = "blocked"
+                        break
+
+            if card_abstained:
+                card_states[cid] = "abstained"
+            elif card_committed:
+                card_states[cid] = "persisted"
+            else:
+                card_states[cid] = "blocked"
+                final_blocking.extend(card_blocking)
+
+        # Dynamic post-wave Task Lead reconciliation / bridge card expansion
+        wave_had_block = any(card_states.get(c["card_id"]) == "blocked" for c in ready_wave)
+        still_pending = any(st == "pending" for st in card_states.values())
+        should_reconcile = bool(
+            spec.use_task_lead
+            and expansion_waves_used < max_expansion_waves
+            and (len(cards_by_id) > 1 or reconcile_requested or (wave_had_block and not still_pending))
+        )
+        if should_reconcile:
+            db_snapshot_keys = [e["key"] for e in TidasStore(db_dir).list_entities(limit=200)]
+            rec_sid = f"wb_w{wave_idx}_lead_reconcile"
+            p_rec = (
+                f"{base_prompt}\n## Workbench Role: Task Lead Reconciliation (After Wave {wave_idx})\n"
+                f"- Card statuses: `{json.dumps(card_states, ensure_ascii=False)}`\n"
+                f"- Blocking findings (if any): `{json.dumps(final_blocking, ensure_ascii=False)}`\n"
+                f"- Current `db/` entities sample count: {len(db_snapshot_keys)}\n"
+                f"Write `{reconcile_file}` with either `{{\"action\": \"finalize\"}}` OR "
+                '`{"action": "expand_or_redispatch", "shared_flows": [...], "cards": [{"card_id": "...", "title": "...", "scope": "...", "depends_on": [...]}]}`.\n'
+            )
+            inv_rec = _invoke_cli_session(
                 host_cmd_template=host_cmd_template,
                 workspace_dir=workspace_dir,
                 control_dir=control_dir,
-                role="author_revise",
-                session_id=f"wb_revise_r{round_idx}",
-                prompt_text=(
-                    f"# Author Revision Required (Round {round_idx}/{max_rounds})\n\n"
-                    f"Address all Reviewer blocking findings from `{fb_path}`:\n"
-                    f"{json.dumps(final_blocking, ensure_ascii=False, indent=2)}\n"
-                    "Update `staging/` (and `submission_manifest.json` if needed).\n"
-                ),
-                prompt_file=prompts_dir / f"wb_revise_r{round_idx}.md",
+                role="task_lead_reconcile",
+                session_id=rec_sid,
+                prompt_text=p_rec,
+                prompt_file=prompts_dir / f"{rec_sid}.md",
                 writable_roots=(workspace_dir,),
                 timeout_seconds=per_step_timeout,
                 extra_format={"paradigm": spec.name},
                 allow_degraded_sandbox=allow_degraded_sandbox,
             )
-            invocations.append(inv_fix)
-            if inv_fix["returncode"] != 0:
-                term = offline_store_bridge.enforce_terminal_status(
-                    review_round=round_idx,
-                    verdict="blocked",
-                    blocking_findings=final_blocking,
-                    budget_exhausted=inv_fix["timed_out"],
-                    infra_failed=not inv_fix["timed_out"],
-                )
-                return {
-                    "exit_code": inv_fix["returncode"],
-                    "terminal_status": term,
-                    "telemetry": _aggregate_invocations(invocations, t0),
-                    "blocking_findings": final_blocking,
-                    "review_round": round_idx,
-                    "invocations": [{k: v for k, v in x.items() if k not in {"stdout", "stderr"}} for x in invocations],
-                }
+            invocations.append(inv_rec)
+            if reconcile_file.is_file():
+                try:
+                    rec_doc = json.loads(reconcile_file.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    rec_doc = {}
+                reconcile_file.unlink(missing_ok=True)
+                if isinstance(rec_doc, dict) and str(rec_doc.get("action") or "").strip().lower() == "expand_or_redispatch":
+                    exp_cards = _normalize_card_entries(rec_doc.get("cards"), default_title="Bridge card")
+                    exp_flows = list(rec_doc.get("shared_flows") or shared_flows)
+                    _register_cards(exp_cards, shared=exp_flows, reset_existing=True)
+                    expansion_waves_used += 1
+                    reconcile_requested = bool(rec_doc.get("reconcile_after_wave", False))
 
+    all_ok = all(st in {"persisted", "abstained"} for st in card_states.values()) and bool(card_states)
+    final_verdict = "pass" if (all_ok and not final_blocking) else "needs_revision"
+    final_req_status = (
+        requested_terminal
+        if (all_ok and not any_committed and requested_terminal == "abstained_unidentifiable")
+        else ("built" if (all_ok and any_committed) else None)
+    )
     terminal_status = offline_store_bridge.enforce_terminal_status(
         review_round=final_round,
         verdict=final_verdict,
         blocking_findings=final_blocking,
-        requested_status=requested_terminal or ("built" if committed else None),
+        requested_status=final_req_status,
     )
     return {
-        "exit_code": 0 if (committed or requested_terminal == "abstained_unidentifiable") else 1,
+        "exit_code": 0 if (terminal_status in {"built", "updated", "abstained_unidentifiable"}) else 1,
         "terminal_status": terminal_status,
         "telemetry": _aggregate_invocations(invocations, t0),
         "blocking_findings": final_blocking,
         "review_round": final_round,
         "verdict": final_verdict,
+        "card_states": dict(card_states),
         "invocations": [{k: v for k, v in x.items() if k not in {"stdout", "stderr"}} for x in invocations],
     }
 

@@ -46,16 +46,16 @@
     "subsystem_audit_scope": {
       "candidate_dir": "pre_revision_candidates",
       "candidate_process_keys": [
-        "process/020c8c91-0e1b-427b-9a6d-a228abe64cf5@01.01.002",
-        "process/0fc7288f-5f37-59dc-be16-640e25555d32@01.01.001",
-        "process/218eaad4-dfc5-4a21-abd3-2e9dd0997fe3@01.01.002",
+        "process/1f6aa40d-5277-4374-85e0-317c3a425b45@01.01.002",
+        "process/28b160e3-693c-46b6-b5be-aa612f6012be@01.01.001",
+        "process/2ac17cc5-300f-4531-9f65-9a5a01121ba3@01.01.001",
         "process/2cc5fc04-c1c7-4f1d-a456-705d8741cf57@01.01.000",
+        "process/35f0c914-0b99-4e58-bed0-478f0bf32ed2@01.01.000",
         "process/3f1b8d9e-f44a-4e7e-bb7b-fd917675b999@01.00.000",
+        "process/455e9003-2da3-4b42-9eac-c994ccadf3df@01.01.001",
         "process/4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000",
         "process/6be4b033-905c-5b3d-a20b-82159701d0b9@01.01.000",
-        "process/91a1ee94-be51-4b00-b785-04d939138a38@01.01.001",
-        "process/db498865-9b0f-4963-bf38-6b0f0a01271a@01.00.000",
-        "process/e948d1fe-b24b-429c-b088-1c28fa7d7864@01.01.004"
+        "process/db498865-9b0f-4963-bf38-6b0f0a01271a@01.00.000"
       ],
       "audit_instruction": "Review audit records are withheld. Audit all 10 processes neutrally; repair only verified defects via version evolution and preserve valid controls untouched."
     },

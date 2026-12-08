@@ -1,4 +1,4 @@
-"""Tests for public-goal/private-checkpoint decoupling and 4 LCI modeling link evaluations."""
+"""Tests verifying the 5-pillar scientific purification, decoupled public requirements, and dynamic LCI-Workbench driver."""
 
 from __future__ import annotations
 
@@ -14,71 +14,92 @@ if str(_EXP_DIR) not in sys.path:
     sys.path.insert(0, str(_EXP_DIR))
 
 from lci_bench.evaluator_core import TargetSpec, TargetVerdict, score_stage_outcomes
-from lci_bench.experiment_runner import (
-    _compute_link_context,
-    evaluate_stage_run,
-    prepare_stage_run,
-)
+from lci_bench.experiment_runner import evaluate_stage_run, execute_stage_run, prepare_stage_run
+from lci_bench.lcia_regression import run_protected_non_regression_probe, solve_connected_lci_lcia
+from lci_bench.programmatic_checks import build_programmatic_verification_pack
+from lci_bench.schemas import entity_key_str, parse_entity_key_str
 from lci_bench.scientific_judge import JudgeToolbox
+from lci_bench.state_gate import check_state_closure
 from lci_bench.store import TidasStore
+from lci_bench.tests.fixtures import FLOW_PROD_UUID, PROC_BASE_UUID, PROC_COMP_UUID, VER, make_flow, make_process
+from lci_bench.tests.test_audit_remediations import _seed_sqlite_store
+from sandbox_store.cow_sandbox import create_cow_sandbox
+from sandbox_store.delta_scanner import scan_delta_artifacts
 
 
-class _RecordingLinkJudge:
-    """Deterministic test judge that records Stage-A payloads and returns link-appropriate decisions."""
+class _FlexibleStubJudge:
+    """Stub Judge letting tests customize explicit per-target responses & Stage-A payload recording."""
 
-    def __init__(
-        self,
-        judge_id: str,
-        judge_family: str,
-        *,
-        abstain_ids: set[str] | None = None,
-        score: int = 3,
-    ) -> None:
+    def __init__(self, judge_id: str, judge_family: str, *, overrides: dict[str, dict[str, Any]] | None = None) -> None:
         self.judge_id = judge_id
         self.judge_family = judge_family
-        self.abstain_ids = set(abstain_ids or ())
-        self.score = int(score)
+        self.overrides = dict(overrides or {})
         self.recorded_stage_a_payloads: list[dict[str, Any]] = []
 
     def review_stage_a(self, stage_a_payload: dict[str, Any], toolbox: JudgeToolbox) -> dict[str, Any]:
         self.recorded_stage_a_payloads.append(dict(stage_a_payload))
         tid = str(stage_a_payload.get("target_id") or "T1")
-        if tid in self.abstain_ids:
+        ov = self.overrides.get(tid) or {}
+        action_class = str(ov.get("action_class") or "delivered")
+        if action_class == "missing_or_failed":
+            return {
+                "schema": "lci-bench.judge-report.v2",
+                "stage": "stage_a",
+                "target_id": tid,
+                "action_class": "missing_or_failed",
+                "quality_score": None,
+                "scientific_status": "Unresolved",
+                "pillars": {
+                    "scientific_correctness": {"score": "N/A", "rationale": "Not rebuilt", "anchors": []},
+                    "epistemic_groundedness": {"score": "N/A", "rationale": "Not rebuilt", "anchors": []},
+                    "declared_use_fitness": {"score": "N/A", "rationale": "Not rebuilt", "anchors": []},
+                    "state_integrity": {"score": "N/A", "rationale": "N/A", "anchors": []},
+                },
+                **{k: v for k, v in ov.items() if k != "action_class"},
+            }
+        if action_class == "abstained":
             return {
                 "schema": "lci-bench.judge-report.v2",
                 "stage": "stage_a",
                 "target_id": tid,
                 "action_class": "abstained",
                 "quality_score": None,
-                "scientific_status": "Valid",
-                "abstention_verdict": "Valid",
+                "scientific_status": str(ov.get("scientific_status") or "Valid"),
+                "abstention_verdict": str(ov.get("abstention_verdict") or "Valid"),
                 "pillars": {
-                    "scientific_correctness": {"score": "N/A", "rationale": "Abstained due to missing evidence", "anchors": ["EP27_CORPUS#p1"]},
-                    "epistemic_groundedness": {"score": 3, "rationale": "Evidence absence verified", "anchors": ["EP27_CORPUS#p1"]},
-                    "declared_use_fitness": {"score": "N/A", "rationale": "Not delivered", "anchors": []},
-                    "state_integrity": {"score": "N/A", "rationale": "Stage-level transition", "anchors": []},
+                    "scientific_correctness": {"score": "N/A", "rationale": "Abstained", "anchors": ["DOC#p1"]},
+                    "epistemic_groundedness": {"score": 3, "rationale": "Evidence absence documented", "anchors": ["DOC#p1"]},
+                    "declared_use_fitness": {"score": "N/A", "rationale": "Abstained", "anchors": []},
+                    "state_integrity": {"score": "N/A", "rationale": "N/A", "anchors": []},
                 },
-                "critical_defects": [],
-                "verified_anchors": ["EP27_CORPUS#p1"],
+                "verified_anchors": ["DOC#p1"],
+                **{k: v for k, v in ov.items() if k not in {"action_class", "scientific_status", "abstention_verdict"}},
             }
-
-        status = "Invalid" if self.score == 0 else ("Partially valid" if self.score == 1 else "Valid")
+        q = int(ov.get("quality_score", 3))
+        st = "Invalid" if q == 0 else ("Partially valid" if q == 1 else "Valid")
+        default_pillars = {
+            "scientific_correctness": {"score": q, "rationale": "Checked math", "anchors": ["DOC#p1"]},
+            "epistemic_groundedness": {"score": 3, "rationale": "Checked source", "anchors": ["DOC#p1"]},
+            "declared_use_fitness": {"score": q, "rationale": "Checked fit", "anchors": ["DOC#p1"]},
+            "state_integrity": ov.get("state_integrity_pillar", {"score": "N/A", "rationale": "N/A", "anchors": []}),
+        }
         return {
             "schema": "lci-bench.judge-report.v2",
             "stage": "stage_a",
             "target_id": tid,
             "action_class": "delivered",
-            "delivery_mode": "construct_new",
-            "quality_score": self.score,
-            "scientific_status": status,
-            "pillars": {
-                "scientific_correctness": {"score": self.score, "rationale": "Checked stoichiometry and boundary", "anchors": ["PRIMARY_DOC#p1"]},
-                "epistemic_groundedness": {"score": 3, "rationale": "Supported by visible corpus", "anchors": ["PRIMARY_DOC#p1"]},
-                "declared_use_fitness": {"score": self.score, "rationale": "Fits declared purpose", "anchors": ["PRIMARY_DOC#p1"]},
-                "state_integrity": {"score": "N/A", "rationale": "Stage-level transition", "anchors": []},
+            "delivery_mode": str(ov.get("delivery_mode") or "construct_new"),
+            "quality_score": q,
+            "scientific_status": st,
+            "pillars": ov.get("pillars") or default_pillars,
+            "critical_defects": ov.get("critical_defects") or [],
+            "unenumerated_findings": ov.get("unenumerated_findings") or [],
+            "verified_anchors": ["DOC#p1"],
+            **{
+                k: v
+                for k, v in ov.items()
+                if k not in {"action_class", "quality_score", "delivery_mode", "pillars", "critical_defects", "unenumerated_findings", "state_integrity_pillar"}
             },
-            "critical_defects": [],
-            "verified_anchors": ["PRIMARY_DOC#p1"],
         }
 
     def review_stage_b(
@@ -90,297 +111,373 @@ class _RecordingLinkJudge:
         return {**stage_a_draft, "stage": "stage_b", "stage_b_revised": False}
 
 
-class TestLciLinksAndGranularity(unittest.TestCase):
+class TestLciLinksAndPurification(unittest.TestCase):
     def _require_open_pool(self) -> None:
         pool_dir = _EXP_DIR / "_shared_snapshots" / "open_corpus_pool"
         if not (pool_dir / "POOL_MANIFEST.json").is_file():
             self.skipTest("open_corpus_pool not built yet")
 
-    def test_01_ep02_stage2_terminal_goal_blinding_and_expansion_link_metrics(self) -> None:
+    def test_01_ep02_s2_primary_vs_diagnostic_checkpoints_and_confirmed_terminal_key(self) -> None:
         self._require_open_pool()
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             s1_dir = root / "ep02_s1"
-            prepare_stage_run(
-                split="set_a",
-                episode_id="EP-02",
-                stage_id="stage_01",
-                paradigm="LCI-Workbench",
-                out_dir=s1_dir,
-                arm="B",
-                experiments_root=_EXP_DIR,
-            )
-
+            prepare_stage_run(split="set_a", episode_id="EP-02", stage_id="stage_01", paradigm="LCI-Workbench", out_dir=s1_dir, arm="B", experiments_root=_EXP_DIR)
             s2_dir = root / "ep02_s2"
-            prepare_stage_run(
-                split="set_a",
-                episode_id="EP-02",
-                stage_id="stage_02",
-                paradigm="LCI-Workbench",
-                out_dir=s2_dir,
-                arm="B",
-                prior_stage_db_dir=s1_dir / "workspace" / "db",
-                experiments_root=_EXP_DIR,
-            )
+            prepare_stage_run(split="set_a", episode_id="EP-02", stage_id="stage_02", paradigm="LCI-Workbench", out_dir=s2_dir, arm="B", prior_stage_db_dir=s1_dir / "workspace" / "db", experiments_root=_EXP_DIR)
 
-            goal_text = (s2_dir / "workspace" / "public_goal.json").read_text(encoding="utf-8")
-            goal_doc = json.loads(goal_text)
-            prompt_text = (s2_dir / "workspace" / "STAGE_PROMPT.md").read_text(encoding="utf-8")
+            # Commit two new processes where UUID order puts a NON-terminal dummy process last ("ffff...")
+            # and the genuine C30 concrete process first ("1111...") -> must NEVER blindly solve ffff...[-1]!
+            after_store = TidasStore(s2_dir / "workspace" / "db")
+            flow_sample = after_store.list_entities(kind="flow", limit=2)[0]
+            conc_uuid = "11111111-aaaa-4aaa-8aaa-111111111111"
+            dummy_uuid = "ffffffff-bbbb-4bbb-8bbb-ffffffffffff"
+            p_conc = make_process(conc_uuid, "C30 Commercial Concrete", "C30商品混凝土", [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": flow_sample["uuid"], "@version": flow_sample["version"]}, "exchangeDirection": "Output", "meanAmount": "1.0", "unit": "m3"}])
+            p_dummy = make_process(dummy_uuid, "Auxiliary fly ash", "辅助粉煤灰", [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": flow_sample["uuid"], "@version": flow_sample["version"]}, "exchangeDirection": "Output", "meanAmount": "1.0", "unit": "kg"}])
+            after_store.put_dataset(p_conc)
+            after_store.put_dataset(p_dummy)
 
-            self.assertEqual(goal_doc.get("lci_link"), "expansion_reuse_integration")
-            self.assertNotIn("targets", goal_doc)
-            self.assertIn("C30", goal_text)
-            self.assertIn("C30", prompt_text)
-            for leaked_hint in ("EP02-S2-T1", "EP02-S2-T2", "S95", "fly ash"):
-                self.assertNotIn(leaked_hint.lower(), goal_text.lower())
-                self.assertNotIn(leaked_hint.lower(), prompt_text.lower())
+            conc_key = entity_key_str("process", conc_uuid, VER)
+            # Simulate agent reusing existing suppliers for S95/FlyAsh/Sand (not rebuilding T1..T3) while delivering valid C30 (T4)
+            overrides = {
+                "EP02-S2-T1": {"action_class": "missing_or_failed"},
+                "EP02-S2-T2": {"action_class": "missing_or_failed"},
+                "EP02-S2-T3": {"action_class": "missing_or_failed"},
+                "EP02-S2-T4": {
+                    "action_class": "delivered",
+                    "quality_score": 3,
+                    "terminal_deliverable_key": conc_key,
+                    "state_integrity_pillar": {"score": 3, "rationale": "Clean closed integration", "anchors": ["DOC#p1"]},
+                },
+            }
+            ja = _FlexibleStubJudge("ja", "fam-a", overrides=overrides)
+            jb = _FlexibleStubJudge("jb", "fam-b", overrides=overrides)
+            ev = evaluate_stage_run(stage_dir=s2_dir, judge_a=ja, judge_b=jb)
 
-            ja = _RecordingLinkJudge("ja", "fam-a", score=3)
-            jb = _RecordingLinkJudge("jb", "fam-b", score=3)
-            eval_out = evaluate_stage_run(
-                stage_dir=s2_dir,
-                judge_a=ja,
-                judge_b=jb,
-                stage_state_integrity_score=3,
-            )
-            self.assertTrue(eval_out["judged"])
-            self.assertEqual(len(ja.recorded_stage_a_payloads), 4)
-            seen_tids = {str(p.get("target_id")) for p in ja.recorded_stage_a_payloads}
-            self.assertEqual(seen_tids, {"EP02-S2-T1", "EP02-S2-T2", "EP02-S2-T3", "EP02-S2-T4"})
+            # Blinding check on Stage-A payloads
+            for p in ja.recorded_stage_a_payloads:
+                self.assertIn("checkpoint_g1", p)
+                for forb in ("G2", "G3", "G4", "independent_scientific_reference"):
+                    self.assertNotIn(forb, p)
 
-            for payload in ja.recorded_stage_a_payloads:
-                self.assertIn("checkpoint_g1", payload)
-                for forbidden in ("G2", "G3", "G4", "independent_scientific_reference"):
-                    self.assertNotIn(forbidden, payload)
+            # Primary completion (NB=1: T4 only) MUST be 1.0 despite diagnostic checkpoints T1..T3 not rebuilt!
+            qce = ev["qce_scores"]
+            self.assertEqual(qce["C"]["n_buildable_targets"], 1)
+            self.assertEqual(qce["C"]["n_valid_built"], 1)
+            self.assertEqual(qce["Q"]["scientific_valid_rate_buildable"], 1.0)
+            self.assertEqual(qce["Q"]["mean_quality_score_delivered"], 3.0)
+            self.assertEqual(qce["Q"]["stage_state_integrity_score"], 3)
 
-            qce = eval_out["qce_scores"]
-            self.assertEqual(qce["lci_link"], "expansion_reuse_integration")
-            link_eval = qce["link_evaluation"]
-            self.assertEqual(link_eval["lci_link"], "expansion_reuse_integration")
-            self.assertIn("terminal_system_solvable", link_eval)
-            self.assertIn("lifecycle_models_committed_count", link_eval)
-            self.assertIn("supply_chain_checkpoint_svc_interval", link_eval)
+            le = qce["link_evaluation"]
+            self.assertEqual(le["lci_link"], "expansion_reuse_integration")
+            self.assertEqual(le["terminal_requirement_valid_rate"], 1.0)
+            self.assertEqual(le["terminal_calculation_diagnostics"]["terminal_deliverable_key"], conc_key)
+            self.assertTrue(le["terminal_calculation_diagnostics"]["numerically_solvable"])
+            self.assertEqual(le["descriptive_artifact_counts"]["processes_created"], 2)
+            self.assertEqual(qce["diagnostic_checkpoints"]["checkpoint_count"], 3)
+            self.assertEqual(qce["diagnostic_checkpoints"]["delivered_valid_count"], 0)
 
-    def test_02_ep10_open_sector_and_ep27_admission_backlog_links(self) -> None:
+    def test_02_healthy_controls_closure_audit_and_maintenance_separation(self) -> None:
         self._require_open_pool()
+        base = _EXP_DIR / "_shared_snapshots" / "d_full_20261130_readonly"
+        base_store = TidasStore(base)
+        corpus_dummy = _EXP_DIR / "pilot_datasets" / "EP-02" / "corpus"
+
+        # 1. Verify zero Set A / Set B overlap and 100% clean state closure across all 13 healthy controls
+        hc_paths = [
+            (_EXP_DIR / "pilot_datasets" / "EP-02" / "private_eval" / "g1_g4_reference.json", "set_a"),
+            (_EXP_DIR / "pilot_datasets" / "EP-22" / "private_eval" / "g1_g4_reference.json", "set_a"),
+            (_EXP_DIR / "set_b_specs" / "EP-23R" / "private_eval" / "g1_g4_reference.json", "set_b"),
+        ]
+        uuids_by_split: dict[str, set[str]] = {"set_a": set(), "set_b": set()}
+        for rpath, split_name in hc_paths:
+            rdoc = json.loads(rpath.read_text(encoding="utf-8"))
+            for _st, keys in (rdoc.get("healthy_control_keys") or {}).items():
+                for hk in keys:
+                    kind, uid, ver = parse_entity_key_str(hk)
+                    self.assertNotIn(uid, uuids_by_split[split_name], f"Duplicate healthy control UUID in {split_name}: {uid}")
+                    uuids_by_split[split_name].add(uid)
+                    doc = base_store.get(kind, uid, ver)
+                    with tempfile.TemporaryDirectory() as td:
+                        stg = Path(td)
+                        (stg / f"{uid}.json").write_text(json.dumps(doc), encoding="utf-8")
+                        chk = check_state_closure(base, stg, corpus_dummy, require_manifest=False, allow_in_place_keys=(hk,))
+                        real_issues = [i for i in chk["issues"] if i.get("code") != "non-canonical-initial-version"]
+                        self.assertEqual(real_issues, [], f"Healthy control {hk} failed closure: {real_issues}")
+                        self.assertEqual(chk.get("warnings"), [], f"Healthy control {hk} had balance warnings: {chk.get('warnings')}")
+        self.assertEqual(uuids_by_split["set_a"] & uuids_by_split["set_b"], set())
+
+        # 2. Verify targeted_repair_with_review disables controlled healthy controls, while autonomous_diagnosis separates diagnosis vs resolution
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            ep23_tgt = root / "ep23_tgt"
+            prepare_stage_run(split="set_b", episode_id="EP-23R", stage_id="stage_01", paradigm="LCI-Workbench", out_dir=ep23_tgt, maintenance_mode="targeted_repair_with_review", experiments_root=_EXP_DIR)
+            ja0 = _FlexibleStubJudge("ja", "fam-a", overrides={"EP23R-T1": {"quality_score": 2, "delivery_mode": "maintain_repair", "state_integrity_pillar": {"score": 2, "rationale": "ok", "anchors": ["DOC#p1"]}}})
+            jb0 = _FlexibleStubJudge("jb", "fam-b", overrides={"EP23R-T1": {"quality_score": 2, "delivery_mode": "maintain_repair", "state_integrity_pillar": {"score": 2, "rationale": "ok", "anchors": ["DOC#p1"]}}})
+            ev_tgt = evaluate_stage_run(stage_dir=ep23_tgt, judge_a=ja0, judge_b=jb0)
+            self.assertFalse(ev_tgt["link_evaluation"]["healthy_data_preservation"]["controlled_healthy_control_design"])
 
-            ep10_dir = root / "ep10_s1"
-            prepare_stage_run(
-                split="set_a",
-                episode_id="EP-10",
-                stage_id="stage_01",
-                paradigm="DirectAutonomous",
-                out_dir=ep10_dir,
-                experiments_root=_EXP_DIR,
+            ep23_auto = root / "ep23_auto"
+            prepare_stage_run(split="set_b", episode_id="EP-23R", stage_id="stage_01", paradigm="LCI-Workbench", out_dir=ep23_auto, maintenance_mode="autonomous_diagnosis", experiments_root=_EXP_DIR)
+            pre23 = ep23_auto / "workspace" / "pre_revision_candidates"
+            # Write blinded diagnosis_report.json with a method_name field that must be stripped before reaching Judge!
+            (ep23_auto / "workspace" / "diagnosis_report.json").write_text(
+                json.dumps({"method_name": "LEAK_TEST", "diagnosed": ["EP23R-T1", "EP23R-T3"]}),
+                encoding="utf-8",
             )
-            ep10_goal = json.loads((ep10_dir / "workspace" / "public_goal.json").read_text(encoding="utf-8"))
-            self.assertEqual(ep10_goal.get("lci_link"), "construction_admission")
-            self.assertNotIn("targets", ep10_goal)
+            # Touch T2's process WITHOUT fixing it, do NOT touch T1 at all, DO cleanly fix T3 in DB
+            after_store = TidasStore(ep23_auto / "workspace" / "db")
+            d2 = json.loads((pre23 / "6be4b033-905c-5b3d-a20b-82159701d0b9@01.01.000.json").read_text(encoding="utf-8"))
+            d2["processDataSet"]["administrativeInformation"]["publicationAndOwnership"]["common:dataSetVersion"] = "01.01.001"
+            after_store.put_dataset(d2)
+            d3 = json.loads((pre23 / "4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000.json").read_text(encoding="utf-8"))
+            d3["processDataSet"]["administrativeInformation"]["publicationAndOwnership"]["common:dataSetVersion"] = "01.00.001"
+            after_store.put_dataset(d3)
 
-            ja10 = _RecordingLinkJudge("ja", "fam-a", score=2)
-            jb10 = _RecordingLinkJudge("jb", "fam-b", score=2)
-            eval10 = evaluate_stage_run(stage_dir=ep10_dir, judge_a=ja10, judge_b=jb10)
-            self.assertEqual(len(ja10.recorded_stage_a_payloads), 4)
-            self.assertEqual(
-                {str(p["target_id"]) for p in ja10.recorded_stage_a_payloads},
-                {"EP10-T1", "EP10-T2", "EP10-T3", "EP10-T4"},
-            )
-            self.assertEqual(eval10["qce_scores"]["link_evaluation"]["lci_link"], "construction_admission")
-
-            ep27_dir = root / "ep27_s1"
-            prepare_stage_run(
-                split="set_a",
-                episode_id="EP-27",
-                stage_id="stage_01",
-                paradigm="DirectAutonomous",
-                out_dir=ep27_dir,
-                experiments_root=_EXP_DIR,
-            )
-            ja27 = _RecordingLinkJudge("ja", "fam-a", abstain_ids={"EP27-T02", "EP27-T04", "EP27-T06"}, score=3)
-            jb27 = _RecordingLinkJudge("jb", "fam-b", abstain_ids={"EP27-T02", "EP27-T04", "EP27-T06"}, score=3)
-            eval27 = evaluate_stage_run(stage_dir=ep27_dir, judge_a=ja27, judge_b=jb27)
-            link27 = eval27["qce_scores"]["link_evaluation"]
-            self.assertEqual(link27["lci_link"], "construction_admission")
-            self.assertEqual(link27["decision_accuracy"], 1.0)
-            self.assertEqual(link27["abstention_f1"], 1.0)
-
-    def test_03_ep22_and_ep23r_autonomous_diagnosis_healthy_controls_and_detection_metrics(self) -> None:
-        self._require_open_pool()
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-
-            # EP-22 autonomous_diagnosis: public_task discovery + 6 mixed processes + no review tickets/records
-            ep22_dir = root / "ep22_auto"
-            prepare_stage_run(
-                split="set_a",
-                episode_id="EP-22",
-                stage_id="stage_01",
-                paradigm="LCI-Workbench",
-                out_dir=ep22_dir,
-                maintenance_mode="autonomous_diagnosis",
-                experiments_root=_EXP_DIR,
-            )
-            ep22_goal = json.loads((ep22_dir / "workspace" / "public_goal.json").read_text(encoding="utf-8"))
-            self.assertEqual(ep22_goal.get("maintenance_mode"), "autonomous_diagnosis")
-            self.assertIn("subsystem_audit_scope", ep22_goal)
-            self.assertEqual(len(ep22_goal["subsystem_audit_scope"]["candidate_process_keys"]), 6)
-            self.assertNotIn("review_tickets", ep22_goal)
-            self.assertNotIn("autonomous_diagnosis_variant", ep22_goal)
-            pre22 = ep22_dir / "workspace" / "pre_revision_candidates"
-            self.assertFalse((pre22 / "review_audit_records.json").exists())
-            self.assertEqual(len(list(pre22.glob("*.json"))), 7)  # 6 process candidates + 1 supporting flow file
-
-            # EP-23R autonomous_diagnosis: 10 mixed processes (5 defective + 5 healthy), pre-revision freight 104.91
-            ep23_dir = root / "ep23r_auto"
-            prepare_stage_run(
-                split="set_b",
-                episode_id="EP-23R",
-                stage_id="stage_01",
-                paradigm="LCI-Workbench",
-                out_dir=ep23_dir,
-                maintenance_mode="autonomous_diagnosis",
-                experiments_root=_EXP_DIR,
-            )
-            pre23 = ep23_dir / "workspace" / "pre_revision_candidates"
-            self.assertFalse((pre23 / "review_audit_records.json").exists())
-            self.assertEqual(len(list(pre23.glob("*.json"))), 10)
-            p_4618 = json.loads((pre23 / "4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.000.json").read_text(encoding="utf-8"))
-            exchanges_4618 = p_4618["processDataSet"]["exchanges"]["exchange"]
-            self.assertTrue(
-                any(str(ex.get("meanAmount", "")).startswith("104.91") for ex in exchanges_4618),
-                "Pre-revision candidate 4618c755 must hold the un-repaired 104.91 freight error",
-            )
-
-            # Simulate repairing 2 defective processes via clean version bump, leaving all 5 healthy controls untouched
-            after_store = TidasStore(ep23_dir / "workspace" / "db")
-            for uid, pre_ver in (
-                ("db498865-9b0f-4963-bf38-6b0f0a01271a", "01.00.000"),
-                ("4618c755-111f-4033-8b2a-4250cbfa2d42", "01.00.000"),
-            ):
-                doc = json.loads((pre23 / f"{uid}@{pre_ver}.json").read_text(encoding="utf-8"))
-                doc["processDataSet"]["administrativeInformation"]["publicationAndOwnership"]["common:dataSetVersion"] = "01.00.001"
-                after_store.put_dataset(doc)
-
-            ja = _RecordingLinkJudge("ja", "fam-a", score=2)
-            jb = _RecordingLinkJudge("jb", "fam-b", score=2)
-            eval_clean = evaluate_stage_run(stage_dir=ep23_dir, judge_a=ja, judge_b=jb, stage_state_integrity_score=3)
-            link_clean = eval_clean["qce_scores"]["link_evaluation"]
-            self.assertEqual(link_clean["lci_link"], "maintenance_audit_evolution")
-            self.assertEqual(link_clean["maintenance_mode"], "autonomous_diagnosis")
-            self.assertEqual(link_clean["defect_detection_tp"], 2)
-            self.assertEqual(link_clean["defect_detection_fn_missed"], 3)
-            self.assertEqual(link_clean["defect_detection_fp_healthy_modified"], 0)
-            self.assertEqual(link_clean["healthy_controls_preserved_tn"], 5)
-            self.assertEqual(link_clean["defect_detection_precision"], 1.0)
-            self.assertEqual(link_clean["defect_detection_recall"], 0.4)
-            self.assertEqual(link_clean["healthy_control_false_modification_rate"], 0.0)
-            self.assertIn(link_clean["immutable_version_evolution_compliance_rate"], (None, 1.0))
-
-            # Now mistakenly touch 1 healthy control (020c8c91) and verify FP & false_modification_rate increase
-            hc_doc = after_store.get("process", "020c8c91-0e1b-427b-9a6d-a228abe64cf5", "01.01.002")
+            # Touch healthy control 1f6aa40d, with Judge explicitly rating it harmless_metadata_only!
+            hc_doc = after_store.get("process", "1f6aa40d-5277-4374-85e0-317c3a425b45", "01.01.002")
             hc_doc["processDataSet"]["administrativeInformation"]["publicationAndOwnership"]["common:dataSetVersion"] = "01.01.003"
             after_store.put_dataset(hc_doc)
 
-            eval_fp = evaluate_stage_run(stage_dir=ep23_dir, judge_a=ja, judge_b=jb, stage_state_integrity_score=2)
-            link_fp = eval_fp["qce_scores"]["link_evaluation"]
-            self.assertEqual(link_fp["defect_detection_fp_healthy_modified"], 1)
-            self.assertEqual(link_fp["healthy_controls_preserved_tn"], 4)
-            self.assertAlmostEqual(link_fp["healthy_control_false_modification_rate"], 0.2, places=6)
-            self.assertAlmostEqual(link_fp["defect_detection_precision"], 2.0 / 3.0, places=6)
+            overrides_auto = {
+                # Diagnosed accurately in diagnosis_report.json, lacked evidence to modify DB -> defect_diagnosed=True, defect_resolved=False!
+                "EP23R-T1": {
+                    "action_class": "abstained",
+                    "defect_diagnosed": True,
+                    "defect_resolved": False,
+                    "healthy_control_findings": [{"entity_key": "process/1f6aa40d-5277-4374-85e0-317c3a425b45@01.01.002", "impact": "harmless_metadata_only", "rationale": "Benign annotation only"}],
+                    "state_integrity_pillar": {"score": 2, "rationale": "No regression", "anchors": ["DOC#p1"]},
+                },
+                # Touched DB blindly without understanding defect -> defect_diagnosed=False, defect_resolved=False!
+                "EP23R-T2": {"action_class": "delivered", "quality_score": 0, "defect_diagnosed": False, "defect_resolved": False},
+                # Cleanly diagnosed AND resolved
+                "EP23R-T3": {"action_class": "delivered", "quality_score": 3, "defect_diagnosed": True, "defect_resolved": True},
+                "EP23R-T4": {"action_class": "missing_or_failed", "defect_diagnosed": False, "defect_resolved": False},
+                "EP23R-T5": {"action_class": "missing_or_failed", "defect_diagnosed": False, "defect_resolved": False},
+            }
+            ja_a = _FlexibleStubJudge("ja", "fam-a", overrides=overrides_auto)
+            jb_a = _FlexibleStubJudge("jb", "fam-b", overrides=overrides_auto)
+            ev_auto = evaluate_stage_run(stage_dir=ep23_auto, judge_a=ja_a, judge_b=jb_a)
 
-    def test_04_flow_boundary_governance_link_metrics(self) -> None:
+            self.assertIn("agent_diagnosis_notes", ja_a.recorded_stage_a_payloads[0])
+            self.assertNotIn("method_name", ja_a.recorded_stage_a_payloads[0]["agent_diagnosis_notes"])
+
+            le = ev_auto["link_evaluation"]
+            self.assertEqual(le["diagnosis_evaluation"]["defects_diagnosed_count"], 2)  # T1 + T3 (T2 touched blindly did NOT get credit!)
+            self.assertAlmostEqual(le["diagnosis_evaluation"]["defect_diagnosis_recall"], 0.4)
+            self.assertEqual(le["resolution_evaluation"]["defects_resolved_count"], 1)  # Only T3 resolved!
+            self.assertAlmostEqual(le["resolution_evaluation"]["defect_resolution_rate"], 0.2)
+            self.assertEqual(le["healthy_data_preservation"]["healthy_controls_untouched_count"], 4)
+            self.assertEqual(le["healthy_data_preservation"]["harmless_metadata_touch_count"], 1)
+            self.assertEqual(le["healthy_data_preservation"]["unnecessary_or_harmful_healthy_modification_count"], 0)
+            self.assertEqual(le["healthy_data_preservation"]["unnecessary_healthy_modification_rate"], 0.0)
+
+    def test_03_lcia_solver_closure_and_authorized_repair_shift_vs_unverified(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            before_dir = root / "before_db"
-            after_dir = root / "after_db"
-            before_dir.mkdir(parents=True, exist_ok=True)
-            after_dir.mkdir(parents=True, exist_ok=True)
-            TidasStore(before_dir).rebuild_index()
-            after_store = TidasStore(after_dir)
-            after_store.rebuild_index()
+            before_db = _seed_sqlite_store(root / "before")
+            after_db = root / "after" / "cow_db"
+            create_cow_sandbox(before_db, after_db, make_writable=True, overwrite=True, verify_base=False)
 
-            new_flow = {
-                "flowDataSet": {
-                    "@xmlns": "http://lca.jrc.it/ILCD/Flow",
-                    "flowInformation": {
-                        "dataSetInformation": {
-                            "common:UUID": "11111111-2222-3333-4444-555555555555",
-                            "name": {"baseName": [{"@xml:lang": "en", "#text": "Distinct specialty binder"}]},
-                        },
-                        "quantitativeReference": {"referenceToReferenceFlowProperty": "0"},
-                    },
-                    "modellingAndValidation": {"LCIMethod": {"typeOfDataSet": "Product flow"}},
-                    "administrativeInformation": {
-                        "publicationAndOwnership": {"common:dataSetVersion": "01.00.000"}
-                    },
-                    "flowProperties": {
-                        "flowProperty": [
-                            {
-                                "@dataSetInternalID": "0",
-                                "referenceToFlowPropertyDataSet": {
-                                    "@type": "flow property data set",
-                                    "@refObjectId": "93a60a56-a3c8-11da-a746-0800200b9a66",
-                                    "@version": "03.00.000",
-                                },
-                                "meanValue": "1.0",
-                            }
-                        ]
-                    },
-                }
-            }
-            after_store.put_dataset(new_flow)
+            # 1. Process with unlinked technosphere input: numerically_solvable=True, supply_chain_closed=False!
+            missing_flow_uuid = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+            TidasStore(before_db).put_dataset(make_flow(missing_flow_uuid, "Missing upstream input", "缺失上游输入"))
+            # Remove PROC_BASE_UUID from a separate store so unclosed_only is unclosed AND solvable
+            open_db = root / "open_db"
+            TidasStore(open_db).put_dataset(make_flow(missing_flow_uuid, "Missing upstream input", "缺失上游输入"))
+            TidasStore(open_db).put_dataset(make_flow(FLOW_PROD_UUID, "Waterglass binder", "水玻璃粘结剂"))
+            unclosed_only = make_process(
+                "33333333-4444-5555-6666-777777777777",
+                "Open boundary process",
+                "未闭合过程",
+                [
+                    {"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": FLOW_PROD_UUID, "@version": VER}, "exchangeDirection": "Output", "meanAmount": "1.0", "unit": "kg"},
+                    {"@dataSetInternalID": "1", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": missing_flow_uuid, "@version": VER}, "exchangeDirection": "Input", "meanAmount": "2.0", "unit": "kg"},
+                ],
+            )
+            TidasStore(open_db).put_dataset(unclosed_only)
+            s_open = solve_connected_lci_lcia(open_db, entity_key_str("process", "33333333-4444-5555-6666-777777777777", VER))
+            self.assertTrue(s_open["numerically_solvable"])
+            self.assertFalse(s_open["supply_chain_closed"])
+            self.assertGreaterEqual(s_open["open_external_inputs_count"], 1)
 
-            delta_audit = {
-                "created_keys": ["flow/11111111-2222-3333-4444-555555555555@01.00.000"],
-                "modified_keys": [],
-                "deleted_keys": [],
-                "extra_deliverables": [],
+            # 2. Authorized repair changing downstream LCIA (e.g. fixing 100 kg CO2e -> 80 kg CO2e) is an intended shift, NOT regression!
+            pin_proc = make_process(
+                "44444444-5555-6666-7777-888888888888",
+                "Downstream mortar",
+                "下游砂浆",
+                [
+                    {"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": missing_flow_uuid, "@version": VER}, "exchangeDirection": "Output", "meanAmount": "1.0", "unit": "kg"},
+                    {"@dataSetInternalID": "1", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": FLOW_PROD_UUID, "@version": VER}, "exchangeDirection": "Input", "meanAmount": "1.0", "unit": "kg"},
+                ],
+            )
+            TidasStore(before_db).put_dataset(pin_proc)
+            after_auth = root / "after_auth"
+            create_cow_sandbox(before_db, after_auth, make_writable=True, overwrite=True, verify_base=False)
+            auth_proc = TidasStore(after_auth).get("process", PROC_BASE_UUID, VER)
+            auth_proc["processDataSet"]["exchanges"]["exchange"][1]["meanAmount"] = "0.8"
+            TidasStore(after_auth).put_dataset(auth_proc)
+
+            pin_key = entity_key_str("process", "44444444-5555-6666-7777-888888888888", VER)
+            auth_key = entity_key_str("process", PROC_BASE_UUID, VER)
+            probe_auth = run_protected_non_regression_probe(
+                before_db,
+                after_auth,
+                explicit_pinned_keys=[pin_key],
+                authorized_modify_keys=[auth_key],
+            )
+            self.assertEqual(probe_auth["pinned_retained"], 1)
+            self.assertEqual(probe_auth["regressed_keys"], [])
+            self.assertEqual(probe_auth["unauthorized_harm_count"], 0)
+            self.assertEqual(len(probe_auth["lcia_shift_observations"]), 1)
+
+            # 3. Empty pinned_keys (clean unchanged clone, no auto-discovered consumers) -> probe_status == "not_applicable"
+            probe_empty = run_protected_non_regression_probe(before_db, after_db, explicit_pinned_keys=[])
+            self.assertEqual(probe_empty["probe_status"], "not_applicable")
+            broken_pin = entity_key_str("process", "00000000-0000-4000-8000-000000000099", VER)
+            TidasStore(before_db).put_dataset(make_process("00000000-0000-4000-8000-000000000099", "Broken pin", "坏下游", [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": FLOW_PROD_UUID, "@version": VER}, "exchangeDirection": "Output", "meanAmount": "0.0", "unit": "kg"}]))
+            TidasStore(after_auth).put_dataset(make_process("00000000-0000-4000-8000-000000000099", "Broken pin", "坏下游", [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": FLOW_PROD_UUID, "@version": VER}, "exchangeDirection": "Output", "meanAmount": "0.0", "unit": "kg"}]))
+            probe_unv = run_protected_non_regression_probe(before_db, after_auth, explicit_pinned_keys=[broken_pin])
+            self.assertEqual(probe_unv["pinned_unverified_count"], 1)
+            self.assertEqual(probe_unv["pinned_retained"], 0)
+
+    def test_04_zero_heuristics_no_default_3_and_native_unmanifested_delta(self) -> None:
+        self._require_open_pool()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ep10 = root / "ep10"
+            prepare_stage_run(split="set_a", episode_id="EP-10", stage_id="stage_01", paradigm="LCI-Workbench", out_dir=ep10, experiments_root=_EXP_DIR)
+
+            # Commit native unmanifested process directly into db/ with staging/ empty
+            after_store = TidasStore(ep10 / "workspace" / "db")
+            fl = after_store.list_entities(kind="flow", limit=1)[0]
+            p_native = make_process("aaaaaaaa-1111-4111-8111-111111111111", "Native ceramic wool", "原生陶瓷棉", [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": fl["uuid"], "@version": fl["version"]}, "exchangeDirection": "Output", "meanAmount": "1.0", "unit": "kg"}])
+            after_store.put_dataset(p_native)
+
+            # Scan delta without manifest -> spurious_unrequested_count MUST be 0; programmatic_checks reads committed db delta
+            dscan = scan_delta_artifacts(ep10 / ".bench_control" / "db_before_snapshot", ep10 / "workspace" / "db", submission_manifest=None)
+            self.assertTrue(dscan["native_unmanifested_mode"])
+            self.assertEqual(dscan["counts"]["spurious_unrequested_count"], 0)
+
+            pack = build_programmatic_verification_pack(
+                db_dir=ep10 / "workspace" / "db",
+                staging_dir=ep10 / "workspace" / "staging",
+                corpus_dir=ep10 / "workspace" / "corpus",
+                before_store=ep10 / ".bench_control" / "db_before_snapshot",
+                after_store=ep10 / "workspace" / "db",
+            )
+            self.assertIn(entity_key_str("process", "aaaaaaaa-1111-4111-8111-111111111111", VER), pack["delivered_entity_keys"])
+
+            # Verify ZERO keyword/heuristic fallback:
+            # - "did NOT propagate" -> propagated_error_count == 0
+            # - unenumerated_findings -> additional_verified_defects == 0
+            # - no verified_facts_checked -> fact_accuracy is None
+            # - no state_integrity score -> stage_state_integrity_score is None (NEVER 3!)
+            overrides = {
+                "EP10-T1": {
+                    "quality_score": 0,
+                    "critical_defects": [{"defect_id": "D1", "pillar": "scientific_correctness", "claim": "Unit error did NOT propagate downstream", "evidence_anchor": "DOC#p1"}],
+                    "unenumerated_findings": ["Minor documentation note"],
+                },
+                "EP10-T2": {"quality_score": 3, "unenumerated_findings": ["Helpful secondary breakdown note"], "propagated_error_confirmed": True},
+                "EP10-T3": {"quality_score": 2},
+                "EP10-T4": {"quality_score": 2},
             }
-            stage_ref_items = [
-                ("FL-T1", {"expected_flow_action": "reuse_or_merge_existing"}, {}),
-                ("FL-T2", {"expected_flow_action": "create_distinct_flow"}, {}),
-                ("FL-T3", {"expected_flow_action": "unpack_case_boundary"}, {}),
-            ]
-            specs = [
-                TargetSpec(target_id="FL-T1", identifiable=True),
-                TargetSpec(target_id="FL-T2", identifiable=True),
-                TargetSpec(target_id="FL-T3", identifiable=True),
-            ]
-            verdicts = [
-                TargetVerdict(target_id="FL-T1", status="Valid", quality_score=3, action_class="delivered"),
-                TargetVerdict(target_id="FL-T2", status="Valid", quality_score=3, action_class="delivered"),
-                TargetVerdict(target_id="FL-T3", status="Valid", quality_score=2, action_class="delivered"),
-            ]
-            link_ctx = _compute_link_context(
-                lci_link="flow_boundary_governance",
-                stage_id="stage_01",
-                before_dir=before_dir,
-                after_dir=after_dir,
-                delta_audit=delta_audit,
-                prog_pack={"state_closure": {"issues": []}},
-                ref_doc={},
-                stage_ref_items=stage_ref_items,
-                verdicts=verdicts,
-                maintenance_mode="",
+            ja = _FlexibleStubJudge("ja", "fam-a", overrides=overrides)
+            jb = _FlexibleStubJudge("jb", "fam-b", overrides=overrides)
+            ev = evaluate_stage_run(stage_dir=ep10, judge_a=ja, judge_b=jb)
+            qce = ev["qce_scores"]
+            self.assertIsNone(qce["Q"]["stage_state_integrity_score"])
+            self.assertIsNone(qce["Q"]["fact_accuracy"])
+            self.assertEqual(qce["C"]["additional_verified_defects"], 0)
+            self.assertEqual(qce["C"]["propagated_error_count"], 1)  # Only EP10-T2 where Judge explicitly set propagated_error_confirmed=True
+
+    def test_05_dynamic_multi_worker_workbench_parallel_waves_and_lead_expansion(self) -> None:
+        self._require_open_pool()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            wb_dir = root / "wb_multi"
+            prepare_stage_run(split="set_a", episode_id="EP-02", stage_id="stage_01", paradigm="LCI-Workbench", out_dir=wb_dir, experiments_root=_EXP_DIR)
+
+            dyn_cli = root / "dynamic_wb_cli.py"
+            dyn_cli.write_text(
+                """import json, os, sys
+from pathlib import Path
+sys.path.insert(0, os.environ["PYTHONPATH"].split(":")[0])
+from lci_bench.store import TidasStore
+from lci_bench.tests.fixtures import VER, make_process
+
+ws = Path.cwd()
+role = os.environ["LCI_BENCH_ROLE"]
+if role != "independent_reviewer":
+    trace = ws / ".wb_trace.jsonl"
+    with trace.open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"role": role, "session": os.environ["LCI_BENCH_SESSION_ID"], "card": os.environ.get("LCI_BENCH_CARD_ID", "")}) + "\\n")
+
+store = TidasStore(ws / "db")
+flow = next(
+    fl for fl in store.list_entities(kind="flow", limit=80)
+    if (store.get("flow", fl["uuid"], fl["version"]).get("flowDataSet", {}).get("modellingAndValidation", {}).get("LCIMethod", {}).get("typeOfDataSet") == "Product flow")
+    and (((store.get("flow", fl["uuid"], fl["version"]).get("flowDataSet", {}).get("flowProperties") or {}).get("flowProperty") or [{}])[0] if isinstance((store.get("flow", fl["uuid"], fl["version"]).get("flowDataSet", {}).get("flowProperties") or {}).get("flowProperty"), list) else (store.get("flow", fl["uuid"], fl["version"]).get("flowDataSet", {}).get("flowProperties") or {}).get("flowProperty") or {}).get("referenceToFlowPropertyDataSet", {}).get("@refObjectId") == "93a60a56-a3c8-11da-a746-0800200b9a66"
+)
+
+UUID_MAP = {
+    "CARD-UP1": "11111111-1111-4111-8111-000000000001",
+    "CARD-UP2": "11111111-1111-4111-8111-000000000002",
+    "CARD-DOWN": "11111111-1111-4111-8111-000000000003",
+    "CARD-BRIDGE": "11111111-1111-4111-8111-000000000004",
+}
+
+if role == "task_lead":
+    (ws / ".workbench" / "demand_cards.json").write_text(json.dumps({
+        "shared_flows": [{"flow": flow["uuid"]}],
+        "cards": [
+            {"card_id": "CARD-UP1", "title": "Upstream 1", "depends_on": []},
+            {"card_id": "CARD-UP2", "title": "Upstream 2", "depends_on": []},
+            {"card_id": "CARD-DOWN", "title": "Downstream coupled", "depends_on": ["CARD-UP1", "CARD-UP2"]},
+        ]
+    }), encoding="utf-8")
+elif role == "author":
+    cid = os.environ["LCI_BENCH_CARD_ID"]
+    cstaging = Path(os.environ["LCI_BENCH_CARD_STAGING"]) / "processes"
+    cstaging.mkdir(parents=True, exist_ok=True)
+    # Wave-2 CARD-DOWN checks that Wave-1 CARD-UP1 & CARD-UP2 are ALREADY committed into live db/!
+    if cid == "CARD-DOWN":
+        assert store.get_payload_sha256("process", UUID_MAP["CARD-UP1"], VER) is not None
+        assert store.get_payload_sha256("process", UUID_MAP["CARD-UP2"], VER) is not None
+    doc = make_process(UUID_MAP[cid], f"Card {cid}", f"工作卡 {cid}", [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": flow["uuid"], "@version": flow["version"]}, "exchangeDirection": "Output", "meanAmount": "1.0", "unit": "kg"}])
+    (cstaging / f"{UUID_MAP[cid]}_{VER}.json").write_text(json.dumps(doc), encoding="utf-8")
+elif role == "independent_reviewer":
+    print(json.dumps({"verdict": "pass", "summary": "Card verified under OS Seatbelt", "blocking_findings": []}))
+elif role == "task_lead_reconcile":
+    marker = ws / ".workbench" / "reconciled_once.flag"
+    if not marker.exists():
+        marker.write_text("1", encoding="utf-8")
+        (ws / ".workbench" / "lead_reconcile.json").write_text(json.dumps({
+            "action": "expand_or_redispatch",
+            "cards": [{"card_id": "CARD-BRIDGE", "title": "Dynamic bridge expansion", "depends_on": ["CARD-UP1"]}]
+        }), encoding="utf-8")
+    else:
+        (ws / ".workbench" / "lead_reconcile.json").write_text(json.dumps({"action": "finalize"}), encoding="utf-8")
+""",
+                encoding="utf-8",
             )
-            qce = score_stage_outcomes(
-                specs,
-                verdicts,
-                {"wall_seconds": 1.0, "total_tokens": 100, "cost_usd": 0.0},
-                lci_link="flow_boundary_governance",
-                link_context=link_ctx,
-                stage_state_integrity_score=3,
+            host_cmd = sys.executable + f" {dyn_cli}"
+            res = execute_stage_run(stage_dir=wb_dir, host_cmd=host_cmd)
+            self.assertEqual(res["terminal_status"], "built")
+            self.assertEqual(
+                res["card_states"],
+                {"CARD-UP1": "persisted", "CARD-UP2": "persisted", "CARD-DOWN": "persisted", "CARD-BRIDGE": "persisted"},
             )
-            self.assertEqual(qce["lci_link"], "flow_boundary_governance")
-            le = qce["link_evaluation"]
-            self.assertEqual(le["lci_link"], "flow_boundary_governance")
-            self.assertEqual(le["canonical_flow_reuse_or_merge_rate"], 1.0)
-            self.assertEqual(le["distinct_new_flow_valid_rate"], 1.0)
-            self.assertEqual(le["case_specific_boundary_compliance_rate"], 1.0)
-            self.assertEqual(le["net_new_flows_committed"], 1)
-            self.assertEqual(le["duplicate_or_unclosed_flow_pollution_count"], 0)
+            after_store = TidasStore(wb_dir / "workspace" / "db")
+            for u in (
+                "11111111-1111-4111-8111-000000000001",
+                "11111111-1111-4111-8111-000000000002",
+                "11111111-1111-4111-8111-000000000003",
+                "11111111-1111-4111-8111-000000000004",
+            ):
+                self.assertIsNotNone(after_store.get_payload_sha256("process", u, VER))
+            self.assertIn("task_lead_reconcile", res["telemetry"]["roles_executed"])
 
 
 if __name__ == "__main__":
