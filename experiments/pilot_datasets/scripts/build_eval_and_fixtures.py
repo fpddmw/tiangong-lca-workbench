@@ -17,7 +17,7 @@ for _p in (str(REPO_ROOT / "experiments"), str(SCRIPT_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from lci_bench.schemas import atomic_write_json
+from lci_bench.schemas import atomic_write_json, validate_episode_spec
 from episode_specs_ep02_ep10 import build_ep02_bundle, build_ep10_bundle
 from episode_specs_ep22_ep27 import build_ep22_bundle, build_ep27_bundle
 
@@ -28,14 +28,8 @@ def write_episode_bundle(bundle: dict[str, Any]) -> dict[str, Any]:
     ep_id = bundle["episode_id"]
     ep_dir = PILOT_ROOT / ep_id
 
-    # 1. Public goals -> both stages/ and public_task/
-    goals = bundle["public_goals"]
-    for st_name, goal_doc in goals.items():
-        atomic_write_json(ep_dir / "stages" / st_name / "public_goal.json", goal_doc)
-        if len(goals) == 1:
-            atomic_write_json(ep_dir / "public_task/public_goal.json", goal_doc)
-        else:
-            atomic_write_json(ep_dir / "public_task" / st_name / "public_goal.json", goal_doc)
+    goals = {p.parent.name: json.loads(p.read_text()) for p in sorted(ep_dir.glob("stages/*/public_goal.json"))}
+    validate_episode_spec(bundle["g1_g4"], goals)
 
     # 2. Per-episode set_a_manifest.json
     targets_summary = bundle["targets_summary"]
@@ -48,6 +42,8 @@ def write_episode_bundle(bundle: dict[str, Any]) -> dict[str, Any]:
         "total_targets": len(targets_summary),
         "buildable_or_repair_targets": buildable,
         "unidentifiable_targets": unid,
+        "primary_requirements": sum(t["evaluation_role"] == "primary_requirement" for t in targets_summary),
+        "diagnostic_checkpoints": sum(t["evaluation_role"] == "diagnostic_checkpoint" for t in targets_summary),
         "targets": targets_summary,
     }
     atomic_write_json(ep_dir / "set_a_manifest.json", ep_manifest)
@@ -88,6 +84,8 @@ def main() -> None:
         "total_episodes": len(episode_manifests),
         "total_stages": sum(m["stages_count"] for m in episode_manifests),
         "total_targets": total_targets,
+        "primary_requirements": sum(m["primary_requirements"] for m in episode_manifests),
+        "diagnostic_checkpoints": sum(m["diagnostic_checkpoints"] for m in episode_manifests),
         "buildable_or_repair_targets": total_buildable,
         "unidentifiable_targets": total_unid,
         "base_snapshot_id": "matrix-audit-20261129-frozen",

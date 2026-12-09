@@ -9,23 +9,31 @@
       "stage_id": "stage_01",
       "status_expectation": "updated",
       "target_id": "EP22-T1",
-      "title": "Nuclear fuel element preparation (d5e32e72)"
+      "title": "Nuclear fuel element preparation (d5e32e72)",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "M1",
       "stage_id": "stage_01",
       "status_expectation": "updated",
       "target_id": "EP22-T2",
-      "title": "Uranium yellowcake U3O8 (0c0a3212)"
+      "title": "Uranium yellowcake U3O8 (0c0a3212)",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "M1",
       "stage_id": "stage_01",
       "status_expectation": "updated",
       "target_id": "EP22-T3",
-      "title": "Rigid truck transport HDV 25-31t diesel (e39b52de)"
+      "title": "Rigid truck transport HDV 25-31t diesel (e39b52de)",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     }
   ],
   "total_targets": 3,
-  "unidentifiable_targets": 0
+  "unidentifiable_targets": 0,
+  "diagnostic_checkpoints": 0,
+  "primary_requirements": 3
 }

@@ -13,7 +13,8 @@ _EXP_DIR = Path(__file__).resolve().parents[2]
 if str(_EXP_DIR) not in sys.path:
     sys.path.insert(0, str(_EXP_DIR))
 
-from lci_bench.experiment_runner import execute_stage_run, prepare_stage_run, run_readiness_doctor  # noqa: E402
+from lci_bench.experiment_runner import evaluate_stage_run, execute_stage_run, prepare_stage_run, run_readiness_doctor  # noqa: E402
+from lci_bench.timeline_checkpoints import evaluate_stage_timeline  # noqa: E402
 from lci_bench.frozen_review_study import run_frozen_review_matrix  # noqa: E402
 from lci_bench.host_routing import (  # noqa: E402
     HostEndpointSpec,
@@ -72,7 +73,7 @@ class TestHarnessRoutingAndBudgetFairness(unittest.TestCase):
             self.assertIn("features.multi_agent=true", cmd_orch)
 
             dsh_cmd = build_host_command(HostEndpointSpec(harness="dsh", binary_override=fake_bin["dsh"]))
-            self.assertIn("--profile headless --json --approval-policy never", dsh_cmd)
+            self.assertIn("--profile headless --json --approval-policy never --permission-mode danger-full-access", dsh_cmd)
 
             devin_cmd = build_host_command(HostEndpointSpec(harness="devin", binary_override=fake_bin["devin"]))
             self.assertIn("--respect-workspace-trust false --export {export_file}", devin_cmd)
@@ -114,6 +115,22 @@ class TestHarnessRoutingAndBudgetFairness(unittest.TestCase):
         self.assertEqual(t_codex["actual_billed_usd"], 0.0)
         self.assertGreater(t_codex["api_equivalent_usd"], 0.0)
 
+        dsh_jsonl = "\n".join(
+            [
+                json.dumps({"type": "session", "sessionId": "session-1"}),
+                json.dumps({"type": "tool_call", "tool": "subagent", "input": {"task": "check"}}),
+                json.dumps({"type": "status", "phase": "step_end", "turn": 1, "step": 1, "usage": {"inputTokens": 35, "outputTokens": 62, "totalTokens": 5857, "cacheReadTokens": 5568, "cacheWriteTokens": 192}}),
+                json.dumps({"type": "status", "phase": "step_end", "turn": 1, "step": 2, "usage": {"inputTokens": 46, "outputTokens": 22, "totalTokens": 5892, "cacheReadTokens": 5824}}),
+            ]
+        )
+        t_dsh = parse_host_telemetry(stdout_text=dsh_jsonl, stderr_text="", endpoint=HostEndpointSpec(harness="dsh"))
+        self.assertEqual(t_dsh["input_tokens"], 81)
+        self.assertEqual(t_dsh["output_tokens"], 84)
+        self.assertEqual(t_dsh["cached_tokens"], 11392)
+        self.assertEqual(t_dsh["total_tokens"], 11749)
+        self.assertEqual(t_dsh["subagent_events_counted"], 1)
+        self.assertTrue(t_dsh["telemetry_complete"])
+
         gemini_json = json.dumps(
             {
                 "response": "done",
@@ -148,6 +165,12 @@ class TestHarnessRoutingAndBudgetFairness(unittest.TestCase):
         self.assertEqual(bias["by_production_stack"]["homo-dsh"]["cross_threshold_disagreement_rate"], 1.0)
 
     def test_04_unified_stage_budget_envelope_and_driver_enforcement(self) -> None:
+        # Default envelope runs in natural-completion mode: 4h anti-deadlock wall fuse and NO divide-by-N throttling
+        unbounded_env = StageBudgetEnvelope()
+        self.assertEqual(unbounded_env.max_wall_seconds, 14400)
+        self.assertIsNone(unbounded_env.max_cumulative_agent_seconds)
+        self.assertGreaterEqual(unbounded_env.allocate_timeout(parallel_workers=4), 14399)
+
         env = StageBudgetEnvelope(max_wall_seconds=100, max_cumulative_agent_seconds=100, max_stage_tokens=1000, max_concurrency=4)
         self.assertGreaterEqual(env.allocate_timeout(parallel_workers=1), 99)
         env.record_invocation(wall_seconds=40.0, tokens=600)
@@ -227,7 +250,7 @@ role = os.environ["LCI_BENCH_ROLE"]
 pool_id = os.environ.get("LCI_BENCH_POOL_ID", "")
 ws = Path.cwd()
 if role == "task_lead":
-    (ws / ".workbench" / "demand_cards.json").write_text('{"cards": ["CARD-1"]}', encoding="utf-8")
+    (ws / ".workbench" / "demand_cards.json").write_text('{"cards": [{"card_id": "CARD-1", "title": "Card 1", "depends_on": []}]}', encoding="utf-8")
     print(json.dumps({"usage": {"total_tokens": 100}}))
 elif role == "author":
     if pool_id == "dsh-primary":
@@ -349,6 +372,94 @@ print(json.dumps({"usage": {"total_tokens": 180}}))
         doc = run_readiness_doctor(_EXP_DIR)
         self.assertEqual(doc["method_workbench"]["paradigms_defined"], len(PARADIGM_SPECS))
         self.assertTrue(doc["environment_boolean_checks"]["set_b_v3_inventory_present"])
+
+    def test_06_live_streaming_timeline_checkpoints_and_curve_evaluation(self) -> None:
+        pool_dir = _EXP_DIR / "_shared_snapshots" / "open_corpus_pool"
+        if not (pool_dir / "POOL_MANIFEST.json").is_file():
+            self.skipTest("open_corpus_pool not built yet")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            st_dir = root / "ep10_timeline"
+            prepare_stage_run(
+                split="set_a",
+                episode_id="EP-10",
+                stage_id="stage_01",
+                paradigm="DirectAutonomous",
+                out_dir=st_dir,
+                experiments_root=_EXP_DIR,
+            )
+
+            stream_cli = root / "streaming_cli.py"
+            stream_cli.write_text(
+                """import json, os, sys, time
+from pathlib import Path
+sys.path.insert(0, os.environ["PYTHONPATH"].split(":")[0])
+from lci_bench.cli_commit import commit_staged_changeset
+from lci_bench.cli_db import dispatch_db_command
+from lci_bench.store import TidasStore
+from lci_bench.tests.fixtures import PROC_COMP_UUID, VER, make_process
+
+ws = Path.cwd()
+print(json.dumps({"usage": {"input_tokens": 120, "output_tokens": 30, "total_tokens": 150}}), flush=True)
+time.sleep(0.25)
+
+store = TidasStore(ws / "db")
+live_flow = next(
+    fl for fl in store.list_entities(kind="flow", limit=50)
+    if (store.get("flow", fl["uuid"], fl["version"]).get("flowDataSet", {}).get("modellingAndValidation", {}).get("LCIMethod", {}).get("typeOfDataSet") == "Product flow")
+)
+proc_doc = make_process(
+    PROC_COMP_UUID,
+    "Timeline streamed process",
+    "时间线流式过程",
+    [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": live_flow["uuid"], "@version": live_flow["version"]}, "exchangeDirection": "Output", "meanAmount": "1.0", "unit": "kg"}],
+)
+dispatch_db_command(ws, "stage", payload=proc_doc)
+commit_staged_changeset(ws, enable_state_gate=False, enable_review_gate=False, require_manifest=False)
+print(json.dumps({"usage": {"input_tokens": 200, "output_tokens": 50, "total_tokens": 250}}), flush=True)
+time.sleep(0.25)
+""",
+                encoding="utf-8",
+            )
+            res = execute_stage_run(
+                stage_dir=st_dir,
+                host_cmd=f"{sys.executable} {stream_cli}",
+                checkpoint_interval_seconds=0.1,
+                require_complete_telemetry=True,
+            )
+            self.assertEqual(res["exit_code"], 0)
+            self.assertEqual(res["telemetry"]["total_tokens"], 400)
+            self.assertGreaterEqual(res["telemetry"]["timeline_summary"]["points_count"], 3)
+            self.assertGreaterEqual(res["telemetry"]["timeline_summary"]["checkpoints_materialized"], 2)
+
+            tl_lines = [
+                json.loads(line)
+                for line in (st_dir / ".bench_control" / "timeline.jsonl").read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            # Monotonic elapsed time and tokens across timeline points
+            times = [p["elapsed_wall_seconds"] for p in tl_lines]
+            toks = [p["total_tokens"] for p in tl_lines]
+            self.assertEqual(times, sorted(times))
+            self.assertEqual(toks, sorted(toks))
+            self.assertGreaterEqual(toks[-1], 400)
+            self.assertGreaterEqual(tl_lines[-1]["commit_receipts_count"], 1)
+
+            # Evaluate historical initial checkpoint vs final checkpoint
+            init_snap = tl_lines[0]["snapshot_id"]
+            init_eval = evaluate_stage_run(stage_dir=st_dir, checkpoint_id=init_snap)
+            self.assertEqual(init_eval["processes_created_count"], 0)
+
+            curves = evaluate_stage_timeline(
+                stage_dir=st_dir,
+                time_grid_seconds=(0.05, 5.0),
+                token_grid=(100, 1000),
+            )
+            self.assertTrue((st_dir / ".bench_control" / "eval" / "timeline_curves.json").is_file())
+            self.assertEqual(curves["curve_by_wall_time"][0]["sample"]["evaluation"]["processes_created_count"], 0)
+            self.assertEqual(curves["curve_by_wall_time"][-1]["sample"]["evaluation"]["processes_created_count"], 1)
+            self.assertEqual(curves["curve_by_tokens"][-1]["sample"]["evaluation"]["processes_created_count"], 1)
 
 
 if __name__ == "__main__":

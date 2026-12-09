@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import signal
 import subprocess
 import sys
+import tempfile
+import threading
+import time
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 from .. import BIN_DIR, EXPERIMENTS_DIR, PACKAGE_DIR, REPO_ROOT
 
@@ -215,6 +220,13 @@ def default_protected_deny_paths(
         EXPERIMENTS_DIR / "set_b_specs",
         EXPERIMENTS_DIR / "dataset_inventory",
         EXPERIMENTS_DIR / "_shared_snapshots",
+        EXPERIMENTS_DIR / "docs",
+        EXPERIMENTS_DIR / "scripts",
+        EXPERIMENTS_DIR / "README.md",
+        REPO_ROOT / "docs",
+        REPO_ROOT / "roles",
+        REPO_ROOT / "AGENTS.md",
+        REPO_ROOT / "README.md",
         REPO_ROOT / ".env",
         REPO_ROOT / ".secrets",
         REPO_ROOT / ".control",
@@ -274,6 +286,8 @@ def build_cli_seatbelt_profile(
     denied_paths: Sequence[Path],
     write_denied_paths: Sequence[Path] = (),
     deny_network: bool = False,
+    runs_root: Path | None = None,
+    read_allowed_roots: Sequence[Path] = (),
 ) -> str:
     """Build macOS sandbox-exec SBPL confining an external agent/reviewer CLI host."""
     write_allow = [
@@ -287,6 +301,15 @@ def build_cli_seatbelt_profile(
     ]
     if deny_network:
         lines.append("(deny network*)")
+    if runs_root is not None:
+        lines.append(f"(deny file-read* file-write* (subpath {json.dumps(str(Path(runs_root).resolve()))}))")
+        ra_resolved = sorted({str(Path(p).resolve()) for p in (*read_allowed_roots, *writable_roots)})
+        if ra_resolved:
+            lines.append(
+                "(allow file-read* "
+                + " ".join(f"(subpath {json.dumps(p)})" for p in ra_resolved)
+                + ")"
+            )
     lines.append("(deny file-write*)")
     lines.append(
         "(allow file-write* (literal \"/dev/null\") "
@@ -307,7 +330,34 @@ def build_cli_seatbelt_profile(
             + " ".join(f"(subpath {json.dumps(p)})" for p in dn_resolved)
             + ")"
         )
+    # Allow lstat()/metadata traversal along ancestor directories for SQLite while keeping content/readdir denied.
+    lines.append("(allow file-read-metadata)")
     return "\n".join(lines) + "\n"
+
+
+def _prepare_isolated_dsh_home() -> Path | None:
+    """Create an isolated writable $DSH_HOME in /tmp so Seatbelt allows dsh state without touching workspace/."""
+    src_dsh = Path.home() / ".dsh"
+    if not src_dsh.is_dir():
+        return None
+    dsh_home = Path(tempfile.mkdtemp(prefix="lci_bench_dsh_", dir="/tmp"))
+    for fn in (".credentials.yaml", ".anonymous-user-id"):
+        src_f = src_dsh / fn
+        dst_f = dsh_home / fn
+        if src_f.exists() and not dst_f.exists() and not dst_f.is_symlink():
+            os.symlink(src_f, dst_f)
+    src_rt = src_dsh / "dsh-runtimes"
+    dst_rt = dsh_home / "dsh-runtimes"
+    if src_rt.exists() and not dst_rt.exists() and not dst_rt.is_symlink():
+        os.symlink(src_rt, dst_rt)
+    prof_src = src_dsh / "profiles" / "headless"
+    prof_dst = dsh_home / "profiles" / "headless"
+    if prof_src.is_dir() and not prof_dst.exists():
+        prof_dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(prof_src, prof_dst)
+    for sub in ("sessions", "storages", "attachments"):
+        (dsh_home / sub).mkdir(exist_ok=True)
+    return dsh_home
 
 
 def run_cli_in_os_sandbox(
@@ -325,6 +375,9 @@ def run_cli_in_os_sandbox(
     input_text: str | None = None,
     timeout_seconds: int = 2400,
     allow_degraded: bool = False,
+    live_stdout_path: Path | None = None,
+    live_stderr_path: Path | None = None,
+    cancel_event: threading.Event | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Execute an external CLI command inside OS-level macOS Seatbelt confinement (fail-closed)."""
     cwd_path = Path(cwd).resolve()
@@ -335,46 +388,146 @@ def run_cli_in_os_sandbox(
             raise ValueError(f"Writable root {w} intersects protected denied path")
 
     env = scrubbed_cli_env(extra_env=extra_env, pythonpath_entries=pythonpath_entries)
+    isolated_dsh: Path | None = None
     if resolved_writes:
         tmp_dir = resolved_writes[0] / ".sandbox_tmp"
         tmp_dir.mkdir(parents=True, exist_ok=True)
         env["TMPDIR"] = str(tmp_dir)
-
-    use_seatbelt = sys.platform == "darwin" and SANDBOX_EXEC.is_file()
-    if not use_seatbelt and not allow_degraded:
-        raise RuntimeError(
-            f"OS-level Seatbelt confinement required for external CLI execution (platform={sys.platform!r})."
+        is_dsh = (extra_env or {}).get("LCI_BENCH_HARNESS") == "dsh" or (
+            isinstance(cmd, str) and ("dsh " in cmd or "/dsh" in cmd)
         )
+        if is_dsh and "DSH_HOME" not in (extra_env or {}):
+            isolated_dsh = _prepare_isolated_dsh_home()
+            if isolated_dsh is not None:
+                env["DSH_HOME"] = str(isolated_dsh)
 
-    cmd_argv: list[str]
-    if shell:
-        cmd_argv = ["/bin/sh", "-c", str(cmd)]
-    elif isinstance(cmd, str):
-        cmd_argv = [cmd]
-    else:
-        cmd_argv = [str(c) for c in cmd]
+    try:
+        use_seatbelt = sys.platform == "darwin" and SANDBOX_EXEC.is_file()
+        if not use_seatbelt and not allow_degraded:
+            raise RuntimeError(
+                f"OS-level Seatbelt confinement required for external CLI execution (platform={sys.platform!r})."
+            )
 
-    if use_seatbelt:
-        profile = build_cli_seatbelt_profile(
-            writable_roots=resolved_writes,
-            denied_paths=denied,
-            write_denied_paths=write_denied_paths,
-            deny_network=deny_network,
+        cmd_argv: list[str]
+        if shell:
+            cmd_argv = ["/bin/sh", "-c", str(cmd)]
+        elif isinstance(cmd, str):
+            cmd_argv = [cmd]
+        else:
+            cmd_argv = [str(c) for c in cmd]
+
+        if use_seatbelt:
+            runs_dir = (EXPERIMENTS_DIR / "runs").resolve()
+            inside_runs = _inside(cwd_path, (runs_dir,)) or any(_inside(w, (runs_dir,)) for w in resolved_writes)
+            profile = build_cli_seatbelt_profile(
+                writable_roots=resolved_writes,
+                denied_paths=denied,
+                write_denied_paths=write_denied_paths,
+                deny_network=deny_network,
+                runs_root=runs_dir if inside_runs else None,
+                read_allowed_roots=(cwd_path,) if inside_runs else (),
+            )
+            run_argv = [str(SANDBOX_EXEC), "-p", profile, *cmd_argv]
+        else:
+            run_argv = cmd_argv
+
+        if live_stdout_path is None and live_stderr_path is None and cancel_event is None:
+            return subprocess.run(
+                run_argv,
+                cwd=str(cwd_path),
+                env=env,
+                input=input_text,
+                text=True,
+                capture_output=True,
+                timeout=timeout_seconds,
+                check=False,
+            )
+
+        def _pump(pipe: Any, sink_path: Path | None, chunks: list[str]) -> None:
+            if pipe is None:
+                return
+            fh = None
+            try:
+                if sink_path is not None:
+                    sink_path.parent.mkdir(parents=True, exist_ok=True)
+                    fh = sink_path.open("w", encoding="utf-8")
+                for line in iter(pipe.readline, ""):
+                    chunks.append(line)
+                    if fh is not None:
+                        fh.write(line)
+                        fh.flush()
+            finally:
+                try:
+                    pipe.close()
+                except OSError:
+                    pass
+                if fh is not None:
+                    try:
+                        fh.close()
+                    except OSError:
+                        pass
+
+        out_chunks: list[str] = []
+        err_chunks: list[str] = []
+        proc = subprocess.Popen(
+            run_argv,
+            cwd=str(cwd_path),
+            env=env,
+            stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            errors="replace",
+            bufsize=1,
+            start_new_session=True,
         )
-        run_argv = [str(SANDBOX_EXEC), "-p", profile, *cmd_argv]
-    else:
-        run_argv = cmd_argv
-
-    return subprocess.run(
-        run_argv,
-        cwd=str(cwd_path),
-        env=env,
-        input=input_text,
-        text=True,
-        capture_output=True,
-        timeout=timeout_seconds,
-        check=False,
-    )
+        if input_text is not None and proc.stdin is not None:
+            try:
+                proc.stdin.write(input_text)
+                proc.stdin.close()
+            except OSError:
+                pass
+        t_out = threading.Thread(target=_pump, args=(proc.stdout, live_stdout_path, out_chunks), daemon=True)
+        t_err = threading.Thread(target=_pump, args=(proc.stderr, live_stderr_path, err_chunks), daemon=True)
+        t_out.start()
+        t_err.start()
+        deadline = time.monotonic() + timeout_seconds
+        cancelled = False
+        while True:
+            try:
+                remaining = deadline - time.monotonic()
+                if cancel_event is not None:
+                    cancelled = cancel_event.is_set()
+                if not cancelled and remaining > 0:
+                    rc = proc.wait(timeout=min(remaining, 0.2) if cancel_event is not None else remaining)
+                    break
+            except subprocess.TimeoutExpired:
+                continue
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+            t_out.join(timeout=2.0)
+            t_err.join(timeout=2.0)
+            if cancelled:
+                rc = 125
+                err_chunks.append("\nCancelled after another card failed.")
+                break
+            raise subprocess.TimeoutExpired(
+                run_argv, timeout_seconds, output="".join(out_chunks), stderr="".join(err_chunks)
+            )
+        t_out.join(timeout=2.0)
+        t_err.join(timeout=2.0)
+        return subprocess.CompletedProcess(
+            args=run_argv,
+            returncode=rc,
+            stdout="".join(out_chunks),
+            stderr="".join(err_chunks),
+        )
+    finally:
+        if isolated_dsh is not None:
+            shutil.rmtree(isolated_dsh, ignore_errors=True)
 
 
 __all__ = [

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -43,8 +44,9 @@ def dispatch_db_command(
     """Execute one deterministic `lci-db` operation inside *stage_root*."""
     stage_root = Path(stage_root).resolve()
     store = TidasStore(stage_root / "db")
-    staging_dir = stage_root / "staging"
-    manifest_path = stage_root / "submission_manifest.json"
+    card_staging = os.environ.get("LCI_BENCH_CARD_STAGING")
+    staging_dir = Path(card_staging).resolve() if card_staging else stage_root / "staging"
+    manifest_path = staging_dir.parent / "submission_manifest.json"
     gated = _is_gated_workspace(stage_root) if allow_direct_put is None else (not allow_direct_put)
 
     if command == "search":

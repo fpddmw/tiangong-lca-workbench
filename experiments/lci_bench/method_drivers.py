@@ -12,10 +12,11 @@ Never replaces `LCI-Workbench` (or baselines) with a superficial prompt hint:
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 from pathlib import Path
-import shutil
+import re
+import threading
 import time
 from typing import Any
 
@@ -33,9 +34,9 @@ from .host_routing import (
 )
 from .review_gate import freeze_review_packet, parse_reviewer_verdict
 from .runtime.sandbox import run_cli_in_os_sandbox
-from .schemas import atomic_write_json
+from .schemas import atomic_write_json, validate_submission_manifest
 from .state_gate import check_state_closure
-from .store import TidasStore
+from .timeline_checkpoints import StageTimelineRecorder
 
 
 def resolve_host_cmd_template(
@@ -48,6 +49,17 @@ def resolve_host_cmd_template(
     return build_host_command(rcfg.default_chain[0])
 
 
+_BENCHMARK_CLI_NOTE = (
+    "## Local Offline Workspace & CLI Reference\n"
+    "- Offline benchmark workspace: use ONLY files in this workspace (`public_goal.json`, `corpus/`, `db/`, `skills/`, `staging/`) "
+    "and the `lci_bench` CLIs below. Do NOT inspect repository source code under `bin/` or `experiments/lci_bench/`, "
+    "and do NOT run repo `bin/*.py` scripts or remote `tiangong-lca` CLI commands.\n"
+    "- Corpus CLI: `python3 -m lci_bench.cli_corpus --stage-root . {list | search --query <Q> [--limit N] | toc --doc-id <ID> | read-page --doc-id <ID> --page <N>}`\n"
+    "- Database CLI: `python3 -m lci_bench.cli_db --stage-root . {search [--query <Q>] [--kind <K>] [--limit N] | list [--kind <K>] | get --kind <K> --uuid <U> [--version <V>] | trace-refs --kind <K> --uuid <U> --version <V> | validate-schema --input <FILE> | stage --input <FILE> | list-staged | check-closure | save-manifest --input <FILE>}`\n"
+    "- Optional `submission_manifest.json` (used when recording abstentions): whenever written, it MUST declare `\"schema\": \"lci-bench.submission-manifest.v1\"`.\n"
+)
+
+
 def _staged_dataset_files(staging_dir: Path) -> list[Path]:
     if not staging_dir.is_dir():
         return []
@@ -57,15 +69,33 @@ def _staged_dataset_files(staging_dir: Path) -> list[Path]:
 def _manifest_declares_all_abstained(manifest_path: Path) -> bool:
     if not manifest_path.is_file():
         return False
-    try:
-        doc = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    targets = doc.get("targets") or []
-    return bool(targets) and all(
-        isinstance(t, dict) and t.get("status") == "abstained_unidentifiable"
-        for t in targets
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if issues := validate_submission_manifest(manifest):
+        raise ValueError("; ".join(issues))
+    targets = manifest.get("targets", [])
+    return all(row["status"] == "abstained_unidentifiable" for row in targets) and bool(
+        targets or manifest.get("abstentions")
     )
+
+
+def _aggregate_committed_card_manifests(wb_dir: Path, card_states: dict[str, str], root_manifest: Path) -> None:
+    merged: dict[str, Any] = {"schema": "lci-bench.submission-manifest.v1"}
+    seen: dict[tuple[str, str], dict] = {}
+    for card, state in card_states.items():
+        source = wb_dir / "cards" / card / "submission_manifest.json"
+        if state not in {"persisted", "abstained"} or not source.is_file():
+            continue
+        manifest = json.loads(source.read_text(encoding="utf-8"))
+        for field in ("targets", "abstentions"):
+            for item in manifest.get(field, []):
+                key = field, item["target_id"]
+                if key not in seen:
+                    merged.setdefault(field, []).append(item)
+                    seen[key] = item
+                elif item != seen[key]:
+                    raise ValueError(f"Conflicting card manifest claims for {item['target_id']}")
+    if seen:
+        atomic_write_json(root_manifest, merged)
 
 
 def _strip_io_fields(invocations: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -84,6 +114,8 @@ def _invoke_cli_session(
     prompt_file: Path,
     writable_roots: tuple[Path, ...],
     write_denied_paths: tuple[Path, ...] = (),
+    read_denied_paths: tuple[Path, ...] = (),
+    cancel_event: threading.Event | None = None,
     parallel_workers: int = 1,
     card_index: int = 0,
     subagent_policy: str = "default",
@@ -102,10 +134,14 @@ def _invoke_cli_session(
     chain = routing_config.chain_for_role(role, card_index=card_index)
     attempts: list[dict[str, Any]] = []
     last_result: dict[str, Any] | None = None
+    recorder = getattr(budget_envelope, "timeline_recorder", None)
 
     for attempt_idx, base_ep in enumerate(chain, start=1):
         eff_policy = subagent_policy if subagent_policy != "default" else base_ep.subagent_policy
         ep = base_ep.with_subagent_policy(eff_policy)
+        stdout_log_path = logs_dir / f"{session_id}_{role}_a{attempt_idx}.stdout.log"
+        stderr_log_path = logs_dir / f"{session_id}_{role}_a{attempt_idx}.stderr.log"
+        attempt_session_key = f"{session_id}__a{attempt_idx}"
 
         try:
             session_timeout = budget_envelope.allocate_timeout(parallel_workers=parallel_workers)
@@ -137,6 +173,16 @@ def _invoke_cli_session(
                 "stdout": "",
                 "stderr": str(exc),
             }
+
+        if recorder is not None:
+            recorder.mark_session_start(
+                session_id=attempt_session_key,
+                role=role,
+                stdout_path=stdout_log_path,
+                stderr_path=stderr_log_path,
+                export_file=export_file,
+                endpoint=ep,
+            )
 
         t0 = time.monotonic()
         timed_out = False
@@ -203,11 +249,15 @@ def _invoke_cli_session(
                         writable_roots=writable_roots,
                         control_dir=control_dir,
                         write_denied_paths=write_denied_paths,
+                        extra_denied=read_denied_paths,
+                        cancel_event=cancel_event,
                         shell=True,
                         extra_env=env_map,
                         pythonpath_entries=(EXPERIMENTS_DIR, BIN_DIR),
                         timeout_seconds=session_timeout,
                         allow_degraded=allow_degraded_sandbox,
+                        live_stdout_path=stdout_log_path,
+                        live_stderr_path=stderr_log_path,
                     )
                     rc = proc.returncode
                     stdout_text = proc.stdout or ""
@@ -215,8 +265,19 @@ def _invoke_cli_session(
                 except subprocess.TimeoutExpired as exc:
                     timed_out = True
                     rc = 124
-                    stdout_text = (exc.stdout or "") if isinstance(exc.stdout, str) else ""
-                    stderr_text = ((exc.stderr or "") if isinstance(exc.stderr, str) else "") + "\nTimeoutExpired"
+                    raw_out = exc.stdout
+                    raw_err = exc.stderr
+                    stdout_text = (
+                        raw_out.decode("utf-8", errors="replace")
+                        if isinstance(raw_out, (bytes, bytearray))
+                        else (raw_out if isinstance(raw_out, str) else "")
+                    )
+                    err_prefix = (
+                        raw_err.decode("utf-8", errors="replace")
+                        if isinstance(raw_err, (bytes, bytearray))
+                        else (raw_err if isinstance(raw_err, str) else "")
+                    )
+                    stderr_text = err_prefix + "\nTimeoutExpired"
             except Exception as exc:
                 rc = 1
                 stdout_text = ""
@@ -231,8 +292,16 @@ def _invoke_cli_session(
         )
         budget_envelope.record_invocation(wall_seconds=dt, tokens=int(tel["total_tokens"]))
 
-        (logs_dir / f"{session_id}_{role}_a{attempt_idx}.stdout.log").write_text(stdout_text, encoding="utf-8")
-        (logs_dir / f"{session_id}_{role}_a{attempt_idx}.stderr.log").write_text(stderr_text, encoding="utf-8")
+        stdout_log_path.write_text(stdout_text, encoding="utf-8")
+        stderr_log_path.write_text(stderr_text, encoding="utf-8")
+
+        if recorder is not None:
+            recorder.mark_session_end(
+                session_id=attempt_session_key,
+                wall_seconds=dt,
+                final_telemetry=tel,
+            )
+            recorder.record_point(trigger=f"session_end:{role}", force_snapshot=False)
 
         attempts.append(
             {
@@ -280,8 +349,15 @@ def _invoke_cli_session(
             "stderr": stderr_text,
         }
 
-        if rc == 0 or timed_out or not routing_config.allow_cross_pool_failover:
+        transport_failure = bool(re.search(
+            r"rate.limit|connection (?:reset|refused)|network is unreachable|service unavailable|"
+            r"(?:HTTP(?: Error)?|status(?: code)?)\s*[:=]?\s*(?:429|50[234])\b",
+            stderr_text, re.IGNORECASE,
+        ))
+        if not (rc and transport_failure and routing_config.allow_cross_pool_failover
+                and not timed_out and not (cancel_event and cancel_event.is_set())):
             break
+
 
     assert last_result is not None
     return last_result
@@ -371,7 +447,8 @@ def run_direct_autonomous(
             else "- Solve end-to-end autonomously in this workspace; native host subagents are permitted if desired.\n"
         )
         + "- After staging under `staging/`, commit via:\n"
-        + "  `python3 -m lci_bench.cli_commit --stage-root . --disable-state-gate --disable-review-gate`\n"
+        + "  `python3 -m lci_bench.cli_commit --stage-root . --disable-state-gate --disable-review-gate`\n\n"
+        + _BENCHMARK_CLI_NOTE
     )
     inv = _invoke_cli_session(
         routing_config=routing_config,
@@ -430,7 +507,8 @@ def run_native_orchestrator(
         + "and integrate results cleanly in `staging/`.\n"
         + "- No LCI-Workbench Task Lead shared-flow contract, Closure Gate, or OS-Seatbelt reviewer is imposed.\n"
         + "- Commit completed datasets via:\n"
-        + "  `python3 -m lci_bench.cli_commit --stage-root . --disable-state-gate --disable-review-gate`\n"
+        + "  `python3 -m lci_bench.cli_commit --stage-root . --disable-state-gate --disable-review-gate`\n\n"
+        + _BENCHMARK_CLI_NOTE
     )
     inv = _invoke_cli_session(
         routing_config=routing_config,
@@ -483,7 +561,8 @@ def run_modular_rag_lca(
         "Search `corpus/` via `python3 -m lci_bench.cli_corpus` (`list`, `search`, `read-page`).\n"
         f"Goal JSON:\n```json\n{goal_txt}\n```\n"
         "Write ONLY structured extracted quantitative facts, `[Page N]` anchors, and missing-data flags "
-        "to `.modular_rag/01_evidence.json`.\n"
+        "to `.modular_rag/01_evidence.json`.\n\n"
+        + _BENCHMARK_CLI_NOTE
     )
     inv1 = _invoke_cli_session(
         routing_config=routing_config,
@@ -516,7 +595,8 @@ def run_modular_rag_lca(
         "Read `.modular_rag/01_evidence.json` and `public_goal.json`.\n"
         "Query `db/` via `python3 -m lci_bench.cli_db` (`search`, `get`, `trace-refs`) to map exact flow UUIDs, "
         "unit groups, existing compatible suppliers, and pre-revision candidate entities.\n"
-        "Write exact mapped entity/unit bindings to `.modular_rag/02_mapping.json`.\n"
+        "Write exact mapped entity/unit bindings to `.modular_rag/02_mapping.json`.\n\n"
+        + _BENCHMARK_CLI_NOTE
     )
     inv2 = _invoke_cli_session(
         routing_config=routing_config,
@@ -549,7 +629,8 @@ def run_modular_rag_lca(
         "Read `.modular_rag/01_evidence.json` and `.modular_rag/02_mapping.json`.\n"
         "Stage canonical TIDAS JSONs into `staging/` (and `submission_manifest.json` if recording abstentions or explicit mappings), "
         "run voluntary schema/unit check (`python3 -m lci_bench.cli_state_check` or `state_gate`), and commit via:\n"
-        "`python3 -m lci_bench.cli_commit --stage-root . --disable-state-gate --disable-review-gate`\n"
+        "`python3 -m lci_bench.cli_commit --stage-root . --disable-state-gate --disable-review-gate`\n\n"
+        + _BENCHMARK_CLI_NOTE
     )
     inv3 = _invoke_cli_session(
         routing_config=routing_config,
@@ -730,76 +811,20 @@ def run_role_pipeline_mas(
     )
 
 
-def _normalize_card_entries(raw_cards: Any, *, default_title: str) -> list[dict[str, Any]]:
-    entries: list[dict[str, Any]] = []
-    if isinstance(raw_cards, list):
-        for idx, item in enumerate(raw_cards, start=1):
-            if isinstance(item, str) and item.strip():
-                cid = item.strip()
-                entries.append(
-                    {"card_id": cid, "title": cid, "scope": "", "depends_on": [], "shared_flow_bindings": []}
-                )
-            elif isinstance(item, dict):
-                cid = str(item.get("card_id") or item.get("id") or item.get("target_id") or f"CARD-{idx:02d}").strip()
-                deps = [str(d).strip() for d in (item.get("depends_on") or ()) if str(d).strip()]
-                entries.append(
-                    {
-                        "card_id": cid,
-                        "title": str(item.get("title") or item.get("label") or cid).strip(),
-                        "scope": str(item.get("scope") or item.get("scope_summary") or item.get("goal") or "").strip(),
-                        "depends_on": deps,
-                        "shared_flow_bindings": list(item.get("shared_flow_bindings") or ()),
-                    }
-                )
-    if not entries:
-        entries.append(
-            {
-                "card_id": "CARD-MAIN",
-                "title": default_title,
-                "scope": "Stage primary objective",
-                "depends_on": [],
-                "shared_flow_bindings": [],
-            }
-        )
-    return entries
-
-
-def _parse_workbench_cards(cards_path: Path, *, default_title: str) -> tuple[list[dict[str, Any]], list[Any], bool]:
-    if not cards_path.is_file():
-        return _normalize_card_entries([], default_title=default_title), [], False
-    try:
-        doc = json.loads(cards_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return _normalize_card_entries([], default_title=default_title), [], False
-    if isinstance(doc, list):
-        return _normalize_card_entries(doc, default_title=default_title), [], False
-    if isinstance(doc, dict):
-        return (
-            _normalize_card_entries(doc.get("cards"), default_title=default_title),
-            list(doc.get("shared_flows") or ()),
-            bool(doc.get("reconcile_after_wave", False)),
-        )
-    return _normalize_card_entries([], default_title=default_title), [], False
-
-
-def _reset_and_copy_staging(src_dir: Path, dst_dir: Path) -> None:
-    if dst_dir.exists():
-        shutil.rmtree(dst_dir)
-    dst_dir.mkdir(parents=True, exist_ok=True)
-    if not src_dir.is_dir():
-        return
-    for fp in sorted(p for p in src_dir.rglob("*.json") if p.is_file()):
-        rel = fp.relative_to(src_dir)
-        out = dst_dir / rel
-        out.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(fp, out)
-
-
-def _sync_root_to_card_if_needed(root_staging: Path, card_staging: Path) -> None:
-    if not _staged_dataset_files(card_staging) and _staged_dataset_files(root_staging):
-        _reset_and_copy_staging(root_staging, card_staging)
-        shutil.rmtree(root_staging)
-        root_staging.mkdir(parents=True, exist_ok=True)
+def _read_card_plan(path: Path) -> tuple[list[dict[str, Any]], list[Any]]:
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    cards = doc["cards"]
+    shared = doc.get("shared_flows", [])
+    if not isinstance(cards, list) or not cards or not isinstance(shared, list):
+        raise ValueError("Workbench plan requires a nonempty cards list and optional shared_flows list")
+    for card in cards:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", card["card_id"]):
+            raise ValueError(f"Invalid card id: {card['card_id']!r}")
+        if not isinstance(card["title"], str) or not card["title"].strip():
+            raise ValueError("Workbench card title must be a nonempty string")
+        if not isinstance(card["depends_on"], list) or not all(isinstance(x, str) for x in card["depends_on"]):
+            raise ValueError("Workbench card depends_on must be a list of card IDs")
+    return cards, shared
 
 
 def run_workbench_method(
@@ -812,628 +837,282 @@ def run_workbench_method(
     allow_degraded_sandbox: bool = False,
     require_complete_telemetry: bool = False,
 ) -> dict[str, Any]:
-    """LCI-Workbench & gated ablations using Task Lead waves, parallel Authors, Seatbelt Review & H_t commit."""
-    from method_workbench.bin import ledger, offline_store_bridge, seatbelt_reviewer
+    """Run the complete card lifecycle concurrently within each dependency wave."""
+    from method_workbench.bin import ledger
+    from sandbox_store.cow_sandbox import cow_store_lock
 
     t0 = time.monotonic()
-    wb_dir = workspace_dir / ".workbench"
-    wb_dir.mkdir(parents=True, exist_ok=True)
-    prompts_dir = workspace_dir / ".cli_prompts"
-    db_dir = workspace_dir / "db"
-    staging_dir = workspace_dir / "staging"
-    corpus_dir = workspace_dir / "corpus"
-    manifest_path = workspace_dir / "submission_manifest.json"
+    wb = workspace_dir / ".workbench"
+    wb.mkdir(parents=True, exist_ok=True)
+    db = workspace_dir / "db"
+    corpus = workspace_dir / "corpus"
     base_prompt = (workspace_dir / "STAGE_PROMPT.md").read_text(encoding="utf-8")
-
     task_id = f"task-{spec.key}"
-    ledger.upsert_task(workspace_dir, task_id=task_id, title=f"{spec.name} stage task", scope={"paradigm": spec.name})
-
-    max_rounds = max(1, int(spec.max_review_rounds)) if spec.enable_independent_review else 1
-    max_expansion_waves = 2
+    ledger.upsert_task(workspace_dir, task_id=task_id, title=spec.name, scope={"paradigm": spec.name})
+    cards: dict[str, dict[str, Any]] = {}
+    states: dict[str, str] = {}
     invocations: list[dict[str, Any]] = []
+    findings: list[dict[str, Any]] = []
+    stop = threading.Event()
+    rounds = max(1, int(spec.max_review_rounds)) if spec.enable_independent_review else 1
 
-    cards_file = wb_dir / "demand_cards.json"
-    if spec.use_task_lead:
-        p_lead = (
-            f"{base_prompt}\n## Workbench Role: Task Lead (`{spec.name}`)\n"
-            "Inspect `public_goal.json`, `db/`, and `corpus/`. Dynamically decide whether to handle as 1 unit or decompose into coupled work cards "
-            "with explicit dependencies and shared boundary flows.\n"
-            f"Write structured JSON to `{cards_file}`: "
-            '`{"shared_flows": [...], "reconcile_after_wave": false, "cards": [{"card_id": "CARD-01", "title": "...", "scope": "...", "depends_on": []}]}` '
-            "(do NOT fabricate or directly write dataset JSONs).\n"
-        )
-        inv_lead = _invoke_cli_session(
-            routing_config=routing_config,
-            budget_envelope=budget_envelope,
-            workspace_dir=workspace_dir,
-            control_dir=control_dir,
-            role="task_lead",
-            session_id="wb_s01_lead",
-            prompt_text=p_lead,
-            prompt_file=prompts_dir / "wb_01_task_lead.md",
-            writable_roots=(workspace_dir,),
-            extra_format={"paradigm": spec.name},
-            allow_degraded_sandbox=allow_degraded_sandbox,
-        )
-        invocations.append(inv_lead)
-        if inv_lead["returncode"] != 0:
-            term = offline_store_bridge.enforce_terminal_status(
-                review_round=0,
-                verdict="blocked",
-                budget_exhausted=inv_lead["timed_out"],
-                infra_failed=not inv_lead["timed_out"],
-            )
-            return _finalize_telemetry_gate(
-                {
-                    "exit_code": inv_lead["returncode"],
-                    "terminal_status": term,
-                    "telemetry": _aggregate_invocations(invocations, t0, budget_envelope=budget_envelope, routing_config=routing_config, spec=spec),
-                    "blocking_findings": [],
-                    "invocations": _strip_io_fields(invocations),
-                },
-                require_complete_telemetry=require_complete_telemetry,
-            )
-
-    initial_cards, shared_flows, reconcile_requested = _parse_workbench_cards(cards_file, default_title=spec.name)
-    cards_by_id: dict[str, dict[str, Any]] = {}
-    card_states: dict[str, str] = {}
-    card_indices: dict[str, int] = {}
-    card_order: list[str] = []
-
-    def _register_cards(entries: list[dict[str, Any]], *, shared: list[Any], reset_existing: bool = False) -> None:
-        for entry in entries:
-            cid = entry["card_id"]
-            if cid not in cards_by_id:
-                card_indices[cid] = len(card_order)
-                card_order.append(cid)
-                card_states[cid] = "pending"
-            elif reset_existing:
-                card_states[cid] = "pending"
-            cards_by_id[cid] = entry
-            cdir = wb_dir / "cards" / cid
-            cstaging = cdir / "staging"
-            cstaging.mkdir(parents=True, exist_ok=True)
-            ledger.upsert_unit(
-                workspace_dir,
-                unit_id=cid,
-                task_id=task_id,
-                title=entry["title"],
-                run_dir=f".workbench/cards/{cid}",
-            )
-            atomic_write_json(
-                cdir / "demand.json",
-                {
-                    "card_id": cid,
-                    "title": entry["title"],
-                    "scope": entry["scope"],
-                    "depends_on": entry["depends_on"],
-                    "shared_flows": shared,
-                    "shared_flow_bindings": entry.get("shared_flow_bindings") or [],
-                },
-            )
-
-    _register_cards(initial_cards, shared=shared_flows)
-
-    final_verdict = "needs_revision"
-    final_blocking: list[dict[str, Any]] = []
-    final_round = 0
-    requested_terminal: str | None = None
-    any_committed = False
-    wave_idx = 0
-    expansion_waves_used = 0
-    reconcile_file = wb_dir / "lead_reconcile.json"
-
-    def _run_author_for_card(
-        entry: dict[str, Any],
-        *,
-        wave_num: int,
-        single_legacy_card: bool,
-        parallel_workers: int,
-    ) -> dict[str, Any]:
-        cid = entry["card_id"]
-        cdir = wb_dir / "cards" / cid
-        cstaging = cdir / "staging"
-        cfile = cdir / "demand.json"
-        sid = "wb_s02_author" if (single_legacy_card and wave_num == 1) else f"wb_w{wave_num}_{cid}_author"
-        cards_hint = (
-            f"Read your assigned work card contract `{cfile}` (and `{cards_file}` if present).\n"
-            "- Current live database entities (including prior waves) are in `db/`.\n"
-            f"- Stage ONLY this card's TIDAS JSON datasets inside `{cstaging}` (or `staging/` for single-card runs).\n"
-            if spec.use_task_lead
-            else f"- Stage TIDAS JSON datasets inside `{cstaging}` (or `staging/`).\n"
-        )
-        p_author = (
-            f"{base_prompt}\n## Workbench Role: Data Author (`{spec.name}` | Card `{cid}`)\n"
-            f"{cards_hint}"
-            "Also write `submission_manifest.json` if recording unidentifiable abstentions. "
-            "Stop at staging so the closure gate & independent Reviewer inspect before commit.\n"
-        )
+    def session(role: str, sid: str, prompt: str, writable: Path, **kwargs: Any) -> dict[str, Any]:
         return _invoke_cli_session(
-            routing_config=routing_config,
-            budget_envelope=budget_envelope,
-            workspace_dir=workspace_dir,
-            control_dir=control_dir,
-            role="author",
-            session_id=sid,
-            prompt_text=p_author,
-            prompt_file=prompts_dir / f"{sid}.md",
-            writable_roots=(workspace_dir,),
-            parallel_workers=parallel_workers,
-            card_index=card_indices[cid],
-            subagent_policy="default" if spec.allow_native_subagents else "disabled",
-            extra_format={"paradigm": spec.name, "card_id": cid, "card_staging_dir": str(cstaging)},
-            extra_env={
-                "LCI_BENCH_CARD_ID": cid,
-                "LCI_BENCH_CARD_FILE": str(cfile),
-                "LCI_BENCH_CARD_STAGING": str(cstaging),
-            },
-            allow_degraded_sandbox=allow_degraded_sandbox,
+            routing_config=routing_config, budget_envelope=budget_envelope,
+            workspace_dir=workspace_dir, control_dir=control_dir,
+            role=role, session_id=sid, prompt_text=prompt,
+            prompt_file=workspace_dir / ".cli_prompts" / f"{sid}.md",
+            writable_roots=(writable,), allow_degraded_sandbox=allow_degraded_sandbox,
+            subagent_policy="default" if role == "author" and spec.allow_native_subagents else "disabled",
+            cancel_event=stop, **kwargs,
         )
 
-    while True:
-        pending_cards = [cards_by_id[cid] for cid in card_order if card_states.get(cid) == "pending"]
-        if not pending_cards:
-            break
-        wave_idx += 1
-        ready_wave = [
-            c
-            for c in pending_cards
-            if all(card_states.get(dep) in {"persisted", "abstained"} for dep in c.get("depends_on") or ())
-        ]
-        if not ready_wave:
-            for c in pending_cards:
-                card_states[c["card_id"]] = "blocked"
-            final_verdict = "blocked"
-            final_blocking.append({"code": "dependency_deadlock", "detail": "Upstream dependency blocked or cyclic."})
-            break
-
-        single_legacy_card = len(ready_wave) == 1 and len(cards_by_id) == 1 and wave_idx == 1
-        author_runs: dict[str, dict[str, Any]] = {}
-        for c in ready_wave:
-            cid = c["card_id"]
-            author_runs[cid] = ledger.create_run(workspace_dir, unit_id=cid, task_id=task_id, role="executor", status="running")
-
-        wave_invocations: list[tuple[dict[str, Any], dict[str, Any]]] = []
-        n_workers = min(max(1, budget_envelope.max_concurrency), len(ready_wave))
-        if len(ready_wave) == 1:
-            c0 = ready_wave[0]
-            inv0 = _run_author_for_card(c0, wave_num=wave_idx, single_legacy_card=single_legacy_card, parallel_workers=1)
-            wave_invocations.append((c0, inv0))
-        else:
-            with ThreadPoolExecutor(max_workers=n_workers) as pool:
-                fut_pairs = [
-                    (c, pool.submit(_run_author_for_card, c, wave_num=wave_idx, single_legacy_card=False, parallel_workers=n_workers))
-                    for c in ready_wave
-                ]
-                for c, fut in fut_pairs:
-                    wave_invocations.append((c, fut.result()))
-
-        for c, inv_auth in wave_invocations:
-            cid = c["card_id"]
-            invocations.append(inv_auth)
-            ledger.update_run(
-                workspace_dir,
-                author_runs[cid]["run_id"],
-                status="succeeded" if inv_auth["returncode"] == 0 else "failed",
-            )
-            if inv_auth["returncode"] != 0:
-                card_states[cid] = "blocked"
-                if inv_auth["timed_out"]:
-                    term = offline_store_bridge.enforce_terminal_status(
-                        review_round=final_round,
-                        verdict="blocked",
-                        budget_exhausted=True,
-                    )
-                    return _finalize_telemetry_gate(
-                        {
-                            "exit_code": inv_auth["returncode"],
-                            "terminal_status": term,
-                            "telemetry": _aggregate_invocations(invocations, t0, budget_envelope=budget_envelope, routing_config=routing_config, spec=spec),
-                            "blocking_findings": final_blocking,
-                            "invocations": _strip_io_fields(invocations),
-                        },
-                        require_complete_telemetry=require_complete_telemetry,
-                    )
-
-        for c in ready_wave:
-            cid = c["card_id"]
-            if card_states.get(cid) == "blocked":
-                continue
-            cdir = wb_dir / "cards" / cid
-            cstaging = cdir / "staging"
-            cfile = cdir / "demand.json"
-            if len(ready_wave) == 1:
-                _sync_root_to_card_if_needed(staging_dir, cstaging)
-
-            card_committed = False
-            card_abstained = False
-            card_verdict = "needs_revision"
-            card_blocking: list[dict[str, Any]] = []
-            card_round = 0
-
-            for round_idx in range(1, max_rounds + 1):
-                card_round = round_idx
-                final_round = max(final_round, round_idx)
-                _reset_and_copy_staging(cstaging, staging_dir)
-                staged_files = _staged_dataset_files(staging_dir)
-
-                if not staged_files and _manifest_declares_all_abstained(manifest_path):
-                    closure = check_state_closure(
-                        db_dir, staging_dir, corpus_dir, manifest_path=manifest_path, require_manifest=False
-                    )
-                    if not spec.enable_closure_gate or closure.get("ok"):
-                        card_verdict = "pass"
-                        card_blocking = []
-                        card_abstained = True
-                        requested_terminal = requested_terminal or "abstained_unidentifiable"
-                        break
-
-                closure = check_state_closure(
-                    db_dir, staging_dir, corpus_dir, manifest_path=manifest_path if manifest_path.is_file() else None, require_manifest=False
-                )
-                if spec.enable_closure_gate and not closure.get("ok"):
-                    card_verdict = "needs_revision"
-                    card_blocking = list(closure.get("issues") or [])
-                    if round_idx < max_rounds and spec.enable_independent_review:
-                        fb_path = cdir / f"round_{round_idx}_closure_feedback.json"
-                        atomic_write_json(fb_path, {"card_id": cid, "round": round_idx, "gate": "closure", "blocking_findings": card_blocking})
-                        rev_sid = f"wb_revise_r{round_idx}" if single_legacy_card else f"wb_w{wave_idx}_{cid}_revise_r{round_idx}"
-                        inv_fix = _invoke_cli_session(
-                            routing_config=routing_config,
-                            budget_envelope=budget_envelope,
-                            workspace_dir=workspace_dir,
-                            control_dir=control_dir,
-                            role="author_revise",
-                            session_id=rev_sid,
-                            prompt_text=(
-                                f"Fix physical/closure gate errors for card `{cid}` in `{cstaging}` before review:\n"
-                                f"{json.dumps(card_blocking, ensure_ascii=False, indent=2)}\n"
-                            ),
-                            prompt_file=prompts_dir / f"{rev_sid}.md",
-                            writable_roots=(workspace_dir,),
-                            card_index=card_indices[cid],
-                            extra_format={"paradigm": spec.name, "card_id": cid, "card_staging_dir": str(cstaging)},
-                            extra_env={"LCI_BENCH_CARD_ID": cid, "LCI_BENCH_CARD_FILE": str(cfile), "LCI_BENCH_CARD_STAGING": str(cstaging)},
-                            allow_degraded_sandbox=allow_degraded_sandbox,
-                        )
-                        invocations.append(inv_fix)
-                        if len(ready_wave) == 1:
-                            _sync_root_to_card_if_needed(staging_dir, cstaging)
-                        if inv_fix["returncode"] != 0:
-                            card_states[cid] = "blocked"
-                            if inv_fix["timed_out"]:
-                                term = offline_store_bridge.enforce_terminal_status(
-                                    review_round=card_round,
-                                    verdict="blocked",
-                                    blocking_findings=card_blocking,
-                                    budget_exhausted=True,
-                                )
-                                return _finalize_telemetry_gate(
-                                    {
-                                        "exit_code": inv_fix["returncode"],
-                                        "terminal_status": term,
-                                        "telemetry": _aggregate_invocations(invocations, t0, budget_envelope=budget_envelope, routing_config=routing_config, spec=spec),
-                                        "blocking_findings": card_blocking,
-                                        "review_round": card_round,
-                                        "invocations": _strip_io_fields(invocations),
-                                    },
-                                    require_complete_telemetry=require_complete_telemetry,
-                                )
-                            break
-                        continue
-                    break
-
-                if not spec.enable_independent_review:
-                    commit_res = commit_staged_changeset(
-                        workspace_dir,
-                        enable_state_gate=spec.enable_closure_gate,
-                        enable_review_gate=False,
-                        require_manifest=False,
-                    )
-                    card_committed = bool(commit_res.get("committed"))
-                    if card_committed:
-                        card_verdict = "pass"
-                        card_blocking = []
-                        any_committed = True
-                        ledger.upsert_unit(workspace_dir, unit_id=cid, status="persisted_draft", result_ref=str(commit_res.get("receipt_path") or "committed"))
-                    else:
-                        card_verdict = "needs_revision"
-                        card_blocking = list(commit_res.get("issues") or [{"detail": commit_res.get("reason", "Commit failed")}])
-                    break
-
-                rev_dir = wb_dir / "reviews" / (f"round_{round_idx}" if single_legacy_card else f"{cid}_round_{round_idx}")
-                rev_dir.mkdir(parents=True, exist_ok=True)
-                frozen = freeze_review_packet(
-                    staging_dir,
-                    manifest_path if manifest_path.is_file() else None,
-                    closure,
-                    workspace_dir / "packets",
-                    db_dir=db_dir,
-                    corpus_dir=corpus_dir,
-                )
-                cand_sha = str(frozen["changeset_sha256"])
-                ht_digest = str(frozen.get("state_commit_hash") or "")
-                review_id = f"rev-{cid}-r{round_idx}-{cand_sha[:8]}"
-                ledger.create_review(
-                    workspace_dir,
-                    review_id=review_id,
-                    unit_id=cid,
-                    run_id=author_runs[cid]["run_id"],
-                    candidate_sha256=cand_sha,
-                    artifacts=[{"frozen_packet": str(frozen["packet_path"])}],
-                    question=f"Independent audit for card {cid}: closure, balances, dimensions, supplier compatibility, and corpus anchors.",
-                )
-
-                rev_packet_clean = seatbelt_reviewer.strip_author_cot(frozen["packet"])
-                clean_pkt_path = rev_dir / "cot_stripped_packet.json"
-                atomic_write_json(clean_pkt_path, rev_packet_clean)
-                verdict_file = rev_dir / "verdict.json"
-
-                rev_sid = f"wb_rev_r{round_idx}" if single_legacy_card else f"wb_w{wave_idx}_{cid}_rev_r{round_idx}"
-                rev_prompt = (
-                    f"# Independent OS-Seatbelt Read-Only Scientific Review (`{cid}`, Round {round_idx}/{max_rounds})\n\n"
-                    f"- CoT-stripped frozen candidate packet: `{clean_pkt_path}`\n"
-                    f"- Candidate SHA-256: `{cand_sha}` | H_t: `{ht_digest}`\n"
-                    "- Write permissions to `db/` and staging dirs are DENIED by macOS Seatbelt.\n"
-                    "- Inspect `corpus/` and `db/` read-only, then write JSON "
-                    "`{\"verdict\": \"pass\"|\"needs_revision\"|\"blocked\", \"summary\": \"...\", \"blocking_findings\": [...]}` "
-                    f"to `{verdict_file}`.\n"
-                )
-                rev_run = ledger.create_run(workspace_dir, unit_id=cid, task_id=task_id, role="reviewer", status="running")
-                inv_rev = _invoke_cli_session(
-                    routing_config=routing_config,
-                    budget_envelope=budget_envelope,
-                    workspace_dir=workspace_dir,
-                    control_dir=control_dir,
-                    role="independent_reviewer",
-                    session_id=rev_sid,
-                    prompt_text=rev_prompt,
-                    prompt_file=prompts_dir / f"{rev_sid}.md",
-                    writable_roots=(rev_dir,),
-                    write_denied_paths=(db_dir, staging_dir, cstaging),
-                    card_index=card_indices[cid],
-                    subagent_policy="disabled",
-                    extra_format={
-                        "paradigm": spec.name,
-                        "packet_file": str(clean_pkt_path),
-                        "verdict_file": str(verdict_file),
-                        "card_id": cid,
-                    },
-                    extra_env={"LCI_BENCH_CARD_ID": cid},
-                    allow_degraded_sandbox=allow_degraded_sandbox,
-                )
-                invocations.append(inv_rev)
-                ledger.update_run(workspace_dir, rev_run["run_id"], status="succeeded" if inv_rev["returncode"] == 0 else "failed")
-
-                if inv_rev["returncode"] != 0:
-                    card_verdict = "blocked"
-                    card_blocking = [{"code": "reviewer_cli_failed", "detail": inv_rev["stderr"][:400]}]
-                    if inv_rev["timed_out"]:
-                        term = offline_store_bridge.enforce_terminal_status(
-                            review_round=card_round,
-                            verdict="blocked",
-                            blocking_findings=card_blocking,
-                            budget_exhausted=True,
-                        )
-                        return _finalize_telemetry_gate(
-                            {
-                                "exit_code": inv_rev["returncode"],
-                                "terminal_status": term,
-                                "telemetry": _aggregate_invocations(invocations, t0, budget_envelope=budget_envelope, routing_config=routing_config, spec=spec),
-                                "blocking_findings": card_blocking,
-                                "review_round": card_round,
-                                "invocations": _strip_io_fields(invocations),
-                            },
-                            require_complete_telemetry=require_complete_telemetry,
-                        )
-                    break
-
-                raw_verdict_txt = verdict_file.read_text(encoding="utf-8") if verdict_file.is_file() else inv_rev["stdout"]
-                parsed = parse_reviewer_verdict(raw_verdict_txt)
-                card_verdict = str(parsed["verdict"])
-                card_blocking = list(parsed["blocking_findings"])
-
-                receipt = {
-                    **parsed,
-                    "review_id": review_id,
-                    "card_id": cid,
-                    "packet_path": str(frozen["packet_path"]),
-                    "packet_sha256": frozen["packet_sha256"],
-                    "changeset_sha256": cand_sha,
-                    "dependency_state_s_t": frozen.get("dependency_state_s_t"),
-                    "evidence_snapshot_digest": frozen.get("evidence_snapshot_digest"),
-                    "state_commit_hash": ht_digest,
-                }
-                atomic_write_json(rev_dir / "review_receipt.json", receipt)
-                ledger.update_review(
-                    workspace_dir,
-                    review_id,
-                    reviewer_run_id=rev_run["run_id"],
-                    status="completed",
-                    verdict=card_verdict,
-                    blocking_count=len(card_blocking),
-                    blocking_findings=card_blocking,
-                    report_path=str(verdict_file),
-                )
-
-                if card_verdict == "pass" and not card_blocking:
-                    ledger_pass = ledger.verify_pass_review(
-                        workspace_dir,
-                        unit_id=cid,
-                        candidate_sha256=cand_sha,
-                        review_id=review_id,
-                    )
-                    if ledger_pass is None:
-                        card_verdict = "needs_revision"
-                        card_blocking = [{"code": "ledger_pass_review_mismatch", "detail": "Candidate hash missing PASS record in ledger"}]
-                        continue
-                    commit_res = commit_staged_changeset(
-                        workspace_dir,
-                        existing_review_receipt=receipt,
-                        enable_state_gate=spec.enable_closure_gate,
-                        enable_review_gate=True,
-                        require_manifest=False,
-                    )
-                    card_committed = bool(commit_res.get("committed"))
-                    if card_committed:
-                        any_committed = True
-                        ledger.mark_unit_persisted(
-                            workspace_dir,
-                            unit_id=cid,
-                            candidate_sha256=cand_sha,
-                            pass_review_id=review_id,
-                            result_ref=str(commit_res.get("receipt_path") or "committed"),
-                        )
-                        break
-                    card_verdict = "needs_revision"
-                    card_blocking = [{"code": commit_res.get("error_code", "commit_rejected"), "detail": commit_res.get("reason", "")}]
-
-                if round_idx < max_rounds:
-                    fb_path = cdir / f"round_{round_idx}_review_feedback.json"
-                    atomic_write_json(fb_path, receipt)
-                    fix_sid = f"wb_revise_r{round_idx}" if single_legacy_card else f"wb_w{wave_idx}_{cid}_revise_r{round_idx}"
-                    inv_fix = _invoke_cli_session(
-                        routing_config=routing_config,
-                        budget_envelope=budget_envelope,
-                        workspace_dir=workspace_dir,
-                        control_dir=control_dir,
-                        role="author_revise",
-                        session_id=fix_sid,
-                        prompt_text=(
-                            f"# Author Revision Required (`{cid}`, Round {round_idx}/{max_rounds})\n\n"
-                            f"Address all Reviewer blocking findings from `{fb_path}`:\n"
-                            f"{json.dumps(card_blocking, ensure_ascii=False, indent=2)}\n"
-                            f"Update `{cstaging}` (or `staging/`) and `submission_manifest.json` if needed.\n"
-                        ),
-                        prompt_file=prompts_dir / f"{fix_sid}.md",
-                        writable_roots=(workspace_dir,),
-                        card_index=card_indices[cid],
-                        extra_format={"paradigm": spec.name, "card_id": cid, "card_staging_dir": str(cstaging)},
-                        extra_env={"LCI_BENCH_CARD_ID": cid, "LCI_BENCH_CARD_FILE": str(cfile), "LCI_BENCH_CARD_STAGING": str(cstaging)},
-                        allow_degraded_sandbox=allow_degraded_sandbox,
-                    )
-                    invocations.append(inv_fix)
-                    if len(ready_wave) == 1:
-                        _sync_root_to_card_if_needed(staging_dir, cstaging)
-                    if inv_fix["returncode"] != 0:
-                        card_states[cid] = "blocked"
-                        if inv_fix["timed_out"]:
-                            term = offline_store_bridge.enforce_terminal_status(
-                                review_round=card_round,
-                                verdict="blocked",
-                                blocking_findings=card_blocking,
-                                budget_exhausted=True,
-                            )
-                            return _finalize_telemetry_gate(
-                                {
-                                    "exit_code": inv_fix["returncode"],
-                                    "terminal_status": term,
-                                    "telemetry": _aggregate_invocations(invocations, t0, budget_envelope=budget_envelope, routing_config=routing_config, spec=spec),
-                                    "blocking_findings": card_blocking,
-                                    "review_round": card_round,
-                                    "invocations": _strip_io_fields(invocations),
-                                },
-                                require_complete_telemetry=require_complete_telemetry,
-                            )
-                        break
-
-            if card_abstained:
-                card_states[cid] = "abstained"
-            elif card_committed:
-                card_states[cid] = "persisted"
-            else:
-                card_states[cid] = "blocked"
-                final_blocking.extend(card_blocking)
-
-        wave_had_block = any(card_states.get(c["card_id"]) == "blocked" for c in ready_wave)
-        still_pending = any(st == "pending" for st in card_states.values())
-        should_reconcile = bool(
-            spec.use_task_lead
-            and expansion_waves_used < max_expansion_waves
-            and (len(cards_by_id) > 1 or reconcile_requested or (wave_had_block and not still_pending))
-        )
-        if should_reconcile:
-            db_snapshot_keys = [e["key"] for e in TidasStore(db_dir).list_entities(limit=200)]
-            rec_sid = f"wb_w{wave_idx}_lead_reconcile"
-            p_rec = (
-                f"{base_prompt}\n## Workbench Role: Task Lead Reconciliation (After Wave {wave_idx})\n"
-                f"- Card statuses: `{json.dumps(card_states, ensure_ascii=False)}`\n"
-                f"- Blocking findings (if any): `{json.dumps(final_blocking, ensure_ascii=False)}`\n"
-                f"- Current `db/` entities sample count: {len(db_snapshot_keys)}\n"
-                f"Write `{reconcile_file}` with either `{{\"action\": \"finalize\"}}` OR "
-                '`{"action": "expand_or_redispatch", "shared_flows": [...], "cards": [{"card_id": "...", "title": "...", "scope": "...", "depends_on": [...]}]}`.\n'
-            )
-            inv_rec = _invoke_cli_session(
-                routing_config=routing_config,
-                budget_envelope=budget_envelope,
-                workspace_dir=workspace_dir,
-                control_dir=control_dir,
-                role="task_lead_reconcile",
-                session_id=rec_sid,
-                prompt_text=p_rec,
-                prompt_file=prompts_dir / f"{rec_sid}.md",
-                writable_roots=(workspace_dir,),
-                extra_format={"paradigm": spec.name},
-                allow_degraded_sandbox=allow_degraded_sandbox,
-            )
-            invocations.append(inv_rec)
-            if inv_rec["timed_out"]:
-                term = offline_store_bridge.enforce_terminal_status(
-                    review_round=final_round,
-                    verdict="blocked",
-                    blocking_findings=final_blocking,
-                    budget_exhausted=True,
-                )
-                return _finalize_telemetry_gate(
-                    {
-                        "exit_code": inv_rec["returncode"],
-                        "terminal_status": term,
-                        "telemetry": _aggregate_invocations(invocations, t0, budget_envelope=budget_envelope, routing_config=routing_config, spec=spec),
-                        "blocking_findings": final_blocking,
-                        "review_round": final_round,
-                        "invocations": _strip_io_fields(invocations),
-                    },
-                    require_complete_telemetry=require_complete_telemetry,
-                )
-            if reconcile_file.is_file():
-                try:
-                    rec_doc = json.loads(reconcile_file.read_text(encoding="utf-8"))
-                except (OSError, ValueError):
-                    rec_doc = {}
-                reconcile_file.unlink(missing_ok=True)
-                if isinstance(rec_doc, dict) and str(rec_doc.get("action") or "").strip().lower() == "expand_or_redispatch":
-                    exp_cards = _normalize_card_entries(rec_doc.get("cards"), default_title="Bridge card")
-                    exp_flows = list(rec_doc.get("shared_flows") or shared_flows)
-                    _register_cards(exp_cards, shared=exp_flows, reset_existing=True)
-                    expansion_waves_used += 1
-                    reconcile_requested = bool(rec_doc.get("reconcile_after_wave", False))
-
-    all_ok = all(st in {"persisted", "abstained"} for st in card_states.values()) and bool(card_states)
-    final_verdict = "pass" if (all_ok and not final_blocking) else "needs_revision"
-    final_req_status = (
-        requested_terminal
-        if (all_ok and not any_committed and requested_terminal == "abstained_unidentifiable")
-        else ("built" if (all_ok and any_committed) else None)
-    )
-    terminal_status = offline_store_bridge.enforce_terminal_status(
-        review_round=final_round,
-        verdict=final_verdict,
-        blocking_findings=final_blocking,
-        requested_status=final_req_status,
-    )
-    return _finalize_telemetry_gate(
-        {
-            "exit_code": 0 if (terminal_status in {"built", "updated", "abstained_unidentifiable"}) else 1,
-            "terminal_status": terminal_status,
-            "telemetry": _aggregate_invocations(invocations, t0, budget_envelope=budget_envelope, routing_config=routing_config, spec=spec),
-            "blocking_findings": final_blocking,
-            "review_round": final_round,
-            "verdict": final_verdict,
-            "card_states": dict(card_states),
+    def finalize(terminal: str, *, error: str | None = None) -> dict[str, Any]:
+        _aggregate_committed_card_manifests(wb, states, workspace_dir / "submission_manifest.json")
+        return _finalize_telemetry_gate({
+            "exit_code": 0 if terminal in {"built", "abstained_unidentifiable"} else 1,
+            "terminal_status": terminal, "card_states": dict(states), "blocking_findings": findings,
+            "telemetry": _aggregate_invocations(
+                invocations, t0, budget_envelope=budget_envelope, routing_config=routing_config, spec=spec
+            ),
             "invocations": _strip_io_fields(invocations),
-        },
-        require_complete_telemetry=require_complete_telemetry,
-    )
+            **({"error_code": error} if error else {}),
+        }, require_complete_telemetry=require_complete_telemetry)
+
+    def register(new_cards: list[dict[str, Any]], shared: list[Any]) -> None:
+        ids = [card["card_id"] for card in new_cards]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Duplicate workbench card")
+        known = cards.keys() | set(ids)
+        for card in new_cards:
+            cid = card["card_id"]
+            if cid in cards or any(dep == cid or dep not in known for dep in card["depends_on"]):
+                raise ValueError(f"Invalid workbench card or dependency: {cid}")
+            cards[cid] = card
+            states[cid] = "pending"
+            cdir = wb / "cards" / cid
+            (cdir / "staging").mkdir(parents=True, exist_ok=True)
+            ledger.upsert_unit(workspace_dir, unit_id=cid, task_id=task_id, title=card["title"],
+                               run_dir=f".workbench/cards/{cid}")
+            atomic_write_json(cdir / "demand.json", {**card, "shared_flows": shared})
+
+    plan_file = wb / "demand_cards.json"
+    try:
+        if spec.use_task_lead:
+            lead = session("task_lead", "wb_s01_lead", (
+                f"{base_prompt}\nPlan independently executable cards and shared interfaces. "
+                f"Write {plan_file} with cards [{'{'}card_id, title, scope, depends_on (list){'}'}] "
+                "and optional shared_flows. Use dependencies only for true upstream prerequisites. "
+                "Then exit.\n" + _BENCHMARK_CLI_NOTE
+            ), wb, write_denied_paths=(db, wb / "cards", wb / "reviews", wb / "packets"))
+            invocations.append(lead)
+            if lead["returncode"]:
+                findings.append({"code": "lead_failed", "role": "task_lead", "returncode": lead["returncode"]})
+                return finalize("budget_exhausted" if lead["timed_out"] else "infra_failed", error="lead_failed")
+            register(*_read_card_plan(plan_file))
+        else:
+            register([{"card_id": "CARD-MAIN", "title": spec.name, "depends_on": []}], [])
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        findings.append({"code": "invalid_card_plan", "detail": str(exc)})
+        return finalize("infra_failed", error="invalid_card_plan")
+
+    def run_card(cid: str, wave: int, workers: int, card_index: int) -> tuple[str, list, list]:
+        cdir = wb / "cards" / cid
+        staging = cdir / "staging"
+        manifest = cdir / "submission_manifest.json"
+        packets = wb / "packets" / cid
+        card_invocations = []
+        card_findings = []
+        prefix = f"wb_w{wave}_{cid}"
+        env = {"LCI_BENCH_CARD_ID": cid, "LCI_BENCH_CARD_FILE": str(cdir / "demand.json"),
+               "LCI_BENCH_CARD_STAGING": str(staging)}
+        staging_note = (
+            f"Read {cdir / 'demand.json'}. Write candidates only in {staging} and record optional "
+            f"abstentions in {manifest}. The local database CLI stages into this card. "
+            "Choose the modeling approach supported by the evidence and exit when ready.\n"
+        )
+        prompt = base_prompt + "\n" + staging_note + _BENCHMARK_CLI_NOTE
+        approval = None
+        try:
+            for round_idx in range(1, rounds + 1):
+                if stop.is_set():
+                    return "cancelled", card_invocations, card_findings
+                author_role = "author" if round_idx == 1 else "author_revise"
+                sid = f"{prefix}_author" if round_idx == 1 else f"{prefix}_revise_r{round_idx - 1}"
+                author_run = ledger.create_run(workspace_dir, unit_id=cid, task_id=task_id, role="executor", status="running")
+                author = session(
+                    author_role, sid, prompt, cdir, extra_env=env, parallel_workers=workers, card_index=card_index,
+                    write_denied_paths=(cdir / "demand.json", db),
+                    read_denied_paths=tuple(wb / "cards" / other for other in cards if other != cid)
+                    + (wb / "reviews", wb / "packets"),
+                )
+                card_invocations.append(author)
+                ledger.update_run(workspace_dir, author_run["run_id"], status="failed" if author["returncode"] else "succeeded")
+                if stop.is_set():
+                    return "cancelled", card_invocations, card_findings
+                if author["returncode"]:
+                    stop.set()
+                    return ("budget_exhausted" if author["timed_out"] else "infra_failed",
+                            card_invocations, [{"card_id": cid, "code": "author_failed", "round": round_idx}])
+
+                has_datasets = bool(_staged_dataset_files(staging))
+                with cow_store_lock(db, exclusive=False):
+                    closure = check_state_closure(db, staging, corpus, manifest_path=manifest)
+                    if has_datasets and spec.enable_independent_review and (closure["ok"] or not spec.enable_closure_gate):
+                        frozen = freeze_review_packet(
+                            staging, manifest, closure, packets, db_dir=db, corpus_dir=corpus,
+                            require_closed=spec.enable_closure_gate,
+                        )
+                    else:
+                        frozen = None
+                if not has_datasets and _manifest_declares_all_abstained(manifest) and closure["ok"]:
+                    ledger.upsert_unit(workspace_dir, unit_id=cid, status="abstained_unidentifiable")
+                    return "abstained", card_invocations, []
+                if not has_datasets or (spec.enable_closure_gate and not closure["ok"]):
+                    card_findings = closure["issues"] or [{"code": "empty_candidate"}]
+                else:
+                    if frozen is not None:
+                        rdir = wb / "reviews" / cid / f"wave_{wave}_round_{round_idx}"
+                        rdir.mkdir(parents=True)
+                        sha = frozen["changeset_sha256"]
+                        rid = f"rev-{prefix}-r{round_idx}-{sha[:12]}"
+                        ledger.create_review(workspace_dir, review_id=rid, unit_id=cid, run_id=author_run["run_id"],
+                                             candidate_sha256=sha, artifacts=[{"frozen_packet": str(frozen["packet_path"])}],
+                                             question="Independent evidence, physics and supply-chain audit")
+                        reviewer_run = ledger.create_run(workspace_dir, unit_id=cid, task_id=task_id, role="reviewer", status="running")
+                        verdict_file = rdir / "verdict.json"
+                        reviewer = session(
+                            "independent_reviewer", f"{prefix}_rev_r{round_idx}",
+                            f"Independently audit {frozen['packet_path'].relative_to(workspace_dir)} against the corpus and database. "
+                            f"Write {verdict_file.relative_to(workspace_dir)} with verdict (pass, needs_revision, or blocked), summary, and blocking_findings.",
+                            rdir, extra_format={"packet_file": str(frozen["packet_path"]), "verdict_file": str(verdict_file), "card_id": cid},
+                            parallel_workers=workers, card_index=card_index,
+                            read_denied_paths=(wb / "cards",)
+                            + tuple(wb / "reviews" / other for other in cards if other != cid)
+                            + tuple(wb / "packets" / other for other in cards if other != cid),
+                            write_denied_paths=(db, wb / "packets"),
+                        )
+                        card_invocations.append(reviewer)
+                        ledger.update_run(workspace_dir, reviewer_run["run_id"],
+                                          status="failed" if reviewer["returncode"] else "succeeded")
+                        if stop.is_set() or reviewer["returncode"]:
+                            ledger.update_review(workspace_dir, rid, status="failed", reviewer_run_id=reviewer_run["run_id"])
+                        if stop.is_set():
+                            return "cancelled", card_invocations, card_findings
+                        if reviewer["returncode"]:
+                            stop.set()
+                            return ("budget_exhausted" if reviewer["timed_out"] else "infra_failed", card_invocations,
+                                    [{"card_id": cid, "code": "reviewer_failed", "round": round_idx}])
+                        parsed = parse_reviewer_verdict(verdict_file.read_text() if verdict_file.is_file() else reviewer["stdout"])
+                        receipt = {**parsed, "review_id": rid, "card_id": cid,
+                                   **{field: frozen[field] for field in (
+                                       "packet_sha256", "changeset_sha256", "dependency_state_s_t",
+                                       "evidence_snapshot_digest", "state_commit_hash"
+                                   )}}
+                        atomic_write_json(rdir / "review_receipt.json", receipt)
+                        ledger.update_review(
+                            workspace_dir, rid, status="completed", verdict=parsed["verdict"], reviewer_run_id=reviewer_run["run_id"],
+                            blocking_count=len(parsed["blocking_findings"]), blocking_findings=parsed["blocking_findings"],
+                            report_path=str(rdir / "review_receipt.json"),
+                        )
+                        card_findings = parsed["blocking_findings"]
+                        if parsed["verdict"] == "pass" and not card_findings:
+                            approval = receipt
+                            if ledger.verify_pass_review(workspace_dir, unit_id=cid, candidate_sha256=sha, review_id=rid) is None:
+                                raise ValueError("Frozen PASS absent from ledger")
+                        elif not card_findings:
+                            card_findings = [{"code": "review_blocked", "detail": parsed["summary"]}]
+
+                    if approval is not None or not spec.enable_independent_review:
+                        if stop.is_set():
+                            return "cancelled", card_invocations, card_findings
+                        result = commit_staged_changeset(
+                            workspace_dir, staging_dir=staging, manifest_path=manifest, packets_dir=packets,
+                            existing_review_receipt=approval, enable_state_gate=spec.enable_closure_gate,
+                            enable_review_gate=spec.enable_independent_review, cancel_event=stop,
+                        )
+                        if not result["committed"]:
+                            if result.get("error_code") == "CANCELLED":
+                                return "cancelled", card_invocations, card_findings
+                            stop.set()
+                            return "infra_failed", card_invocations, [{
+                                "card_id": cid, "round": round_idx, "code": result.get("error_code", "commit_rejected"),
+                                "commit_failure": result,
+                            }]
+                        ledger.mark_unit_persisted(
+                            workspace_dir, unit_id=cid, candidate_sha256=result["changeset_sha256"],
+                            pass_review_id=approval["review_id"] if approval else None,
+                            result_ref=result["receipt_path"],
+                        )
+                        recorder = getattr(budget_envelope, "timeline_recorder", None)
+                        if recorder is not None:
+                            recorder.record_point(trigger="commit", force_snapshot=False)
+                        return "persisted", card_invocations, []
+
+                prompt = (
+                    f"{base_prompt}\nRevise the candidate against the documented findings.\n"
+                    f"{json.dumps(card_findings, ensure_ascii=False)}\n{staging_note}" + _BENCHMARK_CLI_NOTE
+                )
+        except Exception as exc:
+            stop.set()
+            return "infra_failed", card_invocations, [{
+                "card_id": cid, "round": round_idx, "code": "card_contract_failure", "detail": str(exc)
+            }]
+        return "blocked", card_invocations, [{"card_id": cid, **item} for item in card_findings]
+
+    wave = expansions = 0
+    while any(state == "pending" for state in states.values()):
+        ready = [
+            cid for cid, state in states.items() if state == "pending"
+            and all(states[dep] == "persisted" for dep in cards[cid]["depends_on"])
+        ]
+        if not ready:
+            for cid, state in tuple(states.items()):
+                if state == "pending":
+                    states[cid] = "blocked"
+            findings.append({"code": "dependency_not_persisted"})
+            break
+        wave += 1
+        workers = min(budget_envelope.max_concurrency, len(ready))
+        wave_findings = {}
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {pool.submit(run_card, cid, wave, workers, list(cards).index(cid)): cid for cid in ready}
+            for future in as_completed(futures):
+                cid = futures[future]
+                states[cid], sessions, wave_findings[cid] = future.result()
+                invocations.extend(sessions)
+        for cid in ready:
+            findings.extend(wave_findings[cid])
+        if "infra_failed" in states.values():
+            return finalize("infra_failed", error=next(item["code"] for item in findings
+                            if states.get(item.get("card_id")) == "infra_failed"))
+        if "budget_exhausted" in states.values():
+            return finalize("budget_exhausted")
+        if spec.use_task_lead and len(cards) > 1 and expansions < 2:
+            reconcile_file = wb / "lead_reconcile.json"
+            reconcile_file.unlink(missing_ok=True)
+            reconciliation = session("task_lead_reconcile", f"wb_w{wave}_lead_reconcile", (
+                f"{base_prompt}\nCard states {json.dumps(states)}. "
+                f"Write {reconcile_file} with action finalize or expand_or_redispatch with additional cards. "
+                "Bridge only remaining material interfaces or requirements."
+            ), wb, write_denied_paths=(wb / "cards", wb / "reviews", wb / "packets", db))
+            invocations.append(reconciliation)
+            if reconciliation["returncode"]:
+                return finalize("budget_exhausted" if reconciliation["timed_out"] else "infra_failed", error="reconcile_failed")
+            try:
+                action = json.loads(reconcile_file.read_text())["action"]
+                if action == "expand_or_redispatch":
+                    register(*_read_card_plan(reconcile_file))
+                    expansions += 1
+                elif action != "finalize":
+                    raise ValueError(f"Unknown reconcile action: {action!r}")
+            except (OSError, KeyError, TypeError, ValueError) as exc:
+                findings.append({"code": "invalid_reconciliation", "detail": str(exc)})
+                return finalize("infra_failed", error="invalid_reconciliation")
+
+    if any(state == "blocked" for state in states.values()):
+        return finalize("unresolved_gate_blocked")
+    return finalize("built" if "persisted" in states.values() else "abstained_unidentifiable")
 
 
 def dispatch_agent_paradigm(
@@ -1445,15 +1124,16 @@ def dispatch_agent_paradigm(
     cli_harness: str | None = None,
     routing_profile: str | None = None,
     routing_config_path: Path | None = None,
-    timeout_seconds: int = 2400,
+    timeout_seconds: int = 14400,
     max_cumulative_agent_seconds: float | None = None,
     max_stage_tokens: int | None = None,
     max_concurrency: int = 4,
+    checkpoint_interval_seconds: float = 300.0,
     allow_astra: bool = False,
     allow_degraded_sandbox: bool = False,
     require_complete_telemetry: bool = False,
 ) -> dict[str, Any]:
-    """Dispatch an agent paradigm or ablation under a unified stage budget and routing config."""
+    """Dispatch an agent paradigm or ablation under a unified stage budget, routing config, and live timeline."""
     routing_config = resolve_routing_config(
         routing_profile=routing_profile,
         routing_config_path=routing_config_path,
@@ -1468,64 +1148,83 @@ def dispatch_agent_paradigm(
         max_concurrency=max_concurrency,
     )
 
-    if spec.key in {"direct_autonomous", "strict_single_agent"}:
-        return run_direct_autonomous(
-            spec=spec,
-            workspace_dir=workspace_dir,
-            control_dir=control_dir,
-            routing_config=routing_config,
-            budget_envelope=budget_envelope,
-            allow_degraded_sandbox=allow_degraded_sandbox,
-            require_complete_telemetry=require_complete_telemetry,
-        )
-    if spec.key == "native_orchestrator":
-        return run_native_orchestrator(
-            spec=spec,
-            workspace_dir=workspace_dir,
-            control_dir=control_dir,
-            routing_config=routing_config,
-            budget_envelope=budget_envelope,
-            allow_degraded_sandbox=allow_degraded_sandbox,
-            require_complete_telemetry=require_complete_telemetry,
-        )
-    if spec.key == "modular_rag_lca":
-        return run_modular_rag_lca(
-            spec=spec,
-            workspace_dir=workspace_dir,
-            control_dir=control_dir,
-            routing_config=routing_config,
-            budget_envelope=budget_envelope,
-            allow_degraded_sandbox=allow_degraded_sandbox,
-            require_complete_telemetry=require_complete_telemetry,
-        )
-    if spec.key == "role_pipeline_mas":
-        return run_role_pipeline_mas(
-            spec=spec,
-            workspace_dir=workspace_dir,
-            control_dir=control_dir,
-            routing_config=routing_config,
-            budget_envelope=budget_envelope,
-            allow_degraded_sandbox=allow_degraded_sandbox,
-            require_complete_telemetry=require_complete_telemetry,
-        )
-    if spec.key in {
-        "lci_workbench",
-        "ablation_no_closure_gate",
-        "ablation_no_independent_review",
-        "ablation_autonomous_review_gate",
-        "ablation_single_author_gated",
-        "frozen_rule_transfer",
-    }:
-        return run_workbench_method(
-            spec=spec,
-            workspace_dir=workspace_dir,
-            control_dir=control_dir,
-            routing_config=routing_config,
-            budget_envelope=budget_envelope,
-            allow_degraded_sandbox=allow_degraded_sandbox,
-            require_complete_telemetry=require_complete_telemetry,
-        )
-    raise ValueError(f"No CLI execution driver registered for paradigm {spec.name!r} ({spec.key})")
+    recorder = StageTimelineRecorder(
+        workspace_dir=workspace_dir,
+        control_dir=control_dir,
+        checkpoint_interval_seconds=checkpoint_interval_seconds,
+        default_endpoint=routing_config.default_chain[0],
+    )
+    budget_envelope.timeline_recorder = recorder  # type: ignore[attr-defined]
+    recorder.start()
+    try:
+        if spec.key in {"direct_autonomous", "strict_single_agent"}:
+            out = run_direct_autonomous(
+                spec=spec,
+                workspace_dir=workspace_dir,
+                control_dir=control_dir,
+                routing_config=routing_config,
+                budget_envelope=budget_envelope,
+                allow_degraded_sandbox=allow_degraded_sandbox,
+                require_complete_telemetry=require_complete_telemetry,
+            )
+        elif spec.key == "native_orchestrator":
+            out = run_native_orchestrator(
+                spec=spec,
+                workspace_dir=workspace_dir,
+                control_dir=control_dir,
+                routing_config=routing_config,
+                budget_envelope=budget_envelope,
+                allow_degraded_sandbox=allow_degraded_sandbox,
+                require_complete_telemetry=require_complete_telemetry,
+            )
+        elif spec.key == "modular_rag_lca":
+            out = run_modular_rag_lca(
+                spec=spec,
+                workspace_dir=workspace_dir,
+                control_dir=control_dir,
+                routing_config=routing_config,
+                budget_envelope=budget_envelope,
+                allow_degraded_sandbox=allow_degraded_sandbox,
+                require_complete_telemetry=require_complete_telemetry,
+            )
+        elif spec.key == "role_pipeline_mas":
+            out = run_role_pipeline_mas(
+                spec=spec,
+                workspace_dir=workspace_dir,
+                control_dir=control_dir,
+                routing_config=routing_config,
+                budget_envelope=budget_envelope,
+                allow_degraded_sandbox=allow_degraded_sandbox,
+                require_complete_telemetry=require_complete_telemetry,
+            )
+        elif spec.key in {
+            "lci_workbench",
+            "ablation_no_closure_gate",
+            "ablation_no_independent_review",
+            "ablation_autonomous_review_gate",
+            "ablation_single_author_gated",
+            "frozen_rule_transfer",
+        }:
+            out = run_workbench_method(
+                spec=spec,
+                workspace_dir=workspace_dir,
+                control_dir=control_dir,
+                routing_config=routing_config,
+                budget_envelope=budget_envelope,
+                allow_degraded_sandbox=allow_degraded_sandbox,
+                require_complete_telemetry=require_complete_telemetry,
+            )
+        else:
+            raise ValueError(f"No CLI execution driver registered for paradigm {spec.name!r} ({spec.key})")
+    finally:
+        tl_summary = recorder.close()
+    if isinstance(out, dict) and isinstance(out.get("telemetry"), dict):
+        out["telemetry"]["timeline_summary"] = {
+            "points_count": tl_summary["points_count"],
+            "checkpoints_materialized": tl_summary["checkpoints_materialized"],
+            "timeline_path": tl_summary["timeline_path"],
+        }
+    return out
 
 
 __all__ = [

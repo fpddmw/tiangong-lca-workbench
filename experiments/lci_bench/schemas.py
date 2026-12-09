@@ -105,14 +105,87 @@ def parse_entity_key_str(key: str) -> tuple[str, str, str]:
     return kind.lower(), ident.lower(), version
 
 
+EVALUATION_ROLES = frozenset({"primary_requirement", "diagnostic_checkpoint"})
+ADDITIONAL_ASSET_CLASSES = frozenset({
+    "additional_valid_coverage", "valid_supporting_decomposition",
+    "redundant_production", "scientific_pollution",
+})
+
+
+def validate_episode_spec(
+    reference: dict[str, Any], public_goals: dict[str, dict[str, Any]]
+) -> None:
+    """Validate the scoring roster without exposing private labels to authors."""
+    episode = reference["episode_id"]
+    targets = reference["targets"]
+    if not isinstance(targets, dict) or not targets:
+        raise ValueError(f"{episode}: targets must be a nonempty object")
+    primary = {stage: set() for stage in public_goals}
+    for target_id, target in targets.items():
+        prefix = f"{episode}/{target_id}"
+        if not isinstance(target, dict) or not target_id.strip():
+            raise ValueError(f"{prefix}: invalid target")
+        stage = target.get("stage_id")
+        if not isinstance(stage, str) or stage not in primary:
+            raise ValueError(f"{prefix}: invalid or missing stage_id")
+        if type(target.get("identifiable")) is not bool:
+            raise ValueError(f"{prefix}: identifiable must be a boolean")
+        role = target.get("evaluation_role")
+        if not isinstance(role, str) or role not in EVALUATION_ROLES:
+            raise ValueError(f"{prefix}: invalid or missing evaluation_role")
+        if role == "primary_requirement":
+            primary[stage].add(target_id)
+
+    for stage, goal in public_goals.items():
+        if goal["episode_id"] != episode or goal["stage_id"] != stage:
+            raise ValueError(f"{episode}/{stage}: public goal identity mismatch")
+        if not primary[stage]:
+            raise ValueError(f"{episode}/{stage}: no primary requirements")
+        # Autonomous maintenance exposes a search scope, not the private list of defects.
+        if goal.get("maintenance_mode") == "autonomous_diagnosis":
+            continue
+        public_ids = [
+            entry["target_id"]
+            for field in ("requirements", "demand_requests", "review_tickets", "targets")
+            for entry in goal.get(field, [])
+        ]
+        if len(public_ids) != len(set(public_ids)) or set(public_ids) != primary[stage]:
+            raise ValueError(f"{episode}/{stage}: public target IDs differ from primary requirements")
+
+
+def permits_missing_external_reference(key: str, *, has_contacts: bool) -> bool:
+    """The de-identified benchmark omits its administrative contacts as a category."""
+    return not has_contacts and parse_entity_key_str(key)[0] == "contact"
+
+
+def hash_state_commit(changeset_sha256: str, dependencies: dict, evidence_digest: str) -> str:
+    return sha256_bytes(canonical_json_bytes({
+        "schema": "lci-bench.state-commit-hash.v1",
+        "changeset_sha256": changeset_sha256,
+        "dependency_state_s_t": dependencies,
+        "evidence_snapshot_e_t": evidence_digest,
+    }))
+
+
 def validate_submission_manifest(doc: Any) -> list[str]:
     """Validate optional lightweight submission_manifest.json structure (native TIDAS datasets remain primary)."""
     errors: list[str] = []
     if not isinstance(doc, dict):
         return ["Manifest must be a JSON object."]
     schema = doc.get("schema")
-    if schema is not None and schema not in {SUBMISSION_MANIFEST_SCHEMA, "lci-bench.submission-manifest.v2"}:
-        errors.append(f"Manifest schema must be {SUBMISSION_MANIFEST_SCHEMA!r} or 'lci-bench.submission-manifest.v2'.")
+    if schema is not None and schema != SUBMISSION_MANIFEST_SCHEMA:
+        errors.append(f"Manifest schema must be {SUBMISSION_MANIFEST_SCHEMA!r} when declared.")
+    abstentions = doc.get("abstentions", [])
+    if not isinstance(abstentions, list):
+        errors.append("Manifest 'abstentions' must be a list.")
+    else:
+        ids = set()
+        for row in abstentions:
+            target = row.get("target_id") if isinstance(row, dict) else None
+            if not isinstance(target, str) or not target.strip() or target in ids:
+                errors.append("Each abstention needs a unique nonempty target_id.")
+            else:
+                ids.add(target)
     targets = doc.get("targets")
     if targets is None:
         return errors

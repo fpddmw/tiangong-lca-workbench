@@ -9,44 +9,58 @@
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP27-T01",
-      "title": "Waste steel slag crushing and magnetic separation (CN)"
+      "title": "Waste steel slag crushing and magnetic separation (CN)",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "abstained_unidentifiable",
       "target_id": "EP27-T02",
-      "title": "Copper cathodes grade A, Montanwerke Brixlegg AG (AT)"
+      "title": "Copper cathodes grade A, Montanwerke Brixlegg AG (AT)",
+      "identifiable": false,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP27-T03",
-      "title": "Mine-filling gelled binder production (CN)"
+      "title": "Mine-filling gelled binder production (CN)",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "abstained_unidentifiable",
       "target_id": "EP27-T04",
-      "title": "Nickel sulphate hexahydrate, Montanwerke Brixlegg AG (AT)"
+      "title": "Nickel sulphate hexahydrate, Montanwerke Brixlegg AG (AT)",
+      "identifiable": false,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP27-T05",
-      "title": "Scrap steel, Fe-Al chips & Ti scrap sorting/cleaning (CN)"
+      "title": "Scrap steel, Fe-Al chips & Ti scrap sorting/cleaning (CN)",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "abstained_unidentifiable",
       "target_id": "EP27-T06",
-      "title": "Copper billets Electric/Asarco, Montanwerke Brixlegg AG (AT)"
+      "title": "Copper billets Electric/Asarco, Montanwerke Brixlegg AG (AT)",
+      "identifiable": false,
+      "evaluation_role": "primary_requirement"
     }
   ],
   "total_targets": 6,
-  "unidentifiable_targets": 3
+  "unidentifiable_targets": 3,
+  "diagnostic_checkpoints": 0,
+  "primary_requirements": 6
 }

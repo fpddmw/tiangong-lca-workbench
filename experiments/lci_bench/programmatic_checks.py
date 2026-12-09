@@ -555,65 +555,48 @@ def build_programmatic_verification_pack(
     elif isinstance(manifest, dict):
         manifest_doc = manifest
 
-    closure = check_state_closure(
-        db_dir,
-        staging_dir,
-        corpus_dir,
-        manifest_path=manifest_path,
-        require_manifest=False,
-        pinned_keys=pinned_keys,
-        allow_in_place_keys=allow_in_place_keys,
-    )
-
+    delta_scan = non_regression_probe = None
     staged_records: dict[str, dict[str, Any]] = {}
-    if staging_dir.is_dir():
-        for p in sorted(p for p in staging_dir.rglob("*.json") if p.is_file()):
-            try:
-                rec = extract_dataset_summary(json.loads(p.read_text(encoding="utf-8")))
-                staged_records[rec["key"]] = rec
-            except (OSError, ValueError):
-                continue
-
-    delta_scan: dict[str, Any] | None = None
-    non_regression_probe: dict[str, Any] | None = None
-    committed_delta_records: dict[str, dict[str, Any]] = {}
-    if before_store is not None and after_store is not None:
+    committed = before_store is not None and after_store is not None
+    if committed:
         from sandbox_store.delta_scanner import scan_delta_artifacts
 
-        delta_scan = scan_delta_artifacts(
-            before_store,
-            after_store,
-            submission_manifest=manifest_doc,
-            authorized_modify_keys=authorized_modify_keys,
-            pinned_keys=pinned_keys,
-        )
-        if isinstance(after_store, Path):
+        if not isinstance(before_store, Path) or not isinstance(after_store, Path):
+            raise TypeError("Committed evaluation requires two native database directories")
+        delta_scan = scan_delta_artifacts(before_store, after_store, authorized_modify_keys=authorized_modify_keys,
+                                          pinned_keys=pinned_keys)
+        store = TidasStore(after_store)
+        for key in delta_scan["created_keys"] + delta_scan["modified_keys"]:
             from .schemas import parse_entity_key_str
 
-            after_tidas = TidasStore(after_store)
-            for dk in list(delta_scan.get("created_keys") or []) + list(delta_scan.get("modified_keys") or []):
-                try:
-                    dk_kind, dk_uuid, dk_ver = parse_entity_key_str(str(dk))
-                    payload = after_tidas.get(dk_kind, dk_uuid, dk_ver)
-                    committed_delta_records[str(dk)] = extract_dataset_summary(payload)
-                except (KeyError, ValueError):
-                    continue
-            if isinstance(before_store, Path):
-                from .lcia_regression import run_protected_non_regression_probe
+            staged_records[key] = extract_dataset_summary(store.get(*parse_entity_key_str(key)))
+        closure = check_state_closure(
+            before_store, staging_dir, corpus_dir, pinned_keys=pinned_keys,
+            candidate_payloads={key: record["payload"] for key, record in staged_records.items()},
+            deleted_keys=delta_scan["deleted_keys"],
+            # Version changes are reported as facts without treating an authorized repair as a staging collision.
+            allow_in_place_keys=authorized_modify_keys,
+        )
+        from .lcia_regression import run_protected_non_regression_probe
 
-                non_regression_probe = run_protected_non_regression_probe(
-                    before_store,
-                    after_store,
-                    explicit_pinned_keys=pinned_keys,
-                    authorized_modify_keys=authorized_modify_keys,
-                )
+        non_regression_probe = run_protected_non_regression_probe(
+            before_store, after_store, explicit_pinned_keys=pinned_keys,
+            authorized_modify_keys=authorized_modify_keys,
+        )
+    else:
+        closure = check_state_closure(db_dir, staging_dir, corpus_dir, manifest_path=manifest_path,
+                                      pinned_keys=pinned_keys, allow_in_place_keys=allow_in_place_keys)
+        for path in sorted(staging_dir.rglob("*.json")):
+            try:
+                record = extract_dataset_summary(json.loads(path.read_text(encoding="utf-8")))
+            except ValueError:
+                # The closure report already records this malformed candidate.
+                continue
+            staged_records[record["key"]] = record
 
-    active_deliverable_records: dict[str, dict[str, Any]] = {**committed_delta_records, **staged_records}
-
+    active_deliverable_records = staged_records
     tpin_issues = [
-        {"code": "t-pin-mutated-in-staging", "key": pk}
-        for pk in pinned_keys
-        if pk in staged_records
+        {"code": "t-pin-mutated", "key": key} for key in pinned_keys if key in staged_records
     ]
 
     flow_meta = load_flow_metadata(db_dir, active_deliverable_records)
@@ -653,7 +636,7 @@ def build_programmatic_verification_pack(
     all_declared_proc_keys = {pk for pks in proc_keys_by_target.values() for pk in pks}
 
     subgraph_projections: dict[str, Any] = {}
-    if proc_keys_by_target:
+    if proc_keys_by_target and not committed:
         for tid, pks in proc_keys_by_target.items():
             other = all_declared_proc_keys - set(pks)
             proj = project_deliverable_subgraph(pks, other, active_deliverable_records, flow_meta)
@@ -710,8 +693,8 @@ def build_programmatic_verification_pack(
         "anchor_checks": anchor_checks,
         "subgraph_projections": subgraph_projections,
         "native_provenance_notes": native_notes,
-        "staged_entity_keys": sorted(staged_records.keys()),
-        "delivered_entity_keys": sorted(active_deliverable_records.keys()),
+        "staged_entity_keys": [] if committed else sorted(staged_records),
+        "delivered_entity_keys": sorted(active_deliverable_records) if committed else [],
         "delta_scan": delta_scan,
         "non_regression_probe": non_regression_probe,
     }

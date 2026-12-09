@@ -121,12 +121,12 @@
             "unit": "kg"
           }
         ],
-        "reference_unit": "1 kg liquid PCE (DOC-0079 compounding route)",
-        "identifiable": true
+        "reference_unit": "1 kg liquid PCE (DOC-0079 compounding route)"
       },
       "mode": "C2",
       "stage_id": "stage_01",
-      "identifiable": true
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     "EP02-S2-T1": {
       "G1": {
@@ -168,8 +168,7 @@
       "G4": {
         "expected_status": "built",
         "mass_conservation_check": "wet_slag == s95 + bag_dust + org_pm + fug_pm",
-        "non_exclusive_reference": true,
-        "identifiable": true
+        "non_exclusive_reference": true
       },
       "evaluation_role": "diagnostic_checkpoint",
       "mode": "E1",
@@ -218,8 +217,7 @@
       "G4": {
         "expected_status": "built",
         "must_exclude_biomass_fuel": true,
-        "non_exclusive_reference": true,
-        "identifiable": true
+        "non_exclusive_reference": true
       },
       "evaluation_role": "diagnostic_checkpoint",
       "mode": "E1",
@@ -267,8 +265,7 @@
       },
       "G4": {
         "expected_status": "built",
-        "non_exclusive_reference": true,
-        "identifiable": true
+        "non_exclusive_reference": true
       },
       "evaluation_role": "diagnostic_checkpoint",
       "mode": "E1",
@@ -324,8 +321,7 @@
       },
       "G4": {
         "expected_status": "built",
-        "non_exclusive_reference": true,
-        "identifiable": true
+        "non_exclusive_reference": true
       },
       "evaluation_role": "primary_requirement",
       "mode": "E1",
@@ -389,13 +385,13 @@
           "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001"
         ],
         "expected_status": "updated",
-        "non_exclusive_reference": true,
-        "identifiable": true
+        "non_exclusive_reference": true
       },
       "mode": "M1",
       "stage_id": "stage_03",
       "target_process_uuid": "584dbd8e-0f90-46e4-990e-cbaf3832c231",
-      "identifiable": true
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     }
   },
   "healthy_control_keys": {

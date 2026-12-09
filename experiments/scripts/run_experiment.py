@@ -21,6 +21,7 @@ from lci_bench.experiment_runner import (  # noqa: E402
     run_readiness_doctor,
 )
 from lci_bench.judge_backends import PROVIDER_DEFAULT_KEY_ENVS, ToolCallingLLMJudgeBackend  # noqa: E402
+from lci_bench.timeline_checkpoints import DEFAULT_TIME_GRID_SECONDS, DEFAULT_TOKEN_GRID, evaluate_stage_timeline  # noqa: E402
 
 
 def _make_judge_backend(
@@ -67,17 +68,25 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--cli-harness", choices=["codex", "dsh", "devin", "gemini", "claude"], default=None)
     p_run.add_argument("--routing-profile", choices=["homo-codex", "homo-dsh", "homo-gemini", "wb-production", "wb-codex-devin"], default=None)
     p_run.add_argument("--routing-config", default=None)
-    p_run.add_argument("--timeout", type=int, default=2400)
+    p_run.add_argument(
+        "--timeout",
+        type=int,
+        default=14400,
+        help="Anti-deadlock wall-clock safety fuse in seconds (default: 14400 = 4 hours; natural completion with no cumulative throttling unless --max-cumulative-agent-seconds is explicitly set).",
+    )
     p_run.add_argument("--max-cumulative-agent-seconds", type=float, default=None)
     p_run.add_argument("--max-stage-tokens", type=int, default=None)
     p_run.add_argument("--max-concurrency", type=int, default=4)
+    p_run.add_argument("--checkpoint-interval", type=float, default=300.0, help="Periodic APFS CoW checkpoint interval in seconds (commit checkpoints always trigger immediately).")
     p_run.add_argument("--allow-astra", action="store_true")
     p_run.add_argument("--allow-degraded-sandbox", action="store_true")
     p_run.add_argument("--require-complete-telemetry", action="store_true")
 
     p_eval = sub.add_parser("evaluate-stage", help="Run programmatic verification, blinding, and optional Dual+C LLM Judges.")
     p_eval.add_argument("--stage-dir", required=True)
+    p_eval.add_argument("--checkpoint", default=None, help="Optional snapshot_id under .bench_control/checkpoints/ to evaluate.")
     p_eval.add_argument("--programmatic-only", action="store_true")
+    p_eval.add_argument("--output-dir", type=Path)
     p_eval.add_argument("--judge-a-provider", choices=["openai_compatible", "anthropic", "gemini", "deepseek"], default=None)
     p_eval.add_argument("--judge-a-model", default=None)
     p_eval.add_argument("--judge-a-base-url", default=None)
@@ -90,8 +99,26 @@ def main(argv: list[str] | None = None) -> int:
     p_eval.add_argument("--judge-c-model", default=None)
     p_eval.add_argument("--judge-c-base-url", default=None)
     p_eval.add_argument("--judge-c-key-env", default=None)
-    p_eval.add_argument("--stage-state-integrity", default=None)
     p_eval.add_argument("--human-adjudications", default=None)
+
+    p_tl = sub.add_parser("evaluate-timeline", help="Evaluate deduplicated periodic/commit checkpoints into Q(t) & Q(Tokens) curves.")
+    p_tl.add_argument("--stage-dir", required=True)
+    p_tl.add_argument("--time-grid", default=",".join(str(int(x)) for x in DEFAULT_TIME_GRID_SECONDS))
+    p_tl.add_argument("--token-grid", default=",".join(str(int(x)) for x in DEFAULT_TOKEN_GRID))
+    p_tl.add_argument("--programmatic-only", action="store_true")
+    p_tl.add_argument("--output-dir", type=Path)
+    p_tl.add_argument("--judge-a-provider", choices=["openai_compatible", "anthropic", "gemini", "deepseek"], default=None)
+    p_tl.add_argument("--judge-a-model", default=None)
+    p_tl.add_argument("--judge-a-base-url", default=None)
+    p_tl.add_argument("--judge-a-key-env", default=None)
+    p_tl.add_argument("--judge-b-provider", choices=["openai_compatible", "anthropic", "gemini", "deepseek"], default=None)
+    p_tl.add_argument("--judge-b-model", default=None)
+    p_tl.add_argument("--judge-b-base-url", default=None)
+    p_tl.add_argument("--judge-b-key-env", default=None)
+    p_tl.add_argument("--judge-c-provider", choices=["openai_compatible", "anthropic", "gemini", "deepseek"], default=None)
+    p_tl.add_argument("--judge-c-model", default=None)
+    p_tl.add_argument("--judge-c-base-url", default=None)
+    p_tl.add_argument("--judge-c-key-env", default=None)
 
     args = parser.parse_args(argv)
     out: dict[str, Any]
@@ -121,6 +148,7 @@ def main(argv: list[str] | None = None) -> int:
             max_cumulative_agent_seconds=args.max_cumulative_agent_seconds,
             max_stage_tokens=args.max_stage_tokens,
             max_concurrency=args.max_concurrency,
+            checkpoint_interval_seconds=args.checkpoint_interval,
             allow_astra=bool(args.allow_astra),
             allow_degraded_sandbox=bool(args.allow_degraded_sandbox),
             require_complete_telemetry=bool(args.require_complete_telemetry),
@@ -131,15 +159,35 @@ def main(argv: list[str] | None = None) -> int:
             ja = _make_judge_backend("judge-a", args.judge_a_provider, args.judge_a_model, args.judge_a_base_url, args.judge_a_key_env)
             jb = _make_judge_backend("judge-b", args.judge_b_provider, args.judge_b_model, args.judge_b_base_url, args.judge_b_key_env)
             jc = _make_judge_backend("judge-c", args.judge_c_provider, args.judge_c_model, args.judge_c_base_url, args.judge_c_key_env)
-            if (ja is None) != (jb is None):
+            if ja is None or jb is None:
                 raise SystemExit("Both --judge-a-* and --judge-b-* are required unless --programmatic-only is set.")
         out = evaluate_stage_run(
             stage_dir=Path(args.stage_dir),
             judge_a=ja,
             judge_b=jb,
             judge_c=jc,
-            stage_state_integrity_score=args.stage_state_integrity,
             human_adjudications_path=Path(args.human_adjudications) if args.human_adjudications else None,
+            checkpoint_id=args.checkpoint,
+            output_dir=args.output_dir,
+        )
+    elif args.cmd == "evaluate-timeline":
+        ja = jb = jc = None
+        if not args.programmatic_only:
+            ja = _make_judge_backend("judge-a", args.judge_a_provider, args.judge_a_model, args.judge_a_base_url, args.judge_a_key_env)
+            jb = _make_judge_backend("judge-b", args.judge_b_provider, args.judge_b_model, args.judge_b_base_url, args.judge_b_key_env)
+            jc = _make_judge_backend("judge-c", args.judge_c_provider, args.judge_c_model, args.judge_c_base_url, args.judge_c_key_env)
+            if ja is None or jb is None:
+                raise SystemExit("Both --judge-a-* and --judge-b-* are required unless --programmatic-only is set.")
+        t_grid = tuple(float(x.strip()) for x in str(args.time_grid).split(",") if x.strip())
+        k_grid = tuple(int(x.strip()) for x in str(args.token_grid).split(",") if x.strip())
+        out = evaluate_stage_timeline(
+            stage_dir=Path(args.stage_dir),
+            time_grid_seconds=t_grid,
+            token_grid=k_grid,
+            judge_a=ja,
+            judge_b=jb,
+            judge_c=jc,
+            output_dir=args.output_dir,
         )
     else:
         raise SystemExit(2)

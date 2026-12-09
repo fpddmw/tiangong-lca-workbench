@@ -5,21 +5,21 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import threading
+import time
 from pathlib import Path
 from typing import Any, Callable, Union
 
 from .review_gate import (
     collect_live_dependency_state,
     compute_evidence_snapshot_digest,
-    compute_staging_digest,
-    compute_state_bound_hash,
+    read_changeset,
     freeze_review_packet,
     parse_reviewer_verdict,
     verify_review_receipt_for_commit,
 )
-from .schemas import atomic_write_json
+from .schemas import canonical_json_bytes, hash_state_commit, sha256_bytes
 from .state_gate import check_state_closure
-from .store import TidasStore
 
 ReviewerCallback = Callable[[dict[str, Any]], Union[str, dict[str, Any]]]
 
@@ -125,6 +125,10 @@ def _make_cli_reviewer_callback(
 def commit_staged_changeset(
     stage_root: Path,
     *,
+    staging_dir: Path | None = None,
+    manifest_path: Path | None = None,
+    packets_dir: Path | None = None,
+    cancel_event: threading.Event | None = None,
     reviewer_callback: ReviewerCallback | None = None,
     existing_review_receipt: dict[str, Any] | None = None,
     enable_state_gate: bool = True,
@@ -136,11 +140,17 @@ def commit_staged_changeset(
     """Validate staged ΔD_t via Layer I & Layer II gates and atomically commit into db/."""
     stage_root = Path(stage_root).resolve()
     db_dir = stage_root / "db"
-    staging_dir = stage_root / "staging"
+    card_scoped = staging_dir is not None
+    staging_dir = (staging_dir or stage_root / "staging").resolve()
     corpus_dir = stage_root / "corpus"
-    packets_dir = stage_root / "packets"
+    packets_dir = (packets_dir or stage_root / "packets").resolve()
     receipts_dir = stage_root / "receipts"
-    manifest_path = stage_root / "submission_manifest.json"
+    manifest_path = (manifest_path or staging_dir.parent / "submission_manifest.json").resolve()
+    for path in (staging_dir, manifest_path, packets_dir):
+        if not path.is_relative_to(stage_root) or path == stage_root or path.is_relative_to(db_dir):
+            raise ValueError(f"Invalid changeset path: {path.name}")
+    if not (db_dir / "lci_store.sqlite").is_file():
+        raise FileNotFoundError("Atomic submission requires a CoW database")
 
     closure_report = (
         check_state_closure(
@@ -164,153 +174,95 @@ def commit_staged_changeset(
         }
 
     if enable_review_gate:
-        if existing_review_receipt is not None:
-            receipt = dict(existing_review_receipt)
-            ok, reason = verify_review_receipt_for_commit(
-                staging_dir,
-                manifest_path,
-                receipt,
-                db_dir=db_dir,
-                corpus_dir=corpus_dir,
-            )
-            if not ok:
-                return {
-                    "committed": False,
-                    "gate_stage": "review_gate",
-                    "reason": reason,
-                    "receipt": receipt,
-                }
-            changeset_digest = str(receipt["changeset_sha256"])
-        else:
+        if existing_review_receipt is None:
             if reviewer_callback is None:
-                raise ValueError(
-                    "enable_review_gate=True requires either an Author-obtained review receipt or a reviewer_callback"
-                )
+                raise ValueError("Review gate requires a frozen receipt or a reviewer callback")
             frozen = freeze_review_packet(
-                staging_dir,
-                manifest_path,
-                closure_report,
-                packets_dir,
-                db_dir=db_dir,
-                corpus_dir=corpus_dir,
+                staging_dir, manifest_path, closure_report, packets_dir, db_dir=db_dir, corpus_dir=corpus_dir,
+                require_closed=enable_state_gate,
             )
-            raw_verdict = reviewer_callback(frozen)
-            parsed = parse_reviewer_verdict(raw_verdict)
             receipt = {
-                **parsed,
+                **parse_reviewer_verdict(reviewer_callback(frozen)),
+                **{key: frozen[key] for key in (
+                    "packet_sha256", "changeset_sha256", "dependency_state_s_t",
+                    "evidence_snapshot_digest", "state_commit_hash",
+                )},
                 "packet_path": str(frozen["packet_path"]),
-                "packet_sha256": frozen["packet_sha256"],
-                "changeset_sha256": frozen["changeset_sha256"],
-                "dependency_state_s_t": frozen.get("dependency_state_s_t"),
-                "evidence_snapshot_digest": frozen.get("evidence_snapshot_digest"),
-                "state_commit_hash": frozen.get("state_commit_hash"),
             }
-            ok, reason = verify_review_receipt_for_commit(
-                staging_dir,
-                manifest_path,
-                receipt,
-                db_dir=db_dir,
-                corpus_dir=corpus_dir,
-            )
-            if not ok:
-                return {
-                    "committed": False,
-                    "gate_stage": "review_gate",
-                    "reason": reason,
-                    "receipt": receipt,
-                }
-            changeset_digest = frozen["changeset_sha256"]
+        else:
+            receipt = existing_review_receipt
+
+    bundle = read_changeset(staging_dir, manifest_path)
+    changeset_digest = sha256_bytes(canonical_json_bytes(bundle))
+    if enable_review_gate:
+        ok, reason = verify_review_receipt_for_commit(
+            staging_dir, manifest_path, receipt, db_dir=db_dir, corpus_dir=corpus_dir, changeset=bundle,
+            require_closed=enable_state_gate,
+        )
+        if not ok:
+            return {"committed": False, "gate_stage": "review_gate", "reason": reason}
+        packet_path = packets_dir / f"packet-{receipt['packet_sha256']}.json"
+        if (not packet_path.is_file() or packet_path.is_symlink()
+                or sha256_bytes(packet_path.read_bytes()) != receipt["packet_sha256"]):
+            return {"committed": False, "gate_stage": "review_gate",
+                    "error_code": "FROZEN_PACKET_MISMATCH", "reason": "Frozen packet failed readback"}
+        packet = json.loads(packet_path.read_text(encoding="utf-8"))
+        for field in ("changeset_sha256", "dependency_state_s_t", "evidence_snapshot_digest", "state_commit_hash"):
+            if packet[field] != receipt[field]:
+                return {"committed": False, "gate_stage": "review_gate",
+                        "error_code": "FROZEN_PACKET_MISMATCH", "reason": f"Frozen packet differs at {field}"}
     else:
-        changeset_digest = compute_staging_digest(staging_dir, manifest_path)
-        dep_state = collect_live_dependency_state(db_dir, staging_dir)
-        ev_digest = compute_evidence_snapshot_digest(corpus_dir)
+        dependencies = collect_live_dependency_state(
+            db_dir, staging_dir, changeset=bundle, require_closed=enable_state_gate
+        )
+        evidence = compute_evidence_snapshot_digest(corpus_dir)
         receipt = {
-            "verdict": "bypassed",
-            "changeset_sha256": changeset_digest,
-            "dependency_state_s_t": dep_state,
-            "evidence_snapshot_digest": ev_digest,
-            "state_commit_hash": compute_state_bound_hash(staging_dir, manifest_path, dep_state, ev_digest),
-            "blocking_findings": [],
+            "verdict": "bypassed", "blocking_findings": [], "changeset_sha256": changeset_digest,
+            "dependency_state_s_t": dependencies, "evidence_snapshot_digest": evidence,
+            "state_commit_hash": hash_state_commit(changeset_digest, dependencies, evidence),
         }
 
-    # Atomic commit into db/ (unified cow_sandbox H_t path when lci_store.sqlite exists)
-    committed_keys: list[str] = []
-    if (db_dir / "lci_store.sqlite").is_file():
-        from sandbox_store.cow_sandbox import atomic_commit_changeset
+    from sandbox_store.cow_sandbox import atomic_commit_changeset
 
-        cow_res = atomic_commit_changeset(
-            db_dir,
-            staging_dir,
-            receipt.get("dependency_state_s_t") or {},
-            receipt.get("evidence_snapshot_digest") or "no-corpus",
-            raise_on_error=False,
-        )
-        if not cow_res.get("committed"):
-            return {
-                "committed": False,
-                "gate_stage": "atomic_commit",
-                "error_code": cow_res.get("error_code", "ATOMIC_COMMIT_REJECTED"),
-                "reason": cow_res.get("reason", "Atomic SQLite commit rejected."),
-                "details": cow_res,
-            }
-        committed_keys = list(cow_res.get("committed_keys") or [])
-    else:
-        store = TidasStore(db_dir)
-        if staging_dir.is_dir():
-            staged_files = sorted(p for p in staging_dir.rglob("*.json") if p.is_file())
-            written_backups: list[tuple[Path, bytes | None]] = []
-            try:
-                for src in staged_files:
-                    payload = json.loads(src.read_text(encoding="utf-8"))
-                    from .schemas import KIND_TO_CATEGORY, strip_platform_fields
-                    from .store import extract_dataset_summary
-
-                    cleaned = strip_platform_fields(payload)
-                    summary = extract_dataset_summary(cleaned)
-                    dest = db_dir / KIND_TO_CATEGORY[summary["kind"]] / f"{summary['uuid']}_{summary['version']}.json"
-                    written_backups.append((dest, dest.read_bytes() if dest.is_file() else None))
-                    atomic_write_json(dest, summary["payload"])
-                    committed_keys.append(summary["key"])
-                store.rebuild_index()
-            except Exception as exc:
-                for dest, prev in reversed(written_backups):
-                    if prev is None:
-                        if dest.exists():
-                            dest.unlink()
-                    else:
-                        dest.write_bytes(prev)
-                return {
-                    "committed": False,
-                    "gate_stage": "atomic_commit",
-                    "error_code": "ATOMIC_ROLLBACK",
-                    "reason": str(exc),
-                }
-    if manifest_path.is_file():
-        shutil.copyfile(manifest_path, stage_root / "committed_manifest.json")
-
-    commit_record = {
-        "schema": "lci-bench.commit-receipt.v1",
+    card_prefix = f"{staging_dir.parent.name}-" if card_scoped else ""
+    receipt_path = receipts_dir / f"commit-{card_prefix}{changeset_digest}.json"
+    entry = {
+        "schema": "lci-bench.commit-receipt.v2",
         "committed": True,
+        "committed_at_epoch": round(time.time(), 4),
         "changeset_sha256": changeset_digest,
-        "state_commit_hash": receipt.get("state_commit_hash"),
-        "committed_keys": committed_keys,
+        "state_commit_hash": receipt["state_commit_hash"],
         "enable_state_gate": enable_state_gate,
         "enable_review_gate": enable_review_gate,
-        "review_receipt": receipt,
+        "review_receipt": {
+            field: receipt[field] for field in (
+                "verdict", "blocking_findings", "changeset_sha256", "state_commit_hash",
+                "dependency_state_s_t", "evidence_snapshot_digest", "packet_sha256", "review_id", "card_id",
+            ) if field in receipt
+        },
     }
-    receipt_path = receipts_dir / f"commit-{changeset_digest[:12]}.json"
-    atomic_write_json(receipt_path, commit_record)
+    result = atomic_commit_changeset(
+        db_dir, bundle, receipt["dependency_state_s_t"], receipt["evidence_snapshot_digest"],
+        expected_commit_hash=receipt["state_commit_hash"], cancel_event=cancel_event,
+        immutable_versions=enable_state_gate or enable_review_gate or card_scoped,
+        allow_in_place_keys=allow_in_place_keys, commit_receipt=(receipt_path, entry),
+    )
+    if not result["committed"]:
+        return {**result, "gate_stage": "atomic_commit"}
 
     # Clear staging after durable commit
     if staging_dir.is_dir():
         shutil.rmtree(staging_dir)
         staging_dir.mkdir(parents=True, exist_ok=True)
-    return {**commit_record, "receipt_path": str(receipt_path)}
+    return {**entry, "committed_keys": result["committed_keys"], "receipt_path": str(receipt_path)}
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage-root", type=Path, required=True)
+    parser.add_argument("--staging-dir", type=Path)
+    parser.add_argument("--manifest-path", type=Path)
+    parser.add_argument("--packets-dir", type=Path)
     parser.add_argument("--disable-state-gate", action="store_true")
     parser.add_argument("--disable-review-gate", action="store_true")
     parser.add_argument("--require-manifest", action="store_true")
@@ -367,6 +319,9 @@ def main(argv: list[str] | None = None) -> int:
 
     res = commit_staged_changeset(
         args.stage_root,
+        staging_dir=args.staging_dir,
+        manifest_path=args.manifest_path,
+        packets_dir=args.packets_dir,
         reviewer_callback=reviewer_cb,
         existing_review_receipt=existing_receipt,
         enable_state_gate=not args.disable_state_gate,

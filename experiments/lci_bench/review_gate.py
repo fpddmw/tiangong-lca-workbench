@@ -7,7 +7,12 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .schemas import canonical_json_bytes, parse_entity_key_str, sha256_bytes
+from sandbox_store.materialize_base import Sanitizer
+
+from .schemas import (
+    canonical_json_bytes, hash_state_commit, parse_entity_key_str, permits_missing_external_reference,
+    sha256_bytes, sha256_file,
+)
 from .store import TidasStore, extract_dataset_summary
 
 COT_KEYS_CASEFOLD: frozenset[str] = frozenset(
@@ -28,24 +33,29 @@ def strip_cot(value: Any) -> Any:
     return value
 
 
-def compute_staging_digest(staging_dir: Path, manifest_path: Path | None) -> str:
-    """Compute a deterministic SHA-256 over all staged datasets and submission_manifest.json."""
+def read_changeset(staging_dir: Path, manifest_path: Path | None) -> dict[str, Any]:
     staging_dir = Path(staging_dir).resolve()
-    staged_items: list[dict[str, Any]] = []
-    if staging_dir.is_dir():
-        for path in sorted(p for p in staging_dir.rglob("*.json") if p.is_file()):
-            payload = json.loads(path.read_text(encoding="utf-8"))
-            staged_items.append(
-                {
-                    "rel_path": str(path.relative_to(staging_dir)),
-                    "payload": payload,
-                }
-            )
-    manifest_obj = None
-    if manifest_path is not None and Path(manifest_path).is_file():
-        manifest_obj = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
-    bundle = {"staged": staged_items, "manifest": manifest_obj}
-    return sha256_bytes(canonical_json_bytes(bundle))
+    staged_items = []
+    sanitizer = Sanitizer()
+    for path in sorted(p for p in staging_dir.rglob("*.json") if p.is_file()):
+        if path.is_symlink():
+            raise ValueError(f"Staged dataset must be a regular file: {path.name}")
+        staged_items.append({
+            "rel_path": path.relative_to(staging_dir).as_posix(),
+            "payload": extract_dataset_summary(strip_cot(sanitizer.clean_obj(
+                json.loads(path.read_text(encoding="utf-8")),
+            )))["payload"],
+        })
+    manifest = None
+    if manifest_path is not None and manifest_path.is_file():
+        if manifest_path.is_symlink():
+            raise ValueError("Submission manifest must be a regular file")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    return {"staged": staged_items, "manifest": manifest}
+
+
+def compute_staging_digest(staging_dir: Path, manifest_path: Path | None) -> str:
+    return sha256_bytes(canonical_json_bytes(read_changeset(staging_dir, manifest_path)))
 
 
 def compute_evidence_snapshot_digest(corpus_dir: Path | None) -> str:
@@ -59,7 +69,7 @@ def compute_evidence_snapshot_digest(corpus_dir: Path | None) -> str:
     mount_path = corpus_dir / "mount_manifest.json"
     docs_dir = corpus_dir / "docs"
     doc_entries = (
-        [{"name": p.name, "size": p.stat().st_size} for p in sorted(docs_dir.glob("*.md")) if p.is_file()]
+        [{"name": p.name, "sha256": sha256_file(p)} for p in sorted(docs_dir.glob("*.md")) if p.is_file()]
         if docs_dir.is_dir()
         else []
     )
@@ -71,48 +81,42 @@ def compute_evidence_snapshot_digest(corpus_dir: Path | None) -> str:
     return sha256_bytes(canonical_json_bytes(payload))
 
 
-def collect_live_dependency_state(db_dir: Path, staging_dir: Path) -> dict[str, dict[str, Any]]:
-    """Collect live SHA-256 digests S_t for every external dependency referenced by staged datasets."""
-    db_dir = Path(db_dir).resolve()
-    staging_dir = Path(staging_dir).resolve()
-    staged_keys: set[str] = set()
-    ref_keys: set[str] = set()
-    if staging_dir.is_dir():
-        for path in sorted(p for p in staging_dir.rglob("*.json") if p.is_file()):
-            summary = extract_dataset_summary(json.loads(path.read_text(encoding="utf-8")))
-            staged_keys.add(summary["key"])
-            for edge in summary.get("outgoing_refs") or ():
-                ref_keys.add(edge["target_key"])
-
-    external_refs = sorted(ref_keys - staged_keys)
-    dep_state: dict[str, dict[str, Any]] = {}
-    if not external_refs:
-        return dep_state
+def collect_live_dependency_state(
+    db_dir: Path,
+    staging_dir: Path | None = None,
+    *,
+    changeset: dict[str, Any] | None = None,
+    require_closed: bool = True,
+) -> dict[str, dict[str, Any]]:
+    """Freeze exact versions and the only allowed absent administrative references."""
+    if changeset is None and staging_dir is None:
+        raise ValueError("A dependency snapshot requires a candidate changeset")
+    bundle = changeset if changeset is not None else read_changeset(staging_dir, None)
+    records = [extract_dataset_summary(item["payload"]) for item in bundle["staged"]]
+    staged_keys = {record["key"] for record in records}
+    ref_keys = {edge["target_key"] for record in records for edge in record["outgoing_refs"]}
     store = TidasStore(db_dir)
-    for tkey in external_refs:
-        kind, ident, ver = parse_entity_key_str(tkey)
-        sha = store.get_payload_sha256(kind, ident, ver)
+    has_contacts = any(key.startswith("contact/") for key in staged_keys) or store.has_contacts()
+    dependencies = {}
+    for key in sorted(ref_keys - staged_keys):
+        _, _, version = parse_entity_key_str(key)
+        sha, latest = store.dependency_facts(key)
         if sha is not None:
-            dep_state[tkey] = {"sha256": sha, "forbid_newer_versions": True}
-        else:
-            dep_state[tkey] = {"sha256": None, "missing_at_freeze": True}
-    return dep_state
+            dependencies[key] = {
+                "sha256": sha,
+                "forbid_newer_versions": version == latest,
+            }
+        elif permits_missing_external_reference(key, has_contacts=has_contacts):
+            dependencies[key] = {"sha256": None, "missing_at_freeze": True}
+        elif require_closed:
+            raise ValueError(f"Unresolved dependency at freeze: {key}")
+    return dependencies
 
 
 def compute_state_bound_hash(
-    staging_dir: Path,
-    manifest_path: Path | None,
-    dependency_state: dict[str, Any],
-    evidence_digest: str,
+    staging_dir: Path, manifest_path: Path | None, dependency_state: dict[str, Any], evidence_digest: str
 ) -> str:
-    """Compute H_t = Hash(Delta D_t, S_t, E_t) for dependency-drift and evidence-bound commits."""
-    envelope = {
-        "schema": "lci-bench.state-commit-hash.v1",
-        "changeset_sha256": compute_staging_digest(staging_dir, manifest_path),
-        "dependency_state_s_t": dependency_state,
-        "evidence_snapshot_e_t": evidence_digest,
-    }
-    return sha256_bytes(canonical_json_bytes(envelope))
+    return hash_state_commit(compute_staging_digest(staging_dir, manifest_path), dependency_state, evidence_digest)
 
 
 def _write_immutable(directory: Path, stem: str, body: bytes) -> tuple[Path, str]:
@@ -137,26 +141,19 @@ def freeze_review_packet(
     *,
     db_dir: Path | None = None,
     corpus_dir: Path | None = None,
+    require_closed: bool = True,
 ) -> dict[str, Any]:
     """Freeze CoT-stripped candidate changeset, manifest, and physical projection into a 0o400 packet."""
-    staging_dir = Path(staging_dir).resolve()
-    changeset_digest = compute_staging_digest(staging_dir, manifest_path)
-    staged_visible: list[dict[str, Any]] = []
-    if staging_dir.is_dir():
-        for path in sorted(p for p in staging_dir.rglob("*.json") if p.is_file()):
-            payload = strip_cot(json.loads(path.read_text(encoding="utf-8")))
-            staged_visible.append({"rel_path": str(path.relative_to(staging_dir)), "payload": payload})
-    manifest_visible = None
-    if manifest_path is not None and Path(manifest_path).is_file():
-        manifest_visible = strip_cot(json.loads(Path(manifest_path).read_text(encoding="utf-8")))
+    changeset = read_changeset(staging_dir, manifest_path)
+    changeset_digest = sha256_bytes(canonical_json_bytes(changeset))
+    staged_visible = strip_cot(changeset["staged"])
+    manifest_visible = strip_cot(changeset["manifest"])
 
-    dep_state: dict[str, dict[str, Any]] | None = None
-    evidence_digest: str | None = None
-    state_commit_hash: str | None = None
+    dep_state = evidence_digest = state_commit_hash = None
     if db_dir is not None:
-        dep_state = collect_live_dependency_state(db_dir, staging_dir)
+        dep_state = collect_live_dependency_state(db_dir, changeset=changeset, require_closed=require_closed)
         evidence_digest = compute_evidence_snapshot_digest(corpus_dir)
-        state_commit_hash = compute_state_bound_hash(staging_dir, manifest_path, dep_state, evidence_digest)
+        state_commit_hash = hash_state_commit(changeset_digest, dep_state, evidence_digest)
 
     packet_obj: dict[str, Any] = {
         "schema": "lci-bench.frozen-review-packet.v1",
@@ -190,60 +187,22 @@ def freeze_review_packet(
 
 
 def parse_reviewer_verdict(raw_text: str | dict[str, Any]) -> dict[str, Any]:
-    """Parse structured verdict; PASS is valid ONLY with empty blocking_findings."""
-    doc: dict[str, Any] | None = None
     if isinstance(raw_text, dict):
         doc = raw_text
     else:
-        text = (raw_text or "").strip()
-        if text:
-            try:
-                loaded = json.loads(text)
-                if isinstance(loaded, dict):
-                    doc = loaded
-            except ValueError:
-                pass
-        if doc is None and text:
-            match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL | re.IGNORECASE)
-            if match:
-                try:
-                    loaded = json.loads(match.group(1))
-                    if isinstance(loaded, dict):
-                        doc = loaded
-                except ValueError:
-                    pass
-        if doc is None:
-            return {
-                "verdict": "needs_revision",
-                "summary": (text[:500] if text else "Empty unstructured reviewer response."),
-                "blocking_findings": [{"code": "unstructured_review_output", "detail": "Invalid reviewer JSON"}],
-                "advisory_notes": [],
-            }
-
-    raw_verdict = str(doc.get("verdict") or doc.get("decision") or "needs_revision").strip().lower()
-    if raw_verdict in {"approved", "ok", "passed", "adopt"}:
-        raw_verdict = "pass"
-    elif raw_verdict not in {"pass", "needs_revision", "blocked"}:
-        raw_verdict = "needs_revision"
-
-    blocking = doc.get("blocking_findings")
-    if blocking is None:
-        blocking = doc.get("material_issues") or []
-    if not isinstance(blocking, list):
-        blocking = [{"detail": str(blocking)}]
-    advisory = doc.get("advisory_notes") or []
-    if not isinstance(advisory, list):
-        advisory = [{"detail": str(advisory)}]
-
-    verdict = "pass" if (raw_verdict == "pass" and len(blocking) == 0) else (
-        "blocked" if raw_verdict == "blocked" else "needs_revision"
-    )
-    return {
-        "verdict": verdict,
-        "summary": str(doc.get("summary") or "").strip() or f"Review verdict={verdict}.",
-        "blocking_findings": blocking,
-        "advisory_notes": advisory,
-    }
+        text = raw_text.strip()
+        fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL)
+        doc = json.loads(fence.group(1) if fence else text)
+    verdict = doc["verdict"]
+    blocking = doc["blocking_findings"]
+    advisory = doc.get("advisory_notes", [])
+    if verdict not in {"pass", "needs_revision", "blocked"}:
+        raise ValueError(f"Unknown Reviewer verdict: {verdict!r}")
+    if not isinstance(blocking, list) or not all(isinstance(item, dict) for item in blocking):
+        raise ValueError("Reviewer blocking_findings must be a list of objects")
+    if not isinstance(advisory, list) or (verdict == "pass" and blocking):
+        raise ValueError("Inconsistent Reviewer verdict")
+    return {"verdict": verdict, "summary": doc.get("summary", ""), "blocking_findings": blocking, "advisory_notes": advisory}
 
 
 def verify_review_receipt_for_commit(
@@ -253,31 +212,37 @@ def verify_review_receipt_for_commit(
     *,
     db_dir: Path | None = None,
     corpus_dir: Path | None = None,
+    changeset: dict[str, Any] | None = None,
+    require_closed: bool = True,
 ) -> tuple[bool, str]:
     """Enforce PASS verdict, zero blocking findings, TOCTOU-free changeset_sha256, and S_t/H_t dependency stability."""
     if receipt.get("verdict") != "pass":
         return False, f"Reviewer verdict is {receipt.get('verdict')!r}, not 'pass'."
-    if receipt.get("blocking_findings"):
+    if not isinstance(receipt["blocking_findings"], list) or receipt["blocking_findings"]:
         return False, "Reviewer receipt still contains blocking_findings."
-    live_digest = compute_staging_digest(staging_dir, manifest_path)
-    if live_digest != receipt.get("changeset_sha256"):
+    bundle = changeset if changeset is not None else read_changeset(staging_dir, manifest_path)
+    live_digest = sha256_bytes(canonical_json_bytes(bundle))
+    if live_digest != receipt["changeset_sha256"]:
         return False, "TOCTOU mismatch: staging contents changed after reviewer packet freeze."
 
-    expected_ht = receipt.get("state_commit_hash")
-    if expected_ht is not None and db_dir is not None:
-        live_deps = collect_live_dependency_state(db_dir, staging_dir)
-        recorded_deps = receipt.get("dependency_state_s_t")
-        if isinstance(recorded_deps, dict) and live_deps != recorded_deps:
+    if db_dir is not None:
+        recorded_deps = receipt["dependency_state_s_t"]
+        recorded_ev = receipt["evidence_snapshot_digest"]
+        expected_ht = receipt["state_commit_hash"]
+        try:
+            live_deps = collect_live_dependency_state(db_dir, changeset=bundle, require_closed=require_closed)
+        except ValueError as exc:
+            return False, f"DEPENDENCY_DRIFT: {exc}"
+        if live_deps != recorded_deps:
             drifted_keys = sorted(
-                k for k in (set(live_deps) | set(recorded_deps)) if live_deps.get(k) != recorded_deps.get(k)
+                key for key in (live_deps.keys() | recorded_deps.keys())
+                if live_deps.get(key) != recorded_deps.get(key)
             )
             return False, f"DEPENDENCY_DRIFT: referenced S_t drifted since review for {drifted_keys}"
         live_ev = compute_evidence_snapshot_digest(corpus_dir)
-        recorded_ev = receipt.get("evidence_snapshot_digest")
-        if recorded_ev is not None and live_ev != recorded_ev:
+        if live_ev != recorded_ev:
             return False, "DEPENDENCY_DRIFT: evidence snapshot E_t changed since review."
-        live_ht = compute_state_bound_hash(staging_dir, manifest_path, live_deps, live_ev)
-        if live_ht != expected_ht:
+        if hash_state_commit(live_digest, live_deps, live_ev) != expected_ht:
             return False, "DEPENDENCY_DRIFT: state-dependent commit hash H_t mismatch."
     return True, "ok"
 

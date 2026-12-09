@@ -160,9 +160,19 @@ def make_process(
     }
 
 
-def seed_base_db_and_corpus(root: Path) -> tuple[Path, Path]:
+def seed_base_db_and_corpus(root: Path, *, cow: bool = False) -> tuple[Path, Path]:
     db_dir = root / "base_db"
     corpus_dir = root / "base_corpus"
+    if cow:
+        import sqlite3
+        from contextlib import closing
+
+        from sandbox_store.materialize_base import initialize_store_schema
+
+        db_dir.mkdir(parents=True)
+        with closing(sqlite3.connect(db_dir / "lci_store.sqlite")) as conn:
+            conn.execute("PRAGMA journal_mode=WAL")
+            initialize_store_schema(conn)
     store = TidasStore(db_dir)
     store.put_dataset(make_unit_group_mass())
     store.put_dataset(make_flow_property_mass())

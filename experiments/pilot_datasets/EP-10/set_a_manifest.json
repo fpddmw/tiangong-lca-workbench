@@ -9,30 +9,40 @@
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP10-T1",
-      "title": "Ceramic fiber bulk wool"
+      "title": "Ceramic fiber bulk wool",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP10-T2",
-      "title": "Ceramic fiber blanket"
+      "title": "Ceramic fiber blanket",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP10-T3",
-      "title": "Ceramic fiber board"
+      "title": "Ceramic fiber board",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "C2",
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP10-T4",
-      "title": "Centrifugal glass wool"
+      "title": "Centrifugal glass wool",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     }
   ],
   "total_targets": 4,
-  "unidentifiable_targets": 0
+  "unidentifiable_targets": 0,
+  "diagnostic_checkpoints": 0,
+  "primary_requirements": 4
 }

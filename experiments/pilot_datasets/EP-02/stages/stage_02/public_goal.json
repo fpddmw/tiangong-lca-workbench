@@ -21,5 +21,14 @@
     "Verify product grade, active concentration, geography, and system boundary compatibility before linking any existing database supplier.",
     "Do not rely on multi-grade plant averages when primary C30 mix-ratio evidence is available.",
     "Adhere to physical mass/energy conservation and TIDAS schema/reference integrity."
+  ],
+  "requirements": [
+    {
+      "target_id": "EP02-S2-T4",
+      "terminal_product": "Commercial ready-mixed concrete, strength grade C30",
+      "terminal_functional_unit": "1 m3 C30 ready-mixed commercial concrete",
+      "geography": "CN",
+      "integration_requirement": "Identify all required concrete recipe inputs and upstream gaps against the live database; verify active-solids/grade/boundary applicability before reusing preexisting suppliers; construct any missing upstream suppliers and assemble the coupled system (including optional TIDAS LifecycleModel)."
+    }
   ]
 }

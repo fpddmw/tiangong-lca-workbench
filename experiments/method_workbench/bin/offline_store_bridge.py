@@ -2,8 +2,6 @@
 """Offline transactional commit bridge integrating cow_sandbox H_t = Hash(Delta D_t, S_t, E_t) & 6-state terminal outcomes."""
 from __future__ import annotations
 
-import json
-import sqlite3
 import sys
 from pathlib import Path
 from typing import Any
@@ -16,11 +14,11 @@ for _p in (str(METHOD_WB_ROOT), str(METHOD_WB_ROOT / "bin"), str(EXPERIMENTS_DIR
         sys.path.append(_p)
 
 import dataset_checks.references  # noqa: E402,F401  # pre-load from method_workbench/bin
-from experiments.lci_bench.schemas import entity_key_str, parse_entity_key_str  # noqa: E402
-from experiments.lci_bench.store import extract_dataset_summary  # noqa: E402
+from experiments.lci_bench.review_gate import collect_live_dependency_state  # noqa: E402
 from experiments.sandbox_store.cow_sandbox import (  # noqa: E402
     CommitRejectedError,
     atomic_commit_changeset,
+    build_commit_bundle,
     compute_state_commit_hash,
 )
 
@@ -85,63 +83,9 @@ def enforce_terminal_status(
     return "built"
 
 
-def extract_dependency_state(
-    sandbox_db_dir: Path,
-    staged_records: Any,
-) -> dict[str, dict[str, Any]]:
-    """Collect exact S_t = {key: {sha256, forbid_newer_versions}} referenced by Delta D_t from live D_{t-1}."""
-    sandbox_db_dir = Path(sandbox_db_dir).resolve()
-    db_path = sandbox_db_dir / "lci_store.sqlite"
-    if not db_path.is_file():
-        raise FileNotFoundError(f"Sandbox SQLite DB missing: {db_path}")
-
-    payloads: list[dict[str, Any]] = []
-    if isinstance(staged_records, Path):
-        p = staged_records.resolve()
-        paths = sorted(p.rglob("*.json")) if p.is_dir() else [p]
-        for fp in paths:
-            payloads.append(json.loads(fp.read_text(encoding="utf-8")))
-    elif isinstance(staged_records, dict):
-        if any(k in staged_records for k in ("processDataSet", "flowDataSet", "lifeCycleModelDataSet", "sourceDataSet", "contactDataSet")):
-            payloads.append(staged_records)
-        else:
-            for val in staged_records.values():
-                payloads.append(json.loads(Path(val).read_text(encoding="utf-8")) if isinstance(val, Path) else val)
-    elif isinstance(staged_records, (list, tuple)):
-        for elem in staged_records:
-            payloads.append(json.loads(Path(elem).read_text(encoding="utf-8")) if isinstance(elem, Path) else elem)
-    else:
-        raise TypeError("staged_records must be a Path, dict, or sequence")
-
-    staged_keys: set[str] = set()
-    ref_keys: set[str] = set()
-    for doc in payloads:
-        summary = extract_dataset_summary(doc)
-        staged_keys.add(summary["key"])
-        for edge in summary.get("outgoing_refs") or ():
-            ref_keys.add(edge["target_key"])
-
-    external_refs = sorted(ref_keys - staged_keys)
-    dep_state: dict[str, dict[str, Any]] = {}
-    if not external_refs:
-        return dep_state
-
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    try:
-        for dkey in external_refs:
-            row = conn.execute(
-                "SELECT payload_sha256 FROM entities WHERE key = ?",
-                (dkey,),
-            ).fetchone()
-            if row is not None:
-                dep_state[dkey] = {
-                    "sha256": row["payload_sha256"],
-                    "forbid_newer_versions": True,
-                }
-    finally:
-        conn.close()
-    return dep_state
+def extract_dependency_state(sandbox_db_dir: Path, staged_records: Any) -> dict[str, dict[str, Any]]:
+    """Use the benchmark's dependency contract for alternate offline authoring entry points."""
+    return collect_live_dependency_state(sandbox_db_dir, changeset=build_commit_bundle(staged_records))
 
 
 def compute_ht_for_changeset(
@@ -211,19 +155,23 @@ def commit_with_gates(
         requested_status=requested_terminal_status or default_ok_status,
     )
 
-    deps = dependency_refs if dependency_refs is not None else extract_dependency_state(sandbox_db_dir, staged_records)
+    live_dependencies = extract_dependency_state(sandbox_db_dir, staged_records)
+    deps = live_dependencies if dependency_refs is None else dependency_refs
+    if deps.keys() != live_dependencies.keys():
+        raise ValueError("Frozen dependency snapshot must cover the complete candidate reference set")
     result = atomic_commit_changeset(
         sandbox_db_dir,
         staged_records,
         deps,
         evidence_snapshot_id,
         expected_commit_hash=expected_commit_hash,
+        immutable_versions=True,
         raise_on_error=False,
     )
     if not result.get("committed"):
         return {
             **result,
-            "terminal_status": "unresolved_gate_blocked",
+            "terminal_status": "infra_failed",
             "review_round": review_round,
         }
     return {

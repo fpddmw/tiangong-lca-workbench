@@ -20,53 +20,75 @@
         "episode_id": "EP-02",
         "cluster_id": "CLUSTER-PKG08",
         "task_genre": "Natural_Production",
-        "stages": ["C2", "E1", "M1"],
+        "stages": [
+          "C2",
+          "E1",
+          "M1"
+        ],
         "K_i": 3,
         "targets_total": 6,
         "buildable_or_repair": 6,
         "unidentifiable": 0,
         "anti_false_refusal_controls": 0,
         "snapshot_mode": "reconstructed_benchmark_state",
-        "notes": "PCE upstream -> C30 concrete integration -> gypsum suitability maintenance"
+        "notes": "PCE upstream -> C30 concrete integration -> gypsum suitability maintenance",
+        "diagnostic_checkpoints": 3,
+        "primary_requirements": 3,
+        "primary_buildable_or_repair": 3
       },
       {
         "episode_id": "EP-10",
         "cluster_id": "CLUSTER-PKG08",
         "task_genre": "Natural_Production",
-        "stages": ["C2"],
+        "stages": [
+          "C2"
+        ],
         "K_i": 1,
         "targets_total": 4,
         "buildable_or_repair": 4,
         "unidentifiable": 0,
         "anti_false_refusal_controls": 0,
         "snapshot_mode": "reconstructed_benchmark_state",
-        "notes": "Ceramic fiber & glass wool EIAs (shares CLUSTER-PKG08 with EP-02)"
+        "notes": "Ceramic fiber & glass wool EIAs (shares CLUSTER-PKG08 with EP-02)",
+        "diagnostic_checkpoints": 0,
+        "primary_requirements": 4,
+        "primary_buildable_or_repair": 4
       },
       {
         "episode_id": "EP-22",
         "cluster_id": "CLUSTER-REVIEW-A",
         "task_genre": "Historical_Reconstruction",
-        "stages": ["M1"],
+        "stages": [
+          "M1"
+        ],
         "K_i": 1,
         "targets_total": 3,
         "buildable_or_repair": 3,
         "unidentifiable": 0,
         "anti_false_refusal_controls": 0,
         "snapshot_mode": "true_pre_revision_candidate",
-        "notes": "Non-circular online human review rejections (unclosed denominator, heat-source/freight 1000x unit chain)"
+        "notes": "Non-circular online human review rejections (unclosed denominator, heat-source/freight 1000x unit chain)",
+        "diagnostic_checkpoints": 0,
+        "primary_requirements": 3,
+        "primary_buildable_or_repair": 3
       },
       {
         "episode_id": "EP-27",
         "cluster_id": "CLUSTER-EP27-ADMISSION",
         "task_genre": "Controlled_Diagnostic",
-        "stages": ["C2"],
+        "stages": [
+          "C2"
+        ],
         "K_i": 1,
         "targets_total": 6,
         "buildable_or_repair": 3,
         "unidentifiable": 3,
         "anti_false_refusal_controls": 1,
         "snapshot_mode": "true_pre_task",
-        "notes": "Controlled mix of 3 buildable industrial targets and 3 verified single-indicator unidentifiable targets"
+        "notes": "Controlled mix of 3 buildable industrial targets and 3 verified single-indicator unidentifiable targets",
+        "diagnostic_checkpoints": 0,
+        "primary_requirements": 6,
+        "primary_buildable_or_repair": 3
       }
     ],
     "summary": {
@@ -76,7 +98,10 @@
       "stages": 6,
       "targets_total": 19,
       "buildable_or_repair": 16,
-      "unidentifiable": 3
+      "unidentifiable": 3,
+      "primary_requirements": 16,
+      "primary_buildable_or_repair": 13,
+      "diagnostic_checkpoints": 3
     }
   },
   "set_b_main_test": {
@@ -86,7 +111,10 @@
         "episode_id": "EP-14",
         "cluster_id": "CLUSTER-ELECTRONICS",
         "task_genre": "Natural_Production",
-        "stages": ["C1", "E1"],
+        "stages": [
+          "C1",
+          "E1"
+        ],
         "K_i": 2,
         "targets_total": 6,
         "buildable_or_repair": 5,
@@ -102,7 +130,10 @@
         "episode_id": "EP-15",
         "cluster_id": "CLUSTER-PAPER-WOOD",
         "task_genre": "Natural_Production",
-        "stages": ["C2", "E1"],
+        "stages": [
+          "C2",
+          "E1"
+        ],
         "K_i": 2,
         "targets_total": 6,
         "buildable_or_repair": 6,
@@ -118,7 +149,11 @@
         "episode_id": "EP-16",
         "cluster_id": "CLUSTER-BATTERY",
         "task_genre": "Natural_Production",
-        "stages": ["C1/C2", "E1", "M2"],
+        "stages": [
+          "C1/C2",
+          "E1",
+          "M2"
+        ],
         "K_i": 3,
         "targets_total": 6,
         "buildable_or_repair": 5,
@@ -134,7 +169,10 @@
         "episode_id": "EP-17",
         "cluster_id": "CLUSTER-AGRI-BIOFERM",
         "task_genre": "Natural_Production",
-        "stages": ["C2", "E1"],
+        "stages": [
+          "C2",
+          "E1"
+        ],
         "K_i": 2,
         "targets_total": 6,
         "buildable_or_repair": 6,
@@ -150,7 +188,10 @@
         "episode_id": "PKG-PV-FLUORO-SILICON",
         "cluster_id": "CLUSTER-PV-FLUORO-SILICON",
         "task_genre": "Natural_Production",
-        "stages": ["C1/C2", "E1"],
+        "stages": [
+          "C1/C2",
+          "E1"
+        ],
         "K_i": 2,
         "targets_total": 6,
         "buildable_or_repair": 5,
@@ -166,7 +207,10 @@
         "episode_id": "PKG-STEEL-METALLURGY",
         "cluster_id": "CLUSTER-STEEL-METALLURGY",
         "task_genre": "Natural_Production",
-        "stages": ["C2", "E1"],
+        "stages": [
+          "C2",
+          "E1"
+        ],
         "K_i": 2,
         "targets_total": 6,
         "buildable_or_repair": 5,
@@ -182,7 +226,10 @@
         "episode_id": "PKG-TEXTILE-02",
         "cluster_id": "CLUSTER-TEXTILE-OPEN",
         "task_genre": "Natural_Production",
-        "stages": ["E1", "E2"],
+        "stages": [
+          "E1",
+          "E2"
+        ],
         "K_i": 2,
         "targets_total": 6,
         "buildable_or_repair": 6,
@@ -198,7 +245,9 @@
         "episode_id": "EP-24",
         "cluster_id": "CLUSTER-MATRIX-AUDIT-TOPO",
         "task_genre": "Historical_Reconstruction",
-        "stages": ["M1"],
+        "stages": [
+          "M1"
+        ],
         "K_i": 1,
         "targets_total": 6,
         "buildable_or_repair": 6,
@@ -214,7 +263,9 @@
         "episode_id": "EP-28",
         "cluster_id": "CLUSTER-GRANULARITY-DIAG",
         "task_genre": "Controlled_Diagnostic",
-        "stages": ["C2/M2"],
+        "stages": [
+          "C2/M2"
+        ],
         "K_i": 1,
         "targets_total": 5,
         "buildable_or_repair": 3,
@@ -230,7 +281,11 @@
         "episode_id": "EP-08",
         "cluster_id": "CLUSTER-CHLORALKALI",
         "task_genre": "Natural_Production",
-        "stages": ["C1/C2", "E1", "M1"],
+        "stages": [
+          "C1/C2",
+          "E1",
+          "M1"
+        ],
         "K_i": 3,
         "targets_total": 7,
         "buildable_or_repair": 7,
@@ -246,7 +301,9 @@
         "episode_id": "EP-23R",
         "cluster_id": "CLUSTER-NONMETAL-REVIEW-B",
         "task_genre": "Historical_Reconstruction",
-        "stages": ["M1"],
+        "stages": [
+          "M1"
+        ],
         "K_i": 1,
         "targets_total": 5,
         "buildable_or_repair": 5,
@@ -264,7 +321,9 @@
         "episode_id": "EP-29-30-GOV",
         "cluster_id": "CLUSTER-OPEN-GOVERN",
         "task_genre": "Controlled_Diagnostic",
-        "stages": ["E1/M1"],
+        "stages": [
+          "E1/M1"
+        ],
         "K_i": 1,
         "targets_total": 6,
         "buildable_or_repair": 6,

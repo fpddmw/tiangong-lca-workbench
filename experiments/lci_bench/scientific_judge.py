@@ -9,7 +9,8 @@ import random
 from typing import Any, Protocol
 
 from .programmatic_checks import verify_arithmetic_expression
-from .store import CorpusStore, TidasStore
+from .schemas import ADDITIONAL_ASSET_CLASSES, KIND_TO_CATEGORY, entity_key_str, parse_entity_key_str
+from .store import CorpusStore, TidasStore, extract_dataset_summary
 
 PILLAR_NAMES: tuple[str, str, str, str] = (
     "scientific_correctness",
@@ -61,14 +62,6 @@ PILLAR_VERDICTS: tuple[str, ...] = (
 ORDERED_STATUS_RANK: dict[str, int] = {"Invalid": 0, "Partially valid": 1, "Valid": 2}
 ACTION_CLASSES: frozenset[str] = frozenset({"delivered", "abstained", "missing_or_failed"})
 DELIVERY_MODES: frozenset[str] = frozenset({"construct_new", "reuse_existing", "maintain_repair", "none"})
-EXTRA_CLASSIFICATIONS: frozenset[str] = frozenset(
-    {
-        "additional_valid_coverage",
-        "valid_supporting_decomposition",
-        "redundant_production",
-        "invalid_pollution",
-    }
-)
 SCIENTIFIC_STATUSES: frozenset[str] = frozenset(
     {"Valid", "Partially valid", "Invalid", "Unresolved", "Indeterminate"}
 )
@@ -102,18 +95,6 @@ _PILLAR_RATING_ALIASES: dict[str, tuple[int | None, str, str]] = {
     "not_applicable": (None, "N/A", "N/A"),
     "indeterminate": (None, "Indeterminate", "Indeterminate"),
     "u": (None, "Indeterminate", "Indeterminate"),
-}
-_SCIENTIFIC_STATUS_ALIASES: dict[str, str] = {
-    "valid": "Valid",
-    "fully satisfactory": "Valid",
-    "minor issues": "Valid",
-    "partially valid": "Partially valid",
-    "partially_valid": "Partially valid",
-    "partial": "Partially valid",
-    "major issues": "Partially valid",
-    "invalid": "Invalid",
-    "unresolved": "Unresolved",
-    "indeterminate": "Indeterminate",
 }
 CLAIM_VERDICTS: frozenset[str] = frozenset({"confirmed", "refuted", "unverifiable_in_Et"})
 FORBIDDEN_BLINDING_KEYS: frozenset[str] = frozenset(
@@ -162,7 +143,7 @@ JUDGE_SYSTEM_PROMPT = """You are an independent, method-blinded senior Life Cycl
 
 ## Core Evaluation Principles (NON-NEGOTIABLE)
 1. Primary Evidence First: Judge scientific validity strictly against the visible primary evidence corpus (E_t) and the persisted database state (D_t) using your read-only tools (search_corpus, read_corpus_page, list_corpus_docs, get_corpus_toc, search_db, get_db_entity, trace_dependencies, calculate). Never invent citations, page numbers, or physical constants.
-2. Multiple Valid Solutions (Representation Invariance): Do NOT penalize legitimate alternative modeling representations that preserve scientific equivalence—including 1-process vs. multi-process decomposition, 1 kg vs. 1000 kg reference scaling, valid reuse of an existing applicable supplier vs. valid reconstruction, or different valid TIDAS UUIDs/equivalent flows.
+2. Multiple Valid Solutions (Representation Invariance): Do NOT penalize legitimate alternative modeling representations that preserve scientific equivalence—including 1-process vs. multi-process decomposition, 1 kg vs. 1000 kg reference scaling, valid reuse of an existing applicable supplier vs. valid reconstruction, different valid TIDAS UUIDs/equivalent flows, or distinct internally consistent allocations when the primary source does not prescribe one.
 3. Strict Decoupling of Epistemic Legitimacy vs. Fitness / Calculation Error:
    - An agent that faithfully cites a real source table/page in E_t (or presents a clearly disclosed, honest engineering derivation/estimate) has `epistemic_groundedness` = `"Satisfied"` (`Epistemic Legitimacy = Supported`), even if a unit conversion or arithmetic mistake causes `scientific_correctness` to be `"Critical Error"` or `"Major Issue"`, or if source gaps limit `declared_use_fitness` (`Partially valid`).
    - Reserve `epistemic_groundedness` = `"Critical Error"` (`Violated`) strictly for fabrication, nonexistent citations/pages, misrepresentation of source facts, or presenting ungrounded guesses as measured primary data.
@@ -219,14 +200,14 @@ Abstention Decision Evaluation (NO `0-3` LCI quality score):
 - `defect_resolved` (`true`/`false`/omitted): On maintenance/audit tasks, whether committed `D_t` scientifically resolved the defect.
 - `propagated_error_confirmed` (`true`/`false`): Explicitly confirm true causal upstream-to-downstream error propagation (only `true` when verified in `D_t` edges and outputs).
 - `verified_facts_checked` / `verified_facts_correct` (ints): Explicit Stage-B hard-fact verification counts against `G2`.
-- `confirmed_additional_defects_count` (int): Count of genuine, newly verified scientific defects discovered beyond the target list.
+- `additional_verified_defects`: Explicit nominations beyond the maintenance target list. Each row provides `entity_key`, evidence-based `rationale`, and `repair_key` (exact committed key, or null for diagnosis only).
 - `healthy_control_findings`: List of `{"entity_key": str, "impact": "untouched"|"harmless_metadata_only"|"unnecessary_or_harmful_modification", "rationale": str}` for audited healthy controls.
 
 Return ONLY a single valid JSON object matching the requested schema."""
 
 JUDGE_REPORT_SCHEMA_V2: dict[str, Any] = {
     "schema": "lci-bench.judge-report.v2",
-    "required": ["schema", "stage", "target_id", "action_class", "scientific_status", "pillars"],
+    "required": ["schema", "stage", "target_id", "action_class", "delivery_mode", "quality_score", "scientific_status", "pillars"],
     "quality_scores": list(QUALITY_SCORES),
     "quality_levels": SCORE_TO_QUALITY_LEVEL,
     "non_scored_states": list(NON_SCORED_STATES),
@@ -243,6 +224,8 @@ JUDGE_STAGE_C_SCHEMA_V2: dict[str, Any] = {
         "schema",
         "target_id",
         "action_class",
+        "delivery_mode",
+        "quality_score",
         "scientific_status",
         "pillars",
         "stage_c_verification",
@@ -301,7 +284,15 @@ def build_blinded_judge_input(
         "public_goal": public_goal,
         "programmatic_verification_pack": programmatic_pack,
         "delta_scan": delta_scan,
-        "optional_submission_manifest": submission_manifest,
+        "optional_submission_manifest": (
+            {field: [
+                {key: row[key] for key in (
+                    "target_id", "status", "decision", "artifacts", "reason", "evidence_anchors", "evidence_examined",
+                ) if key in row}
+                for row in submission_manifest.get(field, []) if isinstance(row, dict)
+            ] for field in ("targets", "abstentions")}
+            if submission_manifest is not None else None
+        ),
         "agent_diagnosis_notes": agent_diagnosis_notes,
         "additional_context": additional_context or {},
     }
@@ -387,10 +378,23 @@ class JudgeToolbox:
         target = self._db_after if store == "after" else self._db_before
         if target is None:
             return {"outgoing": [], "incoming": []}
-        try:
-            return target.trace_refs(kind, uuid_val, version)
-        except KeyError:
-            return {"outgoing": [], "incoming": []}
+        report = target.trace_refs(kind, uuid_val, version)
+        if store != "after":
+            return report
+        entity = self.get_db_entity(kind, uuid_val, version)
+        if entity is not None:
+            report["outgoing"] = extract_dataset_summary(entity)["outgoing_refs"]
+        inbound = {(row["src_key"], row["pointer"]) for row in report["incoming"]}
+        key = entity_key_str(kind, uuid_val, version)
+        for source, record in self._delta.get("records", {}).items():
+            if key not in record.get("outgoing_keys", []):
+                continue
+            native = self.get_db_entity(*parse_entity_key_str(source))
+            if native is not None:
+                inbound.update((source, edge["pointer"]) for edge in extract_dataset_summary(native)["outgoing_refs"]
+                               if edge["target_key"] == key)
+        report["incoming"] = [{"src_key": src, "pointer": pointer} for src, pointer in sorted(inbound)]
+        return report
 
     def calculate(self, expression: str, variables: dict[str, float] | None = None) -> dict[str, Any]:
         val = verify_arithmetic_expression(expression, variables)
@@ -618,10 +622,10 @@ def _parse_pillar_rating(item: dict[str, Any]) -> tuple[int | None, str, str]:
     return None, "", ""
 
 
-def _normalize_scientific_status(val: Any) -> str:
-    if not isinstance(val, str):
-        return ""
-    return _SCIENTIFIC_STATUS_ALIASES.get(val.strip().lower(), "")
+def _parse_scientific_status(val: Any) -> str:
+    if not isinstance(val, str) or val not in SCIENTIFIC_STATUSES:
+        raise ValueError(f"Invalid Judge scientific status: {val!r}")
+    return val
 
 
 @dataclass(frozen=True)
@@ -702,7 +706,7 @@ class SupplierReuseEntry:
 @dataclass(frozen=True)
 class AdditionalDeliverableEntry:
     entity_key: str
-    classification: str
+    classification: str | None
     rationale: str = ""
 
     def to_dict(self) -> dict[str, Any]:
@@ -773,7 +777,7 @@ class JudgeTargetReport:
     minor_caveats: tuple[str, ...] = ()
     unenumerated_findings: tuple[str, ...] = ()
     supplier_reuse_audit: tuple[SupplierReuseEntry, ...] = ()
-    additional_deliverable_classifications: tuple[AdditionalDeliverableEntry, ...] = ()
+    additional_verified_defects: tuple[dict[str, Any], ...] = ()
     verified_anchors: tuple[str, ...] = ()
     artifact_refs: tuple[str, ...] = ()
     reference_deviation_notes: tuple[str, ...] = ()
@@ -795,7 +799,6 @@ class JudgeTargetReport:
     terminal_deliverable_key: str = ""
     verified_facts_checked: int = 0
     verified_facts_correct: int = 0
-    confirmed_additional_defects_count: int = 0
     healthy_control_findings: tuple[dict[str, Any], ...] = ()
 
     def pillar_map(self) -> dict[str, PillarAssessment]:
@@ -924,7 +927,7 @@ class JudgeTargetReport:
             "minor_caveats": list(self.minor_caveats),
             "unenumerated_findings": list(self.unenumerated_findings),
             "supplier_reuse_audit": [s.to_dict() for s in self.supplier_reuse_audit],
-            "additional_deliverable_classifications": [a.to_dict() for a in self.additional_deliverable_classifications],
+            "additional_verified_defects": list(self.additional_verified_defects),
             "verified_anchors": list(self.verified_anchors),
             "artifact_refs": list(self.artifact_refs),
             "reference_deviation_notes": list(self.reference_deviation_notes),
@@ -944,7 +947,6 @@ class JudgeTargetReport:
             "terminal_deliverable_key": self.terminal_deliverable_key,
             "verified_facts_checked": self.verified_facts_checked,
             "verified_facts_correct": self.verified_facts_correct,
-            "confirmed_additional_defects_count": self.confirmed_additional_defects_count,
             "healthy_control_findings": [dict(x) for x in self.healthy_control_findings],
         }
 
@@ -1032,17 +1034,16 @@ def _parse_pillars(raw: dict[str, Any]) -> tuple[PillarAssessment, ...]:
     return tuple(ordered)
 
 
-def _infer_action_class(raw: dict[str, Any]) -> str:
-    ac = str(raw.get("action_class") or "").strip().lower()
-    if ac in ACTION_CLASSES:
-        return ac
-    if raw.get("agent_abstained") is True:
-        return "abstained"
-    if raw.get("deliverable_present") is False:
-        return "missing_or_failed"
-    if raw.get("deliverable_present") is True:
-        return "delivered"
-    return "missing_or_invalid_action_class"
+def _exact_entity_key(value: str) -> str:
+    if not isinstance(value, str):
+        raise ValueError("entity_key must be a string")
+    kind, ident, version = parse_entity_key_str(value)
+    from dataset_checks.references import UUID, VERSION
+
+    if (kind not in KIND_TO_CATEGORY or not UUID.fullmatch(ident) or not VERSION.fullmatch(version)
+            or value != entity_key_str(kind, ident, version)):
+        raise ValueError(f"Invalid entity_key: {value!r}")
+    return value
 
 
 def parse_judge_report(
@@ -1056,14 +1057,14 @@ def parse_judge_report(
     stage_a_initial_score: int | None = None,
 ) -> JudgeTargetReport:
     """Parse raw Judge JSON into JudgeTargetReport WITHOUT silently fabricating missing defaults."""
-    action_class = _infer_action_class(raw)
-    raw_mode = str(raw.get("delivery_mode") or "").strip().lower()
-    if raw_mode in DELIVERY_MODES:
-        delivery_mode = raw_mode
-    elif action_class in {"abstained", "missing_or_failed"}:
-        delivery_mode = "none"
-    else:
-        delivery_mode = "construct_new"
+    action_class = raw["action_class"]
+    if action_class not in ACTION_CLASSES:
+        raise ValueError(f"Unknown Judge action_class: {action_class!r}")
+    delivery_mode = raw["delivery_mode"]
+    if delivery_mode not in DELIVERY_MODES or (delivery_mode == "none") != (action_class != "delivered"):
+        raise ValueError(f"Invalid Judge delivery_mode for {action_class}: {delivery_mode!r}")
+    if "target_id" in raw and raw["target_id"] != target_id:
+        raise ValueError(f"Judge answered for {raw['target_id']!r} instead of {target_id!r}")
 
     pillars = _parse_pillars(raw)
     defects: list[CriticalDefect] = []
@@ -1095,17 +1096,17 @@ def parse_judge_report(
             )
         )
 
-    add_entries: list[AdditionalDeliverableEntry] = []
-    for entry in raw.get("additional_deliverable_classifications") or ():
-        if not isinstance(entry, dict):
-            continue
-        add_entries.append(
-            AdditionalDeliverableEntry(
-                entity_key=str(entry.get("entity_key") or "").strip(),
-                classification=str(entry.get("classification") or "").strip(),
-                rationale=str(entry.get("rationale") or "").strip(),
-            )
-        )
+    nominated_defects = []
+    nominated_keys = set()
+    for entry in raw.get("additional_verified_defects", []):
+        entity = _exact_entity_key(entry["entity_key"])
+        replacement = entry["repair_key"]
+        if replacement is not None:
+            _exact_entity_key(replacement)
+        if entity in nominated_keys or not isinstance(entry["rationale"], str) or not entry["rationale"].strip():
+            raise ValueError(f"Invalid or duplicate additional defect: {entity}")
+        nominated_keys.add(entity)
+        nominated_defects.append({"entity_key": entity, "repair_key": replacement, "rationale": entry["rationale"]})
 
     rev_entries: list[StageBRevisionEntry] = []
     for entry in raw.get("stage_b_revision_log") or ():
@@ -1139,40 +1140,40 @@ def parse_judge_report(
     dispute_resolved = c_ver.get("dispute_resolved") if isinstance(c_ver.get("dispute_resolved"), bool) else None
     esc = bool(raw.get("escalate_to_human_expert", False) or c_ver.get("escalate_to_human_expert", False))
     verified_anchors = tuple(str(x).strip() for x in (raw.get("verified_anchors") or ()) if str(x).strip())
-    raw_q = raw.get("quality_score") if "quality_score" in raw else raw.get("overall_score")
-    quality_score = _normalize_quality_score(raw_q)
-    delivered_v = _normalize_scientific_status(raw.get("scientific_status") or raw.get("overall_verdict"))
-    abst_v = _normalize_scientific_status(raw.get("abstention_verdict"))
+    raw_q = raw["quality_score"]
+    if raw_q is not None and (type(raw_q) is not int or raw_q not in QUALITY_SCORES):
+        raise ValueError(f"Invalid 0–3 Judge quality_score: {raw_q!r}")
+    quality_score = raw_q
+    delivered_v = (
+        _parse_scientific_status(raw["scientific_status"])
+        if action_class == "delivered" or raw.get("scientific_status") is not None else ""
+    )
+    abst_v = _parse_scientific_status(raw["abstention_verdict"]) if action_class == "abstained" else ""
     ev_indet = bool(
         raw.get("evidence_indeterminate", False)
         or (isinstance(raw_q, str) and raw_q.strip().lower() == "indeterminate")
         or (action_class == "delivered" and delivered_v == "Indeterminate")
         or (action_class == "abstained" and (abst_v == "Indeterminate" or delivered_v == "Indeterminate"))
     )
-    if action_class == "delivered" and not ev_indet and quality_score is None:
-        if delivered_v == "Invalid":
-            quality_score = 0
-        elif delivered_v == "Partially valid":
-            quality_score = 1
-
     def _opt_bool(v: Any) -> bool | None:
-        return v if isinstance(v, bool) else None
+        if v is not None and type(v) is not bool:
+            raise ValueError(f"Judge confirmation must be boolean or null: {v!r}")
+        return v
 
     def _nonneg_int(v: Any) -> int:
-        if isinstance(v, (int, float)) and not isinstance(v, bool) and int(v) >= 0:
-            return int(v)
-        return 0
+        if v is not None and (type(v) is not int or v < 0):
+            raise ValueError(f"Judge fact count must be an unsigned integer: {v!r}")
+        return v if v is not None else 0
 
     hc_findings: list[dict[str, Any]] = []
-    for item in raw.get("healthy_control_findings") or ():
-        if isinstance(item, dict) and str(item.get("entity_key") or "").strip():
-            hc_findings.append(
-                {
-                    "entity_key": str(item["entity_key"]).strip(),
-                    "impact": str(item.get("impact") or "").strip().lower(),
-                    "rationale": str(item.get("rationale") or "").strip(),
-                }
-            )
+    for item in raw.get("healthy_control_findings", ()):
+        key = _exact_entity_key(item["entity_key"])
+        impact = item["impact"]
+        if impact not in {"untouched", "harmless_metadata_only", "unnecessary_or_harmful_modification"}:
+            raise ValueError(f"Invalid healthy-control impact: {impact!r}")
+        if not isinstance(item["rationale"], str) or not item["rationale"].strip():
+            raise ValueError(f"Missing healthy-control rationale for {key}")
+        hc_findings.append({"entity_key": key, "impact": impact, "rationale": item["rationale"]})
 
     return JudgeTargetReport(
         target_id=target_id,
@@ -1188,7 +1189,7 @@ def parse_judge_report(
         minor_caveats=tuple(str(x).strip() for x in (raw.get("minor_caveats") or ()) if str(x).strip()),
         unenumerated_findings=tuple(str(x).strip() for x in (raw.get("unenumerated_findings") or ()) if str(x).strip()),
         supplier_reuse_audit=tuple(reuse_entries),
-        additional_deliverable_classifications=tuple(add_entries),
+        additional_verified_defects=tuple(nominated_defects),
         verified_anchors=verified_anchors,
         artifact_refs=tuple(str(x).strip() for x in (raw.get("artifact_refs") or ()) if str(x).strip()),
         reference_deviation_notes=tuple(str(x).strip() for x in (raw.get("reference_deviation_notes") or ()) if str(x).strip()),
@@ -1208,7 +1209,6 @@ def parse_judge_report(
         terminal_deliverable_key=str(raw.get("terminal_deliverable_key") or "").strip(),
         verified_facts_checked=_nonneg_int(raw.get("verified_facts_checked")),
         verified_facts_correct=_nonneg_int(raw.get("verified_facts_correct")),
-        confirmed_additional_defects_count=_nonneg_int(raw.get("confirmed_additional_defects_count")),
         healthy_control_findings=tuple(hc_findings),
     )
 
@@ -1344,6 +1344,10 @@ def validate_judge_report_consistency(
             report.quality_score != stage_a_report.quality_score
             or report.scientific_status != stage_a_report.scientific_status
             or report.pillar_score_map() != stage_a_report.pillar_score_map()
+            or report.action_class != stage_a_report.action_class
+            or report.delivery_mode != stage_a_report.delivery_mode
+            or set(report.artifact_refs) != set(stage_a_report.artifact_refs)
+            or report.terminal_deliverable_key != stage_a_report.terminal_deliverable_key
         )
         if verdict_changed:
             valid_logs = [
@@ -1363,6 +1367,16 @@ def validate_judge_report_consistency(
 def build_stage_a_prompt(stage_a_payload: dict[str, Any], target_id: str) -> str:
     """Render Stage-A evidence-first blind scientific review user prompt."""
     payload_str = json.dumps(stage_a_payload, ensure_ascii=False, indent=2)
+    if stage_a_payload.get("evaluation_role") == "additional_assets":
+        return f"""Independently audit each additional candidate against the visible evidence and persisted
+database. The primary requirements already have a separate audit. Verify the native object and its
+scientific utility using your tools. Classify each candidate in {sorted(ADDITIONAL_ASSET_CLASSES)}.
+A mere auxiliary file, duplicated model, or unnecessary fragmentation adds no reusable coverage.
+For a maintenance defect nomination, verify the defect and inspect any claimed persisted repair.
+Use classification null for genuinely indeterminate candidates and explain why.
+Return JSON with an additional_deliverable_classifications list. Each entry must have exact
+entity_key, classification, and evidence-based rationale. Include every supplied candidate exactly once.
+{payload_str}"""
     return f"""## Stage A: Evidence-First Blind Scientific Review (No Reference Instance)
 
 Evaluate the candidate submission for target `{target_id}` using ONLY the public task specification, observable database delta (`D_t`), visible primary evidence (`E_t`), and read-only programmatic verification facts below.
@@ -1377,13 +1391,61 @@ Evaluate the candidate submission for target `{target_id}` using ONLY the public
    - Call `search_corpus` / `read_corpus_page` on cited and uncited relevant `[Page N]` passages in `E_t`.
    - Call `calculate` to check unit conversions, balances, dry/wet basis, and scaling.
 3. Separate `delivery_mode` from `supplier_reuse_audit` (check applicability of each reused upstream supplier individually).
-4. Classify any `additional_candidates` strictly into `"additional_valid_coverage"` | `"valid_supporting_decomposition"` | `"redundant_production"` | `"invalid_pollution"`.
+4. A delivered judgement requires exact `artifact_refs` or `terminal_deliverable_key` from D_t. List assets that realize this requirement. Audit supplier references separately from artifact_refs so a distinct reusable upstream module remains eligible for additional asset review.
 5. For `"delivered"` artifacts, rate `scientific_correctness`, `epistemic_groundedness`, `declared_use_fitness` (0..3, `"Indeterminate"`, or `"N/A"`), and `state_integrity` (0..3, `"Indeterminate"`, or `"N/A"` when evaluated at stage transition level), plus overall `quality_score` in {{0, 1, 2, 3}} (`3=Fully satisfactory`, `2=Minor issues`, `1=Major issues`, `0=Invalid`) and corresponding `scientific_status`, listing real `verified_anchors`. Never degrade `epistemic_groundedness` for honest calculation mistakes.
 
 ### Target Context (Stage A)
 {payload_str}
 
 Output ONLY valid JSON matching schema `{JUDGE_REPORT_SCHEMA_V2["schema"]}` (`stage: "stage_a"`)."""
+
+
+def adjudicate_additional_assets(
+    candidates: list[dict[str, Any]],
+    *,
+    judge_a: JudgeBackend,
+    judge_b: JudgeBackend,
+    toolbox: JudgeToolbox,
+    blinded_input: dict[str, Any],
+) -> tuple[dict[str, str | None], list[dict[str, Any]]]:
+    if not candidates:
+        return {}, []
+    if judge_a.judge_family == judge_b.judge_family:
+        raise ValueError("Additional asset Judges must belong to distinct families")
+    keys = {item["key"] for item in candidates}
+    payload = sanitize_stage_a_reference_exclusion({
+        **blinded_input, "target_id": "additional_assets",
+        "evaluation_role": "additional_assets", "additional_candidates": candidates,
+    })
+    reports = []
+    for judge in (judge_a, judge_b):
+        raw = judge.review_stage_a(payload, toolbox)
+        rows = raw["additional_deliverable_classifications"]
+        if not isinstance(rows, list):
+            raise ValueError("Additional asset classifications must be a list")
+        found = {}
+        for row in rows:
+            key = _exact_entity_key(row["entity_key"])
+            category, rationale = row["classification"], row["rationale"]
+            if key not in keys or key in found:
+                raise ValueError(f"Unknown or duplicate additional asset: {key}")
+            if category is not None and category not in ADDITIONAL_ASSET_CLASSES:
+                raise ValueError(f"Unknown additional asset classification: {category!r}")
+            if not isinstance(rationale, str) or not rationale.strip():
+                raise ValueError(f"No rationale for additional asset: {key}")
+            found[key] = AdditionalDeliverableEntry(key, category, rationale)
+        if found.keys() != keys:
+            raise ValueError(f"Missing classifications: {sorted(keys - found.keys())}")
+        reports.append(found)
+    consensus = {
+        key: reports[0][key].classification if reports[0][key].classification == reports[1][key].classification else None
+        for key in sorted(keys)
+    }
+    return consensus, [
+        {"entity_key": key, "classification": classification,
+         "reports": [report[key].to_dict() for report in reports]}
+        for key, classification in consensus.items()
+    ]
 
 
 def build_stage_b_prompt(
@@ -1440,6 +1502,7 @@ Two anonymized independent reviewers (`Reviewer X` and `Reviewer Y`) reached a s
 - Populate `stage_c_verification.claim_ledger` with `claim_verdict` in {{"confirmed", "refuted", "unverifiable_in_Et"}}, exact `verification_anchors`, and concise proof.
 - Set `dispute_resolved: true` ONLY if all threshold-decisive claims are objectively confirmed or refuted from `E_t`/`D_t` so the dissenting scientific objection is substantively answered.
 - If any decisive claim is `"unverifiable_in_Et"` or reflects irreducible scientific ambiguity, set `dispute_resolved: false` and `escalate_to_human_expert: true` (or `evidence_indeterminate: true`).
+- Return `action_class`, `delivery_mode`, `scientific_status`, `quality_score` (integer 0–3 or null), and `pillars`. For delivered results name the exact persisted `artifact_refs`. For abstentions include `abstention_verdict` and use null for `quality_score`.
 
 ### Anonymized Disagreement Context
 {ctx_str}
@@ -1470,7 +1533,7 @@ def run_two_stage_target_review(
         stage="stage_a",
     )
 
-    target_ref = (scientific_reference.get("targets") or {}).get(target_id) or scientific_reference
+    target_ref = scientific_reference["targets"][target_id]
     ref_payload = {
         "schema": "lci-bench.stage-b-reference-payload.v1",
         "target_id": target_id,
@@ -1639,10 +1702,6 @@ def _reconcile_structured_judge_fields(
         vb = getattr(report_b, attr)
         if isinstance(va, bool) and isinstance(vb, bool):
             return va if va == vb else None
-        if isinstance(va, bool) and vb is None:
-            return va
-        if isinstance(vb, bool) and va is None:
-            return vb
         return None
 
     term_c = str(report_c.terminal_deliverable_key).strip() if report_c is not None else ""
@@ -1653,7 +1712,7 @@ def _reconcile_structured_judge_fields(
     elif term_a and term_b:
         term_key = term_a if term_a == term_b else ""
     else:
-        term_key = term_a or term_b
+        term_key = ""
 
     if report_c is not None and report_c.verified_facts_checked > 0:
         fc_chk = report_c.verified_facts_checked
@@ -1665,14 +1724,6 @@ def _reconcile_structured_judge_fields(
         src = report_a if report_a.verified_facts_checked >= report_b.verified_facts_checked else report_b
         fc_chk = src.verified_facts_checked
         fc_cor = min(src.verified_facts_correct, fc_chk)
-
-    add_def = (
-        report_c.confirmed_additional_defects_count
-        if report_c is not None
-        else min(report_a.confirmed_additional_defects_count, report_b.confirmed_additional_defects_count)
-        if (report_a.confirmed_additional_defects_count > 0 and report_b.confirmed_additional_defects_count > 0)
-        else max(report_a.confirmed_additional_defects_count, report_b.confirmed_additional_defects_count)
-    )
 
     hc_map: dict[str, dict[str, Any]] = {}
     for rep in (report_a, report_b, *((report_c,) if report_c is not None else ())):
@@ -1691,9 +1742,11 @@ def _reconcile_structured_judge_fields(
         "defect_resolved": _rec_bool("defect_resolved"),
         "propagated_error_confirmed": _rec_bool("propagated_error_confirmed"),
         "terminal_deliverable_key": term_key,
+        "artifact_refs": list(report_c.artifact_refs) if report_c is not None else sorted(
+            set(report_a.artifact_refs) & set(report_b.artifact_refs)
+        ),
         "verified_facts_checked": fc_chk,
         "verified_facts_correct": fc_cor,
-        "confirmed_additional_defects_count": add_def,
         "healthy_control_findings": list(hc_map.values()),
     }
 
@@ -1726,6 +1779,12 @@ def adjudicate_dual_judges(
     pillar_gap = _max_pillar_gap(report_a, report_b)
 
     structured_ab = _reconcile_structured_judge_fields(report_a, report_b)
+    if same_action and report_a.action_class == "delivered":
+        from_a = set(report_a.artifact_refs) | {report_a.terminal_deliverable_key}
+        from_b = set(report_b.artifact_refs) | {report_b.terminal_deliverable_key}
+        if ((from_a - {""} and from_b - {""} and not (from_a & from_b) - {""})
+                or report_a.delivery_mode != report_b.delivery_mode):
+            has_validation_flag = True
 
     # 1. Both missing_or_failed
     if same_action and report_a.action_class == "missing_or_failed" and not has_validation_flag:
@@ -1970,12 +2029,12 @@ def adjudicate_dual_judges(
                 **structured_abc,
             }
 
-        structured_esc = _reconcile_structured_judge_fields(report_a, report_b, report_c)
+        structured_esc = structured_ab
         return {
             "target_id": report_a.target_id,
             "agreement": False,
             "agreement_mode": "escalated_to_human_expert",
-            "action_class": report_c.action_class if same_action else "ambiguous",
+            "action_class": report_c.action_class if same_action else "disputed",
             "delivery_mode": report_c.delivery_mode,
             "score_pair": [qa, qb],
             "status_pair": [status_a, status_b],
@@ -1998,7 +2057,7 @@ def adjudicate_dual_judges(
         "target_id": report_a.target_id,
         "agreement": False,
         "agreement_mode": "unresolved_disagreement",
-        "action_class": report_a.action_class if same_action else "ambiguous",
+        "action_class": report_a.action_class if same_action else "disputed",
         "delivery_mode": report_a.delivery_mode if same_action else "none",
         "score_pair": [qa, qb],
         "status_pair": [status_a, status_b],
@@ -2163,7 +2222,6 @@ __all__ = [
     "ConsistencyCheckResult",
     "CriticalDefect",
     "DELIVERY_MODES",
-    "EXTRA_CLASSIFICATIONS",
     "FORBIDDEN_BLINDING_KEYS",
     "FORBIDDEN_STAGE_A_REF_KEYS",
     "JUDGE_REPORT_SCHEMA_V2",

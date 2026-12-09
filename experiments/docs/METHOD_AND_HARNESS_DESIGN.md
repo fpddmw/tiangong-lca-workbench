@@ -75,7 +75,7 @@
 | **2. Agent Harness（宿主执行环境）** | `Codex`（官方 CLI）、`DSH`（DeepSeek Harness）、`Devin`（仅作为真实生产执行环境，不冒充独立基础模型家族）、`Gemini CLI`（可选补充）；`Claude CLI` 明确不纳入正式实验 |
 | **3. 智能体组织方式（Organization）** | `DirectAutonomous`（保留原生子代理）、`ModularRAG-LCA`、`RolePipeline-MAS`、`LCI-Workbench`，及 `Strict-Single-Agent`、`Native-Orchestrator`、`Autonomous-Review-Gate` 等机制对照 |
 | **4. 角色算力路由（Role Routing）** | 同构栈（`homo-codex` / `homo-dsh` / `homo-gemini`，严禁跨模型兜底） vs 真实生产异构路由（`wb-production`，预先固定池优先级并仅允许可审计的传输层失败兜底） |
-| **5. 统一阶段资源信封（Budget Envelope）** | 全阶段统一墙钟上限 `max_wall_seconds`、累计活跃智能体工时 `max_cumulative_agent_seconds`、阶段 Token 预算上限与父子会话完整遥测 |
+| **5. 统一阶段资源信封（Budget Envelope）** | 默认采用**自然跑完模式（Natural-Completion Mode）**：不设累计并发工时限流或人工 Token 封顶，仅保留 `14400s`（4 小时）防死锁墙钟底线；全程精确记录父+子会话完整 Token、累计智能体工时与挂钟耗时入效率维度 $E$ |
 
 > [!IMPORTANT]
 > 从 `Codex + GPT-6.2-sol` 切换至 `DSH + DeepSeek-V4.1` 或 `Gemini CLI` 时，基础模型、系统提示词、工具调用机制与上下文调度同时发生变化。因此，跨栈复现证明的是 `LCI-Workbench` 在不同 **Model–Harness Stacks** 下的稳健性，而非严格剥离 Harness 的纯基础模型泛化；同时 **不使用 `Claude CLI`**，外部评审端通过具备只读工具能力的独立 HTTP API（如 `Gemini API` + `OpenAI API` + `DeepSeek/独立 API`）运行。
@@ -108,7 +108,7 @@
 面对 [`active_benchmark_roster.json`](active_benchmark_roster.json) 选定的测试集 **`Set B`（`12` 个独立场景簇 / `22` 个自然阶段 / `71` 个核心目标；并列汇报 `9` 个严格零接触簇与全集 `12` 簇）**，所有跨阶段运行在阶段切换时**强制清空所有对话记忆与上下文缓存，仅允许通过持久化数据库状态交接**。
 
 ### 3.1 `Set A` 预注册校准门与 `M1 / M2` 冻结规则
-- **主力底座 `M1` 选择规则**：`Codex (gpt-6.2-sol, xhigh)` 为首选主实验栈 `M1`（`DSH (deepseek-v41-1M)` 为 `M2`，`Gemini CLI` 为可选 `M3`）。但正式冻结前必须先通过 **`Set A`（`4` 场景 / `6` 阶段 / `19` 目标）** 实测校准吞吐、完成率、额度稳定性、统一预算控制与**父+子会话完整遥测非零率**。
+- **主力底座 `M1` 选择规则**：`Codex (gpt-6.2-sol, xhigh)` 为首选主实验栈 `M1`（`DSH (deepseek-v41-1M)` 为 `M2`，`Gemini CLI` 为可选 `M3`）。但正式冻结前必须先通过 **`Set A`（`4` 场景 / `6` 阶段 / `19` 参考条目）** 实测校准吞吐、完成率、额度稳定性、统一预算控制与**父+子会话完整遥测非零率**。
 - **确定性切换与配对约束**：若 `Set A` 实测确认 `Codex` 额度无法稳定完成 `Set B` 全量 + 核心 `R=3` 重复，则在**进入任何 `Set B` 跑批前**将 `M1` 切换为 `DSH`、`M2` 设为 `Codex`（**严禁按 `Set B` 谁分高倒选 `M1`**）。无论谁作 `M1`，Table 4 的 `Codex Native-Orchestrator` 均只与同一 `Codex` 栈下的 `DirectAutonomous`、`Strict-Single-Agent` 与 `LCI-Workbench` 配对比较。
 - **共享 `6` 簇 / `12` 阶段子集锁死时机**：在依据 [`SET_B_V3_READINESS_INVENTORY.md`](../dataset_inventory/SET_B_V3_READINESS_INVENTORY.md) 完成 `Set B` 全部 `12` 簇一手文献与 `v3` 包构建后、任何系统运行 `Set B` 前，一次性冻结全套次级实验共用的 **`6` 簇 / `12` 阶段分层代表子集**（含完整阶段依赖）及其嵌套的 **`4` 簇 / `8` 阶段多目标官方调度切片**，避免按表挑任务。
 
@@ -147,4 +147,4 @@
 2. **只读母库与写时复制沙盒**：全量背景快照设只读权限，每次运行通过 APFS 写时复制（`cp -cR`，非 APFS 环境退回完整目录复制）生成独立写入副本，运行前后核对母库根哈希，确保不同实验与基线之间物理隔离。
 3. **本地 SQLite/FTS5 检索加速**：用本地预索引的 SQLite FTS5 查询替代生产环境约 3 秒的远程 HTTPS 往返（实测中位查询耗时约 `3.4 ms`），并统一提供无损 `[Page N]` 全文，消除无意义的 I/O 与网络波动噪音。
 4. **审查上下文与文件写隔离**：审查者在独立的临时目录视角下借助 macOS `sandbox-exec` 限制写入能力运行，保证审查反馈记录与待审文件隔离、且审查过程中无法修改作者工作区或母库文件；对话消息仅向审查者传递正常任务与数据内嵌说明。
-5. **原子写库与文件一致性校验**：正式合入沙盒 SQLite 与 JSON 存储时使用 `persist_card.py` 进行单对象锁、文件哈希（`candidate_sha256`）一致性核验、依赖版本读取与 SQLite WAL 事务提交，避免并发写乱文件或静默提交未审核的临时文件。
+5. **原子写库与文件一致性校验**。同波独立卡在各自的工作目录中并发完成建模、Closure、Seatbelt 只读独审、返修与提交。实验使用 `lci_bench.cli_commit.commit_staged_changeset()` 合入，在同一短事务锁下复核候选 SHA、冻结依赖与精确版本，并写入原生 JSON、SQLite 和引用边。独审通过后提交失败记录为 `infra_failed`，停止后续派发与提交。

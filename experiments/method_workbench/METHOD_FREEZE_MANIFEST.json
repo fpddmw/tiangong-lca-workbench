@@ -1118,8 +1118,8 @@
     },
     {
       "rel_path": "bin/offline_store_bridge.py",
-      "size_bytes": 9260,
-      "sha256": "d1831506c135d993ab5a1f7fa79c8ccc622130a3f317539e2efdb19ae50690d2"
+      "size_bytes": 7343,
+      "sha256": "b76ac5a82fc9946b58026518e8ea55bc57ea2df3e537f861515668b2a7c6ec99"
     },
     {
       "rel_path": "bin/persist_card.py",

@@ -127,6 +127,7 @@ def _seed_minimal_cow_db(base_dir: Path) -> Path:
     store = TidasStore(base_dir)
     store.put_dataset(fixtures.make_unit_group_mass())
     store.put_dataset(fixtures.make_flow_property_mass())
+    store.put_dataset(_make_source_doc("00000000-0000-4000-8000-000000000999"))
     f_prod = _add_flow_compliance_and_uri(fixtures.make_flow(fixtures.FLOW_PROD_UUID, "Waterglass binder", "水玻璃粘结剂"))
     store.put_dataset(f_prod)
     f_emit = _add_flow_compliance_and_uri(
@@ -679,12 +680,12 @@ print(json.dumps(out))
             )
             self.assertFalse(bad_ht["committed"])
             self.assertEqual(bad_ht["error_code"], "COMMIT_HASH_MISMATCH")
-            self.assertEqual(bad_ht["terminal_status"], "unresolved_gate_blocked")
+            self.assertEqual(bad_ht["terminal_status"], "infra_failed")
 
             # (C) Dependency drift S_t rejects commit
-            drifted_s_t = {
-                f"flow/{fixtures.FLOW_PROD_UUID}@{fixtures.VER}": {"sha256": "f" * 64, "forbid_newer_versions": True}
-            }
+            drifted_s_t = dict(s_t)
+            flow_key = f"flow/{fixtures.FLOW_PROD_UUID}@{fixtures.VER}"
+            drifted_s_t[flow_key] = {**s_t[flow_key], "sha256": "f" * 64}
             drift_res = offline_store_bridge.commit_with_gates(
                 cow_db,
                 staged,
@@ -695,7 +696,7 @@ print(json.dumps(out))
             )
             self.assertFalse(drift_res["committed"])
             self.assertEqual(drift_res["error_code"], "DEPENDENCY_DRIFT")
-            self.assertEqual(drift_res["terminal_status"], "unresolved_gate_blocked")
+            self.assertEqual(drift_res["terminal_status"], "infra_failed")
 
             # (D) Valid PASS + matching H_t + fresh S_t commits atomically via CardPersister.persist_offline_card!
             (run_dir / f"source_00000000-0000-4000-8000-000000000930.json").write_text(json.dumps(src_doc), encoding="utf-8")

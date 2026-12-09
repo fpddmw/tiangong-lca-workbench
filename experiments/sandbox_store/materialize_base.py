@@ -393,6 +393,38 @@ def _inspect_historical_0921(snap_0921_dir: Path | None) -> dict[str, Any]:
     }
 
 
+def initialize_store_schema(conn: sqlite3.Connection) -> None:
+    """Create the native payload, reference and search tables for a CoW store."""
+    conn.execute(
+        "CREATE TABLE entities ("
+        "key TEXT PRIMARY KEY, "
+        "kind TEXT NOT NULL, "
+        "uuid TEXT NOT NULL, "
+        "version TEXT NOT NULL, "
+        "name_en TEXT NOT NULL, "
+        "name_zh TEXT NOT NULL, "
+        "location TEXT NOT NULL, "
+        "qref_flows TEXT NOT NULL, "
+        "payload_sha256 TEXT NOT NULL, "
+        "rel_path TEXT NOT NULL)"
+    )
+    conn.execute(
+        "CREATE TABLE payloads ("
+        "key TEXT PRIMARY KEY, "
+        "kind TEXT NOT NULL, "
+        "uuid TEXT NOT NULL, "
+        "version TEXT NOT NULL, "
+        "sha256 TEXT NOT NULL, "
+        "payload_json TEXT NOT NULL)"
+    )
+    conn.execute("CREATE TABLE edges (src_key TEXT NOT NULL, target_key TEXT NOT NULL, pointer TEXT NOT NULL)")
+    conn.execute(
+        "CREATE VIRTUAL TABLE entities_fts USING fts5("
+        "key UNINDEXED, kind UNINDEXED, text, tokenize='unicode61')"
+    )
+    conn.execute("CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+
+
 def materialize_full_base(
     output_dir: Path = DEFAULT_BASE_OUTPUT_DIR,
     *,
@@ -561,34 +593,7 @@ def materialize_full_base(
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA synchronous=NORMAL")
             conn.execute("PRAGMA temp_store=MEMORY")
-            conn.execute(
-                "CREATE TABLE entities ("
-                "key TEXT PRIMARY KEY, "
-                "kind TEXT NOT NULL, "
-                "uuid TEXT NOT NULL, "
-                "version TEXT NOT NULL, "
-                "name_en TEXT NOT NULL, "
-                "name_zh TEXT NOT NULL, "
-                "location TEXT NOT NULL, "
-                "qref_flows TEXT NOT NULL, "
-                "payload_sha256 TEXT NOT NULL, "
-                "rel_path TEXT NOT NULL)"
-            )
-            conn.execute(
-                "CREATE TABLE payloads ("
-                "key TEXT PRIMARY KEY, "
-                "kind TEXT NOT NULL, "
-                "uuid TEXT NOT NULL, "
-                "version TEXT NOT NULL, "
-                "sha256 TEXT NOT NULL, "
-                "payload_json TEXT NOT NULL)"
-            )
-            conn.execute("CREATE TABLE edges (src_key TEXT NOT NULL, target_key TEXT NOT NULL, pointer TEXT NOT NULL)")
-            conn.execute(
-                "CREATE VIRTUAL TABLE entities_fts USING fts5("
-                "key UNINDEXED, kind UNINDEXED, text, tokenize='unicode61')"
-            )
-            conn.execute("CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            initialize_store_schema(conn)
 
             entity_rows = []
             payload_rows = []

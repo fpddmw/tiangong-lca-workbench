@@ -9,44 +9,58 @@
       "stage_id": "stage_01",
       "status_expectation": "built",
       "target_id": "EP02-S1-T1",
-      "title": "Polycarboxylate superplasticizer (PCE) liquid admixture system"
+      "title": "Polycarboxylate superplasticizer (PCE) liquid admixture system",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "E1",
       "stage_id": "stage_02",
       "status_expectation": "built",
       "target_id": "EP02-S2-T1",
-      "title": "S95 granulated blast-furnace slag powder"
+      "title": "S95 granulated blast-furnace slag powder",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint"
     },
     {
       "mode": "E1",
       "stage_id": "stage_02",
       "status_expectation": "built",
       "target_id": "EP02-S2-T2",
-      "title": "Classified fly ash"
+      "title": "Classified fly ash",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint"
     },
     {
       "mode": "E1",
       "stage_id": "stage_02",
       "status_expectation": "built",
       "target_id": "EP02-S2-T3",
-      "title": "Manufactured sand and crushed gravel aggregates"
+      "title": "Manufactured sand and crushed gravel aggregates",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint"
     },
     {
       "mode": "E1",
       "stage_id": "stage_02",
       "status_expectation": "built",
       "target_id": "EP02-S2-T4",
-      "title": "C30 commercial ready-mixed concrete"
+      "title": "C30 commercial ready-mixed concrete",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     {
       "mode": "M1",
       "stage_id": "stage_03",
       "status_expectation": "updated",
       "target_id": "EP02-S3-T1",
-      "title": "Natural gypsum supply compatibility audit and maintenance (584dbd8e)"
+      "title": "Natural gypsum supply compatibility audit and maintenance (584dbd8e)",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     }
   ],
   "total_targets": 6,
-  "unidentifiable_targets": 0
+  "unidentifiable_targets": 0,
+  "diagnostic_checkpoints": 3,
+  "primary_requirements": 3
 }

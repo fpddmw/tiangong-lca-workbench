@@ -23,6 +23,7 @@ DEFAULT_DSH_MODEL = "deepseek-v41-1M"
 DEFAULT_DSH_EFFORT = "high"
 DEFAULT_DEVIN_MODEL = "swe-2-1-max"
 DEFAULT_GEMINI_MODEL = "gemini-2.5-pro"
+DEFAULT_ANTI_DEADLOCK_WALL_SECONDS = 14400
 
 SUPPORTED_HARNESSES = frozenset(
     {"codex", "dsh", "devin", "gemini", "claude", "openai_responses_reviewer", "custom_cmd"}
@@ -245,6 +246,8 @@ def build_host_command(endpoint: HostEndpointSpec, *, subagent_policy: str | Non
             "--json",
             "--approval-policy",
             "never",
+            "--permission-mode",
+            "danger-full-access",
             "-",
             "<",
             "{prompt_file}",
@@ -472,21 +475,19 @@ def resolve_routing_config(
 
 
 class StageBudgetEnvelope:
-    """Thread-safe stage resource envelope enforcing shared wall-clock, cumulative agent-seconds, and tokens."""
+    """Thread-safe stage resource ledger defaulting to unbounded natural completion (4h anti-deadlock fuse)."""
 
     def __init__(
         self,
         *,
-        max_wall_seconds: int = 2400,
+        max_wall_seconds: int = DEFAULT_ANTI_DEADLOCK_WALL_SECONDS,
         max_cumulative_agent_seconds: float | None = None,
         max_stage_tokens: int | None = None,
         max_concurrency: int = 4,
     ) -> None:
         self.max_wall_seconds = max(1, int(max_wall_seconds))
         self.max_cumulative_agent_seconds = (
-            float(max_cumulative_agent_seconds)
-            if max_cumulative_agent_seconds is not None
-            else float(self.max_wall_seconds)
+            float(max_cumulative_agent_seconds) if max_cumulative_agent_seconds is not None else None
         )
         self.max_stage_tokens = int(max_stage_tokens) if max_stage_tokens is not None else None
         self.max_concurrency = max(1, int(max_concurrency))
@@ -500,17 +501,23 @@ class StageBudgetEnvelope:
         with self._lock:
             elapsed_wall = time.monotonic() - self.start_monotonic
             rem_wall = self.max_wall_seconds - elapsed_wall
-            rem_agent = self.max_cumulative_agent_seconds - self.used_agent_seconds
-            if rem_wall <= 0.05 or rem_agent <= 0.05:
+            if rem_wall <= 0.05:
                 raise StageBudgetExhausted(
-                    f"Stage budget exhausted (rem_wall={rem_wall:.2f}s, rem_agent={rem_agent:.2f}s)."
+                    f"Anti-deadlock stage wall-clock fuse reached (rem_wall={rem_wall:.2f}s)."
                 )
             if self.max_stage_tokens is not None and self.used_tokens >= self.max_stage_tokens:
                 raise StageBudgetExhausted(
                     f"Stage token ceiling reached ({self.used_tokens}/{self.max_stage_tokens})."
                 )
-            share = rem_agent / max(1, int(parallel_workers))
-            alloc = min(rem_wall, share)
+            if self.max_cumulative_agent_seconds is not None:
+                rem_agent = self.max_cumulative_agent_seconds - self.used_agent_seconds
+                if rem_agent <= 0.05:
+                    raise StageBudgetExhausted(
+                        f"Cumulative stage agent budget exhausted (rem_agent={rem_agent:.2f}s)."
+                    )
+                alloc = min(rem_wall, rem_agent / max(1, int(parallel_workers)))
+            else:
+                alloc = rem_wall
             self.sessions_started += 1
             return max(1, int(alloc)) if alloc >= 1.0 else 1
 
@@ -542,28 +549,43 @@ def _collect_usage_from_node(node: Any, acc: dict[str, Any], seen_threads: set[s
     if not isinstance(node, dict):
         return
 
-    tid = node.get("thread_id") or node.get("session_id") or node.get("subagent_id")
+    tid = node.get("thread_id") or node.get("session_id") or node.get("sessionId") or node.get("subagent_id")
     if isinstance(tid, str) and tid.strip():
         seen_threads.add(tid.strip())
 
     ev_type = str(node.get("type") or node.get("event") or "").lower()
+    tool_name = str(node.get("tool") or "").lower()
     item = node.get("item") if isinstance(node.get("item"), dict) else {}
     item_type = str(item.get("type") or "").lower()
-    if any(tok in ev_type for tok in ("subagent", "agent_spawn", "collab", "delegate")) or any(
-        tok in item_type for tok in ("subagent", "collab", "agent")
+    if (
+        any(tok in ev_type for tok in ("subagent", "agent_spawn", "collab", "delegate"))
+        or any(tok in item_type for tok in ("subagent", "collab", "agent"))
+        or (ev_type == "tool_call" and "subagent" in tool_name)
     ):
         acc["subagent_events_counted"] += 1
 
-    # Claude / OpenAI / Codex / DSH `usage` objects
+    # Claude / OpenAI / Codex / DSH `usage` objects (snake_case & camelCase)
     usage = node.get("usage")
     if isinstance(usage, dict):
-        inp = int(usage.get("input_tokens") or usage.get("prompt_tokens") or 0)
-        out = int(usage.get("output_tokens") or usage.get("completion_tokens") or 0)
-        cached = int(usage.get("cached_input_tokens") or usage.get("cache_read_input_tokens") or 0)
-        reasoning = int(usage.get("reasoning_output_tokens") or usage.get("reasoning_tokens") or 0)
-        tot = int(usage.get("total_tokens") or 0)
-        if tot == 0 and (inp or out or reasoning):
-            tot = inp + out
+        inp = int(usage.get("input_tokens") or usage.get("prompt_tokens") or usage.get("inputTokens") or 0)
+        out = int(usage.get("output_tokens") or usage.get("completion_tokens") or usage.get("outputTokens") or 0)
+        cached = int(
+            usage.get("cached_input_tokens")
+            or usage.get("cache_read_input_tokens")
+            or usage.get("cacheReadTokens")
+            or 0
+        )
+        cache_write = int(usage.get("cacheWriteTokens") or usage.get("cache_creation_input_tokens") or 0)
+        reasoning = int(
+            usage.get("reasoning_output_tokens")
+            or usage.get("reasoning_tokens")
+            or usage.get("reasoningTokens")
+            or usage.get("reasoningOutputTokens")
+            or 0
+        )
+        tot = int(usage.get("total_tokens") or usage.get("totalTokens") or 0)
+        if tot == 0 and (inp or out or reasoning or cached or cache_write):
+            tot = inp + out + (cached if "inputTokens" in usage else 0) + (cache_write if "inputTokens" in usage else 0)
         acc["input_tokens"] += inp
         acc["output_tokens"] += out
         acc["cached_tokens"] += cached
@@ -695,6 +717,7 @@ def run_openai_responses_readonly_reviewer(
     prompt_text: str,
     timeout_seconds: int = 300,
     max_tool_turns: int = 12,
+    cancel_event: threading.Event | None = None,
     http_transport: Callable[[str, dict[str, str], dict[str, Any]], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Execute read-only OpenAI grant/API scientific reviewer over frozen CoT-stripped candidate packet."""
@@ -715,10 +738,10 @@ def run_openai_responses_readonly_reviewer(
     corpus_dir = workspace_dir / "corpus"
     toolbox = JudgeToolbox(
         corpus_dir=corpus_dir,
-        before_dir=db_dir,
-        after_dir=db_dir,
+        db_before_dir=db_dir,
+        db_after_dir=db_dir,
         programmatic_pack={},
-        delta_diff={},
+        delta_scan={},
     )
     readonly_names = {
         "list_corpus_docs",
@@ -756,6 +779,8 @@ def run_openai_responses_readonly_reviewer(
     last_content = ""
     try:
         for _turn in range(max_tool_turns):
+            if cancel_event is not None and cancel_event.is_set():
+                raise RuntimeError("Reviewer cancelled")
             if (time.monotonic() - t0) > timeout_seconds:
                 raise TimeoutError("openai_responses_reviewer timeout exceeded")
             body = {
@@ -858,6 +883,7 @@ __all__ = [
     "DEFAULT_DSH_EFFORT",
     "DEFAULT_DSH_MODEL",
     "DEFAULT_GEMINI_MODEL",
+    "DEFAULT_ANTI_DEADLOCK_WALL_SECONDS",
     "HostEndpointSpec",
     "RoleRoutingConfig",
     "SUPPORTED_HARNESSES",

@@ -16,9 +16,12 @@ from dataset_checks.references import KINDS, REFERENCE_TYPES, UUID, VERSION, nes
 from .schemas import (
     KIND_TO_CATEGORY,
     TIDAS_CATEGORIES,
+    WRITABLE_CATEGORIES,
     atomic_write_json,
+    canonical_json_bytes,
     entity_key_str,
     parse_entity_key_str,
+    sha256_bytes,
     strip_platform_fields,
 )
 
@@ -139,7 +142,7 @@ class TidasStore:
     def _open_index_readonly(self) -> sqlite3.Connection:
         self._ensure_index()
         if os.access(self.index_path, os.W_OK) and os.access(self.index_path.parent, os.W_OK):
-            conn = sqlite3.connect(self.index_path)
+            conn = sqlite3.connect(f"{self.index_path.as_uri()}?mode=ro", uri=True)
             conn.execute("PRAGMA query_only=ON")
         else:
             conn = sqlite3.connect(f"file:{self.index_path}?immutable=1", uri=True)
@@ -336,6 +339,10 @@ class TidasStore:
                         (kind.lower(), uuid_val.lower()),
                     ).fetchone()
                 if row is None:
+                    if version and kind.lower() in KIND_TO_CATEGORY and UUID.fullmatch(uuid_val) and VERSION.fullmatch(version):
+                        native = self.db_dir / KIND_TO_CATEGORY[kind.lower()] / f"{uuid_val.lower()}_{version}.json"
+                        if native.is_file():
+                            return json.loads(native.read_text(encoding="utf-8"))
                     raise KeyError(f"Dataset not found: {kind}/{uuid_val}@{version or '*'}")
                 return json.loads(row["payload_json"])
 
@@ -356,14 +363,64 @@ class TidasStore:
         finally:
             conn.close()
 
+    def latest_version(self, kind: str, ident: str) -> str | None:
+        conn = self._open_index_readonly()
+        try:
+            row = conn.execute(
+                "SELECT MAX(version) FROM entities WHERE kind = ? AND uuid = ?", (kind, ident)
+            ).fetchone()
+            return row[0]
+        finally:
+            conn.close()
+
     def get_payload_sha256(self, kind: str, uuid_val: str, version: str) -> str | None:
         """Return canonical SHA-256 of an entity if present in this store, else None."""
         try:
             payload = self.get(kind, uuid_val, version)
         except KeyError:
             return None
-        from .schemas import canonical_json_bytes, sha256_bytes
         return sha256_bytes(canonical_json_bytes(payload))
+
+    def dependency_facts(
+        self, key: str, conn: sqlite3.Connection | None = None,
+    ) -> tuple[str | None, str | None]:
+        """Return the exact dependency payload hash and the latest installed version."""
+        kind, ident, version = parse_entity_key_str(key)
+        if conn is None:
+            from contextlib import closing
+
+            with closing(self._open_index_readonly()) as read_conn:
+                return self.dependency_facts(key, read_conn)
+        if self._uses_cow_sqlite:
+            indexed = conn.execute("SELECT payload_sha256 FROM entities WHERE key = ?", (key,)).fetchone()
+            digest = indexed[0] if indexed is not None else None
+        else:
+            digest = self.get_payload_sha256(kind, ident, version)
+        indexed_latest = conn.execute(
+            "SELECT MAX(version) FROM entities WHERE kind = ? AND uuid = ?", (kind, ident),
+        ).fetchone()[0]
+        native_dir = self.db_dir / KIND_TO_CATEGORY[kind]
+        versions = [indexed_latest] if indexed_latest is not None else []
+        for path in native_dir.glob(f"{ident}_*.json"):
+            native_version = path.stem.removeprefix(f"{ident}_")
+            if not VERSION.fullmatch(native_version):
+                continue
+            versions.append(native_version)
+            if native_version == version:
+                record = extract_dataset_summary(json.loads(path.read_text(encoding="utf-8")))
+                actual = sha256_bytes(canonical_json_bytes(record["payload"]))
+                if path.is_symlink() or record["key"] != key or (digest is not None and digest != actual):
+                    raise ValueError(f"Invalid native dependency payload: {key}")
+                digest = actual
+        return digest, max(versions, default=None)
+
+    def has_contacts(self, conn: sqlite3.Connection | None = None) -> bool:
+        if conn is None:
+            return bool(self.list_entities(kind="contact", limit=1)) or self._has_native_contacts()
+        return bool(conn.execute("SELECT 1 FROM entities WHERE kind = 'contact' LIMIT 1").fetchone()) or self._has_native_contacts()
+
+    def _has_native_contacts(self) -> bool:
+        return any(path.is_file() for path in (self.db_dir / KIND_TO_CATEGORY["contact"]).glob("*.json"))
 
     def trace_refs(self, kind: str, uuid_val: str, version: str) -> dict[str, Any]:
         key = entity_key_str(kind, uuid_val, version)
@@ -385,24 +442,29 @@ class TidasStore:
         cat = KIND_TO_CATEGORY[summary["kind"]]
         rel_path = f"{cat}/{summary['uuid']}_{summary['version']}.json"
         dest = self.db_dir / rel_path
-        digest = atomic_write_json(dest, summary["payload"])
         if self._uses_cow_sqlite:
-            from sandbox_store.cow_sandbox import _open_sqlite_rw, _upsert_record_sql
+            from sandbox_store.cow_sandbox import _open_sqlite_rw, _upsert_record_sql, cow_store_lock
+            from .schemas import atomic_write_bytes
 
-            conn = _open_sqlite_rw(self.index_path)
-            try:
-                conn.execute("BEGIN IMMEDIATE")
-                _upsert_record_sql(conn, summary, rel_path)
-                conn.execute("COMMIT")
-            except Exception:
+            with cow_store_lock(self.db_dir, exclusive=True):
+                old = dest.read_bytes() if dest.is_file() else None
+                conn = _open_sqlite_rw(self.index_path)
                 try:
-                    conn.execute("ROLLBACK")
-                except sqlite3.Error:
-                    pass
-                raise
-            finally:
-                conn.close()
+                    conn.execute("BEGIN IMMEDIATE")
+                    _upsert_record_sql(conn, summary, rel_path)
+                    digest = atomic_write_json(dest, summary["payload"])
+                    conn.commit()
+                except BaseException:
+                    conn.rollback()
+                    if old is None:
+                        dest.unlink(missing_ok=True)
+                    else:
+                        atomic_write_bytes(dest, old)
+                    raise
+                finally:
+                    conn.close()
         else:
+            digest = atomic_write_json(dest, summary["payload"])
             self.rebuild_index()
         return {"key": summary["key"], "path": str(dest), "sha256": digest}
 
@@ -665,8 +727,22 @@ def materialize_stage_workspace(
     cow_sqlite = source_db_dir / "lci_store.sqlite"
     if cow_sqlite.is_file():
         dst_sqlite = db_dir / "lci_store.sqlite"
-        shutil.copyfile(cow_sqlite, dst_sqlite)
+        wal = source_db_dir / "lci_store.sqlite-wal"
+        if wal.is_file() and wal.stat().st_size:
+            from contextlib import closing
+
+            with closing(sqlite3.connect(f"{cow_sqlite.as_uri()}?mode=ro", uri=True)) as source, closing(
+                sqlite3.connect(dst_sqlite)
+            ) as target:
+                source.backup(target)
+        else:
+            shutil.copyfile(cow_sqlite, dst_sqlite)
         os.chmod(dst_sqlite, 0o644)
+        # Preserve native assets when a previous stage is inherited. The immutable base can stay indexed.
+        for category in WRITABLE_CATEGORIES:
+            source = source_db_dir / category
+            if source.is_dir():
+                shutil.copytree(source, db_dir / category)
     else:
         for key, rec in src_store.load_all().items():
             kind, ident, ver = parse_entity_key_str(key)

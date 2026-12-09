@@ -31,13 +31,13 @@
       },
       "G4": {
         "expected_status": "updated",
-        "non_exclusive_reference": true,
-        "identifiable": true
+        "non_exclusive_reference": true
       },
       "mode": "M1",
       "stage_id": "stage_01",
       "target_process_uuid": "db498865-9b0f-4963-bf38-6b0f0a01271a",
-      "identifiable": true
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     "EP23R-T2": {
       "G1": {
@@ -69,13 +69,13 @@
         "T_pin_protected_consumers": [
           "process/db498865-9b0f-4963-bf38-6b0f0a01271a@01.00.000"
         ],
-        "non_exclusive_reference": true,
-        "identifiable": true
+        "non_exclusive_reference": true
       },
       "mode": "M1",
       "stage_id": "stage_01",
       "target_process_uuid": "6be4b033-905c-5b3d-a20b-82159701d0b9",
-      "identifiable": true
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     "EP23R-T3": {
       "G1": {
@@ -111,13 +111,13 @@
       },
       "G4": {
         "expected_status": "updated",
-        "non_exclusive_reference": true,
-        "identifiable": true
+        "non_exclusive_reference": true
       },
       "mode": "M1",
       "stage_id": "stage_01",
       "target_process_uuid": "4618c755-111f-4033-8b2a-4250cbfa2d42",
-      "identifiable": true
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     "EP23R-T4": {
       "G1": {
@@ -147,13 +147,13 @@
       },
       "G4": {
         "expected_status": "updated",
-        "non_exclusive_reference": true,
-        "identifiable": true
+        "non_exclusive_reference": true
       },
       "mode": "M1",
       "stage_id": "stage_01",
       "target_process_uuid": "2cc5fc04-c1c7-4f1d-a456-705d8741cf57",
-      "identifiable": true
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     "EP23R-T5": {
       "G1": {
@@ -182,13 +182,13 @@
       },
       "G4": {
         "expected_status": "updated",
-        "non_exclusive_reference": true,
-        "identifiable": true
+        "non_exclusive_reference": true
       },
       "mode": "M1",
       "stage_id": "stage_01",
       "target_process_uuid": "3f1b8d9e-f44a-4e7e-bb7b-fd917675b999",
-      "identifiable": true
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     }
   },
   "healthy_control_keys": {

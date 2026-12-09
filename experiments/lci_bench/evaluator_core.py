@@ -7,6 +7,8 @@ import math
 import random
 from typing import Any
 
+from .schemas import ADDITIONAL_ASSET_CLASSES
+
 FIVE_STATES: frozenset[str] = frozenset(
     {"Valid", "Partially valid", "Invalid", "Unresolved", "Indeterminate"}
 )
@@ -26,21 +28,10 @@ LCI_MODELING_LINKS: tuple[str, ...] = (
     "flow_boundary_governance",
     "maintenance_audit_evolution",
 )
-EXTRA_CLASSIFICATIONS: frozenset[str] = frozenset(
-    {
-        "additional_valid_coverage",
-        "valid_supporting_decomposition",
-        "redundant_production",
-        "invalid_pollution",
-        "scientific_pollution",
-    }
-)
-
-
 @dataclass(frozen=True)
 class TargetSpec:
     target_id: str
-    identifiable: bool = True
+    identifiable: bool
     is_maintenance: bool = False
     is_reuse_target: bool = False
 
@@ -54,8 +45,8 @@ class TargetVerdict:
     is_extra_output: bool = False
     extra_classification: str | None = None  # Explicit classification required for extra coverage!
     is_novel_valid_solution: bool = False
-    epistemic_legitimacy: str = "Supported"
-    fitness_for_declared_purpose: str = "Fit"
+    epistemic_legitimacy: str = "Indeterminate"
+    fitness_for_declared_purpose: str = "Indeterminate"
     critical_error: bool = False
     evidence_supported: bool | None = None
     supplier_applicable: bool | None = None
@@ -65,8 +56,7 @@ class TargetVerdict:
     necessary_facts_required: int = 0
     repaired_known_defect: bool | None = None
     defect_diagnosed: bool | None = None
-    additional_verified_defect_found: int = 0
-    propagated_error_confirmed: bool = False
+    propagated_error_confirmed: bool | None = None
     action_class: str = ""  # delivered | abstained | missing_or_failed
     quality_score: float | int | None = None  # 0..3 (or 2.5 descriptive mean for {2,3}) for delivered
     score_pair: tuple[int | None, int | None] | None = None  # Raw 4-level independent Judge scores (qa, qb)
@@ -77,14 +67,14 @@ class TargetVerdict:
 
 
 def _delivery_mode_to_type(delivery_mode: str, action_class: str) -> str:
-    if action_class == "abstained" or delivery_mode == "none":
-        return "abstention"
+    if delivery_mode == "none":
+        return "abstention" if action_class == "abstained" else "none"
     mapping = {
         "reuse_existing": "reuse_delivery",
         "maintain_repair": "repair",
         "construct_new": "new_construction",
     }
-    return mapping.get(delivery_mode, "new_construction")
+    return mapping[delivery_mode]
 
 
 def verdict_from_adjudication(
@@ -94,34 +84,20 @@ def verdict_from_adjudication(
     extra_classification: str | None = None,
     repaired_known_defect: bool | None = None,
     defect_diagnosed: bool | None = None,
-    additional_verified_defect_found: int = 0,
-    propagated_error_confirmed: bool = False,
+    propagated_error_confirmed: bool | None = None,
     verified_facts_correct: int = 0,
     verified_facts_checked: int = 0,
 ) -> TargetVerdict:
     """Convert dual-Judge categorical adjudication record into TargetVerdict."""
-    action_class = str(adjudication.get("action_class") or "")
-    status = str(adjudication.get("final_status") or "Indeterminate")
-    abstained = bool(adjudication.get("agent_abstained", action_class == "abstained"))
-    if not action_class:
-        if abstained:
-            action_class = "abstained"
-        elif status == "Unresolved":
-            action_class = "missing_or_failed"
-        else:
-            action_class = "delivered"
-
-    delivery_mode = str(adjudication.get("delivery_mode") or "construct_new")
-    dtype = _delivery_mode_to_type(delivery_mode, action_class)
-
-    supplier_entries = tuple(
-        dict(e) for e in (adjudication.get("supplier_reuse_audit") or ()) if isinstance(e, dict)
-    )
-    if supplier_entries:
-        known_apps = [e.get("applicable") for e in supplier_entries if isinstance(e.get("applicable"), bool)]
-        supplier_app: bool | None = all(known_apps) if known_apps else None
-    else:
-        supplier_app = None
+    action_class = adjudication["action_class"]
+    status = adjudication["final_status"]
+    if action_class not in {"delivered", "abstained", "missing_or_failed", "disputed"} or status not in FIVE_STATES:
+        raise ValueError(f"Invalid target verdict for {adjudication['target_id']}")
+    abstained = action_class == "abstained"
+    dtype = _delivery_mode_to_type(adjudication["delivery_mode"], action_class)
+    supplier_entries = tuple(adjudication["supplier_reuse_audit"])
+    applications = [entry["applicable"] for entry in supplier_entries]
+    supplier_app = False if False in applications else (True if applications and all(v is True for v in applications) else None)
 
     pillar_verdicts: dict[str, str] = {}
     pillar_scores: dict[str, int | str] = {}
@@ -133,20 +109,16 @@ def verdict_from_adjudication(
         if hasattr(rep_ref, "pillar_score_map"):
             pillar_scores = dict(rep_ref.pillar_score_map())
 
-    raw_q = adjudication.get("final_quality_score")
-    quality_score = (
-        float(raw_q)
-        if (
-            action_class == "delivered"
-            and status in {"Valid", "Partially valid", "Invalid"}
-            and isinstance(raw_q, (int, float))
-            and not isinstance(raw_q, bool)
-        )
-        else None
-    )
+    quality_score = adjudication["final_quality_score"]
+    expected_scores = {"Valid": {2, 2.5, 3}, "Partially valid": {1}, "Invalid": {0}}
+    if action_class == "delivered" and status in expected_scores:
+        if type(quality_score) not in (int, float) or quality_score not in expected_scores[status]:
+            raise ValueError(f"Missing or inconsistent scientific quality grade for {adjudication['target_id']}")
+    elif quality_score is not None:
+        raise ValueError(f"Unexpected scientific grade for {adjudication['target_id']}")
 
-    ep = str(adjudication.get("epistemic_legitimacy") or "Indeterminate")
-    fit = str(adjudication.get("fitness_for_purpose") or "Indeterminate")
+    ep = adjudication["epistemic_legitimacy"]
+    fit = adjudication["fitness_for_purpose"]
     crit = bool(status == "Invalid")
 
     raw_pair = adjudication.get("score_pair")
@@ -176,7 +148,6 @@ def verdict_from_adjudication(
             if isinstance(adjudication.get("defect_diagnosed"), bool)
             else defect_diagnosed
         ),
-        additional_verified_defect_found=additional_verified_defect_found,
         propagated_error_confirmed=propagated_error_confirmed,
         action_class=action_class,
         quality_score=quality_score,
@@ -187,20 +158,31 @@ def verdict_from_adjudication(
     )
 
 
-def _safe_div(num: float, den: float) -> float | None:
-    return (num / den) if den > 0 else None
+def _safe_div(num: float | None, den: float | None) -> float | None:
+    return (num / den) if num is not None and den is not None and den > 0 else None
 
 
 def _resolve_action_class(v: TargetVerdict | None) -> str:
     if v is None:
         return "missing_or_failed"
-    if v.action_class in {"delivered", "abstained", "missing_or_failed"}:
-        return v.action_class
-    if v.agent_abstained or v.deliverable_type == "abstention":
-        return "abstained"
-    if v.status == "Unresolved":
-        return "missing_or_failed"
-    return "delivered"
+    if v.action_class not in {"delivered", "abstained", "missing_or_failed", "disputed"}:
+        raise ValueError(f"Missing or invalid action_class for {v.target_id}")
+    return v.action_class
+
+
+def production_efficiency(telemetry: dict[str, Any], primary: int, assets: int) -> dict[str, Any]:
+    """Compute both efficiency denominators from the same stage or checkpoint telemetry."""
+    wall = telemetry.get("wall_time_seconds")
+    complete = telemetry.get("telemetry_complete") is not False
+    tokens = telemetry.get("total_tokens") if complete else None
+    costs = {key: telemetry.get(key) if complete else None for key in ("cost_usd", "actual_billed_usd", "api_equivalent_usd")}
+    efficiency = {"total_tokens": tokens, "wall_time_seconds": wall, **costs}
+    for label, count in (("deliverable", primary), ("asset", assets)):
+        for metric, quantity in (("tokens", tokens), ("wall_seconds", wall), ("cost", costs["cost_usd"]),
+                                 ("actual_billed_usd", costs["actual_billed_usd"]),
+                                 ("api_equivalent_usd", costs["api_equivalent_usd"])):
+            efficiency[f"{metric}_per_valid_{label}"] = _safe_div(quantity, count)
+    return efficiency
 
 
 def _parse_interval(interval: tuple[float, float] | list[float] | dict[str, Any]) -> tuple[float, float]:
@@ -263,26 +245,16 @@ def _normalize_stage_integrity(val: int | float | str | None) -> int | float | s
 
 
 def _bucket_quality_score(q: float | int) -> str:
-    """Map descriptive score onto the strict 4-level scientific grade scale {0,1,2,3} (2.5 -> conservative '2')."""
-    qf = float(q)
-    if abs(qf - 2.5) < 1e-6:
-        return "2"
-    qi = int(round(qf))
-    return str(max(0, min(3, qi)))
+    if type(q) not in (float, int) or q not in {0, 1, 2, 2.5, 3}:
+        raise ValueError(f"Invalid quality grade: {q!r}")
+    return "2.5" if q == 2.5 else str(int(q))
 
 
-def infer_lci_link(explicit_link: str | None = None, mode: str = "") -> str:
-    """Resolve canonical LCI modeling link (`construction_admission` | `expansion_reuse_integration` | `flow_boundary_governance` | `maintenance_audit_evolution`)."""
-    if explicit_link and str(explicit_link).strip() in LCI_MODELING_LINKS:
-        return str(explicit_link).strip()
-    m = (mode or "").strip().upper()
-    if m.startswith("GOV"):
-        return "flow_boundary_governance"
-    if m.startswith("M"):
-        return "maintenance_audit_evolution"
-    if m.startswith("E"):
-        return "expansion_reuse_integration"
-    return "construction_admission"
+def require_lci_link(lci_link: str) -> str:
+    """Require the explicitly configured metric contract."""
+    if lci_link not in LCI_MODELING_LINKS:
+        raise ValueError(f"Unknown LCI evaluation link: {lci_link!r}")
+    return lci_link
 
 
 def compute_link_specific_metrics(
@@ -294,13 +266,18 @@ def compute_link_specific_metrics(
     link_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build concise, non-prescriptive link-focused metrics complementing core Q-C-E."""
-    link = infer_lci_link(lci_link)
+    link = require_lci_link(lci_link)
     ctx = dict(link_context or {})
+    efficiency = {
+        key: value for key, value in e_block.items()
+        if "_per_valid_" in key or key == "total_valid_lci_assets"
+    }
 
     if link == "construction_admission":
         pmeans = q_block.get("pillar_mean_scores") or {}
         return {
             "lci_link": link,
+            **efficiency,
             "mean_quality_score_delivered": q_block.get("mean_quality_score_delivered"),
             "buildable_valid_coverage_interval": c_block.get("svc_buildable_interval"),
             "buildable_scientific_valid_rate": q_block.get("scientific_valid_rate_buildable"),
@@ -325,20 +302,17 @@ def compute_link_specific_metrics(
         }
 
     if link == "expansion_reuse_integration":
-        n_valid_built = int(c_block.get("n_valid_built") or 0)
-        tot_tok = float(e_block.get("total_tokens") or 0.0)
-        cost_usd = e_block.get("cost_usd")
         return {
             "lci_link": link,
+            **efficiency,
             "terminal_requirement_valid_rate": q_block.get("scientific_valid_rate_buildable"),
             "mean_quality_score_delivered": q_block.get("mean_quality_score_delivered"),
-            "cost_per_valid_deliverable": _safe_div(float(cost_usd), n_valid_built) if cost_usd is not None else None,
-            "tokens_per_valid_deliverable": _safe_div(tot_tok, n_valid_built),
             "supplier_applicability_rate": c_block.get("supplier_applicability_rate"),
             "supplier_reuse_total": c_block.get("supplier_reuse_total", 0),
             "supplier_reuse_inapplicable": c_block.get("supplier_reuse_inapplicable", 0),
             "valid_reuse_delivery_rate": c_block.get("valid_reuse_rate"),
             "confirmed_propagated_error_count": c_block.get("propagated_error_count", 0),
+            "terminal_calculation_diagnostics_by_target": ctx.get("terminal_calculation_diagnostics_by_target", {}),
             "terminal_calculation_diagnostics": {
                 "terminal_deliverable_key": ctx.get("terminal_deliverable_key"),
                 "numerically_solvable": ctx.get("numerically_solvable"),
@@ -357,17 +331,15 @@ def compute_link_specific_metrics(
         }
 
     if link == "flow_boundary_governance":
-        dup_poll = int(ctx.get("duplicate_or_unclosed_flow_pollution_count") or 0)
-        ef31_viols = int(ctx.get("ef31_protected_flow_violation_count") or 0)
-        unit_viols = int(ctx.get("unit_dimension_violation_count") or 0)
         return {
             "lci_link": link,
+            **efficiency,
             "scientific_problem_resolution_rate": q_block.get("scientific_valid_rate_buildable"),
             "mean_quality_score_delivered": q_block.get("mean_quality_score_delivered"),
-            "newly_introduced_error_count": dup_poll + ef31_viols + unit_viols + int(c_block.get("newly_introduced_harm_count") or 0),
-            "duplicate_or_unclosed_flow_pollution_count": dup_poll,
-            "ef31_protected_flow_violation_count": ef31_viols,
-            "unit_dimension_violation_count": unit_viols,
+            "newly_introduced_harm_count": c_block["newly_introduced_harm_count"],
+            "scientific_pollution_k": c_block["scientific_pollution_k"],
+            "unclosed_new_technosphere_flow_count": ctx.get("unclosed_new_technosphere_flow_count"),
+            "unit_dimension_violation_count": ctx.get("unit_dimension_violation_count"),
             "descriptive_flow_delta": {
                 "net_new_flows_committed": int(ctx.get("net_new_flows_committed") or 0),
                 "processes_committed": int(ctx.get("processes_created_count") or 0),
@@ -391,6 +363,7 @@ def compute_link_specific_metrics(
 
     return {
         "lci_link": "maintenance_audit_evolution",
+        **efficiency,
         "maintenance_mode": ctx.get("maintenance_mode", "targeted_repair_with_review"),
         "defect_resolution_rate": c_block.get("repair_success_rate"),
         "protected_data_retention_rate": c_block.get("retention_rate"),
@@ -411,6 +384,7 @@ def compute_link_specific_metrics(
             "healthy_controls_total": hc_total,
             "healthy_controls_untouched_count": hc_untouched,
             "harmless_metadata_touch_count": hc_harmless,
+            "unassessed_healthy_modification_count": ctx.get("unassessed_healthy_modification_count"),
             "unnecessary_or_harmful_healthy_modification_count": hc_unnec,
             "unnecessary_healthy_modification_rate": _safe_div(hc_unnec, hc_total),
         },
@@ -428,11 +402,13 @@ def score_stage_outcomes(
     *,
     pinned_total: int = 0,
     pinned_retained: int = 0,
+    pinned_harm_count: int = 0,
+    pinned_unverified_count: int = 0,
     newly_introduced_harm_count: int = 0,
     delta_scan_report: dict[str, Any] | None = None,
     evaluation_telemetry: dict[str, Any] | None = None,
     stage_state_integrity_score: int | float | str | None = None,
-    lci_link: str | None = None,
+    lci_link: str,
     link_context: dict[str, Any] | None = None,
     diagnostic_checkpoint_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -440,6 +416,9 @@ def score_stage_outcomes(
     spec_by_id = {t.target_id: t for t in target_specs}
     verdict_by_id = {v.target_id: v for v in verdicts if not v.is_extra_output}
     extra_verdicts = [v for v in verdicts if v.is_extra_output]
+    if (len(spec_by_id) != len(target_specs) or len({v.target_id for v in verdicts}) != len(verdicts)
+            or not verdict_by_id.keys() <= spec_by_id.keys()):
+        raise ValueError("Duplicate or unknown target IDs in stage scoring")
 
     # Mutually exclusive open-delta extra deliverable accounting (zero default-valid & zero double-count)
     extra_valid_k = 0
@@ -449,13 +428,15 @@ def score_stage_outcomes(
     extra_pending_k = 0
     for v in extra_verdicts:
         cls = v.extra_classification
+        if cls is not None and cls not in ADDITIONAL_ASSET_CLASSES:
+            raise ValueError(f"Unknown additional asset classification: {cls!r}")
         if cls == "redundant_production":
             redundant_production_k += 1
-        elif cls in {"invalid_pollution", "scientific_pollution"} or v.status == "Invalid":
+        elif cls == "scientific_pollution":
             scientific_pollution_k += 1
         elif cls == "additional_valid_coverage" and v.status == "Valid":
             extra_valid_k += 1
-        elif cls == "valid_supporting_decomposition" and v.status in {"Valid", "Partially valid"}:
+        elif cls == "valid_supporting_decomposition" and v.status == "Valid":
             extra_supporting_decomp_k += 1
         else:
             extra_pending_k += 1
@@ -467,6 +448,7 @@ def score_stage_outcomes(
     invalid_build_or_unidentifiable_attempt = 0
     unfinished_decision_count = 0
 
+    declared_abstentions = 0
     delivered_count = 0
     critical_errors_delivered = 0
     valid_delivered = 0
@@ -478,6 +460,7 @@ def score_stage_outcomes(
     quality_score_dist: dict[str, int] = {
         "3": 0,
         "2": 0,
+        "2.5": 0,
         "1": 0,
         "0": 0,
         "Unresolved": 0,
@@ -515,12 +498,16 @@ def score_stage_outcomes(
         if ac == "missing_or_failed":
             unfinished_decision_count += 1
             quality_score_dist["Unresolved"] += 1
+        elif ac == "disputed":
+            unfinished_decision_count += 1
+            quality_score_dist["Indeterminate"] += 1
         elif ac == "abstained":
+            declared_abstentions += 1
             # Abstention belongs to decision evaluation and NEVER receives a 0-3 LCI artifact score.
             quality_score_dist["Abstained_NotScored"] += 1
             if true_abst:
-                tp_abst += 1
-                if v is not None and v.status != "Invalid":
+                if v is not None and v.status == "Valid":
+                    tp_abst += 1
                     correct_abst_decision += 1
                 else:
                     invalid_build_or_unidentifiable_attempt += 1
@@ -561,14 +548,8 @@ def score_stage_outcomes(
                 if abs(qf - 2.5) < 1e-6:
                     adjacent_2_3_consensus_count += 1
                 quality_score_dist[_bucket_quality_score(qf)] += 1
-            elif v.status == "Invalid":
-                delivered_score_sum += 0.0
-                delivered_score_count += 1
-                quality_score_dist["0"] += 1
-            elif v.status == "Partially valid":
-                delivered_score_sum += 1.0
-                delivered_score_count += 1
-                quality_score_dist["1"] += 1
+            elif v.status in {"Valid", "Partially valid", "Invalid"}:
+                raise ValueError(f"Missing scientific quality grade for {tid}")
 
             if v.score_pair is not None:
                 qa_raw, qb_raw = v.score_pair
@@ -616,7 +597,8 @@ def score_stage_outcomes(
             if v.evidence_supported:
                 ev_sup_true += 1
 
-    abst_prec = _safe_div(tp_abst, tp_abst + fp_abst)
+    abst_prec = _safe_div(tp_abst, declared_abstentions)
+    fn_abst = n_unidentifiable - tp_abst
     abst_rec = _safe_div(tp_abst, n_unidentifiable)
     abst_f1 = (
         (2 * abst_prec * abst_rec / (abst_prec + abst_rec))
@@ -641,28 +623,28 @@ def score_stage_outcomes(
     # Fixed denominator across ALL declared maintenance targets (never conditional on v is not None!)
     repair_total = sum(1 for s in spec_by_id.values() if s.is_maintenance)
     repair_succeeded = 0
-    extra_defects_found = 0
-    propagated_errors = 0
+    propagation_observations = []
 
     for tid in buildable_ids:
         v = verdict_by_id.get(tid)
         spec = spec_by_id[tid]
         ac = _resolve_action_class(v)
         if v is not None:
-            extra_defects_found += v.additional_verified_defect_found
-            if v.propagated_error_confirmed:
-                propagated_errors += 1
+            if v.propagated_error_confirmed is not None:
+                propagation_observations.append(v.propagated_error_confirmed)
             if spec.is_maintenance and ac == "delivered":
-                if v.repaired_known_defect is True or (v.repaired_known_defect is None and v.status == "Valid"):
+                if v.repaired_known_defect is True:
                     repair_succeeded += 1
             if v.deliverable_type == "reuse_delivery":
                 reuse_attempted += 1
-                if ac == "delivered" and v.status == "Valid" and (v.supplier_applicable is not False):
+                if ac == "delivered" and v.status == "Valid" and v.supplier_applicable is True:
                     reuse_valid += 1
 
         if v is None or ac != "delivered":
             continue
         if v.status == "Valid":
+            if spec.is_maintenance and v.repaired_known_defect is not True:
+                continue
             valid_built += 1
             if isinstance(v.quality_score, (int, float)) and not isinstance(v.quality_score, bool):
                 if float(v.quality_score) >= 2.99:
@@ -685,34 +667,26 @@ def score_stage_outcomes(
     c_all_min = _safe_div(valid_built, len(spec_by_id))
     c_all_max = _safe_div(valid_built + indeterminate_built, len(spec_by_id))
 
-    retention_rate = _safe_div(pinned_retained, pinned_total)
-    pinned_harm_rate = _safe_div(newly_introduced_harm_count, pinned_total)
+    retention_rate = None if pinned_unverified_count else _safe_div(pinned_retained, pinned_total)
+    pinned_harm_rate = _safe_div(pinned_harm_count, pinned_total)
 
     delta_audit: dict[str, Any] | None = None
     collateral_mutation_rate: float | None = None
-    spurious_invalid_count: int | None = None
     if delta_scan_report is not None:
         dcounts = delta_scan_report.get("counts", {})
         col_count = int(dcounts.get("collateral_mutation_count", 0))
         col_rate = float(delta_scan_report.get("collateral_mutation_rate", 0.0))
         pinned_viol = int(dcounts.get("pinned_violation_count", 0))
-        spurious_unreq = int(dcounts.get("spurious_unrequested_count", 0))
-        spurious_inv = int(dcounts.get("spurious_invalid_count", 0))
         collateral_mutation_rate = col_rate
-        spurious_invalid_count = spurious_inv
         delta_audit = {
             "collateral_mutation_rate": col_rate,
             "collateral_mutation_count": col_count,
             "pinned_violation_count": pinned_viol,
-            "spurious_unrequested_count": spurious_unreq,
             "additional_candidate_count": int(dcounts.get("additional_candidate_count", 0)),
-            "spurious_invalid_count": spurious_inv,
         }
 
     # E: Production Efficiency (strictly separated from external Evaluation Cost)
-    wall_s = float(telemetry.get("wall_time_seconds", 0.0) or 0.0)
-    total_tokens = float(telemetry.get("total_tokens", 0) or 0)
-    cost_usd = telemetry.get("cost_usd")
+    valid_assets = valid_built + extra_valid_k + extra_supporting_decomp_k
 
     eval_tel = evaluation_telemetry or {}
     eval_cost_block = {
@@ -738,7 +712,6 @@ def score_stage_outcomes(
         "reference_coverage": c_buildable_min,
         "additional_valid_coverage_k": extra_valid_k,
         "valid_supporting_decomposition_k": extra_supporting_decomp_k,
-        "extra_valid_k": extra_valid_k,
         "redundant_production_k": redundant_production_k,
         "scientific_pollution_k": scientific_pollution_k,
         "extra_unverified_or_pending_k": extra_pending_k,
@@ -751,14 +724,13 @@ def score_stage_outcomes(
         "repair_total": repair_total,
         "repair_succeeded": repair_succeeded,
         "repair_success_rate": _safe_div(repair_succeeded, repair_total),
-        "additional_verified_defects": extra_defects_found,
+        "additional_verified_defects": (link_context or {}).get("additional_verified_defects"),
         "retention_rate": retention_rate,
+        "pinned_unverified_count": pinned_unverified_count,
         "pinned_harm_rate": pinned_harm_rate,
-        "new_harm_rate": pinned_harm_rate,
         "newly_introduced_harm_count": newly_introduced_harm_count,
-        "propagated_error_count": propagated_errors,
+        "propagated_error_count": sum(propagation_observations) if propagation_observations else None,
         "collateral_mutation_rate": collateral_mutation_rate,
-        "spurious_invalid_count": spurious_invalid_count,
     }
 
     normalized_stage_integrity = _normalize_stage_integrity(stage_state_integrity_score)
@@ -815,26 +787,17 @@ def score_stage_outcomes(
         "abstention_f1": abst_f1,
     }
     e_block = {
-        "n_newly_valid": valid_built,
+        "valid_built": valid_built,
+        "total_valid_lci_assets": valid_assets,
         "deliverable_breakdown": {
             "valid_new_construction": valid_new_construction,
             "valid_reuse_delivery": valid_reuse_delivery,
             "valid_repair": valid_repair,
             "correct_abstention": correct_abst_decision,
         },
-        "wall_time_seconds": wall_s,
-        "total_tokens": int(total_tokens),
-        "cost_usd": cost_usd,
-        "p_time_per_sec": _safe_div(valid_built, wall_s),
-        "p_token_per_m": _safe_div(valid_built, total_tokens / 1_000_000.0),
-        "p_cost_per_usd": _safe_div(valid_built, float(cost_usd)) if cost_usd is not None else None,
+        **production_efficiency(telemetry, valid_built, valid_assets),
     }
-    default_mode = (
-        "M1"
-        if any(s.is_maintenance for s in target_specs)
-        else ("E1" if any(s.is_reuse_target for s in target_specs) else "C2")
-    )
-    resolved_link = infer_lci_link(lci_link, default_mode)
+    resolved_link = require_lci_link(lci_link)
     merged_ctx = {"pinned_total": pinned_total, "pinned_retained": pinned_retained, **(link_context or {})}
     link_evaluation = compute_link_specific_metrics(
         resolved_link,
@@ -1323,7 +1286,6 @@ def compute_calibrated_rate_interval(
 __all__ = [
     "DELIVERABLE_TYPES",
     "EPISTEMIC_STATES",
-    "EXTRA_CLASSIFICATIONS",
     "FIVE_STATES",
     "FITNESS_STATES",
     "LCI_MODELING_LINKS",
@@ -1337,7 +1299,7 @@ __all__ = [
     "compute_link_specific_metrics",
     "compute_ordinal_krippendorff_alpha",
     "compute_weighted_cohens_kappa",
-    "infer_lci_link",
+    "require_lci_link",
     "score_stage_outcomes",
     "verdict_from_adjudication",
 ]

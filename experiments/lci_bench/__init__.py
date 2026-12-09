@@ -15,7 +15,6 @@ if str(BIN_DIR) not in sys.path:
 
 from .evaluator_core import (
     DELIVERABLE_TYPES,
-    EXTRA_CLASSIFICATIONS,
     FIVE_STATES,
     TargetSpec,
     TargetVerdict,
@@ -88,6 +87,7 @@ from .scientific_judge import (
 )
 from .state_gate import check_state_closure, compute_changeset_projection
 from .store import materialize_stage_workspace, resolve_visible_corpus_config
+from .timeline_checkpoints import StageTimelineRecorder, evaluate_stage_timeline
 
 __all__ = [
     "ACTION_CLASSES",
@@ -99,7 +99,6 @@ __all__ = [
     "DELIVERABLE_TYPES",
     "DELIVERY_MODES",
     "EXPERIMENTS_DIR",
-    "EXTRA_CLASSIFICATIONS",
     "FIVE_STATES",
     "FORBIDDEN_BLINDING_KEYS",
     "JUDGE_REPORT_SCHEMA_V2",
@@ -123,6 +122,7 @@ __all__ = [
     "SCORE_TO_QUALITY_LEVEL",
     "SCORE_TO_SCIENTIFIC_STATUS",
     "StageBRevisionEntry",
+    "StageTimelineRecorder",
     "SupplierReuseEntry",
     "TargetSpec",
     "TargetVerdict",
@@ -148,6 +148,7 @@ __all__ = [
     "estimate_direct_biosphere_climate_ef31",
     "evaluate_fixture",
     "evaluate_stage_run",
+    "evaluate_stage_timeline",
     "evaluate_submission",
     "execute_stage_run",
     "extract_native_provenance_notes",

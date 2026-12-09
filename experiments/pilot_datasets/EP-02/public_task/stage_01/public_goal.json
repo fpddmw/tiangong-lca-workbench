@@ -1,20 +1,35 @@
 {
-  "constraints": [
-    "Use native TIDAS/ILCD datasets; document primary sources, derivation assumptions, and any cutoffs clearly inside dataset metadata.",
-    "Adhere to physical conservation laws and TIDAS schema/reference integrity."
-  ],
+  "schema": "lci-bench.public-goal.v3",
   "episode_id": "EP-02",
-  "goal_statement": "Stage 1 (Upstream Chemical Admixture Construction): Using the active database and visible industrial corpus, construct a verified LCI dataset (per 1 kg liquid product, cradle-to-gate / gate-to-gate according to primary evidence) for polycarboxylate superplasticizer (PCE) water-reducing admixture suitable as an industrial background dataset for concrete production.",
-  "mode": "C2",
-  "schema": "lci-bench.public-goal.v2",
   "stage_id": "stage_01",
   "stage_index": 1,
-  "targets": [
+  "mode": "C2",
+  "lci_link": "construction_admission",
+  "goal_statement": "Stage 1 (Upstream Concrete Admixture Construction): Using the active database and visible industrial corpus, build verified background LCI data for regional polycarboxylate superplasticizer (PCE) water-reducing admixture suitable for downstream concrete production.",
+  "public_scope": {
+    "target_product": "Polycarboxylate superplasticizer (PCE) water-reducing concrete admixture",
+    "functional_basis": "1 kg liquid PCE admixture (or equivalent clearly declared solids/reference basis)",
+    "geography": "CN",
+    "boundary": "cradle-to-gate / gate-to-gate as supported by primary corpus evidence",
+    "declared_purpose": "Industrial background LCI dataset for downstream ready-mixed concrete supply chains"
+  },
+  "deliverable_expectations": {
+    "allow_multi_process_decomposition": true,
+    "allow_alternative_valid_routes": true,
+    "require_submission_manifest": false
+  },
+  "constraints": [
+    "Use native TIDAS/ILCD datasets; document primary sources, active-solids basis, derivation assumptions, and any cutoffs inside native metadata.",
+    "Adhere to physical conservation laws and TIDAS schema/reference integrity."
+  ],
+  "requirements": [
     {
-      "boundary": "cradle-to-gate / unit operation as supported by primary evidence",
-      "functional_unit": "1 kg liquid polycarboxylate superplasticizer (PCE)",
       "target_id": "EP02-S1-T1",
-      "task_type": "construct_new"
+      "target_product": "Polycarboxylate superplasticizer (PCE) water-reducing concrete admixture",
+      "functional_basis": "1 kg liquid PCE admixture (or equivalent clearly declared solids/reference basis)",
+      "geography": "CN",
+      "boundary": "cradle-to-gate / gate-to-gate as supported by primary corpus evidence",
+      "declared_purpose": "Industrial background LCI dataset for downstream ready-mixed concrete supply chains"
     }
   ]
 }

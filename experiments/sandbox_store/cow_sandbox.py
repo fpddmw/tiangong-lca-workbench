@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import fcntl
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+import threading
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -29,11 +31,13 @@ from lci_bench.schemas import (
     atomic_write_bytes,
     canonical_json_bytes,
     entity_key_str,
+    hash_state_commit,
+    permits_missing_external_reference,
     parse_entity_key_str,
     sha256_bytes,
     sha256_file,
 )
-from lci_bench.store import extract_dataset_summary
+from lci_bench.store import TidasStore, extract_dataset_summary
 
 from .materialize_base import Sanitizer
 
@@ -836,103 +840,40 @@ def search_entities(
         conn.close()
 
 
-def _normalize_delta_entries(delta_files: Any) -> list[dict[str, str]]:
-    entries: list[dict[str, str]] = []
-    if isinstance(delta_files, dict):
-        items = delta_files.items()
-    elif isinstance(delta_files, (list, tuple)):
-        items = []
-        for idx, elem in enumerate(delta_files):
-            if isinstance(elem, (str, Path)):
-                p = Path(elem)
-                items.append((str(p), p))
-            elif isinstance(elem, tuple) and len(elem) == 2:
-                items.append((str(elem[0]), elem[1]))
-            elif isinstance(elem, dict) and ("key" in elem or "rel_path" in elem):
-                k = str(elem.get("key") or elem.get("rel_path"))
-                v = elem.get("payload") if "payload" in elem else elem.get("sha256", elem)
-                items.append((k, v))
-            elif isinstance(elem, dict):
-                summary = extract_dataset_summary(elem)
-                items.append((summary["key"], elem))
-            else:
-                items.append((f"item_{idx}", elem))
-    else:
-        raise TypeError("delta_files must be a dict or sequence")
-
-    for name, val in items:
-        if isinstance(val, Path):
-            raw = val.read_bytes()
-            try:
-                parsed = json.loads(raw.decode("utf-8"))
-                digest = sha256_bytes(canonical_json_bytes(parsed))
-            except Exception:
-                digest = sha256_bytes(raw)
-        elif isinstance(val, bytes):
-            digest = sha256_bytes(val)
-        elif isinstance(val, dict):
-            digest = sha256_bytes(canonical_json_bytes(val))
-        elif isinstance(val, str) and re.fullmatch(r"[0-9a-f]{64}", val.strip().lower()):
-            digest = val.strip().lower()
-        else:
-            digest = sha256_bytes(canonical_json_bytes(val))
-        entries.append({"id": str(name), "sha256": digest})
-
-    entries.sort(key=lambda x: x["id"])
-    return entries
+def _validate_dependencies(dependencies: dict[str, Any]) -> None:
+    if not isinstance(dependencies, dict):
+        raise ValueError("dependency_state_s_t must be an object")
+    for key, dependency in dependencies.items():
+        if entity_key_str(*parse_entity_key_str(key)) != key or not isinstance(dependency, dict):
+            raise ValueError(f"Invalid frozen dependency: {key!r}")
+        if dependency == {"sha256": None, "missing_at_freeze": True}:
+            if not permits_missing_external_reference(key, has_contacts=False):
+                raise ValueError(f"Missing scientific dependency: {key}")
+        elif (set(dependency) != {"sha256", "forbid_newer_versions"}
+              or not isinstance(dependency["sha256"], str)
+              or not re.fullmatch(r"[0-9a-f]{64}", dependency["sha256"])
+              or type(dependency["forbid_newer_versions"]) is not bool):
+            raise ValueError(f"Invalid frozen dependency: {key}")
 
 
-def _normalize_dependency_refs(dependency_refs: Any) -> list[dict[str, Any]]:
-    refs: list[dict[str, Any]] = []
-    if isinstance(dependency_refs, dict):
-        for raw_key, val in dependency_refs.items():
-            kind, ident, ver = parse_entity_key_str(raw_key)
-            norm_key = entity_key_str(kind, ident, ver)
-            if isinstance(val, dict):
-                sha = val.get("sha256") or val.get("payload_sha256")
-                refs.append({"key": norm_key, "sha256": sha})
-            elif isinstance(val, str):
-                refs.append({"key": norm_key, "sha256": val})
-            else:
-                refs.append({"key": norm_key, "sha256": None})
-    elif isinstance(dependency_refs, (list, tuple)):
-        for elem in dependency_refs:
-            if isinstance(elem, str):
-                kind, ident, ver = parse_entity_key_str(elem)
-                refs.append({"key": entity_key_str(kind, ident, ver), "sha256": None})
-            elif isinstance(elem, dict):
-                kind, ident, ver = parse_entity_key_str(str(elem["key"]))
-                sha = elem.get("sha256") or elem.get("payload_sha256")
-                refs.append({"key": entity_key_str(kind, ident, ver), "sha256": sha})
-            else:
-                raise TypeError(f"Unsupported dependency_ref entry: {type(elem)!r}")
-    else:
-        raise TypeError("dependency_refs must be a dict or sequence")
-
-    refs.sort(key=lambda x: x["key"])
-    return refs
+def build_commit_bundle(staged_records: Any) -> dict[str, Any]:
+    if isinstance(staged_records, dict) and set(staged_records) == {"staged", "manifest"}:
+        return staged_records
+    records = [
+        {"rel_path": record["key"], "payload": record["payload"]}
+        for record in _load_staged_records(staged_records)
+    ]
+    return {"staged": records, "manifest": None}
 
 
 def compute_state_commit_hash(
-    delta_files: Any,
-    dependency_refs: Any,
-    evidence_snapshot_id: str | dict[str, Any],
+    delta_files: Any, dependency_refs: dict[str, Any], evidence_snapshot_id: str | dict[str, Any]
 ) -> str:
-    """Compute state-dependent commit hash H_t = Hash(ΔD_t, S_t, E_t)."""
-    norm_delta = _normalize_delta_entries(delta_files)
-    norm_deps = _normalize_dependency_refs(dependency_refs)
-    if isinstance(evidence_snapshot_id, dict):
-        ev_token = sha256_bytes(canonical_json_bytes(evidence_snapshot_id))
-    else:
-        ev_token = str(evidence_snapshot_id)
-
-    envelope = {
-        "schema": "sandbox-store.state-commit-hash.v1",
-        "delta_d_t": norm_delta,
-        "dependency_state_s_t": norm_deps,
-        "evidence_snapshot_e_t": ev_token,
-    }
-    return sha256_bytes(canonical_json_bytes(envelope))
+    _validate_dependencies(dependency_refs)
+    ev_token = (sha256_bytes(canonical_json_bytes(evidence_snapshot_id))
+                if isinstance(evidence_snapshot_id, dict) else evidence_snapshot_id)
+    digest = sha256_bytes(canonical_json_bytes(build_commit_bundle(delta_files)))
+    return hash_state_commit(digest, dependency_refs, ev_token)
 
 
 def _load_staged_records(staged_records: Any) -> list[dict[str, Any]]:
@@ -965,6 +906,17 @@ def _load_staged_records(staged_records: Any) -> list[dict[str, Any]]:
     return summaries
 
 
+@contextmanager
+def cow_store_lock(db_dir: Path, *, exclusive: bool):
+    """Synchronize native files and the SQLite revision visible to live readers."""
+    with (db_dir / ".commit.lock").open("a+") as lock_file:
+        fcntl.flock(lock_file, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file, fcntl.LOCK_UN)
+
+
 def atomic_commit_changeset(
     sandbox_dir: Path,
     staged_records: Any,
@@ -972,6 +924,10 @@ def atomic_commit_changeset(
     evidence_snapshot_id: str | dict[str, Any],
     *,
     expected_commit_hash: str | None = None,
+    immutable_versions: bool = False,
+    cancel_event: threading.Event | None = None,
+    commit_receipt: tuple[Path, dict] | None = None,
+    allow_in_place_keys: tuple[str, ...] | list[str] = (),
     export_json: bool = True,
     simulate_failure_after_sql: bool = False,
     raise_on_error: bool = False,
@@ -979,11 +935,13 @@ def atomic_commit_changeset(
     """Lock sandbox, verify S_t dependency versions & H_t, and atomically commit JSON + SQLite FTS5."""
     sandbox_dir = Path(sandbox_dir).resolve()
     db_path = sandbox_dir / "lci_store.sqlite"
-    lock_path = sandbox_dir / ".commit.lock"
     if not db_path.is_file():
         raise FileNotFoundError(f"Sandbox SQLite DB missing: {db_path}")
 
-    summaries = _load_staged_records(staged_records)
+    bundle = build_commit_bundle(staged_records)
+    summaries = [extract_dataset_summary(item["payload"]) for item in bundle["staged"]]
+    if len({record["key"] for record in summaries}) != len(summaries):
+        raise ValueError("Duplicate dataset identity in changeset")
 
     # Check readonly category protection before lock
     for rec in summaries:
@@ -998,8 +956,7 @@ def atomic_commit_changeset(
                 raise CommitRejectedError(res["reason"])
             return res
 
-    delta_map = {rec["key"]: rec["payload"] for rec in summaries}
-    computed_ht = compute_state_commit_hash(delta_map, dependency_refs, evidence_snapshot_id)
+    computed_ht = compute_state_commit_hash(bundle, dependency_refs, evidence_snapshot_id)
     if expected_commit_hash is not None and computed_ht != expected_commit_hash:
         res = {
             "committed": False,
@@ -1012,130 +969,125 @@ def atomic_commit_changeset(
             raise CommitRejectedError(res["reason"])
         return res
 
-    norm_deps = _normalize_dependency_refs(dependency_refs)
-
-    with lock_path.open("a+") as lock_file:
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+    with cow_store_lock(sandbox_dir, exclusive=True):
+        if cancel_event is not None and cancel_event.is_set():
+            return {"committed": False, "error_code": "CANCELLED", "reason": "Stage cancelled"}
+        conn = _open_sqlite_rw(db_path)
+        backups: list[tuple[Path, bytes | None]] = []
+        temp_files: list[Path] = []
         try:
-            conn = _open_sqlite_rw(db_path)
-            backups: list[tuple[Path, bytes | None]] = []
-            temp_files: list[Path] = []
-            try:
-                conn.execute("BEGIN IMMEDIATE")
+            conn.execute("BEGIN IMMEDIATE")
 
-                # Verify dependency versions S_t in live sandbox DB haven't drifted
-                drifted: list[dict[str, Any]] = []
-                for dep in norm_deps:
-                    dkey = dep["key"]
-                    exp_sha = dep.get("sha256")
-                    row = conn.execute(
-                        "SELECT payload_sha256, version FROM entities WHERE key = ?",
-                        (dkey,),
-                    ).fetchone()
-                    if row is None:
-                        drifted.append({"key": dkey, "reason": "missing_in_live_db", "expected_sha256": exp_sha})
-                        continue
-                    if exp_sha is not None and row["payload_sha256"] != exp_sha:
-                        drifted.append(
-                            {
-                                "key": dkey,
-                                "reason": "payload_sha256_drifted",
-                                "expected_sha256": exp_sha,
-                                "live_sha256": row["payload_sha256"],
-                            }
-                        )
-                        continue
-                    # Also check if a newer version of the same (kind, uuid) appeared after review
-                    dkind, duuid, dver = parse_entity_key_str(dkey)
-                    newer_rows = conn.execute(
-                        "SELECT key, version FROM entities WHERE kind = ? AND uuid = ? AND version > ?",
-                        (dkind, duuid, dver),
-                    ).fetchall()
-                    if newer_rows and isinstance(dependency_refs, dict) and isinstance(dependency_refs.get(dkey), dict):
-                        if dependency_refs[dkey].get("forbid_newer_versions"):
-                            drifted.append(
-                                {
-                                    "key": dkey,
-                                    "reason": "newer_version_appeared",
-                                    "newer_keys": [nr["key"] for nr in newer_rows],
-                                }
-                            )
+            # Verify dependency versions S_t in live sandbox DB haven't drifted
+            drifted: list[dict[str, Any]] = []
+            store = TidasStore(sandbox_dir)
+            has_contacts = any(record["kind"] == "contact" for record in summaries) or store.has_contacts(conn)
+            for dkey, dep in dependency_refs.items():
+                digest, latest = store.dependency_facts(dkey, conn)
+                if dep.get("missing_at_freeze") is True:
+                    if digest is not None or not permits_missing_external_reference(dkey, has_contacts=has_contacts):
+                        drifted.append({"key": dkey, "reason": "external_reference_scope_changed"})
+                    continue
+                _, _, version = parse_entity_key_str(dkey)
+                if digest is None:
+                    drifted.append({"key": dkey, "reason": "missing_in_live_db"})
+                elif digest != dep["sha256"]:
+                    drifted.append({"key": dkey, "reason": "payload_sha256_drifted"})
+                elif dep["forbid_newer_versions"] and latest > version:
+                    drifted.append({"key": dkey, "reason": "newer_version_appeared", "latest_version": latest})
 
-                if drifted:
-                    conn.execute("ROLLBACK")
-                    res = {
-                        "committed": False,
-                        "error_code": "DEPENDENCY_DRIFT",
-                        "reason": "Referenced dependency state S_t drifted since review.",
-                        "drifted_refs": drifted,
-                        "commit_hash": computed_ht,
-                    }
-                    if raise_on_error:
-                        raise CommitRejectedError(res["reason"])
-                    return res
-
-                # Stage JSON writes to temp files & capture backups before modifying disk targets
-                committed_keys: list[str] = []
-                for rec in summaries:
-                    cat = KIND_TO_CATEGORY[rec["kind"]]
-                    rel_path = f"{cat}/{rec['uuid']}_{rec['version']}.json"
-                    _upsert_record_sql(conn, rec, rel_path)
-                    committed_keys.append(rec["key"])
-                    if export_json:
-                        dest = sandbox_dir / rel_path
-                        dest.parent.mkdir(parents=True, exist_ok=True)
-                        prev_bytes = dest.read_bytes() if dest.is_file() else None
-                        backups.append((dest, prev_bytes))
-                        tmp = dest.with_name(f".{dest.name}.{os.getpid()}.commit.tmp")
-                        with tmp.open("wb") as tf:
-                            tf.write(canonical_json_bytes(rec["payload"]))
-                            tf.flush()
-                            os.fsync(tf.fileno())
-                        temp_files.append(tmp)
-
-                if simulate_failure_after_sql:
-                    raise RuntimeError("Simulated commit failure after SQLite update")
-
-                # Swap staged JSON files into place and commit SQLite transaction
-                for dest, tmp in zip((b[0] for b in backups), temp_files):
-                    os.replace(tmp, dest)
-                temp_files.clear()
-                conn.execute("COMMIT")
-
-                return {
-                    "committed": True,
-                    "commit_hash": computed_ht,
-                    "committed_keys": committed_keys,
-                    "dependency_count": len(norm_deps),
-                    "evidence_snapshot_id": str(evidence_snapshot_id),
-                }
-            except Exception as exc:
-                try:
-                    conn.execute("ROLLBACK")
-                except sqlite3.Error:
-                    pass
-                for tmp in temp_files:
-                    if tmp.exists():
-                        tmp.unlink()
-                for dest, prev_bytes in reversed(backups):
-                    if prev_bytes is None:
-                        if dest.exists():
-                            dest.unlink()
-                    else:
-                        atomic_write_bytes(dest, prev_bytes)
+            if drifted:
+                conn.execute("ROLLBACK")
                 res = {
                     "committed": False,
-                    "error_code": "ATOMIC_ROLLBACK",
-                    "reason": str(exc),
+                    "error_code": "DEPENDENCY_DRIFT",
+                    "reason": "Referenced dependency state S_t drifted since review.",
+                    "drifted_refs": drifted,
                     "commit_hash": computed_ht,
                 }
                 if raise_on_error:
-                    raise CommitRejectedError(res["reason"]) from exc
+                    raise CommitRejectedError(res["reason"])
                 return res
-            finally:
-                conn.close()
+
+            if immutable_versions:
+                for record in summaries:
+                    key = record["key"]
+                    if key not in allow_in_place_keys and store.dependency_facts(key, conn)[0] is not None:
+                        conn.execute("ROLLBACK")
+                        return {"committed": False, "error_code": "COMMITTED_VERSION_COLLISION",
+                                "reason": f"Committed version is immutable: {key}"}
+
+            # Stage JSON writes to temp files & capture backups before modifying disk targets
+            committed_keys: list[str] = []
+            for rec in summaries:
+                cat = KIND_TO_CATEGORY[rec["kind"]]
+                rel_path = f"{cat}/{rec['uuid']}_{rec['version']}.json"
+                _upsert_record_sql(conn, rec, rel_path)
+                committed_keys.append(rec["key"])
+                if export_json:
+                    dest = sandbox_dir / rel_path
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    prev_bytes = dest.read_bytes() if dest.is_file() else None
+                    backups.append((dest, prev_bytes))
+                    tmp = dest.with_name(f".{dest.name}.{os.getpid()}.commit.tmp")
+                    with tmp.open("wb") as tf:
+                        tf.write(canonical_json_bytes(rec["payload"]))
+                        tf.flush()
+                        os.fsync(tf.fileno())
+                    temp_files.append(tmp)
+
+            if simulate_failure_after_sql:
+                raise RuntimeError("Simulated commit failure after SQLite update")
+
+            # Swap staged JSON files into place and commit SQLite transaction
+            for dest, tmp in zip((b[0] for b in backups), temp_files):
+                os.replace(tmp, dest)
+            temp_files.clear()
+            if export_json:
+                for rec, (dest, _) in zip(summaries, backups, strict=True):
+                    digest = sha256_file(dest)
+                    indexed = conn.execute("SELECT payload_sha256 FROM entities WHERE key = ?", (rec["key"],)).fetchone()
+                    if indexed["payload_sha256"] != digest:
+                        raise CommitRejectedError(f"Native JSON failed transactional readback: {rec['key']}")
+            if commit_receipt is not None:
+                receipt_path, entry = commit_receipt
+                receipt_bytes = canonical_json_bytes({**entry, "committed_keys": committed_keys})
+                backups.append((receipt_path, receipt_path.read_bytes() if receipt_path.is_file() else None))
+                atomic_write_bytes(receipt_path, receipt_bytes)
+            conn.execute("COMMIT")
+
+            return {
+                "committed": True,
+                "commit_hash": computed_ht,
+                "committed_keys": committed_keys,
+                "dependency_count": len(dependency_refs),
+                "evidence_snapshot_id": str(evidence_snapshot_id),
+            }
+        except Exception as exc:
+            try:
+                conn.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            for tmp in temp_files:
+                if tmp.exists():
+                    tmp.unlink()
+            for dest, prev_bytes in reversed(backups):
+                if prev_bytes is None:
+                    if dest.exists():
+                        dest.unlink()
+                else:
+                    atomic_write_bytes(dest, prev_bytes)
+            res = {
+                "committed": False,
+                "error_code": "ATOMIC_ROLLBACK",
+                "reason": str(exc),
+                "commit_hash": computed_ht,
+            }
+            if raise_on_error:
+                raise CommitRejectedError(res["reason"]) from exc
+            return res
         finally:
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+            conn.close()
 
 
 __all__ = [

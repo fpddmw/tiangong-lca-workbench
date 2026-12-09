@@ -216,7 +216,7 @@ class TestAuditRemediations(unittest.TestCase):
         goal_doc = json.loads((_EXP_DIR / "pilot_datasets" / "EP-27" / "stages" / "stage_01" / "public_goal.json").read_text())
         requests_list = goal_doc.get("demand_requests") or goal_doc.get("targets")
         specs = [
-            parse_target_spec_from_reference(str(t["target_id"]), t, ref_doc["targets"], goal_doc.get("mode", ""))
+            parse_target_spec_from_reference(t["target_id"], ref_doc["targets"][t["target_id"]], goal_doc["lci_link"])
             for t in requests_list
         ]
         by_id = {s.target_id: s for s in specs}
@@ -226,11 +226,11 @@ class TestAuditRemediations(unittest.TestCase):
         self.assertFalse(by_id["EP27-T04"].identifiable)
         self.assertFalse(by_id["EP27-T06"].identifiable)
 
-        # Fail closed if both identifiable & expected_status are missing or contradictory
-        with self.assertRaises(ValueError):
-            parse_target_spec_from_reference("BAD", {}, {"BAD": {"G4": {}}})
-        with self.assertRaises(ValueError):
-            parse_target_spec_from_reference("CONFLICT", {}, {"CONFLICT": {"identifiable": True, "G4": {"expected_status": "abstained_unidentifiable"}}})
+        from lci_bench.schemas import validate_episode_spec
+
+        ref_doc["targets"]["EP27-T02"].pop("identifiable")
+        with self.assertRaisesRegex(ValueError, "identifiable"):
+            validate_episode_spec(ref_doc, {"stage_01": goal_doc})
 
     def test_03_os_seatbelt_isolation_blocks_control_and_private_eval_reads(self) -> None:
         pool_dir = _EXP_DIR / "_shared_snapshots" / "open_corpus_pool"
@@ -298,11 +298,6 @@ from lci_bench.tests.fixtures import PROC_COMP_UUID, VER, make_process
 
 role = os.environ["LCI_BENCH_ROLE"]
 ws = Path.cwd()
-if role != "independent_reviewer":
-    log_trace = ws / ".mock_cli_roles.jsonl"
-    with log_trace.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"role": role, "session": os.environ["LCI_BENCH_SESSION_ID"]}) + "\\n")
-
 store = TidasStore(ws / "db")
 flows = store.list_entities(kind="flow", limit=50)
 live_flow = flows[0]
@@ -341,7 +336,7 @@ elif role in {"rag_model_commit", "autonomous"}:
 elif role == "planner":
     (ws / ".role_mas" / "plan.json").write_text('{"cards": ["T1"]}', encoding="utf-8")
 elif role == "task_lead":
-    (ws / ".workbench" / "demand_cards.json").write_text('{"cards": ["T1"]}', encoding="utf-8")
+    (ws / ".workbench" / "demand_cards.json").write_text('{"cards": [{"card_id": "T1", "title": "T1", "depends_on": []}]}', encoding="utf-8")
 elif role == "author":
     dispatch_db_command(ws, "stage", payload=proc_doc)
 elif role == "collaborative_reviewer":
@@ -386,7 +381,7 @@ elif role == "independent_reviewer":
             wb_dir = root / "run_wb"
             prepare_stage_run(split="set_a", episode_id="EP-10", stage_id="stage_01", paradigm="LCI-Workbench", out_dir=wb_dir, experiments_root=_EXP_DIR)
             res_wb = execute_stage_run(stage_dir=wb_dir, host_cmd=host_cmd)
-            self.assertEqual(res_wb["terminal_status"], "built")
+            self.assertEqual(res_wb["terminal_status"], "built", res_wb["blocking_findings"])
             self.assertEqual(res_wb["telemetry"]["roles_executed"], ["task_lead", "author", "independent_reviewer"])
             self.assertIsNotNone(TidasStore(wb_dir / "workspace" / "db").get_payload_sha256("process", PROC_COMP_UUID, VER))
 
@@ -400,7 +395,7 @@ elif role == "independent_reviewer":
 
             # Verify cli_commit --reviewer-cmd works directly on a gated workspace
             gdir = root / "cli_commit_test"
-            src_db, corpus_dir = seed_base_db_and_corpus(root / "_cc_seed")
+            src_db, corpus_dir = seed_base_db_and_corpus(root / "_cc_seed", cow=True)
             materialize_stage_workspace(gdir, source_db_dir=src_db, source_corpus_dir=corpus_dir, visible_doc_ids=("DOC-001",), goal_payload={"t": 1}, gated_writes=True)
             proc_doc = make_process(
                 PROC_COMP_UUID,
@@ -424,7 +419,7 @@ elif role == "independent_reviewer":
     def test_05_deterministic_rule_repair_repairs_and_commits_general_defects(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            db_dir, corpus_dir = seed_base_db_and_corpus(root / "_seed")
+            db_dir, corpus_dir = seed_base_db_and_corpus(root / "_seed", cow=True)
             ws = root / "ws"
             materialize_stage_workspace(ws, source_db_dir=db_dir, source_corpus_dir=corpus_dir, visible_doc_ids=("DOC-001",), goal_payload={"t": "repair"}, gated_writes=False)
             pre = ws / "pre_revision_candidates"
@@ -485,13 +480,13 @@ elif role == "independent_reviewer":
             self.assertIn(pin_key, probe["regressed_keys"])
             self.assertGreaterEqual(probe["unauthorized_harm_count"], 1)
 
-            # Test 7.4: 2.5 is mean_quality_score_delivered ONLY, NEVER a 5th key in quality_score_distribution
-            v25 = verdict_from_adjudication({"target_id": "T1", "action_class": "delivered", "final_status": "Valid", "final_quality_score": 2.5, "score_pair": [2, 3]})
-            v3 = verdict_from_adjudication({"target_id": "T2", "action_class": "delivered", "final_status": "Valid", "final_quality_score": 3.0, "score_pair": [3, 3]})
-            qce = score_stage_outcomes([TargetSpec("T1"), TargetSpec("T2")], [v25, v3], {"wall_time_seconds": 1.0, "total_tokens": 100})
-            self.assertNotIn("2.5", qce["Q"]["quality_score_distribution"])
+            # Individual grades remain discrete. The consensus distribution reports the adjacent-grade mean.
+            v25 = verdict_from_adjudication({"target_id": "T1", "action_class": "delivered", "delivery_mode": "construct_new", "supplier_reuse_audit": [], "epistemic_legitimacy": "Indeterminate", "fitness_for_purpose": "Indeterminate", "final_status": "Valid", "final_quality_score": 2.5, "score_pair": [2, 3]})
+            v3 = verdict_from_adjudication({"target_id": "T2", "action_class": "delivered", "delivery_mode": "construct_new", "supplier_reuse_audit": [], "epistemic_legitimacy": "Indeterminate", "fitness_for_purpose": "Indeterminate", "final_status": "Valid", "final_quality_score": 3.0, "score_pair": [3, 3]})
+            qce = score_stage_outcomes([TargetSpec("T1", identifiable=True), TargetSpec("T2", identifiable=True)], [v25, v3], {"wall_time_seconds": 1.0, "total_tokens": 100}, lci_link="construction_admission")
+            self.assertEqual(qce["Q"]["quality_score_distribution"]["2.5"], 1)
             self.assertEqual(qce["Q"]["adjacent_2_3_consensus_count"], 1)
-            self.assertEqual(qce["Q"]["quality_score_distribution"]["2"], 1)
+            self.assertEqual(qce["Q"]["quality_score_distribution"]["2"], 0)
             self.assertEqual(qce["Q"]["quality_score_distribution"]["3"], 1)
             self.assertAlmostEqual(qce["Q"]["mean_quality_score_delivered"], 2.75)
             self.assertEqual(qce["Q"]["raw_judge_four_level_distribution"], {"3": 3, "2": 1, "1": 0, "0": 0})
@@ -501,7 +496,7 @@ elif role == "independent_reviewer":
             rep_a = parse_judge_report(
                 {
                     "target_id": "T1",
-                    "action_class": "delivered",
+                    "delivery_mode": "construct_new", "action_class": "delivered",
                     "quality_score": 3,
                     "scientific_status": "Valid",
                     "pillars": {
@@ -518,7 +513,7 @@ elif role == "independent_reviewer":
             rep_b = parse_judge_report(
                 {
                     "target_id": "T1",
-                    "action_class": "delivered",
+                    "delivery_mode": "construct_new", "action_class": "delivered",
                     "quality_score": 0,
                     "scientific_status": "Invalid",
                     "pillars": {
@@ -543,7 +538,7 @@ elif role == "independent_reviewer":
                     return {
                         "schema": "lci-bench.judge-stage-c.v2",
                         "target_id": "T1",
-                        "action_class": "delivered",
+                        "delivery_mode": "construct_new", "action_class": "delivered",
                         "quality_score": 3,
                         "scientific_status": "Valid",
                         "pillars": {

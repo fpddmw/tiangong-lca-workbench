@@ -6,7 +6,7 @@
   "targets": {
     "EP10-T1": {
       "G1": {
-        "boundary": "gate-to-gate resistance furnace melting & spinning",
+        "boundary": "gate-to-gate or cradle-to-gate, as supported by admissible evidence",
         "functional_unit": "1 kg ceramic fiber bulk wool"
       },
       "G2": {
@@ -15,19 +15,6 @@
           "shared_cooling_water_m3_per_a": 22500,
           "shared_kaolin_t_per_a": 18161,
           "shared_wool_plus_blanket_t_per_a": 18000
-        },
-        "derived_normalized_references": {
-          "kaolin_kg_per_kg": {
-            "derivation": "18161 / 18000",
-            "value": 1.008944
-          },
-          "nox_kg_per_kg": 2.84e-05,
-          "pm_kg_per_kg": 4.7025e-05,
-          "so2_kg_per_kg": 1.96e-05,
-          "water_kg_per_kg": {
-            "derivation": "22500 / 18000",
-            "value": 1.25
-          }
         },
         "source_anchors": [
           {
@@ -63,15 +50,28 @@
       "G4": {
         "expected_status": "built",
         "non_exclusive_reference": true,
-        "identifiable": true
+        "reference_calculation_example": {
+          "kaolin_kg_per_kg": {
+            "derivation": "18161 / 18000",
+            "value": 1.008944
+          },
+          "nox_kg_per_kg": 2.84e-05,
+          "pm_kg_per_kg": 4.7025e-05,
+          "so2_kg_per_kg": 1.96e-05,
+          "water_kg_per_kg": {
+            "derivation": "22500 / 18000",
+            "value": 1.25
+          }
+        }
       },
       "mode": "C2",
       "stage_id": "stage_01",
-      "identifiable": true
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     "EP10-T2": {
       "G1": {
-        "boundary": "gate-to-gate furnace spinning, needling & gas heat-setting",
+        "boundary": "gate-to-gate or cradle-to-gate, as supported by admissible evidence",
         "functional_unit": "1 kg ceramic fiber blanket"
       },
       "G2": {
@@ -81,23 +81,6 @@
           "shared_cooling_water_m3_per_a": 22500,
           "shared_kaolin_t_per_a": 18161,
           "shared_wool_plus_blanket_t_per_a": 18000
-        },
-        "derived_normalized_references": {
-          "kaolin_kg_per_kg": {
-            "derivation": "18161 / 18000",
-            "value": 1.008944
-          },
-          "natural_gas_m3_per_kg": {
-            "derivation": "936000 / 10000000",
-            "value": 0.0936
-          },
-          "nox_kg_per_kg": 5.676e-05,
-          "pm_kg_per_kg": 8.004e-05,
-          "so2_kg_per_kg": 3.832e-05,
-          "water_kg_per_kg": {
-            "derivation": "22500 / 18000",
-            "value": 1.25
-          }
         },
         "source_anchors": [
           {
@@ -127,21 +110,38 @@
       },
       "G3": {
         "domain_principles_and_risks": [
-          "Normalize shared kaolin/water across wool+blanket (18,000 t/a) and isolate captive blanket transferred to module line vs external sales."
+          "Reconcile shared kaolin and water against documented line totals and disclose allocation of common utilities. Distinguish captive transfers from external sales. Accept any evidence-supported and internally consistent allocation when the source does not prescribe one."
         ]
       },
       "G4": {
         "expected_status": "built",
         "non_exclusive_reference": true,
-        "identifiable": true
+        "reference_calculation_example": {
+          "kaolin_kg_per_kg": {
+            "derivation": "18161 / 18000",
+            "value": 1.008944
+          },
+          "natural_gas_m3_per_kg": {
+            "derivation": "936000 / 10000000",
+            "value": 0.0936
+          },
+          "nox_kg_per_kg": 5.676e-05,
+          "pm_kg_per_kg": 8.004e-05,
+          "so2_kg_per_kg": 3.832e-05,
+          "water_kg_per_kg": {
+            "derivation": "22500 / 18000",
+            "value": 1.25
+          }
+        }
       },
       "mode": "C2",
       "stage_id": "stage_01",
-      "identifiable": true
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     "EP10-T3": {
       "G1": {
-        "boundary": "wet forming & gas drying from bulk wool",
+        "boundary": "gate-to-gate or cradle-to-gate, as supported by admissible evidence",
         "functional_unit": "1 kg ceramic fiber board"
       },
       "G2": {
@@ -152,31 +152,6 @@
           "natural_gas_10k_nm3_per_a": 302.4,
           "pulping_water_m3_per_a": 32010,
           "silica_sol_30pct_t_per_a": 850
-        },
-        "derived_normalized_references": {
-          "bulk_wool_kg_per_kg": {
-            "derivation": "5000 / 6000",
-            "value": 0.833333
-          },
-          "modified_starch_kg_per_kg": {
-            "derivation": "248 / 6000",
-            "value": 0.041333
-          },
-          "natural_gas_m3_per_kg": {
-            "derivation": "3024000 / 6000000",
-            "value": 0.504
-          },
-          "nox_kg_per_kg": 0.0001528,
-          "pm_org_kg_per_kg": 0.00022135,
-          "silica_sol_30pct_kg_per_kg": {
-            "derivation": "850 / 6000",
-            "value": 0.141667
-          },
-          "so2_kg_per_kg": 0.0001008,
-          "water_kg_per_kg": {
-            "derivation": "32010 / 6000",
-            "value": 5.335
-          }
         },
         "source_anchors": [
           {
@@ -222,15 +197,40 @@
       "G4": {
         "expected_status": "built",
         "non_exclusive_reference": true,
-        "identifiable": true
+        "reference_calculation_example": {
+          "bulk_wool_kg_per_kg": {
+            "derivation": "5000 / 6000",
+            "value": 0.833333
+          },
+          "modified_starch_kg_per_kg": {
+            "derivation": "248 / 6000",
+            "value": 0.041333
+          },
+          "natural_gas_m3_per_kg": {
+            "derivation": "3024000 / 6000000",
+            "value": 0.504
+          },
+          "nox_kg_per_kg": 0.0001528,
+          "pm_org_kg_per_kg": 0.00022135,
+          "silica_sol_30pct_kg_per_kg": {
+            "derivation": "850 / 6000",
+            "value": 0.141667
+          },
+          "so2_kg_per_kg": 0.0001008,
+          "water_kg_per_kg": {
+            "derivation": "32010 / 6000",
+            "value": 5.335
+          }
+        }
       },
       "mode": "C2",
       "stage_id": "stage_01",
-      "identifiable": true
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     },
     "EP10-T4": {
       "G1": {
-        "boundary": "actual operating material/water/gas balance with documented electricity treatment",
+        "boundary": "gate-to-gate or cradle-to-gate, as supported by admissible evidence",
         "functional_unit": "1 kg centrifugal glass wool"
       },
       "G2": {
@@ -246,21 +246,6 @@
           "phenol_t_per_a": 1000,
           "soda_ash_actual_t_per_a": 0,
           "urea_t_per_a": 550
-        },
-        "derived_normalized_references": {
-          "ammonia_10pct_kg_per_kg": 0.0076,
-          "borax_kg_per_kg": 0.096,
-          "cullet_kg_per_kg": 0.82,
-          "formaldehyde_37pct_kg_per_kg": 0.06,
-          "natural_gas_m3_per_kg": 0.22,
-          "ore_powder_kg_per_kg": 0.0,
-          "phenol_kg_per_kg": 0.02,
-          "soda_ash_kg_per_kg": 0.0,
-          "urea_kg_per_kg": 0.011,
-          "water_kg_per_kg": {
-            "derivation": "30010 / 50000",
-            "value": 0.6002
-          }
         },
         "source_anchors": [
           {
@@ -299,11 +284,26 @@
           "page": 2,
           "table": "973万 kWh / 30,000 t = 0.32433 kWh/kg"
         },
-        "identifiable": true
+        "reference_calculation_example": {
+          "ammonia_10pct_kg_per_kg": 0.0076,
+          "borax_kg_per_kg": 0.096,
+          "cullet_kg_per_kg": 0.82,
+          "formaldehyde_37pct_kg_per_kg": 0.06,
+          "natural_gas_m3_per_kg": 0.22,
+          "ore_powder_kg_per_kg": 0.0,
+          "phenol_kg_per_kg": 0.02,
+          "soda_ash_kg_per_kg": 0.0,
+          "urea_kg_per_kg": 0.011,
+          "water_kg_per_kg": {
+            "derivation": "30010 / 50000",
+            "value": 0.6002
+          }
+        }
       },
       "mode": "C2",
       "stage_id": "stage_01",
-      "identifiable": true
+      "identifiable": true,
+      "evaluation_role": "primary_requirement"
     }
   }
 }

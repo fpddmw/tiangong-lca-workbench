@@ -54,7 +54,7 @@ class TestStateAndCommitGate(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
-        db_dir, corpus_dir = seed_base_db_and_corpus(self.root)
+        db_dir, corpus_dir = seed_base_db_and_corpus(self.root, cow=True)
         self.stage_root = self.root / "stage1"
         materialize_stage_workspace(
             self.stage_root,

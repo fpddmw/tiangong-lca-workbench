@@ -15,8 +15,8 @@ from .cow_sandbox import (
 )
 from .delta_scanner import (
     check_collateral_mutations,
-    check_spurious_invalid_artifacts,
     scan_delta_artifacts,
+    partition_delta_artifacts,
 )
 from .materialize_base import (
     DEFAULT_BASE_OUTPUT_DIR,
@@ -33,7 +33,6 @@ __all__ = [
     "Sanitizer",
     "atomic_commit_changeset",
     "check_collateral_mutations",
-    "check_spurious_invalid_artifacts",
     "compute_state_commit_hash",
     "create_cow_sandbox",
     "export_tidas_tree",

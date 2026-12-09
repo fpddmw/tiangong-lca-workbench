@@ -112,4 +112,4 @@
 | **数据库底座、CoW 沙盒与开放文献池** | **工程就绪（共享开放池已构建）**（`5,881` 过程只读快照 + APFS CoW + `_shared_snapshots/open_corpus_pool` FTS5 全文池 + `run_experiment.py` 统一运行器） | [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md) |
 | **参评工作台适配与规则清洗** | **工程就绪**（源自 `2b37d62`，零个案 UUID 黑名单，公平共享 `17` 科研 Skills 与通用检查器） | [`METHOD_AND_HARNESS_DESIGN.md`](METHOD_AND_HARNESS_DESIGN.md) |
 | **程序核验工具与设盲模型审查代码** | **工程就绪（待 live 校准）**（`28` 套工程回归通过；支持 `0–3` 四级质量评分与非赋分状态协议；专家校准尚未执行） | [`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md) |
-| **`Set A`（`4` 包 `19` 目标）与 `Set B`（`12` 簇 `71` 目标）** | **`Set A`（4/4）与 `EP-23R`（1/12）可立即开跑；`Set B` 其余 11 包 `public_goal` / 持证文献补齐与逐目标 `G1–G4` 核表见 `P-01`** | [`active_benchmark_roster.json`](active_benchmark_roster.json) · [`FREEZE_CHECKLIST.md`](FREEZE_CHECKLIST.md) |
+| **`Set A`（`4` 包 `19` 参考条目）与 `Set B`（`12` 簇 `71` 目标）** | **`Set A`（4/4）与 `EP-23R`（1/12）可立即开跑；`Set B` 其余 11 包 `public_goal` / 持证文献补齐与逐目标 `G1–G4` 核表见 `P-01`** | [`active_benchmark_roster.json`](active_benchmark_roster.json) · [`FREEZE_CHECKLIST.md`](FREEZE_CHECKLIST.md) |

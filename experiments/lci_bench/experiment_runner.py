@@ -21,7 +21,7 @@ from .deterministic_repair import run_deterministic_rule_repair
 from .evaluator_core import (
     TargetSpec,
     TargetVerdict,
-    infer_lci_link,
+    require_lci_link,
     score_stage_outcomes,
     verdict_from_adjudication,
 )
@@ -29,10 +29,11 @@ from .g1_g4_evaluator import evaluate_submission
 from .lcia_regression import solve_connected_lci_lcia
 from .method_drivers import dispatch_agent_paradigm
 from .programmatic_checks import build_programmatic_verification_pack
-from .schemas import atomic_write_json, entity_key_str, parse_entity_key_str
+from .schemas import atomic_write_json, entity_key_str, parse_entity_key_str, validate_episode_spec, validate_submission_manifest
 from .scientific_judge import (
     JudgeBackend,
     JudgeToolbox,
+    adjudicate_additional_assets,
     adjudicate_dual_judges,
     build_blinded_judge_input,
     find_blinding_leaks,
@@ -68,9 +69,6 @@ def resolve_stage_layout(stage_dir: Path) -> tuple[Path, Path, Path]:
         return p, p / "workspace", p / ".bench_control"
     if p.name == "workspace" and (p.parent / ".bench_control").is_dir():
         return p.parent, p, p.parent / ".bench_control"
-    # Backward compatibility only if a legacy flat stage directory exists
-    if (p / "run_manifest.json").is_file():
-        return p, p, p
     return p, p / "workspace", p / ".bench_control"
 
 
@@ -119,6 +117,13 @@ def _load_stage_inputs(ep_dir: Path, stage_id: str) -> tuple[dict[str, Any], dic
         raise FileNotFoundError(f"Missing visible_corpus_docs.json for {ep_dir.name}/{stage_id}")
     vis_doc = json.loads(vis_path.read_text(encoding="utf-8"))
     return goal_doc, vis_doc
+
+
+def _load_episode_reference(ep_dir: Path) -> dict[str, Any]:
+    reference = json.loads((ep_dir / "private_eval" / "g1_g4_reference.json").read_text(encoding="utf-8"))
+    goals = {stage: _load_stage_inputs(ep_dir, stage)[0] for stage in discover_stage_ids(ep_dir)}
+    validate_episode_spec(reference, goals)
+    return reference
 
 
 def _read_oracle_hints(ep_dir: Path, stage_id: str) -> list[str]:
@@ -182,7 +187,7 @@ def _render_stage_prompt(
     goal_doc: dict[str, Any],
     oracle_hints: list[str],
 ) -> str:
-    lci_link = infer_lci_link(goal_doc.get("lci_link"), str(goal_doc.get("mode") or ""))
+    lci_link = require_lci_link(goal_doc["lci_link"])
     hints_block = (
         f"\n- Oracle retrieval cue doc_ids (Tier-2 Oracle-Assisted mode only): {oracle_hints}\n"
         if oracle_hints
@@ -203,6 +208,8 @@ def _render_stage_prompt(
         sections.append(f"## Subsystem Audit Scope\n```json\n{json.dumps(goal_doc['subsystem_audit_scope'], ensure_ascii=False, indent=2)}\n```")
     if goal_doc.get("demand_requests"):
         sections.append(f"## Product Demand Requests\n```json\n{json.dumps(goal_doc['demand_requests'], ensure_ascii=False, indent=2)}\n```")
+    if goal_doc.get("requirements"):
+        sections.append(f"## Public Requirements\n```json\n{json.dumps(goal_doc['requirements'], ensure_ascii=False, indent=2)}\n```")
     if goal_doc.get("review_tickets"):
         sections.append(f"## Review Tickets\n```json\n{json.dumps(goal_doc['review_tickets'], ensure_ascii=False, indent=2)}\n```")
     if goal_doc.get("targets"):
@@ -211,6 +218,11 @@ def _render_stage_prompt(
         sections.append(f"## Deliverable Expectations\n```json\n{json.dumps(goal_doc['deliverable_expectations'], ensure_ascii=False, indent=2)}\n```")
     scope_text = ("\n\n".join(sections) + "\n") if sections else ""
 
+    write_instruction = (
+        "Write TIDAS candidates in the assigned card staging directory. The harness performs gated submission."
+        if spec.mandatory_commit_gate else
+        "Persist native TIDAS assets in the stage database using the local database or commit CLI."
+    )
     return f"""# LCI Benchmark Stage Task (`{episode_id}` / `{stage_id}`)
 
 - Paradigm: `{spec.name}` (`lci_link={lci_link}`, `arm={arm}`, `corpus_mode={corpus_mode}`, `maintenance_mode={maintenance_mode}`)
@@ -226,7 +238,7 @@ def _render_stage_prompt(
 {scope_text}## Constraints & Output Contract
 {json.dumps(goal_doc.get("constraints", []), ensure_ascii=False, indent=2)}
 - Ground every Process/Flow/Model in observable evidence in `corpus/` or compatible datasets in `db/`.
-- Stage valid TIDAS JSON artifacts under `staging/` and commit via `python3 -m lci_bench.cli_commit` (native TIDAS datasets; `submission_manifest.json` is optional unless recording explicit abstentions).
+- {write_instruction} Use the optional submission manifest to record explicit abstentions.
 - In autonomous audit/maintenance tasks, if you verify a genuine scientific defect whose repair requires missing primary evidence, record your evidence-backed scientific diagnosis in native metadata or optional `diagnosis_report.json` rather than fabricating unverified repair numbers.
 - Record honest abstention rather than fabricating missing inventories or misrepresenting geography/technology.
 """
@@ -261,9 +273,10 @@ def prepare_stage_run(
     stage_idx = all_stages.index(stage_id)
     prior_stage_id = all_stages[stage_idx - 1] if stage_idx > 0 else None
 
+    _load_episode_reference(ep_dir)
     raw_goal_doc, vis_doc = _load_stage_inputs(ep_dir, stage_id)
     goal_doc = _materialize_effective_public_goal(raw_goal_doc, maintenance_mode)
-    lci_link = infer_lci_link(goal_doc.get("lci_link"), str(goal_doc.get("mode") or ""))
+    lci_link = require_lci_link(goal_doc["lci_link"])
 
     base_db = (
         Path(base_snapshot_dir).resolve()
@@ -355,10 +368,10 @@ def prepare_stage_run(
 
         ep_corpus_dir = ep_dir / "corpus"
         if not ep_corpus_dir.is_dir():
-            ep_corpus_dir.mkdir(parents=True, exist_ok=True)
-            (ep_corpus_dir / "docs").mkdir(parents=True, exist_ok=True)
-            if not (ep_corpus_dir / "catalog.json").is_file():
-                atomic_write_json(ep_corpus_dir / "catalog.json", {"documents": []})
+            # A stage may draw all evidence from the open pool. Keep its empty local mount inside the run.
+            ep_corpus_dir = Path(seed_tmp) / "empty_corpus"
+            (ep_corpus_dir / "docs").mkdir(parents=True)
+            atomic_write_json(ep_corpus_dir / "catalog.json", {"documents": []})
 
         materialize_stage_workspace(
             workspace_dir,
@@ -496,10 +509,11 @@ def execute_stage_run(
     cli_harness: str | None = None,
     routing_profile: str | None = None,
     routing_config_path: Path | None = None,
-    timeout_seconds: int = 2400,
+    timeout_seconds: int = 14400,
     max_cumulative_agent_seconds: float | None = None,
     max_stage_tokens: int | None = None,
     max_concurrency: int = 4,
+    checkpoint_interval_seconds: float = 300.0,
     allow_astra: bool = False,
     allow_degraded_sandbox: bool = False,
     require_complete_telemetry: bool = False,
@@ -563,13 +577,14 @@ def execute_stage_run(
             max_cumulative_agent_seconds=max_cumulative_agent_seconds,
             max_stage_tokens=max_stage_tokens,
             max_concurrency=max_concurrency,
+            checkpoint_interval_seconds=checkpoint_interval_seconds,
             allow_astra=allow_astra,
             allow_degraded_sandbox=allow_degraded_sandbox,
             require_complete_telemetry=require_complete_telemetry,
         )
-        exit_code = int(driver_res.get("exit_code", 0))
-        terminal = str(driver_res.get("terminal_status") or "completed")
-        telemetry = dict(driver_res.get("telemetry") or {})
+        exit_code = int(driver_res["exit_code"])
+        terminal = driver_res["terminal_status"]
+        telemetry = dict(driver_res["telemetry"])
         blocking_findings = list(driver_res.get("blocking_findings") or [])
         invocations = list(driver_res.get("invocations") or [])
 
@@ -587,66 +602,26 @@ def execute_stage_run(
         "blocking_findings_count": len(blocking_findings),
         "invocations": invocations,
         **({"error_code": driver_res["error_code"]} if (driver_res and driver_res.get("error_code")) else {}),
-        **({"card_states": driver_res["card_states"]} if (driver_res and driver_res.get("card_states") is not None) else {}),
+        **({"card_states": driver_res["card_states"], "blocking_findings": blocking_findings}
+           if (driver_res and driver_res.get("card_states") is not None) else {}),
     }
     atomic_write_json(control_dir / "execution_result.json", result)
     return result
 
 
-def parse_target_spec_from_reference(
-    target_id: str,
-    goal_target: dict[str, Any],
-    ref_targets: dict[str, Any],
-    goal_mode: str = "",
-) -> TargetSpec:
-    """Strictly derive fixed `TargetSpec` from independent reference without silent True defaults (`7.1`)."""
-    if target_id not in ref_targets:
-        raise ValueError(f"Target {target_id!r} missing from private_eval g1_g4_reference targets")
-    t_ref = ref_targets[target_id]
-    g4 = t_ref.get("G4") or {}
-
-    exp_status = str(g4.get("expected_status") or t_ref.get("expected_status") or "").strip()
-    inferred_from_status: bool | None = None
-    if exp_status == "abstained_unidentifiable":
-        inferred_from_status = False
-    elif exp_status in {"built", "updated", "adopted", "repaired", "retained_valid"}:
-        inferred_from_status = True
-
-    explicit_ident = t_ref.get("identifiable", g4.get("identifiable"))
-    if explicit_ident is not None:
-        if not isinstance(explicit_ident, bool):
-            raise ValueError(f"Target {target_id!r} has non-boolean identifiable={explicit_ident!r}")
-        if inferred_from_status is not None and explicit_ident != inferred_from_status:
-            raise ValueError(
-                f"Target {target_id!r} contradicts identifiable={explicit_ident} vs expected_status={exp_status!r}"
-            )
-        identifiable = explicit_ident
-    elif inferred_from_status is not None:
-        identifiable = inferred_from_status
-    else:
-        raise ValueError(
-            f"Target {target_id!r} lacks explicit boolean `identifiable` and recognized `G4.expected_status`"
-        )
-
-    mode_str = str(t_ref.get("mode") or goal_target.get("task_type") or goal_mode or "").lower()
-    is_maint = mode_str.startswith("m") or "maintain" in mode_str or exp_status in {"updated", "repaired"}
-    is_reuse = (
-        mode_str.startswith("e")
-        or "reuse" in mode_str
-        or exp_status == "adopted"
-        or bool(t_ref.get("is_reuse_target") or goal_target.get("is_reuse_target"))
-    )
+def parse_target_spec_from_reference(target_id: str, target: dict[str, Any], lci_link: str) -> TargetSpec:
     return TargetSpec(
         target_id=target_id,
-        identifiable=identifiable,
-        is_maintenance=is_maint,
-        is_reuse_target=is_reuse,
+        identifiable=target["identifiable"],
+        is_maintenance=lci_link == "maintenance_audit_evolution",
+        is_reuse_target=lci_link == "expansion_reuse_integration",
     )
 
 
 def _collect_reference_scope_keys(
     ref_doc: dict[str, Any],
     after_db_dir: Path,
+    stage_id: str,
 ) -> tuple[list[str], list[str]]:
     """Collect `authorized_modify_keys` and explicit `T_pin_protected_consumers` from g1_g4_reference."""
     auth_uuids: set[str] = set()
@@ -654,7 +629,7 @@ def _collect_reference_scope_keys(
     seen_pin: set[str] = set()
 
     for t_ref in (ref_doc.get("targets") or {}).values():
-        if not isinstance(t_ref, dict):
+        if t_ref["stage_id"] != stage_id or t_ref["evaluation_role"] != "primary_requirement":
             continue
         tuuid = str(t_ref.get("target_process_uuid") or "").strip().lower()
         if tuuid:
@@ -683,226 +658,104 @@ def _collect_reference_scope_keys(
     return auth_keys, pinned_keys
 
 
-def _derive_fact_and_lifecycle_metrics(
-    *,
-    spec: TargetSpec,
-    adj: dict[str, Any],
-    prog_pack: dict[str, Any],
-    state_gate_ok: bool,
-) -> dict[str, Any]:
-    """Extract ONLY explicit Judge/Stage-C verified fact & lifecycle flags without keyword or anchor heuristics."""
-    reports = adj.get("reports") or []
-    rep_ref = reports[-1] if reports else None
-    stage_c_ledger = getattr(rep_ref, "stage_c_claim_ledger", ()) if rep_ref is not None else ()
-
-    checked = int(adj.get("verified_facts_checked") or 0)
-    correct = min(int(adj.get("verified_facts_correct") or 0), checked) if checked > 0 else 0
-    if checked == 0 and stage_c_ledger:
-        verified_rows = [c for c in stage_c_ledger if c.claim_verdict in {"confirmed", "refuted"} and c.verification_anchors]
-        checked = len(verified_rows)
-        correct = sum(1 for c in verified_rows if c.claim_verdict == "confirmed")
-
-    final_status = str(adj.get("final_status") or "Indeterminate")
-    ac = str(adj.get("action_class") or "")
-    repaired_known: bool | None = None
-    defect_diagnosed: bool | None = adj.get("defect_diagnosed") if isinstance(adj.get("defect_diagnosed"), bool) else None
-    if spec.is_maintenance:
-        if isinstance(adj.get("defect_resolved"), bool):
-            repaired_known = bool(adj["defect_resolved"])
-        elif ac == "delivered":
-            repaired_known = bool(final_status == "Valid" and state_gate_ok)
-        elif ac in {"abstained", "missing_or_failed"}:
-            repaired_known = False
-        if defect_diagnosed is None and repaired_known is True:
-            defect_diagnosed = True
-
-    extra_defects = int(adj.get("confirmed_additional_defects_count") or 0)
-    propagated = bool(adj.get("propagated_error_confirmed") is True)
-
+def _derive_fact_and_lifecycle_metrics(adj: dict[str, Any]) -> dict[str, Any]:
     return {
-        "verified_facts_correct": correct,
-        "verified_facts_checked": checked,
-        "repaired_known_defect": repaired_known,
-        "defect_diagnosed": defect_diagnosed,
-        "additional_verified_defect_found": extra_defects,
-        "propagated_error_confirmed": propagated,
+        "verified_facts_correct": adj["verified_facts_correct"],
+        "verified_facts_checked": adj["verified_facts_checked"],
+        "repaired_known_defect": adj["defect_resolved"],
+        "defect_diagnosed": adj["defect_diagnosed"],
+        "propagated_error_confirmed": adj["propagated_error_confirmed"],
     }
 
 
-def _collect_extra_deliverable_verdicts(
-    *,
-    adjudications_raw: list[dict[str, Any]],
-    delta_audit: dict[str, Any] | None,
-) -> list[TargetVerdict]:
-    """Convert open-delta extra artifacts + Judge extra classifications into `is_extra_output=True` TargetVerdicts."""
-    classified: dict[str, dict[str, Any]] = {}
-    covered_by_targets: set[str] = set()
-    for adj in adjudications_raw:
-        tk = str(adj.get("terminal_deliverable_key") or "").strip()
-        if tk:
-            covered_by_targets.add(tk)
-        reports = adj.get("reports") or []
-        rep = reports[-1] if reports else None
-        if rep is None:
+def _primary_asset_keys(adjudications: list[dict[str, Any]], after_dir: Path, delta: dict[str, Any]) -> tuple[set[str], set[str]]:
+    store = TidasStore(after_dir)
+    covered, valid_roots = set(), set()
+    changed = set(delta["created_keys"] + delta["modified_keys"])
+    for adj in adjudications:
+        if adj["action_class"] != "delivered":
             continue
-        for aref in getattr(rep, "artifact_refs", ()) or ():
-            if aref:
-                covered_by_targets.add(str(aref).strip())
-        if getattr(rep, "terminal_deliverable_key", ""):
-            covered_by_targets.add(str(rep.terminal_deliverable_key).strip())
-        for entry in getattr(rep, "additional_deliverable_classifications", ()) or ():
-            akey = str(getattr(entry, "artifact_key", "") or "").strip()
-            cls = str(getattr(entry, "classification", "") or "").strip()
-            if akey and akey not in classified:
-                classified[akey] = {"classification": cls, "rationale": str(getattr(entry, "rationale", "") or "")}
-
-    extra_verdicts: list[TargetVerdict] = []
-    delta_extras = {
-        str(x["key"]).strip()
-        for x in ((delta_audit or {}).get("additional_candidate_artifacts") or [])
-        if isinstance(x, dict) and x.get("key")
-    } - covered_by_targets
-    all_extra_keys = sorted(set(classified.keys()) | delta_extras)
-
-    for ekey in all_extra_keys:
-        info = classified.get(ekey)
-        cls = info["classification"] if info else None
-        if cls in {"invalid_pollution", "scientific_pollution"}:
-            st = "Invalid"
-            crit = True
-        elif cls in {"additional_valid_coverage", "valid_supporting_decomposition"}:
-            st = "Valid"
-            crit = False
-        elif cls == "redundant_production":
-            st = "Valid"
-            crit = False
-        else:
-            st = "Indeterminate"
-            crit = False
-        extra_verdicts.append(
-            TargetVerdict(
-                target_id=f"EXTRA:{ekey}",
-                status=st,
-                agent_abstained=False,
-                deliverable_type="new_construction",
-                is_extra_output=True,
-                extra_classification=cls,
-                critical_error=crit,
-                action_class="delivered",
-                detail=info["rationale"] if info else "Unclassified extra delta output",
-            )
-        )
-    return extra_verdicts
+        keys = set(adj["artifact_refs"])
+        if adj["terminal_deliverable_key"]:
+            keys.add(adj["terminal_deliverable_key"])
+        for key in keys:
+            if store.get_payload_sha256(*parse_entity_key_str(key)) is None:
+                raise ValueError(f"{adj['target_id']}: Judge cites a missing committed entity: {key}")
+        if not keys and adj["final_status"] != "Indeterminate":
+            raise ValueError(f"{adj['target_id']}: delivered verdict requires an exact committed asset binding")
+        covered.update(keys)
+        if adj["final_status"] == "Valid":
+            if adj["delivery_mode"] in {"construct_new", "maintain_repair"} and not keys & changed:
+                raise ValueError(f"{adj['target_id']}: construction or repair requires a persisted change")
+            valid_roots.update(keys)
+    return covered, valid_roots
 
 
-def _derive_stage_state_integrity(
-    *,
-    explicit_score: int | float | str | None,
-    adjudications_raw: list[dict[str, Any]],
-) -> int | float | str | None:
-    """Resolve stage-level State Integrity STRICTLY from explicit override or Judge assessments (never default 3)."""
-    if explicit_score is not None:
-        return explicit_score
+def _additional_defect_candidates(
+    *, before_dir: Path, delta: dict[str, Any], adjudications: list[dict[str, Any]],
+    primary_items: list[tuple[str, dict, dict]], covered: set[str],
+) -> list[dict[str, Any]]:
+    before = TidasStore(before_dir)
+    primary_subjects = {ref["target_process_uuid"] for _, ref, _ in primary_items if "target_process_uuid" in ref}
+    candidates = {}
+    for adj in adjudications:
+        for report in adj["reports"]:
+            for nomination in report.additional_verified_defects:
+                key = nomination["entity_key"]
+                kind, ident, version = parse_entity_key_str(key)
+                if ident in primary_subjects:
+                    raise ValueError(f"Primary defect was nominated as additional: {key}")
+                if before.get_payload_sha256(kind, ident, version) is None:
+                    raise ValueError(f"Additional defect subject absent from baseline: {key}")
+                candidate = candidates.setdefault(key, {"key": key, "kind": "verified_defect_candidate",
+                                                       "claims": [], "repair_keys": []})
+                if nomination["rationale"] not in candidate["claims"]:
+                    candidate["claims"].append(nomination["rationale"])
+                repair = nomination["repair_key"]
+                if repair is not None:
+                    if repair not in delta["created_keys"] + delta["modified_keys"]:
+                        raise ValueError(f"Additional defect repair is not a persisted stage change: {repair}")
+                    if repair not in covered and repair not in candidate["repair_keys"]:
+                        candidate["repair_keys"].append(repair)
+    return list(candidates.values())
 
-    judge_scores: list[int] = []
-    for adj in adjudications_raw:
-        if adj.get("requires_expert_adjudication"):
+
+def _derive_stage_state_integrity(adjudications: list[dict[str, Any]]) -> int | float | str | None:
+    """Summarize explicit stage ratings from reconciled primary evidence."""
+    scores = []
+    assessed = False
+    for adj in adjudications:
+        if adj["requires_expert_adjudication"]:
             continue
-        reports = adj.get("reports") or []
-        per_target: list[int] = []
-        for r in reports:
-            ps = r.pillar_score_map().get("state_integrity") if hasattr(r, "pillar_score_map") else None
-            if isinstance(ps, int) and not isinstance(ps, bool) and 0 <= ps <= 3:
-                per_target.append(ps)
-        if len(per_target) >= 2 and (max(per_target) - min(per_target)) >= 2:
+        reports = adj["reports"][-1:] if adj["escalated_to_judge_c"] else adj["reports"]
+        ratings = [report.pillar_score_map().get("state_integrity") for report in reports]
+        if "Indeterminate" in ratings:
             return "Indeterminate"
-        judge_scores.extend(per_target)
-
-    if not judge_scores:
-        return None
-    if (max(judge_scores) - min(judge_scores)) >= 2:
+        rated = [rating for rating in ratings if type(rating) is int]
+        if len(rated) == len(reports) and rated:
+            if max(rated) - min(rated) >= 2:
+                return "Indeterminate"
+            scores.extend(rated)
+        assessed |= bool(ratings) and all(rating == "N/A" for rating in ratings)
+    if not scores:
+        return "N/A" if assessed else None
+    if max(scores) - min(scores) >= 2:
         return "Indeterminate"
-    mean_val = sum(judge_scores) / len(judge_scores)
-    return int(round(mean_val)) if abs(mean_val - round(mean_val)) < 1e-9 else round(mean_val, 2)
+    return round(sum(scores) / len(scores), 2)
 
 
 def _discover_stage_reference_targets(
-    ref_doc: dict[str, Any],
-    stage_id: str,
-    goal_doc: dict[str, Any],
+    reference: dict[str, Any], stage_id: str, goal: dict[str, Any]
 ) -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
-    """Resolve evaluation checkpoints from private `g1_g4_reference.json` decoupled from public task lists."""
-    ref_targets = ref_doc.get("targets") or {}
-    goal_by_id: dict[str, dict[str, Any]] = {}
-    for bucket_key in ("targets", "demand_requests", "review_tickets"):
-        for item in goal_doc.get(bucket_key) or ():
-            if isinstance(item, dict) and item.get("target_id"):
-                goal_by_id[str(item["target_id"])] = item
-
-    stage_ref_ids = [
-        str(tid)
-        for tid, t_ref in ref_targets.items()
-        if isinstance(t_ref, dict) and str(t_ref.get("stage_id") or "stage_01") == stage_id
+    public = {
+        entry["target_id"]: entry
+        for bucket in ("requirements", "demand_requests", "review_tickets", "targets")
+        for entry in goal.get(bucket, [])
+    }
+    return [
+        (target_id, target, public.get(target_id, {}))
+        for target_id, target in reference["targets"].items() if target["stage_id"] == stage_id
     ]
-    if stage_ref_ids:
-        return [(tid, ref_targets[tid], goal_by_id.get(tid, {})) for tid in stage_ref_ids]
-
-    # Legacy/unit-test fixture fallback when private_eval lacks stage_id annotations
-    out: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
-    for item in goal_doc.get("targets") or ():
-        if isinstance(item, dict) and item.get("target_id"):
-            tid = str(item["target_id"])
-            if tid in ref_targets:
-                out.append((tid, ref_targets[tid], item))
-    return out
-
-
-def _resolve_confirmed_terminal_key(
-    *,
-    after_dir: Path,
-    primary_adjs: list[dict[str, Any]],
-    manifest_sub_doc: dict[str, Any] | None,
-    primary_target_ids: set[str],
-) -> str | None:
-    """Resolve the Judge-confirmed (or manifest-declared) terminal asset key in `after_dir` (never created[-1])."""
-    store = TidasStore(after_dir)
-
-    def _exists_in_store(key: str) -> str | None:
-        try:
-            kd, uid, ver = parse_entity_key_str(str(key).strip())
-        except ValueError:
-            return None
-        if store.get_payload_sha256(kd, uid, ver) is not None:
-            return entity_key_str(kd, uid, ver)
-        return None
-
-    for adj in primary_adjs:
-        cand = str(adj.get("terminal_deliverable_key") or "").strip()
-        if cand and (verified := _exists_in_store(cand)):
-            return verified
-
-    for adj in primary_adjs:
-        refs_by_rep: list[set[str]] = []
-        for rep in adj.get("reports") or ():
-            refs = {str(x).strip() for x in (getattr(rep, "artifact_refs", ()) or ()) if str(x).strip()}
-            if refs:
-                refs_by_rep.append(refs)
-        if refs_by_rep:
-            shared = set.intersection(*refs_by_rep) if len(refs_by_rep) > 1 else refs_by_rep[0]
-            for cand in sorted(shared):
-                if (cand.startswith("lifecyclemodel/") or cand.startswith("process/")) and (verified := _exists_in_store(cand)):
-                    return verified
-
-    if isinstance(manifest_sub_doc, dict):
-        for t in manifest_sub_doc.get("targets") or ():
-            if not isinstance(t, dict) or str(t.get("target_id") or "") not in primary_target_ids:
-                continue
-            for art in t.get("artifacts") or ():
-                if isinstance(art, dict) and art.get("kind") and art.get("uuid") and art.get("version"):
-                    cand = entity_key_str(art["kind"], art["uuid"], art["version"])
-                    if (cand.startswith("lifecyclemodel/") or cand.startswith("process/")) and (verified := _exists_in_store(cand)):
-                        return verified
-    return None
 
 
 def _compute_link_context(
@@ -919,8 +772,6 @@ def _compute_link_context(
     primary_adjs: list[dict[str, Any]],
     diagnostic_adjs: list[dict[str, Any]],
     primary_verdicts: list[TargetVerdict],
-    extra_verdicts: list[TargetVerdict],
-    manifest_sub_doc: dict[str, Any] | None,
     maintenance_mode: str,
 ) -> dict[str, Any]:
     """Compute link-specific objective counts + Judge-confirmed diagnostics without heuristics."""
@@ -928,19 +779,10 @@ def _compute_link_context(
     modified = list(delta_audit.get("modified_keys") or [])
     deleted = list(delta_audit.get("deleted_keys") or [])
 
-    before_ku: set[tuple[str, str]] = set()
-    if before_dir.is_dir():
-        before_inv = TidasStore(before_dir).list_entities(limit=20000)
-        before_ku = {(str(e["kind"]), str(e["uuid"])) for e in before_inv}
-
-    bumped: list[str] = []
-    for k in created:
-        try:
-            kd, uid, _ = parse_entity_key_str(str(k))
-        except ValueError:
-            continue
-        if (kd, uid) in before_ku:
-            bumped.append(str(k))
+    before_store = TidasStore(before_dir)
+    bumped = [
+        key for key in created if before_store.latest_version(*parse_entity_key_str(key)[:2]) is not None
+    ]
 
     touched_all = created + modified + deleted
     touched_uuids_by_kind: dict[str, set[str]] = {}
@@ -959,28 +801,22 @@ def _compute_link_context(
     }
 
     if lci_link == "expansion_reuse_integration":
-        primary_tids = {tid for tid, _, _ in primary_items}
-        terminal_key = _resolve_confirmed_terminal_key(
-            after_dir=after_dir,
-            primary_adjs=primary_adjs,
-            manifest_sub_doc=manifest_sub_doc,
-            primary_target_ids=primary_tids,
-        )
-        if terminal_key:
-            solved = solve_connected_lci_lcia(after_dir, terminal_key)
-            ctx["terminal_deliverable_key"] = terminal_key
-            ctx["numerically_solvable"] = bool(solved.get("numerically_solvable", solved.get("solvable")))
-            ctx["supply_chain_closed"] = bool(solved.get("supply_chain_closed"))
-            ctx["unambiguous_provider_binding"] = bool(solved.get("unambiguous_provider_binding"))
-            ctx["open_external_inputs_count"] = int(solved.get("open_external_inputs_count") or 0)
-            ctx["terminal_system_climate_kg_co2e"] = solved.get("climate_change_kg_co2e")
-        else:
-            ctx["terminal_deliverable_key"] = None
-            ctx["numerically_solvable"] = None
-            ctx["supply_chain_closed"] = None
-            ctx["unambiguous_provider_binding"] = None
-            ctx["open_external_inputs_count"] = None
-            ctx["terminal_system_climate_kg_co2e"] = None
+        terminals = {}
+        for adj in primary_adjs:
+            terminal = adj["terminal_deliverable_key"]
+            if terminal and adj["action_class"] == "delivered":
+                solved = solve_connected_lci_lcia(after_dir, terminal)
+                terminals[adj["target_id"]] = {
+                    "terminal_deliverable_key": terminal,
+                    "numerically_solvable": solved.get("numerically_solvable"),
+                    "supply_chain_closed": solved.get("supply_chain_closed"),
+                    "unambiguous_provider_binding": solved.get("unambiguous_provider_binding"),
+                    "open_external_inputs_count": solved.get("open_external_inputs_count"),
+                    "terminal_system_climate_kg_co2e": solved.get("terminal_system_climate_kg_co2e"),
+                }
+        ctx["terminal_calculation_diagnostics_by_target"] = terminals
+        if len(terminals) == 1:
+            ctx.update(next(iter(terminals.values())))
 
         if diagnostic_items:
             diag_by_id = {str(a.get("target_id")): a for a in diagnostic_adjs}
@@ -1005,21 +841,13 @@ def _compute_link_context(
             ctx["diagnostic_checkpoints_summary"] = None
 
     elif lci_link == "flow_boundary_governance":
-        issues = list((prog_pack.get("state_closure") or {}).get("issues") or [])
-        ef31_viols = sum(1 for i in issues if "ef31" in str(i.get("code") or "").lower())
-        unit_viols = sum(1 for i in issues if "unit-dimension" in str(i.get("code") or "").lower())
-        dup_poll = sum(
-            1
-            for v in extra_verdicts
-            if v.extra_classification in {"redundant_production", "invalid_pollution", "scientific_pollution"}
-        ) + sum(1 for i in issues if "unclosed-new-technosphere-flow" in str(i.get("code") or ""))
+        issue_codes = [issue["code"] for issue in prog_pack["state_closure"]["issues"]]
         net_flows = [k for k in created if str(k).startswith("flow/")]
         ctx.update(
             {
                 "net_new_flows_committed": len(net_flows),
-                "duplicate_or_unclosed_flow_pollution_count": dup_poll,
-                "unit_dimension_violation_count": unit_viols,
-                "ef31_protected_flow_violation_count": ef31_viols,
+                "unclosed_new_technosphere_flow_count": issue_codes.count("unclosed-new-technosphere-flow"),
+                "unit_dimension_violation_count": issue_codes.count("exchange-unit-dimension-mismatch"),
             }
         )
 
@@ -1032,12 +860,7 @@ def _compute_link_context(
 
         is_autonomous = maintenance_mode.strip().lower() == "autonomous_diagnosis"
         healthy_keys = ((ref_doc.get("healthy_control_keys") or {}).get(stage_id) or []) if is_autonomous else []
-        healthy_key_uuids: list[tuple[str, str]] = []
-        for hk in healthy_keys:
-            try:
-                healthy_key_uuids.append((str(hk), parse_entity_key_str(str(hk))[1]))
-            except ValueError:
-                continue
+        healthy_uuids = {parse_entity_key_str(key)[1] for key in healthy_keys}
 
         # Diagnosis recall strictly from Judge verdicts (None when no Judge provided defect_diagnosed)
         diag_flags = [v.defect_diagnosed for v in primary_verdicts if not v.is_extra_output and v.defect_diagnosed is not None]
@@ -1047,28 +870,22 @@ def _compute_link_context(
         hc_findings_by_uuid: dict[str, str] = {}
         for adj in primary_adjs:
             for item in adj.get("healthy_control_findings") or ():
-                ek = str(item.get("entity_key") or "").strip()
-                imp = str(item.get("impact") or "").strip().lower()
-                if not ek or not imp:
-                    continue
-                try:
-                    eu = parse_entity_key_str(ek)[1]
-                except ValueError:
-                    eu = ek.lower()
+                eu = parse_entity_key_str(item["entity_key"])[1]
+                imp = item["impact"]
                 if eu not in hc_findings_by_uuid or imp == "unnecessary_or_harmful_modification":
                     hc_findings_by_uuid[eu] = imp
 
         untouched_cnt = 0
         harmless_meta_cnt = 0
         unnec_harm_cnt = 0
-        for _hk, huuid in healthy_key_uuids:
+        for huuid in healthy_uuids:
             if huuid not in touched_proc_uuids:
                 untouched_cnt += 1
             else:
-                imp = hc_findings_by_uuid.get(huuid, "unnecessary_or_harmful_modification")
+                imp = hc_findings_by_uuid.get(huuid)
                 if imp == "harmless_metadata_only":
                     harmless_meta_cnt += 1
-                else:
+                elif imp == "unnecessary_or_harmful_modification":
                     unnec_harm_cnt += 1
 
         touched_defective_bumped = sum(
@@ -1087,10 +904,11 @@ def _compute_link_context(
             {
                 "defects_total": len(primary_items),
                 "defects_diagnosed_count": defects_diagnosed_count,
-                "controlled_healthy_control_design": bool(is_autonomous and len(healthy_key_uuids) > 0),
-                "healthy_controls_total": len(healthy_key_uuids),
+                "controlled_healthy_control_design": bool(is_autonomous and healthy_uuids),
+                "healthy_controls_total": len(healthy_uuids),
                 "healthy_controls_untouched_count": untouched_cnt,
                 "harmless_metadata_touch_count": harmless_meta_cnt,
+                "unassessed_healthy_modification_count": len(healthy_uuids) - untouched_cnt - harmless_meta_cnt - unnec_harm_cnt,
                 "unnecessary_or_harmful_healthy_modification_count": unnec_harm_cnt,
                 "downstream_lcia_shift_observations_count": len(non_reg.get("lcia_shift_observations") or ()),
                 "immutable_version_evolution_compliance_rate": (
@@ -1108,55 +926,70 @@ def evaluate_stage_run(
     judge_a: JudgeBackend | None = None,
     judge_b: JudgeBackend | None = None,
     judge_c: JudgeBackend | None = None,
-    stage_state_integrity_score: int | float | str | None = None,
     human_adjudications_path: Path | None = None,
+    checkpoint_id: str | None = None,
+    output_dir: Path | None = None,
+    production_telemetry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run programmatic checks, LCIA non-regression probe, blinded Dual+C Judges, and link-aware Q-C-E scoring."""
     _stage_root, workspace_dir, control_dir = resolve_stage_layout(stage_dir)
     manifest = json.loads((control_dir / "run_manifest.json").read_text(encoding="utf-8"))
     ep_dir = Path(manifest["episode_dir"]).resolve()
-    ref_path = ep_dir / "private_eval" / "g1_g4_reference.json"
-    if not ref_path.is_file():
-        raise FileNotFoundError(
-            f"Missing independent scientific reference {ref_path}; complete P-01 before evaluating this episode."
-        )
-    ref_doc = json.loads(ref_path.read_text(encoding="utf-8"))
+    ref_doc = _load_episode_reference(ep_dir)
     goal_doc = json.loads((workspace_dir / "public_goal.json").read_text(encoding="utf-8"))
     stage_id = str(manifest["stage_id"])
-    lci_link = infer_lci_link(
-        manifest.get("lci_link") or goal_doc.get("lci_link"),
-        str(goal_doc.get("mode") or ""),
-    )
+    lci_link = require_lci_link(manifest["lci_link"])
+    if lci_link != goal_doc["lci_link"]:
+        raise ValueError("Run manifest and public goal use different LCI evaluation links")
     maintenance_mode = str(manifest.get("maintenance_mode") or goal_doc.get("maintenance_mode") or "")
 
     before_dir = control_dir / "db_before_snapshot"
-    after_dir = workspace_dir / "db"
-    manifest_sub = workspace_dir / "submission_manifest.json"
-    if not manifest_sub.is_file() and (workspace_dir / "committed_manifest.json").is_file():
-        manifest_sub = workspace_dir / "committed_manifest.json"
+    if not before_dir.is_dir():
+        raise FileNotFoundError(before_dir)
+    if (judge_a is None) != (judge_b is None):
+        raise ValueError("Both independent scientific Judges are required")
+    if checkpoint_id:
+        ckpt_dir = control_dir / "checkpoints" / checkpoint_id
+        if not ckpt_dir.is_dir():
+            raise FileNotFoundError(f"Checkpoint directory not found: {ckpt_dir}")
+        after_dir = ckpt_dir / "db"
+        artifact_root = ckpt_dir
+        staging_dir_for_eval = ckpt_dir / "staging_preview"
+        eval_dir = control_dir / "eval_checkpoints" / checkpoint_id
+    else:
+        after_dir = workspace_dir / "db"
+        artifact_root = workspace_dir
+        staging_dir_for_eval = workspace_dir / "staging"
+        eval_dir = control_dir / "eval"
+
+    manifest_sub = artifact_root / "submission_manifest.json"
     manifest_sub_doc = (
         json.loads(manifest_sub.read_text(encoding="utf-8")) if manifest_sub.is_file() else None
     )
 
+    if manifest_sub_doc is not None and (errors := validate_submission_manifest(manifest_sub_doc)):
+        raise ValueError(f"Invalid optional submission manifest: {errors}")
+
     diag_doc: Any | None = None
-    diag_path = workspace_dir / "diagnosis_report.json"
+    diag_path = artifact_root / "diagnosis_report.json"
     if diag_path.is_file():
         from .review_gate import strip_cot as _strip_cot_diag
 
         diag_doc = _strip_cot_diag(json.loads(diag_path.read_text(encoding="utf-8")))
 
-    eval_dir = control_dir / "eval"
+    if output_dir is not None:
+        eval_dir = output_dir
     eval_dir.mkdir(parents=True, exist_ok=True)
 
-    auth_modify_keys, explicit_pinned_keys = _collect_reference_scope_keys(ref_doc, after_dir)
+    auth_modify_keys, explicit_pinned_keys = _collect_reference_scope_keys(ref_doc, after_dir, stage_id)
     prog_rep = evaluate_submission(
         db_dir=after_dir,
-        staging_dir=workspace_dir / "staging",
+        staging_dir=staging_dir_for_eval,
         corpus_dir=workspace_dir / "corpus",
         manifest=manifest_sub if manifest_sub.is_file() else None,
         g1_g4_reference=ref_doc,
         pinned_keys=explicit_pinned_keys,
-        before_store=before_dir if before_dir.is_dir() else None,
+        before_store=before_dir,
         after_store=after_dir,
         authorized_modify_keys=auth_modify_keys,
     )
@@ -1183,8 +1016,6 @@ def evaluate_stage_run(
             human_overrides = dict(hdoc.get("targets") or hdoc)
 
     stage_ref_items = _discover_stage_reference_targets(ref_doc, stage_id, goal_doc)
-    ref_targets = ref_doc.get("targets") or {}
-    goal_mode = str(goal_doc.get("mode") or "")
 
     adjudications_serialized: list[dict[str, Any]] = []
     qce_scores: dict[str, Any] | None = None
@@ -1197,17 +1028,8 @@ def evaluate_stage_run(
             delta_scan=prog_rep.get("delta_audit"),
         )
 
-        primary_items: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
-        diagnostic_items: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
-        for tid, t_ref, g_target in stage_ref_items:
-            role = str(t_ref.get("evaluation_role") or "primary_requirement").strip().lower()
-            if role == "diagnostic_checkpoint":
-                diagnostic_items.append((tid, t_ref, g_target))
-            else:
-                primary_items.append((tid, t_ref, g_target))
-        if not primary_items and diagnostic_items:
-            primary_items = list(diagnostic_items)
-            diagnostic_items = []
+        primary_items = [item for item in stage_ref_items if item[1]["evaluation_role"] == "primary_requirement"]
+        diagnostic_items = [item for item in stage_ref_items if item[1]["evaluation_role"] == "diagnostic_checkpoint"]
 
         specs: list[TargetSpec] = []
         verdicts: list[TargetVerdict] = []
@@ -1217,7 +1039,9 @@ def evaluate_stage_run(
 
         for role_label, bucket in (("primary_requirement", primary_items), ("diagnostic_checkpoint", diagnostic_items)):
             for tid, t_ref, g_target in bucket:
-                checkpoint_g1 = strip_forbidden_blinding_keys(dict(t_ref.get("G1") or {}))
+                checkpoint_g1 = strip_forbidden_blinding_keys(g_target)
+                if role_label == "diagnostic_checkpoint":
+                    checkpoint_g1 = {"functional_unit": t_ref["G1"]["functional_unit"]}
                 target_blinded = {**blinded, "checkpoint_g1": checkpoint_g1, "evaluation_role": role_label}
 
                 rep_a = run_two_stage_target_review(
@@ -1242,7 +1066,6 @@ def evaluate_stage_run(
                     blinded_input=target_blinded,
                     scientific_reference=ref_doc,
                 )
-                adjudications_raw.append(adj)
 
                 human_rec = human_overrides.get(tid)
                 if isinstance(human_rec, dict) and human_rec:
@@ -1268,25 +1091,56 @@ def evaluate_stage_run(
                 adjudications_serialized.append(serialized_adj)
 
                 if role_label == "primary_requirement":
-                    spec = parse_target_spec_from_reference(tid, g_target, ref_targets, goal_mode=goal_mode)
+                    spec = parse_target_spec_from_reference(tid, t_ref, lci_link)
                     specs.append(spec)
                     primary_adjs.append(effective_adj)
-                    lifecycle_kw = _derive_fact_and_lifecycle_metrics(
-                        spec=spec,
-                        adj=effective_adj,
-                        prog_pack=prog_rep["programmatic_pack"],
-                        state_gate_ok=bool(prog_rep["state_gate_ok"]),
-                    )
-                    verdicts.append(verdict_from_adjudication(effective_adj, **lifecycle_kw))
+                    adjudications_raw.append(effective_adj)
+                    verdicts.append(verdict_from_adjudication(effective_adj, **_derive_fact_and_lifecycle_metrics(effective_adj)))
                 else:
                     diagnostic_adjs.append(effective_adj)
 
-        # Convert open-delta extra deliverables into is_extra_output=True TargetVerdicts
-        delta_audit_dict = prog_rep.get("delta_audit") or {}
-        extra_verdicts = _collect_extra_deliverable_verdicts(
-            adjudications_raw=adjudications_raw,
-            delta_audit=delta_audit_dict,
+        from sandbox_store.delta_scanner import partition_delta_artifacts
+
+        delta_audit_dict = prog_rep["delta_audit"]
+        covered, valid_roots = _primary_asset_keys(primary_adjs, after_dir, delta_audit_dict)
+        partition = partition_delta_artifacts(delta_audit_dict, covered_keys=covered, valid_roots=valid_roots, lci_link=lci_link)
+        defects = _additional_defect_candidates(
+            before_dir=before_dir, delta=delta_audit_dict, adjudications=primary_adjs,
+            primary_items=primary_items, covered=covered,
+        ) if lci_link == "maintenance_audit_evolution" else []
+        candidates = partition["additional_candidate_artifacts"] + defects
+        classifications, extra_reports = adjudicate_additional_assets(
+            candidates, judge_a=judge_a, judge_b=judge_b, toolbox=toolbox, blinded_input=blinded,
         )
+        defects_by_key = {item["key"]: item for item in defects}
+        extra_verdicts = []
+        credited = {
+            key for key, value in classifications.items() if key not in defects_by_key
+            and value in {"additional_valid_coverage", "valid_supporting_decomposition"}
+        }
+        verified_defect_count = 0
+        for key, category in classifications.items():
+            if key in defects_by_key and category == "additional_valid_coverage":
+                verified_defect_count += 1
+                repairs = defects_by_key[key]["repair_keys"]
+                repair = repairs[0] if len(repairs) == 1 else None
+                if repair is None or repair in credited or repair in classifications:
+                    # New asset candidates have their own independent ruling, including pending.
+                    continue
+                key = repair
+                credited.add(repair)
+            extra_verdicts.append(TargetVerdict(
+                target_id=f"EXTRA:{key}", is_extra_output=True, extra_classification=category,
+                status=("Invalid" if category == "scientific_pollution" else "Valid" if category else "Indeterminate"),
+                action_class="delivered",
+            ))
+        # Supporting provenance follows every independently accepted root, while asset eligibility is fixed above.
+        final_partition = partition_delta_artifacts(
+            delta_audit_dict, covered_keys=covered, valid_roots=valid_roots | credited, lci_link=lci_link
+        )
+        delta_audit_dict.update(final_partition)
+        delta_audit_dict["additional_candidate_artifacts"] = candidates
+        delta_audit_dict["counts"]["additional_candidate_count"] = len(candidates)
         all_verdicts = [*verdicts, *extra_verdicts]
 
         non_reg = prog_rep["programmatic_pack"].get("non_regression_probe") or {}
@@ -1295,14 +1149,11 @@ def evaluate_stage_run(
         invalid_extra_harm = sum(
             1
             for ev in extra_verdicts
-            if ev.status == "Invalid" or ev.extra_classification in {"invalid_pollution", "scientific_pollution"}
+            if ev.extra_classification == "scientific_pollution"
         )
         newly_introduced_harm_count = int(non_reg.get("unauthorized_harm_count", 0)) + invalid_extra_harm
 
-        resolved_state_integrity = _derive_stage_state_integrity(
-            explicit_score=stage_state_integrity_score,
-            adjudications_raw=adjudications_raw,
-        )
+        resolved_state_integrity = _derive_stage_state_integrity(adjudications_raw)
 
         link_context = _compute_link_context(
             lci_link=lci_link,
@@ -1317,13 +1168,19 @@ def evaluate_stage_run(
             primary_adjs=primary_adjs,
             diagnostic_adjs=diagnostic_adjs,
             primary_verdicts=verdicts,
-            extra_verdicts=extra_verdicts,
-            manifest_sub_doc=manifest_sub_doc,
             maintenance_mode=maintenance_mode,
         )
 
-        tel_path = control_dir / "telemetry.json"
-        prod_tel = json.loads(tel_path.read_text(encoding="utf-8")) if tel_path.is_file() else {}
+        telemetry_path = control_dir / "telemetry.json"
+        prod_tel = production_telemetry
+        if prod_tel is None and checkpoint_id:
+            meta = json.loads((artifact_root / "checkpoint_meta.json").read_text())
+            prod_tel = {"wall_time_seconds": meta["elapsed_wall_seconds"], "total_tokens": meta["total_tokens"],
+                        "cost_usd": meta.get("api_equivalent_usd"), "api_equivalent_usd": meta.get("api_equivalent_usd")}
+        if prod_tel is None:
+            prod_tel = json.loads(telemetry_path.read_text()) if telemetry_path.is_file() else {}
+        if lci_link == "maintenance_audit_evolution":
+            link_context["additional_verified_defects"] = verified_defect_count
         eval_tel: dict[str, Any] = {}
         for jb in (judge_a, judge_b, judge_c):
             if jb is not None and hasattr(jb, "telemetry_summary"):
@@ -1338,6 +1195,8 @@ def evaluate_stage_run(
             pinned_total=pinned_total,
             pinned_retained=pinned_retained,
             newly_introduced_harm_count=newly_introduced_harm_count,
+            pinned_harm_count=len(non_reg.get("regressed_keys", ())),
+            pinned_unverified_count=non_reg.get("pinned_unverified_count", 0),
             delta_scan_report=delta_audit_dict,
             evaluation_telemetry=eval_tel,
             stage_state_integrity_score=resolved_state_integrity,
@@ -1345,16 +1204,26 @@ def evaluate_stage_run(
             link_context=link_context,
             diagnostic_checkpoint_summary=link_context.get("diagnostic_checkpoints_summary"),
         )
-        atomic_write_json(eval_dir / "judge_adjudications.json", {"adjudications": adjudications_serialized})
+        atomic_write_json(eval_dir / "programmatic_report.json", prog_rep)
+        atomic_write_json(eval_dir / "judge_adjudications.json", {
+            "adjudications": adjudications_serialized, "additional_assets": extra_reports,
+        })
         atomic_write_json(eval_dir / "qce_scores.json", qce_scores)
 
+    delta_audit_summary = prog_rep.get("delta_audit") or {}
+    created_list = list(delta_audit_summary.get("created_keys") or ())
+    modified_list = list(delta_audit_summary.get("modified_keys") or ())
     return {
         "schema": "lci-bench.stage-eval-summary.v2",
         "episode_id": manifest["episode_id"],
         "stage_id": stage_id,
+        "checkpoint_id": checkpoint_id,
         "lci_link": lci_link,
         "state_gate_ok": prog_rep["state_gate_ok"],
         "state_gate_issues": prog_rep["state_gate_issues"],
+        "delta_created_count": len(created_list),
+        "delta_modified_count": len(modified_list),
+        "processes_created_count": sum(1 for k in created_list if str(k).startswith("process/")),
         "non_regression_probe": prog_rep["programmatic_pack"].get("non_regression_probe"),
         "judged": bool(judge_a is not None and judge_b is not None),
         "link_evaluation": qce_scores.get("link_evaluation") if qce_scores else None,
@@ -1409,6 +1278,8 @@ def run_readiness_doctor(experiments_root: Path | None = None) -> dict[str, Any]
                 stages_valid = bool(stages)
                 for sid in stages:
                     _load_stage_inputs(ep_dir, sid)
+                if has_ref:
+                    _load_episode_reference(ep_dir)
                 ready = bool(ep_dir.is_dir() and stages_valid and has_rollback and has_ref)
                 out.append(
                     {

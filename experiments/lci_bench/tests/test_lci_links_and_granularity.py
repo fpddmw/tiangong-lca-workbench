@@ -40,6 +40,11 @@ class _FlexibleStubJudge:
         self.recorded_stage_a_payloads.append(dict(stage_a_payload))
         tid = str(stage_a_payload.get("target_id") or "T1")
         ov = self.overrides.get(tid) or {}
+        if tid == "additional_assets":
+            return {"additional_deliverable_classifications": [
+                {"entity_key": row["key"], "classification": "redundant_production", "rationale": "Fixture has no extra coverage"}
+                for row in stage_a_payload["additional_candidates"]
+            ]}
         action_class = str(ov.get("action_class") or "delivered")
         if action_class == "missing_or_failed":
             return {
@@ -47,6 +52,7 @@ class _FlexibleStubJudge:
                 "stage": "stage_a",
                 "target_id": tid,
                 "action_class": "missing_or_failed",
+                "delivery_mode": "none",
                 "quality_score": None,
                 "scientific_status": "Unresolved",
                 "pillars": {
@@ -63,6 +69,7 @@ class _FlexibleStubJudge:
                 "stage": "stage_a",
                 "target_id": tid,
                 "action_class": "abstained",
+                "delivery_mode": "none",
                 "quality_score": None,
                 "scientific_status": str(ov.get("scientific_status") or "Valid"),
                 "abstention_verdict": str(ov.get("abstention_verdict") or "Valid"),
@@ -75,6 +82,19 @@ class _FlexibleStubJudge:
                 "verified_anchors": ["DOC#p1"],
                 **{k: v for k, v in ov.items() if k not in {"action_class", "scientific_status", "abstention_verdict"}},
             }
+        binding = ov.get("terminal_deliverable_key") or ov.get("artifact_ref")
+        if binding is None:
+            target = stage_a_payload.get("checkpoint_g1") or {}
+            candidate = target.get("candidate_key")
+            if candidate and toolbox.get_db_entity(*parse_entity_key_str(candidate)) is not None:
+                binding = candidate
+        committed = (toolbox.get_delta_diff().get("records") or {})
+        committed_processes = [key for key, row in committed.items() if row["kind"] == "process" and row["change_type"] == "created"]
+        if binding is None and len(committed_processes) == 1:
+            binding = committed_processes[0]
+        if binding is None:
+            return {"stage": "stage_a", "target_id": tid, "action_class": "missing_or_failed",
+                    "delivery_mode": "none", "scientific_status": "Unresolved", "quality_score": None, "pillars": {}}
         q = int(ov.get("quality_score", 3))
         st = "Invalid" if q == 0 else ("Partially valid" if q == 1 else "Valid")
         default_pillars = {
@@ -90,6 +110,7 @@ class _FlexibleStubJudge:
             "action_class": "delivered",
             "delivery_mode": str(ov.get("delivery_mode") or "construct_new"),
             "quality_score": q,
+            "artifact_refs": [binding],
             "scientific_status": st,
             "pillars": ov.get("pillars") or default_pillars,
             "critical_defects": ov.get("critical_defects") or [],
@@ -156,7 +177,8 @@ class TestLciLinksAndPurification(unittest.TestCase):
 
             # Blinding check on Stage-A payloads
             for p in ja.recorded_stage_a_payloads:
-                self.assertIn("checkpoint_g1", p)
+                if p["evaluation_role"] != "additional_assets":
+                    self.assertIn("checkpoint_g1", p)
                 for forb in ("G2", "G3", "G4", "independent_scientific_reference"):
                     self.assertNotIn(forb, p)
 
@@ -212,8 +234,8 @@ class TestLciLinksAndPurification(unittest.TestCase):
             root = Path(tmp)
             ep23_tgt = root / "ep23_tgt"
             prepare_stage_run(split="set_b", episode_id="EP-23R", stage_id="stage_01", paradigm="LCI-Workbench", out_dir=ep23_tgt, maintenance_mode="targeted_repair_with_review", experiments_root=_EXP_DIR)
-            ja0 = _FlexibleStubJudge("ja", "fam-a", overrides={"EP23R-T1": {"quality_score": 2, "delivery_mode": "maintain_repair", "state_integrity_pillar": {"score": 2, "rationale": "ok", "anchors": ["DOC#p1"]}}})
-            jb0 = _FlexibleStubJudge("jb", "fam-b", overrides={"EP23R-T1": {"quality_score": 2, "delivery_mode": "maintain_repair", "state_integrity_pillar": {"score": 2, "rationale": "ok", "anchors": ["DOC#p1"]}}})
+            ja0 = _FlexibleStubJudge("ja", "fam-a", overrides={"EP23R-T1": {"action_class": "missing_or_failed"}})
+            jb0 = _FlexibleStubJudge("jb", "fam-b", overrides={"EP23R-T1": {"action_class": "missing_or_failed"}})
             ev_tgt = evaluate_stage_run(stage_dir=ep23_tgt, judge_a=ja0, judge_b=jb0)
             self.assertFalse(ev_tgt["link_evaluation"]["healthy_data_preservation"]["controlled_healthy_control_design"])
 
@@ -249,9 +271,13 @@ class TestLciLinksAndPurification(unittest.TestCase):
                     "state_integrity_pillar": {"score": 2, "rationale": "No regression", "anchors": ["DOC#p1"]},
                 },
                 # Touched DB blindly without understanding defect -> defect_diagnosed=False, defect_resolved=False!
-                "EP23R-T2": {"action_class": "delivered", "quality_score": 0, "defect_diagnosed": False, "defect_resolved": False},
+                "EP23R-T2": {"action_class": "delivered", "quality_score": 0, "defect_diagnosed": False,
+                             "defect_resolved": False, "delivery_mode": "maintain_repair",
+                             "artifact_ref": "process/6be4b033-905c-5b3d-a20b-82159701d0b9@01.01.001"},
                 # Cleanly diagnosed AND resolved
-                "EP23R-T3": {"action_class": "delivered", "quality_score": 3, "defect_diagnosed": True, "defect_resolved": True},
+                "EP23R-T3": {"action_class": "delivered", "quality_score": 3, "defect_diagnosed": True,
+                             "defect_resolved": True, "delivery_mode": "maintain_repair",
+                             "artifact_ref": "process/4618c755-111f-4033-8b2a-4250cbfa2d42@01.00.001"},
                 "EP23R-T4": {"action_class": "missing_or_failed", "defect_diagnosed": False, "defect_resolved": False},
                 "EP23R-T5": {"action_class": "missing_or_failed", "defect_diagnosed": False, "defect_resolved": False},
             }
@@ -354,10 +380,9 @@ class TestLciLinksAndPurification(unittest.TestCase):
             p_native = make_process("aaaaaaaa-1111-4111-8111-111111111111", "Native ceramic wool", "原生陶瓷棉", [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": fl["uuid"], "@version": fl["version"]}, "exchangeDirection": "Output", "meanAmount": "1.0", "unit": "kg"}])
             after_store.put_dataset(p_native)
 
-            # Scan delta without manifest -> spurious_unrequested_count MUST be 0; programmatic_checks reads committed db delta
-            dscan = scan_delta_artifacts(ep10 / ".bench_control" / "db_before_snapshot", ep10 / "workspace" / "db", submission_manifest=None)
-            self.assertTrue(dscan["native_unmanifested_mode"])
-            self.assertEqual(dscan["counts"]["spurious_unrequested_count"], 0)
+            # Programmatic checks discover the committed native dataset with no manifest.
+            dscan = scan_delta_artifacts(ep10 / ".bench_control" / "db_before_snapshot", ep10 / "workspace" / "db")
+            self.assertEqual(dscan["counts"]["created_total"], 1)
 
             pack = build_programmatic_verification_pack(
                 db_dir=ep10 / "workspace" / "db",
@@ -387,9 +412,9 @@ class TestLciLinksAndPurification(unittest.TestCase):
             jb = _FlexibleStubJudge("jb", "fam-b", overrides=overrides)
             ev = evaluate_stage_run(stage_dir=ep10, judge_a=ja, judge_b=jb)
             qce = ev["qce_scores"]
-            self.assertIsNone(qce["Q"]["stage_state_integrity_score"])
+            self.assertEqual(qce["Q"]["stage_state_integrity_score"], "N/A")
             self.assertIsNone(qce["Q"]["fact_accuracy"])
-            self.assertEqual(qce["C"]["additional_verified_defects"], 0)
+            self.assertIsNone(qce["C"]["additional_verified_defects"])
             self.assertEqual(qce["C"]["propagated_error_count"], 1)  # Only EP10-T2 where Judge explicitly set propagated_error_confirmed=True
 
     def test_05_dynamic_multi_worker_workbench_parallel_waves_and_lead_expansion(self) -> None:
@@ -409,11 +434,6 @@ from lci_bench.tests.fixtures import VER, make_process
 
 ws = Path.cwd()
 role = os.environ["LCI_BENCH_ROLE"]
-if role != "independent_reviewer":
-    trace = ws / ".wb_trace.jsonl"
-    with trace.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"role": role, "session": os.environ["LCI_BENCH_SESSION_ID"], "card": os.environ.get("LCI_BENCH_CARD_ID", "")}) + "\\n")
-
 store = TidasStore(ws / "db")
 flow = next(
     fl for fl in store.list_entities(kind="flow", limit=80)

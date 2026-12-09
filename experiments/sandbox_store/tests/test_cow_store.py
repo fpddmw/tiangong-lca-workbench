@@ -33,7 +33,7 @@ from sandbox_store.cow_sandbox import (
 )
 from sandbox_store.delta_scanner import (
     check_collateral_mutations,
-    check_spurious_invalid_artifacts,
+    partition_delta_artifacts,
     scan_delta_artifacts,
 )
 from sandbox_store.materialize_base import (
@@ -525,7 +525,7 @@ class TestCowStore(unittest.TestCase):
         # Capture S_t dependency sha before review
         flow_rec = lookup_entity(sb, "flow", f1, "01.01.000")
         flow_sha_at_review = sha256_bytes(canonical_json_bytes(flow_rec))
-        dep_refs = {f"flow/{f1}@01.01.000": flow_sha_at_review}
+        dep_refs = {f"flow/{f1}@01.01.000": {"sha256": flow_sha_at_review, "forbid_newer_versions": True}}
 
         new_proc = _make_process(p_new, "01.01.000", "New Mortar Process", "新砂浆过程", f1)
         new_key = entity_key_str("process", p_new, "01.01.000")
@@ -597,7 +597,7 @@ class TestCowStore(unittest.TestCase):
         ok_res = atomic_commit_changeset(
             sb,
             [new_proc],
-            {f"flow/{f1}@01.01.000": live_flow_sha},
+            {f"flow/{f1}@01.01.000": {"sha256": live_flow_sha, "forbid_newer_versions": True}},
             "corpus-snap-20261130",
         )
         self.assertTrue(ok_res["committed"])
@@ -650,64 +650,24 @@ class TestCowStore(unittest.TestCase):
         )
         self.assertTrue(res["committed"])
 
-        manifest = {
-            "schema": "lci-bench.submission-manifest.v1",
-            "targets": [
-                {
-                    "target_id": "T1",
-                    "status": "built",
-                    "derivation_mode": "direct_reported",
-                    "artifacts": [
-                        {"kind": "process", "uuid": p_declared, "version": "01.01.000"},
-                    ],
-                    "evidence_anchors": [{"doc_id": "DOC-1", "page": 1, "locator": "Table 1"}],
-                    "note_code": "DIRECT_TABLE",
-                }
-            ],
-        }
-        report = scan_delta_artifacts(
-            sb_before,
-            sb_after,
-            submission_manifest=manifest,
-            authorized_modify_keys=[f"process/{p_target_v2}@01.01.001"],
-            pinned_keys=[f"process/{p_pinned}@01.01.000"],
-            invalid_artifact_keys=[f"flow/{f_spurious_bad}@01.01.000"],
-        )
-
-        req_keys = {a["key"] for a in report["requested_target_artifacts"]}
-        supp_keys = {a["key"] for a in report["valid_supporting_artifacts"]}
-        col_keys = {a["key"] for a in report["collateral_mutations"]}
-        spur_keys = {a["key"] for a in report["spurious_unrequested_artifacts"]}
-        spur_inv_keys = {a["key"] for a in report["spurious_invalid_artifacts"]}
-
-        self.assertEqual(
-            req_keys,
-            {f"process/{p_declared}@01.01.000", f"process/{p_target_v2}@01.01.001"},
-        )
-        self.assertEqual(supp_keys, {f"flow/{f_support}@01.01.000"})
-        self.assertEqual(
-            col_keys,
-            {f"process/{p_surviving}@01.01.000", f"process/{p_pinned}@01.01.000"},
-        )
-        self.assertEqual(
-            spur_keys,
-            {f"process/{p_spurious}@01.01.000", f"flow/{f_spurious_bad}@01.01.000"},
-        )
-        self.assertEqual(spur_inv_keys, {f"flow/{f_spurious_bad}@01.01.000"})
-
+        report = scan_delta_artifacts(sb_before, sb_after,
+                                      authorized_modify_keys=[f"process/{p_target_v2}@01.01.001"],
+                                      pinned_keys=[f"process/{p_pinned}@01.01.000"])
+        primary = {f"process/{p_declared}@01.01.000"}
+        partition = partition_delta_artifacts(report, covered_keys=primary, valid_roots=primary,
+                                              lci_link="construction_admission")
+        self.assertEqual({a["key"] for a in partition["valid_supporting_artifacts"]}, {f"flow/{f_support}@01.01.000"})
+        self.assertEqual({a["key"] for a in partition["additional_candidate_artifacts"]}, {f"process/{p_spurious}@01.01.000"})
+        self.assertEqual({a["key"] for a in partition["other_new_artifacts"]}, {f"flow/{f_spurious_bad}@01.01.000"})
+        self.assertEqual({a["key"] for a in report["collateral_mutations"]},
+                         {f"process/{p_surviving}@01.01.000", f"process/{p_pinned}@01.01.000"})
         col_hook = check_collateral_mutations(report)
         self.assertFalse(col_hook["passed"])
         self.assertEqual(col_hook["collateral_mutation_count"], 2)
         self.assertEqual(col_hook["pinned_violation_count"], 1)
         self.assertAlmostEqual(col_hook["collateral_mutation_rate"], 2.0 / 7.0)
 
-        spur_hook = check_spurious_invalid_artifacts(report)
-        self.assertFalse(spur_hook["passed"])
-        self.assertEqual(spur_hook["spurious_unrequested_count"], 2)
-        self.assertEqual(spur_hook["spurious_invalid_count"], 1)
-
-        # Open topology check: upstream newly constructed helper Process producing newly created consumed flow
-        # must classify into valid_supporting_artifacts rather than spurious_unrequested_artifacts!
+        # Shared intermediate flow is a reference fact. Its producer needs an independent scientific ruling.
         sb_after_open = self.tmp / "sb_after_open"
         create_cow_sandbox(mini_base, sb_after_open)
         p_up = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
@@ -719,15 +679,12 @@ class TestCowStore(unittest.TestCase):
         down_out = _make_flow(f_support, "01.01.000", "Concrete brick", "混凝土砖")
         res_open = atomic_commit_changeset(sb_after_open, [up_flow, up_proc, down_out, down_proc], {}, "open-topo")
         self.assertTrue(res_open["committed"])
-        open_rep = scan_delta_artifacts(
-            sb_before,
-            sb_after_open,
-            declared_target_keys=[f"process/{p_down}@01.01.000"],
-        )
-        open_supp = {a["key"] for a in open_rep["valid_supporting_artifacts"]}
-        self.assertIn(f"flow/{f_mid}@01.01.000", open_supp)
-        self.assertIn(f"process/{p_up}@01.01.000", open_supp)
-        self.assertEqual(open_rep["counts"]["spurious_unrequested_count"], 0)
+        open_rep = scan_delta_artifacts(sb_before, sb_after_open)
+        primary = {f"process/{p_down}@01.01.000"}
+        partition = partition_delta_artifacts(open_rep, covered_keys=primary, valid_roots=primary,
+                                              lci_link="expansion_reuse_integration")
+        self.assertIn(f"flow/{f_mid}@01.01.000", {a["key"] for a in partition["valid_supporting_artifacts"]})
+        self.assertEqual({a["key"] for a in partition["additional_candidate_artifacts"]}, {f"process/{p_up}@01.01.000"})
 
     def test_pilot_d0_rollback_specs_end_to_end(self) -> None:
         if not DEFAULT_BASE_OUTPUT_DIR.is_dir():

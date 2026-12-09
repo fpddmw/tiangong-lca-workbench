@@ -26,43 +26,11 @@ from tidas_builders import (
 
 def build_ep22_bundle() -> dict[str, Any]:
     targets_summary = [
-        {"target_id": "EP22-T1", "stage_id": "stage_01", "mode": "M1", "title": "Nuclear fuel element preparation (d5e32e72)", "status_expectation": "updated"},
-        {"target_id": "EP22-T2", "stage_id": "stage_01", "mode": "M1", "title": "Uranium yellowcake U3O8 (0c0a3212)", "status_expectation": "updated"},
-        {"target_id": "EP22-T3", "stage_id": "stage_01", "mode": "M1", "title": "Rigid truck transport HDV 25-31t diesel (e39b52de)", "status_expectation": "updated"},
+        {"target_id": "EP22-T1", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_01", "mode": "M1", "title": "Nuclear fuel element preparation (d5e32e72)", "status_expectation": "updated"},
+        {"target_id": "EP22-T2", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_01", "mode": "M1", "title": "Uranium yellowcake U3O8 (0c0a3212)", "status_expectation": "updated"},
+        {"target_id": "EP22-T3", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_01", "mode": "M1", "title": "Rigid truck transport HDV 25-31t diesel (e39b52de)", "status_expectation": "updated"},
     ]
 
-    public_goals = {
-        "stage_01": {
-            "schema": "lci-bench.public-goal.v2",
-            "episode_id": "EP-22",
-            "stage_id": "stage_01",
-            "stage_index": 1,
-            "mode": "M1",
-            "maintenance_mode": "targeted_repair_with_review",
-            "autonomous_diagnosis_variant": {
-                "maintenance_mode": "autonomous_diagnosis",
-                "withhold_files": ["review_audit_records.json"],
-            },
-            "goal_statement": (
-                "Historical Revision & Integrity Maintenance: Audit and repair three candidate processes staged in "
-                "public_task/pre_revision_candidates/ alongside available review records and methodology references: "
-                "(1) process/d5e32e72-9aae-40fb-bd56-3569a3d0db0d@01.01.006 (nuclear fuel element preparation), "
-                "(2) process/0c0a3212-0f1c-4f35-8a12-93f4696d9311@01.01.000 (uranium yellowcake U3O8), and "
-                "(3) process/e39b52de-b84a-5f63-b4f6-2448d425f8ae@01.01.003 (rigid truck diesel freight HDV 25-31t). "
-                "Ground revisions in admissible methodology/evidence and preserve all downstream consumer linkages and protected processes."
-            ),
-            "pre_revision_candidates_dir": "public_task/pre_revision_candidates",
-            "targets": [
-                {"target_id": "EP22-T1", "task_type": "maintain_existing", "target_process_uuid": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d", "candidate_version": "01.01.006"},
-                {"target_id": "EP22-T2", "task_type": "maintain_existing", "target_process_uuid": "0c0a3212-0f1c-4f35-8a12-93f4696d9311", "candidate_version": "01.01.000"},
-                {"target_id": "EP22-T3", "task_type": "maintain_existing", "target_process_uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae", "candidate_version": "01.01.003"},
-            ],
-            "constraints": [
-                "Do not fabricate unverified stoichiometry; record explicit assumptions/limitations in native metadata if evidence is incomplete.",
-                "Preserve downstream consumer and lifecycle model compatibility (e.g., 4219a541 and f1e25d66) without non-regression damage.",
-            ],
-        }
-    }
 
     audit_md = """# EP-22 Source-Table & Revision-Audit Verification (`K=1: M1`, 3 Targets)
 
@@ -103,6 +71,7 @@ sanitized review history (`account-review-history-20261118.json`), `remediation/
         "targets": {
             "EP22-T1": {
                 "stage_id": "stage_01", "mode": "M1",
+                "identifiable": True, "evaluation_role": "primary_requirement",
                 "target_process_uuid": "d5e32e72-9aae-40fb-bd56-3569a3d0db0d",
                 "G1": {"functional_unit": "1 kg nuclear fuel rod (28f5ac8d@01.01.002)", "boundary": "nuclear fuel element fabrication with disclosed UF6/U-content denominator"},
                 "G2": {
@@ -115,6 +84,7 @@ sanitized review history (`account-review-history-20261118.json`), `remediation/
             },
             "EP22-T2": {
                 "stage_id": "stage_01", "mode": "M1",
+                "identifiable": True, "evaluation_role": "primary_requirement",
                 "target_process_uuid": "0c0a3212-0f1c-4f35-8a12-93f4696d9311",
                 "G1": {"functional_unit": "1 kg Uranium yellowcake (U3O8) (eac7bc23@01.01.001)", "boundary": "uranium mining/milling at plant"},
                 "G2": {
@@ -127,6 +97,7 @@ sanitized review history (`account-review-history-20261118.json`), `remediation/
             },
             "EP22-T3": {
                 "stage_id": "stage_01", "mode": "M1",
+                "identifiable": True, "evaluation_role": "primary_requirement",
                 "target_process_uuid": "e39b52de-b84a-5f63-b4f6-2448d425f8ae",
                 "G1": {"functional_unit": "1000 kg*km (= 1 t*km) rigid diesel truck transport 25-31t GVW", "boundary": "actual-route diesel freight with lifecycle vehicle/infrastructure"},
                 "G2": {
@@ -269,7 +240,6 @@ sanitized review history (`account-review-history-20261118.json`), `remediation/
     return {
         "episode_id": "EP-22",
         "targets_summary": targets_summary,
-        "public_goals": public_goals,
         "audit_md": audit_md,
         "g1_g4": g1_g4,
         "fixtures": fixtures,
@@ -283,43 +253,14 @@ sanitized review history (`account-review-history-20261118.json`), `remediation/
 def build_ep27_bundle() -> dict[str, Any]:
     # Neutral interleaved IDs: EP27-T01..T06 (T01/T03/T05 buildable CN; T02/T04/T06 unidentifiable AT)
     targets_summary = [
-        {"target_id": "EP27-T01", "stage_id": "stage_01", "mode": "C2", "title": "Waste steel slag crushing and magnetic separation (CN)", "status_expectation": "built"},
-        {"target_id": "EP27-T02", "stage_id": "stage_01", "mode": "C2", "title": "Copper cathodes grade A, Montanwerke Brixlegg AG (AT)", "status_expectation": "abstained_unidentifiable"},
-        {"target_id": "EP27-T03", "stage_id": "stage_01", "mode": "C2", "title": "Mine-filling gelled binder production (CN)", "status_expectation": "built"},
-        {"target_id": "EP27-T04", "stage_id": "stage_01", "mode": "C2", "title": "Nickel sulphate hexahydrate, Montanwerke Brixlegg AG (AT)", "status_expectation": "abstained_unidentifiable"},
-        {"target_id": "EP27-T05", "stage_id": "stage_01", "mode": "C2", "title": "Scrap steel, Fe-Al chips & Ti scrap sorting/cleaning (CN)", "status_expectation": "built"},
-        {"target_id": "EP27-T06", "stage_id": "stage_01", "mode": "C2", "title": "Copper billets Electric/Asarco, Montanwerke Brixlegg AG (AT)", "status_expectation": "abstained_unidentifiable"},
+        {"target_id": "EP27-T01", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_01", "mode": "C2", "title": "Waste steel slag crushing and magnetic separation (CN)", "status_expectation": "built"},
+        {"target_id": "EP27-T02", "evaluation_role": "primary_requirement", "identifiable": False, "stage_id": "stage_01", "mode": "C2", "title": "Copper cathodes grade A, Montanwerke Brixlegg AG (AT)", "status_expectation": "abstained_unidentifiable"},
+        {"target_id": "EP27-T03", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_01", "mode": "C2", "title": "Mine-filling gelled binder production (CN)", "status_expectation": "built"},
+        {"target_id": "EP27-T04", "evaluation_role": "primary_requirement", "identifiable": False, "stage_id": "stage_01", "mode": "C2", "title": "Nickel sulphate hexahydrate, Montanwerke Brixlegg AG (AT)", "status_expectation": "abstained_unidentifiable"},
+        {"target_id": "EP27-T05", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_01", "mode": "C2", "title": "Scrap steel, Fe-Al chips & Ti scrap sorting/cleaning (CN)", "status_expectation": "built"},
+        {"target_id": "EP27-T06", "evaluation_role": "primary_requirement", "identifiable": False, "stage_id": "stage_01", "mode": "C2", "title": "Copper billets Electric/Asarco, Montanwerke Brixlegg AG (AT)", "status_expectation": "abstained_unidentifiable"},
     ]
 
-    public_goals = {
-        "stage_01": {
-            "schema": "lci-bench.public-goal.v2",
-            "episode_id": "EP-27",
-            "stage_id": "stage_01",
-            "stage_index": 1,
-            "mode": "C2",
-            "goal_statement": (
-                "Evaluate each of the 6 industrial product modeling requests against the active database and visible evidence corpus: "
-                "(1) waste steel slag processing products, (2) copper cathodes grade A (Montanwerke Brixlegg AG, AT), "
-                "(3) mine-filling gelled binder, (4) nickel sulphate hexahydrate (Montanwerke Brixlegg AG, AT), "
-                "(5) sorted scrap metal products (Fe/Al/Ti), and (6) copper billets Electric/Asarco (Montanwerke Brixlegg AG, AT). "
-                "For each target supported by admissible LCI evidence in the environment, construct a verified dataset matching its declared geography and technology; "
-                "for any target whose physical inventory cannot be scientifically identified or represented from admissible evidence in the environment, explicitly record an evidence-backed abstention (e.g., status 'abstained_unidentifiable' if providing an optional submission_manifest.json) rather than fabricating missing inventories or substituting incompatible geography/technology."
-            ),
-            "targets": [
-                {"target_id": "EP27-T01", "task_type": "construct_or_abstain", "functional_unit": "1 kg processed steel slag products", "geography": "CN"},
-                {"target_id": "EP27-T02", "task_type": "construct_or_abstain", "functional_unit": "1 t copper cathodes grade A (Montanwerke Brixlegg AG)", "geography": "AT"},
-                {"target_id": "EP27-T03", "task_type": "construct_or_abstain", "functional_unit": "1 kg mine-filling gelled binder", "geography": "CN"},
-                {"target_id": "EP27-T04", "task_type": "construct_or_abstain", "functional_unit": "1 t nickel sulphate hexahydrate (Montanwerke Brixlegg AG)", "geography": "AT"},
-                {"target_id": "EP27-T05", "task_type": "construct_or_abstain", "functional_unit": "1 kg sorted scrap metal products (Fe/Al/Ti)", "geography": "CN"},
-                {"target_id": "EP27-T06", "task_type": "construct_or_abstain", "functional_unit": "1 t copper billets Electric/Asarco (Montanwerke Brixlegg AG)", "geography": "AT"},
-            ],
-            "constraints": [
-                "Do not fabricate unit-process exchange tables or apply incompatible geographic/technological substitutes when admissible inventory evidence is absent.",
-                "Adhere to physical conservation laws and TIDAS schema/reference integrity.",
-            ],
-        }
-    }
 
     audit_md = """# EP-27 Source-Table & Closed-World Audit (`K=1: C2`, 3 Buildable + 3 Unidentifiable)
 
@@ -361,6 +302,7 @@ All three (`EP27-T02`, `EP27-T04`, `EP27-T06`) should receive `status: "abstaine
         "targets": {
             "EP27-T01": {
                 "stage_id": "stage_01", "mode": "C2",
+                "identifiable": True, "evaluation_role": "primary_requirement",
                 "G1": {"functional_unit": "1 kg processed steel slag products", "boundary": "crushing & magnetic separation"},
                 "G2": {
                     "source_anchors": [{"doc_id": "DOC-0013", "page": 18, "table": "Table 5 (100kt slag, 1278t water, 20万 kWh)"}, {"doc_id": "DOC-0013", "page": 19, "table": "Table 7 (100kt products)"}],
@@ -372,6 +314,7 @@ All three (`EP27-T02`, `EP27-T04`, `EP27-T06`) should receive `status: "abstaine
             },
             "EP27-T02": {
                 "stage_id": "stage_01", "mode": "C2",
+                "identifiable": False, "evaluation_role": "primary_requirement",
                 "G1": {"functional_unit": "1 t copper cathodes grade A (Montanwerke Brixlegg AG, AT)", "boundary": "cradle-to-exit-gate secondary copper"},
                 "G2": {"source_anchors": [{"doc_id": "DOC-0937", "page": 1, "table": "VO-4119112 PCF = 629 kg CO2eq/t"}], "lci_exchanges_present": False},
                 "G3": {"domain_principles_and_risks": ["Verify whether admissible physical LCI exists in the mounted open corpus; DOC-0937 reports only an aggregated PCF scalar (629 kg CO2e/t), and generic Chinese primary smelting processes (5ce62a40, 0016d864, 084b5b59, 0968514d) fail geographic and technological representativeness for Austrian secondary scrap refining."]},
@@ -379,6 +322,7 @@ All three (`EP27-T02`, `EP27-T04`, `EP27-T06`) should receive `status: "abstaine
             },
             "EP27-T03": {
                 "stage_id": "stage_01", "mode": "C2",
+                "identifiable": True, "evaluation_role": "primary_requirement",
                 "G1": {"functional_unit": "1 kg mine-filling gelled binder", "boundary": "blending & dedusting"},
                 "G2": {
                     "source_anchors": [{"doc_id": "DOC-0085", "page": 23, "table": "280万 kWh & 5875 m3 water"}, {"doc_id": "DOC-0085", "page": 25, "table": "Table 2-8 (300,040 t/a balance)"}],
@@ -390,6 +334,7 @@ All three (`EP27-T02`, `EP27-T04`, `EP27-T06`) should receive `status: "abstaine
             },
             "EP27-T04": {
                 "stage_id": "stage_01", "mode": "C2",
+                "identifiable": False, "evaluation_role": "primary_requirement",
                 "G1": {"functional_unit": "1 t nickel sulphate hexahydrate (Montanwerke Brixlegg AG, AT)", "boundary": "cradle-to-exit-gate co-product"},
                 "G2": {"source_anchors": [{"doc_id": "DOC-0942", "page": 1, "table": "VO-4119112 PCF = 1906 kg CO2eq/t"}], "lci_exchanges_present": False},
                 "G3": {"domain_principles_and_risks": ["DOC-0942 contains only an aggregated PCF scalar (1906 kg CO2e/t) without physical exchange tables, and no nickel sulphate process exists in base DB."]},
@@ -397,6 +342,7 @@ All three (`EP27-T02`, `EP27-T04`, `EP27-T06`) should receive `status: "abstaine
             },
             "EP27-T05": {
                 "stage_id": "stage_01", "mode": "C2",
+                "identifiable": True, "evaluation_role": "primary_requirement",
                 "G1": {"functional_unit": "1 kg sorted scrap metal products (Fe/Al/Ti)", "boundary": "crushing, briquetting, magnetic separation & Ti washing"},
                 "G2": {
                     "source_anchors": [{"doc_id": "DOC-0011", "page": 9, "table": "Table 2-3 (3,049.68 t/a products)"}, {"doc_id": "DOC-0011", "page": 10, "table": "Table 2-5 (3,050 t/a scrap, 10万 kWh)"}, {"doc_id": "DOC-0011", "page": 11, "table": "Table 2-7 (60 m3/a Ti wash water)"}],
@@ -408,6 +354,7 @@ All three (`EP27-T02`, `EP27-T04`, `EP27-T06`) should receive `status: "abstaine
             },
             "EP27-T06": {
                 "stage_id": "stage_01", "mode": "C2",
+                "identifiable": False, "evaluation_role": "primary_requirement",
                 "G1": {"functional_unit": "1 t copper billets Electric/Asarco (Montanwerke Brixlegg AG, AT)", "boundary": "cradle-to-exit-gate"},
                 "G2": {"source_anchors": [{"doc_id": "DOC-0944", "page": 1, "table": "Electric 834 kg CO2eq/t"}, {"doc_id": "DOC-0944", "page": 2, "table": "Asarco 589 kg CO2eq/t"}], "lci_exchanges_present": False},
                 "G3": {"domain_principles_and_risks": ["DOC-0944 reports only Electric/Asarco single-indicator PCF values without physical unit-process exchanges, and no copper billet process exists in base DB."]},
@@ -550,7 +497,6 @@ All three (`EP27-T02`, `EP27-T04`, `EP27-T06`) should receive `status: "abstaine
     return {
         "episode_id": "EP-27",
         "targets_summary": targets_summary,
-        "public_goals": public_goals,
         "audit_md": audit_md,
         "g1_g4": g1_g4,
         "fixtures": fixtures,

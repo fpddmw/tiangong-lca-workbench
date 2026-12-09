@@ -21,5 +21,15 @@
   "constraints": [
     "Use native TIDAS/ILCD datasets; document primary sources, active-solids basis, derivation assumptions, and any cutoffs inside native metadata.",
     "Adhere to physical conservation laws and TIDAS schema/reference integrity."
+  ],
+  "requirements": [
+    {
+      "target_id": "EP02-S1-T1",
+      "target_product": "Polycarboxylate superplasticizer (PCE) water-reducing concrete admixture",
+      "functional_basis": "1 kg liquid PCE admixture (or equivalent clearly declared solids/reference basis)",
+      "geography": "CN",
+      "boundary": "cradle-to-gate / gate-to-gate as supported by primary corpus evidence",
+      "declared_purpose": "Industrial background LCI dataset for downstream ready-mixed concrete supply chains"
+    }
   ]
 }

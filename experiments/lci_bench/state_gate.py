@@ -16,7 +16,7 @@ from dataset_checks.content_hygiene import (
 from dataset_checks.projection import array, at, reference_status, unit_chain
 from dataset_checks.references import KINDS, REFERENCE_TYPES, UUID, VERSION, nested_references, reference_body
 
-from .schemas import entity_key_str, parse_entity_key_str, validate_submission_manifest
+from .schemas import entity_key_str, parse_entity_key_str, permits_missing_external_reference, validate_submission_manifest
 from .store import CorpusStore, TidasStore, extract_dataset_summary
 
 UNIT_DIMENSION_FAMILIES: tuple[frozenset[str], ...] = (
@@ -176,6 +176,7 @@ def _load_base_closure_slice_from_sqlite(
     """Load only the referenced closure slice from lci_store.sqlite for O(1) state-gate checks."""
     conn = _open_sqlite_readonly(db_path)
     try:
+        conn.execute("BEGIN")
         base_keys: set[str] = set()
         flow_hygiene_keys: set[str] = set()
         qref_producers: set[str] = set()
@@ -187,6 +188,17 @@ def _load_base_closure_slice_from_sqlite(
             elif row["kind"] == "process" and row["qref_flows"]:
                 for qf in json.loads(row["qref_flows"]):
                     qref_producers.add(str(qf))
+
+        native: dict[str, dict[str, Any]] = {}
+        for path in TidasStore(db_path.parent).iter_dataset_paths():
+            summary = extract_dataset_summary(json.loads(path.read_text(encoding="utf-8")))
+            key = summary["key"]
+            native[key] = summary
+            base_keys.add(key)
+            if summary["kind"] == "flow":
+                flow_hygiene_keys.add(f"{summary['uuid']}@{summary['version']}")
+            elif summary["kind"] == "process":
+                qref_producers.update(summary["qref_flow_keys"])
 
         frontier: set[str] = set(pinned_keys)
         for rec in staged_records.values():
@@ -208,6 +220,10 @@ def _load_base_closure_slice_from_sqlite(
             frontier = set()
             if not batch:
                 break
+            for key in batch:
+                if key in native:
+                    loaded[key] = native[key]
+                    frontier.update(edge["target_key"] for edge in native[key]["outgoing_refs"])
             for i in range(0, len(batch), 500):
                 chunk = batch[i : i + 500]
                 placeholders = ",".join("?" for _ in chunk)
@@ -216,6 +232,8 @@ def _load_base_closure_slice_from_sqlite(
                     chunk,
                 ).fetchall()
                 for r in rows:
+                    if r["key"] in native:
+                        continue
                     summary = extract_dataset_summary(json.loads(r["payload_json"]))
                     loaded[summary["key"]] = summary
                     for edge in summary["outgoing_refs"]:
@@ -235,6 +253,8 @@ def check_state_closure(
     require_manifest: bool = False,
     pinned_keys: tuple[str, ...] | list[str] = (),
     allow_in_place_keys: tuple[str, ...] | list[str] = (),
+    candidate_payloads: dict[str, dict[str, Any]] | None = None,
+    deleted_keys: tuple[str, ...] | list[str] = (),
 ) -> dict[str, Any]:
     """Verify deterministic state invariants on shadow union D_{t-1} ⊕ ΔD_t."""
     db_dir = Path(db_dir).resolve()
@@ -245,11 +265,14 @@ def check_state_closure(
 
     staged_records: dict[str, dict[str, Any]] = {}
     staging_dir = Path(staging_dir).resolve()
-    staged_paths = sorted(p for p in staging_dir.rglob("*.json") if p.is_file()) if staging_dir.is_dir() else []
-    for path in staged_paths:
-        rel_path = str(path.relative_to(staging_dir))
+    if candidate_payloads is None:
+        paths = sorted(p for p in staging_dir.rglob("*.json") if p.is_file())
+        candidate_items = [(str(p.relative_to(staging_dir)), p) for p in paths]
+    else:
+        candidate_items = sorted(candidate_payloads.items())
+    for rel_path, candidate in candidate_items:
         try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
+            raw = json.loads(candidate.read_text(encoding="utf-8")) if isinstance(candidate, Path) else candidate
             summary = extract_dataset_summary(raw)
         except (OSError, ValueError) as exc:
             issues.append({"code": "invalid-staged-dataset", "path": rel_path, "detail": str(exc)})
@@ -258,7 +281,6 @@ def check_state_closure(
         if key in staged_records:
             issues.append({"code": "duplicate-staged-identity", "key": key, "path": rel_path})
             continue
-        summary["path"] = str(path)
         summary["rel_path"] = rel_path
         staged_records[key] = summary
 
@@ -286,6 +308,10 @@ def check_state_closure(
         qref_producers_in_shadow = {
             qf for rec in base_records.values() if rec["kind"] == "process" for qf in rec["qref_flow_keys"]
         }
+
+    base_keys.difference_update(deleted_keys)
+    for key in deleted_keys:
+        base_records.pop(key, None)
 
     # 1. Committed version immutability check
     allow_set = set(allow_in_place_keys)
@@ -391,7 +417,7 @@ def check_state_closure(
         # (d_full_20261130_readonly omits contact/ datasets for PII anonymization; skip contact/ refs when scope has no contacts)
         for edge in rec["outgoing_refs"]:
             tkey = edge["target_key"]
-            if tkey.startswith("contact/") and not has_contacts_in_scope:
+            if permits_missing_external_reference(tkey, has_contacts=has_contacts_in_scope):
                 continue
             if tkey not in base_keys and tkey not in staged_records:
                 issues.append(
@@ -530,7 +556,7 @@ def check_state_closure(
         prec = shadow_records[pkey]
         for edge in prec["outgoing_refs"]:
             tkey = edge["target_key"]
-            if tkey.startswith("contact/"):
+            if permits_missing_external_reference(tkey, has_contacts=has_contacts_in_scope):
                 continue
             if tkey not in base_keys and tkey not in staged_records:
                 issues.append(

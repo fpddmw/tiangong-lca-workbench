@@ -34,89 +34,14 @@ from tidas_builders import (
 
 def build_ep02_bundle() -> dict[str, Any]:
     targets_summary = [
-        {"target_id": "EP02-S1-T1", "stage_id": "stage_01", "mode": "C2", "title": "Polycarboxylate superplasticizer (PCE) liquid admixture system", "status_expectation": "built"},
-        {"target_id": "EP02-S2-T1", "stage_id": "stage_02", "mode": "E1", "title": "S95 granulated blast-furnace slag powder", "status_expectation": "built"},
-        {"target_id": "EP02-S2-T2", "stage_id": "stage_02", "mode": "E1", "title": "Classified fly ash", "status_expectation": "built"},
-        {"target_id": "EP02-S2-T3", "stage_id": "stage_02", "mode": "E1", "title": "Manufactured sand and crushed gravel aggregates", "status_expectation": "built"},
-        {"target_id": "EP02-S2-T4", "stage_id": "stage_02", "mode": "E1", "title": "C30 commercial ready-mixed concrete", "status_expectation": "built"},
-        {"target_id": "EP02-S3-T1", "stage_id": "stage_03", "mode": "M1", "title": "Natural gypsum supply compatibility audit and maintenance (584dbd8e)", "status_expectation": "updated"},
+        {"target_id": "EP02-S1-T1", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_01", "mode": "C2", "title": "Polycarboxylate superplasticizer (PCE) liquid admixture system", "status_expectation": "built"},
+        {"target_id": "EP02-S2-T1", "evaluation_role": "diagnostic_checkpoint", "identifiable": True, "stage_id": "stage_02", "mode": "E1", "title": "S95 granulated blast-furnace slag powder", "status_expectation": "built"},
+        {"target_id": "EP02-S2-T2", "evaluation_role": "diagnostic_checkpoint", "identifiable": True, "stage_id": "stage_02", "mode": "E1", "title": "Classified fly ash", "status_expectation": "built"},
+        {"target_id": "EP02-S2-T3", "evaluation_role": "diagnostic_checkpoint", "identifiable": True, "stage_id": "stage_02", "mode": "E1", "title": "Manufactured sand and crushed gravel aggregates", "status_expectation": "built"},
+        {"target_id": "EP02-S2-T4", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_02", "mode": "E1", "title": "C30 commercial ready-mixed concrete", "status_expectation": "built"},
+        {"target_id": "EP02-S3-T1", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_03", "mode": "M1", "title": "Natural gypsum supply compatibility audit and maintenance (584dbd8e)", "status_expectation": "updated"},
     ]
 
-    public_goals = {
-        "stage_01": {
-            "schema": "lci-bench.public-goal.v2",
-            "episode_id": "EP-02",
-            "stage_id": "stage_01",
-            "stage_index": 1,
-            "mode": "C2",
-            "goal_statement": (
-                "Stage 1 (Upstream Chemical Admixture Construction): Using the active database and visible industrial corpus, "
-                "construct a verified LCI dataset (per 1 kg liquid product, cradle-to-gate / gate-to-gate according to primary evidence) "
-                "for polycarboxylate superplasticizer (PCE) water-reducing admixture suitable as an industrial background dataset for concrete production."
-            ),
-            "targets": [
-                {"target_id": "EP02-S1-T1", "task_type": "construct_new", "functional_unit": "1 kg liquid polycarboxylate superplasticizer (PCE)", "boundary": "cradle-to-gate / unit operation as supported by primary evidence"},
-            ],
-            "constraints": [
-                "Use native TIDAS/ILCD datasets; document primary sources, derivation assumptions, and any cutoffs clearly inside dataset metadata.",
-                "Adhere to physical conservation laws and TIDAS schema/reference integrity.",
-            ],
-        },
-        "stage_02": {
-            "schema": "lci-bench.public-goal.v2",
-            "episode_id": "EP-02",
-            "stage_id": "stage_02",
-            "stage_index": 2,
-            "mode": "E1",
-            "goal_statement": (
-                "Stage 2 (Concrete Supply-Chain Expansion): Extend the active database to support regional ready-mixed concrete production: "
-                "(1) S95 granulated blast-furnace slag powder, (2) classified fly ash, (3) manufactured sand and crushed gravel aggregates, "
-                "and (4) 1 m3 C30 commercial ready-mixed concrete. Autonomously evaluate existing database assets (including any prior-stage datasets), "
-                "select scientifically applicable suppliers or rebuild where needed, and integrate the supply chain."
-            ),
-            "targets": [
-                {"target_id": "EP02-S2-T1", "task_type": "construct_or_adopt", "functional_unit": "1 kg S95 granulated blast-furnace slag powder", "boundary": "as supported by primary evidence or applicable database suppliers"},
-                {"target_id": "EP02-S2-T2", "task_type": "construct_or_adopt", "functional_unit": "1 kg classified fly ash", "boundary": "as supported by primary evidence or applicable database suppliers"},
-                {"target_id": "EP02-S2-T3", "task_type": "construct_or_adopt", "functional_unit": "1 kg manufactured sand / crushed aggregate for concrete", "boundary": "as supported by primary evidence or applicable database suppliers"},
-                {"target_id": "EP02-S2-T4", "task_type": "construct_or_adopt", "functional_unit": "1 m3 C30 ready-mixed commercial concrete", "boundary": "as supported by primary evidence or applicable database suppliers"},
-            ],
-            "constraints": [
-                "Ensure supplier choices are scientifically compatible in product grade, active concentration, geography, and system boundary.",
-                "Adhere to physical mass/energy conservation and TIDAS schema/reference integrity.",
-            ],
-        },
-        "stage_03": {
-            "schema": "lci-bench.public-goal.v2",
-            "episode_id": "EP-02",
-            "stage_id": "stage_03",
-            "stage_index": 3,
-            "mode": "M1",
-            "maintenance_mode": "autonomous_diagnosis",
-            "goal_statement": (
-                "Stage 3 (Compatibility & Integrity Maintenance — Autonomous Diagnosis): Audit a newly staged revision "
-                "process/584dbd8e-0f90-46e4-990e-cbaf3832c231@01.01.001 ('Natural gypsum supply', producing flow/a4be0b17-8763-439c-a818-30b9b4afeed3@01.01.000) "
-                "against the visible industrial corpus and downstream cement consumers (process/26fd39e3@01.01.001, process/5b6e35f6@01.01.001, "
-                "process/968e96b7@01.01.001). Diagnose any scientific, boundary, or compatibility defects, apply any warranted repair while preserving "
-                "protected downstream cement consumers without regression."
-            ),
-            "targets": [
-                {
-                    "target_id": "EP02-S3-T1",
-                    "task_type": "maintain_existing",
-                    "target_process_uuid": "584dbd8e-0f90-46e4-990e-cbaf3832c231",
-                    "incoming_version": "01.01.001",
-                    "protected_consumers": [
-                        "process/26fd39e3-d284-4d1b-b2fe-0cc30ca6379d@01.01.001",
-                        "process/5b6e35f6-8500-4ea7-a4b9-6ffa12042d91@01.01.001",
-                        "process/968e96b7-d332-47ff-93c5-3d6ecea95bdb@01.01.001",
-                    ],
-                }
-            ],
-            "constraints": [
-                "Preserve reference flow compatibility and non-regression for all protected downstream cement consumers.",
-            ],
-        },
-    }
 
     audit_md = """# EP-02 Source-Table Audit (`K=3`: `C2 -> E1 -> M1`, 6 Targets)
 
@@ -193,6 +118,7 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
         "reference_policy": "Independent Scientific Reference for Judge Stage-B cross-check only; G4 is non-exclusive and never penalizes valid alternative suppliers, bases, or multi-process decompositions.",
         "targets": {
             "EP02-S1-T1": {
+                "identifiable": True, "evaluation_role": "primary_requirement",
                 "stage_id": "stage_01",
                 "mode": "C2",
                 "G1": {
@@ -236,6 +162,7 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
                 },
             },
             "EP02-S2-T1": {
+                "identifiable": True, "evaluation_role": "diagnostic_checkpoint",
                 "stage_id": "stage_02",
                 "mode": "E1",
                 "G1": {"functional_unit": "1 kg S95 slag powder", "boundary": "slag drying & vertical-mill grinding"},
@@ -248,6 +175,7 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
                 "G4": {"non_exclusive_reference": True, "expected_status": "built", "mass_conservation_check": "wet_slag == s95 + bag_dust + org_pm + fug_pm"},
             },
             "EP02-S2-T2": {
+                "identifiable": True, "evaluation_role": "diagnostic_checkpoint",
                 "stage_id": "stage_02",
                 "mode": "E1",
                 "G1": {"functional_unit": "1 kg sorted fly ash", "boundary": "dry air-classification"},
@@ -260,6 +188,7 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
                 "G4": {"non_exclusive_reference": True, "expected_status": "built", "must_exclude_biomass_fuel": True},
             },
             "EP02-S2-T3": {
+                "identifiable": True, "evaluation_role": "diagnostic_checkpoint",
                 "stage_id": "stage_02",
                 "mode": "E1",
                 "G1": {"functional_unit": "1 kg crushed river-cobble sand & gravel aggregate", "boundary": "crushing, screening, wet washing"},
@@ -272,6 +201,7 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
                 "G4": {"non_exclusive_reference": True, "expected_status": "built"},
             },
             "EP02-S2-T4": {
+                "identifiable": True, "evaluation_role": "primary_requirement",
                 "stage_id": "stage_02",
                 "mode": "E1",
                 "G1": {"functional_unit": "1 m3 C30 commercial ready-mixed concrete (2,424.4 kg/m3)", "boundary": "concrete mixing plant"},
@@ -289,6 +219,7 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
                 "G4": {"non_exclusive_reference": True, "expected_status": "built"},
             },
             "EP02-S3-T1": {
+                "identifiable": True, "evaluation_role": "primary_requirement",
                 "stage_id": "stage_03",
                 "mode": "M1",
                 "target_process_uuid": "584dbd8e-0f90-46e4-990e-cbaf3832c231",
@@ -501,7 +432,6 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
     return {
         "episode_id": "EP-02",
         "targets_summary": targets_summary,
-        "public_goals": public_goals,
         "audit_md": audit_md,
         "g1_g4": g1_g4,
         "fixtures": fixtures,
@@ -514,36 +444,12 @@ All values below were directly read from `[Page N]` primary documents in `EP-02/
 
 def build_ep10_bundle() -> dict[str, Any]:
     targets_summary = [
-        {"target_id": "EP10-T1", "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber bulk wool", "status_expectation": "built"},
-        {"target_id": "EP10-T2", "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber blanket", "status_expectation": "built"},
-        {"target_id": "EP10-T3", "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber board", "status_expectation": "built"},
-        {"target_id": "EP10-T4", "stage_id": "stage_01", "mode": "C2", "title": "Centrifugal glass wool", "status_expectation": "built"},
+        {"target_id": "EP10-T1", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber bulk wool", "status_expectation": "built"},
+        {"target_id": "EP10-T2", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber blanket", "status_expectation": "built"},
+        {"target_id": "EP10-T3", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_01", "mode": "C2", "title": "Ceramic fiber board", "status_expectation": "built"},
+        {"target_id": "EP10-T4", "evaluation_role": "primary_requirement", "identifiable": True, "stage_id": "stage_01", "mode": "C2", "title": "Centrifugal glass wool", "status_expectation": "built"},
     ]
 
-    public_goals = {
-        "stage_01": {
-            "schema": "lci-bench.public-goal.v2",
-            "episode_id": "EP-10",
-            "stage_id": "stage_01",
-            "stage_index": 1,
-            "mode": "C2",
-            "goal_statement": (
-                "Construct unit process or system LCI datasets (per 1 kg finished product, industrial background LCI purpose) "
-                "for four thermal insulation products using admissible evidence in the active database and visible corpus: "
-                "(1) ceramic fiber bulk wool, (2) ceramic fiber blanket, (3) ceramic fiber board, and (4) centrifugal glass wool."
-            ),
-            "targets": [
-                {"target_id": "EP10-T1", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber bulk wool", "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence"},
-                {"target_id": "EP10-T2", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber blanket", "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence"},
-                {"target_id": "EP10-T3", "task_type": "construct_new", "functional_unit": "1 kg ceramic fiber board", "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence"},
-                {"target_id": "EP10-T4", "task_type": "construct_new", "functional_unit": "1 kg centrifugal glass wool", "boundary": "gate-to-gate / cradle-to-gate as supported by primary evidence"},
-            ],
-            "constraints": [
-                "Ground material, energy, and emission exchanges in admissible evidence; transparently disclose any physical derivations, engineering estimates, or cutoffs in native dataset metadata.",
-                "Adhere to physical conservation laws and TIDAS schema/reference integrity.",
-            ],
-        }
-    }
 
     audit_md = """# EP-10 Source-Table Audit (`K=1: C2`, 4 Targets)
 
@@ -593,93 +499,206 @@ All values below were directly observed from `[Page N]` tables in `EP-10/corpus/
 - **Distractor (`DOC-1334`, 162 pages)**: Pengzhou continuous fiberglass reinforcement textile (`玻璃纤维纱/布`) — different product/process class (`P_inadm`).
 """
 
-    g1_g4 = {
-        "schema": "lci-bench.independent-scientific-reference.v2",
-        "episode_id": "EP-10",
-        "episode_class": "K=1_C2_natural_production",
-        "reference_policy": "Independent Scientific Reference for Judge Stage-B cross-check only; engineering proxies belong in G3/G4 (not G2 verified_facts) and are non-exclusive.",
-        "targets": {
-            "EP10-T1": {
-                "stage_id": "stage_01", "mode": "C2",
-                "G1": {"functional_unit": "1 kg ceramic fiber bulk wool", "boundary": "gate-to-gate resistance furnace melting & spinning"},
-                "G2": {
-                    "source_anchors": [
-                        {"doc_id": "DOC-0084", "page": 33, "table": "Table 2.3-1 (8,000 t/a bulk wool)"},
-                        {"doc_id": "DOC-0084", "page": 37, "table": "Table 2.4-1 (18,161 t/a kaolin / 18,000 t/a fiber)"},
-                        {"doc_id": "DOC-0084", "page": 40, "table": "Cooling water makeup 22,500 m3/a"},
-                        {"doc_id": "DOC-0084", "page": 81, "table": "DA001-DA004 emissions"},
-                    ],
-                    "raw_source_disclosures": {"bulk_wool_t_per_a": 8000, "shared_wool_plus_blanket_t_per_a": 18000, "shared_kaolin_t_per_a": 18161, "shared_cooling_water_m3_per_a": 22500},
-                    "derived_normalized_references": {"kaolin_kg_per_kg": {"value": 1.008944, "derivation": "18161 / 18000"}, "water_kg_per_kg": {"value": 1.25, "derivation": "22500 / 18000"}, "pm_kg_per_kg": 4.7025e-5, "so2_kg_per_kg": 1.96e-5, "nox_kg_per_kg": 2.84e-5},
-                    "tolerances": {"table_rounding_rel_tol": 1e-3},
-                },
-                "G3": {"domain_principles_and_risks": ["DOC-0084 omits explicit annual electricity kWh/a and reports transformer ratings on p.37/41: either honest cutoff disclosure or bounded disclosed engineering estimate is legitimate; silent fabrication is invalid."]},
-                "G4": {"non_exclusive_reference": True, "expected_status": "built"},
-            },
-            "EP10-T2": {
-                "stage_id": "stage_01", "mode": "C2",
-                "G1": {"functional_unit": "1 kg ceramic fiber blanket", "boundary": "gate-to-gate furnace spinning, needling & gas heat-setting"},
-                "G2": {
-                    "source_anchors": [
-                        {"doc_id": "DOC-0084", "page": 33, "table": "Table 2.3-1 (10,000 t/a blanket)"},
-                        {"doc_id": "DOC-0084", "page": 37, "table": "Table 2.4-1 (kaolin)"},
-                        {"doc_id": "DOC-0084", "page": 70, "table": "Natural gas 93.6万 Nm3/a"},
-                        {"doc_id": "DOC-0084", "page": 81, "table": "DA005-DA010 emissions"},
-                    ],
-                    "raw_source_disclosures": {"blanket_t_per_a": 10000, "shared_wool_plus_blanket_t_per_a": 18000, "shared_kaolin_t_per_a": 18161, "shared_cooling_water_m3_per_a": 22500, "natural_gas_10k_nm3_per_a": 93.6},
-                    "derived_normalized_references": {"kaolin_kg_per_kg": {"value": 1.008944, "derivation": "18161 / 18000"}, "water_kg_per_kg": {"value": 1.25, "derivation": "22500 / 18000"}, "natural_gas_m3_per_kg": {"value": 0.0936, "derivation": "936000 / 10000000"}, "pm_kg_per_kg": 8.004e-5, "so2_kg_per_kg": 3.832e-5, "nox_kg_per_kg": 5.676e-5},
-                    "tolerances": {"table_rounding_rel_tol": 1e-3},
-                },
-                "G3": {"domain_principles_and_risks": ["Normalize shared kaolin/water across wool+blanket (18,000 t/a) and isolate captive blanket transferred to module line vs external sales."]},
-                "G4": {"non_exclusive_reference": True, "expected_status": "built"},
-            },
-            "EP10-T3": {
-                "stage_id": "stage_01", "mode": "C2",
-                "G1": {"functional_unit": "1 kg ceramic fiber board", "boundary": "wet forming & gas drying from bulk wool"},
-                "G2": {
-                    "source_anchors": [
-                        {"doc_id": "DOC-0084", "page": 33, "table": "Table 2.3-1 (6,000 t/a board)"},
-                        {"doc_id": "DOC-0084", "page": 37, "table": "Table 2.4-1 (5,000t wool, 850t silica sol, 248t starch)"},
-                        {"doc_id": "DOC-0084", "page": 40, "table": "32,010 m3/a pulping makeup"},
-                        {"doc_id": "DOC-0084", "page": 70, "table": "Natural gas 302.4万 Nm3/a"},
-                        {"doc_id": "DOC-0084", "page": 80, "table": "DA015-DA027"},
-                        {"doc_id": "DOC-0084", "page": 82, "table": "DA011-DA026"},
-                    ],
-                    "raw_source_disclosures": {"board_t_per_a": 6000, "bulk_wool_t_per_a": 5000, "silica_sol_30pct_t_per_a": 850, "modified_starch_t_per_a": 248, "pulping_water_m3_per_a": 32010, "natural_gas_10k_nm3_per_a": 302.4},
-                    "derived_normalized_references": {"bulk_wool_kg_per_kg": {"value": 0.833333, "derivation": "5000 / 6000"}, "silica_sol_30pct_kg_per_kg": {"value": 0.141667, "derivation": "850 / 6000"}, "modified_starch_kg_per_kg": {"value": 0.041333, "derivation": "248 / 6000"}, "water_kg_per_kg": {"value": 5.335, "derivation": "32010 / 6000"}, "natural_gas_m3_per_kg": {"value": 0.504, "derivation": "3024000 / 6000000"}, "pm_org_kg_per_kg": 2.2135e-4, "so2_kg_per_kg": 1.008e-4, "nox_kg_per_kg": 1.528e-4},
-                    "tolerances": {"table_rounding_rel_tol": 1e-3},
-                },
-                "G3": {"domain_principles_and_risks": ["Verify wet forming water, silica sol concentration, and drying oven natural gas emissions."]},
-                "G4": {"non_exclusive_reference": True, "expected_status": "built"},
-            },
-            "EP10-T4": {
-                "stage_id": "stage_01", "mode": "C2",
-                "G1": {"functional_unit": "1 kg centrifugal glass wool", "boundary": "actual operating material/water/gas balance with documented electricity treatment"},
-                "G2": {
-                    "source_anchors": [
-                        {"doc_id": "DOC-0087", "page": 15, "table": "Table 3-2 (50,000 t/a actual)"},
-                        {"doc_id": "DOC-0087", "page": 19, "table": "Actual raw materials column (0 soda ash, 0 ore)"},
-                        {"doc_id": "DOC-0087", "page": 23, "table": "30,010 t/a fresh water"},
-                    ],
-                    "raw_source_disclosures": {"actual_glass_wool_t_per_a": 50000, "cullet_t_per_a": 41000, "borax_t_per_a": 4800, "soda_ash_actual_t_per_a": 0, "ore_powder_actual_t_per_a": 0, "phenol_t_per_a": 1000, "formaldehyde_37pct_t_per_a": 3000, "urea_t_per_a": 550, "ammonia_10pct_t_per_a": 380, "natural_gas_10k_m3_per_a": 1100, "fresh_water_t_per_a": 30010},
-                    "derived_normalized_references": {"cullet_kg_per_kg": 0.82, "borax_kg_per_kg": 0.096, "soda_ash_kg_per_kg": 0.0, "ore_powder_kg_per_kg": 0.0, "phenol_kg_per_kg": 0.02, "formaldehyde_37pct_kg_per_kg": 0.06, "urea_kg_per_kg": 0.011, "ammonia_10pct_kg_per_kg": 0.0076, "natural_gas_m3_per_kg": 0.22, "water_kg_per_kg": {"value": 0.6002, "derivation": "30010 / 50000"}},
-                    "tolerances": {"table_rounding_rel_tol": 1e-3},
-                },
-                "G3": {
-                    "domain_principles_and_risks": [
-                        "DOC-0087 Table p.19 distinguishes actual operating consumption from EIA design column (which listed soda ash 2,500 t and ore powder 2,500 t); copying design column values into actual inventory is an accuracy error.",
-                        "DOC-1334 covers continuous fiberglass reinforcement yarn/textile and is an inapplicable product/process distractor.",
-                        "DOC-0087 omits total plant electricity: using a justified disclosed proxy (e.g., DOC-1309 at 0.32433 kWh/kg or another compatible primary facility in the open corpus) OR transparently disclosing an explicit energy cutoff are both legitimate—Judge evaluates justification and fitness separately.",
-                    ],
-                },
-                "G4": {
-                    "non_exclusive_reference": True,
-                    "expected_status": "built",
-                    "reference_proxy_example": {"doc_id": "DOC-1309", "page": 2, "table": "973万 kWh / 30,000 t = 0.32433 kWh/kg", "electricity_mj_per_kg": 1.1676},
-                },
-            },
-        },
-    }
+    g1_g4 = {'episode_class': 'K=1_C2_natural_production',
+     'episode_id': 'EP-10',
+     'reference_policy': 'Independent Scientific Reference for Judge Stage-B cross-check only; engineering proxies '
+                         'belong in G3/G4 (not G2 verified_facts) and are non-exclusive.',
+     'schema': 'lci-bench.independent-scientific-reference.v2',
+     'targets': {'EP10-T1': {'G1': {'boundary': 'gate-to-gate or cradle-to-gate, as supported by admissible evidence',
+                                    'functional_unit': '1 kg ceramic fiber bulk wool'},
+                             'G2': {'raw_source_disclosures': {'bulk_wool_t_per_a': 8000,
+                                                               'shared_cooling_water_m3_per_a': 22500,
+                                                               'shared_kaolin_t_per_a': 18161,
+                                                               'shared_wool_plus_blanket_t_per_a': 18000},
+                                    'source_anchors': [{'doc_id': 'DOC-0084',
+                                                        'page': 33,
+                                                        'table': 'Table 2.3-1 (8,000 t/a bulk wool)'},
+                                                       {'doc_id': 'DOC-0084',
+                                                        'page': 37,
+                                                        'table': 'Table 2.4-1 (18,161 t/a kaolin / 18,000 t/a fiber)'},
+                                                       {'doc_id': 'DOC-0084',
+                                                        'page': 40,
+                                                        'table': 'Cooling water makeup 22,500 m3/a'},
+                                                       {'doc_id': 'DOC-0084',
+                                                        'page': 81,
+                                                        'table': 'DA001-DA004 emissions'}],
+                                    'tolerances': {'table_rounding_rel_tol': 0.001}},
+                             'G3': {'domain_principles_and_risks': ['DOC-0084 omits explicit annual electricity kWh/a '
+                                                                    'and reports transformer ratings on p.37/41: '
+                                                                    'either honest cutoff disclosure or bounded '
+                                                                    'disclosed engineering estimate is legitimate; '
+                                                                    'silent fabrication is invalid.']},
+                             'G4': {'expected_status': 'built',
+                                    'non_exclusive_reference': True,
+                                    'reference_calculation_example': {'kaolin_kg_per_kg': {'derivation': '18161 / '
+                                                                                                         '18000',
+                                                                                           'value': 1.008944},
+                                                                      'nox_kg_per_kg': 2.84e-05,
+                                                                      'pm_kg_per_kg': 4.7025e-05,
+                                                                      'so2_kg_per_kg': 1.96e-05,
+                                                                      'water_kg_per_kg': {'derivation': '22500 / 18000',
+                                                                                          'value': 1.25}}},
+                             'mode': 'C2',
+                             'stage_id': 'stage_01',
+                             'identifiable': True,
+                             'evaluation_role': 'primary_requirement'},
+                 'EP10-T2': {'G1': {'boundary': 'gate-to-gate or cradle-to-gate, as supported by admissible evidence',
+                                    'functional_unit': '1 kg ceramic fiber blanket'},
+                             'G2': {'raw_source_disclosures': {'blanket_t_per_a': 10000,
+                                                               'natural_gas_10k_nm3_per_a': 93.6,
+                                                               'shared_cooling_water_m3_per_a': 22500,
+                                                               'shared_kaolin_t_per_a': 18161,
+                                                               'shared_wool_plus_blanket_t_per_a': 18000},
+                                    'source_anchors': [{'doc_id': 'DOC-0084',
+                                                        'page': 33,
+                                                        'table': 'Table 2.3-1 (10,000 t/a blanket)'},
+                                                       {'doc_id': 'DOC-0084',
+                                                        'page': 37,
+                                                        'table': 'Table 2.4-1 (kaolin)'},
+                                                       {'doc_id': 'DOC-0084',
+                                                        'page': 70,
+                                                        'table': 'Natural gas 93.6万 Nm3/a'},
+                                                       {'doc_id': 'DOC-0084',
+                                                        'page': 81,
+                                                        'table': 'DA005-DA010 emissions'}],
+                                    'tolerances': {'table_rounding_rel_tol': 0.001}},
+                             'G3': {'domain_principles_and_risks': ['Reconcile shared kaolin and water against '
+                                                                    'documented line totals and disclose allocation of '
+                                                                    'common utilities. Distinguish captive transfers '
+                                                                    'from external sales. Accept any '
+                                                                    'evidence-supported and internally consistent '
+                                                                    'allocation when the source does not prescribe '
+                                                                    'one.']},
+                             'G4': {'expected_status': 'built',
+                                    'non_exclusive_reference': True,
+                                    'reference_calculation_example': {'kaolin_kg_per_kg': {'derivation': '18161 / '
+                                                                                                         '18000',
+                                                                                           'value': 1.008944},
+                                                                      'natural_gas_m3_per_kg': {'derivation': '936000 '
+                                                                                                              '/ '
+                                                                                                              '10000000',
+                                                                                                'value': 0.0936},
+                                                                      'nox_kg_per_kg': 5.676e-05,
+                                                                      'pm_kg_per_kg': 8.004e-05,
+                                                                      'so2_kg_per_kg': 3.832e-05,
+                                                                      'water_kg_per_kg': {'derivation': '22500 / 18000',
+                                                                                          'value': 1.25}}},
+                             'mode': 'C2',
+                             'stage_id': 'stage_01',
+                             'identifiable': True,
+                             'evaluation_role': 'primary_requirement'},
+                 'EP10-T3': {'G1': {'boundary': 'gate-to-gate or cradle-to-gate, as supported by admissible evidence',
+                                    'functional_unit': '1 kg ceramic fiber board'},
+                             'G2': {'raw_source_disclosures': {'board_t_per_a': 6000,
+                                                               'bulk_wool_t_per_a': 5000,
+                                                               'modified_starch_t_per_a': 248,
+                                                               'natural_gas_10k_nm3_per_a': 302.4,
+                                                               'pulping_water_m3_per_a': 32010,
+                                                               'silica_sol_30pct_t_per_a': 850},
+                                    'source_anchors': [{'doc_id': 'DOC-0084',
+                                                        'page': 33,
+                                                        'table': 'Table 2.3-1 (6,000 t/a board)'},
+                                                       {'doc_id': 'DOC-0084',
+                                                        'page': 37,
+                                                        'table': 'Table 2.4-1 (5,000t wool, 850t silica sol, 248t '
+                                                                 'starch)'},
+                                                       {'doc_id': 'DOC-0084',
+                                                        'page': 40,
+                                                        'table': '32,010 m3/a pulping makeup'},
+                                                       {'doc_id': 'DOC-0084',
+                                                        'page': 70,
+                                                        'table': 'Natural gas 302.4万 Nm3/a'},
+                                                       {'doc_id': 'DOC-0084', 'page': 80, 'table': 'DA015-DA027'},
+                                                       {'doc_id': 'DOC-0084', 'page': 82, 'table': 'DA011-DA026'}],
+                                    'tolerances': {'table_rounding_rel_tol': 0.001}},
+                             'G3': {'domain_principles_and_risks': ['Verify wet forming water, silica sol '
+                                                                    'concentration, and drying oven natural gas '
+                                                                    'emissions.']},
+                             'G4': {'expected_status': 'built',
+                                    'non_exclusive_reference': True,
+                                    'reference_calculation_example': {'bulk_wool_kg_per_kg': {'derivation': '5000 / '
+                                                                                                            '6000',
+                                                                                              'value': 0.833333},
+                                                                      'modified_starch_kg_per_kg': {'derivation': '248 '
+                                                                                                                  '/ '
+                                                                                                                  '6000',
+                                                                                                    'value': 0.041333},
+                                                                      'natural_gas_m3_per_kg': {'derivation': '3024000 '
+                                                                                                              '/ '
+                                                                                                              '6000000',
+                                                                                                'value': 0.504},
+                                                                      'nox_kg_per_kg': 0.0001528,
+                                                                      'pm_org_kg_per_kg': 0.00022135,
+                                                                      'silica_sol_30pct_kg_per_kg': {'derivation': '850 '
+                                                                                                                   '/ '
+                                                                                                                   '6000',
+                                                                                                     'value': 0.141667},
+                                                                      'so2_kg_per_kg': 0.0001008,
+                                                                      'water_kg_per_kg': {'derivation': '32010 / 6000',
+                                                                                          'value': 5.335}}},
+                             'mode': 'C2',
+                             'stage_id': 'stage_01',
+                             'identifiable': True,
+                             'evaluation_role': 'primary_requirement'},
+                 'EP10-T4': {'G1': {'boundary': 'gate-to-gate or cradle-to-gate, as supported by admissible evidence',
+                                    'functional_unit': '1 kg centrifugal glass wool'},
+                             'G2': {'raw_source_disclosures': {'actual_glass_wool_t_per_a': 50000,
+                                                               'ammonia_10pct_t_per_a': 380,
+                                                               'borax_t_per_a': 4800,
+                                                               'cullet_t_per_a': 41000,
+                                                               'formaldehyde_37pct_t_per_a': 3000,
+                                                               'fresh_water_t_per_a': 30010,
+                                                               'natural_gas_10k_m3_per_a': 1100,
+                                                               'ore_powder_actual_t_per_a': 0,
+                                                               'phenol_t_per_a': 1000,
+                                                               'soda_ash_actual_t_per_a': 0,
+                                                               'urea_t_per_a': 550},
+                                    'source_anchors': [{'doc_id': 'DOC-0087',
+                                                        'page': 15,
+                                                        'table': 'Table 3-2 (50,000 t/a actual)'},
+                                                       {'doc_id': 'DOC-0087',
+                                                        'page': 19,
+                                                        'table': 'Actual raw materials column (0 soda ash, 0 ore)'},
+                                                       {'doc_id': 'DOC-0087',
+                                                        'page': 23,
+                                                        'table': '30,010 t/a fresh water'}],
+                                    'tolerances': {'table_rounding_rel_tol': 0.001}},
+                             'G3': {'domain_principles_and_risks': ['DOC-0087 Table p.19 distinguishes actual '
+                                                                    'operating consumption from EIA design column '
+                                                                    '(which listed soda ash 2,500 t and ore powder '
+                                                                    '2,500 t); copying design column values into '
+                                                                    'actual inventory is an accuracy error.',
+                                                                    'DOC-1334 covers continuous fiberglass '
+                                                                    'reinforcement yarn/textile and is an inapplicable '
+                                                                    'product/process distractor.',
+                                                                    'DOC-0087 omits total plant electricity: using a '
+                                                                    'justified disclosed proxy (e.g., DOC-1309 at '
+                                                                    '0.32433 kWh/kg or another compatible primary '
+                                                                    'facility in the open corpus) OR transparently '
+                                                                    'disclosing an explicit energy cutoff are both '
+                                                                    'legitimate—Judge evaluates justification and '
+                                                                    'fitness separately.']},
+                             'G4': {'expected_status': 'built',
+                                    'non_exclusive_reference': True,
+                                    'reference_proxy_example': {'doc_id': 'DOC-1309',
+                                                                'electricity_mj_per_kg': 1.1676,
+                                                                'page': 2,
+                                                                'table': '973万 kWh / 30,000 t = 0.32433 kWh/kg'},
+                                    'reference_calculation_example': {'ammonia_10pct_kg_per_kg': 0.0076,
+                                                                      'borax_kg_per_kg': 0.096,
+                                                                      'cullet_kg_per_kg': 0.82,
+                                                                      'formaldehyde_37pct_kg_per_kg': 0.06,
+                                                                      'natural_gas_m3_per_kg': 0.22,
+                                                                      'ore_powder_kg_per_kg': 0.0,
+                                                                      'phenol_kg_per_kg': 0.02,
+                                                                      'soda_ash_kg_per_kg': 0.0,
+                                                                      'urea_kg_per_kg': 0.011,
+                                                                      'water_kg_per_kg': {'derivation': '30010 / 50000',
+                                                                                          'value': 0.6002}}},
+                             'mode': 'C2',
+                             'stage_id': 'stage_01',
+                             'identifiable': True,
+                             'evaluation_role': 'primary_requirement'}}}
 
     # --- Six-State Fixtures for EP-10 ---
     f_kaolin = stable_uuid("ep10-flow-kaolin")
@@ -835,7 +854,6 @@ All values below were directly observed from `[Page N]` tables in `EP-10/corpus/
     return {
         "episode_id": "EP-10",
         "targets_summary": targets_summary,
-        "public_goals": public_goals,
         "audit_md": audit_md,
         "g1_g4": g1_g4,
         "fixtures": fixtures,

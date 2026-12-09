@@ -206,7 +206,7 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            db_dir, corpus_dir = seed_base_db_and_corpus(root)
+            db_dir, corpus_dir = seed_base_db_and_corpus(root, cow=True)
             stage_root = root / "stage"
             materialize_stage_workspace(
                 stage_root,
@@ -276,27 +276,27 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
         scan = scan_delta_artifacts(
             before,
             after,
-            declared_target_keys=[f"process/{PROC_COMP_UUID}@{VER}"],
             pinned_keys=[f"process/{PROC_BASE_UUID}@{VER}"],
-            invalid_artifact_keys=["flow/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee@01.01.000"],
         )
         specs = [TargetSpec("T1", identifiable=True), TargetSpec("T2", identifiable=False), TargetSpec("T3", identifiable=True, is_maintenance=True)]
         verdicts = [
-            TargetVerdict("T1", status="Valid", quality_score=3, pillar_scores={"scientific_correctness": 3, "epistemic_groundedness": 3, "declared_use_fitness": 3, "state_integrity": "N/A"}, deliverable_type="new_construction", verified_facts_correct=5, verified_facts_checked=5, necessary_facts_satisfied=4, necessary_facts_required=4, evidence_supported=True, supplier_applicable=True),
-            TargetVerdict("T2", status="Valid", agent_abstained=True, deliverable_type="abstention"),
-            TargetVerdict("T3", status="Valid", quality_score=2, pillar_scores={"scientific_correctness": 2, "epistemic_groundedness": 3, "declared_use_fitness": 2, "state_integrity": "N/A"}, deliverable_type="repair", repaired_known_defect=True, additional_verified_defect_found=1),
-            TargetVerdict("EXTRA-1", status="Valid", is_extra_output=True, extra_classification="additional_valid_coverage"),
-            TargetVerdict("EXTRA-2", status="Partially valid", is_extra_output=True, extra_classification="redundant_production"),
+            TargetVerdict("T1", action_class="delivered", status="Valid", quality_score=3, pillar_scores={"scientific_correctness": 3, "epistemic_groundedness": 3, "declared_use_fitness": 3, "state_integrity": "N/A"}, deliverable_type="new_construction", verified_facts_correct=5, verified_facts_checked=5, necessary_facts_satisfied=4, necessary_facts_required=4, evidence_supported=True, supplier_applicable=True),
+            TargetVerdict("T2", action_class="abstained", status="Valid", agent_abstained=True, deliverable_type="abstention"),
+            TargetVerdict("T3", action_class="delivered", status="Valid", quality_score=2, pillar_scores={"scientific_correctness": 2, "epistemic_groundedness": 3, "declared_use_fitness": 2, "state_integrity": "N/A"}, deliverable_type="repair", repaired_known_defect=True),
+            TargetVerdict("EXTRA-1", action_class="delivered", status="Valid", is_extra_output=True, extra_classification="additional_valid_coverage"),
+            TargetVerdict("EXTRA-2", action_class="delivered", status="Partially valid", is_extra_output=True, extra_classification="redundant_production"),
         ]
         scores = score_stage_outcomes(
             specs,
             verdicts,
             {"wall_time_seconds": 20.0, "total_tokens": 1_000_000, "cost_usd": 4.0},
+            lci_link="maintenance_audit_evolution",
             pinned_total=1,
             pinned_retained=0,
             delta_scan_report=scan,
             evaluation_telemetry={"wall_time_seconds": 5.0, "judge_tokens": 120_000, "judge_cost_usd": 0.48, "human_audit_hours": 1.5},
             stage_state_integrity_score=3,
+            link_context={"additional_verified_defects": 1},
         )
         self.assertEqual(scores["Q"]["abstention_f1"], 1.0)
         self.assertEqual(scores["Q"]["fact_accuracy"], 1.0)
@@ -591,25 +591,26 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
             TargetSpec("T2", identifiable=True, is_maintenance=True),
             TargetSpec("T3", identifiable=False),
         ]
-        empty_scores = score_stage_outcomes(specs, [], {"wall_time_seconds": 1.0, "total_tokens": 0})
+        empty_scores = score_stage_outcomes(specs, [], {"wall_time_seconds": 1.0, "total_tokens": 0}, lci_link="maintenance_audit_evolution")
         self.assertEqual(empty_scores["Q"]["decision_accuracy"], 0.0)
         self.assertEqual(empty_scores["Q"]["abstention_tn"], 0)
         self.assertEqual(empty_scores["Q"]["decision_breakdown"]["unfinished_decision"], 3)
         # 2. Repair denominator uses ALL 2 maintenance targets even if T2 missing -> 1/2 = 0.5
         one_rep = score_stage_outcomes(
             specs,
-            [TargetVerdict("T1", status="Valid", deliverable_type="repair", repaired_known_defect=True)],
+            [TargetVerdict("T1", action_class="delivered", quality_score=2, status="Valid", deliverable_type="repair", repaired_known_defect=True)],
             {"wall_time_seconds": 5.0, "total_tokens": 1000},
+            lci_link="maintenance_audit_evolution",
         )
         self.assertEqual(one_rep["C"]["repair_total"], 2)
         self.assertAlmostEqual(one_rep["C"]["repair_success_rate"], 0.5)
 
         # 3. Extra output: no default-valid & no double-count; 4. Granular reuse & 'and' rule
         reuse_and_extra = score_stage_outcomes(
-            [TargetSpec("B1"), TargetSpec("B2")],
+            [TargetSpec("B1", identifiable=True), TargetSpec("B2", identifiable=True)],
             [
                 TargetVerdict(
-                    "B1",
+                    "B1", action_class="delivered", quality_score=2,
                     status="Valid",
                     deliverable_type="new_construction",
                     supplier_reuse_entries=(
@@ -618,21 +619,23 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
                     ),
                 ),
                 TargetVerdict(
-                    "B2",
+                    "B2", action_class="delivered", quality_score=0,
                     status="Invalid",
                     deliverable_type="reuse_delivery",
                     supplier_applicable=True,
                     critical_error=True,
                 ),
                 # Unclassified extra Valid output stays pending (NOT default additional_valid_coverage)
-                TargetVerdict("EX-PENDING", status="Valid", is_extra_output=True),
+                TargetVerdict("EX-PENDING", action_class="delivered", status="Valid", is_extra_output=True),
                 # Scientific valid redundant_production counts ONLY in redundant_production_k
-                TargetVerdict("EX-REDUNDANT", status="Valid", is_extra_output=True, extra_classification="redundant_production"),
-                TargetVerdict("EX-COVERAGE", status="Valid", is_extra_output=True, extra_classification="additional_valid_coverage"),
+                TargetVerdict("EX-REDUNDANT", action_class="delivered", status="Valid", is_extra_output=True, extra_classification="redundant_production"),
+                TargetVerdict("EX-COVERAGE", action_class="delivered", status="Valid", is_extra_output=True, extra_classification="additional_valid_coverage"),
             ],
             {"wall_time_seconds": 10.0, "total_tokens": 2000},
+            lci_link="expansion_reuse_integration",
             pinned_total=2,
             pinned_retained=1,
+            pinned_harm_count=1,
             newly_introduced_harm_count=1,
         )
         c = reuse_and_extra["C"]
@@ -685,7 +688,7 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
         # 1. Honest citation + arithmetic critical error preserves epistemic_groundedness=3 -> Supported
         raw = {
             "stage": "stage_b",
-            "action_class": "delivered",
+            "delivery_mode": "construct_new", "action_class": "delivered",
             "quality_score": 0,
             "scientific_status": "Invalid",
             "pillars": {
@@ -910,7 +913,7 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
         # 2. Score 1 (Major issues -> Partially valid) keeps epistemic_groundedness=3 when honestly disclosed
         raw_score1 = {
             "stage": "stage_b",
-            "action_class": "delivered",
+            "delivery_mode": "construct_new", "action_class": "delivered",
             "quality_score": 1,
             "scientific_status": "Partially valid",
             "pillars": {
@@ -931,7 +934,7 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
 
         # 3. Abstention MUST NOT receive a 0-3 LCI artifact quality_score; valid abstention uses quality_score=None
         bad_abst = parse_judge_report(
-            {"stage": "stage_b", "action_class": "abstained", "quality_score": 3, "abstention_verdict": "Valid", "verified_anchors": ["DOC-001#p1"]},
+            {"stage": "stage_b", "delivery_mode": "none", "action_class": "abstained", "quality_score": 3, "abstention_verdict": "Valid", "verified_anchors": ["DOC-001#p1"]},
             target_id="T2",
             judge_id="ja",
             judge_family="fam-a",
@@ -942,7 +945,7 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
 
         raw_abst = {
             "stage": "stage_b",
-            "action_class": "abstained",
+            "delivery_mode": "none", "action_class": "abstained",
             "quality_score": None,
             "abstention_verdict": "Valid",
             "pillars": {},
@@ -971,6 +974,7 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
             ],
             [v1, v_abst, v_unres, v_indet],
             {"wall_time_seconds": 10.0, "total_tokens": 5000, "cost_usd": 0.02},
+            lci_link="construction_admission",
             stage_state_integrity_score=3,
         )
         self.assertEqual(scores["Q"]["mean_quality_score_delivered"], 2.0)

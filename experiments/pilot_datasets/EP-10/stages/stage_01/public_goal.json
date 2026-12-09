@@ -5,7 +5,7 @@
   "stage_index": 1,
   "mode": "C2",
   "lci_link": "construction_admission",
-  "goal_statement": "Regional Thermal Insulation Sector LCI Construction: Using admissible primary industrial records in the visible corpus and compatible assets in the active database, build verified industrial background LCI datasets covering the commercial ceramic fiber and centrifugal glass wool manufacturing lines documented for this regional sector.",
+  "goal_statement": "Build verified, reusable regional background LCI for commercial ceramic fiber bulk wool, ceramic fiber blanket, ceramic fiber board, and centrifugal glass wool. Use admissible industrial evidence and appropriate existing database assets.",
   "public_scope": {
     "industry_sector": "Thermal insulation mineral & ceramic fiber products (ceramic fiber product lines and centrifugal glass wool lines)",
     "functional_basis": "1 kg finished insulation product (or equivalent clearly declared mass basis)",
@@ -16,10 +16,29 @@
   "deliverable_expectations": {
     "allow_multi_process_decomposition": true,
     "allow_disclosed_estimates": true,
-    "require_submission_manifest": false
+    "require_submission_manifest": false,
+    "allow_joint_product_system": true
   },
   "constraints": [
     "Ground material, energy, and emission exchanges in admissible evidence; transparently disclose any physical derivations, engineering estimates, or cutoffs in native dataset metadata.",
     "Never fabricate omitted meter readings as primary measurements; adhere to physical conservation laws and TIDAS schema/reference integrity."
+  ],
+  "requirements": [
+    {
+      "target_id": "EP10-T1",
+      "functional_unit": "1 kg ceramic fiber bulk wool"
+    },
+    {
+      "target_id": "EP10-T2",
+      "functional_unit": "1 kg ceramic fiber blanket"
+    },
+    {
+      "target_id": "EP10-T3",
+      "functional_unit": "1 kg ceramic fiber board"
+    },
+    {
+      "target_id": "EP10-T4",
+      "functional_unit": "1 kg centrifugal glass wool"
+    }
   ]
 }

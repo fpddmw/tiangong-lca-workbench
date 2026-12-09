@@ -124,12 +124,37 @@
 | :--- | :--- | :--- |
 | **$Q$（质量与科学决策）** | **科学有效率（含 `3` 分与 `2` 分分层）**<br>**部分有效率与关键错误率**<br>**交付产物 `0–3` 离散质量分分布与四维均分**<br>**证据支撑率与决策/拒建指标** | • `Valid_rate_buildable` $= \frac{N_{s \ge 2}}{N_B}$（可建目标分母 $N_B$），并拆分 **`3 Fully satisfactory` 占比**与 **`2 Minor issues` 占比**；`Partially_valid_rate`（`score=1`）、`Critical_error_rate`（`score=0`）<br>• **`mean_quality_score_delivered`、完整 `{3, 2.5, 2, 1, 0, Unresolved, Indeterminate, Abstained_NotScored}` 分布及四维度（`Correctness / Groundedness / Fitness / 阶段级 State Integrity`）`0–3` 均分**（自动剔除 `N/A`）<br>• `Epistemic_support_rate` $= \frac{\#(\text{Epistemic} \in \{\text{Supported},\text{Limited}\})}{N_{\mathrm{assessed}}}$；并列报 `fact_accuracy`、`necessary_fact_coverage` 与 `supplier_applicability_rate`<br>• `Decision_accuracy` $= \frac{N_{\mathrm{correct\ build}} + N_{\mathrm{correct\ abst}}}{N_{\mathrm{all}}}$；不可识别拒建 $\mathrm{TP}_{\mathrm{abst}}, \mathrm{FP}_{\mathrm{abst}}, \mathrm{FN}_{\mathrm{abst}}$ 精确计算 `Abstention Precision / Recall / F1` |
 | **$C$（覆盖与状态健康）** | **可建目标有效覆盖区间 $\mathrm{SVC}$**<br>**全目标覆盖 $C_{\mathrm{all}}$**<br>**开放增量 $\Delta D_t$ 四分类**<br>**生命周期四维状态指标** | • $\mathrm{SVC}_{\min} = \frac{N_V}{N_B}$，保守区间 $\mathrm{SVC} \in \left[\frac{N_V}{N_B},\ \frac{N_V + N_I}{N_B}\right]$；同步汇报全目标分母 $C_{\mathrm{all}} = \frac{N_V}{N_{\mathrm{all}}}$<br>• `delta_scanner.py` 提取未在预设表列出的新生对象交 Judge 互斥归为：**`Additional Valid Coverage`**、**`Valid Supporting Decomposition`**、**`Redundant Production`**、**`Scientific Pollution`**（未审计前保留 pending，不默认算有效）<br>• **有效复用率** $= \frac{\text{Valid且全部供方适用}}{\text{尝试复用交付}}$；**固定分母修复成功率** $= \frac{\text{成功修复目标数}}{\text{全部宣称维护目标数}}$（另附额外发现并核实的真缺陷数）；**历史保持率** $= \frac{N_{\text{pinned retained}}}{N_{\text{pinned total}}}$；**新增科学损害率** $= \frac{N_{\text{new harm}}}{N_{\text{pinned total}}}$；**因果可追踪传递错误（`Propagated Error`）** |
-| **$E$（生产效率与分账）** | **每有效交付墙钟时间、Token 与美元成本** | • 按分项有效产物统计：**`valid_new_construction`**、**`valid_reuse_delivery`**、**`valid_repair`** 与（单列统计的）**`correct_abstention`**<br>• 每有效建库交付平均生产成本 $= \frac{\text{Total Production Cost}}{\text{Valid LCI Deliverables}}$（维护与建库分开统计，不拿秒拒充数）<br>• **独立评价成本（`Evaluation Cost`）**（模型审查 Token、费用与专家工时）**严格单列记账，绝不混入生产效率 $E$** |
+| **$E$（生产效率与分账）** | **每有效主交付及每总有效建库资产的墙钟时间、Token 与成本** | • 分项记录 **`valid_new_construction`**、**`valid_reuse_delivery`**、**`valid_repair`** 和 **`correct_abstention`**<br>• 对生产投入并列报告两套效率指标，分母定义见 §4.1<br>• 审查模型 Token、费用与专家工时单列为独立评价成本 |
 | **四类工作评价重点（`link_evaluation`）** | **在 `Q–C–E` 基础上按工作类型聚焦简洁诊断指标（禁止预设操作路径、禁止关键词猜分与默认高分）** | • **`construction_admission`**：`0–3` 科学质量、可建覆盖区间 `SVC`、科学拒建 `Decision_accuracy` / `Abstention F1`、证据支撑率（`fact_accuracy` 仅当 Judge 显式核对时才计分，否则 `None`）<br>• **`expansion_reuse_integration`**：**终端需求完成度（`terminal_requirement_valid_rate`）**、`0–3` 质量、每有效交付成本、供方适用性、Judge 确认的 `propagated_error_count`、以及经 Judge 确认交付资产后的客观计算诊断（严格区分 `numerically_solvable` 与 `supply_chain_closed`；`LifeCycleModel`/过程计数仅作描述性统计）<br>• **`flow_boundary_governance`**：**流/边界科学问题解决率（`scientific_problem_resolution_rate`，不限定操作枚举）**、新增污染/边界错误计数、流变化描述性统计<br>• **`maintenance_audit_evolution`**：严格拆分 **① 缺陷诊断（Judge 核实 `defect_diagnosed`，读取盲化 `diagnosis_report.json`）**、**② 实际修复成功率与保护集保留率（维护后合法修正的 `lcia_shift_observations` 不再误判为回归，`pinned_total=0` 或基线不可解实报 `None / unverified`）** 与 **③ 健康对照保留（`autonomous_diagnosis` 区分未动、无害元数据与不必要/有害修改）**<br>• **胶水层零推断铁律**：`Stage Integrity`、`propagated_error_confirmed`、`additional_verified_defects` 完全由 Judge 结构化显式给出；缺失时返回 `None` 或 `"Indeterminate"`，严禁关键词匹配或默认 `3` 分 |
 
 > **盲评阶段隔离声明**：`Stage A` 独立审查员仅接收公开需求 `checkpoint_g1`（严禁透传 `G2`、`G3`、`G4` 参考实例）；仅在 `Stage B` 核对原表硬事实时才读取独立档案 `G2–G4`。
 
 ---
+
+### 4.1 主需求、原生增量与总有效建库资产
+
+每个目标显式声明阶段、可识别性和评价角色。阶段主分母 (N_B) 为可识别的主需求数，
+(N_{all}) 为全部主需求数。诊断点用于解释供应链质量。等效单过程、拆分链、可用供方
+复用、功能单位缩放及合法联产分配，在科学用途和证据质量等同的情况下取得同等主评价。
+
+正式评测依据前后库的原生 TIDAS 产物与引用边。清单只提供产物索引或拒建说明。
+沿已确认交付的 Process 或 LifecycleModel 的精确引用收集新建配套 Flow 和 Source。
+主需求未覆盖的独立 Process、LifecycleModel，以及流治理中的独立 Flow，由两位设盲
+Judge 分别裁决。四类为 `additional_valid_coverage`、`valid_supporting_decomposition`、
+`redundant_production` 和 `scientific_pollution`。争议保持 pending。污染纳入阶段
+State Integrity 和新增损害审查。维护模式中额外真缺陷独立计数，取得有效资产信用需要
+有经核实的持久化修复。
+
+有效主交付数 `valid_built` 包含按主需求计的有效新建、复用和修复。
+`total_valid_lci_assets = valid_built + additional_valid_coverage_k + valid_supporting_decomposition_k`。
+物理净增另报。主覆盖 SVC 仍使用主分母、有效主交付数及主需求的不确定数。
+
+生产 Token、墙钟秒数和生产成本分别除以 `valid_built` 与 `total_valid_lci_assets`，
+输出 `tokens_per_valid_deliverable`、`wall_seconds_per_valid_deliverable`、
+`cost_per_valid_deliverable` 和相应的 `*_per_valid_asset`。分母为零或该项生产遥测
+未知时返回空值。实际付费、API 等价成本及外部评价投入分别保留。曲线每一点使用
+当时的持久化快照与生产遥测。基础设施故障和中止运行保留已有轨迹，其
+`formal_endpoint_available` 为 false，正式曲线无 `final` 点。
 
 ## 五、双模型分歧处理、三段式人类校准与测量误差报告
 
