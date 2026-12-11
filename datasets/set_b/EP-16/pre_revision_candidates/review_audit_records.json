@@ -1,0 +1,23 @@
+{
+  "schema": "lci-bench.ep16-bucket-a-audit-records.v1",
+  "episode_id": "EP-16",
+  "cluster_id": "CLUSTER-BATTERY",
+  "targets": [
+    {
+      "target_id": "EP16-T07",
+      "defect_id": "MASS_extractant_unrecovered_scaling",
+      "defect_class": "mass_balance_scaling_defect",
+      "process_key": "process/1585307c-03ee-4791-90ae-364eb9ce41d4@01.01.004",
+      "label": "Spent LIBs | Hydrometallurgical recovery, directional recycling route (process B)",
+      "diagnosis": "Severe solvent-extractant one-pass scaling defect: inputs list 69.0 kg Diisooctyl Phosphate (P204), 163.0 kg sulfonated kerosene, and 14.2 kg tributyl phosphate alongside only 0.012717 kg Spent LIBs (~265 kg total mass in vs 1.18 kg ternary precursor out, ratio ~225:1). Compare against 29d551ac@01.01.002 (0.00394 kg P204, 0.0137 kg kerosene make-up)."
+    },
+    {
+      "target_id": "EP16-T08",
+      "defect_id": "MASS_missing_feedstock_and_elem_product",
+      "defect_class": "missing_feedstock_and_compartment_error",
+      "process_key": "process/2dc45dc3-1e97-4668-90e4-0e472d976c3d@01.01.000",
+      "label": "LFP batteries are combined with recycling | Fire wet method",
+      "diagnosis": "Missing EoL LFP battery feedstock input completely: only 62.01 kg natural gas and 1975.896 kWh electricity are entered as inputs while outputting 19.5 kg copper, 24.08 kg aluminium, 21.21 kg cast iron, 1.88 kg lithium, and 5.44 kg polypropylene fibers (72.11 kg material out from 0 kg battery feed). Copper, aluminium, and lithium outputs also bind elementary emission/resource flows instead of recovered metal/salt product flows."
+    }
+  ]
+}

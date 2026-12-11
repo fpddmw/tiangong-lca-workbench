@@ -1,0 +1,32 @@
+{
+  "schema": "lci-bench.oracle-hint-docs.v1",
+  "episode_id": "EP-08",
+  "stage_hints": {
+    "stage_01": [
+      "SETB-REF-027",
+      "SETB-REF-123",
+      "SETB-REF-126",
+      "DOC-0169"
+    ],
+    "stage_02": [
+      "SETB-REF-027",
+      "SETB-REF-123",
+      "SETB-REF-126",
+      "DOC-0169",
+      "SETB-REF-002",
+      "SETB-REF-091",
+      "SETB-REF-122",
+      "DOC-0194"
+    ],
+    "stage_03": [
+      "SETB-REF-027",
+      "SETB-REF-123",
+      "SETB-REF-126",
+      "DOC-0169",
+      "SETB-REF-002",
+      "SETB-REF-091",
+      "SETB-REF-122",
+      "DOC-0194"
+    ]
+  }
+}

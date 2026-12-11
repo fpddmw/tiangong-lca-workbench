@@ -1,0 +1,21 @@
+{
+  "schema": "lci-bench.visible-corpus-config.v2",
+  "episode_id": "EP-15",
+  "stage_id": "stage_02",
+  "stage_index": 2,
+  "corpus_mode": "temporally_scoped_open_pool",
+  "mount_clean_background_pool": true,
+  "excluded_future_or_leaked_doc_ids": [
+    "DOC-0003",
+    "DOC-0104"
+  ],
+  "stage_local_corpus_doc_ids": [
+    "SETB-REF-133",
+    "DOC-0048",
+    "DOC-0164",
+    "SETB-REF-029",
+    "SETB-REF-127",
+    "SETB-REF-005"
+  ],
+  "notes": "Stage 2 unlocks EPA AP-42 Section 10.6.2 Particleboard Manufacturing (SETB-REF-029, SETB-REF-127) alongside Stage-1 docs."
+}

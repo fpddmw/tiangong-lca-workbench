@@ -1,6 +1,0 @@
-{
-  "private": true,
-  "dependencies": {
-    "@tiangong-ai/cli": "0.0.64"
-  }
-}

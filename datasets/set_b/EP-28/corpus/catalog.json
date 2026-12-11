@@ -1,0 +1,40 @@
+{
+  "documents": [
+    {
+      "doc_id": "DOC-0086",
+      "title": "hangzhou-jiunai-refractory-plug-600wan-eia",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0086.md"
+    },
+    {
+      "doc_id": "DOC-0018",
+      "title": "huaihua-sludge-carbonization-eia-2026",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0018.md"
+    },
+    {
+      "doc_id": "DOC-0090",
+      "title": "changle-yuanhang-waterworks-2022",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0090.md"
+    },
+    {
+      "doc_id": "DOC-0012",
+      "title": "moc-china-renewable-resources-report",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0012.md"
+    },
+    {
+      "doc_id": "DOC-0005",
+      "title": "cq-oily-metal-chips-hw-guide-2023",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0005.md"
+    },
+    {
+      "doc_id": "DOC-0004",
+      "title": "cangzhou-xuyang-cpl-attachment-2",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0004.md"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "lci-bench.visible-corpus-config.v2",
+  "episode_id": "EP-16",
+  "stage_id": "stage_03",
+  "stage_index": 3,
+  "corpus_mode": "temporally_scoped_open_pool",
+  "mount_clean_background_pool": true,
+  "excluded_future_or_leaked_doc_ids": [
+    "DOC-0003",
+    "DOC-0104"
+  ],
+  "stage_local_corpus_doc_ids": [
+    "DOC-0463",
+    "DOC-0967",
+    "DOC-0211",
+    "DOC-0903",
+    "DOC-0921"
+  ]
+}

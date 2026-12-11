@@ -1,0 +1,384 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [],
+        "common:referenceToCommissioner": []
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": {
+            "#text": "ILCD format",
+            "@xml:lang": "en"
+          }
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2024-04-30T12:23:58Z"
+      },
+      "dataGenerator": {
+        "common:referenceToPersonOrEntityGeneratingTheDataSet": {
+          "@refObjectId": "7fe37271-192d-4404-848e-e4ec36e3c37e",
+          "@type": "contact data set",
+          "@uri": "../contacts/7fe37271-192d-4404-848e-e4ec36e3c37e.xml",
+          "@version": "01.00.006",
+          "common:shortDescription": {
+            "#text": "Xie, Jinliang, [REDACTED_EMAIL]",
+            "@xml:lang": "en"
+          }
+        }
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:dateOfLastRevision": "2024-05-13T14:41:55.820900+08:00",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcadata.tiangong.world/showProcess.xhtml?uuid=714d6291-0fc9-4f99-b541-15b14a7783d6&amp;version=01.00.000&amp;stock=TianGong",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": {
+            "#text": "Lorry, 30t",
+            "@xml:lang": "en"
+          },
+          "meanAmount": "0.186",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "bcb35505-d01d-42d2-8118-628230f8e5ce",
+            "@type": "flow data set",
+            "@uri": "../flows/bcb35505-d01d-42d2-8118-628230f8e5ce.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Transport, freight, lorry 16-32 metric ton, unregulated; Transport materials; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "运输，货运，货车，16-32 公吨，无管制; 运输材料; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.186"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": {
+            "#text": "Electricity",
+            "@xml:lang": "en"
+          },
+          "meanAmount": "0.54",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4f1c25d7-6487-4909-b80b-2d095b8cdac9",
+            "@type": "flow data set",
+            "@uri": "../flows/4f1c25d7-6487-4909-b80b-2d095b8cdac9.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "直流电; 电化学及工厂运行用直流电; 工业电力输入，在工厂; 电压低于1 kV",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "direct current electricity; direct electricity for electrochemical and plant operations; industrial electricity input, at plant; voltage below 1 kV",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "resultingAmount": "0.54"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": {
+            "#text": "Aluminum housing",
+            "@xml:lang": "en"
+          },
+          "meanAmount": "1.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "1e6bf0ad-6aa2-4819-aa16-0199d888248b",
+            "@type": "flow data set",
+            "@uri": "../flows/1e6bf0ad-6aa2-4819-aa16-0199d888248b.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": {
+              "#text": "Aluminum housing",
+              "@xml:lang": "en"
+            }
+          },
+          "resultingAmount": "1.0"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": {
+            "#text": "Aluminum，居然没有flow？",
+            "@xml:lang": "zh"
+          },
+          "meanAmount": "1.01",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-ab5f-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-ab5f-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": {
+              "#text": "aluminium",
+              "@xml:lang": "en"
+            }
+          },
+          "resultingAmount": "1.01"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "deviationsFromLCIMethodPrinciple": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromModellingConstants": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "typeOfDataSet": "Unit process, black box"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [],
+        "dataCutOffAndCompletenessPrinciples": [],
+        "referenceToDataSource": {
+          "@refObjectId": "face155c-0d4f-4966-a86e-417ed4a45219",
+          "@type": "source data set",
+          "@uri": "../sources/face155c-0d4f-4966-a86e-417ed4a45219.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": [
+            {
+              "#text": "Yin, R., Hu, S. & Yang, Y. Life cycle inventories of the commonly used materials for lithium-ion batteries in China. J. Clean. Prod. 227, 960–971 (2019).",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Dependent internal review",
+          "common:referenceToCompleteReviewReport": [],
+          "common:referenceToNameOfReviewerAndInstitution": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tiangong LCI Data Working Group",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天工LCI数据工作小组",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewDetails": [
+            {
+              "#text": "Inventory: The internal review was done by several iteration steps concerning raw data validation, raw data documentation, representativity, completeness and consistency of modelling with regard to ISO 14040 and 14044.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "清单： 内部审查通过几个迭代步骤完成，涉及原始数据验证、原始数据记录、代表性、完整性、与 ISO 14040 和 14044 有关的建模的一致性。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "common:scope": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of electrical equipment",
+                "@classId": "27",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of batteries and accumulators",
+                "@classId": "272",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of batteries and accumulators",
+                "@classId": "2720",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "714d6291-0fc9-4f99-b541-15b14a7783d6",
+        "common:generalComment": [
+          {
+            "#text": "The aluminum case produced in this process is designed for use in battery assembly. Its application is mainly found in the protection and containment of battery cells, ensuring structural integrity and thermal management within a variety of battery-powered devices, such as electronics, electric vehicles, and stationary energy storage systems.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "此过程中生产的电池铝壳主要用于电池组装。它的应用主要在于保护和容纳电池单元，确保电池动力设备（如电子产品、电动车辆和固定能源储存系统）内的结构完整性和热管理。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Battery aluminum case production ; Battery aluminum case ; Cradle",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "电池铝壳生产",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Production mixing, in the factory",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生产混合，在工厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Battery aluminum shell production process",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "电池铝壳生产过程",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN-HA"
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "referenceToReferenceFlow": "2"
+      },
+      "technology": {
+        "technologicalApplicability": [
+          {
+            "#text": "The aluminum case produced in this process is designed for use in battery assembly. Its application is mainly found in the protection and containment of battery cells, ensuring structural integrity and thermal management within a variety of battery-powered devices, such as electronics, electric vehicles, and stationary energy storage systems.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "此过程中生产的电池铝壳主要用于电池组装。它的应用主要在于保护和容纳电池单元，确保电池动力设备（如电子产品、电动车辆和固定能源储存系统）内的结构完整性和热管理。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "technologyDescriptionAndIncludedProcesses": []
+      },
+      "time": {
+        "common:referenceYear": 2019,
+        "common:timeRepresentativenessDescription": [
+          {
+            "#text": "Dissertation publication year",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "论文发表年",
+            "@xml:lang": "zh"
+          }
+        ]
+      }
+    }
+  }
+}

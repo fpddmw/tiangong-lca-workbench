@@ -1,0 +1,424 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "LCIAResults": {
+      "LCIAResult": [
+        {
+          "key": "6209b35f-9447-40b5-b68c-a1099e3674a0",
+          "meanAmount": "0.38",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "6209b35f-9447-40b5-b68c-a1099e3674a0",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/6209b35f-9447-40b5-b68c-a1099e3674a0.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": {
+              "#text": "Climate change",
+              "@xml:lang": "en"
+            }
+          }
+        },
+        {
+          "key": "7fce5b3a-66b8-4ce1-91e8-a925aee1f186",
+          "meanAmount": "0.38",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "7fce5b3a-66b8-4ce1-91e8-a925aee1f186",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/7fce5b3a-66b8-4ce1-91e8-a925aee1f186.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": {
+              "#text": "Climate change-Fossil",
+              "@xml:lang": "en"
+            }
+          }
+        }
+      ]
+    },
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "本过程数据拟用于铝产品全生命周期碳足迹核算及环境影响评价，适用于科研、政策研究及企业绿色评估项目。可用于生命周期评价（LCA）、产品碳足迹（CFP）、绿色供应链管理等环境可持续性研究，服务于行业低碳转型与碳减排路径制定。",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "The data from this process are intended for the carbon footprint accounting and environmental impact assessment of the entire life cycle of aluminum products. It is applicable to scientific research, policy studies, and green assessment projects of enterprises. It can be used in environmental sustainability research such as life cycle assessment (LCA), product carbon footprint (CFP), and green supply chain management, and serves to support the formulation of low-carbon transformation and carbon reduction paths in the industry.",
+            "@xml:lang": "en"
+          }
+        ],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "a1d95758-6904-4802-a061-fedc6ac4b4b4",
+          "@type": "contact data set",
+          "@uri": "../contacts/a1d95758-6904-4802-a061-fedc6ac4b4b4.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "TianGong Think Tank ",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工智库中心",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "6a5c7cdd-b33f-43c9-aca6-8247bc872cf0",
+          "@type": "contact data set",
+          "@uri": "../contacts/6a5c7cdd-b33f-43c9-aca6-8247bc872cf0.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "王楠",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Wang Nan",
+              "@xml:lang": "en"
+            }
+          ]
+        },
+        "common:timeStamp": "2025-07-25T07:42:49Z"
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/datasetdetail/process.xhtml?uuid=136320aa-7e01-492e-83f4-d71876719211&version=01.01.000",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "a1d95758-6904-4802-a061-fedc6ac4b4b4",
+          "@type": "contact data set",
+          "@uri": "../contacts/a1d95758-6904-4802-a061-fedc6ac4b4b4.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "TianGong Think Tank ",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工智库中心",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "allocations": {
+            "allocation": {}
+          },
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "1000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "adb275a4-36a5-4ba9-9a25-ef82ed3f110a",
+            "@type": "flow data set",
+            "@uri": "../flows/adb275a4-36a5-4ba9-9a25-ef82ed3f110a.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Aluminium, primary, liquid; molten primary aluminium feedstock; production and casting input mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "液态原铝; 熔融原铝原料; 生产及铸造投入组合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1000"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "allocations": {
+            "allocation": {
+              "@allocatedFraction": "100",
+              "@internalReferenceToCoProduct": "1"
+            }
+          },
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "1000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "adb275a4-36a5-4ba9-9a25-ef82ed3f110a",
+            "@type": "flow data set",
+            "@uri": "../flows/adb275a4-36a5-4ba9-9a25-ef82ed3f110a.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Aluminium, primary, liquid; molten primary aluminium feedstock; production and casting input mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "液态原铝; 熔融原铝原料; 生产及铸造投入组合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1000"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "allocations": {
+            "allocation": {}
+          },
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.38",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-9c12-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-9c12-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "carbon dioxide (fossil)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化碳（化石源）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.38"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "completeness": {
+        "completenessElementaryFlows": {}
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Fully compliant",
+          "common:documentationCompliance": "Fully compliant",
+          "common:methodologicalCompliance": "Fully compliant",
+          "common:nomenclatureCompliance": "Fully compliant",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "88d4f8d9-60f9-43d1-9ea3-329c10d7d727",
+            "@type": "source data set",
+            "@uri": "../sources/88d4f8d9-60f9-43d1-9ea3-329c10d7d727.xml",
+            "@version": "01.00.003",
+            "common:shortDescription": {
+              "#text": "ILCD Data Network compliance (draft)",
+              "@xml:lang": "en"
+            }
+          },
+          "common:reviewCompliance": "Fully compliant"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "数据采集遵循“显著性优先”与“可获得性”原则，保留对环境影响显著的流项，适当切断微量或难以获取的项，确保主要能源、原料与排放环节完整覆盖，模型整体数据覆盖率不低于95%。",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "Data collection follows the principles of \"priority based on significance\" and \"availability\". Flow items with significant environmental impacts are retained, while items with minor or difficult-to-obtain characteristics are appropriately cut off. This ensures that the main energy, raw material, and emission links are fully covered, and the overall data coverage of the model is no less than 95%.",
+            "@xml:lang": "en"
+          }
+        ],
+        "referenceToDataSource": {
+          "@refObjectId": "27220cdb-c272-4476-9ead-7ba00ebc0fec",
+          "@type": "source data set",
+          "@uri": "../sources/27220cdb-c272-4476-9ead-7ba00ebc0fec.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "[1]Zhang Y ,Sun M ,Hong J , et al.Environmental footprint of aluminum production in China[J].Journal of Cleaner Production,2016,1331242-1251.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "中国铝业生产的环境足迹",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Independent internal review",
+          "common:referenceToCompleteReviewReport": {
+            "@refObjectId": "5008494f-cd72-4dee-8d92-1925f83a6dba",
+            "@type": "source data set",
+            "@uri": "../sources/5008494f-cd72-4dee-8d92-1925f83a6dba.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Review Report of Transportation of molten aluminum",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "过程“铝液运输”的审查报告",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:referenceToNameOfReviewerAndInstitution": {
+            "@refObjectId": "dd54c077-cb2c-4b93-aa18-01f415389454",
+            "@type": "contact data set",
+            "@uri": "../contacts/dd54c077-cb2c-4b93-aa18-01f415389454.xml",
+            "@version": "01.00.005",
+            "common:shortDescription": [
+              {
+                "#text": "常慧敏",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Chang, [REDACTED_HANDLE]",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:reviewDetails": [
+            {
+              "#text": "This unit process dataset is based on Transportation of molten aluminum, with clearly defined functional units and system boundaries, containing major emergy inputs, product outputs, and a well-structured data list. The data source is the unit emergy database used to characterize the environmental support in the life cycle assessment, with good time, geographical and technical representation. The units of data items are standardized and conform to the standard format. The metadata and description documents are complete and easy to trace and reuse. The overall quality is high and meets the criteria for inclusion in the database.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "本单元过程数据集以铝液运输为对象，定义了清晰的功能单位与系统边界，包含主要能值输入、产品输出，数据清单结构完整。数据来源为用于表征生命周期评估中环境支持的单位能值数据库，具备良好的时间、地域和技术代表性。数据项单位规范，符合标准格式。元数据与说明文档齐全，便于追溯与复用。整体质量较高，满足数据库收录标准。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "common:scope": {
+            "@name": "Raw data",
+            "common:method": {
+              "@name": "Validation of data sources"
+            }
+          }
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Transportation and storage",
+                "@classId": "H",
+                "@level": "0"
+              },
+              {
+                "#text": "Land transport and transport via pipelines",
+                "@classId": "49",
+                "@level": "1"
+              },
+              {
+                "#text": "Other land transport",
+                "@classId": "492",
+                "@level": "2"
+              },
+              {
+                "#text": "Other passenger land transport",
+                "@classId": "4922",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "136320aa-7e01-492e-83f4-d71876719211",
+        "common:generalComment": [
+          {
+            "#text": "将熔融铝液从电解铝厂运输至铝锭铸造或轧制工厂，涉及燃料消耗及运输设备使用的环境影响",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "The transportation of molten aluminum from an electrolytic aluminum plant to an aluminum ingot casting or rolling factory involves fuel consumption and environmental impacts from the use of transportation equipment.",
+            "@xml:lang": "en"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "铝液运输",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Transportation of molten aluminum",
+              "@xml:lang": "en"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "处理混合",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Handle mixing",
+              "@xml:lang": "en"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "电解铝厂到铝加工厂，卡车运输",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "From the electrolytic aluminum plant to the aluminum processing factory, by truck transportation",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN"
+        }
+      },
+      "mathematicalRelations": {
+        "variableParameter": {}
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "referenceToReferenceFlow": "1"
+      },
+      "technology": {
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "将电解铝产出的熔融铝液从电解铝厂运输至铝锭铸造厂或轧制工厂，运输方式通常为钢质或耐火衬里的铝液槽罐车/铝液罐槽车，主要功能是保证下游铸造或轧制工艺的原料供应，过程包括装载、运输和卸载。运输过程中涉及的燃料（柴油、重油等）消耗及运输设备（槽罐车、卡车或铁路运输设备）运行所产生的环境负荷，如温室气体排放、颗粒物及其他排放。",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "The molten aluminum liquid produced by electrolytic aluminum plants is transported from the aluminum electrolysis plants to aluminum ingot casting plants or rolling factories. The transportation method is usually a steel or refractory-lined aluminum liquid tank truck/aluminum liquid tank trailer. The main function is to ensure the supply of raw materials for downstream casting or rolling processes. The process includes loading, transportation, and unloading. During the transportation process, fuel consumption (such as diesel, heavy oil, etc.) and environmental loads generated by the operation of transportation equipment (tank trucks, trucks, or railway transportation equipment) are involved, such as greenhouse gas emissions, particulate matter emissions, and other emissions.",
+            "@xml:lang": "en"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2016
+      }
+    }
+  }
+}

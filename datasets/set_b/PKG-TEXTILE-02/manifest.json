@@ -1,0 +1,14 @@
+{
+  "schema": "lci-bench.set-b-episode-manifest.v1",
+  "episode_id": "PKG-TEXTILE-02",
+  "cluster_id": "CLUSTER-TEXTILE-02",
+  "pkg_id": "PKG-TEXTILE-02",
+  "K_i": 2,
+  "stages_count": 2,
+  "task_genre": "E1_to_E2_Textile_Weaving_Dyeing_Garment_Chain",
+  "total_targets": 6,
+  "buildable_or_repair_targets": 6,
+  "unidentifiable_targets": 0,
+  "strict_double_clean": true,
+  "snapshot_mode": "true_pre_task"
+}

@@ -1,6 +1,0 @@
-{
-  "private": true,
-  "dependencies": {
-    "@tiangong-lca/cli": "0.4.5"
-  }
-}

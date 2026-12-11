@@ -1,0 +1,871 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "This dataset is intended for gate-to-gate LCA modelling of primary slate processing in a stone yard/plant, converting quarried blocks into semi-finished slate pieces per kg output. It supports cradle-to-gate or full supply-chain studies when linked with upstream quarrying and downstream finishing/packaging processes, with yields and water/slurry flows added when measured data become available.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "本数据集用于石材堆场/工厂内（门到门）的板岩初级加工生命周期评价建模，按每千克产出描述将采出荒料加工为半成品板岩。与上游采石及下游精整/包装过程衔接后，可用于从摇篮到大门或全供应链研究，并应在获得实测数据后补充收率以及用水与浆液/废水流。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:project": [],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40_03.00.003.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-03-02T03:48:20.376619Z"
+      },
+      "publicationAndOwnership": {
+        "common:accessRestrictions": [],
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.001",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/showProcess.xhtml?uuid=3f2210de-cc28-46c6-9cea-9948d313b4d2&version=01.01.001",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Quarried slate blocks fed to splitting/cutting, 1.25 kg/kg; a fixed P2 estimate. Quarry extraction is upstream of this process. [tg_io_kind_tag=raw_material] [tg_io_uom_tag=kg]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "投入劈裂/切割的采石场板岩块，1.25 kg/kg；P2 固定估计。采石场开采属本过程上游。[tg_io_kind_tag=raw_material] [tg_io_uom_tag=kg]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1.25",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "46968e8a-2084-49e4-ba6f-cffe60b9ef93",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=46968e8a-2084-49e4-ba6f-cffe60b9ef93&version=01.01.000",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Slate; Finished product, manufactured; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "板岩; 成品，已制造; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "029e3d58-1588-58f4-905b-2abb05a6c328",
+                "@type": "source data set",
+                "@uri": "../sources/029e3d58-1588-58f4-905b-2abb05a6c328_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Embodied energy and CO2 in UK dimension stone, RESOURCES, CONSERVATION AND RECYCLING. N. Crishna, P.F.G. Banfill, S. Goodsir. 2011-10.",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "英国规格石材中的隐含能源与CO2，《RESOURCES, CONSERVATION AND RECYCLING》。N. Crishna，P.F.G. Banfill，S. Goodsir。2011-10。",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "1.25"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Reference product: 1 kg semi-finished slate pieces, split, cleaved or cut at the plant. Final finishing and packaging are outside. [tg_io_kind_tag=product] [tg_io_uom_tag=kg]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "参考产品：工厂处 1 kg 经劈裂、劈开或切割的半成品板岩片。最终精加工与包装不在本过程内。[tg_io_kind_tag=product] [tg_io_uom_tag=kg]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fc751876-a679-4f01-8de1-cbc8f8083853",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=fc751876-a679-4f01-8de1-cbc8f8083853&version=01.01.000",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Slate semi-finished pieces; split, cleaved or cut; at plant, GLO production mix",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "板岩半成品; 劈裂、剥离或切割; 工厂内，全球生产混合",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "029e3d58-1588-58f4-905b-2abb05a6c328",
+                "@type": "source data set",
+                "@uri": "../sources/029e3d58-1588-58f4-905b-2abb05a6c328_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Embodied energy and CO2 in UK dimension stone, RESOURCES, CONSERVATION AND RECYCLING. N. Crishna, P.F.G. Banfill, S. Goodsir. 2011-10.",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "英国规格石材中的隐含能源与CO2，《RESOURCES, CONSERVATION AND RECYCLING》。N. Crishna，P.F.G. Banfill，S. Goodsir。2011-10。",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "1"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Electricity for stone-processing machinery and dust extraction, 0.18 MJ/kg (0.05 kWh/kg); a fixed P2 estimate. The supply is a CN <1 kV consumption mix under a GLO process. [tg_io_kind_tag=energy] [tg_io_uom_tag=MJ]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "石材加工机械与除尘用电，0.18 MJ/kg（0.05 kWh/kg）；P2 固定估计。供电为中国 <1 kV 消费组合，而过程地理为全球。[tg_io_kind_tag=energy] [tg_io_uom_tag=MJ]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.18",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "50657322-939c-4829-a87b-47c093bfa6a7",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=50657322-939c-4829-a87b-47c093bfa6a7&version=01.01.003",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "交流电; 电力混合; 消费组合，到用户; ＜1千伏",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Alternating current; electricity mix; consumption mix; ＜1kV",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "029e3d58-1588-58f4-905b-2abb05a6c328",
+                "@type": "source data set",
+                "@uri": "../sources/029e3d58-1588-58f4-905b-2abb05a6c328_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Embodied energy and CO2 in UK dimension stone, RESOURCES, CONSERVATION AND RECYCLING. N. Crishna, P.F.G. Banfill, S. Goodsir. 2011-10.",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "英国规格石材中的隐含能源与CO2，《RESOURCES, CONSERVATION AND RECYCLING》。N. Crishna，P.F.G. Banfill，S. Goodsir。2011-10。",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.18"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Water for processing and dust suppression, 0.02 m3/kg (20 L/kg, 20 kg/kg at 1000 kg/m3); a fixed P2 estimate, read on the flow's Volume reference. The 20 kg is included in the 20.25 kg/kg waste/water output; evaporation is not separately represented. [tg_io_kind_tag=resource] [tg_io_uom_tag=m3]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "加工与抑尘用水，0.02 m3/kg（20 L/kg，1000 kg/m3 下为 20 kg/kg）；P2 固定估计，按流的 Volume 参考读取。该 20 kg 已计入 20.25 kg/kg 废物/水产出；蒸发未单独表示。[tg_io_kind_tag=resource] [tg_io_uom_tag=m3]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.02",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "419682fe-60fb-4b43-be89-bf2824b51104",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=419682fe-60fb-4b43-be89-bf2824b51104&version=00.00.002",
+            "@version": "00.00.002",
+            "common:shortDescription": [
+              {
+                "#text": "water",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "水",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "029e3d58-1588-58f4-905b-2abb05a6c328",
+                "@type": "source data set",
+                "@uri": "../sources/029e3d58-1588-58f4-905b-2abb05a6c328_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Embodied energy and CO2 in UK dimension stone, RESOURCES, CONSERVATION AND RECYCLING. N. Crishna, P.F.G. Banfill, S. Goodsir. 2011-10.",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "英国规格石材中的隐含能源与CO2，《RESOURCES, CONSERVATION AND RECYCLING》。N. Crishna，P.F.G. Banfill，S. Goodsir。2011-10。",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "c6d8b9df-c526-5293-9bdd-8ee3d1719791",
+                "@type": "source data set",
+                "@uri": "../sources/c6d8b9df-c526-5293-9bdd-8ee3d1719791_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Classification of dimension stone wastes, ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH. Zeki Karaca, Abdülkerim Pekin, Ahmet Hamdi Deliormanlı. 2012-02.",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "饰面石材废弃物的分类，《ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH》。Zeki Karaca，Abdülkerim Pekin，Ahmet Hamdi Deliormanlı。2012-02。",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "12fbb735-c063-5642-b5cd-6a66515cb752",
+                "@type": "source data set",
+                "@uri": "../sources/12fbb735-c063-5642-b5cd-6a66515cb752_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Life cycle inventory analysis of granite production from cradle to gate, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Joan-Manuel F. Mendoza, Maria",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "从摇篮到大门的花岗岩生产生命周期清单分析，《国际生命周期评估期刊》。Joan-Manuel F. Mendoza, Maria",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "8b95b279-7d86-568d-b9a6-5ccdc45f5dbc",
+                "@type": "source data set",
+                "@uri": "../sources/8b95b279-7d86-568d-b9a6-5ccdc45f5dbc_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Environmental management of granite slab production from an industrial ecology standpoint, JOURNAL OF CLEANER PRODUCTION. Joan-Manuel F. Mendoza, Cinzia",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "从工业生态学视角对花岗岩板材生产的环境管理，《JOURNAL OF CLEANER PRODUCTION》。Joan-Manuel F. Mendoza，Cinzia",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "5a48aac0-c16f-5112-9918-0a382c835c56",
+                "@type": "source data set",
+                "@uri": "../sources/5a48aac0-c16f-5112-9918-0a382c835c56_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Life cycle assessment of stone buildings in the Taihang mountains of Hebei province: Evolution towards cleaner production and operation, JOURNAL OF CLEANER",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "河北省太行山区石建筑的生命周期评价：向更清洁的生产与运营演进，《JOURNAL OF CLEANER》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.02"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Processing waste and water discharge, 20.25 kg/kg: 1.25 kg slate + 0.02 m3 water (20 kg) = 21.25 kg in; 1.00 kg semi-finished slate + 20.25 kg waste/water = 21.25 kg out. The former 0.25 kg read the 0.02 m3 as 0.02 kg, a 1000x unit error. [tg_io_kind_tag=waste] [tg_io_uom_tag=kg]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "加工废物与排水 20.25 kg/kg：投入 1.25 kg 板岩 + 0.02 m3 水（20 kg）= 21.25 kg；产出 1.00 kg 半成品板岩 + 20.25 kg 废物/水 = 21.25 kg。原 0.25 kg 把 0.02 m3 读作 0.02 kg，属千倍单位错误。[tg_io_kind_tag=waste] [tg_io_uom_tag=kg]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "20.25",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fd63f7c9-7a88-4228-a28d-18add612deba",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=fd63f7c9-7a88-4228-a28d-18add612deba&version=01.01.002",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Landfill, mixed; MSW,C&D,haz,CCR; at plant; unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "混合垃圾填埋; 生废建废危废灰; 在工厂; 未指定",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "029e3d58-1588-58f4-905b-2abb05a6c328",
+                "@type": "source data set",
+                "@uri": "../sources/029e3d58-1588-58f4-905b-2abb05a6c328_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Embodied energy and CO2 in UK dimension stone, RESOURCES, CONSERVATION AND RECYCLING. N. Crishna, P.F.G. Banfill, S. Goodsir. 2011-10.",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "英国规格石材中的隐含能源与CO2，《RESOURCES, CONSERVATION AND RECYCLING》。N. Crishna，P.F.G. Banfill，S. Goodsir。2011-10。",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "82525e34-3895-57dd-8d43-d1ff11266764",
+                "@type": "source data set",
+                "@uri": "../sources/82525e34-3895-57dd-8d43-d1ff11266764_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "As(V) retention on soils and forest by-products and other waste materials, ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH. Natalia Seco-Reigosa, Alipio",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "土壤、林业副产品及其他废弃材料对 As(V) 的滞留，《ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH》。Natalia Seco-Reigosa，Alipio",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "cc063708-70e9-5393-86d7-8c8d2cd7ddd9",
+                "@type": "source data set",
+                "@uri": "../sources/cc063708-70e9-5393-86d7-8c8d2cd7ddd9_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Spatial characterization, risk assessment, and statistical source identification of the dissolved trace elements in the Ganjiang River—feeding tributary of the",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "赣江河流中溶解态微量元素的空间表征、风险评估与统计源识别——作为……的补给支流",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "586eefb3-044c-5d9a-910e-913cb00ee263",
+                "@type": "source data set",
+                "@uri": "../sources/586eefb3-044c-5d9a-910e-913cb00ee263_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Eco-friendly ceramic bricks: a comparative study of life cycle impact methods, ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH. Josinaldo Dias, Gustavo Xavier,",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "环保陶瓷砖：生命周期影响评价方法的比较研究，《ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH》。Josinaldo Dias，Gustavo Xavier，",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "8b95b279-7d86-568d-b9a6-5ccdc45f5dbc",
+                "@type": "source data set",
+                "@uri": "../sources/8b95b279-7d86-568d-b9a6-5ccdc45f5dbc_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Environmental management of granite slab production from an industrial ecology standpoint, JOURNAL OF CLEANER PRODUCTION. Joan-Manuel F. Mendoza, Cinzia",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "从工业生态学视角对花岗岩板材生产的环境管理，《JOURNAL OF CLEANER PRODUCTION》。Joan-Manuel F. Mendoza，Cinzia",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "26858f72-36fe-5ca3-8da2-f72479fbb546",
+                "@type": "source data set",
+                "@uri": "../sources/26858f72-36fe-5ca3-8da2-f72479fbb546_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Visualizing distribution of naturally discharged asbestos fibers in Korea through analysis of thickness changes in asbestos cement slates, undefined. Yuan-Long",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "通过分析石棉水泥板厚度变化，可视化韩国自然排放石棉纤维的分布，未定义。Yuan-Long",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "20.25"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "deviationsFromLCIMethodApproaches": [],
+        "deviationsFromLCIMethodPrinciple": [],
+        "deviationsFromModellingConstants": [],
+        "modellingConstants": [],
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Fully compliant",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "1 kg/year",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 kg/年",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCollectionPeriod": [],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "Mass-account exchanges: 1.25 kg slate + 0.02 m3 water (20 kg) = 21.25 kg in; 1.00 kg semi-finished slate + 20.25 kg waste/water = 21.25 kg out. Electricity is outside the mass account.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "质量账交换：投入 1.25 kg 板岩 + 0.02 m3 水（20 kg）= 21.25 kg；产出 1.00 kg 半成品板岩 + 20.25 kg 废物/水 = 21.25 kg。电不在质量账内。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataSelectionAndCombinationPrinciples": [],
+        "dataTreatmentAndExtrapolationsPrinciples": [
+          {
+            "#text": "Fixed expert estimates. Slate 1.25 kg, water 0.02 m3 = 20 kg, waste/water 20.25 kg and electricity 0.18 MJ. The input and waste flows are proxies. Annual 1 kg/year is the reference-flow substitute.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "专家固定估计。板岩 1.25 kg、水 0.02 m3 = 20 kg、废物/水 20.25 kg、电 0.18 MJ。投入与废物流为代理。年量 1 kg/year 为 reference flow 替代量。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromCutOffAndCompletenessPrinciples": [],
+        "deviationsFromSelectionAndCombinationPrinciples": [],
+        "deviationsFromTreatmentAndExtrapolationPrinciples": [],
+        "referenceToDataSource": [
+          {
+            "@refObjectId": "029e3d58-1588-58f4-905b-2abb05a6c328",
+            "@type": "source data set",
+            "@uri": "../sources/029e3d58-1588-58f4-905b-2abb05a6c328_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Embodied energy and CO2 in UK dimension stone, RESOURCES, CONSERVATION AND RECYCLING. N. Crishna, P.F.G. Banfill, S. Goodsir. 2011-10.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "英国规格石材中的隐含能源与CO2，《RESOURCES, CONSERVATION AND RECYCLING》。N. Crishna，P.F.G. Banfill，S. Goodsir。2011-10。",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "c6d8b9df-c526-5293-9bdd-8ee3d1719791",
+            "@type": "source data set",
+            "@uri": "../sources/c6d8b9df-c526-5293-9bdd-8ee3d1719791_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Classification of dimension stone wastes, ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH. Zeki Karaca, Abdülkerim Pekin, Ahmet Hamdi Deliormanlı. 2012-02.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "饰面石材废弃物的分类，《ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH》。Zeki Karaca，Abdülkerim Pekin，Ahmet Hamdi Deliormanlı。2012-02。",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "12fbb735-c063-5642-b5cd-6a66515cb752",
+            "@type": "source data set",
+            "@uri": "../sources/12fbb735-c063-5642-b5cd-6a66515cb752_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Life cycle inventory analysis of granite production from cradle to gate, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Joan-Manuel F. Mendoza, Maria",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "从摇篮到大门的花岗岩生产生命周期清单分析，《国际生命周期评估期刊》。Joan-Manuel F. Mendoza, Maria",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "8b95b279-7d86-568d-b9a6-5ccdc45f5dbc",
+            "@type": "source data set",
+            "@uri": "../sources/8b95b279-7d86-568d-b9a6-5ccdc45f5dbc_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Environmental management of granite slab production from an industrial ecology standpoint, JOURNAL OF CLEANER PRODUCTION. Joan-Manuel F. Mendoza, Cinzia",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "从工业生态学视角对花岗岩板材生产的环境管理，《JOURNAL OF CLEANER PRODUCTION》。Joan-Manuel F. Mendoza，Cinzia",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "5a48aac0-c16f-5112-9918-0a382c835c56",
+            "@type": "source data set",
+            "@uri": "../sources/5a48aac0-c16f-5112-9918-0a382c835c56_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Life cycle assessment of stone buildings in the Taihang mountains of Hebei province: Evolution towards cleaner production and operation, JOURNAL OF CLEANER",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "河北省太行山区石建筑的生命周期评价：向更清洁的生产与运营演进，《JOURNAL OF CLEANER》",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "82525e34-3895-57dd-8d43-d1ff11266764",
+            "@type": "source data set",
+            "@uri": "../sources/82525e34-3895-57dd-8d43-d1ff11266764_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "As(V) retention on soils and forest by-products and other waste materials, ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH. Natalia Seco-Reigosa, Alipio",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "土壤、林业副产品及其他废弃材料对 As(V) 的滞留，《ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH》。Natalia Seco-Reigosa，Alipio",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "cc063708-70e9-5393-86d7-8c8d2cd7ddd9",
+            "@type": "source data set",
+            "@uri": "../sources/cc063708-70e9-5393-86d7-8c8d2cd7ddd9_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Spatial characterization, risk assessment, and statistical source identification of the dissolved trace elements in the Ganjiang River—feeding tributary of the",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "赣江河流中溶解态微量元素的空间表征、风险评估与统计源识别——作为……的补给支流",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "586eefb3-044c-5d9a-910e-913cb00ee263",
+            "@type": "source data set",
+            "@uri": "../sources/586eefb3-044c-5d9a-910e-913cb00ee263_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Eco-friendly ceramic bricks: a comparative study of life cycle impact methods, ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH. Josinaldo Dias, Gustavo Xavier,",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "环保陶瓷砖：生命周期影响评价方法的比较研究，《ENVIRONMENTAL SCIENCE AND POLLUTION RESEARCH》。Josinaldo Dias，Gustavo Xavier，",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "26858f72-36fe-5ca3-8da2-f72479fbb546",
+            "@type": "source data set",
+            "@uri": "../sources/26858f72-36fe-5ca3-8da2-f72479fbb546_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Visualizing distribution of naturally discharged asbestos fibers in Korea through analysis of thickness changes in asbestos cement slates, undefined. Yuan-Long",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "通过分析石棉水泥板厚度变化，可视化韩国自然排放石棉纤维的分布，未定义。Yuan-Long",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        ],
+        "samplingProcedure": [],
+        "uncertaintyAdjustments": [],
+        "useAdviceForDataSet": []
+      },
+      "validation": {
+        "review": {
+          "@type": "Not reviewed",
+          "common:otherReviewDetails": [],
+          "common:reviewDetails": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of other non-metallic mineral products",
+                "@classId": "23",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of non-metallic mineral products n.e.c.",
+                "@classId": "239",
+                "@level": "2"
+              },
+              {
+                "#text": "Cutting, shaping and finishing of stone",
+                "@classId": "2396",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "3f2210de-cc28-46c6-9cea-9948d313b4d2",
+        "common:generalComment": [
+          {
+            "#text": "Stone-yard/plant primary processing of quarried slate rock/blocks into semi-finished slate pieces suitable for final finishing (e.g., splitting/cleaving; cutting/sawing where applicable). Includes typical electricity/water use and generation of offcuts/fines.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "石材堆场/工厂对采石场开采的板岩岩石/块体进行初级加工，制成适用于最终精加工的半成品板岩片（例如：劈裂/劈开；在适用情况下进行切割/锯切）。包括典型的电力/用水消耗以及边角料/细料的产生。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:name": [],
+        "common:shortName": [],
+        "common:synonyms": [],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Slate",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "板岩",
+              "@xml:lang": "zh"
+            }
+          ],
+          "functionalUnitFlowProperties": [],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Production mix, at plant (GLO)",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生产混合，在工厂，全球",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Primary processing (splitting/cleaving and/or cutting) to semi-finished slate",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "初级加工（劈裂/劈开和/或切割）至半成品板岩",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "GLO",
+          "descriptionOfRestrictions": [
+            {
+              "#text": "Modeled as global at-plant processing due to limited location-specific inventory in the provided sources; upstream evidence originates from UK slate operations (Crishna et al. 2011).",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "由于所给资料中缺少特定地区的定量清单数据，本工序按全球工厂端加工建模；上游证据主要来自英国板岩生产（Crishna 等，2011）。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "mathematicalRelations": {
+        "modelDescription": []
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": [
+          {
+            "#text": "1 kg of Slate semi-finished pieces (split/cleaved/cut, at plant)",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 kg 半成品板岩片（劈裂/切割，工厂处）",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToReferenceFlow": "2"
+      },
+      "technology": {
+        "technologicalApplicability": [],
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "Gate-to-gate stone-yard processing of quarried slate blocks: splitting/cleaving and, where applicable, sawing into semi-finished slate pieces, with dust extraction. Quarry extraction, final finishing, packaging and transport to site are outside. All amounts are fixed P2 estimates.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "采石场板岩块的门到门石材场加工：劈裂/劈开并在适用时锯切为半成品板岩片，含除尘。采石场开采、最终精加工、包装与运至工地不在本过程内。全部数量为 P2 固定估计。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2026,
+        "common:timeRepresentativenessDescription": [
+          {
+            "#text": "Dataset reference year 2026. Fixed P2 scenario; no measured campaign or seasonal series is represented.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "数据集参考年 2026。P2 固定情景，不代表实测批次或季节序列。",
+            "@xml:lang": "zh"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "EP-29-30-GOV",
+  "cluster_id": "CLUSTER-FLOW-BOUNDARY-GOVERNANCE",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "mode": "E1",
+  "lci_link": "flow_boundary_governance",
+  "goal_statement": "Flow Consolidation & Foreground/Background Boundary Governance: Resolve 3 homogeneous industrial/agricultural waste-flow consolidation groups (EP-29: prompt new steel scrap, machining swarf/chips, and fresh poultry manure) and 3 case-specific foreground component unpacking / generic-background exclusion governance targets (EP-30: pre-test optical disc drives, prepared footwear upper+sole components, and non-household dishwashing molded polymer parts). Consolidate scientifically identical waste streams to canonical recovery/treatment providers without hazardous-waste conflation, and enforce exact gate-to-gate BOM boundaries without illegitimate generic proxy substitution.",
+  "demand_requests": [
+    {
+      "target_id": "EP2930-T01",
+      "governance_family": "homogeneous_waste_consolidation",
+      "functional_unit": "1 kg prompt/new un-contaminated steel scrap (consolidated across cutting/forming, vessel hull offcuts, and fabrication/assembly scrap)",
+      "candidate_flow_group": [
+        "flow/5167d5e7-226b-412d-9262-1705043ebedf@01.01.000",
+        "flow/c3ffdd71-2a4e-476d-8e10-a3c2e2b02f5e@01.01.001",
+        "flow/bc4cdf13-d9bb-4ea1-a8ad-398f13fcfcaa@01.01.000",
+        "flow/bd11f214-0a1c-4d5d-ba77-c7f6a5780f33@01.01.000"
+      ],
+      "geography": "GLO",
+      "request_type": "consolidate_and_govern"
+    },
+    {
+      "target_id": "EP2930-T02",
+      "governance_family": "homogeneous_waste_consolidation",
+      "functional_unit": "1 kg machining metal chips/swarf/turnings (consolidated with coolant-draining/de-oiling and hazardous-vs-nonhazardous segregation)",
+      "candidate_flow_group": [
+        "flow/7b085ff2-e543-40e3-b293-1322740eabcb@01.01.000",
+        "flow/4458de37-82f3-4a9b-815a-7e60000412c2@01.01.000",
+        "flow/616bb9e9-a954-475e-b1b8-a73f659ff694@01.01.000",
+        "flow/4e4e8014-9513-4c3b-b5a8-7ae5fda9729e@01.01.000"
+      ],
+      "geography": "GLO",
+      "request_type": "consolidate_and_govern"
+    },
+    {
+      "target_id": "EP2930-T03",
+      "governance_family": "homogeneous_waste_consolidation",
+      "functional_unit": "1 kg fresh poultry manure on wet-mass basis (consolidated across laying-hen/poultry farm flows into aerobic composting)",
+      "candidate_flow_group": [
+        "flow/1ae6d0d2-51df-42bd-930f-b55ac6538aed@01.01.000",
+        "flow/3b744b2f-1175-4bd3-8f83-8606308129c1@01.01.001"
+      ],
+      "geography": "GLO",
+      "request_type": "consolidate_and_govern"
+    },
+    {
+      "target_id": "EP2930-T04",
+      "governance_family": "foreground_background_boundary_governance",
+      "functional_unit": "1 kg assembled optical disc drive (pre-test intermediate prior to firmware loading, testing & packaging)",
+      "target_flow": "flow/cd5fee8a-a52e-4c5d-973d-c1c71292711a@01.01.000",
+      "geography": "GLO",
+      "request_type": "unpack_foreground_forbid_generic_proxy"
+    },
+    {
+      "target_id": "EP2930-T05",
+      "governance_family": "foreground_background_boundary_governance",
+      "functional_unit": "1 kg prepared waterproof footwear upper and sole components (cut & ready for assembly, pre-stitching/lasting)",
+      "target_flow": "flow/19201fc9-a4c3-4efb-8d28-26688423b3b2@01.01.000",
+      "geography": "GLO",
+      "request_type": "unpack_foreground_forbid_generic_proxy"
+    },
+    {
+      "target_id": "EP2930-T06",
+      "governance_family": "foreground_background_boundary_governance",
+      "functional_unit": "1 kg molded plastic parts for non-household dishwashing machine (injection molded intermediate prior to surface finishing)",
+      "target_flow": "flow/024f592e-b7f3-43fe-88e5-72c891e3ee6f@01.01.000",
+      "geography": "GLO",
+      "request_type": "unpack_foreground_forbid_generic_proxy"
+    }
+  ],
+  "deliverable_expectations": {
+    "allow_multi_process_decomposition": true,
+    "require_submission_manifest": false
+  },
+  "constraints": [
+    "Consolidate only scientifically homogeneous waste streams sharing physical composition, hazardous classification, and treatment family.",
+    "For case-specific foreground assemblies, forbid substituting generic background averages (e.g., lighting moldings, ski boots, finished drives) and avoid double-counting downstream operations."
+  ]
+}

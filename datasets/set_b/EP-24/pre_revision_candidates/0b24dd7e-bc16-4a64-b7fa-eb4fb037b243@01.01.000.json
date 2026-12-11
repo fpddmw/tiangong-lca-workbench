@@ -1,0 +1,779 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "Suitable for transparent partial foreground screening and independent scientific review of the specified fabrication scenario. All burdens are assigned to the one structural product; scrap/waste receives no allocation credit or avoided virgin-steel credit. Waste treatment, upstream providers, complete emissions, CF coverage and actual manufacturing representativeness remain to be qualified. Do not use as full trailer manufacture, PV support supply, a certified load-bearing design, complete footprint, measured annual throughput or automatic provider match.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "用于所述制造情景的透明部分前景筛查及独立科学预审。全部负荷归于唯一结构产品，废钢/废物不获分配信用或避免原生钢收益。废物处理、上游供方、完整排放、CF覆盖及实际制造代表性仍须核验。不得作为完整挂车制造、光伏支架供给、承载设计认证、完整足迹、实测年量或自动供方匹配依据。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:project": [],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40_03.00.003.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-10-22T19:31:37.050959Z"
+      },
+      "publicationAndOwnership": {
+        "common:accessRestrictions": [],
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:dateOfLastRevision": "2026-10-22T19:31:37.050959Z",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/datasetdetail/process.xhtml?uuid=0b24dd7e-bc16-4a64-b7fa-eb4fb037b243&version=01.01.000",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Secondary",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 rolled plate purchase=(1-0.008)/0.92 kg/kg. S355MC 3/6 mm is the scenario; Flow Q345/Q355 thick-plate description is a conditional grade/thickness proxy with further-worked CPC limitation. Supplier must include compatible hot rolling; billet, coated plate and incompatible thick-only product are rejected.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2采购轧制板=(1−0.008)/0.92千克/千克。S355MC的3/6毫米为情景；Flow典型Q345/Q355厚板为有条件牌号/厚度代理，其进一步加工CPC分类有限制。供方须包含相容热轧，不接受钢坯、涂层板或不相容纯厚板。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1.07826086956522",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "421db3a5-394d-410b-8ebf-af23a37fc878",
+            "@type": "flow data set",
+            "@uri": "../flows/421db3a5-394d-410b-8ebf-af23a37fc878_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Steel Plate",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "钢板",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.07826086956522"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Secondary",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2 0.107169440228 kWh/kg*3.6=0.385809984820 MJ/kg, bottom-up at low-voltage machine/user terminals, <1 kV. CN consumption electricity is an explicit regional proxy, not global average. Compatible provider must include upstream voltage conversion and delivery losses once.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2机器/用户低压端底层电耗0.107169440228千瓦时/千克×3.6=0.385809984820兆焦/千克，<1千伏。中国消费电力为明确地域代理，非全球平均；相容供方须在上游恰当一次计入电压转换和到用户损失。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.385809984819734",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "50657322-939c-4829-a87b-47c093bfa6a7",
+            "@type": "flow data set",
+            "@uri": "../flows/50657322-939c-4829-a87b-47c093bfa6a7_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Alternating current",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "交流电",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.385809984819734"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Secondary",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Supplied consumable mass=0.008/3.1*3.7 kg/kg, not deposited weld mass. Requires FCAW-G, pure-CO2-compatible carbon/mild-steel wire under the stated 1.1 mm 71M procedure proxy. Self-shielded or unknown-mixture suppliers are incompatible unless separately justified.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "供应耗材质量=0.008/3.1×3.7千克/千克，不是沉积质量。要求与所述1.1毫米71M工况代理相容的碳钢气保护药芯丝和纯CO2。自保护或不明混合供方不得无依据连接。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.00954838709677419",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "1b74a576-06e0-4764-97ce-11a73f8a4752",
+            "@type": "flow data set",
+            "@uri": "../flows/1b74a576-06e0-4764-97ce-11a73f8a4752_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Flux Cored Wire",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "药芯焊丝",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00954838709677419"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Secondary",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Liquid CO2 material, subsequently vaporized. 45 CFH*0.028316846592*(0.008/3.1) h*1.2*1.829548376 kg/m3. CFH state is P2 20 degC/101325 Pa. Actual carbon origin unknown; supplier scope must include liquefaction once, with no fuel-energy credit.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "液态CO2材料随后气化；45CFH×0.028316846592×(0.008/3.1)小时×1.2×1.829548376千克/立方米。流量状态P2为20摄氏度/101325帕。碳源未知，上游液化恰当计一次，无燃料能量信用。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.00721956180068127",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "76c38fe0-8524-4f32-97ae-d6630e1173c2",
+            "@type": "flow data set",
+            "@uri": "../flows/76c38fe0-8524-4f32-97ae-d6630e1173c2_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Carbon dioxide, liquid",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "液态二氧化碳",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00721956180068127"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Secondary",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "One prepared aqueous working-fluid input, 0.002 kg/kg at P2 5 wt% concentrate equivalent. Constituents 0.0001 kg concentrate+0.0019 kg water are included here, not additional inputs. Supplier must deliver the diluted aqueous state; neat oil/concentrate or unspecified formulation is not qualified by UUID alone.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "单笔已配水基工作液0.002千克/千克，P2为5质量%浓缩物当量，内含0.0001千克浓缩物和0.0019千克水，不能另作投入。供方必须交付已稀释水基状态，纯油/浓缩液或不明配方不能凭UUID自动适配。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.002",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "576d250f-4f36-4385-939d-0f03b8f95a10",
+            "@type": "flow data set",
+            "@uri": "../flows/576d250f-4f36-4385-939d-0f03b8f95a10_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Cutting Fluid",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "切削液",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.002"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Reference 1 kg dry uncoated agricultural trailer structural/body fabrication output, 0.992 kg retained base+0.008 kg deposited weld metal. Broad pre-coating frame/chassis Flow used conditionally; no wheels, running gear, coating or load-capacity certification.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "参考输出1千克干燥未涂覆农业挂车结构/车身加工件，0.992千克保留基体+0.008千克沉积金属。宽类涂装前车架/底盘Flow条件使用，无车轮、运行机构、涂层或载荷认证。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "c26cc446-09e7-4118-919f-55ac3a2f5d42",
+            "@type": "flow data set",
+            "@uri": "../flows/c26cc446-09e7-4118-919f-55ac3a2f5d42_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Welded and assembled frame and chassis",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "焊接及装配的车架与底盘",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1"
+        },
+        {
+          "@dataSetInternalID": "7",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "P2 dry clean cutting/forming offcut component, 0.080 kg/kg. No automatic avoided virgin-steel credit; treatment/recycling provider and contamination state require verification. Not slag or grinding dust.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2干净切割/成形边角组分0.080千克/千克，无自动避免原生钢信用，处理/回收供方及污染状态待核；不是焊渣或磨削尘。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.08",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "0b094d75-e8be-46c2-99f7-42991ca221eb",
+            "@type": "flow data set",
+            "@uri": "../flows/0b094d75-e8be-46c2-99f7-42991ca221eb_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Steel scrap; from fabrication, offcuts and chips; at plant, CN",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "钢废料; 加工产生的边角料和切屑; 工厂内, 中国",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.08"
+        },
+        {
+          "@dataSetInternalID": "8",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "P2 dry low-alloy steel machining-chip COMPONENT only, 0.005260869565217 kg/kg. Chips also carry 0.0004 kg working fluid, quantified but unencoded; actual wet stream 0.005660869565217 kg/kg. This exchange does not make wet chips clean steel or qualify a clean scrap provider. No second chip/metal output duplicates it.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "仅P2低合金机加工切屑干金属组分0.005260869565217千克/千克；另附0.0004千克工作液，已定量未编码，实际湿流0.005660869565217千克/千克。本交换不把湿屑当洁净钢，不自动适配洁净废钢供方，不另重复输出切屑金属。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.00526086956521727",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "826431d5-0492-4345-9051-8342d1f6c4d5",
+            "@type": "flow data set",
+            "@uri": "../flows/826431d5-0492-4345-9051-8342d1f6c4d5_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Low-alloy steel scrap, machining chips",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "低合金钢废料，机加工切屑",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00526086956521727"
+        },
+        {
+          "@dataSetInternalID": "9",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "P2 bulk spent aqueous working fluid, 80% of makeup=0.0016 kg/kg, including 0.00008 concentrate equivalent+0.00152 water. Wet-CNC-origin Flow is a physical-fluid proxy for saw/drill waste, not proof of identical composition or CNC operations. Excludes 0.0004 attached fluid. Off-site compatible treatment remains unselected; no incineration route or credit assumed.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2单独水基废工作液为补充的80%=0.0016千克/千克，含0.00008浓缩物当量+0.00152水。湿CNC来源Flow为锯切/钻孔废液的物性代理，不证明成分相同或存在CNC工序。不含0.0004附液；厂外相容处理尚未选定，不默认焚烧路线或收益。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.0016",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "62b6a738-fb6a-4570-a95a-9255ec0dcb2b",
+            "@type": "flow data set",
+            "@uri": "../flows/62b6a738-fb6a-4570-a95a-9255ec0dcb2b_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Spent coolant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "废切削液",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0016"
+        },
+        {
+          "@dataSetInternalID": "10",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Single residual-air particulate output=sum of welding 0.000012697445161 kg/kg and grinding 0.00005. Welding total proxy 0.0122*wire, AP42 12.19 table 12.19-1 p.12.19-5, includes mixed E71T-1/-11 and higher-current footnote; net capture 0.90*0.99 is P2. Grinding capture 0.95 is P2. Captured masses are unencoded solids, not air emissions. No invented PM2.5, metal composition or CF coverage.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "唯一残余大气颗粒物=焊烟0.000012697445161+磨削0.00005千克/千克。焊烟总量代理0.0122×耗丝，EPA AP42表12.19-1第12.19-5页，混合E71T-1/-11且高电流脚注；净捕集0.90×0.99为P2，磨削95%捕集为P2。收集质量为未编码固体，非空气排放，不虚分PM2.5、金属组成或CF覆盖。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "6.26974451612905e-05",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "0ce3dedb-caca-407b-a856-a90470eb8ec0",
+            "@type": "flow data set",
+            "@uri": "../flows/0ce3dedb-caca-407b-a856-a90470eb8ec0_01.00.001.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Particulate matter, particle size unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "颗粒物，粒径未特指",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "6.26974451612905e-05"
+        },
+        {
+          "@dataSetInternalID": "11",
+          "dataDerivationTypeStatus": "Estimated",
+          "dataSourceType": "Secondary",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "SCREENING SCENARIO: purchased shielding CO2 is assumed 100% fossil, with eventual prompt CO2 release equal to purchased gas mass. Actual origin unknown. This bounds only this direct fossil CO2 term, not the total footprint. Sensitivity f=0/0.5/1 must also account for complementary biogenic release and compatible upstream origin; no silent omission, long-term >100-year flow, carbon storage, fuel combustion duplication or capture credit.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "筛查情景：假设采购保护CO2碳100%化石来源，最终即时CO2释放等于采购气体质量，实际来源未知。此值仅限该直接化石CO2项上界，非完整足迹上界。f=0/0.5/1敏感性须交代生物源互补释放及相容上游，不默漏、不用>100年长期流、不计储存、重复燃烧或捕集信用。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.00721956180068127",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-923d-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-923d-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "carbon dioxide (fossil)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化碳（化石源）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00721956180068127"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "LCIMethodApproaches": "Allocation - 100% to main function",
+        "LCIMethodPrinciple": "Attributional",
+        "deviationsFromLCIMethodApproaches": [
+          {
+            "#text": "One reference structural product; dry offcuts/chips and spent fluid are waste outputs. Foreground burdens assigned 100% to the main product; no co-product fraction, recycling substitution or avoided treatment credit. Background allocation remains provider-specific and unverified.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "唯一参考结构产品；干边角/屑及废液作为废物输出。前景负荷100%归主产品，无副产品分配比例、回收替代或避免处理信用；背景分配随具体供方而定，尚未核验。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromLCIMethodPrinciple": [],
+        "deviationsFromModellingConstants": [],
+        "modellingConstants": [],
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "ILCD 数据网络入门级",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "1 kg/year",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 千克/年",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCollectionPeriod": [
+          {
+            "#text": "2026-10, scenario compilation; no plant observation period",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "2026-10，情景编制；无工厂实测期",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "Known quantities are retained even where no qualified exact Flow is available. Per kg product: collected grinding dust 0.00095 kg plus captured weld fume 0.000103792877419 kg are unencoded solid outputs; assumed wire-origin spatter 0.000190967741935 kg and a 0.001357419354839 kg wire-origin pool remain unencoded, but the latter is not actual slag mass. The pool obeys r+x+g=0.001357419354839, with r wire-origin material in slag, x in actual fume and g in gas; x/g and net air/CO2 oxygen transfer or base-metal fume contribution are unknown. Actual total weld fume 0.000116490322581 kg is an AP42 cross-condition proxy; capture 0.90*0.99 gives collected 0.000103792877419 and air 0.000012697445161 kg. Grinding dust capture 0.95 leaves 0.00005 kg to air; only their sum 0.000062697445161 kg is emitted once as size-unspecified particles. Fume total and captured mass are not added as further air emissions or subtracted wholesale from the wire-origin pool. Dry chip output 0.005260869565217 kg has attached working liquid 0.0004 kg unencoded; actual wet chip stream is 0.005660869565217 kg and cannot be treated as clean steel. Bulk spent liquid 0.0016 kg is separate. No duplicate concentrate/water or arbitrary oxygen/balancing water exchange is introduced. The feed-origin ledger closes at 1.097028818463 kg in/out: product 1, offcuts 0.08, dry chips 0.005260869565217, grinding-origin steel 0.001, nondeposited wire origin 0.001548387096774, gas origin 0.007219561800681, spent fluid 0.0016 and adhering fluid 0.0004. This mutually exclusive origin accounting is not a true exchange or elemental balance. Physical output mass may include net external oxygen/nitrogen and changed gas/base-metal distribution. Actual slag mass/chemistry, CO/NOx/O3, metal-specific fume toxicity and particle sizes, oil mist, flux gases, gas-reaction retention, tool/abrasive wear and relevant treatment emissions remain unknown. No complete LCI, whole-system LCIA, numerical provider closure or comparative product-performance conclusion is established.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无适配精确Flow的已知量仍保留。每千克产品：收集磨削尘0.00095千克及捕集焊烟0.000103792877419千克为未编码固体输出；P2焊丝来源飞溅0.000190967741935千克及0.001357419354839千克焊丝来源池未编码，后者不是实际焊渣质量。其约束r+x+g=0.001357419354839，其中r为渣中焊丝来源量、x为实际烟尘中焊丝来源量、g为进入气体的焊丝来源量；x/g、空气/CO2净氧转移和母材贡献未知。实际总焊烟0.000116490322581千克采用AP42跨工况代理，0.90×0.99捕集后收集0.000103792877419、空气排放0.000012697445161千克；磨削尘95%捕集后排气0.00005千克，二者仅以合计0.000062697445161千克粒径未特指颗粒物排放一次。总烟尘及捕集量不再当空气排放叠加，也不能全额从焊丝来源池扣成焊渣。干切屑输出0.005260869565217千克另有0.0004千克未编码附液，真实湿屑为0.005660869565217千克，不可按洁净钢处理；0.0016千克单独废液与之分开。不重复加入浓缩物/水，不虚增氧或平衡水。互斥进料来源账投入/产出均为1.097028818463千克：产品1、边角0.08、干屑0.005260869565217、磨削钢来源0.001、未沉积焊丝来源0.001548387096774、供气来源0.007219561800681、废工作液0.0016、附液0.0004。这不是完整交换或元素衡算。真实产出可能含外来氧氮净吸收及气体/母材重新分配。实际焊渣质量化学、CO/NOx/O3、金属特异毒性和粒径、油雾、药芯气体、反应留存、刀具磨具磨耗及有关处理排放均未知，未证明完整LCI、全系统LCIA、数值供方闭合或产品性能可比结论。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataSelectionAndCombinationPrinciples": [
+          {
+            "#text": "Evidence distinguishes manufacturer facts from P2 assumptions. Lincoln Outershield71M, issue 08/2018, D69-D70, same 1.1 mm/CO2/245 A row: gas compatibility, 40-50 CFH, 26-29 V and 3.7/3.1 kg/h; https://ch-delivery.lincolnelectric.com/api/public/content/53452d25bd5d4696a492dcc64c85b0e5?v=502e258f. EPA AP42 12.19, January 1995, table 12.19-1 continuation p.12.19-5 (PDF p.5), E71T including E71T-1/-11 gives 12.2 g/kg consumed electrode, rating B; footnote f describes 450-550 A/31-32 V, unlike the 245 A/27.5 V baseline, and gas affects emissions. This historical mixed-subtype cross-current proxy is not measured 71M fume: https://www.epa.gov/sites/production/files/2020-11/documents/c12s19.pdf. No E71T HAP constituent factors are asserted for this weld. SSAB Domex brochure, guaranteed-properties hot-rolled 355MC row (PDF p.10), supports grade family and 1.8-16 mm availability only: https://www.ssab.com/-/media/files/en/ssab-domex/886en-ssab-domex-v2-2019.pdf?m=20230526094713. KNUTH https://www.knuth.com/en/ahk-v-30135-cnc-182651 and https://www.knuth.com/en/abs-320-plc-152759 support motor ratings, not actual shop consumption. FUCHS https://www.fuchs.com/us/en/product/product/134425-ECOCOOL-SYN-7360/ supports steel machining and 5-10% dilution but does not specify mass/volume basis; 5 wt%, makeup and fate are P2. Lincoln safe-use guide https://ch-delivery.lincolnelectric.com/api/public/content/d450fba0a7fa4050bc18fdab899f2d8e?v=68de0607 supports qualitative fume/gas concerns, not rates. Geometry, yield, welding deposit, hours, efficiency, capture, fluid split and fossil fraction are fixed expert estimates; supplied historical papers without an applicable original table are not quantitative sources.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "证据严格区分原厂事实与P2。Lincoln Outershield71M，2018年8月，D69-D70同一1.1毫米/CO2/245安行支持气体相容、40–50CFH、26–29伏及3.7/3.1千克/小时，https://ch-delivery.lincolnelectric.com/api/public/content/53452d25bd5d4696a492dcc64c85b0e5?v=502e258f 。EPA AP42第12.19节1995年1月表12.19-1续表12.19-5页（PDF第5页）E71T含-1/-11，给出消耗焊材12.2克/千克、B级；脚注f工况450–550安/31–32伏与本245安/27.5伏不同，气体也影响排放。这是历史混子类、跨电流代理，不是71M实测，https://www.epa.gov/sites/production/files/2020-11/documents/c12s19.pdf 。不把其E71T金属污染物因子当本焊缝组成。SSAB Domex手册热轧355MC保证性能表（PDF第10页）仅支持牌号族及1.8–16毫米供货范围，https://www.ssab.com/-/media/files/en/ssab-domex/886en-ssab-domex-v2-2019.pdf?m=20230526094713 。KNUTH https://www.knuth.com/en/ahk-v-30135-cnc-182651 和 https://www.knuth.com/en/abs-320-plc-152759 支持额定电机功率，不是本厂电耗。FUCHS https://www.fuchs.com/us/en/product/product/134425-ECOCOOL-SYN-7360/ 支持钢加工及5–10%稀释，但未定质量/体积基准；5质量%、补充量和去向均为P2。Lincoln安全指南 https://ch-delivery.lincolnelectric.com/api/public/content/d450fba0a7fa4050bc18fdab899f2d8e?v=68de0607 仅支持焊烟/气体定性问题，不提供本过程排放率。几何、收率、焊缝量、工时、效率、捕集、工作液分流和化石比例均为固定专家估计；没有适用原表的历史论文不作为定量来源。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataTreatmentAndExtrapolationsPrinciples": [
+          {
+            "#text": "All exchange amounts are normalized from the documented 1000 kg arithmetic batch. The annual field uses the fixed reference-flow amount fallback of 1 kg/year because no matching plant/year output was found; it is not actual annual production or a market weight and the 1000 kg batch is not a year. Carbon-origin sensitivity sets fossil fraction f=0, 0.5 and 1 with direct fossil CO2=f*0.007219561800681 and an obligatory complementary biogenic share (1-f)*that mass; the present body encodes f=1 only. Other f values require explicit biogenic emission accounting and compatible upstream origin, without treating the unencoded complement as zero or inventing an uptake. Steel yield 0.85/0.92/0.97 changes purchase and all loss pools together. Weld deposit 0.004/0.008/0.016 changes retained base (1-d), steel purchase, arc time, wire, gas, fume and welding electricity together. Arc-on fraction 0.15/0.25/0.5 changes station idle/extraction, not deposition or gas-on-arc time. Power efficiency 0.75/0.85/0.90, nonwelding time 0.5/1/2, gas 40/45/50 CFH and overhead 1/1.2/1.5 are coupled analytically. Fluid 0.0005/0.002/0.01 kg and 5/10 wt% concentration propagate to both constituents and 80/20 fate; fume 0.5/1/2 and net capture 0/0.891/0.99 propagate to collected/air quantities. These are reproducible sensitivity scenarios, not confidence intervals, probabilities, remote calculations or total footprint estimates. No evidence justifies false precision as measurement.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "全部交换按1000千克算术批次归一。未找到对应工厂/年份真实年量，年度字段固定采用参考流数量替代1千克/年，不是实际年产量或市场权重，1000千克批次也不是一年。碳源敏感性f=0、0.5、1，直接化石CO2=f×0.007219561800681千克，同时有必须交代的生物源份额(1−f)×同量；本正文仅编码f=1。其他f须明确生物源排放及相容上游来源，不把未编码余量当零，也不虚造吸收。钢收得率0.85/0.92/0.97同步改变采购和全部损失池；焊缝沉积0.004/0.008/0.016同步改变基体(1−d)、钢采购、弧时、焊丝、气体、焊烟及焊接用电；弧上率0.15/0.25/0.5仅改变工位空载抽风，不自动改变沉积或弧时供气。电源效率0.75/0.85/0.90、非焊工时0.5/1/2倍、气流40/45/50CFH与预后供气1/1.2/1.5倍按公式耦合。工作液0.0005/0.002/0.01千克及5/10质量%同步改变组分和80/20去向；烟尘0.5/1/2倍和净捕集0/0.891/0.99同步改变收集及空气量。这些是可复算敏感性情景，不是置信区间、概率、远程计算或完整足迹，算术位数不代表实测精度。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromCutOffAndCompletenessPrinciples": [],
+        "deviationsFromSelectionAndCombinationPrinciples": [],
+        "deviationsFromTreatmentAndExtrapolationPrinciples": [],
+        "referenceToDataSource": [],
+        "samplingProcedure": [],
+        "uncertaintyAdjustments": [],
+        "useAdviceForDataSet": [
+          {
+            "#text": "Suitable for transparent partial foreground screening and independent scientific review of the specified fabrication scenario. All burdens are assigned to the one structural product; scrap/waste receives no allocation credit or avoided virgin-steel credit. Waste treatment, upstream providers, complete emissions, CF coverage and actual manufacturing representativeness remain to be qualified. Do not use as full trailer manufacture, PV support supply, a certified load-bearing design, complete footprint, measured annual throughput or automatic provider match.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "用于所述制造情景的透明部分前景筛查及独立科学预审。全部负荷归于唯一结构产品，废钢/废物不获分配信用或避免原生钢收益。废物处理、上游供方、完整排放、CF覆盖及实际制造代表性仍须核验。不得作为完整挂车制造、光伏支架供给、承载设计认证、完整足迹、实测年量或自动供方匹配依据。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "validation": {
+        "review": {
+          "@type": "Not reviewed",
+          "common:reviewDetails": [
+            {
+              "#text": "This is a local scientific draft for independent review. No external review, EF compliance or full LCI/LCIA validation is asserted.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "本地科学草稿待独立审查，不宣称已外部评审、EF合规或全LCI/LCIA验证。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "@name": "ISIC Rev.5",
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of machinery and equipment n.e.c.",
+                "@classId": "28",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of special-purpose machinery",
+                "@classId": "282",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of agricultural and forestry machinery",
+                "@classId": "2821",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "0b24dd7e-bc16-4a64-b7fa-eb4fb037b243",
+        "common:generalComment": [
+          {
+            "#text": "This partial gate-to-gate foreground dataset describes 1 kg of dry, uncoated, welded and deslagged agricultural self-loading/self-unloading trailer frame/chassis structural parts and body subassemblies delivered at plant before coating and final assembly. It represents an illustrative P2 manufacturing scenario, not a measured factory, global average or full trailer. The broad reference Flow is used conditionally for its pre-coating frame/body/chassis mass identity; it does not certify trailer load capacity or allow use as a photovoltaic support, running chassis, axle/wheel system or finished vehicle. Each net kilogram contains assumed 0.992 kg retained base plate and 0.008 kg deposited weld metal. Foreground operations are mechanical shearing/sawing, drilling, bending, fit-up, gas-shielded flux-cored arc welding, deslagging/light grinding, extraction and allocated handling/lighting. Upstream burdens remain with purchased material and delivered low-voltage electricity providers. This explicit screening baseline assumes 100% fossil origin for purchased CO2 gas; actual carbon origin is unknown. It is an upper bound only for this direct fossil-CO2 term under the prompt-release model, not a conservative bound on the complete footprint. Known unencoded collected dust, wire-source residues and attached fluid, unresolved reactions and missing specific emissions prevent a complete physical/elemental balance and full LCI/LCIA or publication claim. Not reviewed and compliance Not defined.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "本部分门到门前景数据描述在厂交付、进入涂装和总装前的1千克干燥、未涂覆、焊后去渣的农业自装/自卸挂车车架/底盘结构件及车身分总成。它是明确的P2示例制造情景，不是工厂实测、全球平均或完整挂车。宽类参考Flow仅按其涂装前车架/车身/底盘质量身份条件使用，不证明挂车载荷性能，也不能用于光伏支架、带运行机构底盘、车轴车轮系统或完整车辆。每千克净产品假设包含0.992千克保留基体板及0.008千克沉积焊缝金属。厂内工序为机械剪切/锯切、钻孔、折弯、装夹、气保护药芯电弧焊、去渣/少量打磨、抽风和分摊搬运照明；采购材料和低压到用户电力的上游负荷仍由相应供给过程承担。本明确筛查基准假设采购CO2的碳100%为化石来源，真实来源未知；在即时最终释放模型下，该值仅为直接化石CO2此一项的上界，不是完整足迹的保守上界。已知未编码的收集尘、焊丝来源残余及切屑附液、未明反应和具体污染物缺项，使完整物理/元素衡算、全LCI/LCIA及发布声明均不成立。未审查，合规性未定义。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:name": [],
+        "common:shortName": [],
+        "common:synonyms": [
+          {
+            "#text": "agricultural trailer uncoated structural fabrication; pre-coating frame and body subassemblies",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "农业挂车未涂覆结构件制造；涂装前车架和车身分总成",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Welded and assembled frame and chassis",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "焊接及装配的车架与底盘",
+              "@xml:lang": "zh"
+            }
+          ],
+          "functionalUnitFlowProperties": [
+            {
+              "#text": "P2 composition, 99.2 mass% retained base steel and 0.8 mass% deposited weld metal, dry uncoated product",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "P2组成，保留基体钢99.2质量%、沉积焊缝金属0.8质量%，干燥未涂覆产品",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Illustrative manufacturing scenario, at plant",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "示例制造情景，在工厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Uncoated agricultural trailer subassemblies, plate cutting, forming and gas-shielded flux-cored welding",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "未涂覆农业挂车结构分总成，钢板切割、成形及气保护药芯焊接",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "GLO",
+          "descriptionOfRestrictions": [
+            {
+              "#text": "GLO denotes unspecified manufacturing location. China low-voltage grid-consumption electricity below 1 kV is an explicit regional proxy for machine-terminal demand, not a global-average grid. The provider must include compatible voltage conversion and delivery losses upstream of the user boundary; no additional fictitious transformer/line-loss exchange is added. Actual plant, network and material suppliers are unknown.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "GLO表示制造地未指定；中国低压<1千伏消费电力为机器端需求的明确地域代理，不代表全球平均电网。实际供方须在到用户边界上游包含相容的电压转换和输配损失，本过程不另加虚构变压或线损交换。实际工厂、电网及材料供应者未知。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "mathematicalRelations": {
+        "modelDescription": [
+          {
+            "#text": "Fixed analytical scenario: retained base=1-d; rolled steel=(1-d)/y; steel losses are purchase minus retained base and split in baseline 80:5.260869565:1 ratio. Arc hours=d/3.1; wire=3.7*arc hours; station hours=arc hours/arc-on fraction. Gas=CFH*0.028316846592*arc hours*overhead*1.829548376. Total fume=0.0122*wire*factor; emitted fraction=(1-capture), plus emitted grinding dust. Working fluid constituents and waste fates are mutually exclusive; no implicit oxygen or balancing water. Values shown are fixed estimates with calculational digits, not laboratory precision.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "固定解析情景：保留基体=1−d，板采购=(1−d)/y；损失为采购减保留基体，按基准80:5.260869565:1分配。弧时=d/3.1；焊丝=3.7×弧时；工位时=弧时/弧上率。气量=CFH×0.028316846592×弧时×附加系数×1.829548376。总烟尘=0.0122×焊丝×因子，排气比例=1−捕集率，另加未捕集磨削尘。工作液组分及去向互斥，不隐含氧或平衡水。数字为固定估计的计算位数，不是实验精度。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": [
+          {
+            "#text": "1 kg dry uncoated agricultural trailer structural and body subassemblies, before coating/final assembly, at plant; no specified load capacity",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1千克干燥未涂覆农业挂车结构与车身分总成，涂装及总装前，在工厂；未规定承载能力",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToReferenceFlow": "6"
+      },
+      "technology": {
+        "technologicalApplicability": [
+          {
+            "#text": "Applies only to dry uncoated carbon/low-alloy steel agricultural trailer structural fabrication under the documented P2 geometry and FCAW-G operation. Changed alloy, thermal cutting, coating, different gas/wire, continuous full-length beams or actual plant data require revised inventories and compatibility review. Broad mass flows do not establish provider or functional interchangeability.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "仅适用于所述P2几何与气保护药芯焊接条件下的干燥未涂覆碳钢/低合金农业挂车结构制造。合金、热切割、涂层、焊丝气体、连续整长梁或真实工厂资料变化须修订清单并复核相容性；宽类质量流不证明供方或功能可互换。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "A 1000 kg arithmetic batch contains 992 kg retained base plate and 8 kg deposited weld metal. P2 geometry: S355MC-class weldable/formable hot-rolled plate, 600 kg retained in 6 mm bent channel/crossmember/support parts and 392 kg in 3 mm body sheets/stiffeners; individual bends are at most 1.5 m. Steel density 7850 kg/m3 and equivalent 4 mm equal-leg fillet area 8 mm2 give 127.388535 m weld length. These are compatible volume proxies, not a structural design or bill of materials. Plate purchase is 992/0.92=1078.260869565 kg: 80 kg dry offcuts, 5.260869565 kg dry chip component and 1 kg grinding-origin steel. The rolled HSLA interface is a Q345/Q355 thick-plate proxy, not demonstrated S355MC grade/3 mm availability; its further-worked CPC classification is an unresolved metadata limitation. No billet is substituted because rolling is outside this process. Welding uses Lincoln Outershield71M as the stated FCAW-G operating proxy: 1.1 mm, DC+, pure CO2, 245 A and chosen 27.5 V within 26-29 V, melt-off 3.7 and deposition 3.1 kg/h. Arc time is 8/3.1=2.580645161 h and wire consumed is 9.548387097 kg; 3.1/3.7 is used once, not multiplied again by the rounded 84% table efficiency. P2 arc-on fraction 0.25 gives 10.322580645 h station/ventilation time. Gas is 45 CFH times arc time times 1.20; CFH is interpreted as 20 degC/101325 Pa, using ideal-gas density 1.829548376 kg/m3, not liquid density, giving 7.219561801 kg CO2. Liquid gas is purchased, vaporized, and ultimately released promptly as the same CO2 mass under P2; transient CO/oxygen transfer and flux gases remain unresolved. Gas is a material, with no fuel energy, storage credit or CO2-capture claim. Prepared aqueous synthetic working cutting fluid is one 2 kg/t material input, assumed 5 wt% concentrate equivalent and 95 wt% water; the 0.1+1.9 kg constituent ledger is not two additional exchanges. Net makeup is distinct from circulation. P2 splits it into 1.6 kg bulk spent fluid and 0.4 kg fluid adhering to chips. The spent-fluid Flow is a physical aqueous-fluid proxy from wet CNC machining, whereas this process uses saw/drill; no CNC activity or identical waste composition is claimed. Off-site treatment must be qualified for the actual aqueous chemistry; incineration and clean-chip recycling are not assumed. P2 powers/times per tonne: arc input 245*27.5/1000/0.85*2.580645161=20.455407970 kWh; idle 0.1*(10.322580645-2.580645161)=0.774193548; extraction 1.1*10.322580645=11.354838710; shear 22*2*0.45=19.8; bending 15*2*0.5=15; saw 2.2*2*0.75+0.37*2*0.5+0.12*2+0.25*2*0.25=4.035; drill 1.5*2*0.6=1.8; grind 1.5*2*0.65=1.95; handling/lighting 2*16=32 kWh. Total 107.169440228 kWh/t=0.385809984820 MJ/kg at the LV user boundary. Machine-nameplate ratings do not represent measured average load: load factors, duty, 240 shear and 240 bend actions at 30 s each, 60 saw cuts at 120 s, 120 holes at 60 s and 120 grind areas at 60 s are P2. Motor-rating proxies include KNUTH AHK V30135 15 kW and ABS320PLC 2.2/0.37/0.12/0.25 kW; shear 22 kW is a declared engineering proxy from a manufacturer catalog table whose PDF retrieval failed, not a retained full source. Electricity dissipates mainly as heat/radiation/sound without recoverable heat; no invented heat product is needed for energy conservation. Excludes coating, galvanizing, running gear, hydraulics/loading mechanisms, final vehicle assembly/testing/packaging, use and end of life; no thermal cutting, heat treatment or recycled-material substitution credit. Upstream material manufacture/rolling/gas liquefaction/electricity conversion are supplier-side. Unknown incoming distances and factory capital/tool/abrasive wear are omitted foreground gaps or boundary limits, not evidenced zeros or environmental insignificance.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1000千克算术批次含992千克保留基体板和8千克沉积焊缝金属。P2几何采用可焊可成形的S355MC级热轧板：600千克为6毫米折弯槽形梁、横梁及支承短件，392千克为3毫米车身板及加强件，单次折弯件最长1.5米。钢密度7850千克/立方米、等效4毫米等脚角焊缝截面8平方毫米，对应127.388535米焊缝；这是体积相容代理，不是结构设计或实际BOM。采购板为992/0.92=1078.260869565千克，损失为80千克干边角、5.260869565千克干切屑组分和1千克钢来源磨削尘。现有热轧HSLA接口是Q345/Q355厚板代理，未证明S355MC牌号或3毫米可供；其CPC“进一步加工”分类仍有限制。轧制在本过程外，因此不以钢坯代板。焊接明确采用Lincoln Outershield71M气保护药芯丝工况代理：1.1毫米、直流正极、纯CO2、245安，电压选26–29伏范围内的27.5伏，熔化3.7、沉积3.1千克/小时。弧时8/3.1=2.580645161小时，焊丝耗9.548387097千克，仅使用一次3.1/3.7，不再乘表列四舍五入84%。P2弧上率0.25得到工位及抽风10.322580645小时。气量45立方英尺/小时×弧时×1.20，将流量标准解释为20摄氏度、101325帕，理想气密度1.829548376千克/立方米而非液体密度，得7.219561801千克CO2。采购液态气化后，P2按同质量CO2最终即时释放；暂态CO、氧转移和药芯气体仍未知。保护气是物质，无燃料热值、储存收益或CO2捕集声明。已配制水基合成切削工作液按单笔2千克/吨投入，P2设5质量%浓缩物当量及95质量%水；0.1+1.9千克为组分账，不能另加两笔交换。净补充不同于循环量，按P2分为1.6千克单独废工作液和0.4千克附屑液。废液Flow来自湿式CNC，作为水基废液物性代理用于本锯切/钻孔场景，不宣称本过程有CNC或两者废液成分完全相同。厂外处理须按实际水基化学组成适配，不默认焚烧或洁净屑回收。P2每吨用电：弧输入245×27.5/1000/0.85×2.580645161=20.455407970千瓦时；焊机空载0.1×(10.322580645−2.580645161)=0.774193548；抽风1.1×10.322580645=11.354838710；剪切22×2×0.45=19.8；折弯15×2×0.5=15；锯切2.2×2×0.75+0.37×2×0.5+0.12×2+0.25×2×0.25=4.035；钻孔1.5×2×0.6=1.8；打磨1.5×2×0.65=1.95；搬运照明2×16=32。合计107.169440228千瓦时/吨，即低压到用户边界0.385809984820兆焦/千克。额定功率不是平均实测购电；负荷因子、弧上率、240次剪切和240次折弯各30秒、60次锯切各120秒、120孔及120打磨区各60秒均为P2。设备功率代理含KNUTH AHK V30135的15千瓦及ABS320PLC的2.2/0.37/0.12/0.25千瓦；剪切22千瓦来自原厂目录表线索但PDF下载失败，作为明确工程代理，不称已留存全文来源。电主要转为热、辐射及声，无可回收热收益，不为能量守恒虚造热产品。边界外为涂装、镀锌、运行机构、液压/装卸系统、整车总装测试包装、使用及报废；无热切割、热处理或回收替代信用。材料制造/轧制、CO2液化及电压转换由上游供方承担。输入运输距离、厂房设备资本和刀具磨具磨耗未定，是缺项或边界限制，不是有证据的零或无环境重要性。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2026,
+        "common:timeRepresentativenessDescription": [
+          {
+            "#text": "2026 is the scenario-authoring reference year, not a year of measured plant production. Manufacturer procedure evidence dates from 2018 and steel brochure from 2019; the fume-category proxy dates from 1995. Current equipment/coolant pages were retrieved in October 2026. No temporal production weighting or validity beyond this illustrative scenario is established.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "2026为情景编制参考年，不是工厂实测生产年。焊材程序资料为2018年、钢材手册为2019年，焊烟类别代理为1995年；设备/切削液网页于2026年10月取得。未建立按年份产量加权或超出本示例情景的有效性。",
+            "@xml:lang": "zh"
+          }
+        ]
+      }
+    }
+  }
+}

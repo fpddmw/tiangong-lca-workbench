@@ -1,0 +1,28 @@
+{
+  "documents": [
+    {
+      "doc_id": "SETB-REF-012",
+      "title": "SETB-REF-012",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-012.md"
+    },
+    {
+      "doc_id": "SETB-REF-121",
+      "title": "SETB-REF-121",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-121.md"
+    },
+    {
+      "doc_id": "SETB-REF-135",
+      "title": "SETB-REF-135",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-135.md"
+    },
+    {
+      "doc_id": "DOC-0005",
+      "title": "cq-oily-metal-chips-hw-guide-2023",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0005.md"
+    }
+  ]
+}

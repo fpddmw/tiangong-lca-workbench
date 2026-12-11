@@ -1,0 +1,35 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "EP-08",
+  "cluster_id": "CLUSTER-CHLORALKALI-INORG",
+  "stage_id": "stage_02",
+  "stage_index": 2,
+  "mode": "E1",
+  "lci_link": "expansion_reuse_integration",
+  "goal_statement": "Stage 2 (Chlor-Alkali Derivative & Inorganic Alkali Integration): Extend Stage-1 chlor-alkali and lime assets to deliver an integrated supply chain covering chlorine liquefaction / 31% hydrochloric acid synthesis and downstream inorganic alkali/acid carriers (sodium carbonate & oleum/sulfuric acid). Reuse Stage-1 chlorine, caustic soda, and lime suppliers with verified concentration basis.",
+  "public_scope": {
+    "terminal_product": "Integrated chlor-alkali derivative & inorganic alkali complex (liquid chlorine, 31% HCl, sodium carbonate, oleum)",
+    "terminal_functional_unit": "1,000 kg liquid chlorine and coupled inorganic alkali/acid intermediates",
+    "target_flow": "flow/4b30db87-cadc-4027-95fe-0710d6c1c263@01.01.000",
+    "geography": "GLO",
+    "integration_requirement": "Reuse Stage-1 gaseous Cl2 / NaOH / H2 and quicklime suppliers, build missing HCl 31% absorption and soda ash / oleum unit processes from newly unlocked Stage-2 evidence without concentration conflation, and link D0 consumers cleanly."
+  },
+  "requirements": [
+    {
+      "target_id": "EP08-T04",
+      "terminal_product": "Liquid chlorine & coupled chlor-alkali inorganic derivative complex",
+      "terminal_functional_unit": "1,000 kg liquid chlorine (and integrated HCl / Na2CO3 / oleum supply chain)",
+      "target_flow": "flow/4b30db87-cadc-4027-95fe-0710d6c1c263@01.01.000",
+      "geography": "GLO"
+    }
+  ],
+  "deliverable_expectations": {
+    "allow_multi_process_decomposition": true,
+    "allow_lifecycle_model_assembly": true,
+    "require_submission_manifest": false
+  },
+  "constraints": [
+    "Strictly distinguish 100% HCl / 31 wt-% aqueous HCl and 100% NaOH / 50 wt-% caustic liquor bases.",
+    "Preserve compatibility with D0 chlorine/soda-ash consumers."
+  ]
+}

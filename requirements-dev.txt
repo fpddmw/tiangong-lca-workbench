@@ -1,5 +1,0 @@
-# Existing workflow validator; latest stable verified 2026-10-09.
-# https://pypi.org/project/jsonschema/4.26.0/
-jsonschema==4.26.0
-# Local, page-addressable source extraction for authors and reviewers.
-pypdf==7.2.0

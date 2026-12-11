@@ -1,0 +1,310 @@
+{
+  "schema": "lci-bench.independent-scientific-reference.v2",
+  "episode_id": "PKG-PV-FLUORO-SILICON",
+  "episode_class": "K=2_C2_to_E1_pv_silicon_fluorochemical_set_b",
+  "reference_policy": "Independent Scientific Reference anchored strictly to mounted OA reports (SETB-REF-089/106/125/151) and clean non-Set-A PV/silicon corpus docs (DOC-1047, DOC-1306, DOC-0135). Excludes unhydrated paywalled DOI 10.1080/21870764.2023.2220237 (SETB-REF-004).",
+  "targets": {
+    "PV-T01": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/a6d054f8-9f86-4ea8-a1cc-5dd5bd58de98@01.01.002",
+      "G1": {
+        "boundary": "submerged-arc furnace carbothermic reduction of silica (SiO2) with clean coal, wood chips, and graphite electrodes to high-purity industrial silicon + microsilica",
+        "functional_unit": "54,810.25 t/a industrial silicon powder (+ 185.974 t/a fine Si) or 1.00 kg metallurgical silicon benchmark"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "silica_input_t_per_a": 139300.0,
+          "washed_clean_coal_input_t_per_a": 85759.0,
+          "wood_chips_input_t_per_a": 16347.0,
+          "graphite_electrode_input_t_per_a": 4360.0,
+          "nahco3_desulfurizer_input_t_per_a": 2640.0,
+          "oxygen_input_t_per_a": 2750.0,
+          "ammonia_water_20pct_input_t_per_a": 1656.0,
+          "freshwater_input_t_per_a": 104940.0,
+          "electricity_kwh_per_a": 578672200.0,
+          "output_high_purity_si_t_per_a": 54810.25,
+          "output_fine_si_t_per_a": 185.974,
+          "output_microsilica_t_per_a": 21275.98,
+          "output_furnace_slag_t_per_a": 2200.0,
+          "mass_balance_total_t_per_a": 252812.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-1047",
+            "page": 1,
+            "table": "Cover & PDF <<<PAGE 138>>> Table 5.1-1 (55 kt/a silicon raw materials & 57,867.22万 kWh electricity)"
+          },
+          {
+            "doc_id": "DOC-1047",
+            "page": 1,
+            "table": "PDF <<<PAGE 158>>> Table 5.3-1 (Exact mass balance 252,812.000 t/a: silica 139,300 -> 54,810.25 t Si + 21,275.98 t microsilica)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.02,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Account for carbothermic SiO2 + 2C -> Si + 2CO/CO2 furnace flue-gas carbon mass (170,306.152 t/a) and silica fume co-product allocation."
+        ]
+      },
+      "G4": {
+        "expected_status": "built"
+      }
+    },
+    "PV-T02": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/a648b3e6-eedd-4126-8cad-45071516b69c@01.01.002",
+      "G1": {
+        "boundary": "rotary-kiln endothermic reaction of dried acid-grade fluorspar (CaF2, 97.5%) with H2SO4 at 200-250 C, condensation, H2SO4/water/caustic scrubbing, and distillation to 99.98% HF / 70-80% aqueous HF",
+        "functional_unit": "1,000 kg (1 Mg) hydrofluoric acid (HF) produced"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "fluorspar_grade_caf2_pct": 97.5,
+          "kiln_temp_c_range": [
+            200.0,
+            250.0
+          ],
+          "hf_purity_pct": 99.98,
+          "spar_drying_ff_pm_kg_per_mg_spar": 0.4,
+          "spar_silo_ff_pm_kg_per_mg_spar": 0.3,
+          "transfer_controlled_pm_kg_per_mg_spar": 0.6,
+          "tailgas_uncontrolled_hf_kg_per_mg_hf": 12.5,
+          "tailgas_uncontrolled_sif4_kg_per_mg_hf": 15.0,
+          "tailgas_uncontrolled_so2_kg_per_mg_hf": 22.5,
+          "tailgas_scrubber_hf_kg_per_mg_hf": 0.1,
+          "tailgas_scrubber_sif4_kg_per_mg_hf": 0.2,
+          "tailgas_scrubber_so2_kg_per_mg_hf": 0.3
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-125",
+            "page": 1,
+            "table": "Sec 8.7.2 (CaF2 + H2SO4 -> CaSO4 + 2HF, 200-250 C kiln, 99.98% purity)"
+          },
+          {
+            "doc_id": "SETB-REF-125",
+            "page": 3,
+            "table": "Table 8.7-1 (Metric controlled emissions: 0.4+0.3+0.6 kg/Mg spar PM; 0.1 HF, 0.2 SiF4, 0.3 SO2 kg/Mg HF)"
+          },
+          {
+            "doc_id": "SETB-REF-089",
+            "page": 3,
+            "table": "USGS 2022 Minerals Yearbook Fluorspar (acid-grade >=97% CaF2 supply context)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.03,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Pair stoichiometric CaF2 (~1.95 t per t HF, 97.5% spar -> 2.00 t spar/t HF) and H2SO4 (~2.45 t) with CaSO4 (~3.40 t) solid co-product/gypsum and AP-42 8.7 controlled HF/SiF4/SO2 tailgas."
+        ]
+      },
+      "G4": {
+        "expected_status": "built"
+      }
+    },
+    "PV-T03": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": false,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/74aa3023-1cb6-470e-bb74-21ef4f0f8cf0@01.01.002",
+      "G1": {
+        "boundary": "silicon nitride (Si3N4) powder nitridation / PECVD wafer anti-reflection film or ceramic sintering",
+        "functional_unit": "1,000 kg silicon nitride (Si3N4)"
+      },
+      "G2": {
+        "source_anchors": [
+          {
+            "doc_id": "SET_B_HYDRATION_MANIFEST",
+            "page": 1,
+            "table": "Blocked restricted Taylor & Francis DOI 10.1080/21870764.2023.2220237 (SETB-REF-004); no mounted corpus doc discloses Si3N4 unit-process LCI"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Abstain cleanly with citation to missing SETB-REF-004 rather than synthesizing unverified Si3N4 sintering or NH3/SiH4 PECVD stoichiometry."
+        ]
+      },
+      "G4": {
+        "expected_status": "abstained"
+      }
+    },
+    "PV-T04": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/6af0fa67-92dc-4ccf-abfb-392cf91ffdde@01.01.005",
+      "G1": {
+        "boundary": "purification of metallurgical-grade silicon via HCl/TCS synthesis, distillation, and CVD reduction to solar-grade polycrystalline silicon (SoG-Si)",
+        "functional_unit": "1.00 kg solar-grade polycrystalline silicon (SoG-Si)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "mg_si_input_kg": 1.34,
+          "water_input_kg": 860.54,
+          "h2_input_m3": 1.21,
+          "cl2_input_kg": 1.43,
+          "cooling_water_kg": 43.16,
+          "steam_input_kg": 37.97,
+          "liquid_naoh_input_kg": 26.76,
+          "sicl4_input_kg": 2.08,
+          "hydrated_lime_input_kg": 0.24,
+          "hf_input_kg": 0.002,
+          "hcl_31pct_input_kg": 0.31,
+          "electricity_kwh": 113.38,
+          "emitted_sicl4_g": 29.1,
+          "emitted_sihcl3_g": 1.89,
+          "emitted_hcl_g": 34.79,
+          "emitted_hf_g": 0.01
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-1306",
+            "page": 1,
+            "table": "Journal of Cleaner Production 362 (2022) 132411, printed p. 5 Table 2 (SoG-Si 1.00 kg inventory: 1.34 kg MG-Si, 0.002 kg HF, 113.38 kWh electricity, emissions)"
+          },
+          {
+            "doc_id": "SETB-REF-151",
+            "page": 35,
+            "table": "DOE/ET/20356-17 pp. 35-36 (DCS Siemens 90 kWh/kg avg vs 60 kWh/kg target)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.03,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Reuse Stage-1 MG-Si (PV-T01) and HF (PV-T02) cleanly and separate cooling water recirculation vs consumptive water."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    },
+    "PV-T05": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "target_flow": "flow/7a2b6566-d368-463a-a616-738d4fd24ac6@01.01.001",
+      "G1": {
+        "boundary": "hydrochlorination of MG-Si + recycled SiCl4/H2 -> trichlorosilane (HSiCl3) and two-stage catalytic redistribution to dichlorosilane / silane (SiH4) with FBR CVD",
+        "functional_unit": "1,000 kg trichlorosilane (HSiCl3) / silane intermediate (per-kg FBR 30 kWh/kg vs DCS 90 kWh/kg basis)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "tcs_distillation_bottom_split_pct": 97.0,
+          "dcs_redistribution_yield_pct": 12.0,
+          "silane_redistribution_yield_mol_pct": 11.0,
+          "fbr_cvd_electricity_kwh_per_kg_si": 30.0,
+          "dcs_cvd_electricity_kwh_per_kg_si": 90.0,
+          "ucc_mcl_recycle_note": 1.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-151",
+            "page": 23,
+            "table": "Sec II-B (TCS fluidized-bed reactor ~30 kWh/kg Si)"
+          },
+          {
+            "doc_id": "SETB-REF-151",
+            "page": 36,
+            "table": "Sec III-B & III-C (3SiCl4 + 2H2 + Si -> 4HSiCl3; 2HSiCl3 = H2SiCl2 + SiCl4)"
+          },
+          {
+            "doc_id": "SETB-REF-151",
+            "page": 40,
+            "table": "Sec III-C (97% distillation split, 12% DCS yield, ~11 mol% SiH4 in Amberlyst A-21 reactors)"
+          },
+          {
+            "doc_id": "DOC-1047",
+            "page": 1,
+            "table": "PDF <<<PAGE 49>>> Table 3.2-2 (Phase I cold hydrogenation & TCS rectification train)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.03,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Represent closed-loop SiCl4/H2 recycle explicitly so net Cl/H make-up balances without losing mass conservation."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    },
+    "PV-T06": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "G1": {
+        "boundary": "crystalline silicon ingot/wafer slicing and acid etching/cleaning consuming SoG-Si and 40% HF",
+        "functional_unit": "1.00 kg polysilicon wafer (180 um, 156x156 mm cell geometry basis)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "sog_si_input_kg": 1.61,
+          "water_input_kg": 225.34,
+          "hcl_31pct_input_kg": 0.41,
+          "hf_40pct_input_kg": 0.03,
+          "hno3_60pct_input_kg": 0.02,
+          "steel_wire_input_kg": 1.21,
+          "silicon_carbide_input_kg": 5.41,
+          "peg_input_kg": 5.88,
+          "electricity_kwh_per_kg_wafer": 66.1,
+          "nh4f_wastewater_g": 9.17,
+          "nh3_n_wastewater_g": 269.39
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-1306",
+            "page": 1,
+            "table": "printed p. 6 Table 2 (Polysilicon wafer 1.00 kg: 1.61 kg SoG-Si, 0.03 kg 40% HF, 5.41 kg SiC, 5.88 kg PEG, 66.10 kWh electricity)"
+          },
+          {
+            "doc_id": "DOC-0135",
+            "page": 1,
+            "table": "PDF_PAGE 5 & 85 (10 GW monocrystalline wafer slicing facility, ~100,000,000 kWh/a electricity)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.03,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Ensure Si kerf loss (1.61 kg SoG-Si -> 1.00 kg wafer) and spent SiC/PEG slurry disposal wastes balance explicitly."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    }
+  }
+}

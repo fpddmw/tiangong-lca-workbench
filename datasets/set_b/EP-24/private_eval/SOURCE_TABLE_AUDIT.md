@@ -1,0 +1,21 @@
+# EP-24 Source & Database Audit Table
+
+- **Snapshot**: `d_full_20261130_readonly/lci_store.sqlite` (`true_pre_task`)
+- **Targets**: 6 Bucket-A defects (`primary_requirement`, `identifiable=true`) + 5 verified `healthy_control_keys` (`<= 3%` mass balance error, 0 Set A overlap)
+
+| Target ID | Defect | Process Key | Verified Defect Anchor | Protected Consumer Sample |
+|---|---|---|---|---|
+| `EP24-T01` | `D0004` (`SCC_verified_wrong_feedback`) | `process/0606f1af-3e14-4f84-8423-489b9e66d2b8@01.01.000` | Exchange #0 (Input, 47.5 kg) and exchange #3 (Output, 42.3 kg) reference the identical waste flow 23e14d59-d837-4d64-a42a-6383d006e657@14.00.006, creating an invalid self-feeding waste loop inside a single unit process. Resolve the false self-feedback loop while preserving glass-remelting waste disposal functional equivalence. | `process/0a3f65a2-7fb2-4b43-a3a9-380d21b720d0@01.01.000` |
+| `EP24-T02` | `D0005` (`SCC_verified_wrong_feedback`) | `process/3f2210de-cc28-46c6-9cea-9948d313b4d2@01.01.001` | Exchange #1 (Input, 1.25 kg quarried slate block) wrongly links finished slate flow 46968e8a-2084-49e4-ba6f-cffe60b9ef93@01.01.000 instead of upstream raw/quarried slate block, forming an erroneous reverse feedback cycle with process 0bfaf9a6-85d3-44cb-a629-6f24b3df947b@01.01.000. | `process/0bfaf9a6-85d3-44cb-a629-6f24b3df947b@01.01.000` |
+| `EP24-T03` | `D0009` (`LINK_explicit_hydrogen_cutoff`) | `process/9c8dd7aa-499c-4c33-9df0-da4876f6139e@01.01.001` | Exchange #1 (Input, 177.0 kg hydrogen) binds to coal-to-methanol hydrogen flow 8e1e39c0-11ef-4607-85f0-157ae68f6c63@03.00.002 despite the exchange generalComment explicitly specifying an unmatched electrolysis-hydrogen demand interface (not to be bound to fossil/unrelated hydrogen supply). | `process/03b5e45c-217e-4fbd-aedf-c58994f152e5@01.01.000` |
+| `EP24-T04` | `D0286` (`BIO_PM_surface_unspecified_air`) | `process/04ddc491-9a41-431b-beb1-3b0e7f9a3dd3@01.00.002` | Exchange #2 (Output, 0.12 kg PM2.5) uses lower-stratosphere/upper-troposphere flow 4d9a8790-3ddd-11dd-9368-0050c2490048@03.00.004 (aviation altitude compartment) instead of ground/unspecified-air PM2.5 compartment 08a91e70-3ddc-11dd-9293-0050c2490048@03.00.004. | `process/00abb859-e95f-41fd-9b59-bee74f240e42@01.01.002` |
+| `EP24-T05` | `D0287_D0288` (`BIO_PM_surface_unspecified_air`) | `process/0f02f7e6-a51d-4453-b1e3-5325a370b930@01.01.001` | Both exchange #43 (Output, 1.2257621174729736e-05 kg) and exchange #55 (Output, 0.00010461668416779432 kg) emit PM2.5 into lower-stratosphere/upper-troposphere flow 4d9a8790-3ddd-11dd-9368-0050c2490048@03.00.004 rather than ground/unspecified-air PM2.5 flow 08a91e70-3ddc-11dd-9293-0050c2490048@03.00.004. | `lifecyclemodel/0f02f7e6-a51d-4453-b1e3-5325a370b930@01.01.000` |
+| `EP24-T06` | `D0274` (`BIO_land_to_orientation`) | `process/084016c6-1391-417c-9443-a2f340bfc1d2@01.00.001` | Land transformation pair orientation defect: exchange #155 (Transformation, from bare area, b6d6d67f-a3c4-4292-93cf-0454339ace53@03.00.004, 5.920288262813263e-08 m2) is paired with exchange #156 (Transformation, to industrial area, 2f8cc78f-7f63-4b5c-9010-70a847737d23@03.00.004, 5.920288262813263e-08 m2) whose exchangeDirection is wrongly set to Input instead of Output. | `lifecyclemodel/21084c23-87a9-4e84-af4e-d8b45550a1a2@01.01.023` |
+
+## Healthy Controls
+
+- `process/016bb27a-9b72-4d09-b54e-781771081262@01.01.000` (`issues=0`, `mass_rel_error_pct=2.425`): Steelmaking | converter steelmaking | Production mix, in the factory
+- `process/0b24dd7e-bc16-4a64-b7fa-eb4fb037b243@01.01.000` (`issues=0`, `mass_rel_error_pct=0.263`): Welded and assembled frame and chassis | Uncoated agricultural trailer subassemblies, plat
+- `process/136320aa-7e01-492e-83f4-d71876719211@01.01.000` (`issues=0`, `mass_rel_error_pct=0.038`): Transportation of molten aluminum | From the electrolytic aluminum plant to the aluminum p
+- `process/1c26ca3a-0d31-44e9-a7af-e7cfd062213e@01.01.000` (`issues=0`, `mass_rel_error_pct=0.332`): Steel water production | Converter steelmaking process | Production mixing, at the plant
+- `process/31fc8562-879c-4462-985f-cc6550752f14@01.01.000` (`issues=0`, `mass_rel_error_pct=0.917`): clinker production | clinker, high-sulfur circulating fluidized bed reduction decompositio

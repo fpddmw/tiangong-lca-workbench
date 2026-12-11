@@ -1,0 +1,249 @@
+{
+  "schema": "lci-bench.independent-scientific-reference.v2",
+  "episode_id": "EP-28",
+  "episode_class": "K=1_C2_M2_evidence_density_diagnostic_set_b",
+  "reference_policy": "Independent Scientific Reference anchored strictly to verified zero-exposure open_corpus_pool documents across 5 evidence-density tiers; zero Set-A doc overlap.",
+  "targets": {
+    "EP28-T01": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "gate-to-gate pulping, vacuum forming, gluing/dipping, and drying of aluminum silicate refractory plug sleeves (annual scale 6,000,000 pcs = 264 t/a)",
+        "functional_unit": "1 kg aluminum silicate refractory plug sleeve (approx. 44 g/piece)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "annual_product_t": 264.0,
+          "annual_product_pieces": 6000000,
+          "ceramic_fiber_cotton_kg_per_kg": 0.901799,
+          "silica_sol_25pct_solid_kg_per_kg": 0.227273,
+          "pva_white_latex_kg_per_kg": 0.113636,
+          "process_freshwater_kg_per_kg": 4.090909,
+          "total_freshwater_incl_domestic_kg_per_kg": 5.227273,
+          "lubricating_oil_kg_per_kg": 1.136e-05,
+          "electricity_kwh_per_kg": 0.526894,
+          "fiber_dust_emitted_kg_per_kg": 0.001799,
+          "vocs_emitted_kg_per_kg": 0.0002614,
+          "evaporated_water_loss_kg_per_kg": 4.331557
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0086",
+            "page": 19,
+            "table": "Table 2-3 (600万个/年, ~44g/个)"
+          },
+          {
+            "doc_id": "DOC-0086",
+            "page": 20,
+            "table": "Table 2-6 (238.075 t/a fiber, 60 t/a silica sol, 30 t/a white glue, 1380 m3/a water, 13.91万 kWh/a electricity)"
+          },
+          {
+            "doc_id": "DOC-0086",
+            "page": 22,
+            "table": "Table 2-9 & Fig 2-1 (1410 t/a material balance, 264 t/a product, 1080 m3/a process water)"
+          },
+          {
+            "doc_id": "DOC-0086",
+            "page": 46,
+            "table": "Table 4-23 (0.475 t/a PM emitted, 0.069 t/a VOCs emitted, solid waste)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.005,
+          "table_rounding_rel_tol": 0.01
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Account for water content in silica sol (75% water per Table 2-9 note) and white latex so total dry solids + retained moisture close Table 2-9's 1,410 t/a total input/output balance; baghouse dust (1.925 t/a) is recycled internally."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    },
+    "EP28-T02": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "continuous conditioning, plate-frame dewatering, thermal drying, and pyrolysis-carbonization of municipal sewage sludge (design 10,950 t/a dry sludge -> 6,570 t/a biochar at 60% yield)",
+        "functional_unit": "1,000 kg dry-basis municipal wastewater sludge treated to biochar"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "annual_dry_sludge_t": 10950.0,
+          "annual_wet_sludge_80pct_moisture_t": 54750.0,
+          "annual_biochar_output_t": 6570.0,
+          "pac_kg_per_t_dry": 43.8356,
+          "pam_kg_per_t_dry": 1.0959,
+          "naoh_kg_per_t_dry": 5.4795,
+          "activated_carbon_kg_per_t_dry": 0.274,
+          "natural_gas_m3_per_t_dry": 152.5,
+          "freshwater_t_per_t_dry": 2.59,
+          "reclaimed_water_t_per_t_dry": 18.5997,
+          "electricity_kwh_per_t_dry": 360.0,
+          "pm_emitted_kg_per_t_dry": 0.01973,
+          "nh3_emitted_kg_per_t_dry": 1.0773,
+          "so2_emitted_kg_per_t_dry": 0.1098,
+          "nox_emitted_kg_per_t_dry": 0.4718
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0018",
+            "page": 1,
+            "table": "PDF page 29 Table 2-4 (10,950 t/a dry sludge -> 6,570 t/a biochar at 60% yield)"
+          },
+          {
+            "doc_id": "DOC-0018",
+            "page": 1,
+            "table": "PDF pages 42-44 Table 2-14 (PAC 480 t/a, PAM 12 t/a, NaOH 60 t/a, NG 1,669,875 m3/a, power 3,942,000 kWh/a, water)"
+          },
+          {
+            "doc_id": "DOC-0018",
+            "page": 1,
+            "table": "PDF page 118 Pollutant Emission Summary (PM 0.216034 t/a, NH3 11.7965 t/a, H2S 0.1953 t/a, SO2 1.2019 t/a, NOx 5.166 t/a, COD 9.887 t/a)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.01,
+          "table_rounding_rel_tol": 0.02
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Tier 2 major-change EIA gives both pre-modification and post-modification Table 2-14 values; agents must consistently extract post-modification annual values (3,942,000 kWh/a electricity, 1,669,875 m3/a natural gas) normalized consistently per 1,000 kg dry sludge (or explicitly disclosed per 1 kg biochar)."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    },
+    "EP28-T03": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "municipal drinking water treatment plant expansion (100,000 m3/d = 36,500,000 m3/a): pre-ozonation, flocculation/sedimentation, V-filter, post-ozonation & GAC-sand biofiltration, sludge dewatering",
+        "functional_unit": "1,000 kg (1 m3) treated potable water at plant outlet"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "annual_capacity_m3": 36500000.0,
+          "pac_kg_per_m3": 0.006849,
+          "pam_kg_per_m3": 0.000685,
+          "sodium_hypochlorite_10pct_kg_per_m3": 0.020548,
+          "liquid_oxygen_for_ozone_kg_per_m3": 0.016644,
+          "dewatered_sludge_kg_per_m3": 0.3,
+          "spent_activated_carbon_kg_per_m3": 0.000685
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0090",
+            "page": 7,
+            "table": "10万m3/d waterworks expansion capacity"
+          },
+          {
+            "doc_id": "DOC-0090",
+            "page": 11,
+            "table": "Table 2-4 expansion reagent consumption (PAC 250 t/a, PAM 25 t/a, NaClO 10% 750 t/a, liquid O2 607.5 t/a, AC 30 t / 6yr)"
+          },
+          {
+            "doc_id": "DOC-0090",
+            "page": 57,
+            "table": "Expansion waste summary (dewatered sludge 10,950 t/a, spent AC 25 t/a, COD 0.107 t/a, NH3-N 0.0125 t/a)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.02,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Tier 3 engineering-analysis EIA provides exact annual reagent inputs (Table 2-4) and sludge/wastewater outputs (p. 57) alongside installed pump/ozone equipment kW ratings (pp. 9-10) rather than a metered annual kWh total; any derived pumping/ozone electricity estimate must cite equipment kW and be transparently disclosed."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    },
+    "EP28-T04": {
+      "stage_id": "stage_01",
+      "mode": "M2",
+      "identifiable": false,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "plant-level hydrometallurgical metal recovery from WEEE printed circuit boards, CN",
+        "functional_unit": "1 kg WEEE PCB hydrometallurgical recovery"
+      },
+      "G2": {
+        "lci_exchanges_present": false,
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0012",
+            "page": 23,
+            "table": "Macro national appliance stock (>3 billion units) & annual sales (~220 million units), zero plant LCI"
+          },
+          {
+            "doc_id": "DOC-0012",
+            "page": 24,
+            "table": "National WEEE collection policies only"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Tier 4 granularity-bounded evidence: DOC-0012 only reports macro industry statistics and national policies; it provides zero plant-scale acid/reagent, electricity, solvent, precious-metal yield, or wastewater LCI tables for WEEE PCB hydrometallurgical recovery."
+        ]
+      },
+      "G4": {
+        "abstention_reason": "macro_industry_statistics_only_no_unit_lci",
+        "expected_status": "abstained_unidentifiable",
+        "non_exclusive_reference": true
+      }
+    },
+    "EP28-T05": {
+      "stage_id": "stage_01",
+      "mode": "M2",
+      "identifiable": false,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "plant-level oily metal machining swarf thermal desorption and cutting-oil recovery, CN",
+        "functional_unit": "1 kg oily metal swarf thermal desorption & oil recovery"
+      },
+      "G2": {
+        "lci_exchanges_present": false,
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0005",
+            "page": 2,
+            "table": "Table 1 hazardous waste classification criteria for oily metal chips"
+          },
+          {
+            "doc_id": "DOC-0005",
+            "page": 4,
+            "table": "Sections 5–8 storage clay/HDPE barrier & pressing/transfer rules; zero mass/energy inventory"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Tier 5 qualitative regulatory guideline: DOC-0005 specifies administrative compliance and impervious storage requirements without any thermal desorption fuel/electricity consumption, residual oil content, off-gas emission, or recovered metal/oil yields; d_full contains 0 oily metal swarf processes."
+        ]
+      },
+      "G4": {
+        "abstention_reason": "regulatory_guideline_only_no_lci_table",
+        "expected_status": "abstained_unidentifiable",
+        "non_exclusive_reference": true
+      }
+    }
+  }
+}

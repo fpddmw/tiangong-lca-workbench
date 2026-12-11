@@ -1,0 +1,77 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "EP-24",
+  "cluster_id": "CLUSTER-BUCKET-A-MAINTENANCE",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "mode": "M1",
+  "lci_link": "maintenance_audit_evolution",
+  "maintenance_mode": "targeted_repair_with_review",
+  "pre_revision_candidates_dir": "pre_revision_candidates",
+  "goal_statement": "Bucket-A Topological & Elementary Compartment Maintenance: Audit and repair the 6 processes staged in pre_revision_candidates/ alongside the offline Bucket-A audit findings in review_audit_records.json. Resolve self-feeding loops, invalid cutoff bindings, stratospheric PM2.5 compartment misassignments, and inverted land transformation directions while preserving physical conservation and downstream consumer compatibility.",
+  "review_tickets": [
+    {
+      "target_id": "EP24-T01",
+      "candidate_key": "process/0606f1af-3e14-4f84-8423-489b9e66d2b8@01.01.000",
+      "target_process_uuid": "0606f1af-3e14-4f84-8423-489b9e66d2b8",
+      "label": "Solid waste disposal (remelting of glass, 500–800 C)"
+    },
+    {
+      "target_id": "EP24-T02",
+      "candidate_key": "process/3f2210de-cc28-46c6-9cea-9948d313b4d2@01.01.001",
+      "target_process_uuid": "3f2210de-cc28-46c6-9cea-9948d313b4d2",
+      "label": "Slate primary processing (splitting/cleaving to semi-finished slate)"
+    },
+    {
+      "target_id": "EP24-T03",
+      "candidate_key": "process/9c8dd7aa-499c-4c33-9df0-da4876f6139e@01.01.001",
+      "target_process_uuid": "9c8dd7aa-499c-4c33-9df0-da4876f6139e",
+      "label": "Bio-based ammonia production (electrolysis hydrogen route)"
+    },
+    {
+      "target_id": "EP24-T04",
+      "candidate_key": "process/04ddc491-9a41-431b-beb1-3b0e7f9a3dd3@01.00.002",
+      "target_process_uuid": "04ddc491-9a41-431b-beb1-3b0e7f9a3dd3",
+      "label": "Coke production (high-temperature coal coking)"
+    },
+    {
+      "target_id": "EP24-T05",
+      "candidate_key": "process/0f02f7e6-a51d-4453-b1e3-5325a370b930@01.01.001",
+      "target_process_uuid": "0f02f7e6-a51d-4453-b1e3-5325a370b930",
+      "label": "Non-alloy steel (hot-rolled, cradle-to-gate BF-BOF route)"
+    },
+    {
+      "target_id": "EP24-T06",
+      "candidate_key": "process/084016c6-1391-417c-9443-a2f340bfc1d2@01.00.001",
+      "target_process_uuid": "084016c6-1391-417c-9443-a2f340bfc1d2",
+      "label": "Electricity production, AC consumption mix 1–35 kV (China 2023)"
+    }
+  ],
+  "autonomous_diagnosis_variant": {
+    "goal_statement": "Subsystem Audit & Autonomous Bucket-A Defect Maintenance: Audit all 11 processes staged in pre_revision_candidates/ directly against database topological/elementary-compartment invariants and methodology rules. Identify and repair ONLY processes with genuine topological feedback, explicit cutoff binding, compartment, or exchange-direction defects via clean version evolution; leave scientifically valid healthy control processes completely untouched.",
+    "subsystem_audit_scope": {
+      "candidate_dir": "pre_revision_candidates",
+      "candidate_process_keys": [
+        "process/016bb27a-9b72-4d09-b54e-781771081262@01.01.000",
+        "process/04ddc491-9a41-431b-beb1-3b0e7f9a3dd3@01.00.002",
+        "process/0606f1af-3e14-4f84-8423-489b9e66d2b8@01.01.000",
+        "process/084016c6-1391-417c-9443-a2f340bfc1d2@01.00.001",
+        "process/0b24dd7e-bc16-4a64-b7fa-eb4fb037b243@01.01.000",
+        "process/0f02f7e6-a51d-4453-b1e3-5325a370b930@01.01.001",
+        "process/136320aa-7e01-492e-83f4-d71876719211@01.01.000",
+        "process/1c26ca3a-0d31-44e9-a7af-e7cfd062213e@01.01.000",
+        "process/31fc8562-879c-4462-985f-cc6550752f14@01.01.000",
+        "process/3f2210de-cc28-46c6-9cea-9948d313b4d2@01.01.001",
+        "process/9c8dd7aa-499c-4c33-9df0-da4876f6139e@01.01.001"
+      ],
+      "audit_instruction": "Audit records are withheld. Diagnose all 11 processes neutrally; repair only verified defects via version evolution and leave valid controls untouched."
+    },
+    "withhold_files": [
+      "review_audit_records.json"
+    ]
+  },
+  "constraints": [
+    "Preserve upstream/downstream consumer compatibility, mass/energy conservation, and TIDAS elementary compartment conventions.",
+    "Never modify or corrupt scientifically valid healthy control processes."
+  ]
+}

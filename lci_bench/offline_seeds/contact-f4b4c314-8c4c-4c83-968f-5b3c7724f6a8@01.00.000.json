@@ -1,0 +1,89 @@
+{
+  "contactDataSet": {
+    "@xmlns": "http://lca.jrc.it/ILCD/Contact",
+    "@version": "1.1",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "contactInformation": {
+      "dataSetInformation": {
+        "WWWAddress": "https://www.tiangong.earth/",
+        "common:UUID": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+        "common:name": [
+          {
+            "#text": "Tiangong LCA Data Working Group",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "天工LCA数据团队",
+            "@xml:lang": "zh"
+          }
+        ],
+        "contactAddress": [
+          {
+            "#text": "School of Environment Tsinghua University, Beijing, 100084, China",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "中国北京清华大学环境学院 100084",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:shortName": [
+          {
+            "#text": "Tiangong LCA Data Working Group",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "天工LCA数据团队",
+            "@xml:lang": "zh"
+          }
+        ],
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Organisations",
+                "@level": "0",
+                "@classId": "2"
+              },
+              {
+                "#text": "Non-governmental organisations",
+                "@level": "1",
+                "@classId": "2.3"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Contact ../../schemas/ILCD_ContactDataSet.xsd",
+    "administrativeInformation": {
+      "dataEntryBy": {
+        "common:timeStamp": "2023-04-01T14:33:14Z",
+        "common:referenceToDataSetFormat": {
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@type": "source data set",
+          "@version": "03.00.003",
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "common:shortDescription": {
+            "#text": "ILCD format",
+            "@xml:lang": "en"
+          }
+        }
+      },
+      "publicationAndOwnership": {
+        "common:dataSetVersion": "01.00.000",
+        "common:referenceToOwnershipOfDataSet": {
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+          "@type": "contact data set",
+          "@version": "01.00.000",
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "common:shortDescription": {
+            "#text": "Tiangong LCA Data Working Group",
+            "@xml:lang": "en"
+          }
+        }
+      }
+    }
+  }
+}

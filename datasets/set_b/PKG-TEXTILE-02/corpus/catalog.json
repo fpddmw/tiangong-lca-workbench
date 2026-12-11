@@ -1,0 +1,58 @@
+{
+  "documents": [
+    {
+      "doc_id": "DOC-0326",
+      "title": "saihui-eia",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0326.md"
+    },
+    {
+      "doc_id": "SETB-REF-118",
+      "title": "SETB-REF-118",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-118.md"
+    },
+    {
+      "doc_id": "DOC-0229",
+      "title": "rieter-recycling-2020-zh",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0229.md"
+    },
+    {
+      "doc_id": "DOC-0284",
+      "title": "Consistency of potato-starch size",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0284.md"
+    },
+    {
+      "doc_id": "DOC-0285",
+      "title": "Effect of sizing, weaving, and abrasion on the physical properties of cotton yarn",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0285.md"
+    },
+    {
+      "doc_id": "DOC-0287",
+      "title": "ENERGY CONSERVATION IN TEXTILE MILLS. TEXTILE MONOGRAPHS (10251.en)",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0287.md"
+    },
+    {
+      "doc_id": "DOC-0317",
+      "title": "0901-tongxiang-eia",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0317.md"
+    },
+    {
+      "doc_id": "DOC-0245",
+      "title": "fenghe-acceptance",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0245.md"
+    },
+    {
+      "doc_id": "SETB-REF-010",
+      "title": "Recyclability of Opaque PET from High Speed Melt Spinning: Determination of the Structures and Properties of Filaments",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-010.md"
+    }
+  ]
+}

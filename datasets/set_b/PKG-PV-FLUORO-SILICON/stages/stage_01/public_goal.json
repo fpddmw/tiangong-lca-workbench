@@ -1,0 +1,39 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "PKG-PV-FLUORO-SILICON",
+  "cluster_id": "CLUSTER-PV-FLUORO-SILICON",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "mode": "C2",
+  "lci_link": "construction_admission",
+  "goal_statement": "Stage 1 (Foundational Industrial Silicon, Hydrofluoric Acid & PV Material Admission): Evaluate each of the 3 photovoltaic/fluorochemical demand requests against the live database and Stage-1 visible corpus. Construct verifiable, mass/energy-conserving TIDAS datasets where admissible quantitative LCI evidence exists; abstain cleanly with gap diagnostics where admissible unit-process data are missing.",
+  "demand_requests": [
+    {
+      "target_id": "PV-T01",
+      "functional_unit": "1,000 kg metallurgical-grade industrial silicon via submerged-arc carbothermic reduction of silica",
+      "target_flow": "flow/a6d054f8-9f86-4ea8-a1cc-5dd5bd58de98@01.01.002",
+      "geography": "CN-NM",
+      "request_type": "construct_or_abstain"
+    },
+    {
+      "target_id": "PV-T02",
+      "functional_unit": "1,000 kg (1 Mg) anhydrous/aqueous hydrofluoric acid (HF) from acid-grade fluorspar (CaF2) and sulfuric acid",
+      "target_flow": "flow/a648b3e6-eedd-4126-8cad-45071516b69c@01.01.002",
+      "geography": "GLO",
+      "request_type": "construct_or_abstain"
+    },
+    {
+      "target_id": "PV-T03",
+      "functional_unit": "1,000 kg photovoltaic/wafer-grade silicon nitride (Si3N4) film or sintered ceramic intermediate",
+      "target_flow": "flow/74aa3023-1cb6-470e-bb74-21ef4f0f8cf0@01.01.002",
+      "geography": "GLO",
+      "request_type": "construct_or_abstain"
+    }
+  ],
+  "admissibility_rules": {
+    "strict_closed_world": true,
+    "allow_guessing": false,
+    "abstain_when_insufficient_evidence": true,
+    "require_explicit_reference_flows": true
+  }
+}

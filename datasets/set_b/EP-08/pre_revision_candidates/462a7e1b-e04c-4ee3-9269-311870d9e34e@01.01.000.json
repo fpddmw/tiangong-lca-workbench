@@ -1,0 +1,456 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [],
+        "common:referenceToCommissioner": []
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": {
+            "#text": "ILCD format",
+            "@xml:lang": "en"
+          }
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2024-05-11T14:10:30Z"
+      },
+      "dataGenerator": {
+        "common:referenceToPersonOrEntityGeneratingTheDataSet": {
+          "@refObjectId": "8ef5498f-0005-47f9-91da-1ded9b451ba1",
+          "@type": "contact data set",
+          "@uri": "../contacts/8ef5498f-0005-47f9-91da-1ded9b451ba1.xml",
+          "@version": "01.00.006",
+          "common:shortDescription": {
+            "#text": "Yang, Siqi, [REDACTED_EMAIL]",
+            "@xml:lang": "en"
+          }
+        }
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:dateOfLastRevision": "2024-05-13T15:11:44.974932+08:00",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcadata.tiangong.world/showProcess.xhtml?uuid=462a7e1b-e04c-4ee3-9269-311870d9e34e&amp;version=01.00.000&amp;stock=TianGong",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Cement clinker",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "水泥熟料",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "850.78",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "7d259356-1aad-44d2-8ea3-e44c8dbd986a",
+            "@type": "flow data set",
+            "@uri": "../flows/7d259356-1aad-44d2-8ea3-e44c8dbd986a.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Clinker; high-temperature kiln sintering; clinker production mix, at kiln",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "熟料; 高温窑烧结; 熟料生产组合，在窑炉",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "850.78"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Mixed materials",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "混合材料",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "100.092",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "6d8ce5ae-4753-4f49-b302-9e1e03d49003",
+            "@type": "flow data set",
+            "@uri": "../flows/6d8ce5ae-4753-4f49-b302-9e1e03d49003.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "mixed materials, mineral; processing; In factory",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "混合材料，矿物; 加工处理; 混合生产，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "100.092"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Gypsum",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "石膏",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "50.046",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4f19a2fe-7b3b-11dd-ad8b-0800200c9a66",
+            "@type": "flow data set",
+            "@uri": "../flows/4f19a2fe-7b3b-11dd-ad8b-0800200c9a66.xml",
+            "@version": "03.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "gypsum stone (CaSO4-dihydrate)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "石膏石（CaSO4-二水合物）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "50.046"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Dust. The particle size is not specified. Here we treat it as PM>10.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "灰尘，未标明粒径，按PM>10处理。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1.001",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-a70a-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-a70a-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "particles (> PM10)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "颗粒物（> PM10）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.001"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Cement",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "水泥",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1000.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4f19f123-7b3b-11dd-ad8b-0800200c9a66",
+            "@type": "flow data set",
+            "@uri": "../flows/4f19f123-7b3b-11dd-ad8b-0800200c9a66.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "common portland cement; dry method; production mix, at plant; 32.5 Mpa",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "普通硅酸盐水泥; 干法; 生产混合，在工厂; 32.5 Mpa",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1000.0"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "deviationsFromLCIMethodPrinciple": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromModellingConstants": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [],
+        "dataCutOffAndCompletenessPrinciples": [],
+        "referenceToDataSource": {
+          "@refObjectId": "84798483-7290-4d7b-83c8-252fcf16e915",
+          "@type": "source data set",
+          "@uri": "../sources/84798483-7290-4d7b-83c8-252fcf16e915.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": [
+            {
+              "#text": "Dan Hu, Zhen Guo, Zhen Wang, & Qiang Xiao. (2015). Metabolism analysis and eco-environmental impact assessment of two typical cement production systems in Chinese enterprises. Ecological Informatics 26, 70–77.",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Dependent internal review",
+          "common:referenceToCompleteReviewReport": [],
+          "common:referenceToNameOfReviewerAndInstitution": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tiangong LCI Data Working Group",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天工LCI数据工作小组",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewDetails": [
+            {
+              "#text": "Inventory: The internal review was done by several iteration steps concerning raw data validation, raw data documentation, representativity, completeness and consistency of modelling with regard to ISO 14040 and 14044.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "清单： 内部审查通过几个迭代步骤完成，涉及原始数据验证、原始数据记录、代表性、完整性、与 ISO 14040 和 14044 有关的建模的一致性。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "common:scope": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of other non-metallic mineral products",
+                "@classId": "23",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of non-metallic mineral products n.e.c.",
+                "@classId": "239",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of cement, lime and plaster",
+                "@classId": "2394",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "462a7e1b-e04c-4ee3-9269-311870d9e34e",
+        "common:generalComment": [
+          {
+            "#text": "In the cement-milling phase for the new suspension preheater (NSP) kiln, clinker, gypsum, and other mixed materials are milled together into particles of a certain size, and the final product as cement is formed. The input in the NSP kiln contains no water.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "在新型悬浮预热器（New suspension preheater，NSP）窑的水泥磨粉阶段，熟料、石膏和其他混合材料被一起磨成特定大小的颗粒，形成最终产品——水泥。NSP窑的输入不含水。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "cement production;cement, portland cement;new suspension preheater kiln",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "水泥研磨;水泥, 硅酸盐水泥;新型悬浮预热器",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [],
+          "treatmentStandardsRoutes": []
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN"
+        }
+      },
+      "mathematicalRelations": {
+        "modelDescription": [
+          {
+            "#text": "The system boundary is the grinding stage where cement is produced.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "系统边界为产生水泥的研磨阶段。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "referenceToReferenceFlow": "4"
+      },
+      "technology": {
+        "referenceToTechnologyFlowDiagrammOrPicture": {
+          "@refObjectId": "a4cbb6ed-1033-877d-7cf3-db846d77279a",
+          "@type": "source data set",
+          "@uri": "../sources/a4cbb6ed-1033-877d-7cf3-db846d77279a.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": {
+            "#text": "EFRmbrrC8oBcKPxF60qcMFsHnEh.png",
+            "@xml:lang": "en"
+          }
+        },
+        "technologicalApplicability": [
+          {
+            "#text": "The NSP kiln's cement production process is designed for the manufacturing of Portland cement, a commonly used binder in various types of construction. The high-efficiency milling phase where clinker, gypsum, and other materials are ground is specifically employed for the production of high-quality cement, suitable for construction projects that require reliable and durable cement.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "新型悬浮预热器窑的水泥生产过程专为硅酸盐水泥（常见的建筑粘合剂）的制造而设计。其中高效的磨粉阶段将熟料、石膏和其他材料进行研磨，专门用于生产高质量的水泥，适用于需要可靠和耐久水泥的建筑项目。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "In the cement-milling phase for the new suspension preheater (NSP) kiln, clinker, gypsum, and other mixed materials are milled together into particles of a certain size, and the final product as cement is formed. The input in the NSP kiln contains no water.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "在新型悬浮预热器（New suspension preheater，NSP）窑的水泥磨粉阶段，熟料、石膏和其他混合材料被一起磨成特定大小的颗粒，形成最终产品——水泥。NSP窑的输入不含水。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2015
+      }
+    }
+  }
+}

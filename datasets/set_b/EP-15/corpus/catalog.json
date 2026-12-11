@@ -1,0 +1,40 @@
+{
+  "documents": [
+    {
+      "doc_id": "SETB-REF-133",
+      "title": "SETB-REF-133",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-133.md"
+    },
+    {
+      "doc_id": "DOC-0048",
+      "title": "建设项目环境影响报告表（污染影响类）",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0048.md"
+    },
+    {
+      "doc_id": "DOC-0164",
+      "title": "rongjiang",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0164.md"
+    },
+    {
+      "doc_id": "SETB-REF-029",
+      "title": "SETB-REF-029",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-029.md"
+    },
+    {
+      "doc_id": "SETB-REF-127",
+      "title": "SETB-REF-127",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-127.md"
+    },
+    {
+      "doc_id": "SETB-REF-005",
+      "title": "The impact of molded pulp product process on the mechanical properties of molded Bleached Chemi-Thermo-Mechanical Pulp",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-005.md"
+    }
+  ]
+}

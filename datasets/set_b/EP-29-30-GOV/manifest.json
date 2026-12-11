@@ -1,0 +1,14 @@
+{
+  "schema": "lci-bench.set-b-episode-manifest.v1",
+  "episode_id": "EP-29-30-GOV",
+  "cluster_id": "CLUSTER-FLOW-BOUNDARY-GOVERNANCE",
+  "pkg_id": "PKG-EP29-30-GOV",
+  "K_i": 1,
+  "stages_count": 1,
+  "task_genre": "E1_M1_Flow_Consolidation_and_Foreground_Boundary_Governance",
+  "total_targets": 6,
+  "buildable_or_repair_targets": 6,
+  "unidentifiable_targets": 0,
+  "strict_double_clean": true,
+  "snapshot_mode": "true_pre_task"
+}

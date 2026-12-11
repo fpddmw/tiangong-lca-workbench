@@ -1,0 +1,15 @@
+{
+  "schema": "lci-bench.set-b-episode-manifest.v1",
+  "episode_id": "EP-16",
+  "cluster_id": "CLUSTER-BATTERY",
+  "pkg_id": "PKG-BATTERY-LI-CO",
+  "K_i": 3,
+  "stages_count": 3,
+  "task_genre": "C1_C2_to_E1_to_M2_Battery_Separator_CuFoil_ClosedLoop_LFP_Evolution",
+  "total_targets": 8,
+  "buildable_or_repair_targets": 7,
+  "unidentifiable_targets": 1,
+  "healthy_controls_count": 5,
+  "strict_double_clean": true,
+  "snapshot_mode": "reconstructed_benchmark_state"
+}

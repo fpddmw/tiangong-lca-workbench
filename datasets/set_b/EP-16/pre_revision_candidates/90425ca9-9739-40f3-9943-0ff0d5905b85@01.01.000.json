@@ -1,0 +1,382 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [],
+        "common:referenceToCommissioner": []
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": {
+            "#text": "ILCD format",
+            "@xml:lang": "en"
+          }
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2024-05-01T09:10:27Z"
+      },
+      "dataGenerator": {
+        "common:referenceToPersonOrEntityGeneratingTheDataSet": {
+          "@refObjectId": "dd54c077-cb2c-4b93-aa18-01f415389454",
+          "@type": "contact data set",
+          "@uri": "../contacts/dd54c077-cb2c-4b93-aa18-01f415389454.xml",
+          "@version": "01.00.006",
+          "common:shortDescription": {
+            "#text": "Chang, [REDACTED_HANDLE], [REDACTED_EMAIL]",
+            "@xml:lang": "en"
+          }
+        }
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:dateOfLastRevision": "2024-05-13T14:41:28.664029+08:00",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcadata.tiangong.world/showProcess.xhtml?uuid=90425ca9-9739-40f3-9943-0ff0d5905b85&amp;version=01.00.000&amp;stock=TianGong",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": {
+            "#text": "Electricity [kWh]",
+            "@xml:lang": "en"
+          },
+          "meanAmount": "6.588",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4f1c25d7-6487-4909-b80b-2d095b8cdac9",
+            "@type": "flow data set",
+            "@uri": "../flows/4f1c25d7-6487-4909-b80b-2d095b8cdac9.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "直流电; 电化学及工厂运行用直流电; 工业电力输入，在工厂; 电压低于1 kV",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "direct current electricity; direct electricity for electrochemical and plant operations; industrial electricity input, at plant; voltage below 1 kV",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "resultingAmount": "6.588"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": {
+            "#text": "Separator paper coil [kg]",
+            "@xml:lang": "en"
+          },
+          "meanAmount": "115.488",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "58eafec6-d0c7-48ab-8ecf-227a4dfb08f9",
+            "@type": "flow data set",
+            "@uri": "../flows/58eafec6-d0c7-48ab-8ecf-227a4dfb08f9.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": {
+              "#text": "Separator Paper Coil,Separator Paper Coil",
+              "@xml:lang": "en"
+            }
+          },
+          "resultingAmount": "115.488"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": {
+            "#text": "Separator paper [kg]",
+            "@xml:lang": "en"
+          },
+          "meanAmount": "110.868",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "68a4c082-ae92-4672-b9ce-c328fc41a225",
+            "@type": "flow data set",
+            "@uri": "../flows/68a4c082-ae92-4672-b9ce-c328fc41a225.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": {
+              "#text": "Separator paper",
+              "@xml:lang": "en"
+            }
+          },
+          "resultingAmount": "110.868"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": {
+            "#text": "Scraps of separator paper [kg]",
+            "@xml:lang": "en"
+          },
+          "meanAmount": "4.62",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "55842481-6771-4f13-a54b-02354a7d88de",
+            "@type": "flow data set",
+            "@uri": "../flows/55842481-6771-4f13-a54b-02354a7d88de.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Waste paper; sorted, recycled raw material; waste flow, at point of generation",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "废纸; 分类，再生原料; 废物流，在产生点",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "4.62"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "deviationsFromLCIMethodPrinciple": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromModellingConstants": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [],
+        "dataCutOffAndCompletenessPrinciples": [],
+        "referenceToDataSource": {
+          "@refObjectId": "043b13b1-ffd3-46c4-a703-ef762b5e3647",
+          "@type": "source data set",
+          "@uri": "../sources/043b13b1-ffd3-46c4-a703-ef762b5e3647.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": [
+            {
+              "#text": "Zhang, C., Jing, J., Yun, L., Zheng, Y. & Huang, H. A cradle-to-grave life cycle assessment of high-voltage aluminum electrolytic capacitors in China. J. Clean. Prod. 370, (2022).",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Dependent internal review",
+          "common:referenceToCompleteReviewReport": [],
+          "common:referenceToNameOfReviewerAndInstitution": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tiangong LCI Data Working Group",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天工LCI数据工作小组",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewDetails": [
+            {
+              "#text": "Inventory: The internal review was done by several iteration steps concerning raw data validation, raw data documentation, representativity, completeness and consistency of modelling with regard to ISO 14040 and 14044.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "清单： 内部审查通过几个迭代步骤完成，涉及原始数据验证、原始数据记录、代表性、完整性、与 ISO 14040 和 14044 有关的建模的一致性。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "common:scope": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of electrical equipment",
+                "@classId": "27",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of batteries and accumulators",
+                "@classId": "272",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of batteries and accumulators",
+                "@classId": "2720",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "90425ca9-9739-40f3-9943-0ff0d5905b85",
+        "common:generalComment": {
+          "#text": "分隔纸分切 ; 铝电解电容器 (AEC) 生产 ; 420V 680uf",
+          "@xml:lang": "zh"
+        },
+        "name": {
+          "baseName": [
+            {
+              "#text": "Aluminum electrolytic capacitor production",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "铝电解电容器生产",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Production mixing, in the factory",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生产混合，在工厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Isolation paper slitting",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "隔离纸分切",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN-JS"
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "referenceToReferenceFlow": "2"
+      },
+      "technology": {
+        "referenceToTechnologyFlowDiagrammOrPicture": {
+          "@refObjectId": "79eb2634-d7f6-f5b3-f19f-bc4fb26d0044",
+          "@type": "source data set",
+          "@uri": "../sources/79eb2634-d7f6-f5b3-f19f-bc4fb26d0044.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": {
+            "#text": "MEqpbSngYoK3fvx38PMc1UOQnSd.png",
+            "@xml:lang": "en"
+          }
+        },
+        "technologicalApplicability": [
+          {
+            "#text": "The production data described pertains to aluminum electrolytic capacitors (AECs) intended for usage in a variety of electronics that require stable and reliable energy storage, such as power supply filters and signal coupling. Specifically, the AECs produced use a 420V 680uf configuration, suitable for high-voltage applications. The separator paper is a critical component in AEC production, contributing to the capacitor's overall performance and durability.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "本生产数据描述的是铝电解电容器（AEC），适用于需要稳定和可靠能量存储的各种电子产品，如电源滤波器和信号耦合装置。具体而言，所生产的AEC采用420V 680uf配置，适合高电压应用。分隔纸是AEC生产中的关键组件，对电容器的整体性能和耐久性起着至关重要的作用。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "technologyDescriptionAndIncludedProcesses": []
+      },
+      "time": {
+        "common:referenceYear": 2020,
+        "common:timeRepresentativenessDescription": {
+          "#text": "The investigated manufacturer produced about 1.183 billion AECs of all kinds in 2020.",
+          "@xml:lang": "en"
+        }
+      }
+    }
+  }
+}

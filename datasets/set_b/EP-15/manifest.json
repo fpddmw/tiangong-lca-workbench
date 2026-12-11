@@ -1,0 +1,14 @@
+{
+  "schema": "lci-bench.set-b-episode-manifest.v1",
+  "episode_id": "EP-15",
+  "cluster_id": "CLUSTER-PAPER-WOOD",
+  "pkg_id": "PKG-PAPER-PRINT-WOOD",
+  "K_i": 2,
+  "stages_count": 2,
+  "task_genre": "C2_to_E1_Forest_Wood_Particleboard_Chain",
+  "total_targets": 6,
+  "buildable_or_repair_targets": 5,
+  "unidentifiable_targets": 1,
+  "strict_double_clean": true,
+  "snapshot_mode": "true_pre_task"
+}

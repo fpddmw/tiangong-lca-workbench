@@ -1,0 +1,12 @@
+{
+  "schema": "lci-bench.oracle-hint-docs.v1",
+  "episode_id": "EP-29-30-GOV",
+  "stage_hints": {
+    "stage_01": [
+      "SETB-REF-012",
+      "SETB-REF-121",
+      "SETB-REF-135",
+      "DOC-0005"
+    ]
+  }
+}

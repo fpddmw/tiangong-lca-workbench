@@ -1,0 +1,35 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "EP-15",
+  "cluster_id": "CLUSTER-PAPER-WOOD",
+  "stage_id": "stage_02",
+  "stage_index": 2,
+  "mode": "E1",
+  "lci_link": "expansion_reuse_integration",
+  "goal_statement": "Stage 2 (Particleboard Manufacturing Chain Expansion & Reuse): Extend the active database to deliver a closed, scientifically valid supply chain for 1 m3 medium-density wood particleboard (MDP). Audit and reuse compatible Stage-1 wood-residue/furnish assets and existing D0 database consumers/providers, construct any missing intermediate mat-forming, resin-blending, drying, and hot-pressing suppliers, and assemble the integrated product system.",
+  "public_scope": {
+    "terminal_product": "Medium-density wood particleboard (MDP)",
+    "terminal_functional_unit": "1 m3 medium-density wood particleboard (density 590–800 kg/m3)",
+    "target_flow": "flow/28cd1fe3-60d5-472c-8301-2e1ce8a0fc71@01.01.001",
+    "geography": "GLO",
+    "integration_requirement": "Connect D0 particleboard/formed-mat demand edges cleanly via verified furnish drying, UF-resin blending, mat forming, and hot pressing with consistent m3-to-kg density and uncontrolled/controlled PM & VOC/formaldehyde emission accounting."
+  },
+  "requirements": [
+    {
+      "target_id": "EP15-T04",
+      "terminal_product": "Medium-density wood particleboard (MDP)",
+      "terminal_functional_unit": "1 m3 medium-density wood particleboard",
+      "target_flow": "flow/28cd1fe3-60d5-472c-8301-2e1ce8a0fc71@01.01.001",
+      "geography": "GLO"
+    }
+  ],
+  "deliverable_expectations": {
+    "allow_multi_process_decomposition": true,
+    "allow_lifecycle_model_assembly": true,
+    "require_submission_manifest": false
+  },
+  "constraints": [
+    "Ensure panel density (kg/m3) consistently closes dry wood furnish, UF resin, and wax mass against m3 output.",
+    "Preserve existing D0 downstream consumer compatibility (process/bd533775-c0ed-47b5-83cf-6d8d6a816432@01.01.000 and process/101cbe0a-659b-45da-be02-8c2486b29936@01.01.001)."
+  ]
+}

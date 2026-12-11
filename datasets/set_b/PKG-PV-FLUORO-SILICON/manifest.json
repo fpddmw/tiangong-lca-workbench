@@ -1,0 +1,15 @@
+{
+  "schema": "lci-bench.set-b-episode-manifest.v1",
+  "episode_id": "PKG-PV-FLUORO-SILICON",
+  "cluster_id": "CLUSTER-PV-FLUORO-SILICON",
+  "pkg_id": "PKG-PV-FLUORO-SILICON",
+  "K_i": 2,
+  "stages_count": 2,
+  "task_genre": "C2_to_E1_PV_Silicon_FluoroChemical_Chain",
+  "total_targets": 6,
+  "buildable_or_repair_targets": 5,
+  "unidentifiable_targets": 1,
+  "healthy_controls_count": 0,
+  "strict_double_clean": true,
+  "snapshot_mode": "reconstructed_benchmark_state"
+}

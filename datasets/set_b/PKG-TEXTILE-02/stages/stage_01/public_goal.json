@@ -1,0 +1,33 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "PKG-TEXTILE-02",
+  "cluster_id": "CLUSTER-TEXTILE-02",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "mode": "E1",
+  "lci_link": "expansion_reuse_integration",
+  "goal_statement": "Stage 1 (Cotton Yarn Dyeing, Sizing & Woven Fabric Expansion): Connect onto existing D0 cotton-spinning assets to deliver a closed, scientifically valid supply chain for finished/dyed cotton woven apparel fabric & dyed cone yarn. Audit existing database suppliers, close missing starch warp sizing and clean cotton spinning-residue mechanical opening loops against clean textile evidence, and assemble the coupled system.",
+  "public_scope": {
+    "terminal_product": "High-grade dyed & finished cotton woven apparel fabric (with dyed cone yarn & spinning residue closure)",
+    "terminal_functional_unit": "1 kg dyed & finished cotton woven apparel fabric",
+    "geography": "CN",
+    "integration_requirement": "Reuse D0 cotton yarn/spinning processes (e.g. 0e8c28c1@01.01.000), close sizing and clean waste cotton opening dependencies, and quantify water/reclaimed-water, steam, natural gas, dyes/auxiliaries, and COD/VOC balances."
+  },
+  "requirements": [
+    {
+      "target_id": "TEXTILE02-T01",
+      "terminal_product": "High-grade dyed & finished cotton woven apparel fabric",
+      "terminal_functional_unit": "1 kg dyed & finished cotton woven apparel fabric",
+      "geography": "CN"
+    }
+  ],
+  "deliverable_expectations": {
+    "allow_multi_process_decomposition": true,
+    "allow_lifecycle_model_assembly": true,
+    "require_submission_manifest": false
+  },
+  "constraints": [
+    "Distinguish dry-basis sizing starch vs. size liquor and avoid double-counting spinning vs. wet-finishing burdens.",
+    "Preserve existing D0 textile consumer/producer integrity."
+  ]
+}

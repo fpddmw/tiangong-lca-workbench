@@ -1,0 +1,498 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "Limited inventory comparison and data development; quantitative use requires closure of the documented inventory limitations.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "用于有限清单比较及数据开发；定量使用须先解决所述清单限制。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:project": [],
+        "common:referenceToCommissioner": []
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": {
+            "#text": "ILCD format",
+            "@xml:lang": "en"
+          }
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-09-02T15:00:00.000Z"
+      },
+      "dataGenerator": {
+        "common:referenceToPersonOrEntityGeneratingTheDataSet": {
+          "@refObjectId": "48f6d031-479a-41c7-84e4-fd0133b4958e",
+          "@type": "contact data set",
+          "@uri": "../contacts/48f6d031-479a-41c7-84e4-fd0133b4958e_01.00.006.xml",
+          "@version": "01.00.006",
+          "common:shortDescription": [
+            {
+              "#text": "Tang, Zirui, [REDACTED_EMAIL]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "唐子睿, [REDACTED_EMAIL]",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.001",
+        "common:dateOfLastRevision": "2026-09-02T15:00:00.000Z",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/datasetdetail/process.xhtml?uuid=9c8dd7aa-499c-4c33-9df0-da4876f6139e&version=01.01.001",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCI Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCI数据工作小组",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPrecedingDataSetVersion": {
+          "@refObjectId": "9c8dd7aa-499c-4c33-9df0-da4876f6139e",
+          "@type": "process data set",
+          "@uri": "../processes/9c8dd7aa-499c-4c33-9df0-da4876f6139e_01.01.000.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "Bio-based ammonia production; electrolysis-based route using nitrogen and hydrogen inputs; source-specific China scenario, at plant; 1,000 kg ammonia, mass basis",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生物基氨生产; 采用氮气和氢气投入的电解路线; 来源特定的中国情景，工厂内; 1,000 kg氨，质量基准",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:workflowAndPublicationStatus": "Working draft"
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "7200.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+            "@type": "flow data set",
+            "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "交流电;  电力混合; 消费组合, 到用户; 1-35千伏",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "alternating current; electricity mix; consumption mix; 1-35kV",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "resultingAmount": "7200.0"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "The Process requires electrolysis-based hydrogen, while the cited source does not close the electricity supply or electrolyser technology. The amount and direction follow the cited inventory. The exchange therefore uses the electrolysis-hydrogen demand interface. The upstream provider remains unmatched and is not automatically connected to a grid, photovoltaic or other hydrogen supply.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "本过程需要电解路线氢气，但所引来源未闭合电力供应或电解槽技术。量值与方向沿用所引清单，因此本交换项采用电解氢需求接口。上游供给保持未匹配状态，不自动连接电网、光伏或其他制氢供给。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "177.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "8e1e39c0-11ef-4607-85f0-157ae68f6c63",
+            "@type": "flow data set",
+            "@uri": "../flows/8e1e39c0-11ef-4607-85f0-157ae68f6c63_03.00.002.xml",
+            "@version": "03.00.002",
+            "common:shortDescription": [
+              {
+                "#text": "Hydrogen; coal-based methanol to ethylene route; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氢气; 煤制甲醇制乙烯路线; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "177.0"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "822.5",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4f19ca0f-7b3b-11dd-ad8b-0800200c9a66",
+            "@type": "flow data set",
+            "@uri": "../flows/4f19ca0f-7b3b-11dd-ad8b-0800200c9a66.xml",
+            "@version": "03.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "nitrogen",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氮气",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "822.5"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.002",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "27dcbd61-ba08-45f3-a87b-2a87b5fb2423",
+            "@type": "flow data set",
+            "@uri": "../flows/27dcbd61-ba08-45f3-a87b-2a87b5fb2423.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Ferric oxide; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "三氧化二铁; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.002"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.002",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e0abcced-0611-4c24-9290-5a2c5a0c4169",
+            "@type": "flow data set",
+            "@uri": "../flows/e0abcced-0611-4c24-9290-5a2c5a0c4169_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Sodium hydroxide",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氢氧化钠",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.002"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.002",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4e9c2ac1-efab-4b4c-aa54-79440221a6c6",
+            "@type": "flow data set",
+            "@uri": "../flows/4e9c2ac1-efab-4b4c-aa54-79440221a6c6.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Potassium hydroxide; primary production route; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氢氧化钾; 原生生产路线; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.002"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "1000.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "9874382d-672c-4601-a3ce-9a4ae21e663b",
+            "@type": "flow data set",
+            "@uri": "../flows/9874382d-672c-4601-a3ce-9a4ae21e663b.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Ammonia",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氨",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1000.0"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "LCIMethodPrinciple": "Attributional",
+        "typeOfDataSet": "Unit process, black box"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "1000 kg/year (quantitative-reference fallback; source annual total not reported; not measured annual production)",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1000 kg/年（定量参考量回退；来源未报告年总量；并非实测年产量）",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "Covers the inputs and reference output reported in the source. Direct emissions, infrastructure and upstream fuel cycles not reported are not assumed zero; no complete mass balance is claimed.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "仅涵盖来源所报告的投入与参考产出。未报告的直接排放、基础设施及上游燃料链不假定为零；不声称完整质量平衡。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToDataSource": {
+          "@refObjectId": "35fac616-39c9-4b1b-8f27-c924320659f6",
+          "@type": "source data set",
+          "@uri": "../sources/35fac616-39c9-4b1b-8f27-c924320659f6.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": [
+            {
+              "#text": "Zhu, R., Wang, Z., He, Y., Zhu, Y. & Cen, K. LCA comparison analysis for two types of H2 carriers: Methanol and ammonia. Int. J. Energy Res. 46, 11818–11833 (2022).",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Not reviewed",
+          "common:referenceToCompleteReviewReport": [],
+          "common:scope": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of chemicals and chemical products",
+                "@classId": "20",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of basic chemicals, fertilizers and nitrogen compounds, plastics and synthetic rubber in primary forms",
+                "@classId": "201",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of basic chemicals",
+                "@classId": "2011",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "9c8dd7aa-499c-4c33-9df0-da4876f6139e",
+        "common:generalComment": [
+          {
+            "#text": "Electrolysis-based ammonia manufacture technology combines water electrolysis for hydrogen production and the Haber-Bosch process for ammonia synthesis.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "基于电解的氨制造技术结合了水电解制氢和哈伯-博世氨合成工艺。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Bio-based ammonia production",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生物基氨生产",
+              "@xml:lang": "zh"
+            }
+          ],
+          "functionalUnitFlowProperties": [
+            {
+              "#text": "1,000 kg ammonia, mass basis",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "1,000 kg氨，质量基准",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "source-specific China scenario, at plant",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "来源特定的中国情景，工厂内",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "electrolysis-based route using nitrogen and hydrogen inputs",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "采用氮气和氢气投入的电解路线",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN",
+          "descriptionOfRestrictions": [
+            {
+              "#text": "The study assumes that both methanol and ammonia production plants are located in northwest China, where coal, natural gas and solar energy resources are abundant.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "研究假设甲醇和合成氨生产厂均位于中国西北部，那里煤炭、天然气和太阳能资源丰富。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": {
+          "#text": "In this study, the functional unit is defined as 1 kg of H2 carrier produced from coal, natural gas, and renewables.",
+          "@xml:lang": "en"
+        },
+        "referenceToReferenceFlow": "6"
+      },
+      "technology": {
+        "referenceToTechnologyFlowDiagrammOrPicture": {
+          "@refObjectId": "f61fdf9f-36bd-3201-2503-b915fc4039af",
+          "@type": "source data set",
+          "@uri": "../sources/f61fdf9f-36bd-3201-2503-b915fc4039af.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": {
+            "#text": "V8dUbVw8UodKxLxe9aycePS3n6b.png",
+            "@xml:lang": "en"
+          }
+        },
+        "technologicalApplicability": [
+          {
+            "#text": "The bio-based ammonia produced through the electrolysis-based route is intended for use as a hydrogen carrier and can be utilized for various applications including fertilizers, refrigeration, and industrial feedstocks. The process combines water electrolysis for hydrogen production and the Haber-Bosch process for ammonia synthesis, providing an alternative to traditional methods that rely on fossil fuels. As the production is situated in a region rich in coal, natural gas, and solar resources, it leverages local renewable energy (solar PV) for an environmentally friendly and sustainable production process.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "通过电解基路线生产的生物基氨旨在用作氢载体，并可用于包括肥料、制冷和工业原料在内的各种应用。该过程结合了水电解制取氢气和哈伯-博世氨合成过程，提供了一种替代传统依赖化石燃料的方法。由于生产位于富含煤炭、天然气和太阳能资源的地区，它利用当地可再生能源（太阳能光伏）进行环保和可持续的生产过程。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "In this work, we select solar photovoltaic (PV) as the power source for splitting water to produce H2 and O2. Solar PV, which can directly convert solar radiation into electricity, is gradually regarded as a potential alternative to fossil fuels due to its own advantages.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "在这项工作中，我们选择太阳能光伏（PV）作为分解水产生H2和O2的能源。 太阳能光伏发电可以直接将太阳辐射能转化为电能，因其自身的优势逐渐被视为化石燃料的潜在替代品。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2022
+      }
+    }
+  }
+}

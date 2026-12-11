@@ -1,0 +1,1963 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "LCIAResults": {
+      "LCIAResult": [
+        {
+          "key": "b2ad66ce-c78d-11e6-9d9d-cec0c932ce01",
+          "meanAmount": "23.469141558323308306974",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "b2ad66ce-c78d-11e6-9d9d-cec0c932ce01",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/b2ad66ce-c78d-11e6-9d9d-cec0c932ce01.xml",
+            "@version": "03.00.014",
+            "common:shortDescription": [
+              {
+                "#text": "Water use",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "水资源消耗",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        {
+          "key": "6209b35f-9447-40b5-b68c-a1099e3674a0",
+          "meanAmount": "1.5197221571814565",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "6209b35f-9447-40b5-b68c-a1099e3674a0",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/6209b35f-9447-40b5-b68c-a1099e3674a0.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Climate change",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "气候变化",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        {
+          "key": "7fce5b3a-66b8-4ce1-91e8-a925aee1f186",
+          "meanAmount": "1.5197221571814565",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "7fce5b3a-66b8-4ce1-91e8-a925aee1f186",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/7fce5b3a-66b8-4ce1-91e8-a925aee1f186.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Climate change-Fossil",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "气候变化-化石源",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        {
+          "key": "b5c602c6-def3-11e6-bf01-fe55135034f3",
+          "meanAmount": "3.6258561356331123888e-8",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "b5c602c6-def3-11e6-bf01-fe55135034f3",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/b5c602c6-def3-11e6-bf01-fe55135034f3.xml",
+            "@version": "02.00.011",
+            "common:shortDescription": [
+              {
+                "#text": "EF-particulate Matter",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "颗粒物",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        {
+          "key": "b5c610fe-def3-11e6-bf01-fe55135034f3",
+          "meanAmount": "0.04962549807912997124346",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "b5c610fe-def3-11e6-bf01-fe55135034f3",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/b5c610fe-def3-11e6-bf01-fe55135034f3.xml",
+            "@version": "02.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Photochemical ozone formation - human health",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "光化学烟雾, 人类健康",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        {
+          "key": "b5c611c6-def3-11e6-bf01-fe55135034f3",
+          "meanAmount": "0.0369297079936749838992",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "b5c611c6-def3-11e6-bf01-fe55135034f3",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/b5c611c6-def3-11e6-bf01-fe55135034f3.xml",
+            "@version": "01.04.000",
+            "common:shortDescription": [
+              {
+                "#text": "Acidification",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "酸雨",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        {
+          "key": "b5c614d2-def3-11e6-bf01-fe55135034f3",
+          "meanAmount": "0.071778238946833474685",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "b5c614d2-def3-11e6-bf01-fe55135034f3",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/b5c614d2-def3-11e6-bf01-fe55135034f3.xml",
+            "@version": "01.02.009",
+            "common:shortDescription": [
+              {
+                "#text": "Eutrophication, terrestrial",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "富营养化, 陆地",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        {
+          "key": "b5c619fa-def3-11e6-bf01-fe55135034f3",
+          "meanAmount": "0.0176072295383344559206",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "b5c619fa-def3-11e6-bf01-fe55135034f3",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/b5c619fa-def3-11e6-bf01-fe55135034f3.xml",
+            "@version": "02.00.010",
+            "common:shortDescription": [
+              {
+                "#text": "Eutrophication marine",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "富营养化, 海水",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        {
+          "key": "05316e7a-b254-4bea-9cf0-6bf33eb5c630",
+          "meanAmount": "0.001087043028068740001872",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "05316e7a-b254-4bea-9cf0-6bf33eb5c630",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/05316e7a-b254-4bea-9cf0-6bf33eb5c630.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Ecotoxicity, freshwater",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "生态毒性, 淡水",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        {
+          "key": "7cfdcfcf-b222-4b26-888a-a55f9fbf7ac8",
+          "meanAmount": "3.116877601488e-15",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "7cfdcfcf-b222-4b26-888a-a55f9fbf7ac8",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/7cfdcfcf-b222-4b26-888a-a55f9fbf7ac8.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Human toxicity, non-cancer",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "人类毒性, 非致癌",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        {
+          "key": "9d1d43a2-e1aa-4c16-acd4-3dd8a6a2fb85",
+          "meanAmount": "3.116877601488e-15",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "9d1d43a2-e1aa-4c16-acd4-3dd8a6a2fb85",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/9d1d43a2-e1aa-4c16-acd4-3dd8a6a2fb85.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Human toxicity, non-cancer_inorganics",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "人类毒性, 非致癌-无机物",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        },
+        {
+          "key": "dacd48b5-4da5-49aa-aff4-cd5f5495c037",
+          "meanAmount": "0.001087043028068740001872",
+          "referenceToLCIAMethodDataSet": {
+            "@refObjectId": "dacd48b5-4da5-49aa-aff4-cd5f5495c037",
+            "@type": "LCIA method data set",
+            "@uri": "../lciamethods/dacd48b5-4da5-49aa-aff4-cd5f5495c037.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Ecotoxicity, freshwater-inorganics",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "生态毒性, 淡水-无机物",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "针对非合金钢板，卷的从摇篮到大门生产过程进行建模，预期应用于量化非合金钢板，卷的全生命周期的环境足迹。",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "For non-alloy steel plates, the production process of the rolls from the cradle to the gate is modeled. It is expected to be applied to quantify the environmental footprint of the entire life cycle of non-alloy steel plates and rolls.",
+            "@xml:lang": "en"
+          }
+        ],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "1c1ac2be-091a-4d33-b69c-a7617538d3dd",
+          "@type": "contact data set",
+          "@uri": "../contacts/1c1ac2be-091a-4d33-b69c-a7617538d3dd.xml",
+          "@version": "01.00.006",
+          "common:shortDescription": [
+            {
+              "#text": "王环宇",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Wang, Huanyu",
+              "@xml:lang": "en"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-11-17T00:00:00Z"
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.001",
+        "common:dateOfLastRevision": "2026-11-17T00:00:00Z",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/datasetdetail/process.xhtml?uuid=0f02f7e6-a51d-4453-b1e3-5325a370b930&version=01.01.001",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.04663272441948582",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "631f9452-a270-4d64-9103-de9dede592d2",
+            "@type": "flow data set",
+            "@uri": "../flows/631f9452-a270-4d64-9103-de9dede592d2_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Converter gas; converter steelmaking process; production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "转炉煤气; 转炉炼钢工艺; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.04663272441948582"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.004873348837459941",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "5fdac403-9f2c-4a10-b8d6-5367cc9d2d9b",
+            "@type": "flow data set",
+            "@uri": "../flows/5fdac403-9f2c-4a10-b8d6-5367cc9d2d9b_00.00.002.xml",
+            "@version": "00.00.002",
+            "common:shortDescription": [
+              {
+                "#text": "freshwater",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "淡水",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.004873348837459941"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "1e-05",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "8a5de074-3cb9-4fe5-800a-aeeba8069562",
+            "@type": "flow data set",
+            "@uri": "../flows/8a5de074-3cb9-4fe5-800a-aeeba8069562_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "drying natural gas; dehydration adsorption; production mix,at plant; dryness coefficient > 95%",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "干燥天然气; 脱水吸附; 生产混合，在工厂; 干燥系数＞95%",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1e-05"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": {
+            "#text": "原文未区分bio和fossil，根据专家判断,钢铁生产过程中碳排放源此处为fossil）",
+            "@xml:lang": "zh"
+          },
+          "meanAmount": "1.5197221571814565",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-9c13-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-9c13-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "carbon dioxide (fossil)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化碳（化石源）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.5197221571814565"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.0012233189424257942",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "191b44d4-90c9-465a-8802-93a651b4fd52",
+            "@type": "flow data set",
+            "@uri": "../flows/191b44d4-90c9-465a-8802-93a651b4fd52_01.00.004.xml",
+            "@version": "01.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "Nitrogen oxides",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氮氧化物",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0012233189424257942"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.000121",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-97ef-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-97ef-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "chemical oxygen demand",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "化学需氧量",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.000121"
+        },
+        {
+          "@dataSetInternalID": "7",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.021330012258647932",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "293f9fd9-5182-4d35-8aa5-ce73d4f322b7",
+            "@type": "flow data set",
+            "@uri": "../flows/293f9fd9-5182-4d35-8aa5-ce73d4f322b7_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Steam; Industrial boilers produce steam that meets industrial steam standards and is transported through pipelines; Production mix, at plant; 11.0 MPaG",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "蒸汽; 工业锅炉产生，符合工业用蒸汽标准，通过管道输送; 生产混合，在工厂; 11.0 MPaG（表压）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.021330012258647932"
+        },
+        {
+          "@dataSetInternalID": "8",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "2.1812320575417177",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+            "@type": "flow data set",
+            "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Electricity, alternating current; grid-average electricity supply; consumption mix, to user; 1–35 kV",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "电力，交流电; 电网平均供电; 消费组合，到用户; 1–35千伏",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "2.1812320575417177"
+        },
+        {
+          "@dataSetInternalID": "9",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.14751300452506128",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "46e2b1e4-5a4e-4579-b6a2-65b03f9ce825",
+            "@type": "flow data set",
+            "@uri": "../flows/46e2b1e4-5a4e-4579-b6a2-65b03f9ce825_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Compressed air",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "压缩的空气",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.14751300452506128"
+        },
+        {
+          "@dataSetInternalID": "10",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.09552780699722337",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "bd4b0f96-2090-4806-a648-335ab20ff401",
+            "@type": "flow data set",
+            "@uri": "../flows/bd4b0f96-2090-4806-a648-335ab20ff401_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Industrial oxygen; industrial oxygen separation; normal-condition volume basis; production mix, at plant; volume reference; 1.429 kg/Nm3",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "工业氧气; 工业氧气分离；标准状态体积基准; 生产混合，在工厂; 体积基准；1.429 kg/Nm3",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.09552780699722337"
+        },
+        {
+          "@dataSetInternalID": "11",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "2e-05",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "67bb2ea6-2fd8-43c5-b227-bca12040b773",
+            "@type": "flow data set",
+            "@uri": "../flows/67bb2ea6-2fd8-43c5-b227-bca12040b773_01.01.004.xml",
+            "@version": "01.01.004",
+            "common:shortDescription": [
+              {
+                "#text": "Nitrogen gas",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氮气",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "2e-05"
+        },
+        {
+          "@dataSetInternalID": "12",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "1",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "ce3ac926-5d6f-4558-9edc-67179d93dde4",
+            "@type": "flow data set",
+            "@uri": "../flows/ce3ac926-5d6f-4558-9edc-67179d93dde4_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Non-Alloy Steel; Rolled but not further processed; production mix, at plant; Carbon content 0.12-0.22%",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "非合金钢板，卷; 热轧后未经进一步加工; 生产混合，在工厂; 含碳量0.12-0.22%",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1"
+        },
+        {
+          "@dataSetInternalID": "13",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "BFG",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "高炉煤气",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.5097763186077534",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "67d9fe25-51ed-4d41-af35-f033a752d042",
+            "@type": "flow data set",
+            "@uri": "../flows/67d9fe25-51ed-4d41-af35-f033a752d042_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Blast furnace gas; Blast furnace ironmaking process; Production mix, in the factory",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "高炉煤气; 高炉炼铁工艺; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.5097763186077534"
+        },
+        {
+          "@dataSetInternalID": "14",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.15555232112785547",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "32ab44a2-c912-4c1f-98cf-856a24b3f99a",
+            "@type": "flow data set",
+            "@uri": "../flows/32ab44a2-c912-4c1f-98cf-856a24b3f99a_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "coke oven gas; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "焦炉煤气; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.15555232112785547"
+        },
+        {
+          "@dataSetInternalID": "15",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.38306312996315806",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "6cb5e364-ba39-4009-8b40-a76fdc88bc42",
+            "@type": "flow data set",
+            "@uri": "../flows/6cb5e364-ba39-4009-8b40-a76fdc88bc42_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Scrap Steel; Pretreatment, melting, sorting; Handle mixing in the factory",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "钢铁废碎料; 预处理，熔炼、分拣; 处理混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.38306312996315806"
+        },
+        {
+          "@dataSetInternalID": "16",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.06941467679809193",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "c28c9315-f4c9-4cfc-9463-872e47fc133f",
+            "@type": "flow data set",
+            "@uri": "../flows/c28c9315-f4c9-4cfc-9463-872e47fc133f_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Quicklime; Calcined industrial lime,unhydrated supply; Production mix,at plant,supply geography unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "生石灰; 煅烧工业石灰，未水化供货; 生产混合，在工厂，供应地域未指定",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.06941467679809193"
+        },
+        {
+          "@dataSetInternalID": "17",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.0004804371768",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "c2c70bef-5b23-4f7c-8fc8-ae4b5a844396",
+            "@type": "flow data set",
+            "@uri": "../flows/c2c70bef-5b23-4f7c-8fc8-ae4b5a844396_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Graphite electrode; Electrode material preparation; Production mix, in the factory",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "石墨电极; 电极材料制备; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0004804371768"
+        },
+        {
+          "@dataSetInternalID": "18",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "4.1416998e-05",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "c3bf6490-9db4-45ed-96fb-dcab7bbc7c65",
+            "@type": "flow data set",
+            "@uri": "../flows/c3bf6490-9db4-45ed-96fb-dcab7bbc7c65_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Nitric oxide; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "一氧化氮; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "4.1416998e-05"
+        },
+        {
+          "@dataSetInternalID": "19",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "1.65667992e-05",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e34ce81d-4b72-4ea7-b914-9ca973e2f017",
+            "@type": "flow data set",
+            "@uri": "../flows/e34ce81d-4b72-4ea7-b914-9ca973e2f017_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Argon, liquid; liquid; production mix,at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "液态氩; 液体; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.65667992e-05"
+        },
+        {
+          "@dataSetInternalID": "20",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.011959119875320974",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "02bb10a7-9104-49e4-88d9-119c33628d96",
+            "@type": "flow data set",
+            "@uri": "../flows/02bb10a7-9104-49e4-88d9-119c33628d96_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Refractory material; primary production route; consumption mix",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "耐火材料; 原生生产路线; 消费混合",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.011959119875320974"
+        },
+        {
+          "@dataSetInternalID": "21",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.581940581907863",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "5a8af077-4b13-4311-abd4-e2d7316476d4",
+            "@type": "flow data set",
+            "@uri": "../flows/5a8af077-4b13-4311-abd4-e2d7316476d4_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "slag; Steel production process; mainly oxides (silicon dioxide, aluminium oxide, calcium oxide, magnesium oxide), often containing sulfides and a small amount of entrained metals; Production mixing, in the steel mill.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "炉渣; 钢铁生产工艺；组成主要为氧化物（二氧化硅、氧化铝、氧化钙、氧化镁），常含硫化物并夹带少量金属; 生产混合，在钢厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.581940581907863"
+        },
+        {
+          "@dataSetInternalID": "22",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.009666873910039429",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-a70a-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-a70a-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "particles (> PM10)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "颗粒物（> PM10）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.009666873910039429"
+        },
+        {
+          "@dataSetInternalID": "23",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": {
+            "#text": "原文未区分bio和fossil，根据专家判断此处为carbon monoxide (fossil)",
+            "@xml:lang": "zh"
+          },
+          "meanAmount": "0.047611458286730524",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "153f58ea-cb43-4b9d-b3fd-5280d020c114",
+            "@type": "flow data set",
+            "@uri": "../flows/153f58ea-cb43-4b9d-b3fd-5280d020c114_01.00.004.xml",
+            "@version": "01.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "carbon monoxide (fossil)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "一氧化碳（化石）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.047611458286730524"
+        },
+        {
+          "@dataSetInternalID": "24",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.0047256794718",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "1c12f67a-1c27-4514-80ed-e22c252d6d89",
+            "@type": "flow data set",
+            "@uri": "../flows/1c12f67a-1c27-4514-80ed-e22c252d6d89_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Iron losses from splashing; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "飞溅铁损失; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0047256794718"
+        },
+        {
+          "@dataSetInternalID": "25",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "meanAmount": "8.661384974842193e-10",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "7016233b-f660-4bba-a6b4-ca84c588b3e6",
+            "@type": "flow data set",
+            "@uri": "../flows/7016233b-f660-4bba-a6b4-ca84c588b3e6_00.00.002.xml",
+            "@version": "00.00.002",
+            "common:shortDescription": [
+              {
+                "#text": "dibenzo-p-dioxin",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二苯并-p-二恶英",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "8.661384974842193e-10"
+        },
+        {
+          "@dataSetInternalID": "26",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "meanAmount": "8.2833996e-09",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-93fd-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-93fd-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "fluoride",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氟化物",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "8.2833996e-09"
+        },
+        {
+          "@dataSetInternalID": "27",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.02534903227634275",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-a826-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-a826-0050c2490048_03.00.006.xml",
+            "@version": "03.00.006",
+            "common:shortDescription": [
+              {
+                "#text": "dolomite; crushing and grinding through 200 mesh sieve; Production mixing, in the factory",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "白云石; 粉碎并研磨过200目筛; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.02534903227634275"
+        },
+        {
+          "@dataSetInternalID": "28",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.0013007165595768705",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-97f7-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-97f7-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "fluorspar",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "萤石",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0013007165595768705"
+        },
+        {
+          "@dataSetInternalID": "29",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Circulating water",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "循环水",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "16.674374259503175",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "72b1bfff-9f03-421a-9702-af05b801b665",
+            "@type": "flow data set",
+            "@uri": "../flows/72b1bfff-9f03-421a-9702-af05b801b665_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Circulating water; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "循环水; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "16.674374259503175"
+        },
+        {
+          "@dataSetInternalID": "30",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Anthracite",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "无烟煤",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.10755013894358142",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "9ff1d63b-2eab-4f82-969a-71dd1474f0f1",
+            "@type": "flow data set",
+            "@uri": "../flows/9ff1d63b-2eab-4f82-969a-71dd1474f0f1_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "hard coal, anthracite; washing and processing; production mix, in the coal washing plant; 27.631MJ/kg net heating value",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硬煤，无烟煤; 洗选加工处理; 生产混合，在洗煤厂; 27.631MJ/kg 净热值",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.10755013894358142"
+        },
+        {
+          "@dataSetInternalID": "31",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Bituminous coal",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "烟煤",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.06904637070420555",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "537d7b03-8294-4f9e-b44d-20855a409a7f",
+            "@type": "flow data set",
+            "@uri": "../flows/537d7b03-8294-4f9e-b44d-20855a409a7f_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Cleaned coal; washing and processing; production mix, in the coal washing plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "洗精煤; 洗选加工处理; 生产混合，在洗煤厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.06904637070420555"
+        },
+        {
+          "@dataSetInternalID": "32",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Dust and mud",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "除尘灰与污泥",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.03360184445573582",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e922457d-a5a2-4a7d-b158-b46b86d12614",
+            "@type": "flow data set",
+            "@uri": "../flows/e922457d-a5a2-4a7d-b158-b46b86d12614_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "blast furnace dust; blast furnace dust recovery; waste flow, at point of generation",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "高炉粉尘; 高炉粉尘回收; 废物流，在产生点",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.03360184445573582"
+        },
+        {
+          "@dataSetInternalID": "33",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.0007303678180093558",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-ac4b-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-ac4b-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "sulfur dioxide",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化硫",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": {
+              "@refObjectId": "22c0bea4-35ec-46f6-a15a-bbd0d7104894",
+              "@type": "source data set",
+              "@uri": "../sources/22c0bea4-35ec-46f6-a15a-bbd0d7104894.xml",
+              "@version": "01.00.005",
+              "common:shortDescription": [
+                {
+                  "#text": "Liang Tian. Study on Environmental Impact Assessment and green Development of typical Iron and steel enterprises based on life Cycle Assessment (Zhengzhou University, 2020).",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "梁田. 基于生命周期评价的典型钢铁企业环境影响评估及绿色发展研究. (郑州大学, 2020).",
+                  "@xml:lang": "zh"
+                }
+              ]
+            }
+          },
+          "resultingAmount": "0.0007303678180093558"
+        },
+        {
+          "@dataSetInternalID": "34",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.5393353316881084",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "537d7b03-8294-4f9e-b44d-20855a409a7f",
+            "@type": "flow data set",
+            "@uri": "../flows/537d7b03-8294-4f9e-b44d-20855a409a7f_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Cleaned coal; washing and processing; production mix, in the coal washing plant; Default net calorific value 26.377 MJ/kg (GB/T 2589—2020)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "洗精煤; 洗选加工处理; 生产混合，在洗煤厂; 缺省低位发热量26.377 MJ/kg（GB/T 2589—2020）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.5393353316881084"
+        },
+        {
+          "@dataSetInternalID": "35",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.12098849949293425",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "c7d45c5f-9cab-4706-bde4-38a6ce2914da",
+            "@type": "flow data set",
+            "@uri": "../flows/c7d45c5f-9cab-4706-bde4-38a6ce2914da_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Coal gas; Coal gasification process, in compliance with industrial emission standards; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "煤气; 煤气化工艺，符合工业排放标准; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.12098849949293425"
+        },
+        {
+          "@dataSetInternalID": "36",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.01756925701711262",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "5e14a4df-e90c-4654-be3d-988d0d17159c",
+            "@type": "flow data set",
+            "@uri": "../flows/5e14a4df-e90c-4654-be3d-988d0d17159c_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Wash oil; coal tar distillation process; production mix, at plant; 33.453 MJ/kg net calorific value",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "洗油; 煤焦油精馏工艺; 生产混合，在工厂; 33.453 MJ/kg 净热值",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.01756925701711262"
+        },
+        {
+          "@dataSetInternalID": "37",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.003955125765712795",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "f65ee1d0-b348-473f-8e40-cb68f217f804",
+            "@type": "flow data set",
+            "@uri": "../flows/f65ee1d0-b348-473f-8e40-cb68f217f804_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Sulfuric Acid",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硫酸",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.003955125765712795"
+        },
+        {
+          "@dataSetInternalID": "38",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "1.2257621174729733e-06",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e0abcced-0611-4c24-9290-5a2c5a0c4169",
+            "@type": "flow data set",
+            "@uri": "../flows/e0abcced-0611-4c24-9290-5a2c5a0c4169_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Sodium hydroxide; industrial grade; Production mix, at plant; purity: 95%-98%",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氢氧化钠; 工业级; 生产混合，在工厂; 纯度：95%–98%",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.2257621174729733e-06"
+        },
+        {
+          "@dataSetInternalID": "39",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.01470914540967568",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "176de006-c7be-47ad-be03-2ce15e99c6ff",
+            "@type": "flow data set",
+            "@uri": "../flows/176de006-c7be-47ad-be03-2ce15e99c6ff_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Coal tar; Coal carbonization process; production mix, at plant; 33.453 MJ/kg net calorific value",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "煤焦油; 煤炭干馏工艺; 生产混合，在工厂; 33.453 MJ/kg 净热值",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.01470914540967568"
+        },
+        {
+          "@dataSetInternalID": "40",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.004494461097400903",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "521f59f8-548c-43c8-a6e5-51c11d153cb2",
+            "@type": "flow data set",
+            "@uri": "../flows/521f59f8-548c-43c8-a6e5-51c11d153cb2_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Crude benzene; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "粗苯; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.004494461097400903"
+        },
+        {
+          "@dataSetInternalID": "41",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.005311635842382885",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "8c6f0cbb-16d7-4dc9-8d55-e8dea17d7faf",
+            "@type": "flow data set",
+            "@uri": "../flows/8c6f0cbb-16d7-4dc9-8d55-e8dea17d7faf_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Ammonium sulfate; Preparation of ammonium sulfate; Production mix, in the factory",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硫酸铵; 硫酸铵的制备; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.005311635842382885"
+        },
+        {
+          "@dataSetInternalID": "42",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.0004085873724909911",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "2905ed32-6556-11dd-ad8b-0800200c9a66",
+            "@type": "flow data set",
+            "@uri": "../flows/2905ed32-6556-11dd-ad8b-0800200c9a66_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "sulfur",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硫",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0004085873724909911"
+        },
+        {
+          "@dataSetInternalID": "43",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "1.2257621174729736e-05",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4d9a8790-3ddd-11dd-9368-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/4d9a8790-3ddd-11dd-9368-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "particles (PM2.5)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "颗粒物 (PM2.5)",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.2257621174729736e-05"
+        },
+        {
+          "@dataSetInternalID": "44",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "8.988922194801805e-08",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "80ba09d6-c428-40b8-a0b2-ef52d0501f57",
+            "@type": "flow data set",
+            "@uri": "../flows/80ba09d6-c428-40b8-a0b2-ef52d0501f57_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Benzopyrene; high-temperature treatment; At the chemical plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "苯并芘; 高温处理; 在化工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "8.988922194801805e-08"
+        },
+        {
+          "@dataSetInternalID": "45",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "2.451524234945947e-05",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "cff6bba8-920e-4f83-9b5e-e36a6db83e10",
+            "@type": "flow data set",
+            "@uri": "../flows/cff6bba8-920e-4f83-9b5e-e36a6db83e10_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Coal tar, residue; tar production process; production mix, at plant; 31.4 MJ/kg net calorific value",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "焦油渣; 焦油生产工艺; 生产混合，在工厂; 31.4 MJ/kg 净热值",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "2.451524234945947e-05"
+        },
+        {
+          "@dataSetInternalID": "46",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "4.0858737249099116e-08",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "3c3310c6-754d-4cc0-9986-9e1be318a5d7",
+            "@type": "flow data set",
+            "@uri": "../flows/3c3310c6-754d-4cc0-9986-9e1be318a5d7_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Asphalt residue; asphalt production process; production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "沥青渣; 沥青生产工艺; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "4.0858737249099116e-08"
+        },
+        {
+          "@dataSetInternalID": "47",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Z04",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "来源子集 Z04",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "4.524130584552677",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "961fd7b3-4d9f-41bc-b703-44cdc4151a4f",
+            "@type": "flow data set",
+            "@uri": "../flows/961fd7b3-4d9f-41bc-b703-44cdc4151a4f_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Iron ore; mechanical mining and transportation; consumption mix",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "铁矿石; 机械开采，运输; 消费混合",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "4.524130584552677"
+        },
+        {
+          "@dataSetInternalID": "48",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Z04",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "来源子集 Z04",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "2.8892475188285798",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "39cedcf1-3637-4d05-b243-0bb86092c70a",
+            "@type": "flow data set",
+            "@uri": "../flows/39cedcf1-3637-4d05-b243-0bb86092c70a_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tailings, unspecified; Ore beneficiation process; production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "尾矿; 选矿工艺; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "2.8892475188285798"
+        },
+        {
+          "@dataSetInternalID": "49",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.00043102993287885564",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "ee92a992-3c2a-4d0b-b23a-fac001ea6e80",
+            "@type": "flow data set",
+            "@uri": "../flows/ee92a992-3c2a-4d0b-b23a-fac001ea6e80_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Solid suspension; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "固体悬浮物; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00043102993287885564"
+        },
+        {
+          "@dataSetInternalID": "50",
+          "dataDerivationTypeStatus": "Missing unimportant",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.1413584071173221",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "7bc0ad3c-fedc-42c0-8c2a-78ce48e5ebd8",
+            "@type": "flow data set",
+            "@uri": "../flows/7bc0ad3c-fedc-42c0-8c2a-78ce48e5ebd8_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Quicklime, milled, loose; milled, loose; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "生石灰，磨碎的，散装; 磨碎的，散装; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.1413584071173221"
+        },
+        {
+          "@dataSetInternalID": "51",
+          "dataDerivationTypeStatus": "Missing unimportant",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.0001775076319465459",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "a4589f17-94c5-492b-80fc-2901e126356e",
+            "@type": "flow data set",
+            "@uri": "../flows/a4589f17-94c5-492b-80fc-2901e126356e_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "dust; Steel production and smelting process; Production mix, at plant.; The particle size is ≤1μm.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "烟尘; 钢铁生产冶炼工艺; 生产混合，在工厂; 粒径≤1μm",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0001775076319465459"
+        },
+        {
+          "@dataSetInternalID": "52",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.002913402318137927",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-9634-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-9634-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "bentonite",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "膨润土",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.002913402318137927"
+        },
+        {
+          "@dataSetInternalID": "53",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Raw coal",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "原煤",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.005788131154176677",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "2377d39a-0176-44bd-8ff8-1e2c47c02830",
+            "@type": "flow data set",
+            "@uri": "../flows/2377d39a-0176-44bd-8ff8-1e2c47c02830_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "raw coal; unprocessed; production mix, in the coal mine; 20.934 MJ/kg net heating value",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "原煤; 未经加工处理; 生产混合，在煤矿; 20.934 MJ/kg 净热值",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.005788131154176677"
+        },
+        {
+          "@dataSetInternalID": "54",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.008369334733423545",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "ec8ad79d-5262-434f-ac96-79781f80cfa8",
+            "@type": "flow data set",
+            "@uri": "../flows/ec8ad79d-5262-434f-ac96-79781f80cfa8_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Silicomanganese; Production mixing, in the factory.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硅锰合金; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.008369334733423545"
+        },
+        {
+          "@dataSetInternalID": "55",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.00010461668416779432",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4d9a8790-3ddd-11dd-9368-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/4d9a8790-3ddd-11dd-9368-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "particles (PM2.5)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "颗粒物 (PM2.5)",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00010461668416779432"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "typeOfDataSet": "Partly terminated system"
+      },
+      "completeness": {
+        "completenessElementaryFlows": {}
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "1adb438d-4a8b-4919-885e-0a66da3c0f2a",
+            "@type": "source data set",
+            "@uri": "../sources/1adb438d-4a8b-4919-885e-0a66da3c0f2a_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ISO 14044:2006 Environmental management — Life cycle assessment — Requirements and guidelines",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "ISO 14044:2006 环境管理——生命周期评价——要求与指南",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "1 kg/year; reference-flow fallback because neither Na et al. (2024) nor NBS/CISA disaggregates standalone Chinese non-alloy steel plate annual tonnage (macro context only: China 2024 crude steel = 1005090000000 kg/year, steel products = 1399670000000 kg/year, NBS).",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 kg/年；参考流回退记录（Na et al., 2024 及国家统计局/中钢协均未单列中国非合金钢板独立年产量；宏观背景参考：2024 年中国粗钢产量 1005090000000 kg/年、钢材产量 1399670000000 kg/年，国家统计局）。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "在完整性方面，本数据集已包含所有已知的、对系统功能有显著贡献的物质流、能量流和排放流。数据切断方面，排除行政管理、研发、员工通勤等非生产活动;忽略非核心辅助设施建设投入;切断占比低于1%且无显著毒性的微量辅助材料及非核心再生处置过程。",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "In terms of completeness, this dataset has included all known material flows, energy flows and emission flows that significantly contribute to the system function. In terms of data cutting, administrative management, research and development, employee commuting, etc. are excluded as non-production activities; non-core auxiliary construction investment is ignored; minor auxiliary materials with a proportion lower than 1% and no significant toxicity are cut off, as well as non-core recycling disposal processes.",
+            "@xml:lang": "en"
+          }
+        ],
+        "referenceToDataSource": [
+          {
+            "@refObjectId": "4a77bc88-55e7-4bb3-abca-8d79189495fe",
+            "@type": "source data set",
+            "@uri": "../sources/4a77bc88-55e7-4bb3-abca-8d79189495fe_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Na, H., Yuan, Y., Du, T., et al. (2024). Multi-process production occurs in the iron and steel industry, supporting 'dual carbon' target: An in-depth study of CO2 emissions from different processes. Journal of Environmental Sciences, 140, 46–58.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "那洪明, 袁宇星, 杜涛等 (2024)：钢铁行业多工艺生产支撑“双碳”目标——不同工艺二氧化碳排放深度研究，《Journal of Environmental Sciences》140: 46–58",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "57a0689d-c21f-4136-9437-0e1e196f0194",
+            "@type": "source data set",
+            "@uri": "../sources/57a0689d-c21f-4136-9437-0e1e196f0194_01.00.005.xml",
+            "@version": "01.00.005",
+            "common:shortDescription": [
+              {
+                "#text": "Wei Chen, Qian Zhang, Chengxin Wang (2022). Environmental sustainability challenges of China’s steel production: Impact-oriented water, carbon and fossil energy footprints assessment. Ecological Indicators. DOI: 10.1016/j.ecolind.2022.108660.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "陈伟、张倩、王成新 (2022)：《中国钢铁生产的环境可持续性挑战：面向影响的水、碳与化石能源足迹评估》，Ecological Indicators，DOI：10.1016/j.ecolind.2022.108660。",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "22c0bea4-35ec-46f6-a15a-bbd0d7104894",
+            "@type": "source data set",
+            "@uri": "../sources/22c0bea4-35ec-46f6-a15a-bbd0d7104894_01.00.005.xml",
+            "@version": "01.00.005",
+            "common:shortDescription": [
+              {
+                "#text": "Liang Tian (2020). Study on Environmental Impact Assessment and green Development of typical Iron and steel enterprises based on life Cycle Assessment. Zhengzhou University.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "梁田 (2020)：《基于生命周期评价的典型钢铁企业环境影响评估及绿色发展研究》，郑州大学。",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "e50fde64-0bfb-48d3-9003-8342b5e8941a",
+            "@type": "source data set",
+            "@uri": "../sources/e50fde64-0bfb-48d3-9003-8342b5e8941a_01.00.005.xml",
+            "@version": "01.00.005",
+            "common:shortDescription": [
+              {
+                "#text": "Liu Wei (2006). Research on Analytical methods in LCI data quality System. Beijing University of Technology.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "刘微 (2006)：《LCI数据质量体系中的分析方法研究》，北京工业大学。",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        ]
+      },
+      "validation": {
+        "review": {
+          "@type": "Not reviewed",
+          "common:otherReviewDetails": [],
+          "common:reviewDetails": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of basic metals",
+                "@classId": "24",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of basic iron and steel",
+                "@classId": "241",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of basic iron and steel",
+                "@classId": "2410",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "0f02f7e6-a51d-4453-b1e3-5325a370b930",
+        "common:generalComment": [
+          {
+            "#text": "针对非合金钢板、卷的从摇篮到大门部分终止系统（Partly terminated system）数据集，涵盖中国典型高炉–转炉长流程中上游铁矿采选、焦化、烧结、球团、炼铁、炼钢、连铸及热轧全过程。A07 质量平衡复核：含固体物料与反应气态物料输入约 5.838 kg（含铁矿石 4.524 kg 减去选矿尾矿 2.889 kg 折合铁精矿 1.635 kg、洗精煤/无烟煤/烟煤/原煤合计 0.722 kg、外购废钢 0.383 kg、石灰石/生石灰/白云石等熔剂、硅锰合金 0.00837 kg），另计入工业氧气 0.0955 Nm3（约 0.136 kg）及助燃空气中的氧；总质量输出约 6.780 kg（含 1.000 kg 非合金钢板卷、0.691 kg 副产高炉煤气/焦炉煤气/煤焦油/粗苯/硫酸铵、3.510 kg 尾矿/炉渣/除尘灰及 1.580 kg 气体与水体排放，其中 CO2 1.520 kg 含碳氧化合态氧约 1.105 kg），元素与质量流闭合合理。Na et al. (2024)（4a77bc88@01.01.001）交叉印证了高炉–转炉–热轧吨钢铁料负荷（约 1.618 kg 烧结+球团+块矿）与碳排水平（1.417 kg CO2/kg 粗钢对比本清单 1.520 kg CO2/kg 轧制板卷）；选矿尾矿、焦化副产品、铁合金及非 CO2 污染物由既有中国钢铁 LCI 文献（Chen et al., 2022; Liang, 2020; Liu, 2006）继承。注意 0f02f7e6@01.01.000 为另一作者未公开的 Model 关联记录，而本修订对象 0f02f7e6@01.01.001 为独立部分终止系统过程（model_id=NULL）。 [根因并行修复（2026-11-18）：D4:f097a1b3->4d9a8790]",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "Cradle-to-gate partly terminated system dataset for non-alloy steel plate and coil production in China via the integrated BF–BOF route, covering ore mining/beneficiation, coking, sintering, pelletizing, ironmaking, steelmaking, continuous casting, and hot rolling. A07 mass balance check: process mass inputs total ~5.838 kg (4.524 kg iron ore minus 2.889 kg tailings = 1.635 kg iron concentrate; 0.722 kg total coals; 0.383 kg scrap steel; fluxes and 0.00837 kg silicomanganese), plus 0.0955 Nm3 (~0.136 kg) industrial oxygen and combustion-air O2; total mass outputs are ~6.780 kg (1.000 kg steel plate/coil, 0.691 kg recovered fuel gases/coking chemical co-products, 3.510 kg tailings/slag/dusts, and 1.580 kg elementary emissions including 1.520 kg CO2 carrying ~1.105 kg combined oxygen). Na et al. (2024, 4a77bc88@01.01.001) corroborates China BF–BOF iron burden (~1.618 kg/kg crude steel vs 1.635 kg concentrate here) and carbon intensity (1.417 kg CO2/kg crude steel vs 1.520 kg CO2/kg rolled plate here), while beneficiation tailings, coking co-products, ferroalloys, and non-CO2 pollutants trace to companion Chinese steel LCI studies (Chen et al., 2022; Liang, 2020; Liu, 2006). Note: 0f02f7e6@01.01.000 belongs to another owner with model_id=0f02f7e6, whereas this revision target 0f02f7e6@01.01.001 is a standalone partly terminated system process (model_id=NULL). [Root-cause parallel repair (2026-11-18): D4:f097a1b3->4d9a8790]",
+            "@xml:lang": "en"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Non-Alloy Steel",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "非合金钢板，卷",
+              "@xml:lang": "zh"
+            }
+          ],
+          "functionalUnitFlowProperties": [
+            {
+              "#text": "Mass basis; 1 kg quantitative reference (carbon content 0.12–0.22%)",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "质量基准；1 kg 定量参考（含碳量 0.12–0.22%）",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Production mix, at plant",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生产混合，在工厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Rolled but not further processed; cradle-to-gate blast furnace–basic oxygen furnace route",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "热轧后未经进一步加工；高炉–转炉摇篮到大门全流程",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN"
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": [
+          {
+            "#text": "Quantitative reference: 1 kg of Non-Alloy Steel (hot-rolled plates and coils, carbon content 0.12–0.22%), output.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "定量参考：1 kg 非合金钢板，卷（热轧后未经进一步加工，含碳量 0.12–0.22%），方向为产出。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToReferenceFlow": "12"
+      },
+      "technology": {
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "Non-alloy steel plate, roll production, nested model, for the partial termination system assessment of non-alloy steel plates and rolls",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "非合金钢板，卷生产，嵌套模型，用于非合金钢板，卷的部分终止系统评估",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2025
+      }
+    }
+  }
+}

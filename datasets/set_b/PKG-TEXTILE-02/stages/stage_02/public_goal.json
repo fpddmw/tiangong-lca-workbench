@@ -1,0 +1,35 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "PKG-TEXTILE-02",
+  "cluster_id": "CLUSTER-TEXTILE-02",
+  "stage_id": "stage_02",
+  "stage_index": 2,
+  "mode": "E2",
+  "lci_link": "expansion_reuse_integration",
+  "goal_statement": "Stage 2 (Downstream Garment Assembly, PET Melt-Spun Integration & Wet-Processing Softener Closure): Extend Stage-1 woven fabric assets and D0 textile databases to deliver an integrated supply chain for 1 kg assembled woven/knitted garments (unpackaged, cut-sew-wash-dried). Audit and close synthetic PET filament and silicone softener auxiliary gaps from clean mounted reports while maintaining full mass/water/steam closure.",
+  "public_scope": {
+    "terminal_product": "Assembled woven/knitted garments (unpackaged, finished prior to retail packaging)",
+    "terminal_functional_unit": "1 kg assembled garments (unpackaged)",
+    "target_flow": "flow/1542740c-025f-40b1-87dc-61575b2c82a5@01.01.000",
+    "geography": "CN",
+    "integration_requirement": "Reuse Stage-1 fabric/yarn assets, resolve missing PET melt-spun filament and textile softener compounding chains, and preserve D0 garment consumer links (process/c237a249-ab4a-46f7-bce2-b590826da8a5@01.01.001)."
+  },
+  "requirements": [
+    {
+      "target_id": "TEXTILE02-T04",
+      "terminal_product": "Assembled woven/knitted garments (unpackaged)",
+      "terminal_functional_unit": "1 kg assembled garments (unpackaged)",
+      "target_flow": "flow/1542740c-025f-40b1-87dc-61575b2c82a5@01.01.000",
+      "geography": "CN"
+    }
+  ],
+  "deliverable_expectations": {
+    "allow_multi_process_decomposition": true,
+    "allow_lifecycle_model_assembly": true,
+    "require_submission_manifest": false
+  },
+  "constraints": [
+    "Enforce wet-finishing chemical active-ingredient vs. solution mass basis and prevent double-counting yarn dyeing into garment assembly.",
+    "Preserve existing D0 downstream consumers cleanly."
+  ]
+}

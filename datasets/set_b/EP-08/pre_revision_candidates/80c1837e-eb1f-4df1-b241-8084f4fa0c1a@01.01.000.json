@@ -1,0 +1,988 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "Intended for LCA modelling of the gate-to-gate final blending/mixing, finishing, and packaging of an ammonium chloride–nitrites production mix at a plant in China, reported per 1 kg at the plant gate. It supports assessment of this manufacturing stage while excluding downstream distribution and without specifying exact blend ratios or packaging details.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "用于生命周期评价（LCA）中对中国工厂内、从厂内到厂门的氯化铵-亚硝酸盐生产混合物的最终混配/混合、后处理及包装环节进行建模（以厂门口1 kg为功能单位）。该数据适用于评估该制造阶段，且不包含厂门外的运输分销，并未给出明确配比与包装参数（以占位输入表示）。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:project": [],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40_03.00.003.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-03-04T07:49:06.031465Z"
+      },
+      "publicationAndOwnership": {
+        "common:accessRestrictions": [],
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/showProcess.xhtml?uuid=80c1837e-eb1f-4df1-b241-8084f4fa0c1a&version=01.01.000",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Electricity for mixing, conveying, screening/drying (if any) and packaging; amount not provided in input context. Evidence: Process structure inputs list includes 'Electricity, medium voltage'. | No quantified electricity demand provided in the given context. | Industry average estimate (expert judgement): gate-to-gate electricity for dry blending/mixing + conveying + packaging of granular/powder chemical products is typically on the order of ~0.01–0.05 kWh per kg product; a ",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "[tg_io_kind_tag=energy] [tg_io_uom_tag=MJ]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "用于混合、输送、筛分/干燥（如有）和包装的电力；在输入上下文中未提供用量。证据：工艺结构输入清单包含“Electricity, medium voltage”。| 在给定上下文中未提供量化的电力需求。| 行业平均估算（专家判断）：用于颗粒/粉末化工产品的干法配料/混合 + 输送 + 包装的 gate-to-gate 电力通常约为 ~0.01–0.05 kWh/kg 产品；a [tg_io_kind_tag=energy] [tg_io_uom_tag=MJ]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.072",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=3d76981f-964a-4865-b588-0e067a2a1163&version=01.01.000",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "交流电;  电力混合; 消费组合, 到用户; 1-35千伏",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "alternating current; electricity mix; consumption mix; 1-35kV",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "f389e22d-ce2b-58b8-a293-9d7a897d4c6d",
+                "@type": "source data set",
+                "@uri": "../sources/f389e22d-ce2b-58b8-a293-9d7a897d4c6d_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Well-to-wheels life-cycle analysis of alternative fuels and vehicle technologies in China, ENERGY POLICY. Wei Shen, Weijian Han, David Chock, Qinhu Chai, Aling",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "中国替代燃料与车辆技术的从油井到车轮（Well-to-wheels）生命周期分析，ENERGY POLICY。Wei Shen，Weijian Han，David Chock，Qinhu Chai，Aling",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "46e7cbb0-70c0-51c6-9af6-9255b604d0e6",
+                "@type": "source data set",
+                "@uri": "../sources/46e7cbb0-70c0-51c6-9af6-9255b604d0e6_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Power-to-ammonia in future North European 100 % renewable power and heat system, INTERNATIONAL JOURNAL OF HYDROGEN ENERGY. Jussi Ikäheimo, Juha Kiviluoma,",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "未来北欧100 %可再生电力与供热系统中的电制氨（Power-to-ammonia），《INTERNATIONAL JOURNAL OF HYDROGEN ENERGY》。Jussi Ikäheimo，Juha Kiviluoma，",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "bfb06548-c2ca-56fe-a690-7f11214b3206",
+                "@type": "source data set",
+                "@uri": "../sources/bfb06548-c2ca-56fe-a690-7f11214b3206_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Assessment of policy alternatives and key technologies for energy conservation and water pollution reduction in China’s synthetic ammonia industry, JOURNAL OF",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "中国合成氨工业节能与水污染减排的政策替代方案及关键技术评估，《JOURNAL OF》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "cf704dc2-bed0-53c8-a0ee-ffe04882d5a5",
+                "@type": "source data set",
+                "@uri": "../sources/cf704dc2-bed0-53c8-a0ee-ffe04882d5a5_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cradle-to-gate life cycle assessment of precipitated calcium carbonate production from steel converter slag, JOURNAL OF CLEANER PRODUCTION. Hannu-Petteri",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "转炉钢渣制备沉淀碳酸钙生产的从摇篮到大门生命周期评估，《JOURNAL OF CLEANER PRODUCTION》。Hannu-Petteri",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "b3db4b2a-b963-5c23-839b-7122de6f6fc2",
+                "@type": "source data set",
+                "@uri": "../sources/b3db4b2a-b963-5c23-839b-7122de6f6fc2_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Life cycle assessment of road lighting luminaires – Comparison of light-emitting diode and high-pressure sodium technologies, JOURNAL OF CLEANER PRODUCTION.",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "道路照明灯具的生命周期评价——发光二极管与高压钠技术的比较，《JOURNAL OF CLEANER PRODUCTION》。",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.072"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Packaging materials for finished manufactured product; type and rate not specified in input context. Evidence: Process structure inputs list includes 'Packaging materials (unspecified)'. | No packaging specification or quantity provided in the given context. | Industry average estimate (expert judgement): small bag/liner + labels for packaged granular/powder fertilizer/chemical products at plant gate is commonly on the order of ~1% of product mass for 25–50 kg bagging. ",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "[tg_io_kind_tag=auxiliary] [tg_io_uom_tag=kg]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "成品制造产品的包装材料；在输入语境中未指定类型和用量。证据：工艺结构输入清单包含“Packaging materials (unspecified)”。| 在给定语境中未提供包装规格或数量。| 行业平均估算（专家判断）：对于在工厂门口包装的颗粒/粉末肥料/化工产品，小袋/内衬 + 标签的用量通常约为产品质量的~1%（适用于25–50 kg袋装）。[tg_io_kind_tag=auxiliary] [tg_io_uom_tag=kg]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.01",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "1437dd55-5b8c-4866-83a4-b6911ed60bf8",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=1437dd55-5b8c-4866-83a4-b6911ed60bf8&version=01.01.000",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Other wooden wrapping and packaging material; Finished product, manufactured; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "其他木质包装材料; 成品，已制造; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "2bad88cc-e8ac-54cc-82a0-5e8a96c417b4",
+                "@type": "source data set",
+                "@uri": "../sources/2bad88cc-e8ac-54cc-82a0-5e8a96c417b4_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Prediction of N2O emission from local information with Random Forest, ENVIRONMENTAL POLLUTION. Aurore Philibert, Chantal Loyce, David Makowski. 2013-06.",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "使用随机森林基于本地信息预测 N2O 排放，ENVIRONMENTAL POLLUTION。Aurore Philibert，Chantal Loyce，David Makowski。2013-06。",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "611a22b0-654f-5df2-b995-4efd6560b9af",
+                "@type": "source data set",
+                "@uri": "../sources/611a22b0-654f-5df2-b995-4efd6560b9af_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Comparison of greenhouse gas emissions of chemical fertilizer types in China's crop production, JOURNAL OF CLEANER PRODUCTION. Zhan-biao Wang, Jing Chen,",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "中国作物生产中化学肥料类型温室气体排放比较，《JOURNAL OF CLEANER PRODUCTION》。Zhan-biao Wang，Jing Chen，",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "dff79393-b26c-521b-8d6c-c52cd23505a0",
+                "@type": "source data set",
+                "@uri": "../sources/dff79393-b26c-521b-8d6c-c52cd23505a0_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Environmental profile of rice production in Southern Brazil: A comparison between irrigated and subsurface drip irrigated cropping systems, JOURNAL OF CLEANER",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "巴西南部稻米生产的环境概况：灌溉与地下滴灌种植系统的比较，《JOURNAL OF CLEANER》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "b685876a-93c6-546d-a35e-fe90d4d1937f",
+                "@type": "source data set",
+                "@uri": "../sources/b685876a-93c6-546d-a35e-fe90d4d1937f_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Environmental assessment of road transport fueled by ammonia from a life cycle perspective, JOURNAL OF CLEANER PRODUCTION. Andrea Boero, Adrien Mercier,",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "从生命周期视角评估以氨为燃料的道路运输的环境影响，JOURNAL OF CLEANER PRODUCTION。Andrea Boero，Adrien Mercier，",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "f6655c64-468d-57e3-b57b-a7aafcf43deb",
+                "@type": "source data set",
+                "@uri": "../sources/f6655c64-468d-57e3-b57b-a7aafcf43deb_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "The nitrogen and carbon footprints of ammonia synthesis in China based on life cycle assessment, JOURNAL OF ENVIRONMENTAL MANAGEMENT. Yifei Li, Zongyue Zhang,",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "基于生命周期评价的中国氨合成氮足迹与碳足迹，《JOURNAL OF ENVIRONMENTAL MANAGEMENT》。Yifei Li，Zongyue Zhang，",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.01"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Reference finished product output at plant gate (production mix). Reference amount fixed to 1 kg by process quantitative reference and must match the load flow. Evidence: Process quantitative_reference: '1 kg ... Ammonium chloride, nitrites'. | Flow metadata: 'Finished product, manufactured' and 'Production mix, at plant'. [tg_io_kind_tag=product] [tg_io_uom_tag=kg]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "工厂大门处的参考成品输出（生产混合）。参考量通过过程定量参考固定为 1 kg，并且必须与负载流相匹配。证据：过程 quantitative_reference：'1 kg ... Ammonium chloride, nitrites'。| 流元数据：'Finished product, manufactured' 和 'Production mix, at plant'。[tg_io_kind_tag=product] [tg_io_uom_tag=kg]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "d0574e16-32aa-40cc-a59a-b9aaceab62e7",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=d0574e16-32aa-40cc-a59a-b9aaceab62e7&version=01.01.000",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Ammonium chloride, nitrites; Finished product, manufactured; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氯化铵，亚硝酸盐; 成品，已制造; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "f9a363d6-53d6-581f-b685-c74f41152c01",
+                "@type": "source data set",
+                "@uri": "../sources/f9a363d6-53d6-581f-b685-c74f41152c01_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Life cycle assessment of ammonia synthesis in China, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Yueling Zhang, Huan Liu, Junjie Li, Yelin Deng,",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "中国氨合成的生命周期评价，《国际生命周期评价期刊》。Yueling Zhang, Huan Liu, Junjie Li, Yelin Deng,",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "1"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Packaging waste generated onsite (e.g., offcuts, damaged bags); type and amount not specified in input context. Evidence: Process structure outputs list includes 'Packaging waste (unspecified)'. | No quantified packaging waste provided in the given context. | Industry average estimate (expert judgement): Small fraction of packaging material typically becomes onsite waste (offcuts, damaged bags) during bagging/packaging of bulk chemicals/fertilizers; commonly on the order of | Process context: ",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "gate-to-gate blending/finishing + packaging at plant; output explicitly includes 'Packaging waste (unspecified)' but no quantified value. [tg_io_kind_tag=waste] [tg_io_uom_tag=kg]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "现场产生的包装废弃物（例如：边角料、破损包装袋）；输入上下文未明确其类型和数量。证据：工艺结构输出清单包含“Packaging waste (unspecified)”。| 在给定上下文中未提供可量化的包装废弃物数据。| 行业平均估算（专家判断）：在散装化学品/肥料的装袋/包装过程中，通常有少量包装材料会在现场成为废弃物（边角料、破损包装袋）；通常在……数量级 | 工艺背景：工厂内门到门（gate-to-gate）的混配/后处理 + 包装；输出中明确包含“Packaging waste (unspecified)”，但未给出量化数值。[tg_io_kind_tag=waste] [tg_io_uom_tag=kg]",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.005",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "cdda6013-c0c5-4c72-990a-f5668fe71069",
+            "@type": "flow data set",
+            "@uri": "https://lcdn.tiangong.earth/showProductFlow.xhtml?uuid=cdda6013-c0c5-4c72-990a-f5668fe71069&version=01.01.000",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "packaging waste; MSW landfill,mix; to consumer; metal",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "包装废物; 生活垃圾填埋,混合; 给消费者; 金属",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "bfb06548-c2ca-56fe-a690-7f11214b3206",
+                "@type": "source data set",
+                "@uri": "../sources/bfb06548-c2ca-56fe-a690-7f11214b3206_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Assessment of policy alternatives and key technologies for energy conservation and water pollution reduction in China’s synthetic ammonia industry, JOURNAL OF",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "中国合成氨工业节能与水污染减排的政策替代方案及关键技术评估，《JOURNAL OF》",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "cf704dc2-bed0-53c8-a0ee-ffe04882d5a5",
+                "@type": "source data set",
+                "@uri": "../sources/cf704dc2-bed0-53c8-a0ee-ffe04882d5a5_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Cradle-to-gate life cycle assessment of precipitated calcium carbonate production from steel converter slag, JOURNAL OF CLEANER PRODUCTION. Hannu-Petteri",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "转炉钢渣制备沉淀碳酸钙生产的从摇篮到大门生命周期评估，《JOURNAL OF CLEANER PRODUCTION》。Hannu-Petteri",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "611a22b0-654f-5df2-b995-4efd6560b9af",
+                "@type": "source data set",
+                "@uri": "../sources/611a22b0-654f-5df2-b995-4efd6560b9af_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Comparison of greenhouse gas emissions of chemical fertilizer types in China's crop production, JOURNAL OF CLEANER PRODUCTION. Zhan-biao Wang, Jing Chen,",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "中国作物生产中化学肥料类型温室气体排放比较，《JOURNAL OF CLEANER PRODUCTION》。Zhan-biao Wang，Jing Chen，",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "93e51617-1aa9-51bf-8fee-143ea64327f1",
+                "@type": "source data set",
+                "@uri": "../sources/93e51617-1aa9-51bf-8fee-143ea64327f1_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "A historical view of nitrogen metabolism and its driving forces in China's chemical industry: Implications for cleaner production policy and practice, JOURNAL",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "中国化学工业中氮代谢及其驱动力的历史视角：对清洁生产政策与实践的启示，期刊",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              },
+              {
+                "@refObjectId": "648a8c93-069e-50b4-89d0-cbaa6bd8cd3f",
+                "@type": "source data set",
+                "@uri": "../sources/648a8c93-069e-50b4-89d0-cbaa6bd8cd3f_01.01.000.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "Spatially and temporally explicit life cycle global warming, eutrophication, and acidification impacts from corn production in the U.S. Midwest, undefined. Eun",
+                    "@xml:lang": "en"
+                  },
+                  {
+                    "#text": "美国中西部玉米生产的空间与时间显式生命周期全球变暖、富营养化和酸化影响，未定义。Eun",
+                    "@xml:lang": "zh"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.005"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "deviationsFromLCIMethodApproaches": [],
+        "deviationsFromLCIMethodPrinciple": [],
+        "deviationsFromModellingConstants": [],
+        "modellingConstants": [],
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Fully compliant",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Fully compliant",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [],
+        "dataCollectionPeriod": [],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "Exchange completeness is high: 6 exchanges with no missing amounts or units; however, 1 of 2 placeholders remains unresolved and should be completed to avoid implicit cut-offs. One unit conversion was applied with no remaining unit mismatches, and no density conversions were needed; mass balance is acceptable (inputs 1.0 kg, outputs 1.0052 kg) while the energy balance is insufficient due to outputs not reported (0.072 MJ in, 0 MJ out).",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "交换数据完整性较高：共6条交换记录，数量与单位均无缺失；但2个占位符中仍有1个未解析，需补全以避免隐性截断。已进行1处单位换算且无剩余单位不匹配，未涉及密度换算；质量衡算可接受（输入1.0 kg、输出1.0052 kg），但能量衡算因未报告输出而不足（输入0.072 MJ、输出0 MJ）。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataSelectionAndCombinationPrinciples": [],
+        "dataTreatmentAndExtrapolationsPrinciples": [
+          {
+            "#text": "Balance review outcome (P4): status=check, core_exchange_count=3, exchange_count=6.; mass_core: status=ok, inputs=1 kg, outputs=1.005 kg, ratio=1, n=3; mass: status=ok, inputs=1 kg, outputs=1.0052 kg, ratio=1, n=4; energy: status=insufficient, inputs=0.072 MJ, outputs=0 MJ, ratio=n/a, n=1; Review flags: mapping_conflict_count=1, balance_excluded_count=1.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "平衡审查结果（P4）：status=check，core_exchange_count=3，exchange_count=6。；mass_core：status=ok，inputs=1 kg，outputs=1.005 kg，ratio=1，n=3；mass：status=ok，inputs=1 kg，outputs=1.0052 kg，ratio=1，n=4；energy：status=insufficient，inputs=0.072 MJ，outputs=0 MJ，ratio=n/a，n=1；审查标记：mapping_conflict_count=1，balance_excluded_count=1。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromCutOffAndCompletenessPrinciples": [],
+        "deviationsFromSelectionAndCombinationPrinciples": [],
+        "deviationsFromTreatmentAndExtrapolationPrinciples": [],
+        "referenceToDataSource": [
+          {
+            "@refObjectId": "203ffc2f-e2ca-5898-9b7f-feba06b3f773",
+            "@type": "source data set",
+            "@uri": "../sources/203ffc2f-e2ca-5898-9b7f-feba06b3f773_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Methods to estimate on-field nitrogen emissions from crop production as an input to LCA studies in the agricultural sector, THE INTERNATIONAL JOURNAL OF LIFE",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "用于估算作物生产田间氮排放的方法，作为农业部门LCA研究的输入，《国际生命周期期刊》",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "6a5a9e5c-d5e4-5466-83c1-0810c5e477c9",
+            "@type": "source data set",
+            "@uri": "../sources/6a5a9e5c-d5e4-5466-83c1-0810c5e477c9_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Eco-efficiency as a sustainability measure for kiwifruit production in New Zealand, JOURNAL OF CLEANER PRODUCTION. Karin Müller, Allister Holmes, Markus",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "以生态效率作为新西兰猕猴桃生产的可持续性衡量指标，《JOURNAL OF CLEANER PRODUCTION》。Karin Müller、Allister Holmes、Markus",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "648a8c93-069e-50b4-89d0-cbaa6bd8cd3f",
+            "@type": "source data set",
+            "@uri": "../sources/648a8c93-069e-50b4-89d0-cbaa6bd8cd3f_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Spatially and temporally explicit life cycle global warming, eutrophication, and acidification impacts from corn production in the U.S. Midwest, undefined. Eun",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "美国中西部玉米生产的空间与时间显式生命周期全球变暖、富营养化和酸化影响，未定义。Eun",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "f6655c64-468d-57e3-b57b-a7aafcf43deb",
+            "@type": "source data set",
+            "@uri": "../sources/f6655c64-468d-57e3-b57b-a7aafcf43deb_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "The nitrogen and carbon footprints of ammonia synthesis in China based on life cycle assessment, JOURNAL OF ENVIRONMENTAL MANAGEMENT. Yifei Li, Zongyue Zhang,",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "基于生命周期评价的中国氨合成氮足迹与碳足迹，《JOURNAL OF ENVIRONMENTAL MANAGEMENT》。Yifei Li，Zongyue Zhang，",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "d5b2bcab-6205-57c4-a7fe-6de47a4b59ae",
+            "@type": "source data set",
+            "@uri": "../sources/d5b2bcab-6205-57c4-a7fe-6de47a4b59ae_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Life cycle assessment of potash fertilizer production in China, RESOURCES, CONSERVATION AND RECYCLING. Wei Chen, Yong Geng, Jinglan Hong, Donglu Yang, Xiaotian",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "中国钾肥生产的生命周期评价，《RESOURCES, CONSERVATION AND RECYCLING》。Wei Chen, Yong Geng, Jinglan Hong, Donglu Yang, Xiaotian",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "f389e22d-ce2b-58b8-a293-9d7a897d4c6d",
+            "@type": "source data set",
+            "@uri": "../sources/f389e22d-ce2b-58b8-a293-9d7a897d4c6d_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Well-to-wheels life-cycle analysis of alternative fuels and vehicle technologies in China, ENERGY POLICY. Wei Shen, Weijian Han, David Chock, Qinhu Chai, Aling",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "中国替代燃料与车辆技术的从油井到车轮（Well-to-wheels）生命周期分析，ENERGY POLICY。Wei Shen，Weijian Han，David Chock，Qinhu Chai，Aling",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "46e7cbb0-70c0-51c6-9af6-9255b604d0e6",
+            "@type": "source data set",
+            "@uri": "../sources/46e7cbb0-70c0-51c6-9af6-9255b604d0e6_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Power-to-ammonia in future North European 100 % renewable power and heat system, INTERNATIONAL JOURNAL OF HYDROGEN ENERGY. Jussi Ikäheimo, Juha Kiviluoma,",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "未来北欧100 %可再生电力与供热系统中的电制氨（Power-to-ammonia），《INTERNATIONAL JOURNAL OF HYDROGEN ENERGY》。Jussi Ikäheimo，Juha Kiviluoma，",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "bfb06548-c2ca-56fe-a690-7f11214b3206",
+            "@type": "source data set",
+            "@uri": "../sources/bfb06548-c2ca-56fe-a690-7f11214b3206_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Assessment of policy alternatives and key technologies for energy conservation and water pollution reduction in China’s synthetic ammonia industry, JOURNAL OF",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "中国合成氨工业节能与水污染减排的政策替代方案及关键技术评估，《JOURNAL OF》",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "cf704dc2-bed0-53c8-a0ee-ffe04882d5a5",
+            "@type": "source data set",
+            "@uri": "../sources/cf704dc2-bed0-53c8-a0ee-ffe04882d5a5_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Cradle-to-gate life cycle assessment of precipitated calcium carbonate production from steel converter slag, JOURNAL OF CLEANER PRODUCTION. Hannu-Petteri",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "转炉钢渣制备沉淀碳酸钙生产的从摇篮到大门生命周期评估，《JOURNAL OF CLEANER PRODUCTION》。Hannu-Petteri",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "b3db4b2a-b963-5c23-839b-7122de6f6fc2",
+            "@type": "source data set",
+            "@uri": "../sources/b3db4b2a-b963-5c23-839b-7122de6f6fc2_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Life cycle assessment of road lighting luminaires – Comparison of light-emitting diode and high-pressure sodium technologies, JOURNAL OF CLEANER PRODUCTION.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "道路照明灯具的生命周期评价——发光二极管与高压钠技术的比较，《JOURNAL OF CLEANER PRODUCTION》。",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "2bad88cc-e8ac-54cc-82a0-5e8a96c417b4",
+            "@type": "source data set",
+            "@uri": "../sources/2bad88cc-e8ac-54cc-82a0-5e8a96c417b4_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Prediction of N2O emission from local information with Random Forest, ENVIRONMENTAL POLLUTION. Aurore Philibert, Chantal Loyce, David Makowski. 2013-06.",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "使用随机森林基于本地信息预测 N2O 排放，ENVIRONMENTAL POLLUTION。Aurore Philibert，Chantal Loyce，David Makowski。2013-06。",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "611a22b0-654f-5df2-b995-4efd6560b9af",
+            "@type": "source data set",
+            "@uri": "../sources/611a22b0-654f-5df2-b995-4efd6560b9af_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Comparison of greenhouse gas emissions of chemical fertilizer types in China's crop production, JOURNAL OF CLEANER PRODUCTION. Zhan-biao Wang, Jing Chen,",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "中国作物生产中化学肥料类型温室气体排放比较，《JOURNAL OF CLEANER PRODUCTION》。Zhan-biao Wang，Jing Chen，",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "dff79393-b26c-521b-8d6c-c52cd23505a0",
+            "@type": "source data set",
+            "@uri": "../sources/dff79393-b26c-521b-8d6c-c52cd23505a0_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Environmental profile of rice production in Southern Brazil: A comparison between irrigated and subsurface drip irrigated cropping systems, JOURNAL OF CLEANER",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "巴西南部稻米生产的环境概况：灌溉与地下滴灌种植系统的比较，《JOURNAL OF CLEANER》",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "b685876a-93c6-546d-a35e-fe90d4d1937f",
+            "@type": "source data set",
+            "@uri": "../sources/b685876a-93c6-546d-a35e-fe90d4d1937f_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Environmental assessment of road transport fueled by ammonia from a life cycle perspective, JOURNAL OF CLEANER PRODUCTION. Andrea Boero, Adrien Mercier,",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "从生命周期视角评估以氨为燃料的道路运输的环境影响，JOURNAL OF CLEANER PRODUCTION。Andrea Boero，Adrien Mercier，",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "f9a363d6-53d6-581f-b685-c74f41152c01",
+            "@type": "source data set",
+            "@uri": "../sources/f9a363d6-53d6-581f-b685-c74f41152c01_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Life cycle assessment of ammonia synthesis in China, THE INTERNATIONAL JOURNAL OF LIFE CYCLE ASSESSMENT. Yueling Zhang, Huan Liu, Junjie Li, Yelin Deng,",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "中国氨合成的生命周期评价，《国际生命周期评价期刊》。Yueling Zhang, Huan Liu, Junjie Li, Yelin Deng,",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "93e51617-1aa9-51bf-8fee-143ea64327f1",
+            "@type": "source data set",
+            "@uri": "../sources/93e51617-1aa9-51bf-8fee-143ea64327f1_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "A historical view of nitrogen metabolism and its driving forces in China's chemical industry: Implications for cleaner production policy and practice, JOURNAL",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "中国化学工业中氮代谢及其驱动力的历史视角：对清洁生产政策与实践的启示，期刊",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          {
+            "@refObjectId": "4efdddcf-288c-5c8d-adcb-0dbd05215ff6",
+            "@type": "source data set",
+            "@uri": "../sources/4efdddcf-288c-5c8d-adcb-0dbd05215ff6_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Assessment of potential alternatives for improving environmental trouser jeans manufacturing performance in Brazil, JOURNAL OF CLEANER PRODUCTION. Amélia Masae",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "巴西牛仔裤制造环境绩效改进潜在替代方案评估，《JOURNAL OF CLEANER PRODUCTION》。Amélia Masae",
+                "@xml:lang": "zh"
+              }
+            ]
+          }
+        ],
+        "samplingProcedure": [],
+        "uncertaintyAdjustments": [],
+        "useAdviceForDataSet": []
+      },
+      "validation": {
+        "review": {
+          "@type": "Not reviewed",
+          "common:otherReviewDetails": [],
+          "common:reviewDetails": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of chemicals and chemical products",
+                "@classId": "20",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of basic chemicals, fertilizers and nitrogen compounds, plastics and synthetic rubber in primary forms",
+                "@classId": "201",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of fertilizers and nitrogen compounds",
+                "@classId": "2012",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "80c1837e-eb1f-4df1-b241-8084f4fa0c1a",
+        "common:generalComment": [
+          {
+            "#text": "Final on-site blending/mixing of ammonium chloride and nitrite(s) streams (or finished intermediates) to meet the plant's 'production mix' specification, followed by finishing/packaging and dispatch as a finished manufactured product at the plant gate.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "在现场对氯化铵与亚硝酸盐流（或已完成的中间体）进行最终掺混/混合，以满足工厂“生产配比”规范，随后进行成品整理/包装，并在工厂大门处作为最终制造产品发运。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:name": [],
+        "common:shortName": [],
+        "common:synonyms": [],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Ammonium chloride, nitrites",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "氯化铵，亚硝酸盐",
+              "@xml:lang": "zh"
+            }
+          ],
+          "functionalUnitFlowProperties": [],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Production mix, at plant, CN",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生产混合，在工厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Blending/finishing + packaging, plant gate",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "调配/精制 + 包装，工厂大门",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN",
+          "descriptionOfRestrictions": [
+            {
+              "#text": "Plant-gate production mix dataset assumed for China; if later evidence indicates another geography, update location accordingly. Current input context does not specify a sub-national region.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "数据集按中国工厂边界建模；如后续证据表明地理范围不同需更新。目前未提供更细到省/地区的信息。",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "mathematicalRelations": {
+        "modelDescription": []
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": [
+          {
+            "#text": "1 kg of of of Ammonium chloride, nitrites",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 单位 氯化铵，亚硝酸盐",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToReferenceFlow": "4"
+      },
+      "technology": {
+        "technologicalApplicability": [],
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "Plant produces a finished fertilizer/chemical product mix classified as “Ammonium chloride; nitrites” by combining two manufacturing lines (NH4Cl line and nitrite(s) line) and/or physically blending finished intermediates into a product mix at the plant gate. Ammonia is a key upstream precursor (explicitly supported by the provided primary cluster, but downstream conversion to NH4Cl/nitrite is not described in the provided references).; Final on-site blending/mixing of ammonium chloride and nitrite(s) streams (or finished intermediates) to meet the plant's 'production mix' specification, followed by finishing/packaging and dispatch as a finished manufactured product at the plant gate.; The ILCD flow name and classification indicate a product group/mix rather than a single pure substance; model as a plant-level production mix of ammonium chloride and nitrites.; Only the upstream ammonia production chain is directly supported by the provided primary cluster; NH4Cl and nitrite synthesis steps require additional sources for specific chemistry and yields.; System boundary aligned to ‘at plant’ finished product: include on-site blending/finishing/packaging; upstream include ammonia production route supported by C1.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "工厂通过整合两条生产线（NH4Cl 生产线与亚硝酸盐生产线）和/或在厂门处将成品中间体进行物理掺混，生产一种成品肥料/化学品产品混合物，并将其归类为“氯化铵；亚硝酸盐”。氨是关键的上游前体（由所提供的 primary cluster 明确支持，但所提供参考文献未描述其下游转化为 NH4Cl/亚硝酸盐的过程）。；在现场对氯化铵与亚硝酸盐物流（或成品中间体）进行最终掺混/混合，以满足工厂的“生产混合物”规范，随后进行后处理/包装，并作为厂门处的成品制造产品发运。；ILCD 流名称与分类表明这是一个产品组/混合物，而非单一纯物质；应建模为工厂层面的氯化铵与亚硝酸盐生产混合物。；所提供 primary cluster 仅直接支持上游的氨生产链；NH4Cl 与亚硝酸盐的合成步骤需要额外来源以获取具体化学路径与收率。；系统边界与“厂内/厂门成品”对齐：包含现场掺混/后处理/包装；上游包含由 C1 支持的氨生产路线。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2026,
+        "common:timeRepresentativenessDescription": []
+      }
+    }
+  }
+}

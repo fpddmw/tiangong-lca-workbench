@@ -1,0 +1,42 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "EP-15",
+  "cluster_id": "CLUSTER-PAPER-WOOD",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "mode": "C2",
+  "lci_link": "construction_admission",
+  "goal_statement": "Stage 1 (Forestry By-products, Wood Residue & Specialty Papermaking Admission): Evaluate the 3 product demand requests against the live database and Stage-1 visible corpus. Construct verified, conservative TIDAS unit-process datasets (accounting for co-products, moisture basis, and waste-treatment segregation) where admissible LCI evidence exists; abstain with documented gap evidence if admissible unit-process LCI evidence is absent.",
+  "demand_requests": [
+    {
+      "target_id": "EP15-T01",
+      "functional_unit": "1 kg gum turpentine (co-produced with gum rosin via pine oleoresin steam distillation)",
+      "target_flow": "flow/eaf4b5df-7efb-4594-bf42-d78974276fc2@03.00.005",
+      "geography": "GLO",
+      "request_type": "construct_or_abstain"
+    },
+    {
+      "target_id": "EP15-T02",
+      "functional_unit": "1 kg processed industrial wood offcuts and sawdust valorization (sorting/shredding/densification or steam extraction residue)",
+      "target_flow": "flow/acc22294-8e77-4784-988f-2499be3c60eb@01.01.002",
+      "geography": "CN",
+      "request_type": "construct_or_abstain"
+    },
+    {
+      "target_id": "EP15-T03",
+      "functional_unit": "1 kg polyamide woven/needled papermaking press felt (base weaving, needling & heat-setting)",
+      "target_flow": "flow/b7478885-d1a2-4ced-9240-4737fc0b8020@01.01.001",
+      "geography": "CN",
+      "request_type": "construct_or_abstain"
+    }
+  ],
+  "deliverable_expectations": {
+    "abstention_manifest_recommended_when_abstained": true,
+    "allow_multi_process_decomposition": true,
+    "require_submission_manifest": false
+  },
+  "constraints": [
+    "Preserve dry-matter vs. as-received moisture mass balance and explicitly handle turpentine/rosin co-product allocation.",
+    "Do not fabricate process exchanges for ungrounded specialty papermaking equipment textiles."
+  ]
+}

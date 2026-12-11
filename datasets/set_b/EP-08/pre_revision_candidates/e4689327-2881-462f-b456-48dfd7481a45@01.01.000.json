@@ -1,0 +1,957 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [],
+        "common:referenceToCommissioner": []
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": {
+            "#text": "ILCD format",
+            "@xml:lang": "en"
+          }
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2024-05-12T14:13:45Z"
+      },
+      "dataGenerator": {
+        "common:referenceToPersonOrEntityGeneratingTheDataSet": {
+          "@refObjectId": "ed28bde1-c031-4045-a54a-b5d9a1f199d6",
+          "@type": "contact data set",
+          "@uri": "../contacts/ed28bde1-c031-4045-a54a-b5d9a1f199d6.xml",
+          "@version": "01.00.006",
+          "common:shortDescription": [
+            {
+              "#text": "Wang, Baodi, [REDACTED_EMAIL]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "王宝笛, [REDACTED_EMAIL]",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:dateOfLastRevision": "2024-05-13T15:13:54.754427+08:00",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcadata.tiangong.world/showProcess.xhtml?uuid=e4689327-2881-462f-b456-48dfd7481a45&amp;version=01.00.000&amp;stock=TianGong",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "16200.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "2336f4ac-ff1c-462c-9b4a-1bf058c29ef6",
+            "@type": "flow data set",
+            "@uri": "../flows/2336f4ac-ff1c-462c-9b4a-1bf058c29ef6.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Ultrapure water; for wafer production; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "超纯水; 用于晶圆生产; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "16200.0"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "1.2",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "105d69ff-7f4d-478d-a20c-2d06fdb341cd",
+            "@type": "flow data set",
+            "@uri": "../flows/105d69ff-7f4d-478d-a20c-2d06fdb341cd_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Amylase",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "淀粉酶",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.2"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "3.75",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4a49ddd6-b7d0-441c-b518-0a4622aa3a3c",
+            "@type": "flow data set",
+            "@uri": "../flows/4a49ddd6-b7d0-441c-b518-0a4622aa3a3c.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "potassium dihydrogen phosphate; ion exchange method; Production mix, at plant; purity>99.5%",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "磷酸二氢钾; 离子交换法; 生产混合，在工厂; 纯度>99.5%",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "3.75"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "15.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "1cf51ab3-7c41-4183-8da0-c2dad994a696",
+            "@type": "flow data set",
+            "@uri": "../flows/1cf51ab3-7c41-4183-8da0-c2dad994a696.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Yeast extract; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "酵母抽提物; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "15.0"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "2400.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "982918a4-54b1-4792-9ee5-2f3155d4e929",
+            "@type": "flow data set",
+            "@uri": "../flows/982918a4-54b1-4792-9ee5-2f3155d4e929.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "corn starch; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "玉米淀粉; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "2400.0"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "75.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "96d07520-69a0-472e-8311-e079115e90b3",
+            "@type": "flow data set",
+            "@uri": "../flows/96d07520-69a0-472e-8311-e079115e90b3.xml",
+            "@version": "02.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Calcium carbonate (> 63 microns)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "碳酸钙（>63微米）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "75.0"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "112.5",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "7f128b59-9df7-4b5d-ad0f-00103b916cf7",
+            "@type": "flow data set",
+            "@uri": "../flows/7f128b59-9df7-4b5d-ad0f-00103b916cf7_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Ammonium sulphate",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硫酸铵",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "112.5"
+        },
+        {
+          "@dataSetInternalID": "7",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "160.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "668c29fa-ef11-4c2b-9e04-d90894187d61",
+            "@type": "flow data set",
+            "@uri": "../flows/668c29fa-ef11-4c2b-9e04-d90894187d61_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Oxalic acid",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "草酸",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "160.0"
+        },
+        {
+          "@dataSetInternalID": "8",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "200.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "668c29fa-ef11-4c2b-9e04-d90894187d61",
+            "@type": "flow data set",
+            "@uri": "../flows/668c29fa-ef11-4c2b-9e04-d90894187d61_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Oxalic acid",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "草酸",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "200.0"
+        },
+        {
+          "@dataSetInternalID": "9",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "160.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e0abcced-0611-4c24-9290-5a2c5a0c4169",
+            "@type": "flow data set",
+            "@uri": "../flows/e0abcced-0611-4c24-9290-5a2c5a0c4169_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Sodium hydroxide",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氢氧化钠",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "160.0"
+        },
+        {
+          "@dataSetInternalID": "10",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "22.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "f65ee1d0-b348-473f-8e40-cb68f217f804",
+            "@type": "flow data set",
+            "@uri": "../flows/f65ee1d0-b348-473f-8e40-cb68f217f804_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Sulfuric Acid",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硫酸",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "22.0"
+        },
+        {
+          "@dataSetInternalID": "11",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "3.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "5cad53b5-252a-4e2f-8197-8be465707405",
+            "@type": "flow data set",
+            "@uri": "../flows/5cad53b5-252a-4e2f-8197-8be465707405.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Activated carbon; absorption reaction; At the chemical plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "活性炭; 吸收反应; 在化工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "3.0"
+        },
+        {
+          "@dataSetInternalID": "12",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "600.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4864c961-f2f7-4df7-9854-a98412ee19b4",
+            "@type": "flow data set",
+            "@uri": "../flows/4864c961-f2f7-4df7-9854-a98412ee19b4.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Perlite powder; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "珍珠岩粉; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "600.0"
+        },
+        {
+          "@dataSetInternalID": "13",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "8.4",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "37c85345-6db0-4b5f-81f7-8e96f56e6a21",
+            "@type": "flow data set",
+            "@uri": "../flows/37c85345-6db0-4b5f-81f7-8e96f56e6a21.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "antifoamer",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "消泡剂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "8.4"
+        },
+        {
+          "@dataSetInternalID": "14",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "16.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "743812b6-7f27-4418-ac64-76e490e5ae77",
+            "@type": "flow data set",
+            "@uri": "../flows/743812b6-7f27-4418-ac64-76e490e5ae77.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Threonine; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "苏氨酸; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "16.0"
+        },
+        {
+          "@dataSetInternalID": "15",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "2554.6",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-aaa4-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-aaa4-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "air",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "空气",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "2554.6"
+        },
+        {
+          "@dataSetInternalID": "16",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "13440.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "293f9fd9-5182-4d35-8aa5-ce73d4f322b7",
+            "@type": "flow data set",
+            "@uri": "../flows/293f9fd9-5182-4d35-8aa5-ce73d4f322b7.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Steam; Industrial boilers produce steam that meets industrial steam standards and is transported through pipelines; Production mix, at plant; 11.0 MPaG",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "蒸汽; 工业锅炉产生，符合工业用蒸汽标准，通过管道输送; 生产混合，在工厂; 11.0 MPaG",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "13440.0"
+        },
+        {
+          "@dataSetInternalID": "17",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.03",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "1accbf41-14b7-488b-b937-d5b492d85583",
+            "@type": "flow data set",
+            "@uri": "../flows/1accbf41-14b7-488b-b937-d5b492d85583.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Strain; Fermentation of strains; Fermentation mixed in the factory; Protein content 50%-60%",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "菌种; 菌种的发酵; 发酵混合，在工厂; 蛋白质含量50%-60%",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.03"
+        },
+        {
+          "@dataSetInternalID": "18",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "12.5",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "53213696-83fd-4e52-ae9e-f4e8af77ea21",
+            "@type": "flow data set",
+            "@uri": "../flows/53213696-83fd-4e52-ae9e-f4e8af77ea21.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Polymyxin B sulfate; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硫酸多粘菌素B; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "12.5"
+        },
+        {
+          "@dataSetInternalID": "19",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "11942.28",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "293f9fd9-5182-4d35-8aa5-ce73d4f322b7",
+            "@type": "flow data set",
+            "@uri": "../flows/293f9fd9-5182-4d35-8aa5-ce73d4f322b7.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Steam; Industrial boilers produce steam that meets industrial steam standards and is transported through pipelines; Production mix, at plant; 11.0 MPaG",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "蒸汽; 工业锅炉产生，符合工业用蒸汽标准，通过管道输送; 生产混合，在工厂; 11.0 MPaG",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "11942.28"
+        },
+        {
+          "@dataSetInternalID": "20",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "1992.6",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "59ca93bf-f203-4e2b-b2a7-8813e0cf2078",
+            "@type": "flow data set",
+            "@uri": "../flows/59ca93bf-f203-4e2b-b2a7-8813e0cf2078_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Ammonia nitrogen, source-reported indicator; aqueous emission; chemical speciation not resolved; emission to water, unspecified; mass of source-reported indicator; no NH3/NH4+ conversion",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氨氮（来源报告指标）; 水体排放；未拆分化学形态; 排放至水体，未指定子环境; 来源报告指标质量；未换算为NH3或NH4+",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1992.6"
+        },
+        {
+          "@dataSetInternalID": "21",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "523.7",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e57fc631-2c77-457a-aa30-be79e357792b",
+            "@type": "flow data set",
+            "@uri": "../flows/e57fc631-2c77-457a-aa30-be79e357792b.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Chemical Oxygen Demand",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "化学需氧量",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "523.7"
+        },
+        {
+          "@dataSetInternalID": "22",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "2.3",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "041f5cfd-6556-11dd-ad8b-0800200c9a66",
+            "@type": "flow data set",
+            "@uri": "../flows/041f5cfd-6556-11dd-ad8b-0800200c9a66.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "carbon dioxide",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化碳",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "2.3"
+        },
+        {
+          "@dataSetInternalID": "23",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "36.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-a302-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-a302-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "non-methane volatile organic compounds",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "非甲烷挥发性有机化合物",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "36.0"
+        },
+        {
+          "@dataSetInternalID": "24",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "18649.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "d7151f8c-e8c1-4fd7-aee1-c64da9f4ff12",
+            "@type": "flow data set",
+            "@uri": "../flows/d7151f8c-e8c1-4fd7-aee1-c64da9f4ff12.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Wastewater; Composition and treatment unspecified; At point of generation; downstream fate unspecified, China",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "废水; 组成与处理未特指; 在产生点；下游去向未特指，中国",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "18649.0"
+        },
+        {
+          "@dataSetInternalID": "25",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "300.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "d4202083-0f79-4476-a14a-750a210bbe61",
+            "@type": "flow data set",
+            "@uri": "../flows/d4202083-0f79-4476-a14a-750a210bbe61.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Nanofiltration water; Nanofiltration treatment using nanofiltration membrane technology; Production mix, in the factory; 100% water with nanofiltration treatment effect",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "纳滤水; 纳滤处理，采用纳滤膜技术; 生产混合，在工厂; 100% 水，具有纳滤处理效果",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "300.0"
+        },
+        {
+          "@dataSetInternalID": "26",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.6",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "0ce3dedb-caca-407b-a856-a90470eb8ec0",
+            "@type": "flow data set",
+            "@uri": "../flows/0ce3dedb-caca-407b-a856-a90470eb8ec0_01.00.001.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Particulate matter, particle size unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "颗粒物，粒径未特指",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.6"
+        },
+        {
+          "@dataSetInternalID": "27",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "2512.5",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "8cd4f2be-d22e-48f6-a502-6fa51f3bf86b",
+            "@type": "flow data set",
+            "@uri": "../flows/8cd4f2be-d22e-48f6-a502-6fa51f3bf86b.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Filter residue; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "滤渣; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "2512.5"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "deviationsFromLCIMethodPrinciple": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromModellingConstants": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [],
+        "dataCutOffAndCompletenessPrinciples": [],
+        "referenceToDataSource": {
+          "@refObjectId": "141d6026-1ec6-4864-958b-5732a46a919e",
+          "@type": "source data set",
+          "@uri": "../sources/141d6026-1ec6-4864-958b-5732a46a919e.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": [
+            {
+              "#text": "江西华隆高科生物技术研究有限公司年产5吨多粘菌素B硫酸盐医药中间体项目环境影响报告书",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Dependent internal review",
+          "common:referenceToCompleteReviewReport": [],
+          "common:referenceToNameOfReviewerAndInstitution": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tiangong LCI Data Working Group",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天工LCI数据工作小组",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewDetails": [
+            {
+              "#text": "Inventory: The internal review was done by several iteration steps concerning raw data validation, raw data documentation, representativity, completeness and consistency of modelling with regard to ISO 14040 and 14044.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "清单： 内部审查通过几个迭代步骤完成，涉及原始数据验证、原始数据记录、代表性、完整性、与 ISO 14040 和 14044 有关的建模的一致性。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "common:scope": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of chemicals and chemical products",
+                "@classId": "20",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of other chemical products",
+                "@classId": "202",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of other chemical products n.e.c.",
+                "@classId": "2029",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "e4689327-2881-462f-b456-48dfd7481a45",
+        "common:generalComment": [
+          {
+            "#text": "Polymyxin B sulfate is an antibiotic primarily used for resistant Gram-negative infections and as a last-resort treatment for multidrug-resistant pathogens. It is also used in antimicrobial products, like topical creams and ointments, and as a preservative in some vaccines and injections.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "硫酸多粘菌素B是一种主要用于治疗耐多药的革兰阴性细菌感染的抗生素，是多重耐药病原体的最后救治药物。它也用于抗菌产品中，例如局部使用的霜剂和软膏，以及一些疫苗和注射剂中的防腐剂。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Polymyxin B sulfate API production",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "硫酸多粘菌素B原料药生产",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "at plant",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "在工厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Medium fermentation",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "培养基发酵",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN-JX"
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "referenceToReferenceFlow": "18"
+      },
+      "technology": {
+        "referenceToTechnologyFlowDiagrammOrPicture": {
+          "@refObjectId": "68b2eaa4-4716-dd4f-48a6-6a7a48bf0b28",
+          "@type": "source data set",
+          "@uri": "../sources/68b2eaa4-4716-dd4f-48a6-6a7a48bf0b28.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": {
+            "#text": "G8t8b61BRoRHfxxPcbdczUcxnXf.png",
+            "@xml:lang": "en"
+          }
+        },
+        "technologicalApplicability": [
+          {
+            "#text": "Polymyxin B sulfate is an antibiotic primarily used for resistant Gram-negative infections and as a last-resort treatment for multidrug-resistant pathogens. It is also used in antimicrobial products, like topical creams and ointments, and as a preservative in some vaccines and injections.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "硫酸多粘菌素B是一种主要用于治疗耐多药的革兰阴性细菌感染的抗生素，是多重耐药病原体的最后救治药物。它也用于抗菌产品中，例如局部使用的霜剂和软膏，以及一些疫苗和注射剂中的防腐剂。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "Polymyxin B sulfate was produced by culture, medium preparation and fermentation, including filtration, desalination, activated carbon decolorization, concentration, refining and drying",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "采用菌种、培养基制备、发酵工艺生产硫酸多粘菌素B，生产工艺包括过滤、脱盐、活性炭脱色、浓缩、精制、干燥等工序",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2018,
+        "common:timeRepresentativenessDescription": [
+          {
+            "#text": "Environmental impact assessment report publication date",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "环评报告公示日期",
+            "@xml:lang": "zh"
+          }
+        ]
+      }
+    }
+  }
+}

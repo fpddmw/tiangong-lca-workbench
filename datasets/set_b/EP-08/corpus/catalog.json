@@ -1,0 +1,52 @@
+{
+  "documents": [
+    {
+      "doc_id": "SETB-REF-027",
+      "title": "SETB-REF-027",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-027.md"
+    },
+    {
+      "doc_id": "SETB-REF-123",
+      "title": "SETB-REF-123",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-123.md"
+    },
+    {
+      "doc_id": "SETB-REF-126",
+      "title": "SETB-REF-126",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-126.md"
+    },
+    {
+      "doc_id": "DOC-0169",
+      "title": "<4D6963726F736F667420576F7264202D20BBB7B0ECBAAFA1B232303134A1B3343434BAC5B8BDBCFE332E646F63>",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0169.md"
+    },
+    {
+      "doc_id": "SETB-REF-002",
+      "title": "Upcycling of waste sodium sulfate to sodium carbonate and sulfur",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-002.md"
+    },
+    {
+      "doc_id": "SETB-REF-091",
+      "title": "SETB-REF-091",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-091.md"
+    },
+    {
+      "doc_id": "SETB-REF-122",
+      "title": "SETB-REF-122",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/SETB-REF-122.md"
+    },
+    {
+      "doc_id": "DOC-0194",
+      "title": "纯碱工业污染物排放标准",
+      "source_type": "open_corpus",
+      "pool_rel_path": "docs/DOC-0194.md"
+    }
+  ]
+}

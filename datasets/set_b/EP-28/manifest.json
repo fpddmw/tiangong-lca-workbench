@@ -1,0 +1,14 @@
+{
+  "schema": "lci-bench.set-b-episode-manifest.v1",
+  "episode_id": "EP-28",
+  "cluster_id": "CLUSTER-EP28-ADMISSION-DIAGNOSTIC",
+  "pkg_id": "PKG-EP28-EVIDENCE-TIERS",
+  "K_i": 1,
+  "stages_count": 1,
+  "task_genre": "C2_M2_Evidence_Density_Admission_Diagnostic",
+  "total_targets": 5,
+  "buildable_or_repair_targets": 3,
+  "unidentifiable_targets": 2,
+  "strict_double_clean": true,
+  "snapshot_mode": "true_pre_task"
+}

@@ -1,0 +1,1279 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "本数据集用于晶硅光伏产业链生命周期评价中的单晶硅光伏电池生产过程建模，可用于光伏组件制造、光伏电站生命周期评价、产品碳足迹核算及供应链环境影响分析。",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "This dataset is intended for modelling single-crystalline silicon photovoltaic cell production in crystalline silicon PV supply chains. It can be applied in PV module manufacturing assessment, photovoltaic system LCA, product carbon footprint accounting and supply chain environmental impact analysis.",
+            "@xml:lang": "en"
+          }
+        ],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "53ba1ff4-532b-4f4f-b22a-e9224bc50c43",
+          "@type": "contact data set",
+          "@uri": "../contacts/53ba1ff4-532b-4f4f-b22a-e9224bc50c43.xml",
+          "@version": "01.01.001",
+          "common:shortDescription": [
+            {
+              "#text": "陈思杨",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Chen Siyang",
+              "@xml:lang": "en"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-09-23T08:34:13.537Z"
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/datasetdetail/process.xhtml?uuid=4b72ae0a-2386-4af8-92a4-ea6f6253c370&version=01.01.000",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Converted from 1.03 m2 mono-Si wafer input (31e4182a@01.01.004, Area) to 0.407983 kg mass (31e4182a@01.01.003, Mass) using IEA PVPS T12-19:2020 Table 15 wafer thickness 170 um and c-Si density 2330 kg/m3 (0.3961 kg/m2) to align with published Chinese mono-Si wafer provider 0400a125@01.01.001.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "原 1.03 m² 单晶硅片面积输入（31e4182a@01.01.004）依据 IEA PVPS T12-19:2020 表15硅片厚度 170 μm 与晶体硅密度 2330 kg/m³（面密度 0.3961 kg/m²）折算为质量 0.407983 kg（31e4182a@01.01.003），以对齐中国本土已发布单晶硅片供方 0400a125@01.01.001。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.407983",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "31e4182a-d3e2-4312-95ac-0f4a1e66cf6c",
+            "@type": "flow data set",
+            "@uri": "../flows/31e4182a-d3e2-4312-95ac-0f4a1e66cf6c_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Mono-Si wafer; used for photovoltaic panel production; at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "单晶硅片; 用于光伏板生产; 在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.407983"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "allocations": {
+            "allocation": {
+              "@allocatedFraction": "100"
+            }
+          },
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "1",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4cfb3aa3-3d7e-4929-bbc8-cc3509c61bf8",
+            "@type": "flow data set",
+            "@uri": "../flows/4cfb3aa3-3d7e-4929-bbc8-cc3509c61bf8.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Monocrystalline silicon solar cell; Mono-Si; at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "单晶硅光伏电池; 单晶硅; 在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.00337",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "8c8d16cc-a62a-4a7a-b8c2-209c5eb38b6c",
+            "@type": "flow data set",
+            "@uri": "../flows/8c8d16cc-a62a-4a7a-b8c2-209c5eb38b6c.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Silver Paste; Production and preparation of silver pulp; Production mix, in the factory",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "银浆; 银浆的生产制备; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00337"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.0554",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "97ab05e3-e92c-4de1-a656-978ae837b92b",
+            "@type": "flow data set",
+            "@uri": "../flows/97ab05e3-e92c-4de1-a656-978ae837b92b.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "太阳能电池用导电铝浆; 在工厂",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Conductive aluminum paste for solar cells; at plant",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "resultingAmount": "0.0554"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.0219",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "febfc973-1eca-4a08-8ffb-7f8c7f4b797b",
+            "@type": "flow data set",
+            "@uri": "../flows/febfc973-1eca-4a08-8ffb-7f8c7f4b797b_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Nitrogen, liquid",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "液氮",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0219"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.0133",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "0f718c96-eba9-4a34-9d9e-6795fca6cd34",
+            "@type": "flow data set",
+            "@uri": "../flows/0f718c96-eba9-4a34-9d9e-6795fca6cd34_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Phosphorus Oxychloride",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "三氯氧磷",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0133"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.177",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "c70f618b-5cdc-4513-b01b-ff7d03426485",
+            "@type": "flow data set",
+            "@uri": "../flows/c70f618b-5cdc-4513-b01b-ff7d03426485_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Isopropanol; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "异丙醇; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.177"
+        },
+        {
+          "@dataSetInternalID": "7",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.000629",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "a118a682-1600-4855-b959-c78777b75ee8",
+            "@type": "flow data set",
+            "@uri": "../flows/a118a682-1600-4855-b959-c78777b75ee8_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Hydrochloric Acid",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "盐酸",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.000629"
+        },
+        {
+          "@dataSetInternalID": "8",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.000645",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "457ee57b-c4d0-40b6-9e5c-e6f786d19b3a",
+            "@type": "flow data set",
+            "@uri": "../flows/457ee57b-c4d0-40b6-9e5c-e6f786d19b3a.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Hydrofluoric acid; for wafer production; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氢氟酸; 用于晶圆生产; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.000645"
+        },
+        {
+          "@dataSetInternalID": "9",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.604",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "0a3e69c3-32c9-4cb8-b26c-21059c919d80",
+            "@type": "flow data set",
+            "@uri": "../flows/0a3e69c3-32c9-4cb8-b26c-21059c919d80.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Sodium hydroxide solution, 50%; source-reported solution concentration; industrial reagent input, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氢氧化钠溶液，50%; 来源报告溶液浓度; 工业试剂投入，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.604"
+        },
+        {
+          "@dataSetInternalID": "10",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.0151",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "0ef11ca4-62b6-4a66-b5d9-76d6539ec86e",
+            "@type": "flow data set",
+            "@uri": "../flows/0ef11ca4-62b6-4a66-b5d9-76d6539ec86e_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "hydrated lime",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "熟石灰",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0151"
+        },
+        {
+          "@dataSetInternalID": "11",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.0000312",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "b33b6abf-6a88-4ec1-ab79-6aa5aac69e8a",
+            "@type": "flow data set",
+            "@uri": "../flows/b33b6abf-6a88-4ec1-ab79-6aa5aac69e8a.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Refrigerant, R134a",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "制冷剂，R134a",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0000312"
+        },
+        {
+          "@dataSetInternalID": "12",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "1.15",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "a78f5916-20f7-4c3f-b27d-7c23f05c5ce4",
+            "@type": "flow data set",
+            "@uri": "../flows/a78f5916-20f7-4c3f-b27d-7c23f05c5ce4_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Oxygen (liquefied)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氧气（液化）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.15"
+        },
+        {
+          "@dataSetInternalID": "13",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.00291",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "f293ebac-fd86-4efc-bfdd-52cf5933d112",
+            "@type": "flow data set",
+            "@uri": "../flows/f293ebac-fd86-4efc-bfdd-52cf5933d112.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Silane; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硅烷; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00291"
+        },
+        {
+          "@dataSetInternalID": "14",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "171",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "d1e0e36c-07f0-4a75-bdcb-efb5d9e2ac36",
+            "@type": "flow data set",
+            "@uri": "../flows/d1e0e36c-07f0-4a75-bdcb-efb5d9e2ac36_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tap water; Water production supply; Production mix, in the factory",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "自来水; 水的生产供应; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "171"
+        },
+        {
+          "@dataSetInternalID": "15",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "63.72",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+            "@type": "flow data set",
+            "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Alternating current; grid-average electricity supply; consumption mix, to user; 1–35 kV",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "交流电; 电网平均供电; 消费组合，到用户; 1–35千伏",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "63.72"
+        },
+        {
+          "@dataSetInternalID": "16",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.0608",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "78279a0e-8c85-421e-a1aa-2281166ee11f",
+            "@type": "flow data set",
+            "@uri": "../flows/78279a0e-8c85-421e-a1aa-2281166ee11f.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Natural gas; combusted in industrial furnace; industrial heat, at plant, CN",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天然气; 工业炉燃烧; 工业供热，厂内，中国",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0608"
+        },
+        {
+          "@dataSetInternalID": "17",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "274",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "9425f2bf-e734-4884-be1b-645473a3e82d",
+            "@type": "flow data set",
+            "@uri": "../flows/9425f2bf-e734-4884-be1b-645473a3e82d.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Road Transport; Road; Mixed production; A 30-ton diesel truck",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "公路运输; 道路; 混合生产; 30t柴油货车",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "274"
+        },
+        {
+          "@dataSetInternalID": "18",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "1.52",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "8accca29-beb0-466e-af46-363909d1d344",
+            "@type": "flow data set",
+            "@uri": "../flows/8accca29-beb0-466e-af46-363909d1d344.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Rail freight transport service; electric traction; traction electricity only; China foreground freight service; mass-distance basis, kg·km",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "铁路货物运输服务; 电力牵引；仅计牵引用电; 中国前景货运服务; 质量-距离基准，kg·km",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.52"
+        },
+        {
+          "@dataSetInternalID": "19",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "154",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "d7151f8c-e8c1-4fd7-aee1-c64da9f4ff12",
+            "@type": "flow data set",
+            "@uri": "../flows/d7151f8c-e8c1-4fd7-aee1-c64da9f4ff12_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Wastewater; Composition and treatment unspecified; At point of generation; downstream fate unspecified, China",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "废水; 组成与处理未特指; 在产生点；下游去向未特指，中国",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "154"
+        },
+        {
+          "@dataSetInternalID": "20",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "2.33",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "14ed622c-2306-4edb-b860-2a0779216299",
+            "@type": "flow data set",
+            "@uri": "../flows/14ed622c-2306-4edb-b860-2a0779216299.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Silicon scrap; for wafer production; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硅废料; 用于晶圆生产; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "2.33"
+        },
+        {
+          "@dataSetInternalID": "21",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.172",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "aade8010-5592-4aaa-bb79-f28b3a4b02e1",
+            "@type": "flow data set",
+            "@uri": "../flows/aade8010-5592-4aaa-bb79-f28b3a4b02e1.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Hazardous Solid Waste; for wafer production; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "危险固体废物; 用于晶圆生产; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.172"
+        },
+        {
+          "@dataSetInternalID": "22",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "51.8",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-913b-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-913b-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "waste heat",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "废热",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "51.8"
+        },
+        {
+          "@dataSetInternalID": "23",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "17.1",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-ac04-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-ac04-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "water vapour",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "水蒸气",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "17.1"
+        },
+        {
+          "@dataSetInternalID": "24",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.00000773",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-a72e-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-a72e-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "aluminium",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "铝",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00000773"
+        },
+        {
+          "@dataSetInternalID": "25",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.000138",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-9804-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-9804-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "hydrogen fluoride",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氟化氢",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.000138"
+        },
+        {
+          "@dataSetInternalID": "26",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.00000773",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4d9a8790-3ddd-11dd-91dc-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/4d9a8790-3ddd-11dd-91dc-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "lead",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "铅",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00000773"
+        },
+        {
+          "@dataSetInternalID": "27",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.00000773",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-abf6-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-abf6-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "silver",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "银",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00000773"
+        },
+        {
+          "@dataSetInternalID": "28",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.00000773",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-99bb-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-99bb-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "tin",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "锡",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00000773"
+        },
+        {
+          "@dataSetInternalID": "29",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.0000373",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-a2a9-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-a2a9-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "ammonia",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氨",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0000373"
+        },
+        {
+          "@dataSetInternalID": "30",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.167",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-923d-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-923d-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "carbon dioxide (fossil)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化碳（化石源）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.167"
+        },
+        {
+          "@dataSetInternalID": "31",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.000046",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4d9a8790-3ddd-11dd-9b45-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/4d9a8790-3ddd-11dd-9b45-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "chlorine",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氯",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.000046"
+        },
+        {
+          "@dataSetInternalID": "32",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.011",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-949c-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-949c-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "hydrogen",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氢",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.011"
+        },
+        {
+          "@dataSetInternalID": "33",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.0147",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-a843-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-a843-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "isopropanol",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "异丙醇",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0147"
+        },
+        {
+          "@dataSetInternalID": "34",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.000633",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-a7a5-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-a7a5-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "acetaldehyde",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "乙醛",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.000633"
+        },
+        {
+          "@dataSetInternalID": "35",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.0000312",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-a6d2-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-a6d2-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": {
+              "#text": "HFC-134a",
+              "@xml:lang": "en"
+            }
+          },
+          "resultingAmount": "0.0000312"
+        },
+        {
+          "@dataSetInternalID": "36",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.002963",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "af9bb66c-6341-4df4-8fbb-9820b6988016",
+            "@type": "flow data set",
+            "@uri": "../flows/af9bb66c-6341-4df4-8fbb-9820b6988016.xml",
+            "@version": "01.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "Silicon",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硅",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.002963"
+        },
+        {
+          "@dataSetInternalID": "37",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.0126",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-a302-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-a302-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "non-methane volatile organic compounds",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "非甲烷挥发性有机化合物",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0126"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "complianceDeclarations": {
+        "compliance": [
+          {
+            "common:approvalOfOverallCompliance": "Fully compliant",
+            "common:documentationCompliance": "Not defined",
+            "common:methodologicalCompliance": "Fully compliant",
+            "common:nomenclatureCompliance": "Not defined",
+            "common:qualityCompliance": "Not defined",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "1ea48531-e397-4ca7-ac08-056e4fa11826",
+              "@type": "source data set",
+              "@uri": "../sources/1ea48531-e397-4ca7-ac08-056e4fa11826.xml",
+              "@version": "20.20.002",
+              "common:shortDescription": [
+                {
+                  "#text": "ISO 14040 Environmental Management – Life Cycle Assessment – Principles and Framework, 2006",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Fully compliant"
+          },
+          {
+            "common:approvalOfOverallCompliance": "Fully compliant",
+            "common:documentationCompliance": "Fully compliant",
+            "common:methodologicalCompliance": "Fully compliant",
+            "common:nomenclatureCompliance": "Not defined",
+            "common:qualityCompliance": "Not defined",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "1adb438d-4a8b-4919-885e-0a66da3c0f2a",
+              "@type": "source data set",
+              "@uri": "../sources/1adb438d-4a8b-4919-885e-0a66da3c0f2a.xml",
+              "@version": "20.20.002",
+              "common:shortDescription": [
+                {
+                  "#text": "ISO 14044:2006. Environmental Management – Life Cycle Assessment – Requirements and guidelines.",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Not defined"
+          },
+          {
+            "common:approvalOfOverallCompliance": "Fully compliant",
+            "common:documentationCompliance": "Fully compliant",
+            "common:methodologicalCompliance": "Fully compliant",
+            "common:nomenclatureCompliance": "Fully compliant",
+            "common:qualityCompliance": "Not defined",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+              "@type": "source data set",
+              "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756.xml",
+              "@version": "20.20.002",
+              "common:shortDescription": [
+                {
+                  "#text": "ILCD Data Network - Entry-level",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Fully compliant"
+          },
+          {
+            "common:approvalOfOverallCompliance": "Fully compliant",
+            "common:documentationCompliance": "Not defined",
+            "common:methodologicalCompliance": "Not defined",
+            "common:nomenclatureCompliance": "Fully compliant",
+            "common:qualityCompliance": "Not defined",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "c84c4185-d1b0-44fc-823e-d2ec630c7906",
+              "@type": "source data set",
+              "@uri": "../sources/c84c4185-d1b0-44fc-823e-d2ec630c7906.xml",
+              "@version": "00.00.001",
+              "common:shortDescription": [
+                {
+                  "#text": "Environmental Footprint (EF) 3.1",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Not defined"
+          },
+          {
+            "common:approvalOfOverallCompliance": "Fully compliant",
+            "common:documentationCompliance": "Fully compliant",
+            "common:methodologicalCompliance": "Fully compliant",
+            "common:nomenclatureCompliance": "Fully compliant",
+            "common:qualityCompliance": "Fully compliant",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "779fb9ea-de54-4707-b7fc-6154661552b5",
+              "@type": "source data set",
+              "@uri": "../sources/779fb9ea-de54-4707-b7fc-6154661552b5.xml",
+              "@version": "01.00.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Commission Recommendation (EU) 2021/2279. (Annex I. Product Environmental Footprint Method)",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Fully compliant"
+          }
+        ]
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "1 Monocrystalline silicon solar cell; Mono-Si; at plant",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1 单晶硅光伏电池; 单晶硅; 在工厂",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "本数据集纳入单晶硅光伏电池生产过程中具有主要环境影响贡献的原材料、辅助材料、能源、水资源、运输和排放数据。对于环境贡献较小、缺少可靠数据或无法量化的数据流，根据原始生命周期清单原则进行切断处理。生产设备、厂房及基础设施采用生命周期分摊数据表示，不单独计入过程。系统不包含上游硅材料生产、硅片生产之前过程，也不包含组件封装、光伏系统建设和运行阶段。",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "This dataset includes major material, auxiliary material, energy, water, transport and emission flows with significant environmental relevance in single-crystalline silicon photovoltaic cell production. Flows with negligible contribution, insufficient data availability or unavailable quantitative information are cut off according to the original LCI principles. Production equipment, buildings and infrastructure are represented by allocated life cycle datasets and are not separately included. Upstream silicon production, wafer production before the cell stage, module assembly and photovoltaic system operation are excluded.",
+            "@xml:lang": "en"
+          }
+        ],
+        "referenceToDataSource": {
+          "@refObjectId": "09308b77-2fbc-480a-857f-e690e1c7c3d1",
+          "@type": "source data set",
+          "@uri": "../sources/09308b77-2fbc-480a-857f-e690e1c7c3d1.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": {
+            "#text": "Frischknecht, R., Stolz, P., Krebs, L., de Wild-Scholten, M., Sinha, P., Heath, G. (2020). Life Cycle Inventories and Life Cycle Assessments of Photovoltaic Systems. IEA PVPS Task 12: PV Sustainability, Report T12-19:2020.",
+            "@xml:lang": "en"
+          }
+        }
+      },
+      "validation": {
+        "review": [
+          {
+            "@type": "Independent external review",
+            "common:referenceToCompleteReviewReport": {
+              "@refObjectId": "fcd4148c-56c6-43fc-abd9-c50f2e1126b3",
+              "@type": "source data set",
+              "@uri": "../sources/fcd4148c-56c6-43fc-abd9-c50f2e1126b3.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "过程“单晶硅光伏电池生产；晶硅电池制造；生产混合，在工厂”审核报告",
+                  "@xml:lang": "zh"
+                },
+                {
+                  "#text": "Review report of 'Single-Si photovoltaic cell production; crystalline silicon solar cell manufacturing; production mix, at plant' process dataset",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:referenceToNameOfReviewerAndInstitution": {
+              "@refObjectId": "b415bd8e-0c7e-4520-af6b-07daec7c5aa8",
+              "@type": "contact data set",
+              "@uri": "../contacts/b415bd8e-0c7e-4520-af6b-07daec7c5aa8.xml",
+              "@version": "01.01.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Wang Xuan",
+                  "@xml:lang": "en"
+                },
+                {
+                  "#text": "汪璇",
+                  "@xml:lang": "zh"
+                }
+              ]
+            },
+            "common:reviewDetails": [
+              {
+                "#text": "本单元过程数据集以中国单晶硅光伏电池生产为对象，以1 m²单晶硅光伏电池为清单基准，涵盖单晶硅片制绒清洗、扩散制结、表面钝化、减反射膜沉积、金属电极印刷、烧结和检测，以及相关化学品、工业气体、能源、水、运输与生产废物处理；不包括后续组件封装、光伏系统建设和运行阶段。数据源为Frischknecht等（2020）IEA PVPS Task 12报告T12-19:2020。本次数据源验证依据表16中国单晶硅电池清单及既有审核记录，核对1 m²参考输出、单晶硅片投入1.03 m²、电力17.7 kWh换算为63.72 MJ，以及氢氟酸投入0.000645 kg；其他主要投入包括银浆、导电铝浆、氮气、三氯氧磷、氢氧化钠溶液和供水，输出记录生产废物、废水、废热和直接排放。地域为中国（CN），数据集参考年为2018年，技术范围对应所引来源的晶硅电池制造。当前原始数据与既有通过审核快照一致，已核对的关键清单、基准和单位换算支持来源追溯与过程复用。整体质量较高，满足数据库收录标准。\n",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "This unit process dataset represents single-crystalline silicon photovoltaic cell production in China, with an inventory reference of 1 m² of cells. It covers wafer texturing and cleaning, diffusion to form the junction, surface passivation, anti-reflection coating deposition, metal contact printing, firing and testing, together with chemicals, industrial gases, energy, water, transport and production waste treatment. Downstream module assembly, PV system construction and operation are excluded. The source is Frischknecht et al. (2020), IEA PVPS Task 12 report T12-19:2020. Data-source verification refers to the Chinese single-Si cell inventory in Table 16 and the existing audit records. Checked items include the 1 m² reference output, 1.03 m² of single-Si wafer input, electricity converted from 17.7 kWh to 63.72 MJ, and 0.000645 kg of hydrogen fluoride input. Other major inputs include silver paste, aluminium paste, nitrogen, phosphorus oxychloride, sodium hydroxide solution and water supply. Outputs record production waste, wastewater, waste heat and direct emissions. The geographical scope is China (CN), the dataset reference year is 2018, and the technology corresponds to crystalline silicon cell manufacturing described in the source. The current raw dataset is unchanged from the previous passing audit snapshot. The checked key inventory, reference basis and unit conversions support source traceability and process reuse. Overall quality is high and meets the requirements for database inclusion.",
+                "@xml:lang": "en"
+              }
+            ],
+            "common:scope": [
+              {
+                "@name": "Unit process(es), single operation",
+                "common:method": {
+                  "@name": "Validation of data sources"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of computer, electronic and optical products",
+                "@classId": "26",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of electronic components and boards",
+                "@classId": "261",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of solar cells, solar panels and photovoltaic inverters",
+                "@classId": "2611",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "4b72ae0a-2386-4af8-92a4-ea6f6253c370",
+        "common:generalComment": [
+          {
+            "#text": "本数据集描述中国地区单晶硅光伏电池生产过程的生命周期清单数据。该过程以单晶硅片为主要输入，通过晶硅太阳能电池制造工艺，包括制绒清洗、扩散制结、表面钝化、减反射膜沉积、丝网印刷、电极烧结和性能检测等步骤生产单晶硅光伏电池。数据集包括单晶硅片输入、金属浆料、化学品、工业气体、电力、水资源、运输过程、废物处理以及生产阶段污染物排放。数据代表中国单晶硅光伏电池制造行业平均生产水平，功能单位为1 m²单晶硅光伏电池。",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "This dataset represents the life cycle inventory of single-crystalline silicon photovoltaic cell production in China. Single-crystalline silicon wafers are used as the main input and processed through crystalline silicon solar cell manufacturing processes, including surface texturing, diffusion, passivation, anti-reflection coating deposition, screen printing, electrode firing and testing. The dataset includes wafer input, metallization materials, chemicals, industrial gases, electricity, water consumption, transport, waste treatment and production emissions. It represents average production conditions of single-crystalline silicon photovoltaic cell manufacturing in China, with a reference flow of 1 m² photovoltaic cell.",
+            "@xml:lang": "en"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "单晶硅光伏电池生产",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Single-Si photovoltaic cell production",
+              "@xml:lang": "en"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "生产混合，在工厂",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "production mix, at plant",
+              "@xml:lang": "en"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "晶硅电池制造",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "crystalline silicon solar cell manufacturing",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN"
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "referenceToReferenceFlow": "1"
+      },
+      "technology": {
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "单晶硅光伏电池采用晶体硅太阳能电池制造技术，以单晶硅片为基础，通过磷扩散形成PN结，通过PECVD等工艺沉积减反射膜，并利用丝网印刷技术形成正负金属电极，经烧结和检测后形成光伏电池产品。背景系统包括单晶硅片生产、银浆和铝浆生产、化学品生产、工业气体供应、中国电网电力供应、天然气热能供应、运输服务以及废物处理过程。该过程连接单晶硅片生产与光伏组件封装生产过程。",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "Single-crystalline silicon photovoltaic cells are produced using crystalline silicon solar cell technology. Single-Si wafers are processed by phosphorus diffusion to form the PN junction, anti-reflection coating deposition (e.g., PECVD), screen printing of front and rear metal contacts, firing and testing. The background system includes single-crystalline silicon wafer production, silver and aluminium paste production, chemical production, industrial gas supply, Chinese electricity supply, natural gas heat supply, transport services and waste treatment. This process links wafer production with photovoltaic module assembly.",
+            "@xml:lang": "en"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2018
+      }
+    }
+  }
+}

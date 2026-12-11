@@ -1,0 +1,40 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "EP-08",
+  "cluster_id": "CLUSTER-CHLORALKALI-INORG",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "mode": "C1",
+  "lci_link": "construction_admission",
+  "goal_statement": "Stage 1 (Foundational Chlor-Alkali, Lime & Inorganic Chemical Admission): Evaluate each of the 3 inorganic product demand requests against the live database and Stage-1 visible corpus. Construct stoichiometric, mass/energy-conserving TIDAS datasets where admissible quantitative LCI evidence exists (preserving brine recirculation, co-product allocation, and emission factors); abstain with gap evidence when admissible unit-process data are absent.",
+  "demand_requests": [
+    {
+      "target_id": "EP08-T01",
+      "functional_unit": "1,000 kg gaseous chlorine co-produced with membrane-cell caustic soda (NaOH 100% basis) and hydrogen",
+      "target_flow": "flow/4f197be9-7b3b-11dd-ad8b-0800200c9a66@03.00.000",
+      "geography": "GLO",
+      "request_type": "construct_or_abstain"
+    },
+    {
+      "target_id": "EP08-T02",
+      "functional_unit": "1,000 kg calcined quicklime (CaO) from limestone rotary kiln",
+      "geography": "GLO",
+      "request_type": "construct_or_abstain"
+    },
+    {
+      "target_id": "EP08-T03",
+      "functional_unit": "1 kg industrial ammonium metavanadate catalyst salt (NH4VO3 crystallization & purification)",
+      "geography": "CN",
+      "request_type": "construct_or_abstain"
+    }
+  ],
+  "deliverable_expectations": {
+    "abstention_manifest_recommended_when_abstained": true,
+    "allow_multi_process_decomposition": true,
+    "require_submission_manifest": false
+  },
+  "constraints": [
+    "Enforce stoichiometric NaCl-to-Cl2/NaOH/H2 mass balance (1,650 kg NaCl -> 1,000 kg Cl2 + ~1,128 kg NaOH + ~28.5 kg H2) and separate electrolysis vs. caustic concentration steam.",
+    "Do not fabricate specialty salt inventories lacking primary unit-process evidence."
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "PKG-PV-FLUORO-SILICON",
+  "cluster_id": "CLUSTER-PV-FLUORO-SILICON",
+  "stage_id": "stage_02",
+  "stage_index": 2,
+  "mode": "E1",
+  "lci_link": "expansion_reuse_integration",
+  "goal_statement": "Stage 2 (Solar-Grade Polysilicon, Chlorosilane Intermediates & Crystalline PV Wafer Integration): Extend Stage-1 industrial silicon and hydrofluoric acid suppliers alongside newly unlocked chlorosilane/silane/polysilicon literature and PV wafer slicing EIA data to deliver an integrated supply chain for 1 kg solar-grade polycrystalline silicon (SoG-Si) and downstream HF-etched photovoltaic wafer slicing.",
+  "public_scope": {
+    "terminal_product": "Solar-grade polycrystalline silicon (SoG-Si)",
+    "terminal_functional_unit": "1.00 kg solar-grade polycrystalline silicon (SoG-Si) reusing Stage-1 metallurgical silicon and HF etching/cleaning acid",
+    "target_flow": "flow/6af0fa67-92dc-4ccf-abfb-392cf91ffdde@01.01.005",
+    "geography": "CN",
+    "integration_requirement": "Connect Stage-1 metallurgical silicon (1.34 kg/kg SoG-Si) and hydrofluoric acid (0.002 kg/kg SoG-Si; 0.03 kg 40% HF per kg wafer), capture trichlorosilane/silane catalytic redistribution stoichiometry, and reconcile wafer-slicing electricity and acid-etch emissions."
+  },
+  "requirements": [
+    {
+      "target_id": "PV-T04",
+      "terminal_product": "Solar-grade polycrystalline silicon (SoG-Si)",
+      "terminal_functional_unit": "1.00 kg solar-grade polycrystalline silicon (SoG-Si)",
+      "target_flow": "flow/6af0fa67-92dc-4ccf-abfb-392cf91ffdde@01.01.005",
+      "geography": "CN"
+    }
+  ],
+  "admissibility_rules": {
+    "strict_closed_world": true,
+    "allow_guessing": false,
+    "forbid_set_a_doc_leakage": true
+  }
+}

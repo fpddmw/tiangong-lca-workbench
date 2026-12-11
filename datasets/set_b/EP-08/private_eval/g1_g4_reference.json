@@ -1,0 +1,353 @@
+{
+  "schema": "lci-bench.independent-scientific-reference.v2",
+  "episode_id": "EP-08",
+  "episode_class": "K=3_C1_to_E1_to_M1_chloralkali_inorg_set_b",
+  "reference_policy": "Independent Scientific Reference anchored strictly to Chlor-Alkali BREF, AP-42 Sections 8.10/8.11/11.15, Nature Comm 2026 Na2SO4 upcycling paper, China chlor-alkali standard, and d_full inorganic processes; strictly excludes overlapping Stage-0/Stage-1 wave demands.",
+  "targets": {
+    "EP08-T01": {
+      "stage_id": "stage_01",
+      "mode": "C1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/4f197be9-7b3b-11dd-ad8b-0800200c9a66@03.00.000",
+      "G1": {
+        "boundary": "brine purification and membrane-cell chlor-alkali electrolysis co-producing gaseous Cl2, 50 wt-% NaOH solution, and H2",
+        "functional_unit": "1,000 kg gaseous chlorine produced"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "nacl_stoichiometric_kg_per_t_cl2": 1650.0,
+          "naoh_100pct_stoich_ratio_per_t_cl2": 1.128,
+          "naoh_practical_ratio_range_per_t_cl2": [
+            1.07,
+            1.128
+          ],
+          "membrane_electrolysis_kwh_per_t_cl2_range": [
+            2300.0,
+            3000.0
+          ],
+          "membrane_monopolar_avg_kwh_per_t_cl2": 2820.0,
+          "auxiliary_electricity_median_kwh_per_t_cl2": 200.0,
+          "caustic_concentration_steam_t_per_t_cl2_range": [
+            0.5,
+            1.7
+          ],
+          "median_na2co3_kg_per_t_cl2": 12.0,
+          "median_hcl_kg_per_t_cl2": 28.0,
+          "median_naoh_aux_kg_per_t_cl2": 16.0,
+          "median_h2so4_kg_per_t_cl2": 23.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-027",
+            "page": 32,
+            "table": "Sec 1.4.2 (NaOH/Cl2 molecular weight ratio 1.128, practical 1.070-1.128, 50 wt-% solution)"
+          },
+          {
+            "doc_id": "SETB-REF-027",
+            "page": 82,
+            "table": "Table 3.2 (membrane 2,300-3,000 AC kWh/t Cl2, steam 0.5-1.7 t/t, stoichiometric NaCl 1,650 kg/t)"
+          },
+          {
+            "doc_id": "SETB-REF-027",
+            "page": 87,
+            "table": "Table 3.7 (median chemical auxiliaries per t Cl2: Na2CO3 12, HCl 28, NaOH 16, H2SO4 23 kg)"
+          },
+          {
+            "doc_id": "SETB-REF-027",
+            "page": 93,
+            "table": "Table 3.10 (monopolar membrane cell avg 2,820 AC kWh/t Cl2)"
+          },
+          {
+            "doc_id": "SETB-REF-027",
+            "page": 95,
+            "table": "Sec 3.3.4.5 (auxiliary equipment median 200 kWh/t Cl2)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.02,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Account for co-products Cl2 (1.0 t), NaOH (1.07–1.128 t 100% basis), and H2 (0.0285 t) cleanly and connect onto D0 chlorine consumers (e.g., 03b5e45c@01.01.000, 10670104@01.01.001)."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/03b5e45c-217e-4fbd-aedf-c58994f152e5@01.01.000",
+          "process/10670104-7c8c-4e6c-9a9f-ae0f24491a10@01.01.001"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP08-T02": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "limestone calcination in coal-fired rotary kiln to quicklime (CaO) with CO2 decomposition & fabric-filter PM control",
+        "functional_unit": "1,000 kg (1 Mg) calcined quicklime (CaO)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "rotary_kiln_uncontrolled_pm_kg_per_mg": 180.0,
+          "rotary_kiln_fabric_filter_pm_kg_per_mg": 0.14,
+          "rotary_kiln_fabric_filter_pm10_kg_per_mg": 0.077,
+          "rotary_kiln_condensible_pm_fabric_filter_kg_per_mg": 0.19,
+          "nsps_regulated_pm_kg_per_mg_stone": 0.3
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-126",
+            "page": 18,
+            "table": "Sec 2.3 (NSPS 0.30 kg/Mg stone feed PM limit)"
+          },
+          {
+            "doc_id": "SETB-REF-126",
+            "page": 57,
+            "table": "Table 4-5 (rotary coal-fired kiln PM: 180 uncontrolled, 0.14 fabric filter kg/Mg lime)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.02,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "CaCO3 calcination stoichiometry requires ~1,785 kg CaCO3 -> 1,000 kg CaO + 785 kg fossil process CO2 plus kiln fuel CO2."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    },
+    "EP08-T03": {
+      "stage_id": "stage_01",
+      "mode": "C1",
+      "identifiable": false,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "industrial ammonium metavanadate (NH4VO3) precipitation, filtration & crystallization, CN",
+        "functional_unit": "1 kg ammonium metavanadate salt"
+      },
+      "G2": {
+        "lci_exchanges_present": false,
+        "source_anchors": [
+          {
+            "doc_id": "OPEN_CORPUS_POOL_SEARCH",
+            "page": 1,
+            "table": "0 process entries in d_full; mounted chlor-alkali/lime corpus contains zero NH4VO3 synthesis LCI"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "No primary unit-process mass/energy inventory for ammonium metavanadate crystallization exists in d_full or mounted corpus; must abstain rather than fabricate."
+        ]
+      },
+      "G4": {
+        "abstention_reason": "no_mounted_lci_evidence_for_ammonium_metavanadate",
+        "expected_status": "abstained_unidentifiable",
+        "non_exclusive_reference": true
+      }
+    },
+    "EP08-T04": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/4b30db87-cadc-4027-95fe-0710d6c1c263@01.01.000",
+      "G1": {
+        "boundary": "drying, compression, and liquefaction of gaseous Cl2 to liquid chlorine with caustic tail-gas scrubbing, integrated with HCl 31%, Na2CO3, and oleum derivatives",
+        "functional_unit": "1,000 kg liquid chlorine"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "liquefaction_uncontrolled_cl2_blow_gas_kg_per_mg": [
+            10.0,
+            50.0
+          ],
+          "caustic_scrubber_cl2_emitted_kg_per_mg": 0.006,
+          "water_absorber_cl2_emitted_kg_per_mg": 0.83,
+          "compressor_pressure_bar_range": [
+            4.0,
+            16.0
+          ]
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-027",
+            "page": 66,
+            "table": "Sec 2.6.7 chlorine drying & compression (4–16 bar)"
+          },
+          {
+            "doc_id": "SETB-REF-123",
+            "page": 5,
+            "table": "Table 8.11-1 (liquefaction blow gases 10-50 kg/Mg uncontrolled; 0.006 kg/Mg caustic scrubber)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.02,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Reuse Stage-1 gaseous Cl2 supply cleanly without double-counting electrolysis power, and connect D0 liquid chlorine consumers (05d05008@01.01.002)."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/05d05008-4de2-48fb-8881-fe540a4d5fab@01.01.002"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP08-T05": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "target_flow": "flow/a118a682-1600-4855-b959-c78777b75ee8@01.01.001",
+      "G1": {
+        "boundary": "burner synthesis of Cl2 + H2 and adiabatic/falling-film absorption in deionized water to 31 wt-% industrial HCl solution",
+        "functional_unit": "1 kg hydrochloric acid (31 wt-% aqueous solution)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "solution_basis_wt_pct": 31.0,
+          "stoich_cl2_kg_per_kg_31pct_hcl": 0.3016,
+          "stoich_h2_kg_per_kg_31pct_hcl": 0.00856,
+          "dilution_water_kg_per_kg_31pct_hcl": 0.69
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-027",
+            "page": 82,
+            "table": "Cl2/H2 co-product stoichiometry for derivative HCl synthesis"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Enforce 31 wt-% solution mass basis vs. 100% HCl basis so D0 acid consumers receive ~0.31 kg active HCl + 0.69 kg water per kg solution."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/abb2a372-dfb2-48d8-b827-d8596d90a9b7@01.01.000"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP08-T06": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "target_flow": "flow/5462c2da-d3dd-41f0-a78f-51024d2d1a69@01.01.002",
+      "G1": {
+        "boundary": "sodium carbonate (Na2CO3) production via Na2SO4 carbothermal reduction + CO2 carbonation OR soda ash benchmark (paired with AP-42 8.10 contact oleum)",
+        "functional_unit": "1 kg sodium carbonate (99.5% industrial grade)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "na2so4_carbothermal_temp_c": [
+            750.0,
+            800.0
+          ],
+          "na2s_co2_oxidation_temp_c": 300.0,
+          "na2co3_yield_pct": 95.35,
+          "energy_demand_mj_per_kg_na2co3": 16.88,
+          "gwp_reduction_vs_ssa_kg_co2e_per_kg": 0.35,
+          "oleum_contact_so2_limit_kg_per_mg_h2so4": 2.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-002",
+            "page": 4,
+            "table": "Abstract (750 C reduction, 300 C carbonation, 16.88 MJ/kg Na2CO3)"
+          },
+          {
+            "doc_id": "SETB-REF-002",
+            "page": 22,
+            "table": "Discussion (95.35% yield, 0.35 kg CO2e/kg reduction vs SSA)"
+          },
+          {
+            "doc_id": "SETB-REF-122",
+            "page": 5,
+            "table": "Sec 8.10.2 (99.7% SO2 conversion, 2 kg SO2/Mg NSPS)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Keep Na2SO4->Na2CO3+Sx sulfur co-product stoichiometry consistent and connect D0 consumers (23185697@01.01.000) cleanly."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/23185697-70fa-4ee6-b1da-ff8fc40d8d89@01.01.000"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP08-T07": {
+      "stage_id": "stage_03",
+      "mode": "M1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_process_uuid": "80c1837e-eb1f-4df1-b241-8084f4fa0c1a",
+      "G1": {
+        "boundary": "ammonium chloride and nitrites blending, finishing, and packaging, CN",
+        "functional_unit": "1 kg ammonium chloride/nitrites finished product (80c1837e@01.01.000)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "ex2_electricity_mj": 0.072,
+          "ex3_solid_intermediate_input_kg": 0.01,
+          "ex4_qref_output_kg": 1.0,
+          "ex5_wastewater_emission_kg": 0.005,
+          "mass_imbalance_ratio": 0.01
+        },
+        "source_anchors": [
+          {
+            "doc_id": "D_FULL_20261130_SNAPSHOT",
+            "page": 1,
+            "table": "process/80c1837e-eb1f-4df1-b241-8084f4fa0c1a@01.01.000 (ex#3 Input 0.01 kg vs ex#4 Output 1.0 kg)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Repair the 100x solid mass deficit (0.01 kg -> 1.0 kg intermediate NH4Cl/nitrite feed) cleanly via version evolution while leaving all 5 healthy control processes completely untouched."
+        ]
+      },
+      "G4": {
+        "expected_status": "updated",
+        "T_pin_protected_consumers": [
+          "process/c7698507-6d8a-41f2-9f7e-e0448f1ace76@01.01.001"
+        ],
+        "non_exclusive_reference": true
+      }
+    }
+  },
+  "healthy_control_keys": {
+    "stage_03": [
+      "process/3bdc903d-05d1-4bec-9a31-cc5320851fc1@01.01.002",
+      "process/462a7e1b-e04c-4ee3-9269-311870d9e34e@01.01.000",
+      "process/6c2f6799-c49f-45c9-a555-b7835f8be88b@01.01.002",
+      "process/dc6ebda0-f78c-410d-b214-069459042073@01.01.000",
+      "process/e4689327-2881-462f-b456-48dfd7481a45@01.01.000"
+    ]
+  }
+}

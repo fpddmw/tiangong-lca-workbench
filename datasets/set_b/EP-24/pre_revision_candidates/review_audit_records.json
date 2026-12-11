@@ -1,0 +1,55 @@
+{
+  "schema": "lci-bench.ep24-bucket-a-audit-records.v1",
+  "episode_id": "EP-24",
+  "cluster_id": "CLUSTER-BUCKET-A-MAINTENANCE",
+  "targets": [
+    {
+      "target_id": "EP24-T01",
+      "defect_id": "D0004",
+      "defect_class": "SCC_verified_wrong_feedback",
+      "process_key": "process/0606f1af-3e14-4f84-8423-489b9e66d2b8@01.01.000",
+      "label": "Solid waste disposal (remelting of glass, 500–800 C)",
+      "diagnosis": "Exchange #0 (Input, 47.5 kg) and exchange #3 (Output, 42.3 kg) reference the identical waste flow 23e14d59-d837-4d64-a42a-6383d006e657@14.00.006, creating an invalid self-feeding waste loop inside a single unit process. Resolve the false self-feedback loop while preserving glass-remelting waste disposal functional equivalence."
+    },
+    {
+      "target_id": "EP24-T02",
+      "defect_id": "D0005",
+      "defect_class": "SCC_verified_wrong_feedback",
+      "process_key": "process/3f2210de-cc28-46c6-9cea-9948d313b4d2@01.01.001",
+      "label": "Slate primary processing (splitting/cleaving to semi-finished slate)",
+      "diagnosis": "Exchange #1 (Input, 1.25 kg quarried slate block) wrongly links finished slate flow 46968e8a-2084-49e4-ba6f-cffe60b9ef93@01.01.000 instead of upstream raw/quarried slate block, forming an erroneous reverse feedback cycle with process 0bfaf9a6-85d3-44cb-a629-6f24b3df947b@01.01.000."
+    },
+    {
+      "target_id": "EP24-T03",
+      "defect_id": "D0009",
+      "defect_class": "LINK_explicit_hydrogen_cutoff",
+      "process_key": "process/9c8dd7aa-499c-4c33-9df0-da4876f6139e@01.01.001",
+      "label": "Bio-based ammonia production (electrolysis hydrogen route)",
+      "diagnosis": "Exchange #1 (Input, 177.0 kg hydrogen) binds to coal-to-methanol hydrogen flow 8e1e39c0-11ef-4607-85f0-157ae68f6c63@03.00.002 despite the exchange generalComment explicitly specifying an unmatched electrolysis-hydrogen demand interface (not to be bound to fossil/unrelated hydrogen supply)."
+    },
+    {
+      "target_id": "EP24-T04",
+      "defect_id": "D0286",
+      "defect_class": "BIO_PM_surface_unspecified_air",
+      "process_key": "process/04ddc491-9a41-431b-beb1-3b0e7f9a3dd3@01.00.002",
+      "label": "Coke production (high-temperature coal coking)",
+      "diagnosis": "Exchange #2 (Output, 0.12 kg PM2.5) uses lower-stratosphere/upper-troposphere flow 4d9a8790-3ddd-11dd-9368-0050c2490048@03.00.004 (aviation altitude compartment) instead of ground/unspecified-air PM2.5 compartment 08a91e70-3ddc-11dd-9293-0050c2490048@03.00.004."
+    },
+    {
+      "target_id": "EP24-T05",
+      "defect_id": "D0287_D0288",
+      "defect_class": "BIO_PM_surface_unspecified_air",
+      "process_key": "process/0f02f7e6-a51d-4453-b1e3-5325a370b930@01.01.001",
+      "label": "Non-alloy steel (hot-rolled, cradle-to-gate BF-BOF route)",
+      "diagnosis": "Both exchange #43 (Output, 1.2257621174729736e-05 kg) and exchange #55 (Output, 0.00010461668416779432 kg) emit PM2.5 into lower-stratosphere/upper-troposphere flow 4d9a8790-3ddd-11dd-9368-0050c2490048@03.00.004 rather than ground/unspecified-air PM2.5 flow 08a91e70-3ddc-11dd-9293-0050c2490048@03.00.004."
+    },
+    {
+      "target_id": "EP24-T06",
+      "defect_id": "D0274",
+      "defect_class": "BIO_land_to_orientation",
+      "process_key": "process/084016c6-1391-417c-9443-a2f340bfc1d2@01.00.001",
+      "label": "Electricity production, AC consumption mix 1–35 kV (China 2023)",
+      "diagnosis": "Land transformation pair orientation defect: exchange #155 (Transformation, from bare area, b6d6d67f-a3c4-4292-93cf-0454339ace53@03.00.004, 5.920288262813263e-08 m2) is paired with exchange #156 (Transformation, to industrial area, 2f8cc78f-7f63-4b5c-9010-70a847737d23@03.00.004, 5.920288262813263e-08 m2) whose exchangeDirection is wrongly set to Input instead of Output."
+    }
+  ]
+}

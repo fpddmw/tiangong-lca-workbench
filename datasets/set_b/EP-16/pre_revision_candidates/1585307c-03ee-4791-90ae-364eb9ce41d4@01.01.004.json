@@ -1,0 +1,1096 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "Life-cycle inventory dataset for hydrometallurgical recovery of spent lithium-ion batteries producing a ternary precursor, intended for life cycle assessment of battery recycling and for inclusion in the TianGong public LCA database.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "废旧锂离子电池湿法冶金回收并产出三元前驱体的生命周期清单数据集，用于电池回收的生命周期评价，并纳入天工公共LCA数据库。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:project": [
+          {
+            "#text": "TianGong public LCA database development",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "天工公共LCA数据库建设",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40_03.00.003.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-07-19T13:43:43.750Z"
+      },
+      "dataGenerator": {
+        "common:referenceToPersonOrEntityGeneratingTheDataSet": {
+          "@refObjectId": "8924c2ac-1cb9-4357-b504-a822d7b7abef",
+          "@type": "contact data set",
+          "@uri": "../contacts/8924c2ac-1cb9-4357-b504-a822d7b7abef_01.00.006.xml",
+          "@version": "01.00.006",
+          "common:shortDescription": [
+            {
+              "#text": "Peng, Fei, [REDACTED_EMAIL]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "彭菲, [REDACTED_EMAIL]",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.004",
+        "common:dateOfLastRevision": "2026-07-09T00:00:00Z",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/showProcess.xhtml?uuid=1585307c-03ee-4791-90ae-364eb9ce41d4&version=01.01.004",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPrecedingDataSetVersion": {
+          "@refObjectId": "1585307c-03ee-4791-90ae-364eb9ce41d4",
+          "@type": "process data set",
+          "@uri": "../processes/1585307c-03ee-4791-90ae-364eb9ce41d4_01.01.000.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "Spent LIBs",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "废旧锂电池",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Spent LIBs",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "废旧锂电池",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.012717000000000001",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e7aeffd8-4ecc-44c7-a700-3d8b4a9d2266",
+            "@type": "flow data set",
+            "@uri": "../flows/e7aeffd8-4ecc-44c7-a700-3d8b4a9d2266_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Spent LIBs",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "废旧锂电池",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.012717000000000001"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.00326",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "a413ea86-0887-42c8-be77-3bee86d5863b",
+            "@type": "flow data set",
+            "@uri": "../flows/a413ea86-0887-42c8-be77-3bee86d5863b_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Sodium chloride; industrial chemical feedstock, unprocessed or refined; production mix, plant; Purity ≥ 99.5%",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氯化钠; 工业化学品原料，未加工或精制; 生产混合，在工厂; 纯度≥99.5%",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00326"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "14.6",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "94a04f7e-2d5c-41f0-b182-d54a3b373a02",
+            "@type": "flow data set",
+            "@uri": "../flows/94a04f7e-2d5c-41f0-b182-d54a3b373a02_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Process Water",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "工艺用水",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "14.6"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Sulfuric acid",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "硫酸",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "2.22",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "f65ee1d0-b348-473f-8e40-cb68f217f804",
+            "@type": "flow data set",
+            "@uri": "../flows/f65ee1d0-b348-473f-8e40-cb68f217f804_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Sulfuric Acid",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硫酸",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "2.22"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Hydrogen peroxide",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "过氧化氢",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.0859",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "b21960ac-f3c4-4f00-ba92-527ca1dd5d12",
+            "@type": "flow data set",
+            "@uri": "../flows/b21960ac-f3c4-4f00-ba92-527ca1dd5d12_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Hydrogen peroxide (30%)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "过氧化氢(30%)",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0859"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Iron powder",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "铁粉",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.0257",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "df29aa47-038d-4e50-8e9a-79d3fd297156",
+            "@type": "flow data set",
+            "@uri": "../flows/df29aa47-038d-4e50-8e9a-79d3fd297156_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Iron powder",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "铁粉",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0257"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "1.96",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e0abcced-0611-4c24-9290-5a2c5a0c4169",
+            "@type": "flow data set",
+            "@uri": "../flows/e0abcced-0611-4c24-9290-5a2c5a0c4169_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Sodium hydroxide",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氢氧化钠",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.96"
+        },
+        {
+          "@dataSetInternalID": "7",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "P2O4",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "四氧化二磷",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "69.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "26bd0d64-3f90-4a85-9047-18ae38629fd8",
+            "@type": "flow data set",
+            "@uri": "../flows/26bd0d64-3f90-4a85-9047-18ae38629fd8_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Disooctyl Phosphate (P204)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二(2-乙基己基)磷酸酯(P204)",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "69.0"
+        },
+        {
+          "@dataSetInternalID": "8",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Sulfonated kerosene",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "磺化煤油",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "163.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "c2380be8-d2d8-4198-af74-002ede10c7c2",
+            "@type": "flow data set",
+            "@uri": "../flows/c2380be8-d2d8-4198-af74-002ede10c7c2_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Sulfonated kerosene",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "磺化煤油",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "163.0"
+        },
+        {
+          "@dataSetInternalID": "9",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Sodium sulfide",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "硫化钠",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.0265",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "a3b3c67f-ef15-4a1e-ba7f-8c97ae352b5c",
+            "@type": "flow data set",
+            "@uri": "../flows/a3b3c67f-ef15-4a1e-ba7f-8c97ae352b5c_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Sodium sulfide",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硫化钠",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0265"
+        },
+        {
+          "@dataSetInternalID": "10",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "TBP",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "磷酸三丁酯",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "14.2",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "ed60d109-7ca7-424b-a634-1bf3ae4a8017",
+            "@type": "flow data set",
+            "@uri": "../flows/ed60d109-7ca7-424b-a634-1bf3ae4a8017_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tributyl phosphate",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "磷酸三丁酯",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "14.2"
+        },
+        {
+          "@dataSetInternalID": "11",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Manganese sulfate",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "硫酸锰",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.198",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "9b1bbd69-b15c-41de-8c26-c74a8c4f681f",
+            "@type": "flow data set",
+            "@uri": "../flows/9b1bbd69-b15c-41de-8c26-c74a8c4f681f_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Manganese Sulfate Monohydrate",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "一水硫酸锰",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.198"
+        },
+        {
+          "@dataSetInternalID": "12",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Ammonia",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "氨",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.0011",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "058124f8-5e84-4070-b6c0-4bacac3a0024",
+            "@type": "flow data set",
+            "@uri": "../flows/058124f8-5e84-4070-b6c0-4bacac3a0024_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Aqueous ammonia; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氨水; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.0011"
+        },
+        {
+          "@dataSetInternalID": "13",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "3.03",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "293f9fd9-5182-4d35-8aa5-ce73d4f322b7",
+            "@type": "flow data set",
+            "@uri": "../flows/293f9fd9-5182-4d35-8aa5-ce73d4f322b7_01.01.000.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Steam",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "蒸汽",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "3.03"
+        },
+        {
+          "@dataSetInternalID": "14",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "0.33912000000000003",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+            "@type": "flow data set",
+            "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "交流电;  电力混合; 消费组合, 到用户; 1-35千伏",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "alternating current; electricity mix; consumption mix; 1-35kV",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "resultingAmount": "0.33912000000000003"
+        },
+        {
+          "@dataSetInternalID": "15",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "6.77e-05",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-a70a-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-a70a-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "particles (> PM10)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "颗粒物(> PM10)",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "6.77e-05"
+        },
+        {
+          "@dataSetInternalID": "16",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "6.47e-05",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "d1e249b9-59b4-45c4-b1cb-ad89a2dd167b",
+            "@type": "flow data set",
+            "@uri": "../flows/d1e249b9-59b4-45c4-b1cb-ad89a2dd167b_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "sulphuric acid",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "硫酸",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "6.47e-05"
+        },
+        {
+          "@dataSetInternalID": "17",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.000667",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-97d4-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-97d4-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "ammonium",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "铵",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.000667"
+        },
+        {
+          "@dataSetInternalID": "18",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.00228",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-97ef-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-97ef-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "chemical oxygen demand",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "化学需氧量",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00228"
+        },
+        {
+          "@dataSetInternalID": "19",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "8.369999999999999e-07",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-96d0-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-96d0-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "nickel",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "镍",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "8.369999999999999e-07"
+        },
+        {
+          "@dataSetInternalID": "20",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "1.1499999999999998e-06",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-af15-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-af15-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "manganese",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "锰",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.1499999999999998e-06"
+        },
+        {
+          "@dataSetInternalID": "21",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "1.1499999999999998e-06",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-94e7-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-94e7-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "zinc",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "锌",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.1499999999999998e-06"
+        },
+        {
+          "@dataSetInternalID": "22",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "1.1499999999999998e-06",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4d9a8790-3ddd-11dd-96d1-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/4d9a8790-3ddd-11dd-96d1-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "copper",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "铜",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.1499999999999998e-06"
+        },
+        {
+          "@dataSetInternalID": "23",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Ammonia nitrogen",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "氨氮",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "0.00034",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "97bec5db-b0c6-4117-b38a-25a8a33f1b28",
+            "@type": "flow data set",
+            "@uri": "../flows/97bec5db-b0c6-4117-b38a-25a8a33f1b28_01.01.001.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Ammonia Nitrogen",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氨氮",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.00034"
+        },
+        {
+          "@dataSetInternalID": "24",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Ternary precursor",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "三元前驱体",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1.18",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e9925f9c-55a3-4d5c-b57a-9917620e6d4a",
+            "@type": "flow data set",
+            "@uri": "../flows/e9925f9c-55a3-4d5c-b57a-9917620e6d4a_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Ternary precursor",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "三元前驱体",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.18"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "deviationsFromLCIMethodPrinciple": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromModellingConstants": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Fully compliant",
+          "common:documentationCompliance": "Fully compliant",
+          "common:methodologicalCompliance": "Fully compliant",
+          "common:nomenclatureCompliance": "Fully compliant",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "120000 t/a spent lithium-ion batteries processed, publicly reported recycling capacity of Guangdong Brunp Recycling Technology Co., Ltd.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "120000 吨/年废旧锂离子电池处理量，广东邦普回收科技有限公司公开报道的回收产能。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "The inventory covers the main material, reagent and energy inputs and the product, co-product, air-emission and water-emission flows of the hydrometallurgical spent lithium-ion battery recycling process (process B), compiled on the reference basis of 12.717 g of spent battery. Infrastructure (buildings, equipment manufacturing) and internal transport are excluded. The referenced review corroborates the process route and the qualitative inventory categories; per-flow quantities are carried over from the prior dataset version. Minor ancillary flows below reporting thresholds are not itemised separately.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "清单涵盖湿法冶金废旧锂离子电池回收工艺（工艺B）在12.717克废旧电池参考基准下的主要材料、试剂与能源输入，以及产品、副产品、大气排放与水体排放流。基础设施（厂房、设备制造）及厂内运输未纳入。所引综述佐证工艺路线与清单的定性构成；逐条流量沿用既有数据集版本。低于报告阈值的次要辅助流未单独列出。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToDataSource": {
+          "@refObjectId": "41c0268c-9ef6-4a44-b979-72b8bd0d2e5d",
+          "@type": "source data set",
+          "@uri": "../sources/41c0268c-9ef6-4a44-b979-72b8bd0d2e5d_01.00.005.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": [
+            {
+              "#text": "Lai, X. et al. Critical review of life cycle assessment of lithium-ion batteries for electric vehicles: A lifespan perspective. eTransportation 12, 100169 (2022).",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "Lai X 等. 电动汽车锂离子电池生命周期评价的批判性综述：全寿命视角. eTransportation, 2022, 12: 100169.",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Dependent internal review",
+          "common:referenceToCompleteReviewReport": [],
+          "common:referenceToNameOfReviewerAndInstitution": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tiangong LCI Data Working Group",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天工LCI数据工作小组",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewDetails": [
+            {
+              "#text": "Inventory: The internal review was done by several iteration steps concerning raw data validation, raw data documentation, representativity, completeness and consistency of modelling with regard to ISO 14040 and 14044.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "清单： 内部审查通过几个迭代步骤完成，涉及原始数据验证、原始数据记录、代表性、完整性、与 ISO 14040 和 14044 有关的建模的一致性。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "common:scope": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Water supply; sewerage, waste management and remediation activities",
+                "@classId": "E",
+                "@level": "0"
+              },
+              {
+                "#text": "Waste collection, treatment and disposal, and recovery activities",
+                "@classId": "38",
+                "@level": "1"
+              },
+              {
+                "#text": "Materials and other waste recovery",
+                "@classId": "383",
+                "@level": "2"
+              },
+              {
+                "#text": "Materials and other waste recovery",
+                "@classId": "3830",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "1585307c-03ee-4791-90ae-364eb9ce41d4",
+        "common:generalComment": [
+          {
+            "#text": "The waste battery undergoes disassembly, dry pyrolysis, crushing and mechanical sorting, acid leaching, copper removal, iron and aluminum removal, rough extraction, fine extraction, and alkali aging to obtain a ternary precursor.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "废电池经过拆卸、干法热解、破碎和机械分选、酸浸、除铜、除铁和除铝、粗萃取、精萃取和碱老化，最终得到三元前驱体。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Spent LIBs",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "废旧锂电池",
+              "@xml:lang": "zh"
+            }
+          ],
+          "functionalUnitFlowProperties": [
+            {
+              "#text": "Per 12.717 g of spent lithium-ion battery treated, mass basis",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "以处理12.717克废旧锂离子电池计，按质量计",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Treatment mix, at plant",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "处理混合，在工厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Hydrometallurgical recovery, directional recycling route (process B), disassembly, dry pyrolysis, crushing and mechanical sorting, acid leaching, copper removal, iron and aluminium removal, rough and fine solvent extraction, alkali aging, ternary precursor recovery",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "湿法冶金回收，定向循环路线（工艺B），拆解、干法热解、破碎与机械分选、酸浸、除铜、除铁与除铝、粗萃取与精萃取、碱老化，回收三元前驱体",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN"
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": [
+          {
+            "#text": "Hydrometallurgical recovery treatment of spent lithium-ion batteries, quantified relative to the reference input flow of 12.717 g spent lithium-ion battery (mass basis); the co-product ternary precursor and all other flows are the quantities reported on this treatment basis.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "废旧锂离子电池的湿法冶金回收处理，以12.717克废旧锂离子电池参考输入流（按质量计）定量；副产三元前驱体及其余所有流均为该处理基准下的报告数量。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToReferenceFlow": "0"
+      },
+      "technology": {
+        "referenceToTechnologyFlowDiagrammOrPicture": {
+          "@refObjectId": "76371ebe-79d6-05fd-d09c-4169827c2cfd",
+          "@type": "source data set",
+          "@uri": "../sources/76371ebe-79d6-05fd-d09c-4169827c2cfd_01.00.005.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": {
+            "#text": "DzijbVmOEoFunoxysKXcLELFnGh.png",
+            "@xml:lang": "en"
+          }
+        },
+        "technologicalApplicability": [
+          {
+            "#text": "The hydrometallurgical recovery process detailed in this data set is employed for the recycling of used lithium batteries. During the process, the batteries are disassembled and go through dry pyrolysis, crushing, and mechanical sorting, followed by acid leaching, and the removal of copper, iron, and aluminum. The subsequent rough and fine extraction stages, along with alkali aging, result in the production of a ternary precursor. This precursor is commonly used in the manufacture of new lithium batteries, serving as a valuable resource in the battery supply chain.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "本数据集详述的湿法冶金回收工艺用于回收利用废弃锂电池。在此过程中，电池先拆解，随后进行干法热解、破碎和机械分选，接着是酸浸和去除铜、铁、铝。经过粗提取、精提取和碱老化阶段，最终生成三元前驱体。该前驱体通常用于新锂电池的生产，是电池供应链中的重要资源。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "In this process, the waste battery undergoes disassembly, dry pyrolysis, crushing and mechanical sorting, acid leaching, copper removal, iron and aluminum removal, rough extraction, fine extraction, and alkali aging to obtain a ternary precursor.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "在工艺B中，废旧电池经过拆解、干法热解、粉碎和机械分选、酸浸、除铜、除铁、除铝、粗提、精提、碱老化得到三元前驱体。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2022
+      }
+    }
+  }
+}

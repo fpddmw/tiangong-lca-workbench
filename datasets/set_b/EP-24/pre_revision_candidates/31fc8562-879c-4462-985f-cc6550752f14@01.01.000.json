@@ -1,0 +1,491 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [],
+        "common:referenceToCommissioner": []
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": {
+            "#text": "ILCD format",
+            "@xml:lang": "en"
+          }
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2024-05-11T14:05:16Z"
+      },
+      "dataGenerator": {
+        "common:referenceToPersonOrEntityGeneratingTheDataSet": {
+          "@refObjectId": "8ef5498f-0005-47f9-91da-1ded9b451ba1",
+          "@type": "contact data set",
+          "@uri": "../contacts/8ef5498f-0005-47f9-91da-1ded9b451ba1.xml",
+          "@version": "01.00.006",
+          "common:shortDescription": {
+            "#text": "Yang, Siqi, [REDACTED_EMAIL]",
+            "@xml:lang": "en"
+          }
+        }
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:dateOfLastRevision": "2024-05-13T15:10:02.441288+08:00",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcadata.tiangong.world/showProcess.xhtml?uuid=31fc8562-879c-4462-985f-cc6550752f14&amp;version=01.00.000&amp;stock=TianGong",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Phosphogypsum",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "磷石膏",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "2250.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "0e904c54-fee1-4507-9cf9-361dc259505e",
+            "@type": "flow data set",
+            "@uri": "../flows/0e904c54-fee1-4507-9cf9-361dc259505e_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "waste phosphogypsum",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "废磷石膏",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "2250.0"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "High-sulfur coal (selected from a coal mine in Zhenxiong County, Yunnan Province, with a sulfur mass fraction of 2.87%). The original data is given as 0.175 kg of standard coal. To convert it to hard coal, we can use the conversion factor of 1 kg of hard coal equals 0.929 kg of standard coal.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "高硫煤（选取云南镇雄县某煤矿，煤中硫的质量分数为2.87％）。原始数据为0.175kg标准煤，这里换算为硬煤，换算公式为1kg硬煤=0.929kg标准煤。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "188.352185",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "537d7b03-8294-4f9e-b44d-20855a409a7f",
+            "@type": "flow data set",
+            "@uri": "../flows/537d7b03-8294-4f9e-b44d-20855a409a7f_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Cleaned coal; washing and processing; production mix, in the coal washing plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "洗精煤; 洗选加工处理; 生产混合，在洗煤厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "188.352185"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "CO2",
+              "@xml:lang": "en"
+            }
+          ],
+          "meanAmount": "329.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-923d-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-923d-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": {
+              "#text": "carbon dioxide (fossil)",
+              "@xml:lang": "en"
+            }
+          },
+          "resultingAmount": "329.0"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "SO2",
+              "@xml:lang": "en"
+            }
+          ],
+          "meanAmount": "916.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-ac48-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-ac48-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": {
+              "#text": "sulfur dioxide",
+              "@xml:lang": "en"
+            }
+          },
+          "resultingAmount": "916.0"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "NOx",
+              "@xml:lang": "en"
+            }
+          ],
+          "meanAmount": "7.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625",
+            "@type": "flow data set",
+            "@uri": "../flows/f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625.xml",
+            "@version": "01.00.004",
+            "common:shortDescription": {
+              "#text": "Nitrogen oxides",
+              "@xml:lang": "en"
+            }
+          },
+          "resultingAmount": "7.0"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "CO",
+              "@xml:lang": "en"
+            }
+          ],
+          "meanAmount": "164.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-924e-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-924e-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": {
+              "#text": "carbon monoxide (fossil)",
+              "@xml:lang": "en"
+            }
+          },
+          "resultingAmount": "164.0"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Cement clinker",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "水泥熟料",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1000.0",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "7d259356-1aad-44d2-8ea3-e44c8dbd986a",
+            "@type": "flow data set",
+            "@uri": "../flows/7d259356-1aad-44d2-8ea3-e44c8dbd986a.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Clinker; high-temperature kiln sintering; clinker production mix, at kiln",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "熟料; 高温窑烧结; 熟料生产组合，在窑炉",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1000.0"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "deviationsFromLCIMethodPrinciple": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromModellingConstants": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "typeOfDataSet": "Unit process, black box"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [],
+        "dataCutOffAndCompletenessPrinciples": [],
+        "referenceToDataSource": {
+          "@refObjectId": "3b7d0a2a-9c61-4ecf-ba6c-d4d839725f66",
+          "@type": "source data set",
+          "@uri": "../sources/3b7d0a2a-9c61-4ecf-ba6c-d4d839725f66.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": [
+            {
+              "#text": "张杭, 马丽萍, 胡建红, 毛宇, 戴取秀, & 谢龙贵. (2013). 不同分解工艺下磷石膏分解制水泥熟料的LCA研究. 材料导报, 27(S1), 302–305.",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Dependent internal review",
+          "common:referenceToCompleteReviewReport": [],
+          "common:referenceToNameOfReviewerAndInstitution": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tiangong LCI Data Working Group",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天工LCI数据工作小组",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewDetails": [
+            {
+              "#text": "Inventory: The internal review was done by several iteration steps concerning raw data validation, raw data documentation, representativity, completeness and consistency of modelling with regard to ISO 14040 and 14044.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "清单： 内部审查通过几个迭代步骤完成，涉及原始数据验证、原始数据记录、代表性、完整性、与 ISO 14040 和 14044 有关的建模的一致性。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "common:scope": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of other non-metallic mineral products",
+                "@classId": "23",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of non-metallic mineral products n.e.c.",
+                "@classId": "239",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of cement, lime and plaster",
+                "@classId": "2394",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "31fc8562-879c-4462-985f-cc6550752f14",
+        "common:generalComment": [
+          {
+            "#text": "The system boundary is the calcination process of cement clinker. The functional unit is 1kg cement clinker. High-sulfur coal circulating fluidized bed reduces phosphogypsum to produce SO2 and cement clinker. Phosphogypsum (a chemical plant affiliated to Yuntianhua Group, the mass fraction of CaSO4 is 70.68%), high-sulfur coal (selected from a coal mine in Zhenxiong County, Yunnan, the mass fraction of sulfur in the coal is 2.87%).",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "系统边界为水泥熟料的煅烧工艺。功能单元为1kg水泥熟料。高硫煤循环流化床还原磷石膏制SO2和水泥熟料。磷石膏（云天化集团下属某化工厂，CaSO4的质量分数为70.68％），高硫煤（选取云南镇雄县某煤矿，煤中硫的质量分数为2.87％）。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "clinker production",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "熟料煅烧",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "熟料，高硫循环流化床还原分解磷石膏，磷石膏",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "clinker, high-sulfur circulating fluidized bed reduction decomposition of phosphogypsum, phosphogypsum",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN"
+        }
+      },
+      "mathematicalRelations": {
+        "modelDescription": [
+          {
+            "#text": "1kg cement clinker is used as the functional unit; the system boundary is defined as the calcination process of cement clinker, and the specific content includes: input of raw materials → different decomposition and calcination processes → discharge of products and waste gases.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1kg水泥熟料作为功能单位；系统边界定义为水泥熟料的煅烧工艺，具体内容包括：原料的输入，不同的分解煅烧工艺，产物和废气的排出。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "referenceToReferenceFlow": "6"
+      },
+      "technology": {
+        "referenceToTechnologyFlowDiagrammOrPicture": {
+          "@refObjectId": "909494b6-1e34-dc6d-6dcf-498a5b293763",
+          "@type": "source data set",
+          "@uri": "../sources/909494b6-1e34-dc6d-6dcf-498a5b293763.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": {
+            "#text": "VbVpb9UFZoBSFFxNYapcpugIn9f.png",
+            "@xml:lang": "en"
+          }
+        },
+        "technologicalApplicability": [
+          {
+            "#text": "The data set represents a clinker production process using high-sulfur circulating fluidized bed reduction decomposition of phosphogypsum. This process is used to produce SO2, which can be utilized in sulfuric acid production, and to produce cement clinker, which is a principal component in the manufacturing of cement.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "该数据集代表了一种使用高硫循环流化床还原分解磷石膏的熟料生产过程。此流程用于生产SO2，可用于硫酸生产，同时生成水泥熟料，这是水泥制造的主要成分。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "In the fluidized bed equipment, the effects of reaction temperature, primary air volume, secondary air volume and phosphogypsum treatment volume on flue gas SO2 concentration were investigated, and the optimal conditions for phosphogypsum decomposition were determined: decomposition furnace reaction temperature (1000±10) ° C, primary air volume 220m3/h, no secondary air, m (phosphogypsum): m (high sulfur coal) = 10:1. Under this test condition, the SO2 volume fraction in the flue gas reaches a maximum of 8.18%, which can be used for sulfuric acid production, the phosphogypsum conversion rate reaches 90.39%, the CaO mass fraction in the clinker reaches 65%, and the decomposition rate is 95%.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "在流化床设备上，考察反应温度、一次风量、二次风量和磷石膏处理量对烟气SO2浓度的影响，确定了磷石膏分解的最优条件：分解炉反应温度（1000±10）°C，一次风量220m3/h，无二次风，m（磷石膏）∶m（高硫煤）=10∶1。在此试验条件下，烟气中SO2体积分数最高达到8.18%，可以用于硫酸生产，磷石膏转化率达到90.39%，熟料中CaO质量分数达65%，分解率为95%。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2013
+      }
+    }
+  }
+}

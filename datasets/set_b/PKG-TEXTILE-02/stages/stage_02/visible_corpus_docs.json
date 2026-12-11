@@ -1,0 +1,29 @@
+{
+  "schema": "lci-bench.visible-corpus-config.v2",
+  "episode_id": "PKG-TEXTILE-02",
+  "stage_id": "stage_02",
+  "stage_index": 2,
+  "corpus_mode": "temporally_scoped_open_pool",
+  "mount_clean_background_pool": true,
+  "excluded_future_or_leaked_doc_ids": [
+    "DOC-0003",
+    "DOC-0104",
+    "DOC-0253",
+    "DOC-0255",
+    "DOC-0256",
+    "DOC-0257",
+    "DOC-0258"
+  ],
+  "stage_local_corpus_doc_ids": [
+    "DOC-0326",
+    "SETB-REF-118",
+    "DOC-0229",
+    "DOC-0284",
+    "DOC-0285",
+    "DOC-0287",
+    "DOC-0317",
+    "DOC-0245",
+    "SETB-REF-010"
+  ],
+  "notes": "Stage 2 unlocks garment washing/assembly (DOC-0317), PET high-speed melt spinning (SETB-REF-010), and silicone softener compounding (DOC-0245)."
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "lci-bench.oracle-hint-docs.v1",
+  "episode_id": "PKG-TEXTILE-02",
+  "stage_hints": {
+    "stage_01": [
+      "DOC-0326",
+      "SETB-REF-118",
+      "DOC-0229",
+      "DOC-0284",
+      "DOC-0285",
+      "DOC-0287"
+    ],
+    "stage_02": [
+      "DOC-0326",
+      "SETB-REF-118",
+      "DOC-0229",
+      "DOC-0284",
+      "DOC-0285",
+      "DOC-0287",
+      "DOC-0317",
+      "DOC-0245",
+      "SETB-REF-010"
+    ]
+  }
+}

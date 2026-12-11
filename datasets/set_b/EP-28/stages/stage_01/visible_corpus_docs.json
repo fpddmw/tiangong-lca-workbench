@@ -1,0 +1,22 @@
+{
+  "schema": "lci-bench.visible-corpus-config.v2",
+  "episode_id": "EP-28",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "corpus_mode": "temporally_scoped_open_pool",
+  "mount_clean_background_pool": true,
+  "excluded_future_or_leaked_doc_ids": [
+    "DOC-0003",
+    "DOC-0011",
+    "DOC-0104"
+  ],
+  "stage_local_corpus_doc_ids": [
+    "DOC-0086",
+    "DOC-0018",
+    "DOC-0090",
+    "DOC-0012",
+    "DOC-0005",
+    "DOC-0004"
+  ],
+  "notes": "Zero-exposure Set-B admission diagnostic across 5 evidence-density tiers; strictly excludes Set-A overlapping DOC-0011, 0-byte DOC-0003, and empty DOC-0104."
+}

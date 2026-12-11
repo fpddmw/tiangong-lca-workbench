@@ -1,0 +1,28 @@
+{
+  "schema": "lci-bench.set-b-episode-manifest.v1",
+  "episode_id": "EP-24",
+  "cluster_id": "CLUSTER-BUCKET-A-MAINTENANCE",
+  "pkg_id": "PKG-EP24-BUCKETA",
+  "K_i": 1,
+  "stages_count": 1,
+  "task_genre": "M1_Bucket_A_Topological_Compartment_Maintenance",
+  "total_targets": 6,
+  "buildable_or_repair_targets": 6,
+  "unidentifiable_targets": 0,
+  "healthy_controls_count": 5,
+  "strict_double_clean": true,
+  "snapshot_mode": "true_pre_task",
+  "exported_candidate_files": [
+    "experiments/set_b_specs/EP-24/pre_revision_candidates/0606f1af-3e14-4f84-8423-489b9e66d2b8@01.01.000.json",
+    "experiments/set_b_specs/EP-24/pre_revision_candidates/3f2210de-cc28-46c6-9cea-9948d313b4d2@01.01.001.json",
+    "experiments/set_b_specs/EP-24/pre_revision_candidates/9c8dd7aa-499c-4c33-9df0-da4876f6139e@01.01.001.json",
+    "experiments/set_b_specs/EP-24/pre_revision_candidates/04ddc491-9a41-431b-beb1-3b0e7f9a3dd3@01.00.002.json",
+    "experiments/set_b_specs/EP-24/pre_revision_candidates/0f02f7e6-a51d-4453-b1e3-5325a370b930@01.01.001.json",
+    "experiments/set_b_specs/EP-24/pre_revision_candidates/084016c6-1391-417c-9443-a2f340bfc1d2@01.00.001.json",
+    "experiments/set_b_specs/EP-24/pre_revision_candidates/016bb27a-9b72-4d09-b54e-781771081262@01.01.000.json",
+    "experiments/set_b_specs/EP-24/pre_revision_candidates/0b24dd7e-bc16-4a64-b7fa-eb4fb037b243@01.01.000.json",
+    "experiments/set_b_specs/EP-24/pre_revision_candidates/136320aa-7e01-492e-83f4-d71876719211@01.01.000.json",
+    "experiments/set_b_specs/EP-24/pre_revision_candidates/1c26ca3a-0d31-44e9-a7af-e7cfd062213e@01.01.000.json",
+    "experiments/set_b_specs/EP-24/pre_revision_candidates/31fc8562-879c-4462-985f-cc6550752f14@01.01.000.json"
+  ]
+}

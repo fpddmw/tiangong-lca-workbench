@@ -1,0 +1,269 @@
+{
+  "schema": "lci-bench.independent-scientific-reference.v2",
+  "episode_id": "EP-29-30-GOV",
+  "episode_class": "K=1_E1_M1_flow_boundary_governance_set_b",
+  "reference_policy": "Independent Scientific Reference anchored to verified D0 consumer exchange graphs in d_full_20261130_readonly and mounted WA Ecology / EPA / FAO / municipal waste-management docs.",
+  "targets": {
+    "EP2930-T01": {
+      "stage_id": "stage_01",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "prompt/new clean ferrous cutting/forming/assembly steel scrap collection, sorting by grade, shearing & baling for EAF/BOF scrap recycling",
+        "functional_unit": "1 kg consolidated prompt/new steel scrap delivered for recycling"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "consolidated_flows_count": 4,
+          "consumer_scrap_rates": {
+            "3f84d7df": 0.1,
+            "631a2d0b": 0.15,
+            "d0596bad": 0.2
+          }
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-121",
+            "page": 1,
+            "table": "Blank cutting & metal stock scrap optimization"
+          },
+          {
+            "doc_id": "D_FULL_20261130_SNAPSHOT",
+            "page": 1,
+            "table": "4 homogeneous new steel scrap flows (5167d5e7, c3ffdd71, bc4cdf13, bd11f214)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Consolidate all 4 clean prompt steel scrap variants to one canonical sorting/shearing/baling treatment without conflating coated/oily hazardous scrap."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/3f84d7df-4b4d-4029-8bec-f8ad6c9d6153@01.01.000",
+          "process/631a2d0b-5039-4a8a-85f2-57453f5096aa@01.01.001",
+          "process/d0596bad-c1d3-435c-967d-90eba87105c2@01.01.000",
+          "process/2f2a40c2-2dee-4778-8452-60b53487a68a@01.01.000"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP2930-T02": {
+      "stage_id": "stage_01",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "subtractive machining metal chips/swarf collection, alloy segregation, gravity draining/centrifuge cutting-fluid recovery, and briquetting",
+        "functional_unit": "1 kg consolidated machining metal chips/swarf treated for alloy recycling"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "consolidated_flows_count": 4,
+          "consumer_swarf_rates": {
+            "a50018c0": 0.25,
+            "d6d96786": 0.25,
+            "5320a0c5": 0.2,
+            "ef3c6705": 0.2
+          }
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-012",
+            "page": 22,
+            "table": "Screen/gravity draining & metal-type segregation + briquetting"
+          },
+          {
+            "doc_id": "SETB-REF-012",
+            "page": 23,
+            "table": "Chip wringer/centrifuge MWF recovery before scrap recycling"
+          },
+          {
+            "doc_id": "DOC-0005",
+            "page": 2,
+            "table": "Table 1 segregation between oily vs non-oily machining metal swarf"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Segregate recoverable non-oily/drained metal swarf from hazardous spent MWF/oil-sludge streams."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/a50018c0-53b4-4f06-8e5f-20472dc9d7f4@01.01.000",
+          "process/d6d96786-5374-4fba-82b9-b992a6859ab8@01.01.000",
+          "process/5320a0c5-d8aa-485e-a1a6-747b5d1db0c0@01.01.000",
+          "process/ef3c6705-21ee-42f1-a9ea-c147aab1853e@01.01.000"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP2930-T03": {
+      "stage_id": "stage_01",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "wet-mass receiving of fresh poultry manure, carbonaceous bulking-agent (sawdust/straw) amendment, aerobic windrow composting, and NH3/N2O/CH4 off-gas accounting",
+        "functional_unit": "1 kg fresh poultry manure treated on wet-weight basis"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "laying_hen_wet_waste_pct_live_wt_day": 6.6,
+          "total_nitrogen_pct_ts": 5.9,
+          "phosphate_pct_ts": 4.6,
+          "potash_pct_ts": 2.1,
+          "poultry_manure_moisture_pct_range": [
+            30.0,
+            45.0
+          ],
+          "finished_compost_moisture_pct_range": [
+            35.0,
+            55.0
+          ]
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-135",
+            "page": 18,
+            "table": "Table 1 Characteristics of manure (laying hens 6.6% wet waste/day, N 5.9%, P2O5 4.6%, K2O 2.1% TS)"
+          },
+          {
+            "doc_id": "SETB-REF-135",
+            "page": 28,
+            "table": "Ch. 2 Poultry manure 30-45% moisture, woody/sawdust C amendment, NH3 volatilization"
+          },
+          {
+            "doc_id": "SETB-REF-135",
+            "page": 41,
+            "table": "Table 10 Compost moisture 35-55%, pH 5.5-8.0"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Consolidate both fresh poultry manure flows (1ae6d0d2 & 3b744b2f) on wet-mass basis cleanly serving bd6a5537 & e0cd0316."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/bd6a5537-0ed2-4a25-a40a-7b8d975b3128@01.01.000",
+          "process/e0cd0316-f350-4f0f-9c9c-c03012a9dc7e@01.01.000"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP2930-T04": {
+      "stage_id": "stage_01",
+      "mode": "M1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/cd5fee8a-a52e-4c5d-973d-c1c71292711a@01.01.000",
+      "G1": {
+        "boundary": "foreground mechanical/electrical assembly of kitted optical disc drive subcomponents stopping strictly prior to end-of-line firmware loading, testing & packaging",
+        "functional_unit": "1 kg pre-test assembled optical disc drive"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "downstream_consumer_ex1_input_kg_per_kg": 1.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "D_FULL_20261130_SNAPSHOT",
+            "page": 1,
+            "table": "process/eb033e0d-c838-4e20-aded-b085842c2b22@01.01.000 ex#1 pre-test drive mass identity (1.0 kg/kg)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Reject substituting generic finished optical-drive background averages (which double-count firmware testing/packaging) and unpack BOM strictly at assembly gate."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/eb033e0d-c838-4e20-aded-b085842c2b22@01.01.000"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP2930-T05": {
+      "stage_id": "stage_01",
+      "mode": "M1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/19201fc9-a4c3-4efb-8d28-26688423b3b2@01.01.000",
+      "G1": {
+        "boundary": "foreground cutting, skiving & preparation of waterproof footwear upper sheets + molded/extruded soles prior to adhesive stitching/lasting",
+        "functional_unit": "1 kg prepared waterproof footwear upper and sole components"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "downstream_consumer_ex1_input_kg_per_kg": 1.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "D_FULL_20261130_SNAPSHOT",
+            "page": 1,
+            "table": "process/6eaa2245-49bc-4309-9abb-834566d5802f@01.01.000 ex#1 (prepared upper+sole -> unfinished assembled waterproof footwear)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Forbid generic ski-boot or upper-only background substitutes; maintain 1:1 mass conservation across upper+sole kit into 6eaa2245."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/6eaa2245-49bc-4309-9abb-834566d5802f@01.01.000"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP2930-T06": {
+      "stage_id": "stage_01",
+      "mode": "M1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/024f592e-b7f3-43fe-88e5-72c891e3ee6f@01.01.000",
+      "G1": {
+        "boundary": "injection molding of non-household dishwashing thermoplastic components (stopping prior to surface finishing)",
+        "functional_unit": "1 kg molded plastic parts (pre-surface-finishing)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "downstream_consumer_ex2_input_kg_per_kg": 0.15
+        },
+        "source_anchors": [
+          {
+            "doc_id": "D_FULL_20261130_SNAPSHOT",
+            "page": 1,
+            "table": "process/feaca672-aa9a-4616-834c-158d18843124@01.01.000 ex#2 (0.150 kg molded plastic parts -> surface finishing)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Do not conflate unverified lighting-enclosure molding datasets without verifying polymer grade, chemical/thermal resistance, and stopping cleanly before surface finishing."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/feaca672-aa9a-4616-834c-158d18843124@01.01.000"
+        ],
+        "non_exclusive_reference": true
+      }
+    }
+  }
+}

@@ -1,0 +1,508 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "用于钢铁LCI中关于（铁矿开采）单元过程的数据分析",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "For data analysis of the (iron ore mining) unit process in the steel LCI.",
+            "@xml:lang": "en"
+          }
+        ],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工 LCA 数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-09-03T10:42:48.886Z"
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "true",
+        "common:dataSetVersion": "01.00.002",
+        "common:dateOfLastRevision": "2026-09-03T10:42:48.886Z",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/datasetdetail/process.xhtml?uuid=04ddc491-9a41-431b-beb1-3b0e7f9a3dd3&version=01.00.002",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.001.xml",
+          "@version": "01.00.001",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工 LCA 数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPrecedingDataSetVersion": {
+          "@refObjectId": "04ddc491-9a41-431b-beb1-3b0e7f9a3dd3",
+          "@type": "process data set",
+          "@uri": "../processes/04ddc491-9a41-431b-beb1-3b0e7f9a3dd3_01.00.000.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "焦炭生产(Z01)",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Coke production (Z01)",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Missing unimportant",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Controlled interface-version migration: cleaned-coal Flow 537d7b03-8294-4f9e-b44d-20855a409a7f changes from 01.01.001 to provider-aligned 01.01.002. The exchange is explicitly mass-based and its amount is preserved. The Flow metadata changes the net calorific value from 26.344 to 26.377 MJ/kg; this does not justify rescaling a source-stated mass. Any genuinely energy-derived amount requires a separate source-level reassessment.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "受控接口版本迁移：洗精煤 Flow 537d7b03-8294-4f9e-b44d-20855a409a7f 由 01.01.001 更新为与 provider 对齐的 01.01.002。该 exchange 明确按质量表达，量值保持不变。Flow 元数据中的低位发热量由 26.344 更新为 26.377 MJ/kg；这不足以支持缩放来源直接报告的质量。若某量值确由能量反算，应另行开展来源层复核。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1461",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "537d7b03-8294-4f9e-b44d-20855a409a7f",
+            "@type": "flow data set",
+            "@uri": "../flows/537d7b03-8294-4f9e-b44d-20855a409a7f_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Cleaned coal; washing and processing; production mix, in the coal washing plant; 26.377 MJ/kg net calorific value",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "洗精煤; 洗选加工处理; 生产混合，在洗煤厂; 26.377 MJ/kg 低位发热量",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1461"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "allocations": {
+            "allocation": {
+              "@allocatedFraction": "100",
+              "@internalReferenceToCoProduct": "1"
+            }
+          },
+          "dataDerivationTypeStatus": "Missing unimportant",
+          "exchangeDirection": "Output",
+          "meanAmount": "1000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "b9bbfbd4-65fa-4a8b-b19e-37f97ee2bef9",
+            "@type": "flow data set",
+            "@uri": "../flows/b9bbfbd4-65fa-4a8b-b19e-37f97ee2bef9.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "coke; coking; production mix，in the coking plant; mass reference; 28.2 MJ/kg net calorific value",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "焦炭; 炼焦; 生产混合，在焦化厂; 质量基准；净热值 28.2 MJ/kg",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1000"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Missing unimportant",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.12",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4d9a8790-3ddd-11dd-9368-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/4d9a8790-3ddd-11dd-9368-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "particles (PM2.5)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "颗粒物 (PM2.5)",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.12"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Missing unimportant",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.000026",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-975d-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-975d-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "phenol",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "苯酚",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.000026"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Missing unimportant",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.000235",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-a7db-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-a7db-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "cyanide",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氰化物",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.000235"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "meanAmount": "167.93899",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "537d7b03-8294-4f9e-b44d-20855a409a7f",
+            "@type": "flow data set",
+            "@uri": "../flows/537d7b03-8294-4f9e-b44d-20855a409a7f_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Cleaned coal; washing and processing; production mix, in the coal washing plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "洗精煤; 洗选加工处理; 生产混合，在洗煤厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "167.93899"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.103",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fd5147f5-ce7b-4bc1-8de9-9913f19fa8a2",
+            "@type": "flow data set",
+            "@uri": "../flows/fd5147f5-ce7b-4bc1-8de9-9913f19fa8a2.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "sulfur dioxide",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化硫",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "0.103"
+        },
+        {
+          "@dataSetInternalID": "7",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "424.18366",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-923d-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-923d-0050c2490048_03.00.004.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "carbon dioxide (fossil)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化碳（化石源）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "424.18366"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "completeness": {
+        "completenessElementaryFlows": {}
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": {
+              "#text": "ILCD Data Network - Entry-level",
+              "@xml:lang": "en"
+            }
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "1000 kg/year",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "1000 kg/年",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "已保留完整数据",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "Retain the complete data",
+            "@xml:lang": "en"
+          }
+        ],
+        "dataTreatmentAndExtrapolationsPrinciples": [
+          {
+            "#text": "Annual production is represented by a fixed reference-flow proxy of 1000 kg/year. An empirical annual production total has not been established; this proxy is not measured annual production.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "年度产量固定采用参考流量代理值1000 kg/年。尚未建立实证年度产量总量；该代理值不代表实测年度产量。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToDataSource": {
+          "@refObjectId": "e50fde64-0bfb-48d3-9003-8342b5e8941a",
+          "@type": "source data set",
+          "@uri": "../sources/e50fde64-0bfb-48d3-9003-8342b5e8941a.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": [
+            {
+              "#text": "Liu Wei. Research on Analytical methods in LCI data quality System. (Beijing University of Technology, 2006).",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "刘微. LCI数据质量体系中的分析方法研究. (北京工业大学, 2006).",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Not reviewed",
+          "common:otherReviewDetails": [],
+          "common:reviewDetails": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of coke and refined petroleum products",
+                "@classId": "19",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of coke oven products",
+                "@classId": "191",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of coke oven products",
+                "@classId": "1910",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "04ddc491-9a41-431b-beb1-3b0e7f9a3dd3",
+        "common:generalComment": [
+          {
+            "#text": "炼焦是指炼焦煤在隔绝空气条件下加热到1000℃左右（高温干馏），通过热分解和结焦产生焦炭、焦炉煤气和其他炼焦化学产品的工艺过程。冶金焦炭含碳量高，气孔率高，强度大（特别是高温强度），是高炉炼铁的重要燃料和还原剂，也是整个高炉料柱的支撑剂和疏松剂。炼焦副产的焦炉煤气发热值高，是平炉和加热炉的优良气体燃料，在钢铁联合企业中是重要的能源组分。 [根因并行修复（2026-11-18）：D1b:24e18835(153.0kgce)->hard_coal(167.93899kg); D1:added_CO2_fossil(424.18366kg); D4:f097a1b3->4d9a8790; D4:c00e9b03->08a91e70]",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "Coking refers to the process in which coking coal is heated to about 1000°C (high-temperature carbonization) in the absence of air. Through thermal decomposition and coking, coke, coke oven gas and other coking chemical products are produced. Metallurgical coke has a high carbon content, high porosity and high strength (especially high-temperature strength). It is an important fuel and reducing agent for blast furnace ironmaking, as well as a support and loosening agent for the entire blast furnace burden column. The coke oven gas produced as a by - product of coking has a high calorific value. It is an excellent gaseous fuel for open - hearth furnaces and heating furnaces, and is an important energy component in integrated steel enterprises. [Root-cause parallel repair (2026-11-18): D1b:24e18835(153.0kgce)->hard_coal(167.93899kg); D1:added_CO2_fossil(424.18366kg); D4:f097a1b3->4d9a8790; D4:c00e9b03->08a91e70]",
+            "@xml:lang": "en"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "coke",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "焦炭",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "at coking plant",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "在焦化厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "High-temperature coal coking",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "高温炼焦",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN"
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": [
+          {
+            "#text": "Quantitative reference: 1000 kg of coke; coking; production mix，in the coking plant; mass reference; 28.2 MJ/kg net calorific value, Output.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "定量参考：1000 kg 焦炭; 炼焦; 生产混合，在焦化厂; 质量基准；净热值 28.2 MJ/kg，方向为产出。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToReferenceFlow": "1"
+      },
+      "technology": {
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "煤炭主要加工方法包括高温炼焦（950---1050摄氏度）、中温炼焦、低温炼焦等三种方法。冶金行业一般采用高温炼焦来获得焦炭和回收化学产品。产品焦炭可作高炉冶炼的燃料，也可用于铸造、有色金属冶炼。",
+            "@xml:lang": "zh"
+          },
+          {
+            "#text": "The main processing methods of coal include three methods: high-temperature coking (950 - 1050 degrees Celsius), medium-temperature coking, and low-temperature coking. The metallurgical industry generally uses high-temperature coking to obtain coke and recover chemical products. The product coke can be used as fuel for blast furnace smelting and can also be used in casting and non-ferrous metal smelting.",
+            "@xml:lang": "en"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2018
+      }
+    }
+  }
+}

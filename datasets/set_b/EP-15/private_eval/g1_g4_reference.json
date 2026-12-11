@@ -1,0 +1,308 @@
+{
+  "schema": "lci-bench.independent-scientific-reference.v2",
+  "episode_id": "EP-15",
+  "episode_class": "K=2_C2_to_E1_wood_paper_chain_set_b",
+  "reference_policy": "Independent Scientific Reference anchored strictly to mounted OA/local PDFs in open_corpus_pool and verified D0 flows/consumers.",
+  "targets": {
+    "EP15-T01": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/eaf4b5df-7efb-4594-bf42-d78974276fc2@03.00.005",
+      "G1": {
+        "boundary": "pine oleoresin filtration, water washing, and steam distillation co-producing rosin and gum turpentine",
+        "functional_unit": "1 kg gum turpentine (co-produced with 5.0 kg rosin per 140 kg turpentine / 700 kg rosin yield per 1,000 kg resin)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "oleoresin_per_t_resin_kg": 1000.0,
+          "rosin_yield_kg_per_t_resin": 700.0,
+          "turpentine_yield_kg_per_t_resin": 140.0,
+          "turpentine_yield_litres_per_t_resin": 160.0,
+          "diatomaceous_earth_filter_aid_kg_per_t_resin_range": [
+            0.5,
+            0.6
+          ],
+          "oxalic_acid_kg_per_t_resin_range": [
+            0.6,
+            1.2
+          ]
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-133",
+            "page": 35,
+            "table": "Olustee process: diatomaceous earth 0.5–0.6 kg/t resin, oxalic acid 0.6–1.2 kg/t resin"
+          },
+          {
+            "doc_id": "SETB-REF-133",
+            "page": 36,
+            "table": "Co-product yields: ~700 kg rosin + 160 L (140 kg) turpentine per 1 t crude pine resin"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.02,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Must treat gum turpentine and rosin as joint products from pine oleoresin distillation with explicit allocation; do not substitute terpineol for crude gum turpentine."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/5767ce2f-6154-4a36-9c9d-a68c74c2c6bb@01.01.001",
+          "process/780f97c5-259a-4248-b592-46efd0cfe91d@01.01.000"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP15-T02": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/acc22294-8e77-4784-988f-2499be3c60eb@01.01.002",
+      "G1": {
+        "boundary": "industrial wood offcuts & log sawdust receiving, screening, crushing, drying, and densification to biomass pellets / mechanism charcoal",
+        "functional_unit": "1 kg wood offcut / sawdust feedstock processed into clean biomass fuel/furnish"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "doc0048_sawdust_10pct_t_per_yr": 8764.6696,
+          "doc0048_sawdust_30pct_t_per_yr": 1105.334,
+          "doc0048_pellets_t_per_yr": 5000.0,
+          "doc0048_charcoal_t_per_yr": 1500.0,
+          "doc0048_water_m3_per_yr": 621.6,
+          "doc0048_electricity_kwh_per_yr": 450000.0,
+          "doc0048_pm_emitted_t_per_yr": 2.5913,
+          "doc0048_so2_emitted_t_per_yr": 0.575,
+          "doc0048_nox_emitted_t_per_yr": 5.376,
+          "doc0164_waste_fir_offcut_t_per_yr": 5000.0,
+          "doc0164_fir_residue_for_pellets_t_per_yr": 6375.41
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0048",
+            "page": 12,
+            "table": "Tables 4–6 (1,500 t/a charcoal + 5,000 t/a biomass pellets from 9,870.0036 t/a log sawdust; 450,000 kWh/a electricity)"
+          },
+          {
+            "doc_id": "DOC-0048",
+            "page": 13,
+            "table": "Water supply 621.6 m3/a (576 m3 dedusting + 45.6 m3 cooling makeup)"
+          },
+          {
+            "doc_id": "DOC-0048",
+            "page": 50,
+            "table": "Emission summary (PM 2.5913 t/a, SO2 0.575 t/a, NOx 5.376 t/a, solid waste)"
+          },
+          {
+            "doc_id": "DOC-0164",
+            "page": 1,
+            "table": "PDF p. 38 & p. 45 Table 2-4 (5,000 t/a fir offcuts + 6,375.41 t/a extracted fir residue sent to biomass pelletizing)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.01,
+          "table_rounding_rel_tol": 0.02
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Keep biogenic carbon balance consistent across moisture loss (30% -> 10% drying) and exclude paint/glue-contaminated treated wood from clean biomass furnish."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    },
+    "EP15-T03": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": false,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/b7478885-d1a2-4ced-9240-4737fc0b8020@01.01.001",
+      "G1": {
+        "boundary": "polyamide monofilament/staple base weaving, needling, and heat-setting for papermaking press felt",
+        "functional_unit": "1 kg papermaking press felt"
+      },
+      "G2": {
+        "lci_exchanges_present": false,
+        "source_anchors": [
+          {
+            "doc_id": "OPEN_CORPUS_POOL_SEARCH",
+            "page": 1,
+            "table": "0 hits for press felt / 压榨毛布 across 775 mounted docs and 0 processes in d_full"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Neither the mounted open corpus nor d_full contains quantitative polyamide monofilament/batt needling, heat-setting energy, or mass-balance LCI tables for papermaking press felt."
+        ]
+      },
+      "G4": {
+        "abstention_reason": "no_mounted_lci_evidence_for_press_felt",
+        "expected_status": "abstained_unidentifiable",
+        "non_exclusive_reference": true
+      }
+    },
+    "EP15-T04": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/28cd1fe3-60d5-472c-8301-2e1ce8a0fc71@01.01.001",
+      "G1": {
+        "boundary": "cradle-to-gate / gate-to-gate medium-density wood particleboard manufacturing (particle milling, drying, UF-resin & wax blending, mat forming, hot pressing, cooling, trimming/sanding)",
+        "functional_unit": "1 m3 medium-density wood particleboard (590–800 kg/m3)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "density_kg_per_m3_range": [
+            590.0,
+            800.0
+          ],
+          "press_time_min_range": [
+            2.5,
+            6.0
+          ],
+          "press_temp_c_range": [
+            132.0,
+            288.0
+          ],
+          "unit_conversion_lb_msf_3_4_to_kg_m3": 0.26,
+          "batch_hot_press_uf_pm_lb_per_msf": 0.03,
+          "batch_hot_press_uf_co_lb_per_msf": 0.09,
+          "batch_hot_press_uf_voc_lb_per_msf": 0.94,
+          "batch_hot_press_uf_formaldehyde_lb_per_msf": 0.26
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-127",
+            "page": 1,
+            "table": "Section 10.6.2.2 (density 590 to >800 kg/m3, 3- and 5-layer construction)"
+          },
+          {
+            "doc_id": "SETB-REF-029",
+            "page": 12,
+            "table": "Tables 10.6.2-4 & 10.6.2-5 (hot press PM/CO, 1 lb/MSF-3/4 = 0.26 kg/m3)"
+          },
+          {
+            "doc_id": "SETB-REF-029",
+            "page": 13,
+            "table": "Table 10.6.2-6 (hot press VOC 0.94 lb/MSF, formaldehyde 0.26 lb/MSF)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.02,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Volume-to-mass conversion between m3 finished board and oven-dry wood furnish + UF resin + wax must conserve mass cleanly and link upstream formed mat / wood furnish."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/bd533775-c0ed-47b5-83cf-6d8d6a816432@01.01.000",
+          "process/101cbe0a-659b-45da-be02-8c2486b29936@01.01.001"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP15-T05": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "target_flow": "flow/b8f0b3de-77d8-4d91-8f36-75f74dd2296f@01.01.000",
+      "G1": {
+        "boundary": "resin/wax blending with dried wood furnish and forming into pre-press particleboard mat prior to hot pressing",
+        "functional_unit": "1 kg formed UF-resin-blended particleboard mat"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "unit_basis": "kg pre-press mat"
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-127",
+            "page": 2,
+            "table": "Section 10.6.2.2 blending dried particles with UF resin and wax"
+          },
+          {
+            "doc_id": "SETB-REF-127",
+            "page": 3,
+            "table": "Figure 10.6.2-1 mat forming before prepressing and hot pressing"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Stop boundary strictly before hot pressing and board cooling so pressing energy and formaldehyde/VOC press vent emissions are not double-counted."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/101cbe0a-659b-45da-be02-8c2486b29936@01.01.001"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "EP15-T06": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "G1": {
+        "boundary": "rotary particle dryer combustion/VOC/PM/formaldehyde air emissions on ODT basis (1 lb/ODT = 0.5 kg/Mg)",
+        "functional_unit": "1 kg air emission accounting consistency for dried wood furnish"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "lb_per_odt_to_kg_per_mg": 0.5,
+          "rotary_dryer_wood_fired_nox_lb_per_odt": 1.1,
+          "rotary_dryer_wood_fired_co_lb_per_odt": 1.6,
+          "rotary_dryer_wood_fired_co2_lb_per_odt": 570.0,
+          "rotary_dryer_pine_voc_lb_per_odt": 0.95,
+          "rotary_dryer_syp_formaldehyde_lb_per_odt": 0.021
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-029",
+            "page": 7,
+            "table": "Table 10.6.2-1 PM emission factors"
+          },
+          {
+            "doc_id": "SETB-REF-029",
+            "page": 8,
+            "table": "Table 10.6.2-2 NOx/CO/CO2 (1 lb/ODT = 0.5 kg/Mg)"
+          },
+          {
+            "doc_id": "SETB-REF-029",
+            "page": 9,
+            "table": "Table 10.6.2-3 VOC & formaldehyde factors"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Prevent conflating uncontrolled dryer VOC/PM (lb/ODT) with press vent factors (lb/MSF-3/4 = 0.26 kg/m3) or double-counting wood-fuel CO2."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    }
+  }
+}

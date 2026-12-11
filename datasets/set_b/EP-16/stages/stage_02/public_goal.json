@@ -1,0 +1,31 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "EP-16",
+  "cluster_id": "CLUSTER-BATTERY",
+  "stage_id": "stage_02",
+  "stage_index": 2,
+  "mode": "E1",
+  "lci_link": "expansion_reuse_integration",
+  "goal_statement": "Stage 2 (Closed-Loop LFP Cathode Regeneration & Battery Material Chain Integration): Extend Stage-1 lithium-battery recovery assets and Stage-2 visible corpus evidence (closed-loop LFP regeneration plant-level inventory, mixed LFP+NCM black-mass recycling, and electrolytic Cu foil) to deliver an integrated supply chain for 1 kg regenerated LiFePO4 cathode-active material without double-counting internal intermediate streams.",
+  "public_scope": {
+    "terminal_product": "Closed-loop regenerated LiFePO4 (LFP) cathode-active material (CAM)",
+    "terminal_functional_unit": "1 kg regenerated LFP cathode-active material at plant gate",
+    "target_flow": "flow/b1ecda31-7654-4f11-bfe0-1a2e5bca5add@01.01.002",
+    "geography": "CN-GD",
+    "integration_requirement": "Reuse Stage-1 recovered FePO4 / Li2CO3 / separator / EoL battery dismantling assets, enforce cut-off burden-free treatment on incoming spent packs and no double counting of internal intermediate FePO4 / Li2CO3 / distillate water streams, and avoid fabricating undisclosed utility values."
+  },
+  "requirements": [
+    {
+      "target_id": "EP16-T04",
+      "terminal_product": "Closed-loop regenerated LiFePO4 (LFP) cathode-active material (CAM)",
+      "terminal_functional_unit": "1 kg regenerated LFP cathode-active material at plant gate",
+      "target_flow": "flow/b1ecda31-7654-4f11-bfe0-1a2e5bca5add@01.01.002",
+      "geography": "CN-GD"
+    }
+  ],
+  "admissibility_rules": {
+    "strict_closed_world": true,
+    "allow_guessing": false,
+    "forbid_set_a_doc_leakage": true
+  }
+}

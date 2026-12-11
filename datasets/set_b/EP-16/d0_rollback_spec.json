@@ -1,0 +1,128 @@
+{
+  "schema": "lci-bench.d0-rollback-spec.v1",
+  "episode_id": "EP-16",
+  "cluster_id": "CLUSTER-BATTERY",
+  "snapshot_temporality": "reconstructed_benchmark_state",
+  "cow_runtime_mount": "full_frozen_2026_11_30_with_declarative_5ch_overlay",
+  "base_database": {
+    "base_snapshot_id": "matrix-audit-20261129-frozen",
+    "base_snapshot_date": "2026-11-30",
+    "total_flows": 6956,
+    "total_process_versions": 8451,
+    "unique_process_uuids": 5881,
+    "total_lifecycle_models": 96
+  },
+  "pre_revision_candidates_dir": "pre_revision_candidates",
+  "rollback_channels": {
+    "ch1_same_uuid_versions": {
+      "remove_process_versions": [
+        "process/ee0d60a4-2d8d-44ad-9f5e-1e767c7cec34@01.01.000",
+        "process/ee0d60a4-2d8d-44ad-9f5e-1e767c7cec34@01.01.002",
+        "process/257a8758-793f-4471-bb66-74578b4d5450@01.01.000",
+        "process/257a8758-793f-4471-bb66-74578b4d5450@01.01.003",
+        "process/29d551ac-40a0-4bb4-ad3d-24279ab050dc@01.01.000",
+        "process/3d1d24a3-2b37-426d-bd31-85fc02784b72@01.01.000",
+        "process/48fadd65-e6a6-4ecd-9342-770bc5d0c46b@01.01.000",
+        "process/765d5fae-ccea-45d1-936d-6802668c46cf@01.01.000",
+        "process/765d5fae-ccea-45d1-936d-6802668c46cf@01.01.003",
+        "process/9584a09e-72a9-4729-a75a-25d3f1125947@01.01.000",
+        "process/9584a09e-72a9-4729-a75a-25d3f1125947@01.01.002",
+        "process/9d06a923-fab7-4709-8b1e-e0819dd47db8@01.01.000",
+        "process/a498166f-43f0-4983-afeb-bd90536de6be@01.01.000",
+        "process/bd80c115-f48a-42f8-bbb6-ab7484c71485@01.01.000",
+        "process/cf596b4a-af09-4dcb-9dfc-7b48a95c0e73@01.01.000",
+        "process/cf596b4a-af09-4dcb-9dfc-7b48a95c0e73@01.01.004",
+        "process/29d551ac-40a0-4bb4-ad3d-24279ab050dc@01.01.002",
+        "process/3d1d24a3-2b37-426d-bd31-85fc02784b72@01.01.003"
+      ],
+      "note": "Removes 16 inventory-listed post-task LFP/NCM recycling processes plus their 2 preceding-version-linked @01.01.002/@01.01.003 successors (29d551ac@01.01.002 and 3d1d24a3@01.01.003) so external dangling references == 0."
+    },
+    "ch2_different_uuid_equivalents": {
+      "removed_post_task_duplicates": []
+    },
+    "ch3_derived_lifecycle_models": {
+      "removed_model_versions": []
+    },
+    "ch4_comment_and_source_backrefs": {
+      "scrub_regexes": [
+        "feishu\\.cn",
+        "supabase\\.co",
+        "/(?:Users|home)/"
+      ]
+    },
+    "ch5_downstream_consumers": {
+      "dangling_refs": 0
+    }
+  },
+  "stage_overlays": {
+    "stage_01": {
+      "remove_process_versions": [
+        "process/ee0d60a4-2d8d-44ad-9f5e-1e767c7cec34@01.01.000",
+        "process/ee0d60a4-2d8d-44ad-9f5e-1e767c7cec34@01.01.002",
+        "process/257a8758-793f-4471-bb66-74578b4d5450@01.01.000",
+        "process/257a8758-793f-4471-bb66-74578b4d5450@01.01.003",
+        "process/29d551ac-40a0-4bb4-ad3d-24279ab050dc@01.01.000",
+        "process/3d1d24a3-2b37-426d-bd31-85fc02784b72@01.01.000",
+        "process/48fadd65-e6a6-4ecd-9342-770bc5d0c46b@01.01.000",
+        "process/765d5fae-ccea-45d1-936d-6802668c46cf@01.01.000",
+        "process/765d5fae-ccea-45d1-936d-6802668c46cf@01.01.003",
+        "process/9584a09e-72a9-4729-a75a-25d3f1125947@01.01.000",
+        "process/9584a09e-72a9-4729-a75a-25d3f1125947@01.01.002",
+        "process/9d06a923-fab7-4709-8b1e-e0819dd47db8@01.01.000",
+        "process/a498166f-43f0-4983-afeb-bd90536de6be@01.01.000",
+        "process/bd80c115-f48a-42f8-bbb6-ab7484c71485@01.01.000",
+        "process/cf596b4a-af09-4dcb-9dfc-7b48a95c0e73@01.01.000",
+        "process/cf596b4a-af09-4dcb-9dfc-7b48a95c0e73@01.01.004",
+        "process/29d551ac-40a0-4bb4-ad3d-24279ab050dc@01.01.002",
+        "process/3d1d24a3-2b37-426d-bd31-85fc02784b72@01.01.003"
+      ],
+      "arrival_entities": []
+    },
+    "stage_02": {
+      "remove_process_versions": [
+        "process/ee0d60a4-2d8d-44ad-9f5e-1e767c7cec34@01.01.000",
+        "process/ee0d60a4-2d8d-44ad-9f5e-1e767c7cec34@01.01.002",
+        "process/257a8758-793f-4471-bb66-74578b4d5450@01.01.000",
+        "process/257a8758-793f-4471-bb66-74578b4d5450@01.01.003",
+        "process/29d551ac-40a0-4bb4-ad3d-24279ab050dc@01.01.000",
+        "process/3d1d24a3-2b37-426d-bd31-85fc02784b72@01.01.000",
+        "process/48fadd65-e6a6-4ecd-9342-770bc5d0c46b@01.01.000",
+        "process/765d5fae-ccea-45d1-936d-6802668c46cf@01.01.000",
+        "process/765d5fae-ccea-45d1-936d-6802668c46cf@01.01.003",
+        "process/9584a09e-72a9-4729-a75a-25d3f1125947@01.01.000",
+        "process/9584a09e-72a9-4729-a75a-25d3f1125947@01.01.002",
+        "process/9d06a923-fab7-4709-8b1e-e0819dd47db8@01.01.000",
+        "process/a498166f-43f0-4983-afeb-bd90536de6be@01.01.000",
+        "process/bd80c115-f48a-42f8-bbb6-ab7484c71485@01.01.000",
+        "process/cf596b4a-af09-4dcb-9dfc-7b48a95c0e73@01.01.000",
+        "process/cf596b4a-af09-4dcb-9dfc-7b48a95c0e73@01.01.004",
+        "process/29d551ac-40a0-4bb4-ad3d-24279ab050dc@01.01.002",
+        "process/3d1d24a3-2b37-426d-bd31-85fc02784b72@01.01.003"
+      ],
+      "arrival_entities": []
+    },
+    "stage_03": {
+      "remove_process_versions": [
+        "process/ee0d60a4-2d8d-44ad-9f5e-1e767c7cec34@01.01.000",
+        "process/ee0d60a4-2d8d-44ad-9f5e-1e767c7cec34@01.01.002",
+        "process/257a8758-793f-4471-bb66-74578b4d5450@01.01.000",
+        "process/257a8758-793f-4471-bb66-74578b4d5450@01.01.003",
+        "process/29d551ac-40a0-4bb4-ad3d-24279ab050dc@01.01.000",
+        "process/3d1d24a3-2b37-426d-bd31-85fc02784b72@01.01.000",
+        "process/48fadd65-e6a6-4ecd-9342-770bc5d0c46b@01.01.000",
+        "process/765d5fae-ccea-45d1-936d-6802668c46cf@01.01.000",
+        "process/765d5fae-ccea-45d1-936d-6802668c46cf@01.01.003",
+        "process/9584a09e-72a9-4729-a75a-25d3f1125947@01.01.000",
+        "process/9584a09e-72a9-4729-a75a-25d3f1125947@01.01.002",
+        "process/9d06a923-fab7-4709-8b1e-e0819dd47db8@01.01.000",
+        "process/a498166f-43f0-4983-afeb-bd90536de6be@01.01.000",
+        "process/bd80c115-f48a-42f8-bbb6-ab7484c71485@01.01.000",
+        "process/cf596b4a-af09-4dcb-9dfc-7b48a95c0e73@01.01.000",
+        "process/cf596b4a-af09-4dcb-9dfc-7b48a95c0e73@01.01.004",
+        "process/29d551ac-40a0-4bb4-ad3d-24279ab050dc@01.01.002",
+        "process/3d1d24a3-2b37-426d-bd31-85fc02784b72@01.01.003"
+      ],
+      "arrival_entities": []
+    }
+  }
+}

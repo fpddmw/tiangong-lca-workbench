@@ -1,0 +1,1444 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [
+          {
+            "#text": "Used in battery manufacturing",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "用于电池制造",
+            "@xml:lang": "zh"
+          }
+        ],
+        "common:referenceToCommissioner": {
+          "@refObjectId": "b4ae9966-c042-4aa5-8d70-821522c8e605",
+          "@type": "contact data set",
+          "@uri": "../contacts/b4ae9966-c042-4aa5-8d70-821522c8e605.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "Xi Tian",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "田西",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "dataEntryBy": {
+        "common:referenceToConvertedOriginalDataSetFrom": {
+          "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+          "@type": "source data set",
+          "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+              "@xml:lang": "en"
+            }
+          ]
+        },
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": [
+            {
+              "#text": "ILCD format",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "ILCD 数据格式",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "aad7405a-6097-4a92-b4f6-af864df64f6a",
+          "@type": "contact data set",
+          "@uri": "../contacts/aad7405a-6097-4a92-b4f6-af864df64f6a.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "詹涛",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Tao Zhan",
+              "@xml:lang": "en"
+            }
+          ]
+        },
+        "common:timeStamp": "2026-05-18T13:22:13.735Z"
+      },
+      "dataGenerator": {
+        "common:referenceToPersonOrEntityGeneratingTheDataSet": {
+          "@refObjectId": "b4ae9966-c042-4aa5-8d70-821522c8e605",
+          "@type": "contact data set",
+          "@uri": "../contacts/b4ae9966-c042-4aa5-8d70-821522c8e605.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "Xi Tian",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "田西",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcdn.tiangong.earth/datasetdetail/process.xhtml?uuid=78b28ae3-5a27-4a5a-a3c3-10d116744073&version=01.01.000",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "b4ae9966-c042-4aa5-8d70-821522c8e605",
+          "@type": "contact data set",
+          "@uri": "../contacts/b4ae9966-c042-4aa5-8d70-821522c8e605.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "Xi Tian",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "田西",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "12450000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "f9e4fdc3-2d6e-4d6c-8ab6-050b98f121e9",
+            "@type": "flow data set",
+            "@uri": "../flows/f9e4fdc3-2d6e-4d6c-8ab6-050b98f121e9.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "碳酸乙烯酯; 原料预处理→加压混合→高压环加成→催化剂回收→精馏提纯; 生产混合，在工厂; 质量",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Ethylene Carbonate; Raw material pretreatment → Pressurized mixing → High‑pressure cycloaddition reaction → Catalyst recovery → Vacuum distillation purification; Production mixing, at the factory; Mass",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "12450000",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "meanAmount": "12500000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "da3caa3a-18fd-45bc-a2c5-d8d28f94b66e",
+            "@type": "flow data set",
+            "@uri": "../flows/da3caa3a-18fd-45bc-a2c5-d8d28f94b66e.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Dimethyl Carbonate; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "碳酸二甲酯; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "12500000",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "meanAmount": "8300000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "96f7c322-444d-4248-a195-f3a16a950425",
+            "@type": "flow data set",
+            "@uri": "../flows/96f7c322-444d-4248-a195-f3a16a950425.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Diethyl carbonate",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "碳酸二乙酯",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "8300000",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "meanAmount": "5900000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "d0c4ebb2-149a-441a-8125-7b491ca53b14",
+            "@type": "flow data set",
+            "@uri": "../flows/d0c4ebb2-149a-441a-8125-7b491ca53b14_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Lithium hexafluorophosphate",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "六氟磷酸锂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "5900000",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": {
+            "#text": "6245 + 3000 * 70%",
+            "@xml:lang": "en"
+          },
+          "meanAmount": "8345000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4ae31457-bdb0-48c2-a59d-3bbb0042f3f8",
+            "@type": "flow data set",
+            "@uri": "../flows/4ae31457-bdb0-48c2-a59d-3bbb0042f3f8.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "ethyl methyl carbonate; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "碳酸甲乙酯; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "8345000",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "meanAmount": "1000000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "a07ae08d-f910-441b-94a4-3a9ef3d907d6",
+            "@type": "flow data set",
+            "@uri": "../flows/a07ae08d-f910-441b-94a4-3a9ef3d907d6.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "碳酸亚乙烯酯; 原料预处理→氯化反应→脱卤化氢→中和水洗→精馏提纯; 生产混合，在工厂; 质量",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Vinylene Carbonate; Raw material pretreatment → Chlorination reaction → Dehydrohalogenation (Elimination reaction) → Neutralization and water washing → Rectification purification; Production mixing, at the factory; Mass",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "1000000",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "meanAmount": "750000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "af241d0d-3538-4fdf-a903-5c831a87bb1a",
+            "@type": "flow data set",
+            "@uri": "../flows/af241d0d-3538-4fdf-a903-5c831a87bb1a.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "1,3-Propane sultone; preparation of acrylic alcohol by reaction with sulfur dioxide; production mix, at plant; purity>99.5%",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "1,3-丙烷磺内酯; 丙烯醇与二氧化硫反应制备; 生产混合，在工厂; 纯度>99.5%",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "750000",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "7",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "generalComment": {
+            "#text": "6265t",
+            "@xml:lang": "en"
+          },
+          "meanAmount": "6265000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "3a8411b6-e476-4f98-9d77-0d492661a07f",
+            "@type": "flow data set",
+            "@uri": "../flows/3a8411b6-e476-4f98-9d77-0d492661a07f.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Tap water; Water production supply; Production mix, in the factory",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "自来水; 水的生产供应; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "6265000",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "8",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "meanAmount": "7200000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4d0361a3-56cc-45f9-aa42-bb9103285bf9",
+            "@type": "flow data set",
+            "@uri": "../flows/4d0361a3-56cc-45f9-aa42-bb9103285bf9.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "交流电; 电力混合; 消费组合，到用户; 35-330千伏",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "alternating current; electricity mix; consumption mix, to consumers; 35-330kV",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "7200000",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "9",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "According to 42.65 MJ/kg, 1050 kg × 42.65 MJ/kg = 44,782.5 MJ",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "按照42.65 MJ/kg，1050 kg × 42.65 MJ/kg = 44,782.5 MJ",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "1050",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "9d258d75-6792-4f1c-9856-81602ed8f816",
+            "@type": "flow data set",
+            "@uri": "../flows/9d258d75-6792-4f1c-9856-81602ed8f816_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Diesel fuel; fuel grade and formulation unspecified; foreground material identity; refinery route and provider unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "柴油; 燃料牌号与配方未特指; 前景物料身份；炼制路线与供应方未特指",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "1050",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "10",
+          "allocations": {
+            "allocation": {
+              "@allocatedFraction": "100",
+              "@internalReferenceToCoProduct": "10"
+            }
+          },
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "meanAmount": "50000000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "ce35d414-44d1-4bcd-931b-816c827c99a3",
+            "@type": "flow data set",
+            "@uri": "../flows/ce35d414-44d1-4bcd-931b-816c827c99a3.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "锂电池电解液; 溶剂纯化，电解液配制路线，清洗桶，检测; 生产混合，在工厂; 质量",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Lithium battery electrolyte; Solvent purification, electrolyte preparation route, cleaning barrel, inspection; Production mixing, at the factory; Mass",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "50000000",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "11",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Material conservation, 6265t",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "物料守恒，6265t",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "6265",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "d7151f8c-e8c1-4fd7-aee1-c64da9f4ff12",
+            "@type": "flow data set",
+            "@uri": "../flows/d7151f8c-e8c1-4fd7-aee1-c64da9f4ff12_01.00.000.xml",
+            "@version": "01.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "Wastewater; Composition and treatment unspecified; At point of generation; downstream fate unspecified, China",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "废水; 组成与处理未特指; 在产生点；下游去向未特指，中国",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "6265",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "12",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "meanAmount": "3494",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fa0ac4ae-bb65-4863-a85a-97e5a9a13d5a",
+            "@type": "flow data set",
+            "@uri": "../flows/fa0ac4ae-bb65-4863-a85a-97e5a9a13d5a.xml",
+            "@version": "01.01.001",
+            "common:shortDescription": [
+              {
+                "#text": "Other waste; solid waste disposal; consumption mix; class I solid waste",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "其它垃圾; 固废处置; 消费混合; 一般一类固废",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "3494",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "13",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Output",
+          "meanAmount": "320",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-a303-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-a303-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "non-methane volatile organic compounds",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "非甲烷挥发性有机化合物",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "320",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "14",
+          "dataDerivationTypeStatus": "Estimated",
+          "exchangeDirection": "Input",
+          "meanAmount": "900",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "df7bb021-85c3-4d72-ad46-29e83afe64e2",
+            "@type": "flow data set",
+            "@uri": "../flows/df7bb021-85c3-4d72-ad46-29e83afe64e2_01.01.003.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "Ethanol; Undenatured ethanol chemical reference, carrier and denaturants excluded; Production mix,at plant,supply geography unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "乙醇; 未变性乙醇化学物参考量，不含载体及变性剂; 生产混合，在工厂，供应地域未指定",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "900",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "15",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "0.735",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-ac49-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-ac49-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "sulfur dioxide",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化硫",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "0.735",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "16",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "3.528",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625",
+            "@type": "flow data set",
+            "@uri": "../flows/f79d0f8f-2b0e-49cb-bed0-b1ea0fbd8625.xml",
+            "@version": "01.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "Nitrogen oxides",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氮氧化物",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "3.528"
+        },
+        {
+          "@dataSetInternalID": "17",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "2.31",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "9fbb30d4-ed5b-11e6-bc64-92361f002671",
+            "@type": "flow data set",
+            "@uri": "../flows/9fbb30d4-ed5b-11e6-bc64-92361f002671.xml",
+            "@version": "01.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "Particles (PM0.2 - PM2.5)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "颗粒物 (PM0.2 - PM2.5)",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "2.31"
+        },
+        {
+          "@dataSetInternalID": "18",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "generalComment": [
+            {
+              "#text": "Calculated based on diesel combustion emissions",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "根据柴油燃烧排放，计算获得",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "3341.03",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "08a91e70-3ddc-11dd-923d-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/08a91e70-3ddc-11dd-923d-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "carbon dioxide (fossil)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "二氧化碳（化石源）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "3341.03",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "19",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Input",
+          "generalComment": [
+            {
+              "#text": "Obtained by reverse calculation through the combustion reaction of diesel and the resulting emissions",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "通过柴油的燃烧的反应以及产出的排放，反推获得",
+              "@xml:lang": "zh"
+            }
+          ],
+          "meanAmount": "3486.8623",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "e2fb04b0-6555-11dd-ad8b-0800200c9a66",
+            "@type": "flow data set",
+            "@uri": "../flows/e2fb04b0-6555-11dd-ad8b-0800200c9a66.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "oxygen",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氧气",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "3486.8623",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "20",
+          "dataDerivationTypeStatus": "Calculated",
+          "exchangeDirection": "Output",
+          "meanAmount": "1190.7000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-ac04-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-ac04-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "water vapour",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "水蒸气",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1190.7000",
+          "uncertaintyDistributionType": "normal"
+        },
+        {
+          "@dataSetInternalID": "21",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "750000",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "75782613-d4dc-429b-a477-ab3a7bdfecaf",
+            "@type": "flow data set",
+            "@uri": "../flows/75782613-d4dc-429b-a477-ab3a7bdfecaf.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Fluoroethylene carbonate; refining, photochemical chlorination route, fluorination substitution, filtration, distillation, electronic grade; Production mixing, in the factory; mass",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "氟代碳酸乙烯酯; 精制，光氯化路线，氟化取代，过滤，精馏，电子级; 生产混合，在工厂; 质量",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "referencesToDataSource": {
+            "referenceToDataSource": [
+              {
+                "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+                "@type": "source data set",
+                "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+                "@version": "01.01.000",
+                "common:shortDescription": [
+                  {
+                    "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+                    "@xml:lang": "zh"
+                  },
+                  {
+                    "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+                    "@xml:lang": "en"
+                  }
+                ]
+              }
+            ]
+          },
+          "resultingAmount": "750000",
+          "uncertaintyDistributionType": "normal"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "LCIMethodPrinciple": "Not applicable",
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "complianceDeclarations": {
+        "compliance": [
+          {
+            "common:approvalOfOverallCompliance": "Fully compliant",
+            "common:documentationCompliance": "Not defined",
+            "common:methodologicalCompliance": "Fully compliant",
+            "common:nomenclatureCompliance": "Not defined",
+            "common:qualityCompliance": "Not defined",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "1ea48531-e397-4ca7-ac08-056e4fa11826",
+              "@type": "source data set",
+              "@uri": "../sources/1ea48531-e397-4ca7-ac08-056e4fa11826.xml",
+              "@version": "20.20.002",
+              "common:shortDescription": [
+                {
+                  "#text": "ISO 14040 Environmental Management – Life Cycle Assessment – Principles and Framework, 2006",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Fully compliant"
+          },
+          {
+            "common:approvalOfOverallCompliance": "Fully compliant",
+            "common:documentationCompliance": "Fully compliant",
+            "common:methodologicalCompliance": "Fully compliant",
+            "common:nomenclatureCompliance": "Not defined",
+            "common:qualityCompliance": "Not defined",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "1adb438d-4a8b-4919-885e-0a66da3c0f2a",
+              "@type": "source data set",
+              "@uri": "../sources/1adb438d-4a8b-4919-885e-0a66da3c0f2a.xml",
+              "@version": "20.20.002",
+              "common:shortDescription": [
+                {
+                  "#text": "ISO 14044:2006. Environmental Management – Life Cycle Assessment – Requirements and guidelines.",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Not defined"
+          },
+          {
+            "common:approvalOfOverallCompliance": "Fully compliant",
+            "common:documentationCompliance": "Fully compliant",
+            "common:methodologicalCompliance": "Fully compliant",
+            "common:nomenclatureCompliance": "Fully compliant",
+            "common:qualityCompliance": "Not defined",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+              "@type": "source data set",
+              "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756.xml",
+              "@version": "20.20.002",
+              "common:shortDescription": [
+                {
+                  "#text": "ILCD Data Network - Entry-level",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Fully compliant"
+          },
+          {
+            "common:approvalOfOverallCompliance": "Fully compliant",
+            "common:documentationCompliance": "Not defined",
+            "common:methodologicalCompliance": "Not defined",
+            "common:nomenclatureCompliance": "Fully compliant",
+            "common:qualityCompliance": "Not defined",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "c84c4185-d1b0-44fc-823e-d2ec630c7906",
+              "@type": "source data set",
+              "@uri": "../sources/c84c4185-d1b0-44fc-823e-d2ec630c7906.xml",
+              "@version": "00.00.001",
+              "common:shortDescription": [
+                {
+                  "#text": "Environmental Footprint (EF) 3.1",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Not defined"
+          },
+          {
+            "common:approvalOfOverallCompliance": "Fully compliant",
+            "common:documentationCompliance": "Fully compliant",
+            "common:methodologicalCompliance": "Fully compliant",
+            "common:nomenclatureCompliance": "Fully compliant",
+            "common:qualityCompliance": "Fully compliant",
+            "common:referenceToComplianceSystem": {
+              "@refObjectId": "779fb9ea-de54-4707-b7fc-6154661552b5",
+              "@type": "source data set",
+              "@uri": "../sources/779fb9ea-de54-4707-b7fc-6154661552b5.xml",
+              "@version": "01.00.000",
+              "common:shortDescription": [
+                {
+                  "#text": "Commission Recommendation (EU) 2021/2279. (Annex I. Product Environmental Footprint Method)",
+                  "@xml:lang": "en"
+                }
+              ]
+            },
+            "common:reviewCompliance": "Fully compliant"
+          }
+        ]
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [
+          {
+            "#text": "50000000 kg Lithium battery electrolyte; Solvent purification, electrolyte preparation route, cleaning barrel, inspection; Production mixing, at the factory; Mass",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "50000000 kg 锂电池电解液; 溶剂纯化，电解液配制路线，清洗桶，检测; 生产混合，在工厂; 质量",
+            "@xml:lang": "zh"
+          }
+        ],
+        "dataCutOffAndCompletenessPrinciples": [
+          {
+            "#text": "The water balance and material balance of this project strictly follow the core principles of clear boundary segregation and complete data closure. For water balance, the plant boundary line is taken as the system boundary; water consumption is segregated by category including domestic water, cleaning water, cooling water, greening water and initial rainwater. Distinctions are made between fresh water and circulating water, as well as normal operating conditions and emergency drainage. Statistics are conducted without duplication or overlap, and all water intake, water consumption and drainage links are fully covered. Complete water volume closure is achieved in accordance with the formula: Fresh water consumption = Water loss + Discharged wastewater. For material balance, the electrolyte physical compounding process is taken as the boundary. Materials are segregated by category including raw material input, product output, waste gas volatilization and solid waste interception. External links such as transportation and off-site recycling are excluded. Statistical boundaries for main materials and auxiliary materials, hazardous waste and general solid waste are clearly defined. Meanwhile, the full scope of raw material input, product generation and pollutant transfer is fully covered, ensuring accurate matching between total input and total output, with no data gaps, missing links or logical contradictions.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "本项目水平衡与物料平衡严格遵循边界清晰切断、数据完整闭合的核心原则：水平衡以厂区红线为系统边界，按生活、清洗、冷却、绿化、初期雨水分类切断，区分新鲜水与循环水、正常工况与事故排水，不重复、不交叉统计，同时完整覆盖所有用水、耗水、排水环节，以“新鲜水用量=损耗水量+外排废水量”实现水量完全闭合；物料平衡以电解液物理复配工艺为边界，按原料投入、产品产出、废气挥发、固废截留分类切断，剔除运输、厂外回收等外部环节，明确主物料与辅料、危险废物与一般固废的统计边界，同时完整覆盖原料投入、产物生成、污染物转移全口径，确保投入总量与产出总量精准匹配，无数据缺口、无环节遗漏、无逻辑矛盾。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "referenceToDataSource": {
+          "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+          "@type": "source data set",
+          "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Independent external review",
+          "common:referenceToCompleteReviewReport": {
+            "@refObjectId": "036d1a19-c5e7-4c2e-a67d-bb9edc5f7ec9",
+            "@type": "source data set",
+            "@uri": "../sources/036d1a19-c5e7-4c2e-a67d-bb9edc5f7ec9.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "过程“电解液，锂离子电池; 溶剂纯化，电解液配制路线，清洗桶，检测; 生产混合，在工厂; 质量”审核报告",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "Review Report of \"Electrolyte, lithium-ion battery;\tRaw material loading and unloading, solvent purification, electrolyte preparation, barrel cleaning, testing;Production mix, at plant\" process dataset",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:referenceToNameOfReviewerAndInstitution": {
+            "@refObjectId": "b415bd8e-0c7e-4520-af6b-07daec7c5aa8",
+            "@type": "contact data set",
+            "@uri": "../contacts/b415bd8e-0c7e-4520-af6b-07daec7c5aa8.xml",
+            "@version": "01.01.000",
+            "common:shortDescription": [
+              {
+                "#text": "Wang Xuan",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "汪璇",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewDetails": [
+            {
+              "#text": "本单元过程数据集以锂离子电池电解液生产为对象，过程覆盖原料接收、溶剂纯化、电解液配制、低温混合、清洗桶和检测等环节，参考产品为锂离子电池电解液。当前数据集已将产品分类调整至“其他化学制品制造”路径，基本符合电解液作为化学产品的属性；技术描述能够说明六氟磷酸锂体系、有机溶剂、添加剂、脱水除杂、低温混合和包装等关键工艺。数据集名称、工艺路线、技术描述、地理信息和产品分类口径基本一致，数据来源于环评文件，能够满足数据库收录要求",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "This unit process dataset represents the production of lithium-ion battery electrolyte. The process covers raw material reception, solvent purification, electrolyte preparation, low-temperature mixing, barrel cleaning and testing, with lithium-ion battery electrolyte as the reference product. The product classification has been adjusted to “manufacture of other chemical products”, which is generally consistent with the nature of electrolyte as a chemical product. The technical description; clearly covers the LiPF6-based formulation, organic solvents, additives, dehydration and impurity removal, low-temperature mixing and packaging. The dataset name, process route, technical description, geographical information and product classification are generally consistent. The data are based on environmental assessment documentation and meet the requirements for database inclusion.",
+              "@xml:lang": "en"
+            }
+          ],
+          "common:scope": [
+            {
+              "@name": "Unit process(es), single operation",
+              "common:method": {
+                "@name": "Mass balance"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Manufacturing",
+                "@classId": "C",
+                "@level": "0"
+              },
+              {
+                "#text": "Manufacture of chemicals and chemical products",
+                "@classId": "20",
+                "@level": "1"
+              },
+              {
+                "#text": "Manufacture of other chemical products",
+                "@classId": "202",
+                "@level": "2"
+              },
+              {
+                "#text": "Manufacture of other chemical products n.e.c.",
+                "@classId": "2029",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "78b28ae3-5a27-4a5a-a3c3-10d116744073",
+        "common:generalComment": [
+          {
+            "#text": "This dataset provides environmental information used to evaluate the process described in the environmental impact assessment. The process overview includes the use of raw and auxiliary materials as well as the generation of wastewater, waste gas, and solid waste. The system boundary covers material inputs, on‑site processing activities, and the handling of the three waste streams. Key assumptions include reliance on reported plant data and standard emission factors where direct measurements are unavailable. Limitations arise from potential variability in operational conditions and the completeness of reporting. Data quality is considered moderate, as it is primarily based on environmental assessment documentation rather than continuous monitoring. No special warnings apply beyond typical uncertainties associated with environmental reporting.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "该数据集基于环评报告中所提供的信息，用于反映相关工序的环境影响。流程概述包括原辅料的使用以及废水、废气和固体废物的产生。系统边界涵盖物料投入、现场加工活动以及三废处理过程。关键假设包括在缺乏直接监测数据时采用标准排放因子，并以企业报告的数据为主要依据。限制性体现在工况可能存在波动以及报告信息的完整性有限。数据质量总体为中等，主要来源于环评文件而非连续监测数据。除常规环境报告不确定性外，无其他特别说明。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "Electrolyte, lithium-ion battery",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "电解液，锂离子电池",
+              "@xml:lang": "zh"
+            }
+          ],
+          "functionalUnitFlowProperties": [
+            {
+              "#text": "质量",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "mass",
+              "@xml:lang": "en"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Production mix, at plant",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生产混合，在工厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Raw material loading and unloading, solvent purification, electrolyte preparation, barrel cleaning, testing",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "溶剂纯化，电解液配制路线，清洗桶，检测",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "referenceToExternalDocumentation": {
+          "@refObjectId": "b0b55a02-8720-45d8-9ebd-45d0a378426d",
+          "@type": "source data set",
+          "@uri": "../sources/b0b55a02-8720-45d8-9ebd-45d0a378426d.xml",
+          "@version": "01.01.000",
+          "common:shortDescription": [
+            {
+              "#text": "年产50000吨锂离子电池电解液项目环评报告表",
+              "@xml:lang": "zh"
+            },
+            {
+              "#text": "Environmental Impact Assessment Report Form for the Annual Output of 50,000 Tons of Lithium-ion Battery Electrolyte Project",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN"
+        },
+        "subLocationOfOperationSupplyOrProduction": {
+          "@subLocation": "CN-HN-HNY"
+        }
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "referenceToReferenceFlow": "10"
+      },
+      "technology": {
+        "technologyDescriptionAndIncludedProcesses": [
+          {
+            "#text": "Technology type and generation:\nLithium‑ion battery electrolyte production using high‑purity lithium hexafluorophosphate (LiPF6)–based formulations with advanced solvent purification and controlled low‑temperature mixing.\n\nProcess steps included:\n1. Raw material reception of LiPF6 electrolyte salt, organic solvents (fluoroethylene carbonate, 1,3‑propane sultone, dimethyl carbonate, diethyl carbonate, ethyl methyl carbonate, ethylene carbonate), and additives.\n2. Individual dehydration and impurity‑removal of each raw material in dedicated dehydration tanks.\n3. Transfer of purified materials to corresponding buffer and transfer tanks.\n4. Proportional dosing using a metering pump and mechanical mixing of electrolyte salt and organic solvents.\n5. Cooling of the mixture to approximately –5 °C using refrigeration.\n6. Addition of additives and final homogenization to produce the finished electrolyte.\n7. Packaging of the finished lithium‑ion battery electrolyte.\n\nAuxiliary processes:\n• Refrigeration system for low‑temperature mixing.\n• Transfer and storage systems for purified raw materials.\n• Impurity‑removal and dehydration equipment.\n\nExcluded processes (cut‑off):\n• Upstream production of LiPF6, organic solvents, and additives.\n• Infrastructure construction for processing and storage systems.\n• End‑of‑life treatment of packaging materials.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "技术类型和代别：\n采用高纯度六氟磷酸锂（LiPF6）体系的锂离子电池电解液生产技术，包含先进的溶剂净化及低温受控混合工艺。\n\n包含的工艺步骤：\n1. 接收电解质锂盐、有机溶剂（氟代碳酸乙烯酯、1,3‑丙烷磺内酯、碳酸二甲酯、碳酸二乙酯、碳酸甲乙酯、碳酸乙烯酯）及添加剂等原辅料。\n2. 各原辅料分别在脱水罐中进行脱水和除杂。\n3. 将净化后原料转移至对应的中转储罐。\n4. 通过计量泵按比例加入电解质锂盐和有机溶剂并进行混合搅拌。\n5. 采用制冷系统将混合物冷却至约–5 ℃。\n6. 加入添加剂并搅拌均匀，得到最终电解液产品。\n7. 对成品电解液进行包装。\n\n辅助过程：\n• 低温制冷系统。\n• 原料净化（脱水、除杂）设备。\n• 原料输送及储存系统。\n\n排除的过程（截断）：\n• 上游六氟磷酸锂、有机溶剂和添加剂的生产过程。\n• 生产及储存设施的基础设施建设。\n• 包装材料的报废或回收处理。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "time": {
+        "common:referenceYear": 2025
+      }
+    }
+  }
+}

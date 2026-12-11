@@ -1,34 +1,29 @@
-# 天工 LCA 协同工作台（Minimal Redline Harness）
+# Repository Agent & Developer Guide
 
-**定位**：低摩擦、高自由度、宿主无关的多智能体 LCA 数据生产与校验工作台。任何终端与宿主（Antigravity、Codex、Devin、DSH、Claude Code 或人工 CLI）均可平等编排、认领与交接。
+This repository hosts the clean, Workbench-free **TianGong LCI Agent Benchmark & Shared Tooling Framework** (`icml-experiments` branch). Heavy multi-role Workbench orchestration (`demand.py`, `worker.py`, `persist_card.py`, `roles/`, `workflows/`, `docs/onboarding/`) has been retired in favor of a unified **TianGong Skill + CLI capability system** (`domain/` + `tools/` + `@tiangong-lca/cli@0.4.5`) paired cleanly with native agent harnesses and capability-controlled benchmark profiles (`Generic-Native`, `TianGong-Tool-Only`, `TianGong-Native`, `TianGong-Native-Stock`, `TianGong-Native-Audit`).
 
-## 零门槛启动（当用户问“我们该怎么做？” / “怎么开始？”时）
+## Directory Layout
 
-不要让不熟悉 Agent 的用户翻文档或拼命令。当前会话 Agent 应主动完成以下 4 步并一轮确认：
-1. **自动只读摸底**：运行 `.venv/bin/python bin/setup_local.py --doctor`、`tiangong-lca auth status --json`（或 `.venv/bin/python bin/launch.py --role editor cli auth status --json`）、`.venv/bin/python bin/worker.py pools --json`、`.venv/bin/python bin/demand.py summary` 与 `.venv/bin/python bin/demand.py list-packages`（**未得用户确认前绝不占坑，绝不覆写已有 `.control/*.local.json`**）。
-2. **缺啥一句讲清怎么补**：缺 `.env` / 人名代号引导跑一次 `.venv/bin/python bin/setup_local.py --init --assignee <英文小写代号>`；未登录天工 CLI 直接给出登录命令停下等人登录；未配本地池则引导基于 [`.control/worker-pools.example.json`](.control/worker-pools.example.json) 生成 `.control/worker-pools.local.json`。
-3. **一轮人话确认三件事**：用简洁中文汇总可用算力池与待办卡片/整包，问清：① **走“单卡模式”（1 张卡快速闭环）还是“场景包模式”（认领 1 个 `PKG-*` 包，当前会话担任主审调度）**？② **具体选哪张卡 / 哪个包**？③ **算力池按默认 `auto`（免费赠金独审 + 订阅池优先，绝不自动动用按量付费 `modelhub_api`）是否同意**？
-4. **确认后按职责自动跑通**：用户同意后，在同一原生会话内直接认领并按对应角色推进到底；只读自检、异常跨池切换全部自动兜底，只在确实需要人拍板或登录时停下来提问。
+| Path | Purpose | Tracked / Ignored |
+|---|---|---|
+| `domain/` | Agent-facing domain capability base: 16 official TianGong `skills/` + 6 distilled shared `skills/references/` (`scientific-modeling.md`, `industrial-calculations.md`, `supply-gap-diagnosis.md`, `waste-treatment.md`, `scientific-maintenance.md`, `topic-electricity.md`), concise `docs/SHARED_TOOLING_GUIDE.md`, neutral `guidance/` (`SHARED_AGENTS_BASE.md` + profile footers), `guardrails/` (`flow-guardrails.json`, `policy.json`, EF 3.1 index), `schemas/`, and `assets.json` digest manifest | Tracked (`ef31` stays out of workspaces) |
+| `tools/` | Stateless offline scientific & runtime tools: `check_package_closure.py`, `flow_tool.py`, `flow_registry.py`, `science_check.py`, `bench_tiangong_cli.py`, `cli_guard.py`, `dataset_checks/`, `evidence_pages.py`, `evidence_table.py`, and shared Node launcher `skill_cli/` | Tracked |
+| `lci_bench/` | Core benchmark harness, CoW stage materializer, capability-aware `workspace_assets.py` & `paradigm_configs.py`, native method drivers (`method_drivers.py`), deterministic `state_gate.py`, `cli_db.py`, `cli_corpus.py`, `cli_commit.py`, `tool_boundary.py`, `runtime/sandbox.py`, and evaluation/judge stack | Tracked |
+| `sandbox_store/` | Copy-on-Write TIDAS SQLite/JSON dataset store, delta scanner, and baseline materializer | Tracked |
+| `pool_adapters/` | Decoupled stateless worker adapters (`dsh_headless.py`, `devin_acp.py`, `profiles/`) | Tracked |
+| `scripts/` | Experiment lifecycle & validation scripts (`run_experiment.py`, `preflight_workspace.py`, `audit_leakage_and_rules.py`, etc.) | Tracked |
+| `datasets/` | Set A (`set_a/`), Set B (`set_b/`), `inventory/`, `_hydrated_sources/`, and `_shared_snapshots/` (1.5 GB shared DB/corpus snapshots, ignored) | Specs tracked; `_shared_snapshots/` ignored |
+| `runs/` | Preserved calibration archives and active run workspaces (180 GB) | Ignored |
+| `docs/` | Benchmark & research protocol documentation (`docs/archive/` holds retired legacy data docs) | Tracked |
+| `tests/` | Complete pytest suites (`tests/lci_bench/`, `tests/sandbox_store/`, `tests/tools/`) | Tracked |
 
-## 主审（Task Lead）两条工作纪律
+## Operational Rules
 
-1. **只抓高维裁决，禁手搓单卡、禁私改仓库代码**：主审专注拆包排程、共享底座流签批（`demand.py verify-flow`）、跨链配平与疑难死结裁决；单卡取证、JSON 制作与常规返修一律 `bin/worker.py dispatch` 派给 Worker；遇 `bin/` 工具问题报给用户或维护者，**严禁擅自修改受追踪源码与规则文档**。
-2. **禁 1 分钟短频轮询（必须长阻塞等待）**：单个 Worker 完成取证+建模+独审通常需 **20–40 分钟**。派完当前可并行批次且无其他立即可办决策后，**必须**直接运行 `.venv/bin/python bin/worker.py wait --timeout 1800` 挂起监听（任一在途 Worker 完成/失败会立即唤醒返回），严禁 `sleep 60` 或高频刷 `worker.py status` 浪费主审上下文。
-
-<a id="权限和恢复"></a>
-
-## 唯一 5 条不可逾越物理与平台红线
-
-1. **凭据与隐私隔离**：绝不向外部模型/Worker 暴露 `.env`、`.secrets/`、OAuth 会话与 `.control/*.local.json`（只读放行公共规则 `.control/policy.json`、`.control/flow-guardrails.json` 与 `.control/reference-indexes/`）。
-2. **科学物理真实性与离线门禁**：所有候选入库前必须通过 `bin/check_package_closure.py`（EF 3.1 家族保护、净新版本 `01.01.000`、禁止将排放类 `Elementary flow` 用作 `Input`、Exchange 单位与流参考属性量纲一致、禁用投毒/通用废物占位流、严谨物料/碳/能量守恒，禁止臆造数值）。
-3. **独立只读科学独审与候选哈希绑定**：任何可构建草稿在落库 `state=0` 前，必须由独立只读 Reviewer 完成审查并通过 `PASS`；`bin/persist_card.py` 强制校验磁盘文件计算的 `candidate_sha256` 与账本 `PASS` 记录一致（Lead 人工越权仅限填写 `--override-reason` 记入审计日志）。
-4. **远端写入唯一出口与 `state=0` 封顶**：`bin/launch.py` 禁止 Worker 调用 `dataset publish`、`dataset delete`、非 `--dry-run` `review submit/resubmit` 或未经 `persist_card.py` 的直接 `create`/`save`。所有远端草稿写入均由 `bin/persist_card.py`（带 per-UUID 锁、写后完整 `get` 读回核验与单 UUID `unknown-writes` 熔断）封顶在 `stateCode == 0`。
-5. **看板 CAS 与实证回写**：`bin/demand.py` 仅依据已核验的 `state=0` 读回结果推进看板 `draft_for_review` 状态；单卡与整包成员均可流畅认领与关闭。
-
-## 标准入口与四条核心命令
-
-- 岗位与上手： [roles/README.md](roles/README.md) · [README.md](README.md) · [上手提示词库](docs/onboarding/prompts.md)
-- 本地体检：`.venv/bin/python bin/setup_local.py --doctor`
-- 看板认领与关闭：`.venv/bin/python bin/demand.py ...`
-- 多池并发派工与等待：`.venv/bin/python bin/worker.py dispatch|review|pools|status|wait`
-- 唯一落库收口：`.venv/bin/python bin/persist_card.py card <DEMAND_ID> --summary "..."`
+1. **Workspace Mounting & Manifest Integrity**: `lci_bench/workspace_assets.py` mounts capabilities according to `ParadigmSpec.workspace_capabilities` (`mount_tiangong_tools`, `mount_tiangong_skills`, `mount_skill_references`) alongside the official `@tiangong-lca/cli@0.4.5` SDK runtime when enabled, and verifies SHA-256 digests against `domain/assets.json`. Whenever you intentionally update files under `domain/schemas/`, `domain/guardrails/`, or `tools/`, regenerate `domain/assets.json` using `asset_digests()` and run `scripts/preflight_workspace.py` + `pytest`.
+2. **Leakage & Blinding Discipline**: Never copy `datasets/*/private_eval/`, `domain/guardrails/ef31-effective-protected-uuid-families.csv.gz`, `.bench_control/`, or personal `/Users/...` paths or API keys into tracked files or agent workspaces. EF 3.1 protected-family checks run strictly through the trusted science queue (`lci_bench/tool_boundary.py`).
+3. **Zero-Copy Heavy Data**: `datasets/_shared_snapshots/` and `runs/` live in place on APFS. Never duplicate them inside subdirectories or temporary archives without explicit instruction.
+4. **Python & CLI Environment**: Always run tests and benchmark commands with the repo `.venv` and Codex binary on `PATH` when invoking Codex CLI sandboxes:
+   ```sh
+   PATH="/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin:$PATH" .venv/bin/python -m pytest -q tests/
+   ```
+5. **Model & Commit Hygiene**: Use `gpt-6.2-sol` only; never use `gpt-6.2-astra` or `modelhub_api`. Never touch external `datasets/_shared_snapshots/` or run `git commit`/`git push` without explicit user sign-off.

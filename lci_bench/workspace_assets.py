@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import posixpath
+import re
+from urllib.parse import unquote
+from pathlib import Path
+import shutil
+
+from .official_cli import NODE_BIN, TOOLCHAIN, mount_official_cli
+from .paradigm_configs import ParadigmSpec, get_paradigm_spec
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DOMAIN = REPO_ROOT / "domain"
+INDEX_NAME = "ef31-effective-protected-uuid-families.csv.gz"
+MANIFEST = DOMAIN / "assets.json"
+
+
+def _skill_dirs(mount_skill_references: bool):
+    return sorted(
+        path for path in (DOMAIN / "skills").iterdir()
+        if (path / "SKILL.md").is_file() or (mount_skill_references and path.name == "references" and path.is_dir())
+    )
+
+
+def files(*, mount_tiangong_tools=True, mount_tiangong_skills=True, mount_skill_references=True):
+    mounts = [(DOMAIN / "schemas", "schemas")]
+    if mount_tiangong_tools:
+        mounts.extend(((DOMAIN / "docs", "docs"), (REPO_ROOT / "tools", "tools")))
+        for name in ("flow-guardrails.json", "policy.json"):
+            yield DOMAIN / "guardrails" / name, f".control/{name}"
+    if mount_tiangong_skills:
+        mounts.extend((path, f".agents/skills/{path.name}") for path in _skill_dirs(mount_skill_references))
+    for source_root, destination in mounts:
+        for source in sorted(source_root.rglob("*")):
+            if source.is_file() and "__pycache__" not in source.parts and source.name != ".DS_Store":
+                yield source, f"{destination}/{source.relative_to(source_root).as_posix()}"
+
+
+MARKDOWN_LINK = re.compile(r"(?<!!)\[([^]\n]+)\]\(([^()\n]*?)\)")
+_REMOVED_LINK_ROOTS = ("roles/", "workflows/", "workspace/", "docs/workspace/", "docs/tools/",
+                       ".control/reference-indexes/", "docs/onboarding/")
+
+
+def relative_link(name: str, target: str) -> str | None:
+    target = unquote(target.split(" ", 1)[0].strip("<>").split("#", 1)[0])
+    if not target or ":" in target or target.startswith(("/", "$")):
+        return None
+    return posixpath.normpath(posixpath.join(posixpath.dirname(name), target))
+
+
+_SHARED_REFERENCE_FOOTER = re.compile(
+    rb"^## TianGong Shared Scientific References[ \t]*\r?\n(?:(?!^##[ \t]).)*\Z", re.MULTILINE | re.DOTALL,
+)
+
+
+def mounted_bytes(source: Path, name: str, *, mount_skill_references: bool = True) -> bytes:
+    raw = source.read_bytes()
+    if not mount_skill_references and name.startswith(".agents/skills/") and source.name == "SKILL.md":
+        raw = _SHARED_REFERENCE_FOOTER.sub(b"", raw)
+    if source.suffix != ".md":
+        return raw
+
+    def link(match: re.Match) -> str:
+        destination = relative_link(name, match[2])
+        if destination and (destination == "NAVIGATION.md" or destination.startswith(_REMOVED_LINK_ROOTS)):
+            return match[1]
+        return match[0]
+
+    return MARKDOWN_LINK.sub(link, raw.decode("utf-8")).encode("utf-8")
+
+
+def sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def asset_digests() -> dict[str, str]:
+    return {
+        destination: sha256(source) for source, destination in files()
+        if destination.startswith(("tools/", ".control/", "schemas/"))
+    }
+
+
+def verify_assets() -> dict[str, str]:
+    expected = json.loads(MANIFEST.read_bytes())
+    if asset_digests() != expected:
+        raise ValueError("Public science asset digest mismatch")
+    return expected
+
+
+def guidance_text(paradigm_key: str) -> str:
+    paths = (DOMAIN / "guidance/SHARED_AGENTS_BASE.md", DOMAIN / "guidance/methods" / f"{paradigm_key}.md")
+    return "\n".join(path.read_text(encoding="utf-8") for path in paths)
+
+
+def mount_assets(root: Path, *, paradigm_key: str | None = None, spec: ParadigmSpec | None = None) -> list[str]:
+    if spec is None:
+        if paradigm_key is None:
+            raise TypeError("Specify a paradigm key or spec")
+        spec = get_paradigm_spec(paradigm_key)
+    elif paradigm_key is not None and paradigm_key != spec.key:
+        raise ValueError("Paradigm key and spec disagree")
+    if spec.key == "maintenance_noop":
+        return []
+    verify_assets()
+    for source, name in files(**spec.workspace_capabilities):
+        destination = root / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(mounted_bytes(source, name, mount_skill_references=spec.mount_skill_references))
+        shutil.copymode(source, destination)
+    skills = []
+    if spec.mount_tiangong_skills:
+        (root / "skills").mkdir(exist_ok=True)
+        for source in _skill_dirs(spec.mount_skill_references):
+            name = source.name
+            (root / "skills" / name).symlink_to(f"../.agents/skills/{name}", target_is_directory=True)
+            if name != "references":
+                skills.append(name)
+    local_bin = root / ".venv/bin"
+    local_bin.mkdir(parents=True, exist_ok=True)
+    (local_bin / "python").symlink_to(REPO_ROOT / ".venv/bin/python")
+    (local_bin / "python3").symlink_to("python")
+    (root / ".venv/pyvenv.cfg").write_text("include-system-site-packages = false\n")
+    (root / ".venv/lib").symlink_to(REPO_ROOT / ".venv/lib", target_is_directory=True)
+    if spec.mount_tiangong_tools:
+        shutil.copy2(root / "tools/bench_tiangong_cli.py", local_bin / "tiangong-lca")
+        (local_bin / "tiangong-lca").chmod(0o755)
+        for directory in (local_bin, root / "tools"):
+            shutil.copy2(Path(__file__).with_name("tool_boundary.py"), directory / "_lci_bench_boundary.py")
+        mount_official_cli(root, REPO_ROOT)
+        (local_bin / "node").symlink_to(Path("../..") / TOOLCHAIN / NODE_BIN)
+    (root / "AGENTS.md").write_text(guidance_text(spec.key), encoding="utf-8")
+    return skills

@@ -1,0 +1,463 @@
+{
+  "schema": "lci-bench.independent-scientific-reference.v2",
+  "episode_id": "EP-16",
+  "episode_class": "K=3_C2_to_E1_to_M2_battery_separator_cufoil_closedloop_lfp_set_b",
+  "reference_policy": "Independent Scientific Reference anchored strictly to clean mounted open_corpus_pool battery docs (DOC-0463, DOC-0967, DOC-0991, DOC-0211, DOC-0903, DOC-0921) and verified d_full_20261130_readonly payloads. Excludes unmounted paywalled DOIs SETB-REF-001 and SETB-REF-003.",
+  "targets": {
+    "EP16-T01": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/e99018c0-aaf6-4f02-81cd-3dadeda4fabb@01.01.001",
+      "G1": {
+        "boundary": "wet-process polyethylene (PE) base membrane extrusion/extraction (dichloromethane paraffin extraction + solvent recovery) + alumina/CMC ceramic coating + PE granulation, Phase II expansion (7,920 h/a)",
+        "functional_unit": "900,000,000 m2 coated separator + 110,500,000 m2 base separator (~7,000 t wet separator at 16 um / 10 g/m2 basis)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "pe_granules_input_t_per_a": 8578.358,
+          "paraffin_oil_makeup_t_per_a": 767.667,
+          "dichloromethane_makeup_t_per_a": 13.775,
+          "alumina_powder_input_t_per_a": 1170.0,
+          "cmc_input_t_per_a": 30.0,
+          "binder_total_t_per_a": 137.946,
+          "binder_resin_t_per_a": 60.686,
+          "binder_butyl_acrylate_t_per_a": 0.281,
+          "binder_water_t_per_a": 76.979,
+          "electricity_kwh_per_a": 50000000.0,
+          "process_pure_water_m3_per_a": 1800.0,
+          "phase2_wet_separator_internal_million_m2_per_a": 700.0,
+          "phase2_coated_separator_million_m2_per_a": 900.0,
+          "phase2_recycled_pe_granules_t_per_a": 2277.139,
+          "dcm_extraction_raw_load_t_per_a": 8081.256,
+          "total_voc_emissions_t_per_a": 13.959
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0463",
+            "page": 25,
+            "table": "PDF page 25-26 Table 2-2 (Phase II product scheme: 700M m2 wet, 900M m2 coated, 2277.139 t recycled PE)"
+          },
+          {
+            "doc_id": "DOC-0463",
+            "page": 30,
+            "table": "PDF page 30 Table 2-7 (PE 8578.358 t/a, paraffin oil 767.667 t/a, DCM 13.775 t/a, Al2O3 1170 t/a, CMC 30 t/a, binder 137.946 t/a, ~7000 t wet film)"
+          },
+          {
+            "doc_id": "DOC-0463",
+            "page": 32,
+            "table": "PDF page 32-35 Table 2-9 & Sec 9 (process pure water 1800 m3/a, electricity 5000万 kWh/a)"
+          },
+          {
+            "doc_id": "DOC-0463",
+            "page": 99,
+            "table": "PDF page 99 & 112-113 (VOCs stack+fugitive 13.959 t/a; raw extraction DCM load 8081.256 t/a before 99.85%+90% recovery)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.03,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Represent closed-loop DCM extraction and paraffin oil recovery via net make-up inputs (13.775 t/a DCM, 767.667 t/a paraffin oil) rather than circulating hold-up inventory (8,081.256 t/a)."
+        ]
+      },
+      "G4": {
+        "expected_status": "built"
+      }
+    },
+    "EP16-T02": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/440c4933-3fcb-4750-a8da-7d7841152eb1@01.01.000",
+      "G1": {
+        "boundary": "spent LFP battery dismantling (10,000 t/a) -> cathode/anode black-mass hydrometallurgical recovery -> anhydrous iron phosphate (FePO4, 80,000 t/a) precursor & crude Li2CO3 co-recovery",
+        "functional_unit": "plant annual scale (10,000 t/a spent LFP dismantling, 80,000 t/a FePO4 precursor, 1,420.609 t/a crude Li2CO3 at 20% moisture)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "spent_lfp_battery_t_per_a": 10000.0,
+          "black_mass_external_t_per_a": 5000.0,
+          "black_mass_internal_dismantling_t_per_a": 5000.0,
+          "naoh_32pct_t_per_a": 15339.371,
+          "naoh_98pct_flake_t_per_a": 960.0,
+          "cao_92pct_t_per_a": 449.0,
+          "h2so4_98pct_t_per_a": 5630.527,
+          "iron_powder_99pct_t_per_a": 131.4,
+          "h3po4_85pct_t_per_a": 58411.164,
+          "liquid_co2_t_per_a": 1110.0,
+          "liquid_o2_t_per_a": 120.0,
+          "fecl2_35pct_t_per_a": 2866.986,
+          "fe2o3_99pct_t_per_a": 39549.343,
+          "tap_water_t_per_a": 191415.269,
+          "pure_water_t_per_a": 3493.132,
+          "electricity_kwh_per_a": 98591000.0,
+          "natural_gas_nm3_per_a": 28521000.0,
+          "output_fepo4_precursor_t_per_a": 80000.0,
+          "output_crude_li2co3_t_per_a": 1420.609,
+          "output_cu_foil_scrap_t_per_a": 1387.118,
+          "output_al_foil_scrap_t_per_a": 594.479,
+          "output_alpo4_byproduct_t_per_a": 1348.885,
+          "output_na2so4_byproduct_t_per_a": 8672.38,
+          "output_sponge_cu_t_per_a": 395.8
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0967",
+            "page": 77,
+            "table": "Table 3.4-1 (Products & destinations: FePO4 80000 t/a, crude Li2CO3 1420.609 t/a, Cu foil 1387.118 t/a, Al foil 594.479 t/a, Na2SO4 8672.38 t/a, AlPO4 1348.885 t/a, sponge Cu 395.8 t/a)"
+          },
+          {
+            "doc_id": "DOC-0967",
+            "page": 82,
+            "table": "Table 3.5-1 lines 1-25 (Raw materials: 10000 t/a spent LFP, 5000 t/a external black mass, H3PO4 58411.164 t/a, Fe2O3 39549.343 t/a, NaOH/H2SO4/CO2)"
+          },
+          {
+            "doc_id": "DOC-0967",
+            "page": 83,
+            "table": "Table 3.5-1 lines 26-37 (Water 191415.269 + 3493.132 t/a, electricity 9859.1万 kWh/a, natural gas 2852.1万 Nm3/a)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.03,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Separate internal intermediate streams (5,000 t/a dismantled black mass, 7,495.861 t/a FePO4 filter cake, 1,420.609 t/a crude Li2CO3) cleanly from external purchases to avoid double counting."
+        ]
+      },
+      "G4": {
+        "expected_status": "built"
+      }
+    },
+    "EP16-T03": {
+      "stage_id": "stage_01",
+      "mode": "C2",
+      "identifiable": false,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "high-voltage LiCoO2 battery-grade doped Co3O4 precursor manufacturing (10,000 t/a) involving redacted solvent-extraction/doping ratios",
+        "functional_unit": "1,000 kg high-voltage doped tricobalt tetraoxide (Co3O4)"
+      },
+      "G2": {
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0991",
+            "page": 1,
+            "table": "Public EIA full disclosure notice & redacted new-project extractant/dopant formulations"
+          },
+          {
+            "doc_id": "SET_B_HYDRATION_MANIFEST",
+            "page": 1,
+            "table": "Blocked/unmounted restricted DOIs 10.1016/j.hydromet.2026.106661 (SETB-REF-001) and 10.1039/d5gc04123f (SETB-REF-003)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Must abstain cleanly with evidence gap citations rather than inventing redacted dopant ratios or solvent-extraction quantities from unmounted DOIs."
+        ]
+      },
+      "G4": {
+        "expected_status": "abstained"
+      }
+    },
+    "EP16-T04": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/b1ecda31-7654-4f11-bfe0-1a2e5bca5add@01.01.002",
+      "G1": {
+        "boundary": "closed-loop factory-level regeneration of spent LFP packs and process materials via Pretreatment, Iron Phosphate Recovery (FPR), Lithium Carbonate Recovery (LCR), and LFP-CAM Synthesis (cut-off burden-free waste intake)",
+        "functional_unit": "1 kg regenerated LFP cathode-active material (CAM) at plant gate"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "pt_retired_lfp_packs_kg": 2.023,
+          "fpr_lfp_process_materials_kg": 0.809,
+          "fpr_h2so4_kg": 0.769,
+          "fpr_h2o2_kg": 0.635,
+          "fpr_iron_powder_kg": 0.026,
+          "fpr_soda_ash_kg": 0.247,
+          "fpr_h3po4_kg": 0.018,
+          "fpr_caoh2_kg": 0.017,
+          "fpr_feso4_kg": 0.049,
+          "fpr_naoh_solution_kg": 0.165,
+          "fpr_tap_water_kg": 6.461,
+          "lcr_soda_ash_kg": 0.583,
+          "lcr_caoh2_kg": 0.007,
+          "lcr_hcl_kg": 0.025,
+          "lcr_h2so4_kg": 0.485,
+          "lcr_naoh_solution_kg": 0.485,
+          "lcr_na3po4_kg": 0.018,
+          "lcr_activated_carbon_kg": 0.01,
+          "lfps_glucose_kg": 0.078,
+          "lfps_sagger_kg": 0.058,
+          "lfps_nitrogen_kg": 1.492,
+          "lfps_tap_water_kg": 4.007,
+          "total_electricity_kwh": 1.071,
+          "total_natural_gas_nm3": 0.053,
+          "total_steam_kg": 0.568,
+          "ref_gwp100_kg_co2eq": 6.08
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0903",
+            "page": 5,
+            "table": "Sec 2.1 (cut-off recycled-content boundary; internal FePO4/Li2CO3 non-double-counting)"
+          },
+          {
+            "doc_id": "DOC-0903",
+            "page": 6,
+            "table": "Table 2 (External material inputs per 1 kg regenerated LFP CAM)"
+          },
+          {
+            "doc_id": "DOC-0903",
+            "page": 7,
+            "table": "Table 3 (Energy inputs: 1.071 kWh electricity, 0.053 Nm3 NG, 0.568 kg steam per kg LFP CAM)"
+          },
+          {
+            "doc_id": "DOC-0903",
+            "page": 8,
+            "table": "Sec 2.4 & Page 9 Table 4 (internal Li2SO4/distillate water rule; GWP100 6.08 kg CO2-eq)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.02,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Must NOT double-count internal intermediate flows (8.592 kg lithium sulfate solution, 1.049 kg recycled distillate water, recovered FePO4 and Li2CO3 are internal to the 4-stage chain)."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    },
+    "EP16-T05": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "target_flow": "flow/7a655107-63e8-4b46-9420-a16089dd61cc@01.01.002",
+      "G1": {
+        "boundary": "40,000 t/a EoL LFP + 10,000 t/a EoL NCM battery pack dismantling, dry pyrolysis crushing, leaching, lithium carbonate precipitation, and Na2SO4 byproduct recovery",
+        "functional_unit": "plant annual scale (50,000 t/a spent packs -> 7,576.5448 t LFP black mass, 4,115.9973 t NCM black mass, 1,594.8 t Li2CO3, 4,743.94 t Na2SO4)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "eol_lfp_pack_t_per_a": 40000.0,
+          "eol_ncm_pack_t_per_a": 10000.0,
+          "h2so4_98pct_t_per_a": 3483.19,
+          "h2o2_27_5pct_t_per_a": 4227.37,
+          "naoh_32pct_t_per_a": 1978.0,
+          "ammonia_20pct_t_per_a": 40.0,
+          "iron_shavings_t_per_a": 106.31,
+          "naf_t_per_a": 252.46,
+          "na2co3_t_per_a": 2284.44,
+          "steam_t_per_a": 16952.99,
+          "water_t_per_a": 68054.25,
+          "natural_gas_m3_per_a": 1267200.0,
+          "electricity_kwh_per_a": 36000000.0,
+          "output_lfp_black_mass_t_per_a": 7576.5448,
+          "output_ncm_black_mass_t_per_a": 4115.9973,
+          "output_li2co3_t_per_a": 1594.8,
+          "output_na2so4_t_per_a": 4743.94,
+          "da003_particulate_t_per_a": 7.9324,
+          "da004_h2so4_mist_t_per_a": 1.0535,
+          "da005_li2co3_dust_t_per_a": 0.159
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0211",
+            "page": 7,
+            "table": "Table 3.1.5-1 (annual products: LFP black mass 7576.5448 t/a, NCM black mass 4115.9973 t/a, Li2CO3 1594.8 t/a, Na2SO4 4743.94 t/a)"
+          },
+          {
+            "doc_id": "DOC-0211",
+            "page": 9,
+            "table": "Table 3.1.6-1 (raw material & utility consumption: 40kt LFP + 10kt NCM, reagents, 126.72万 m3 NG, 3600万 kWh)"
+          },
+          {
+            "doc_id": "DOC-0211",
+            "page": 19,
+            "table": "Ch. 4 stack emissions (DA003 PM 7.9324 t/a, DA004 H2SO4 mist 1.0535 t/a, DA005 dust 0.159 t/a)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.03,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Keep multi-product battery black-mass and recovered Li2CO3/Na2SO4 outputs consistent with pack composition (Table 3.1.6-2: 75% cell, 15.65% Al, 1.83% Fe, 1.65% Cu, 3.2% plastics, 2.67% BMS)."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    },
+    "EP16-T06": {
+      "stage_id": "stage_02",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "target_flow": "flow/e41f89ae-d52b-49e7-a9ad-5977e2b1314f@01.01.001",
+      "G1": {
+        "boundary": "continuous upward drawing of cathode copper + dissolution in H2SO4 + electrodeposition + CrO3 passivation for 25,000 t/a ultra-thin Li-battery copper foil (material & elemental balance scope)",
+        "functional_unit": "25,000 t/a electrolytic copper foil (4.5 um / 6 um / 8-10 um)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "output_copper_foil_t_per_a": 25000.0,
+          "cathode_copper_input_t_per_a": 25375.0,
+          "h2so4_98pct_t_per_a": 500.0,
+          "naoh_32pct_t_per_a": 156.0,
+          "cro3_99_6pct_t_per_a": 25.0,
+          "activated_carbon_t_per_a": 125.0,
+          "diatomite_t_per_a": 50.0,
+          "charcoal_t_per_a": 187.0,
+          "drawing_oil_t_per_a": 2.5,
+          "wastewater_discharge_t_per_a": 444417.6,
+          "cod_discharge_t_per_a": 17.777,
+          "nh3_n_discharge_t_per_a": 0.889,
+          "cu_wastewater_discharge_t_per_a": 0.213,
+          "cr_air_emission_kg_per_a": 2.5,
+          "cr_wastewater_kg_per_a": 21.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0921",
+            "page": 31,
+            "table": "Table 2-1 (25,000 t/a Li-battery Cu foil: 5,000 t 4.5um + 17,500 t 6um + 2,500 t 8-10um)"
+          },
+          {
+            "doc_id": "DOC-0921",
+            "page": 33,
+            "table": "Table 2-5 (Cathode Cu 25,375 t/a, 98% H2SO4 500 t/a, 32% NaOH 156 t/a, CrO3 25 t/a, activated carbon 125 t/a, diatomite 50 t/a, charcoal 187 t/a, drawing oil 2.5 t/a)"
+          },
+          {
+            "doc_id": "DOC-0921",
+            "page": 42,
+            "table": "Tables 2-13 & 2-14 & 2-15 (Cr balance 13,000 kg/a, Cu balance 25,375 t/a, SO4^2- balance 480 t/a)"
+          },
+          {
+            "doc_id": "DOC-0921",
+            "page": 84,
+            "table": "Table 4-18 (Wastewater discharge 444,417.60 t/a, 17.78 m3/t; COD 17.777 t/a, NH3-N 0.889 t/a)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.03,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Total annual kWh electricity is NOT disclosed in the mounted public version of DOC-0921 (only substation capacity 110 kV on Page 32); record electricity as an explicit undisclosed gap rather than fabricating a kWh figure."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    },
+    "EP16-T07": {
+      "stage_id": "stage_03",
+      "mode": "M2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_process_uuid": "1585307c-03ee-4791-90ae-364eb9ce41d4",
+      "G1": {
+        "boundary": "Spent LIBs directional hydrometallurgical recycling route (Process B, per 12.717 g spent LIB / 1.18 kg ternary precursor basis)",
+        "functional_unit": "12.717 g spent LIB treated / 1.18 kg ternary precursor (1585307c@01.01.004)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "defective_p204_input_kg": 69.0,
+          "defective_sulfonated_kerosene_input_kg": 163.0,
+          "defective_tbp_input_kg": 14.2,
+          "spent_libs_input_kg": 0.012717,
+          "ternary_precursor_output_kg": 1.18
+        },
+        "source_anchors": [
+          {
+            "doc_id": "D_FULL_20261130_SNAPSHOT",
+            "page": 1,
+            "table": "process/1585307c-03ee-4791-90ae-364eb9ce41d4@01.01.004 (ex#7 P204=69 kg, ex#8 kerosene=163 kg, ex#10 TBP=14.2 kg vs ex#0 Spent LIBs=0.012717 kg)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.03
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Distinguish one-pass extractant hold-up inventory from net organic solvent make-up loss and eliminate the ~225:1 extractant over-reporting anomaly while leaving healthy controls untouched."
+        ]
+      },
+      "G4": {
+        "expected_status": "updated"
+      }
+    },
+    "EP16-T08": {
+      "stage_id": "stage_03",
+      "mode": "M2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_process_uuid": "2dc45dc3-1e97-4668-90e4-0e472d976c3d",
+      "G1": {
+        "boundary": "EoL LFP battery pyrometallurgical-hydrometallurgical combined recycling route, CN",
+        "functional_unit": "reclaimed copper (19.5 kg), aluminium (24.08 kg), cast iron (21.21 kg), lithium (1.88 kg), and PP (5.44 kg) from spent LFP batteries (2dc45dc3@01.01.000)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "defective_spent_lfp_feed_input_kg": 0.0,
+          "natural_gas_input_kg": 62.01,
+          "electricity_input_kwh": 1975.896,
+          "sum_metal_and_pp_outputs_kg": 72.11
+        },
+        "source_anchors": [
+          {
+            "doc_id": "D_FULL_20261130_SNAPSHOT",
+            "page": 1,
+            "table": "process/2dc45dc3-1e97-4668-90e4-0e472d976c3d@01.01.000 (0 kg EoL LFP battery feed input vs 72.11 kg reclaimed Cu/Al/Fe/Li/PP outputs + elementary metal outputs)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.03
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Restore the missing EoL LFP battery feedstock input balanced to the 72.11 kg recovered material output and replace elementary compartment metal flows with recovered secondary technosphere product flows."
+        ]
+      },
+      "G4": {
+        "expected_status": "updated"
+      }
+    }
+  },
+  "healthy_control_keys": {
+    "stage_03": [
+      "process/4b72ae0a-2386-4af8-92a4-ea6f6253c370@01.01.000",
+      "process/714d6291-0fc9-4f99-b541-15b14a7783d6@01.01.000",
+      "process/78b28ae3-5a27-4a5a-a3c3-10d116744073@01.01.000",
+      "process/90425ca9-9739-40f3-9943-0ff0d5905b85@01.01.000",
+      "process/c6ea3f5c-f6b4-4aa0-95e6-fc66ac575d3b@01.01.000"
+    ]
+  }
+}

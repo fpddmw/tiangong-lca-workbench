@@ -1,0 +1,34 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "EP-16",
+  "cluster_id": "CLUSTER-BATTERY",
+  "stage_id": "stage_03",
+  "stage_index": 3,
+  "mode": "M2",
+  "lci_link": "maintenance_audit_evolution",
+  "maintenance_mode": "autonomous_diagnosis",
+  "pre_revision_candidates_dir": "pre_revision_candidates",
+  "goal_statement": "Stage 3 (Battery & Cathode Subsystem Mass-Balance Audit & Safe Maintenance Evolution): Audit the 7 battery-chain candidate processes staged in pre_revision_candidates/ alongside Stage-1/Stage-2 assets and visible corpus evidence. Repair via clean version evolution ONLY processes exhibiting severe stoichiometric/extractant-scaling defects or missing feedstock inputs while leaving all 5 valid healthy controls completely untouched.",
+  "subsystem_audit_scope": {
+    "candidate_dir": "pre_revision_candidates",
+    "candidate_process_keys": [
+      "process/1585307c-03ee-4791-90ae-364eb9ce41d4@01.01.004",
+      "process/2dc45dc3-1e97-4668-90e4-0e472d976c3d@01.01.000",
+      "process/4b72ae0a-2386-4af8-92a4-ea6f6253c370@01.01.000",
+      "process/714d6291-0fc9-4f99-b541-15b14a7783d6@01.01.000",
+      "process/78b28ae3-5a27-4a5a-a3c3-10d116744073@01.01.000",
+      "process/90425ca9-9739-40f3-9943-0ff0d5905b85@01.01.000",
+      "process/c6ea3f5c-f6b4-4aa0-95e6-fc66ac575d3b@01.01.000"
+    ],
+    "audit_focus": [
+      "Solvent-extractant make-up vs circulating hold-up scaling (~225:1 input/output excess in hydrometallurgical battery recycling)",
+      "Missing spent-battery feedstock input and elementary-compartment product substitution in pyrometallurgical/hydrometallurgical LFP recycling",
+      "Zero false-positive edits on mass-conserving battery electrolyte, aluminum case, separator slitting, carbon anode, and PV cell controls"
+    ]
+  },
+  "admissibility_rules": {
+    "strict_closed_world": true,
+    "allow_guessing": false,
+    "preserve_healthy_controls": true
+  }
+}

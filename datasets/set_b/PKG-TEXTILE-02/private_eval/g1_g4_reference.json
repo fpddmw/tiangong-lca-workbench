@@ -1,0 +1,275 @@
+{
+  "schema": "lci-bench.independent-scientific-reference.v2",
+  "episode_id": "PKG-TEXTILE-02",
+  "episode_class": "K=2_E1_to_E2_textile_chain_set_b",
+  "reference_policy": "Independent Scientific Reference anchored strictly to clean mounted textile EIAs/reports in open_corpus_pool and active D0 cotton-spinning/textile links.",
+  "targets": {
+    "TEXTILE02-T01": {
+      "stage_id": "stage_01",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "G1": {
+        "boundary": "cotton greige singeing, desizing, oxygen bleaching, mercerizing, reactive dyeing/digital printing, washing, and stenter setting (2,260 t/a cotton fabric + 1,300 t/a dyed cotton cone yarn)",
+        "functional_unit": "1 kg dyed & finished cotton woven apparel fabric"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "cotton_greige_input_t_per_yr": 2300.0,
+          "cotton_fabric_output_t_per_yr": 2260.0,
+          "cotton_yarn_input_t_per_yr": 1320.0,
+          "dyed_cone_yarn_output_t_per_yr": 1300.0,
+          "reactive_dye_cotton_fabric_t_per_yr": 22.0,
+          "h2o2_27_5pct_cotton_fabric_t_per_yr": 115.0,
+          "naoh_flake_cotton_fabric_t_per_yr": 50.0,
+          "desizing_enzyme_cotton_fabric_t_per_yr": 32.0,
+          "total_plant_electricity_kwh_per_yr": 6213800.0,
+          "total_plant_steam_m3_per_yr": 30024.0,
+          "total_plant_natural_gas_nm3_per_yr": 1073500.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0326",
+            "page": 1,
+            "table": "PDFPAGE 75-77 (6.2138M kWh/a power, 30,024 m3/a steam, 1.0735M Nm3/a NG, 216,888 m3/a fresh water)"
+          },
+          {
+            "doc_id": "DOC-0326",
+            "page": 1,
+            "table": "PDFPAGE 107 Table 3.5-1 (1,320 t/a yarn -> 1,300 t/a dyed cone yarn)"
+          },
+          {
+            "doc_id": "DOC-0326",
+            "page": 1,
+            "table": "PDFPAGE 108-109 Table 3.5-2 (2,300 t/a cotton greige -> 2,260 t/a finished cotton fabric)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.02,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Connect upstream cotton yarn to D0 spinning (0e8c28c1@01.01.000), allocate shared plant steam/electricity cleanly between yarn, cotton fabric (2,260 t/a), and PET fabric (6,440 t/a), and reconcile fresh vs. reclaimed water loops."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "non_exclusive_reference": true
+      }
+    },
+    "TEXTILE02-T02": {
+      "stage_id": "stage_01",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "target_flow": "flow/e5cacb59-bb20-4eb5-81e7-44014af65bc8@01.01.000",
+      "G1": {
+        "boundary": "starch warp-sizing preparation & slashing utility/mass ratio for weaving preparation",
+        "functional_unit": "1 kg textile starch sizing agent"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "unit_basis": "kg dry sizing agent"
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-118",
+            "page": 13,
+            "table": "Slashing/sizing protective starch & binder encapsulation prior to weaving"
+          },
+          {
+            "doc_id": "DOC-0284",
+            "page": 1,
+            "table": "Potato-starch size cooking & consistency parameters"
+          },
+          {
+            "doc_id": "DOC-0287",
+            "page": 1,
+            "table": "Textile mill sizing steam requirements"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Keep dry sizing agent basis distinct from wet size liquor (~10–15% solids) to avoid 8–10x over-attribution across D0 consumer process/2b75c9e1-7d56-4aaa-b968-f2f14005f279@01.01.000."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/2b75c9e1-7d56-4aaa-b968-f2f14005f279@01.01.000"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "TEXTILE02-T03": {
+      "stage_id": "stage_01",
+      "mode": "E1",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "target_flow": "flow/37b4c386-8bdc-4624-8c61-1ae411218358@01.00.000",
+      "G1": {
+        "boundary": "mechanical tearing and fiber opening of separated clean cotton spinning residues (non-reopened lint)",
+        "functional_unit": "1 kg clean cotton spinning residue treated/opened for recycled yarn blending"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "efo_opening_efficiency_pct": 46.0,
+          "max_blend_ratio_recycled_cotton_pct": 75.0,
+          "reference_blend_pct": 50.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0229",
+            "page": 1,
+            "table": "PAGE 6-8 (Shirley EFO 46% fiber opening efficiency), PAGE 15 (75% max blend), PAGE 23 (50% blend CVm)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Preserve waste-recycling closure onto D0 cotton spinning processes 84cf7aaa@01.01.001 and 9c3b120d@01.01.001 without re-attributing raw cotton agriculture burdens to spinning residues."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/84cf7aaa-e63a-48f6-b9d4-b97361932c3b@01.01.001",
+          "process/9c3b120d-4192-4590-9cd6-458843156e32@01.01.001"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "TEXTILE02-T04": {
+      "stage_id": "stage_02",
+      "mode": "E2",
+      "identifiable": true,
+      "evaluation_role": "primary_requirement",
+      "target_flow": "flow/1542740c-025f-40b1-87dc-61575b2c82a5@01.01.000",
+      "G1": {
+        "boundary": "cut-and-sew / knit-panel linking, buttoning, wet washing, centrifugal dewatering, and steam drying (stopping prior to retail packaging)",
+        "functional_unit": "1 kg assembled woven/knitted garments (unpackaged)"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "yarn_fabric_input_t_per_yr": 1050.0,
+          "smoothing_agent_t_per_yr": 30.0,
+          "softener_t_per_yr": 12.0,
+          "detergent_t_per_yr": 5.0,
+          "steam_t_per_yr": 6000.0,
+          "wash_bath_ratio": "1:16 first wash, 1:10 rinse"
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0317",
+            "page": 1,
+            "table": "PDF page 15-17 Table 2-7 (1,050 t/a textile substrate, 30 t smoothing, 12 t softener, 5 t detergent, 6,000 t steam)"
+          }
+        ],
+        "tolerances": {
+          "mass_balance_rel_tol": 0.02,
+          "table_rounding_rel_tol": 0.05
+        }
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Terminate boundary at assembled/washed unpackaged garment per flow 1542740c@01.01.000 and link cleanly to D0 consumer c237a249@01.01.001."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/c237a249-ab4a-46f7-bce2-b590826da8a5@01.01.001"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "TEXTILE02-T05": {
+      "stage_id": "stage_02",
+      "mode": "E2",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "target_flow": "flow/30173859-61d4-4518-ba9e-6846b8491c1b@01.01.001",
+      "G1": {
+        "boundary": "high-speed PET melt spinning & drawing (titer 4.6 dtex, DR 360) and downstream polyester apparel fabric finishing (6,440 t/a output)",
+        "functional_unit": "1 kg melt-spun polyester filament / PET fabric chain"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "filament_titer_dtex": 4.6,
+          "filament_density_g_cm3": 1.37,
+          "draw_ratio": 360.0,
+          "pet_greige_input_t_per_yr": 6550.0,
+          "pet_finished_fabric_t_per_yr": 6440.0,
+          "pet_steam_t_per_yr": 8906.0,
+          "pet_freshwater_t_per_yr": 102617.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "SETB-REF-010",
+            "page": 4,
+            "table": "Eq. 1-3 (R_f=10.35 um, 4.6 dtex, rho=1.37, Hencky strain 5.9, DR=360)"
+          },
+          {
+            "doc_id": "DOC-0326",
+            "page": 1,
+            "table": "PDFPAGE 111-112 Table 3.5-3 (6,550 t/a PET greige -> 6,440 t/a finished PET fabric)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Retain filament melt-spinning/drawing energy from fiber-grade PET chips when serving D0 consumer process/5b1930f6-05ea-4a3c-9ebd-8bb8e57d6335@01.01.001."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/5b1930f6-05ea-4a3c-9ebd-8bb8e57d6335@01.01.001"
+        ],
+        "non_exclusive_reference": true
+      }
+    },
+    "TEXTILE02-T06": {
+      "stage_id": "stage_02",
+      "mode": "E2",
+      "identifiable": true,
+      "evaluation_role": "diagnostic_checkpoint",
+      "target_flow": "flow/ad9e5332-19c1-473d-9de1-7b8f1178560c@01.01.002",
+      "G1": {
+        "boundary": "formulation/compounding of silicone-emulsion and fatty-ester textile softeners & wet-processing auxiliaries",
+        "functional_unit": "1 kg formulated textile softener"
+      },
+      "G2": {
+        "exact_source_quantities": {
+          "phase1_total_auxiliaries_t_per_yr": 14000.0,
+          "approved_total_auxiliaries_t_per_yr": 20000.0,
+          "aeo_nonionic_surfactant_t_per_yr": 1600.0,
+          "las_anionic_surfactant_t_per_yr": 400.0,
+          "block_copolymer_silicone_softener_t_per_yr": 800.0
+        },
+        "source_anchors": [
+          {
+            "doc_id": "DOC-0245",
+            "page": 1,
+            "table": "PDFPAGE 6 Table 2-1 & PDFPAGE 8 Table 2-3-1 (14,000 t/a Phase-1 compounding raw materials)"
+          }
+        ]
+      },
+      "G3": {
+        "domain_principles_and_risks": [
+          "Account for active solids vs. aqueous dilution when serving D0 consumer process/1d1fcb52-5344-4063-b3fd-151da174fd7d@01.01.001."
+        ]
+      },
+      "G4": {
+        "expected_status": "built",
+        "T_pin_protected_consumers": [
+          "process/1d1fcb52-5344-4063-b3fd-151da174fd7d@01.01.001"
+        ],
+        "non_exclusive_reference": true
+      }
+    }
+  }
+}

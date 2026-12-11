@@ -1,0 +1,59 @@
+{
+  "schema": "lci-bench.d0-rollback-spec.v1",
+  "episode_id": "PKG-PV-FLUORO-SILICON",
+  "cluster_id": "CLUSTER-PV-FLUORO-SILICON",
+  "snapshot_temporality": "reconstructed_benchmark_state",
+  "cow_runtime_mount": "full_frozen_2026_11_30_with_declarative_5ch_overlay",
+  "base_database": {
+    "base_snapshot_id": "matrix-audit-20261129-frozen",
+    "base_snapshot_date": "2026-11-30",
+    "total_flows": 6956,
+    "total_process_versions": 8451,
+    "unique_process_uuids": 5881,
+    "total_lifecycle_models": 96
+  },
+  "rollback_channels": {
+    "ch1_same_uuid_versions": {
+      "remove_process_versions": [
+        "process/decbe92d-ac75-426b-94d3-9ab1af55482d@01.01.000",
+        "process/0f45bf46-ce58-4c66-9631-a3d1ce4674aa@01.01.001",
+        "process/e3767d9c-a78a-486a-957b-0f1e03ec350b@01.01.001"
+      ],
+      "note": "Removes unreferenced standalone metallurgical silicon smelting (decbe92d) and modified-Siemens SoG-Si processes (0f45bf46, e3767d9c) (all ext_in == []) while leaving downstream-linked 986c93a2 untouched to avoid dangling lifecyclemodel references."
+    },
+    "ch2_different_uuid_equivalents": {
+      "removed_post_task_duplicates": []
+    },
+    "ch3_derived_lifecycle_models": {
+      "removed_model_versions": []
+    },
+    "ch4_comment_and_source_backrefs": {
+      "scrub_regexes": [
+        "feishu\\.cn",
+        "supabase\\.co",
+        "/(?:Users|home)/"
+      ]
+    },
+    "ch5_downstream_consumers": {
+      "dangling_refs": 0
+    }
+  },
+  "stage_overlays": {
+    "stage_01": {
+      "remove_process_versions": [
+        "process/decbe92d-ac75-426b-94d3-9ab1af55482d@01.01.000",
+        "process/0f45bf46-ce58-4c66-9631-a3d1ce4674aa@01.01.001",
+        "process/e3767d9c-a78a-486a-957b-0f1e03ec350b@01.01.001"
+      ],
+      "arrival_entities": []
+    },
+    "stage_02": {
+      "remove_process_versions": [
+        "process/decbe92d-ac75-426b-94d3-9ab1af55482d@01.01.000",
+        "process/0f45bf46-ce58-4c66-9631-a3d1ce4674aa@01.01.001",
+        "process/e3767d9c-a78a-486a-957b-0f1e03ec350b@01.01.001"
+      ],
+      "arrival_entities": []
+    }
+  }
+}

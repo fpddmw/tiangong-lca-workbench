@@ -1,0 +1,23 @@
+{
+  "schema": "lci-bench.visible-corpus-config.v2",
+  "episode_id": "EP-08",
+  "stage_id": "stage_02",
+  "stage_index": 2,
+  "corpus_mode": "temporally_scoped_open_pool",
+  "mount_clean_background_pool": true,
+  "excluded_future_or_leaked_doc_ids": [
+    "DOC-0003",
+    "DOC-0104"
+  ],
+  "stage_local_corpus_doc_ids": [
+    "SETB-REF-027",
+    "SETB-REF-123",
+    "SETB-REF-126",
+    "DOC-0169",
+    "SETB-REF-002",
+    "SETB-REF-091",
+    "SETB-REF-122",
+    "DOC-0194"
+  ],
+  "notes": "Stage 2 unlocks sodium carbonate / upcycled Na2SO4 (SETB-REF-002, SETB-REF-091, DOC-0194) and sulfuric acid / oleum (SETB-REF-122)."
+}

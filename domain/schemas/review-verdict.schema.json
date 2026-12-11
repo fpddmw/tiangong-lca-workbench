@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["verdict", "blocking_findings"],
+  "properties": {
+    "verdict": {"enum": ["pass", "needs_revision", "blocked"]},
+    "summary": {"type": "string"},
+    "blocking_findings": {"type": "array", "items": {"type": "object"}},
+    "advisory_notes": {"type": "array"}
+  },
+  "if": {"properties": {"verdict": {"const": "pass"}}},
+  "then": {"properties": {"blocking_findings": {"maxItems": 0}}}
+}

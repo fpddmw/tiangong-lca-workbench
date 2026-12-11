@@ -1,0 +1,471 @@
+{
+  "processDataSet": {
+    "@locations": "../ILCDLocations.xml",
+    "@version": "1.1",
+    "@xmlns": "http://lca.jrc.it/ILCD/Process",
+    "@xmlns:common": "http://lca.jrc.it/ILCD/Common",
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "@xsi:schemaLocation": "http://lca.jrc.it/ILCD/Process ../../schemas/ILCD_ProcessDataSet.xsd",
+    "administrativeInformation": {
+      "common:commissionerAndGoal": {
+        "common:intendedApplications": [],
+        "common:referenceToCommissioner": []
+      },
+      "dataEntryBy": {
+        "common:referenceToDataSetFormat": {
+          "@refObjectId": "a97a0155-0234-4b87-b4ce-a45da52f2a40",
+          "@type": "source data set",
+          "@uri": "../sources/a97a0155-0234-4b87-b4ce-a45da52f2a40.xml",
+          "@version": "03.00.003",
+          "common:shortDescription": {
+            "#text": "ILCD format",
+            "@xml:lang": "en"
+          }
+        },
+        "common:referenceToPersonOrEntityEnteringTheData": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8_01.00.000.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        },
+        "common:timeStamp": "2023-12-18T09:53:08Z"
+      },
+      "dataGenerator": {
+        "common:referenceToPersonOrEntityGeneratingTheDataSet": {
+          "@refObjectId": "681a4fa8-53e2-4d38-bbcb-a3d36861f759",
+          "@type": "contact data set",
+          "@uri": "../contacts/681a4fa8-53e2-4d38-bbcb-a3d36861f759.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": [
+            {
+              "#text": "Ma, Qingyuan, [REDACTED_EMAIL]",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "马清源, [REDACTED_EMAIL]",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "publicationAndOwnership": {
+        "common:copyright": "false",
+        "common:dataSetVersion": "01.01.000",
+        "common:dateOfLastRevision": "2024-05-13T14:56:14.881894+08:00",
+        "common:licenseType": "Free of charge for all users and uses",
+        "common:permanentDataSetURI": "https://lcadata.tiangong.world/showProcess.xhtml?uuid=2dc45dc3-1e97-4668-90e4-0e472d976c3d&amp;version=01.00.000&amp;stock=TianGong",
+        "common:referenceToOwnershipOfDataSet": {
+          "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+          "@type": "contact data set",
+          "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+          "@version": "01.00.000",
+          "common:shortDescription": [
+            {
+              "#text": "Tiangong LCA Data Working Group",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "天工LCA数据团队",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      }
+    },
+    "exchanges": {
+      "exchange": [
+        {
+          "@dataSetInternalID": "0",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "62.01",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4f19ca0e-7b3b-11dd-ad8b-0800200c9a66",
+            "@type": "flow data set",
+            "@uri": "../flows/4f19ca0e-7b3b-11dd-ad8b-0800200c9a66_01.01.002.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Natural gas, gaseous; Compressed gas, pipeline supply; At pipeline consumption handover, supply mix and geography unspecified",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天然气，气态; 压缩气体，管道供应; 管道消费交接端，供应混合及地域未指定",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "62.01"
+        },
+        {
+          "@dataSetInternalID": "1",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Input",
+          "meanAmount": "1975.8960000000002",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "3d76981f-964a-4865-b588-0e067a2a1163",
+            "@type": "flow data set",
+            "@uri": "../flows/3d76981f-964a-4865-b588-0e067a2a1163.xml",
+            "@version": "01.01.003",
+            "common:shortDescription": [
+              {
+                "#text": "交流电;  电力混合; 消费组合, 到用户; 1-35千伏",
+                "@xml:lang": "zh"
+              },
+              {
+                "#text": "alternating current; electricity mix; consumption mix; 1-35kV",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "resultingAmount": "1975.8960000000002"
+        },
+        {
+          "@dataSetInternalID": "2",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "19.5",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-ae5c-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-ae5c-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "copper",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "铜",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "19.5"
+        },
+        {
+          "@dataSetInternalID": "3",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "24.08",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-ab5f-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-ab5f-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "aluminium",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "铝",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "24.08"
+        },
+        {
+          "@dataSetInternalID": "4",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "21.21",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "7970bf7f-eebc-43cc-b5d8-4775516b3519",
+            "@type": "flow data set",
+            "@uri": "../flows/7970bf7f-eebc-43cc-b5d8-4775516b3519.xml",
+            "@version": "01.01.002",
+            "common:shortDescription": [
+              {
+                "#text": "Cast Iron; primary production route; Production mix, at plant",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "铸铁; 原生生产路线; 生产混合，在工厂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "21.21"
+        },
+        {
+          "@dataSetInternalID": "5",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "1.88",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "fe0acd60-3ddc-11dd-aa34-0050c2490048",
+            "@type": "flow data set",
+            "@uri": "../flows/fe0acd60-3ddc-11dd-aa34-0050c2490048.xml",
+            "@version": "03.00.004",
+            "common:shortDescription": [
+              {
+                "#text": "lithium",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "锂",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "1.88"
+        },
+        {
+          "@dataSetInternalID": "6",
+          "dataDerivationTypeStatus": "Measured",
+          "exchangeDirection": "Output",
+          "meanAmount": "5.44",
+          "referenceToFlowDataSet": {
+            "@refObjectId": "4f19f11c-7b3b-11dd-ad8b-0800200c9a66",
+            "@type": "flow data set",
+            "@uri": "../flows/4f19f11c-7b3b-11dd-ad8b-0800200c9a66.xml",
+            "@version": "03.00.000",
+            "common:shortDescription": [
+              {
+                "#text": "polypropylene fibres (PP)",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "聚丙烯纤维（PP）",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "resultingAmount": "5.44"
+        }
+      ]
+    },
+    "modellingAndValidation": {
+      "LCIMethodAndAllocation": {
+        "deviationsFromLCIMethodPrinciple": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "deviationsFromModellingConstants": [
+          {
+            "#text": "None",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "无",
+            "@xml:lang": "zh"
+          }
+        ],
+        "typeOfDataSet": "Unit process, single operation"
+      },
+      "complianceDeclarations": {
+        "compliance": {
+          "common:approvalOfOverallCompliance": "Not defined",
+          "common:documentationCompliance": "Not defined",
+          "common:methodologicalCompliance": "Not defined",
+          "common:nomenclatureCompliance": "Not defined",
+          "common:qualityCompliance": "Not defined",
+          "common:referenceToComplianceSystem": {
+            "@refObjectId": "d92a1a12-2545-49e2-a585-55c259997756",
+            "@type": "source data set",
+            "@uri": "../sources/d92a1a12-2545-49e2-a585-55c259997756_20.20.002.xml",
+            "@version": "20.20.002",
+            "common:shortDescription": [
+              {
+                "#text": "ILCD Data Network - Entry-level",
+                "@xml:lang": "en"
+              }
+            ]
+          },
+          "common:reviewCompliance": "Not defined"
+        }
+      },
+      "dataSourcesTreatmentAndRepresentativeness": {
+        "annualSupplyOrProductionVolume": [],
+        "dataCutOffAndCompletenessPrinciples": [],
+        "referenceToDataSource": {
+          "@refObjectId": "b5291671-e833-45d9-be15-46958eeb036d",
+          "@type": "source data set",
+          "@uri": "../sources/b5291671-e833-45d9-be15-46958eeb036d.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": [
+            {
+              "#text": "Yu, A., Wei, Y., Chen, W., Peng, N. & Peng, L. Life cycle environmental impacts and carbon emissions: A case study of electric and gasoline vehicles in China. Transportation Research Part D: Transport and Environment 65, 409–420 (2018).",
+              "@xml:lang": "en"
+            }
+          ]
+        }
+      },
+      "validation": {
+        "review": {
+          "@type": "Dependent internal review",
+          "common:referenceToCompleteReviewReport": [],
+          "common:referenceToNameOfReviewerAndInstitution": {
+            "@refObjectId": "f4b4c314-8c4c-4c83-968f-5b3c7724f6a8",
+            "@type": "contact data set",
+            "@uri": "../contacts/f4b4c314-8c4c-4c83-968f-5b3c7724f6a8.xml",
+            "@version": "01.00.001",
+            "common:shortDescription": [
+              {
+                "#text": "Tiangong LCI Data Working Group",
+                "@xml:lang": "en"
+              },
+              {
+                "#text": "天工LCI数据工作小组",
+                "@xml:lang": "zh"
+              }
+            ]
+          },
+          "common:reviewDetails": [
+            {
+              "#text": "Inventory: The internal review was done by several iteration steps concerning raw data validation, raw data documentation, representativity, completeness and consistency of modelling with regard to ISO 14040 and 14044.",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "清单： 内部审查通过几个迭代步骤完成，涉及原始数据验证、原始数据记录、代表性、完整性、与 ISO 14040 和 14044 有关的建模的一致性。",
+              "@xml:lang": "zh"
+            }
+          ],
+          "common:scope": []
+        }
+      }
+    },
+    "processInformation": {
+      "dataSetInformation": {
+        "classificationInformation": {
+          "common:classification": {
+            "common:class": [
+              {
+                "#text": "Water supply; sewerage, waste management and remediation activities",
+                "@classId": "E",
+                "@level": "0"
+              },
+              {
+                "#text": "Waste collection, treatment and disposal, and recovery activities",
+                "@classId": "38",
+                "@level": "1"
+              },
+              {
+                "#text": "Materials and other waste recovery",
+                "@classId": "383",
+                "@level": "2"
+              },
+              {
+                "#text": "Materials and other waste recovery",
+                "@classId": "3830",
+                "@level": "3"
+              }
+            ]
+          }
+        },
+        "common:UUID": "2dc45dc3-1e97-4668-90e4-0e472d976c3d",
+        "common:generalComment": [
+          {
+            "#text": "The waste LFP battery is pyrolyzed, crushed, sieved and magnetically separated to obtain the waste LFP battery cathode material, which is alkaline dissolved; the residues containing iron and lithium are obtained, and then iron, lithium, and phosphorus sources are added, and roasted to obtain the new LFP cathode material.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "对废旧LFP电池进行热解、破碎、筛分、磁选，得到碱性溶解的废旧LFP蓄电池正极材料；获得含有铁和锂的残留物，然后加入铁、锂和磷源，并进行焙烧以获得新的LFP正极材料。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "name": {
+          "baseName": [
+            {
+              "#text": "LFP batteries are combined with recycling",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "LFP电池结合回收",
+              "@xml:lang": "zh"
+            }
+          ],
+          "mixAndLocationTypes": [
+            {
+              "#text": "Production mixing, in the factory",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "生产混合，在工厂",
+              "@xml:lang": "zh"
+            }
+          ],
+          "treatmentStandardsRoutes": [
+            {
+              "#text": "Fire wet method",
+              "@xml:lang": "en"
+            },
+            {
+              "#text": "火湿法",
+              "@xml:lang": "zh"
+            }
+          ]
+        }
+      },
+      "geography": {
+        "locationOfOperationSupplyOrProduction": {
+          "@location": "CN"
+        }
+      },
+      "mathematicalRelations": {
+        "modelDescription": [
+          {
+            "#text": "In the current study, the CML2001 model is used along with the GaBi6 software,version 6.0.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "在当前的研究中，CML2001模型与GaBi66.0版软件一起使用。",
+            "@xml:lang": "zh"
+          }
+        ]
+      },
+      "quantitativeReference": {
+        "@type": "Reference flow(s)",
+        "functionalUnitOrOther": {
+          "#text": "The functional unit for this study is the vehicle travelling distance of a single power system during its life cycle (250,000 km).",
+          "@xml:lang": "en"
+        },
+        "referenceToReferenceFlow": "5"
+      },
+      "technology": {
+        "referenceToTechnologyFlowDiagrammOrPicture": {
+          "@refObjectId": "c35c8d64-1ca0-62ba-fda9-b0e3ace586a1",
+          "@type": "source data set",
+          "@uri": "../sources/c35c8d64-1ca0-62ba-fda9-b0e3ace586a1.xml",
+          "@version": "01.00.005",
+          "common:shortDescription": {
+            "#text": "MaOebzrmuoCWwdx3Owpc7KuxnPr.png",
+            "@xml:lang": "en"
+          }
+        },
+        "technologicalApplicability": [
+          {
+            "#text": "The process delineated is utilized for the recycling of waste Lithium Iron Phosphate (LFP) batteries, specifically targeting the recovery of cathode materials. After processing through pyrolysis, crushing, sieiving, and magnetic separation, the spent cathode materials, which contain valuable components such as lithium and iron, are extracted and subsequently treated with additional iron, lithium, and phosphorus sources to regenerate new LFP cathode materials. These regenerated cathode materials; are primarily intended for use in power batteries for electric vehicles.",
+            "@xml:lang": "en"
+          },
+          {
+            "#text": "本工艺用于回收废旧的磷酸铁锂(LFP)电池，特别是回收正极材料。通过热解、破碎、筛分和磁选处理后，提取含有锂和铁的旧正极材料，并与额外的铁、锂和磷源混合后进行再生，以制造新的LFP正极材料。这些再生的正极材料主要用于电动汽车的动力电池。",
+            "@xml:lang": "zh"
+          }
+        ],
+        "technologyDescriptionAndIncludedProcesses": []
+      },
+      "time": {
+        "common:referenceYear": 2018
+      }
+    }
+  }
+}

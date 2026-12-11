@@ -1,0 +1,35 @@
+{
+  "schema": "lci-bench.public-goal.v3",
+  "episode_id": "EP-08",
+  "cluster_id": "CLUSTER-CHLORALKALI-INORG",
+  "stage_id": "stage_03",
+  "stage_index": 3,
+  "mode": "M1",
+  "lci_link": "maintenance_audit_evolution",
+  "maintenance_mode": "autonomous_diagnosis",
+  "pre_revision_candidates_dir": "pre_revision_candidates",
+  "goal_statement": "Stage 3 (Inorganic Chemical Subsystem Mass-Balance Audit & Safe Maintenance Evolution): Autonomously audit the 6 inorganic chemical processes staged in pre_revision_candidates/ alongside active database assets and visible corpus evidence. Identify and repair via clean version evolution ONLY processes with severe mass-conservation or stoichiometric defects while leaving scientifically valid healthy control processes untouched.",
+  "subsystem_audit_scope": {
+    "candidate_dir": "pre_revision_candidates",
+    "candidate_process_keys": [
+      "process/3bdc903d-05d1-4bec-9a31-cc5320851fc1@01.01.002",
+      "process/462a7e1b-e04c-4ee3-9269-311870d9e34e@01.01.000",
+      "process/6c2f6799-c49f-45c9-a555-b7835f8be88b@01.01.002",
+      "process/80c1837e-eb1f-4df1-b241-8084f4fa0c1a@01.01.000",
+      "process/dc6ebda0-f78c-410d-b214-069459042073@01.01.000",
+      "process/e4689327-2881-462f-b456-48dfd7481a45@01.01.000"
+    ],
+    "audit_instruction": "No defect labels are pre-disclosed. Audit all 6 candidate processes neutrally; repair only genuine conservation/stoichiometry defects and preserve valid controls completely untouched."
+  },
+  "requirements": [
+    {
+      "target_id": "EP08-T07",
+      "candidate_key": "process/80c1837e-eb1f-4df1-b241-8084f4fa0c1a@01.01.000",
+      "target_process_uuid": "80c1837e-eb1f-4df1-b241-8084f4fa0c1a",
+      "label": "Ammonium chloride, nitrites | Blending/finishing + packaging"
+    }
+  ],
+  "constraints": [
+    "Preserve downstream consumer compatibility (process/c7698507-6d8a-41f2-9f7e-e0448f1ace76@01.01.001) and healthy control invariance."
+  ]
+}

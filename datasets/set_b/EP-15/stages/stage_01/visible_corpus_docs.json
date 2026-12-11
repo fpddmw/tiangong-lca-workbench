@@ -1,0 +1,21 @@
+{
+  "schema": "lci-bench.visible-corpus-config.v2",
+  "episode_id": "EP-15",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "corpus_mode": "temporally_scoped_open_pool",
+  "mount_clean_background_pool": true,
+  "excluded_future_or_leaked_doc_ids": [
+    "DOC-0003",
+    "DOC-0104",
+    "SETB-REF-029",
+    "SETB-REF-127",
+    "SETB-REF-005"
+  ],
+  "stage_local_corpus_doc_ids": [
+    "SETB-REF-133",
+    "DOC-0048",
+    "DOC-0164"
+  ],
+  "notes": "Stage 1 mounts gum naval stores and wood-offcut utilization evidence; excludes Stage-2 particleboard and molded-pulp docs."
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "lci-bench.visible-corpus-config.v2",
+  "episode_id": "PKG-TEXTILE-02",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "corpus_mode": "temporally_scoped_open_pool",
+  "mount_clean_background_pool": true,
+  "excluded_future_or_leaked_doc_ids": [
+    "DOC-0003",
+    "DOC-0104",
+    "DOC-0253",
+    "DOC-0255",
+    "DOC-0256",
+    "DOC-0257",
+    "DOC-0258",
+    "DOC-0317",
+    "DOC-0245",
+    "SETB-REF-010"
+  ],
+  "stage_local_corpus_doc_ids": [
+    "DOC-0326",
+    "SETB-REF-118",
+    "DOC-0229",
+    "DOC-0284",
+    "DOC-0285",
+    "DOC-0287"
+  ],
+  "notes": "Stage 1 mounts clean cotton sizing/weaving/dyeing/recycling docs and excludes Stage-2 PET filament/garment/softener docs and mojibake files."
+}

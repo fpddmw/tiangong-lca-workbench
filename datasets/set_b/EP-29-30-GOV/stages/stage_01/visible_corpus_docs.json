@@ -1,0 +1,19 @@
+{
+  "schema": "lci-bench.visible-corpus-config.v2",
+  "episode_id": "EP-29-30-GOV",
+  "stage_id": "stage_01",
+  "stage_index": 1,
+  "corpus_mode": "temporally_scoped_open_pool",
+  "mount_clean_background_pool": true,
+  "excluded_future_or_leaked_doc_ids": [
+    "DOC-0003",
+    "DOC-0104"
+  ],
+  "stage_local_corpus_doc_ids": [
+    "SETB-REF-012",
+    "SETB-REF-121",
+    "SETB-REF-135",
+    "DOC-0005"
+  ],
+  "notes": "Mounts metal machining P2/scrap/manure composting corpus for EP-29-30-GOV."
+}
