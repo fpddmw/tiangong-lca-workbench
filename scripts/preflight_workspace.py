@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -12,7 +13,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from lci_bench.official_cli import CLI_VERSION, NODE_BIN, TOOLCHAIN, run_official_cli
 from lci_bench.paradigm_configs import get_paradigm_spec
-from lci_bench.workspace_assets import MARKDOWN_LINK, files, guidance_text, mounted_bytes, relative_link, verify_assets
+from lci_bench.workspace_assets import MARKDOWN_LINK, TS_CLI_WRAPPER, files, guidance_text, mounted_bytes, relative_link, verify_assets
 
 _UUID = re.compile(rb"\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b", re.I)
 _SECRET = re.compile(rb"/Users/[^/\s]+/|-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk-[A-Za-z0-9_-]{24,}")
@@ -60,6 +61,7 @@ def preflight(root: Path) -> dict:
             expected[".venv/bin/_lci_bench_boundary.py"] = boundary
             expected["tools/_lci_bench_boundary.py"] = boundary
             expected[".venv/bin/tiangong-lca"] = expected["tools/bench_tiangong_cli.py"]
+            expected[".venv/bin/tiangong-lci-tools"] = TS_CLI_WRAPPER
             aliases[".venv/bin/node"] = (Path("../..") / TOOLCHAIN / NODE_BIN).as_posix()
         skill_dirs = {name.split("/")[2] for name in expected if name.startswith(".agents/skills/")}
         aliases.update({f"skills/{name}": f"../.agents/skills/{name}" for name in skill_dirs})
@@ -95,7 +97,7 @@ def preflight(root: Path) -> dict:
 
     executables = (".venv/bin/python", ".venv/bin/python3") if agent else ()
     if tools_enabled:
-        executables += (".venv/bin/node", ".venv/bin/tiangong-lca")
+        executables += (".venv/bin/node", ".venv/bin/tiangong-lca", ".venv/bin/tiangong-lci-tools")
     drift.extend(name for name in executables if (root / name).is_file() and not os.access(root / name, os.X_OK))
     expected_paths = set(expected) | set(aliases)
     expected_dirs = {parent.as_posix() for name in expected_paths for parent in Path(name).parents}
@@ -127,8 +129,12 @@ def preflight(root: Path) -> dict:
             contract = run_official_cli(root, ["dataset", "flow", "contract", "--include", "schema", "--json"])
             runtime_ok = (response.returncode == contract.returncode == 0 and version == CLI_VERSION
                           and node.is_relative_to(root / TOOLCHAIN) and entry.is_relative_to(root / TOOLCHAIN))
-            runtime = {"version": version, "content_sha256": data.get("content_sha256")}
-        except (OSError, ValueError, TypeError, KeyError, IndexError):
+            node_cli = subprocess.run([str(root / ".venv/bin/tiangong-lci-tools"), "--help"], cwd=root,
+                                      env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=20)
+            runtime_ok = runtime_ok and node_cli.returncode == 0 and "Usage: tiangong-lci-tools" in node_cli.stdout
+            runtime = {"version": version, "content_sha256": data.get("content_sha256"),
+                       "native_tools_help": node_cli.returncode == 0}
+        except (OSError, ValueError, TypeError, KeyError, IndexError, subprocess.SubprocessError):
             runtime_ok = False
     return {"ok": runtime_ok and not any((missing, drift, links, residual, *privacy.values())),
             "missing": sorted(missing), "digest_mismatches": sorted(set(drift)), "broken_links": sorted(set(links)),

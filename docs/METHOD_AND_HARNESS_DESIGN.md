@@ -11,10 +11,10 @@
 正式研究放弃自研重型多角色编排框架（`Task Lead` / 看板波次 / 强制多轮角色剧本），直接将所有经验与代码整理为**原生自主智能体可直接调用的两层天工能力环境**，实现科研体系与实际数据库生产的同构：
 
 ### 1.1 两大实际组成部分
-1. **天工领域工具体系（`tools/` + `.venv/bin/tiangong-lca` + [`SHARED_TOOLING_GUIDE.md`](../domain/docs/SHARED_TOOLING_GUIDE.md)）**：
+1. **天工领域工具体系（`tools/` + `tools/ts/` + `.venv/bin/tiangong-lci-tools` + `.venv/bin/tiangong-lca` + [`SHARED_TOOLING_GUIDE.md`](../domain/docs/SHARED_TOOLING_GUIDE.md)）**：
    - **官方基础运行时**：[`official_cli.py`](../lci_bench/official_cli.py) 与 [`bench_tiangong_cli.py`](../tools/bench_tiangong_cli.py) 离线封装 `@tiangong-lca/cli@0.4.5` 与 `@tiangong-lca/tidas-sdk`，在禁用远程写库和网络的无网 macOS Seatbelt 沙盒中提供 Schema / Business / References 本地校验、Flow 查询与分类查询。
-   - **离线持久化与文献检索工具**：[`cli_corpus.py`](../lci_bench/cli_corpus.py) / [`evidence_pages.py`](../tools/evidence_pages.py) / [`evidence_table.py`](../tools/evidence_table.py)（`[Page N]` 全文与来源哈希锚定），以及 [`store.py`](../lci_bench/store.py) / [`cli_db.py`](../lci_bench/cli_db.py)（`5,881` 过程本地 SQLite+FTS5 检索、精确版本读取与 `trace-refs` 双向依赖追踪）与原子事务提交 [`cli_commit.py`](../lci_bench/cli_commit.py)。
-   - **四层防错构造与科学检查工具**：[`flow_tool.py`](../tools/flow_tool.py)（集成 CPC、合成全名长度、双语卫生、垃圾流禁用与 EF 3.1 保护族核验）、[`check_package_closure.py`](../tools/check_package_closure.py) / [`state_gate.py`](../lci_bench/state_gate.py) / `tools/dataset_checks/`，以及只读公开库诊断 CLI [`science_check.py`](../tools/science_check.py)（提供 `projection` 显式质量/边界/直排账本与 `impact-probe` 公开库直接消费者有界影响探针）。
+   - **原生 TypeScript / Node.js 24 统一 CLI 适配（[`tools/ts/`](../tools/ts/) $\to$ `.venv/bin/tiangong-lci-tools`）**：零运行时第三方依赖，直接由内建 Node `v24.19.0` + `node:sqlite` 运行；内联集成 `@tiangong-lca/tidas-sdk` 实现 `flow {contract|build|update|validate}`、`closure`（单活跃版本线 / EF 3.1 保护 / `NET_NEW_GAP` / 双语与内容卫生）、`projection`（显式质量/边界投影/直接排放账本）、`evidence-table`（JSON Pointer 与 SHA-256 校验）、`db` 与 `corpus` 只读查询，并与 Python 参考工具通过跨语言等价测试。
+   - **Python 支撑工具与数值求解**：[`cli_db.py`](../lci_bench/cli_db.py) / [`cli_commit.py`](../lci_bench/cli_commit.py) 提供原子暂存与提交，[`evidence_pages.py`](../tools/evidence_pages.py) 负责 PDF `[Page N]` 无损提取，[`science_check.py`](../tools/science_check.py) `impact-probe` 负责基于 `trace-refs` 与 `SciPy` 稀疏求解的公开库直接消费者有界影响探针。
 2. **天工领域 Skills 体系（`domain/skills/` + [`skills/references/`](../domain/skills/references/)）**：
    - 直接继承 `16` 个天工官方 `tiangong-lca/agent-skills` 领域技能（去除上游仓库 CI 维护脚本 `domain/skills/scripts/`，共享脚本收口于 `tools/skill_cli/`）。
    - 将团队长期积累的真实生产经验去行政化、去重并提炼为 **6 份唯一事实源共享科学参考**，通过 `## TianGong Shared Scientific References` 按需挂载到 `8` 个核心官方 Skill 末尾：

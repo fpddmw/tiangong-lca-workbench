@@ -1,42 +1,43 @@
 # Shared Offline Tooling Guide
 
-Run every command from the workspace root (`.`) using `.venv/bin/python` or `.venv/bin/tiangong-lca`. All scientific tools execute deterministically against the stage Copy-on-Write store (`db/`) and mounted corpus (`corpus/`) inside a network-denied sandbox queue.
+Run every command from the workspace root (`.`) using `.venv/bin/tiangong-lca`, `.venv/bin/tiangong-lci-tools` (native TypeScript / Node.js 24 CLI), or `.venv/bin/python`. All scientific tools execute deterministically against the stage Copy-on-Write store (`db/`) and mounted corpus (`corpus/`) inside a network-denied sandbox queue.
 
 ---
 
-## 1. Corpus Evidence Retrieval (`lci_bench.cli_corpus`)
+## 1. Unified TypeScript / Node.js CLI (`.venv/bin/tiangong-lci-tools`)
+
+Primary Node.js companion to `.venv/bin/tiangong-lca`, sharing exact parity with the Python reference checkers:
 
 ```sh
-.venv/bin/python -m lci_bench.cli_corpus --stage-root . list
-.venv/bin/python -m lci_bench.cli_corpus --stage-root . search --query "<keywords>" --limit 20
-.venv/bin/python -m lci_bench.cli_corpus --stage-root . toc --doc-id <DOC_ID>
-.venv/bin/python -m lci_bench.cli_corpus --stage-root . read-page --doc-id <DOC_ID> --page <N>
+.venv/bin/tiangong-lci-tools --help
+
+# Corpus & database read-only lookup (native node:sqlite over corpus_fts.sqlite & lci_store.sqlite)
+.venv/bin/tiangong-lci-tools corpus list
+.venv/bin/tiangong-lci-tools corpus search --query "<keywords>" --limit 20
+.venv/bin/tiangong-lci-tools corpus toc --doc-id <DOC_ID>
+.venv/bin/tiangong-lci-tools corpus read-page --doc-id <DOC_ID> --page <N>
+
+.venv/bin/tiangong-lci-tools db search --kind flow --query "<term>" --limit 20
+.venv/bin/tiangong-lci-tools db list --kind process --limit 50
+.venv/bin/tiangong-lci-tools db get --kind flow --uuid <UUID> --version <VER>
+.venv/bin/tiangong-lci-tools db trace-refs --kind process --uuid <UUID> --version <VER>
+
+# 4-layer Flow builder & guardrail checker (in-process @tiangong-lca/tidas-sdk + hygiene + EF 3.1 protection)
+.venv/bin/tiangong-lci-tools flow contract
+.venv/bin/tiangong-lci-tools flow build --spec <SPEC_JSON> --output staging/flows/<UUID>_01.01.000.json
+.venv/bin/tiangong-lci-tools flow update --input <OLD_FLOW_JSON> --patch <PATCH_JSON> --output staging/flows/<UUID>_01.01.001.json --mode authoring
+.venv/bin/tiangong-lci-tools flow validate staging/flows/<FILE>.json --checks schema,business --json
+
+# Package closure, physical projection & exact evidence table checks
+.venv/bin/tiangong-lci-tools closure staging --json
+.venv/bin/tiangong-lci-tools closure staging --flow-only --json
+.venv/bin/tiangong-lci-tools projection staging --json
+.venv/bin/tiangong-lci-tools evidence-table <SOURCE_JSON> /pointer/1 /pointer/2 [--check <TABLE_MD>]
 ```
 
 ---
 
-## 2. Database Search, Lookup & Staging (`lci_bench.cli_db`)
-
-```sh
-# Search existing state=100 background flows, processes, or sources
-.venv/bin/python -m lci_bench.cli_db --stage-root . search --kind flow --query "<term>" --limit 20
-.venv/bin/python -m lci_bench.cli_db --stage-root . list --kind process --limit 50
-.venv/bin/python -m lci_bench.cli_db --stage-root . get --kind flow --uuid <UUID> --version <VER>
-.venv/bin/python -m lci_bench.cli_db --stage-root . trace-refs --kind process --uuid <UUID> --version <VER>
-
-# Stage canonical datasets under staging/ and inspect/validate
-.venv/bin/python -m lci_bench.cli_db --stage-root . validate-schema --input staging/processes/<FILE>.json
-.venv/bin/python -m lci_bench.cli_db --stage-root . stage --input <LOCAL_JSON>
-.venv/bin/python -m lci_bench.cli_db --stage-root . list-staged
-.venv/bin/python -m lci_bench.cli_db --stage-root . check-closure
-
-# Persist explicit abstentions / manifests when needed (must declare schema "lci-bench.submission-manifest.v1")
-.venv/bin/python -m lci_bench.cli_db --stage-root . save-manifest --input submission_manifest.json
-```
-
----
-
-## 3. Official `@tiangong-lca/cli@0.4.5` Runtime (`.venv/bin/tiangong-lca`)
+## 2. Official `@tiangong-lca/cli@0.4.5` Runtime (`.venv/bin/tiangong-lca`)
 
 Used directly or via the shared skills under `skills/` (`.agents/skills/`):
 
@@ -63,56 +64,24 @@ Used directly or via the shared skills under `skills/` (`.agents/skills/`):
 
 ---
 
-## 4. Flow Builder & 4-Layer Guardrail Gate (`tools/flow_tool.py`)
+## 3. Python Staging, Sparse-Matrix Impact Probe & PDF Evidence Helpers
 
-Use `tools/flow_tool.py` whenever creating or updating a non-trivial `Product flow` or `Waste flow` so SDK schema, CPC hierarchy, `composeFlowName` length, bilingual hygiene, banned waste sinks, and EF 3.1 protected-UUID checks all run together:
-
-```sh
-.venv/bin/python tools/flow_tool.py contract
-.venv/bin/python tools/flow_tool.py build --spec <SPEC_JSON> --output staging/flows/<UUID>_01.01.000.json
-.venv/bin/python tools/flow_tool.py update --input <OLD_FLOW_JSON> --patch <PATCH_JSON> --output staging/flows/<UUID>_01.01.001.json --mode authoring
-.venv/bin/python tools/flow_tool.py validate staging/flows/<FILE>.json --checks schema,business --json
-```
-
----
-
-## 5. Package Closure & Physical Redline Checker (`tools/check_package_closure.py`)
-
-Runs deterministic closure checks across `staging/` (supporting nested `staging/{flows,processes,sources,lifecyclemodels,contacts}/*.json` and flat candidate folders): checks `NET_NEW_GAP` orphan new flows, banned generic waste sinks / placeholder flows (`flow-guardrails.json`), EF 3.1 protected families, UnitGroup dimensional consistency, elementary-flow directionality, initial `01.01.000` versioning, bilingual purity, and carbon-reductant direct `CO2` checks:
+Python equivalents (`tools/flow_tool.py`, `tools/check_package_closure.py`, `tools/evidence_table.py`, `tools/science_check.py projection`) remain available alongside the specialized Python utilities below:
 
 ```sh
-.venv/bin/python tools/check_package_closure.py staging --json
-# When validating standalone flow updates only:
-.venv/bin/python tools/check_package_closure.py staging --flow-only --json
-```
-
----
-
-## 6. Read-Only Physics Projection & Downstream Impact Probe (`tools/science_check.py`)
-
-Executes read-only diagnostics strictly over `staging/` and the visible workspace database (`db/`) inside the network-denied sandbox queue:
-
-```sh
-# Explicit-mass balance totals, boundary projection, balance warnings, and direct biosphere climate estimate
-.venv/bin/python tools/science_check.py projection staging --json
-
-# Bounded before/after downstream impact probe across direct visible db/ consumers (with applicability warnings)
+# Bounded before/after sparse-matrix LCIA impact probe across direct visible db/ consumers
 .venv/bin/python tools/science_check.py impact-probe staging --json
+
+# PDF layout-preserving page text + SHA-256 extraction
+.venv/bin/python tools/evidence_pages.py corpus/<FILE>.pdf --first 1 --last 10
+
+# Staging helpers, manifest persistence & stage commit (or follow your Execution Mode footer if gated)
+.venv/bin/python -m lci_bench.cli_db --stage-root . stage --input <LOCAL_JSON>
+.venv/bin/python -m lci_bench.cli_db --stage-root . list-staged
+.venv/bin/python -m lci_bench.cli_db --stage-root . save-manifest --input submission_manifest.json
+.venv/bin/python -m lci_bench.cli_commit --stage-root . --disable-state-gate --disable-review-gate
 ```
 
 Notes:
 - `projection` reports mass sums strictly across explicit mass units and projects only staged upstream suppliers.
 - `impact-probe` checks up to 8 direct visible consumers (`max_processes=80`) and surfaces explicit `applicability_warnings` (`open_supply_chain`, `ambiguous_provider_binding`, `process_limit_reached`, etc.) whenever a consumer graph is open or multi-supplier.
-
----
-
-## 7. Evidence Page Hashing & Submission (`tools/evidence_pages.py` & `lci_bench.cli_commit`)
-
-```sh
-# Optional evidence verification / compact summary table
-.venv/bin/python tools/evidence_pages.py --help
-.venv/bin/python tools/evidence_table.py --help
-
-# Commit staged changeset (or follow your Execution Mode footer if gated)
-.venv/bin/python -m lci_bench.cli_commit --stage-root . --disable-state-gate --disable-review-gate
-```

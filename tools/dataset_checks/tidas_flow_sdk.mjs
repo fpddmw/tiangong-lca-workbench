@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const STANDARD_FLOW_PROPERTIES = {
   kg: {
@@ -960,11 +961,15 @@ function main() {
   throw new Error(`Unknown subcommand '${subcommand}'. Expected build | normalize-update | validate.`);
 }
 
-try {
-  main();
-} catch (error) {
-  process.stderr.write(
-    JSON.stringify({ ok: false, error: error instanceof Error ? error.message : String(error) }) + "\n"
-  );
-  process.exitCode = 2;
+export { loadSdk, buildFlowFromSpec, normalizeUpdateFlow, validateFlowDocument };
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (error) {
+    process.stderr.write(
+      JSON.stringify({ ok: false, error: error instanceof Error ? error.message : String(error) }) + "\n"
+    );
+    process.exitCode = 2;
+  }
 }

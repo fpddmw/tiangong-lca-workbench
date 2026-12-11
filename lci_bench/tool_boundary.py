@@ -39,13 +39,17 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
     import subprocess
     import tempfile
 
-    from .official_cli import SCIENCE_SANDBOX_ENV
+    from .official_cli import NODE_BIN, SCIENCE_SANDBOX_ENV, TOOLCHAIN
     from .paradigm_configs import tiangong_tools_enabled
     from .runtime.sandbox import build_cli_seatbelt_profile, SANDBOX_EXEC
     from .workspace_assets import DOMAIN, INDEX_NAME, REPO_ROOT, verify_assets
 
     commands = {name: f"tools/{name}.py" for name in ("flow_tool", "check_package_closure", "evidence_pages", "evidence_table", "science_check")}
     commands["tiangong-lca"] = "tools/bench_tiangong_cli.py"
+    commands["tiangong-lci-tools"] = "tools/ts/src/cli.ts"
+    native_cli = command == "tiangong-lci-tools"
+    native_action = args[0] if native_cli and args else ""
+    native_flow_write = native_action == "flow" and len(args) > 1 and args[1] in {"build", "update"}
     if command not in commands or not cwd.is_relative_to(root):
         raise ValueError("Science command or working directory outside the approved scope")
     if not tiangong_tools_enabled(root):
@@ -64,12 +68,14 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
         # Explicit candidate directory is relative to the actual caller, including when invoked from staging.
         if not args or all(arg in {"--json", "--flow-only"} for arg in args):
             args = [str(stage), *args]
-    if command == "flow_tool" and any(arg.partition("=")[0] == "--ef31" for arg in args):
+    if (command == "flow_tool" or native_cli) and any(arg.partition("=")[0] == "--ef31" for arg in args):
         raise ValueError("The protected index is selected by the benchmark")
-    if command == "flow_tool":
+    if command == "flow_tool" or native_action == "flow":
         for i, arg in enumerate(args):
             option, equal, value = arg.partition("=")
             if option == "--output":
+                if not equal and i + 1 >= len(args):
+                    raise ValueError("--output requires a path")
                 destination = (cwd / (value if equal else args[i + 1])).resolve()
                 if not destination.is_relative_to(stage):
                     raise ValueError("Flow output must be inside staging")
@@ -77,8 +83,15 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
     pinned = verify_assets()
     target = root / commands[command]
     from .workspace_assets import sha256
-    if target.is_symlink() or sha256(target) != pinned[commands[command]]:
-        raise ValueError("Scientific entry point digest mismatch")
+    checked = [commands[command]]
+    if native_cli:
+        checked += [name for name in pinned if name.startswith("tools/ts/") and name not in checked]
+        if native_action == "flow":
+            checked.append("tools/dataset_checks/tidas_flow_sdk.mjs")
+    for name in checked:
+        artifact = root / name
+        if artifact.resolve() != artifact or not artifact.is_file() or sha256(artifact) != pinned[name]:
+            raise ValueError(f"Scientific entry point digest mismatch: {name}")
 
     index = DOMAIN / "guardrails" / INDEX_NAME
     denied = [
@@ -89,18 +102,34 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
     public_probe = command == "science_check"
     if public_probe and ((root / "db").is_symlink() or not (root / "db").is_dir()):
         raise ValueError("The visible workspace database is required")
-    with tempfile.TemporaryDirectory(prefix=".science-", dir=None if public_probe else stage) as scratch:
+    with tempfile.TemporaryDirectory(prefix=".science-", dir=None if public_probe or native_cli else stage) as scratch:
         temp = Path(scratch).resolve()
         workspace_reads = (root / "db", stage, root / "tools") if public_probe else (root,)
         reads = (*workspace_reads, REPO_ROOT / "lci_bench", REPO_ROOT / "sandbox_store", REPO_ROOT / ".venv",
                  Path(sys.base_prefix), Path("/System/Library"), Path("/usr/lib"))
         uses_index = command in {"flow_tool", "check_package_closure"}
+        if native_cli:
+            native_runtime = root / TOOLCHAIN
+            reads = (root / "tools/ts", native_runtime / NODE_BIN, Path("/System/Library"), Path("/usr/lib"))
+            if native_action in {"flow", "evidence-table"}:
+                reads += (root,)
+            if native_action in {"db", "closure", "projection"}:
+                reads += (root / "db",)
+            if native_action in {"corpus", "closure"}:
+                reads += (root / "corpus",)
+            if native_action in {"closure", "projection"}:
+                reads += (stage,)
+            if native_action == "closure":
+                reads += (root / "submission_manifest.json",)
+            if native_action in {"flow", "closure"}:
+                reads += (root / ".control/flow-guardrails.json", root / ".control/policy.json")
+                uses_index = True
         if uses_index:
             reads += (index,)
         if state_index and command == "tiangong-lca":
             reads += (state_index,)
         policy = build_cli_seatbelt_profile(
-            writable_roots=(temp, *((stage,) if command in {"flow_tool", "tiangong-lca"} else ())),
+            writable_roots=(temp, *((stage,) if command in {"flow_tool", "tiangong-lca"} or native_flow_write else ())),
             denied_paths=denied, restrict_reads=True, deny_network=True, allow_global_tmp_write=False,
             read_allowed_entries=(REPO_ROOT, root),
             read_allowed_roots=reads,
@@ -113,7 +142,8 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
             **({"LCI_BENCH_EF31_INDEX": str(index)} if uses_index else {}),
             **({"LCI_BENCH_BASELINE_INDEX": str(state_index)} if state_index and command == "tiangong-lca" else {}),
         }
-        return subprocess.run([str(SANDBOX_EXEC), "-p", policy, sys.executable, "-B", str(target), *args],
+        runtime = [str(root / TOOLCHAIN / NODE_BIN), "--no-warnings"] if native_cli else [sys.executable, "-B"]
+        return subprocess.run([str(SANDBOX_EXEC), "-p", policy, *runtime, str(target), *args],
                               cwd=cwd, env=env, capture_output=True, text=True, timeout=100)
 
 

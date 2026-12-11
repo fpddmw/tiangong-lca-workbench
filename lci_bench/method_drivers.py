@@ -257,7 +257,7 @@ def _invoke_cli_session(
                             unavailable_tools = () if tools_enabled else tuple(
                                 REPO_ROOT / "tools" / name for name in (
                                     "flow_tool.py", "check_package_closure.py", "science_check.py",
-                                    "evidence_pages.py", "evidence_table.py", "skill_cli", "bench_tiangong_cli.py",
+                                    "evidence_pages.py", "evidence_table.py", "skill_cli", "bench_tiangong_cli.py", "ts",
                                     "dataset_checks/tidas_flow_sdk.mjs",
                                 )
                             )

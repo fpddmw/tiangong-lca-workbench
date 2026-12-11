@@ -1,0 +1,7 @@
+{
+  "name": "@tiangong-lca/lci-agent-tools",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": { "tiangong-lci-tools": "./src/cli.ts" },
+  "engines": { "node": ">=24" }
+}

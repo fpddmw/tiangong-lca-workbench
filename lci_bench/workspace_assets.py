@@ -15,6 +15,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DOMAIN = REPO_ROOT / "domain"
 INDEX_NAME = "ef31-effective-protected-uuid-families.csv.gz"
 MANIFEST = DOMAIN / "assets.json"
+TS_CLI_WRAPPER = b'''#!/bin/sh
+exec "$(dirname "$0")/node" --no-warnings "$(dirname "$0")/../../tools/ts/src/cli.ts" "$@"
+'''
 
 
 def _skill_dirs(mount_skill_references: bool):
@@ -34,8 +37,10 @@ def files(*, mount_tiangong_tools=True, mount_tiangong_skills=True, mount_skill_
         mounts.extend((path, f".agents/skills/{path.name}") for path in _skill_dirs(mount_skill_references))
     for source_root, destination in mounts:
         for source in sorted(source_root.rglob("*")):
-            if source.is_file() and "__pycache__" not in source.parts and source.name != ".DS_Store":
-                yield source, f"{destination}/{source.relative_to(source_root).as_posix()}"
+            relative = source.relative_to(source_root)
+            if (source.is_file() and not {"__pycache__", "node_modules"}.intersection(relative.parts)
+                    and source.name != ".DS_Store" and not source.name.endswith(".tsbuildinfo")):
+                yield source, f"{destination}/{relative.as_posix()}"
 
 
 MARKDOWN_LINK = re.compile(r"(?<!!)\[([^]\n]+)\]\(([^()\n]*?)\)")
@@ -131,5 +136,8 @@ def mount_assets(root: Path, *, paradigm_key: str | None = None, spec: ParadigmS
             shutil.copy2(Path(__file__).with_name("tool_boundary.py"), directory / "_lci_bench_boundary.py")
         mount_official_cli(root, REPO_ROOT)
         (local_bin / "node").symlink_to(Path("../..") / TOOLCHAIN / NODE_BIN)
+        ts_cli = local_bin / "tiangong-lci-tools"
+        ts_cli.write_bytes(TS_CLI_WRAPPER)
+        ts_cli.chmod(0o755)
     (root / "AGENTS.md").write_text(guidance_text(spec.key), encoding="utf-8")
     return skills
