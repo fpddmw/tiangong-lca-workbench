@@ -155,7 +155,7 @@ export async function flowCommand(root: string, args: string[]): Promise<number>
     process.stderr.write(result.stderr);
     return result.status ?? 2;
   }
-  const adapter = await import(new URL('../../dataset_checks/tidas_flow_sdk.mjs', import.meta.url).href) as SDKAdapter;
+  const adapter = await import(new URL('./tidas-flow-sdk.mjs', import.meta.url).href) as SDKAdapter;
   const { sdk, sdkRoot } = adapter.loadSdk(rt.entry);
   const rules = loadGuardrails(root);
   const scratch = mkdtempSync(join(tmpdir(), 'lci-flow-'));

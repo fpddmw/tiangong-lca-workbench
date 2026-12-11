@@ -21,6 +21,6 @@ Review submission and publication keep their separate native actions and receipt
 
 Use the public `tiangong-lca` in PATH. Before authorized remote mutations, use `tiangong-lca auth status --json` and `tiangong-lca auth doctor-auth --json`. When login is needed, tell the human user to run `tiangong-lca auth login` in their trusted terminal. Use the selected account's session and keep passwords and tokens out of Skill input. The convenience script supports optional `--cli-command <executable>`. Its default action forwards local generation. Put `--result-group` first in its native argument list to forward result-group input.
 
-## TianGong Shared Scientific References
+## TianGong Workflow & Scientific Skills
 
-- [Scientific Review, Lifecycle Versioning & Non-Regression](../references/scientific-maintenance.md): Model–resulting-Process exchange regeneration discipline, single active version line (`0/20/100`), and consumer non-regression checks.
+- [Scientific Review, Lifecycle Versioning & Non-Regression](../lci-scientific-maintenance/SKILL.md): Model–resulting-Process exchange regeneration discipline, single active version line (`0/20/100`), and consumer non-regression checks.

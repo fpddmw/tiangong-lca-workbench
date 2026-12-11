@@ -18,7 +18,7 @@ import operator
 from pathlib import Path
 from typing import Any
 
-from tools.dataset_checks.projection import array, at
+from lci_bench.checks.projection import array, at
 
 from .schemas import entity_key_str
 from .state_gate import _open_sqlite_readonly, check_state_closure

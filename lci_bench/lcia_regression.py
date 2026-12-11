@@ -20,7 +20,7 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
-from tools.dataset_checks.projection import array, at
+from lci_bench.checks.projection import array, at
 
 from .schemas import entity_key_str, parse_entity_key_str
 from .state_gate import _open_sqlite_readonly

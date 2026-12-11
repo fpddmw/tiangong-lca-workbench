@@ -12,7 +12,7 @@ from lci_bench.paradigm_configs import get_paradigm_spec
 from lci_bench.runtime.sandbox import run_cli_in_os_sandbox
 from lci_bench.store import TidasStore
 from lci_bench.tool_boundary import scientific_queue
-from lci_bench.workspace_assets import INDEX_NAME, mount_assets
+from lci_bench.workspace_assets import INDEX_NAME, TIANGONG_WORKFLOW_SKILLS, mount_assets
 from scripts.preflight_workspace import preflight
 from tests.lci_bench.fixtures import (
     FLOW_COMP_UUID,
@@ -54,12 +54,17 @@ def test_exact_mounts_and_preflight(prepared):
     assert spec.workspace_capabilities == caps
     assert (ws / "schemas/review-verdict.schema.json").is_file()
     assert (ws / "AGENTS.md").is_file() and (ws / ".venv/bin/python").is_file()
-    for path in ("tools", ".toolchain", ".control", ".venv/bin/tiangong-lca", "docs/SHARED_TOOLING_GUIDE.md"):
+    for path in ("tools", ".toolchain", ".control", ".venv/bin/tiangong-lca", ".venv/bin/tiangong-lci-tools", "docs/SHARED_TOOLING_GUIDE.md"):
         assert (ws / path).exists() is tools
+    if tools:
+        assert not list((ws / "tools").rglob("*.py"))
     for path in (".agents/skills", "skills"):
         assert (ws / path).exists() is skills
-    for path in (".agents/skills/references", "skills/references"):
-        assert (ws / path).exists() is references
+    assert not (ws / ".agents/skills/references").exists()
+    assert not (ws / "skills/references").exists()
+    for workflow_skill in TIANGONG_WORKFLOW_SKILLS:
+        assert (ws / ".agents/skills" / workflow_skill).exists() is references
+        assert (ws / "skills" / workflow_skill).exists() is references
     assert not (ws / "skills/scripts").exists()
     assert not (ws / ".agents/skills/scripts").exists()
     prompt = (ws / "STAGE_PROMPT.md").read_text()
@@ -68,12 +73,14 @@ def test_exact_mounts_and_preflight(prepared):
     assert spec.enable_independent_review is (name == "TianGong-Native-Audit")
     assert spec.enable_closure_gate is (name == "TianGong-Native-Audit")
     if skills:
+        mounted_skills = [p for p in (ws / ".agents/skills").iterdir() if p.is_dir()]
+        assert len(mounted_skills) == (19 if references else 16)
         skill = ".agents/skills/process-automated-builder/SKILL.md"
-        assert ("## TianGong Shared Scientific References" in (ws / skill).read_text()) is references
+        assert ("## TianGong Workflow & Scientific Skills" in (ws / skill).read_text()) is references
         assert (ws / "skills/process-automated-builder").is_symlink()
     if references:
-        assert len(list((ws / ".agents/skills/references").glob("*.md"))) == 6
-        assert (ws / "skills/references").is_symlink()
+        assert len(list((ws / ".agents/skills/lci-scientific-modeling/references").glob("*.md"))) == 3
+        assert (ws / "skills/lci-scientific-modeling").is_symlink()
     report = preflight(ws)
     assert report["ok"], report
     assert report["broken_links"] == report["digest_mismatches"] == []
@@ -173,11 +180,11 @@ def test_public_science_tools_projection_and_impact_in_seatbelt(tmp_path):
         exchange(0, FLOW_PROD_UUID, "Output", 1), exchange(1, FLOW_EMIT_UUID, "Output", 0.45),
     ])
     dispatch_db_command(ws, "stage", payload=staged)
-    tool = ws / "tools/science_check.py"
+    tool = ws / ".venv/bin/tiangong-lci-tools"
     with scientific_queue(ws, control_dir=control) as (queue, state):
         def run(command, directory="staging"):
             return run_cli_in_os_sandbox(
-                [ws / ".venv/bin/python", tool, command, directory, "--json"],
+                [tool, command, directory, "--json"],
                 cwd=ws, writable_roots=(ws,), control_dir=control, extra_denied=(state,), deny_network=True,
                 extra_env={"LCI_BENCH_WORKSPACE": str(ws), "LCI_BENCH_COMMAND_QUEUE": str(queue)},
             )
@@ -200,7 +207,7 @@ def test_public_science_tools_projection_and_impact_in_seatbelt(tmp_path):
         assert consumer["delta_kg_co2e"] == pytest.approx(0.60)
         assert consumer["applicability_warnings"] == []
         outside = run("projection", str(private))
-        assert outside.returncode != 0 and "inside workspace staging" in outside.stderr
+        assert outside.returncode != 0 and "outside the authorized workspace scope" in outside.stderr
         (ws / "staging/redirect.json").symlink_to(secret)
         redirected = run("impact-probe")
         assert redirected.returncode != 0 and "regular file" in redirected.stderr

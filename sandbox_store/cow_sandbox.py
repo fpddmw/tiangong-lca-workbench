@@ -18,12 +18,10 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EXPERIMENTS_DIR = REPO_ROOT
-BIN_DIR = REPO_ROOT / "tools"
-for _path in (str(BIN_DIR), str(EXPERIMENTS_DIR)):
-    if _path not in sys.path:
-        sys.path.insert(0, _path)
+if str(EXPERIMENTS_DIR) not in sys.path:
+    sys.path.insert(0, str(EXPERIMENTS_DIR))
 
-from tools.dataset_checks.references import REFERENCE_TYPES, UUID, VERSION, nested_references
+from lci_bench.checks.references import REFERENCE_TYPES, UUID, VERSION, nested_references
 from lci_bench.schemas import (
     KIND_TO_CATEGORY,
     READONLY_BASE_CATEGORIES,

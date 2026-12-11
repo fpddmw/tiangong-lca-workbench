@@ -4,18 +4,19 @@ Run every command from the workspace root (`.`) using `.venv/bin/tiangong-lca`, 
 
 ---
 
-## 1. Unified TypeScript / Node.js CLI (`.venv/bin/tiangong-lci-tools`)
+## 1. Unified CLI (`.venv/bin/tiangong-lci-tools`, Node.js 24 / TypeScript)
 
-Primary Node.js companion to `.venv/bin/tiangong-lca`, sharing exact parity with the Python reference checkers:
+Primary workspace scientific & diagnostic CLI (paired with `.venv/bin/tiangong-lca`):
 
 ```sh
 .venv/bin/tiangong-lci-tools --help
 
-# Corpus & database read-only lookup (native node:sqlite over corpus_fts.sqlite & lci_store.sqlite)
+# Corpus & database read-only lookup (native node:sqlite over corpus_fts.sqlite & lci_store.sqlite + PDF page extractor)
 .venv/bin/tiangong-lci-tools corpus list
 .venv/bin/tiangong-lci-tools corpus search --query "<keywords>" --limit 20
 .venv/bin/tiangong-lci-tools corpus toc --doc-id <DOC_ID>
 .venv/bin/tiangong-lci-tools corpus read-page --doc-id <DOC_ID> --page <N>
+.venv/bin/tiangong-lci-tools evidence-pages corpus/<FILE>.pdf --first 1 --last 10
 
 .venv/bin/tiangong-lci-tools db search --kind flow --query "<term>" --limit 20
 .venv/bin/tiangong-lci-tools db list --kind process --limit 50
@@ -28,10 +29,11 @@ Primary Node.js companion to `.venv/bin/tiangong-lca`, sharing exact parity with
 .venv/bin/tiangong-lci-tools flow update --input <OLD_FLOW_JSON> --patch <PATCH_JSON> --output staging/flows/<UUID>_01.01.001.json --mode authoring
 .venv/bin/tiangong-lci-tools flow validate staging/flows/<FILE>.json --checks schema,business --json
 
-# Package closure, physical projection & exact evidence table checks
+# Package closure, physical projection, bounded LCIA impact probe & exact evidence table checks
 .venv/bin/tiangong-lci-tools closure staging --json
 .venv/bin/tiangong-lci-tools closure staging --flow-only --json
 .venv/bin/tiangong-lci-tools projection staging --json
+.venv/bin/tiangong-lci-tools impact-probe staging --json
 .venv/bin/tiangong-lci-tools evidence-table <SOURCE_JSON> /pointer/1 /pointer/2 [--check <TABLE_MD>]
 ```
 
@@ -64,17 +66,9 @@ Used directly or via the shared skills under `skills/` (`.agents/skills/`):
 
 ---
 
-## 3. Python Staging, Sparse-Matrix Impact Probe & PDF Evidence Helpers
-
-Python equivalents (`tools/flow_tool.py`, `tools/check_package_closure.py`, `tools/evidence_table.py`, `tools/science_check.py projection`) remain available alongside the specialized Python utilities below:
+## 3. Neutral Benchmark Staging & Commit Helpers
 
 ```sh
-# Bounded before/after sparse-matrix LCIA impact probe across direct visible db/ consumers
-.venv/bin/python tools/science_check.py impact-probe staging --json
-
-# PDF layout-preserving page text + SHA-256 extraction
-.venv/bin/python tools/evidence_pages.py corpus/<FILE>.pdf --first 1 --last 10
-
 # Staging helpers, manifest persistence & stage commit (or follow your Execution Mode footer if gated)
 .venv/bin/python -m lci_bench.cli_db --stage-root . stage --input <LOCAL_JSON>
 .venv/bin/python -m lci_bench.cli_db --stage-root . list-staged

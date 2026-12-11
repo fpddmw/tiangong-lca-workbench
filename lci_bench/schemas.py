@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from tools.dataset_checks.references import KINDS, REFERENCE_TYPES, UUID, VERSION
+from lci_bench.checks.references import KINDS, REFERENCE_TYPES, UUID, VERSION
 
 TIDAS_CATEGORIES: tuple[str, ...] = (
     "processes",

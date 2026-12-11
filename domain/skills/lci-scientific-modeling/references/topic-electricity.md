@@ -1,6 +1,6 @@
 # China Electricity & Grid System Modeling Reference (On-Demand Topic)
 
-> On-demand domain topic reference for provincial and national power generation/grid tasks. Consult `scientific-modeling.md`, `supply-gap-diagnosis.md`, and `scientific-maintenance.md` alongside these sector conventions.
+> On-demand domain topic reference for provincial and national power generation/grid tasks. Consult [lci-scientific-modeling](../SKILL.md), [lci-supply-gap-governance](../../lci-supply-gap-governance/SKILL.md), and [lci-scientific-maintenance](../../lci-scientific-maintenance/SKILL.md) alongside these sector conventions.
 
 ## Sector Architecture & Representativeness Rules
 

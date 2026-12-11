@@ -39,8 +39,8 @@ Call `tiangong-lca` directly. Read the needed command’s `--help --json` before
 
 If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest.
 
-## TianGong Shared Scientific References
+## TianGong Workflow & Scientific Skills
 
-- [Scientific Modeling Principles & Data Admission](../references/scientific-modeling.md): P1–P3 evidence/estimation boundaries, overseas non-`CN` literature retention, and `annualSupplyOrProductionVolume` (`[]` when truly unknown).
-- [Industrial Process Physics & Mass/Energy Conservation](../references/industrial-calculations.md): solution concentration/purity conversions, dry/water/wet triple balance, internal loops kept internal, fossil/reductant direct `CO₂`, and co-product allocation.
-- *On-demand topics* (consult only when relevant): [Waste Classification & End-of-Life Disposal](../references/waste-treatment.md) and [China Electricity & Grid Modeling](../references/topic-electricity.md).
+- [LCI Scientific Modeling Workflow & Data Admission](../lci-scientific-modeling/SKILL.md): P1–P3 evidence/estimation boundaries, overseas non-`CN` literature retention, and `annualSupplyOrProductionVolume` (`[]` when truly unknown).
+- [Industrial Process Physics & Mass/Energy Conservation](../lci-scientific-modeling/references/industrial-calculations.md): solution concentration/purity conversions, dry/water/wet triple balance, internal loops kept internal, fossil/reductant direct `CO₂`, and co-product allocation.
+- *On-demand topics* (consult only when relevant): [Waste Classification & End-of-Life Disposal](../lci-scientific-modeling/references/waste-treatment.md) and [China Electricity & Grid Modeling](../lci-scientific-modeling/references/topic-electricity.md).

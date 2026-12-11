@@ -25,7 +25,7 @@ Call `tiangong-lca` directly. Read the needed command’s `--help --json` before
 
 If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest.
 
-## TianGong Shared Scientific References
+## TianGong Workflow & Scientific Skills
 
-- [Scientific Review, Lifecycle Versioning & Non-Regression](../references/scientific-maintenance.md): Blocking vs Advisory criteria by declared intended use, CF-amplified depth control, impact-scoped re-review, EF 3.1 protection, and post-maintenance LCIA shift interpretation.
-- [Industrial Process Physics & Mass/Energy Conservation](../references/industrial-calculations.md): triple mass balance, internal loops, direct `CO₂`, allocation, and waste QRef checks.
+- [Scientific Review, Lifecycle Versioning & Non-Regression](../lci-scientific-maintenance/SKILL.md): Blocking vs Advisory criteria by declared intended use, CF-amplified depth control, impact-scoped re-review, EF 3.1 protection, and post-maintenance LCIA shift interpretation.
+- [Industrial Process Physics & Mass/Energy Conservation](../lci-scientific-modeling/references/industrial-calculations.md): triple mass balance, internal loops, direct `CO₂`, allocation, and waste QRef checks.

@@ -247,7 +247,7 @@ export function closureReport(root: string, staging: string, flowOnly = false) {
 }
 
 export function closureCommand(root: string, args: string[]): number {
-  const { values, positionals: [staging = 'staging', ...extra] } = options(args, [], ['flow-only', 'json']);
+  const { values, positionals: [staging = join(root, 'staging'), ...extra] } = options(args, [], ['flow-only', 'json']);
   if (extra.length) throw new Error('Closure takes one staging directory');
   const report = closureReport(root, staging, values['flow-only'] === true);
   jsonOut(report);

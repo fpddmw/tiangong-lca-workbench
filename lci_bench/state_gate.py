@@ -9,14 +9,14 @@ from pathlib import Path
 import sqlite3
 from typing import Any
 
-from tools.dataset_checks.content_hygiene import (
+from lci_bench.checks.content_hygiene import (
     check_candidate_version,
     check_native_dataset_hygiene,
     check_process_balance_warnings,
 )
-from tools.dataset_checks.projection import array, at, reference_status, unit_chain
-from tools.dataset_checks.references import KINDS, REFERENCE_TYPES, UUID, VERSION, nested_references, reference_body
-from tools.flow_registry import candidate_redlines, flow_redline, load_flow_guardrails
+from lci_bench.checks.projection import array, at, reference_status, unit_chain
+from lci_bench.checks.references import KINDS, REFERENCE_TYPES, UUID, VERSION, nested_references, reference_body
+from lci_bench.checks.flow_registry import candidate_redlines, flow_redline, load_flow_guardrails
 
 from .schemas import entity_key_str, parse_entity_key_str, permits_missing_external_reference, validate_submission_manifest
 from .store import CorpusStore, TidasStore, extract_dataset_summary

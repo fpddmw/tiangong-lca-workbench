@@ -9,7 +9,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from lci_bench.workspace_assets import DOMAIN, INDEX_NAME, files, mounted_bytes, verify_assets
 from scripts.preflight_workspace import audit_assets
-from tools.flow_registry import protected_families
+from lci_bench.checks.flow_registry import protected_families
 
 
 def audit() -> dict:

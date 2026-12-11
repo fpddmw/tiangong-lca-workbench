@@ -11,26 +11,23 @@
 正式研究放弃自研重型多角色编排框架（`Task Lead` / 看板波次 / 强制多轮角色剧本），直接将所有经验与代码整理为**原生自主智能体可直接调用的两层天工能力环境**，实现科研体系与实际数据库生产的同构：
 
 ### 1.1 两大实际组成部分
-1. **天工领域工具体系（`tools/` + `tools/ts/` + `.venv/bin/tiangong-lci-tools` + `.venv/bin/tiangong-lca` + [`SHARED_TOOLING_GUIDE.md`](../domain/docs/SHARED_TOOLING_GUIDE.md)）**：
-   - **官方基础运行时**：[`official_cli.py`](../lci_bench/official_cli.py) 与 [`bench_tiangong_cli.py`](../tools/bench_tiangong_cli.py) 离线封装 `@tiangong-lca/cli@0.4.5` 与 `@tiangong-lca/tidas-sdk`，在禁用远程写库和网络的无网 macOS Seatbelt 沙盒中提供 Schema / Business / References 本地校验、Flow 查询与分类查询。
-   - **原生 TypeScript / Node.js 24 统一 CLI 适配（[`tools/ts/`](../tools/ts/) $\to$ `.venv/bin/tiangong-lci-tools`）**：零运行时第三方依赖，直接由内建 Node `v24.19.0` + `node:sqlite` 运行；内联集成 `@tiangong-lca/tidas-sdk` 实现 `flow {contract|build|update|validate}`、`closure`（单活跃版本线 / EF 3.1 保护 / `NET_NEW_GAP` / 双语与内容卫生）、`projection`（显式质量/边界投影/直接排放账本）、`evidence-table`（JSON Pointer 与 SHA-256 校验）、`db` 与 `corpus` 只读查询，并与 Python 参考工具通过跨语言等价测试。
-   - **Python 支撑工具与数值求解**：[`cli_db.py`](../lci_bench/cli_db.py) / [`cli_commit.py`](../lci_bench/cli_commit.py) 提供原子暂存与提交，[`evidence_pages.py`](../tools/evidence_pages.py) 负责 PDF `[Page N]` 无损提取，[`science_check.py`](../tools/science_check.py) `impact-probe` 负责基于 `trace-refs` 与 `SciPy` 稀疏求解的公开库直接消费者有界影响探针。
-2. **天工领域 Skills 体系（`domain/skills/` + [`skills/references/`](../domain/skills/references/)）**：
+1. **天工领域工具体系（纯 TS/Node 24 [`tools/`](../tools/) + [`.venv/bin/tiangong-lci-tools`](../tools/ts/src/cli.ts) + `.venv/bin/tiangong-lca` + [`SHARED_TOOLING_GUIDE.md`](../domain/docs/SHARED_TOOLING_GUIDE.md)）**：
+   - **官方基础运行时**：[`official_cli.py`](../lci_bench/official_cli.py) 与 [`bench-lca-shim.ts`](../tools/ts/src/bench-lca-shim.ts) 离线封装 `@tiangong-lca/cli@0.4.5` 与 `@tiangong-lca/tidas-sdk`，在禁用远程写库和网络的无网 macOS Seatbelt 沙盒中提供 Schema / Business / References 本地校验、Flow 查询与分类查询。
+   - **原生 TypeScript / Node.js 24 统一 CLI（[`tools/ts/`](../tools/ts/) $\to$ `.venv/bin/tiangong-lci-tools`，`tools/` 下零 `.py` 文件）**：零运行时第三方依赖，直接由内建 Node `v24.19.0` + `node:sqlite` 运行；内联集成 `@tiangong-lca/tidas-sdk` 实现 `flow {contract|build|update|validate}`、`closure`（单活跃版本线 / EF 3.1 保护 / `NET_NEW_GAP` / 双语与内容卫生）、`projection`（显式质量/边界投影/直接排放账本）、`evidence-table`（JSON Pointer 与 SHA-256 校验）、`db` 与 `corpus` 只读查询，并通过统一命令入口桥接 `impact-probe` 与 `evidence-pages`。
+   - **评测侧内部检查与数值求解（[`lci_bench/checks/`](../lci_bench/checks/)）**：[`cli_db.py`](../lci_bench/cli_db.py) / [`cli_commit.py`](../lci_bench/cli_commit.py) 提供原子暂存与提交；原内部 Python 检查模块（`content_hygiene.py`、`projection.py`、`references.py`、`flow_registry.py`、`cli_guard.py`）、[`evidence_pages.py`](../lci_bench/checks/evidence_pages.py) 与 [`science_probe.py`](../lci_bench/checks/science_probe.py)（基于 `trace-refs` 与 `SciPy` 稀疏求解的 `impact-probe`）收归评测包内部，不混入 Agent 工作区 `tools/`。
+2. **天工领域 Skills 体系（`domain/skills/`，共 `19` 个可发现 Skill）**：
    - 直接继承 `16` 个天工官方 `tiangong-lca/agent-skills` 领域技能（去除上游仓库 CI 维护脚本 `domain/skills/scripts/`，共享脚本收口于 `tools/skill_cli/`）。
-   - 将团队长期积累的真实生产经验去行政化、去重并提炼为 **6 份唯一事实源共享科学参考**，通过 `## TianGong Shared Scientific References` 按需挂载到 `8` 个核心官方 Skill 末尾：
-     - `scientific-modeling.md`（入库硬边界、五级证据/估算决策与 `annualSupplyOrProductionVolume` `[]` 未知规范）
-     - `industrial-calculations.md`（溶液折纯、干基/水/湿基三重守恒、内循环净补给、含碳还原剂直排 `CO₂` 与联产分配）
-     - `supply-gap-diagnosis.md`（六步缺供诊断、消费者优先修订、合法开放边界与四段命名/ISIC Rev.5 原则）
-     - `waste-treatment.md`（危废硬隔离、五大处置族、`5B` 一般混合工业固废四条件及末端 `QRef Input`，按需读取）
-     - `scientific-maintenance.md`（`Blocking` vs `Advisory`、特征因子放大深度控制、单 UUID 最新活跃版本线、EF 3.1 保护与修订后 LCIA 变更解释）
-     - `topic-electricity.md`（中国电力与省级电网建模专题，按需读取）
+   - 将团队长期积累的真实生产经验去行政化、去重并显式升格为 **`3` 个顶层环节型领域 Skill**（自带标准 YAML `name`/`description` 触发头、CLI 动作清单与按需专题参考），并在 `8` 个相关官方 Skill 末尾通过 `## TianGong Workflow & Scientific Skills` 双向互链：
+     - `lci-scientific-modeling`：入库硬边界、五级证据/估算与拒建决策、`annualSupplyOrProductionVolume` `[]` 未知规范与严格依赖顺序；下挂 3 份按需专题参考 `references/industrial-calculations.md`（溶液折纯、三重守恒、内循环、直排 `CO₂` 与联产分配）、`references/waste-treatment.md`（危废硬隔离与五大处置族）和 `references/topic-electricity.md`（中国电力与省级电网建模）。
+     - `lci-supply-gap-governance`：六步缺供诊断、消费者接口优先修订、共享前景供应与合法开放边界、四段命名/`composeFlowName` 长度陷阱与 ISIC Rev.5 原则。
+     - `lci-scientific-maintenance`：`Blocking` vs `Advisory`、特征因子放大深度控制、单 UUID 最新活跃版本线、EF 3.1 保护、非破坏同步修订、`CLI #425` 陷阱与 `impact-probe` 变更解释。
 3. **可选解耦产物审阅插件（[`review_gate.py`](../lci_bench/review_gate.py)）**：
    - 不作为强制多角色工作流；仅在 `TianGong-Native-Audit`（及兼容的 `Autonomous-Review-Gate`）模式下，以只读 OS Seatbelt 沙盒会话对冻结候选执行最多 2 轮独立审阅与针对性返修。
 
 ### 1.2 能力边界与清洗原则
 - 彻底清理 `flow-guardrails.json` 中的历史个案 UUID 黑名单（`0` 个案偏置）；
 - 将历史开发者文档与未部署草案归档至 [`docs/archive/legacy-data-docs/`](archive/legacy-data-docs/)，不进入 Agent 运行时上下文；
-- 所有检查脚本仅能识别特定类别的结构、计量、版本线与局部物理边界问题，**不能独自证明科学语义或供方代表性完全正确**；[`science_check.py`](../tools/science_check.py) 显式输出适用范围限制告警（如 `open_supply_chain`、`ambiguous_provider_binding`），绝不越权访问评测侧受保护清单。
+- 所有检查脚本仅能识别特定类别的结构、计量、版本线与局部物理边界问题，**不能独自证明科学语义或供方代表性完全正确**；[`science_probe.py`](../lci_bench/checks/science_probe.py) 显式输出适用范围限制告警（如 `open_supply_chain`、`ambiguous_provider_binding`），绝不越权访问评测侧受保护清单。
 
 ---
 
@@ -44,8 +41,8 @@
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **`Generic-Native`** | `False` | `False` | `False` | 无 | **通用原生强基线**：开放 `.venv/bin/python`、`corpus/`、`db/`、中性读写提交与 `schemas/`，不给天工专业工具与 Skills |
 | **`TianGong-Tool-Only`** | `True` | `False` | `False` | 无 | **纯工具赋能对照**：开放完整天工 CLI、构造/闭包与只读物理诊断工具，不挂载领域 Skills |
-| **`TianGong-Native`** | `True` | `True` | `True` | 无 | **完整天工领域原生系统**：天工工具 + 官方 16 Skills + 6 份共享凝练科学参考，由原生 Agent 自主规划执行 |
-| **`TianGong-Native-Stock`** *(可选)* | `True` | `True` | `False` | 无 | **原版官方 Skills 对照**：挂载完整工具与官方原版 Skills（运行挂载时自动剥离共享 `references/` 尾注以防断链），用于检验新增生产参考的净增量 |
+| **`TianGong-Native`** | `True` | `True` | `True` | 无 | **完整天工领域原生系统**：天工工具 + 官方 16 Skills + 3 个天工环节型 Skills（含 3 份按需专题参考），由原生 Agent 自主规划执行 |
+| **`TianGong-Native-Stock`** *(可选)* | `True` | `True` | `False` | 无 | **原版官方 Skills 对照**：挂载完整工具与 16 个官方原版 Skills（不挂载 3 个新增环节 Skills 并剥离尾注），用于检验凝练工作流 Skills 的净增量 |
 | **`TianGong-Native-Audit`** *(可选)* | `True` | `True` | `True` | `Closure Gate` + 独立只读终审 (`<=2` 轮) | **高质量保障增强版**：检验在完整天工系统外挂载强制门禁与 CoT 剥离独立终审的质量–成本权衡 |
 
 *(注：旧重型工作台历史对照、调度变体 `Strict-Single-Agent` / `Native-Orchestrator` 及维护基线 `NoOp` / `DeterministicRule-Repair` 均按需作为辅助对照与附录保留。)*

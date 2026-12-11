@@ -101,15 +101,15 @@ def enforce_launcher_redlines(argv: list[str], *, allow_state0_persist: bool = F
     if effect == 'read_only':
         return
     if op.endswith(' publish'):
-        raise ValueError('Hard redline: dataset publish is disabled in workbench launch.py; human operator owns publication.')
+        raise ValueError('Hard redline: dataset publish is disabled in the offline benchmark CLI; human operator owns publication.')
     if op.endswith(' delete'):
-        raise ValueError('Hard redline: dataset delete is disabled in workbench launch.py; human operator owns deletion.')
+        raise ValueError('Hard redline: dataset delete is disabled in the offline benchmark CLI; human operator owns deletion.')
     if op in ('review submit', 'review resubmit'):
-        raise ValueError('Hard redline: live review submit/resubmit is disabled in workbench launch.py; --dry-run remains allowed.')
+        raise ValueError('Hard redline: live review submit/resubmit is disabled in the offline benchmark CLI; --dry-run remains allowed.')
     if op == 'dataset model result-group':
         raise ValueError('Hard redline: dataset model result-group write is disabled without explicit inspect/recover or human operator control.')
     if (op.endswith(' create') or op.endswith(' save')) and not allow_state0_persist:
         raise ValueError(
             'Hard redline: direct dataset create/save from worker CLI is blocked. '
-            'Use persist_card (bin/persist_card.py) after independent PASS review and closure gate checks.'
+            'Stage datasets in staging/ and commit through the benchmark commit gate.'
         )

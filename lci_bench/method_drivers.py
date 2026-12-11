@@ -19,6 +19,7 @@ from . import REPO_ROOT
 from .cli_commit import _read_gate_mode, commit_staged_changeset
 from .paradigm_configs import tiangong_tools_enabled
 from .tool_boundary import scientific_queue
+from .workspace_assets import TIANGONG_WORKFLOW_SKILLS
 from .host_routing import (
     HostEndpointSpec,
     RoleRoutingConfig,
@@ -254,13 +255,7 @@ def _invoke_cli_session(
                             env_map.update(LCI_BENCH_WORKSPACE=str(workspace_dir),
                                            LCI_BENCH_OFFLINE_DB_DIR=str(workspace_dir / "db"))
                             tools_enabled = tiangong_tools_enabled(workspace_dir)
-                            unavailable_tools = () if tools_enabled else tuple(
-                                REPO_ROOT / "tools" / name for name in (
-                                    "flow_tool.py", "check_package_closure.py", "science_check.py",
-                                    "evidence_pages.py", "evidence_table.py", "skill_cli", "bench_tiangong_cli.py", "ts",
-                                    "dataset_checks/tidas_flow_sdk.mjs",
-                                )
-                            )
+                            unavailable_tools = () if tools_enabled else (REPO_ROOT / "tools",)
                             installed_cli = shutil.which("tiangong-lca") if not tools_enabled else None
                             if installed_cli:
                                 unavailable_tools += (Path(installed_cli),)
@@ -961,7 +956,8 @@ def _run_gated(
                 "independent_reviewer", f"review_r{round_index + 1}", prompt,
                 prompt_file=turn / "INPUT.md", writable_roots=(turn,),
                 workspace_reads=(packet, turn, schema, workspace_dir / "corpus", workspace_dir / "docs", *(
-                    (workspace_dir / ".agents/skills/references", workspace_dir / "skills/references")
+                    tuple(p for name in sorted(TIANGONG_WORKFLOW_SKILLS)
+                          for p in (workspace_dir / ".agents/skills" / name, workspace_dir / "skills" / name))
                     if spec.mount_skill_references else ()
                 )),
                 read_denied_paths=(workspace_dir / "staging", workspace_dir / ".cli_prompts"),

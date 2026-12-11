@@ -16,8 +16,8 @@ import shutil
 import sqlite3
 from typing import Any
 
-from tools.dataset_checks.projection import array, at
-from tools.dataset_checks.references import REFERENCE_TYPES, UUID, VERSION
+from lci_bench.checks.projection import array, at
+from lci_bench.checks.references import REFERENCE_TYPES, UUID, VERSION
 
 from .cli_commit import commit_staged_changeset
 from .schemas import KIND_TO_CATEGORY, atomic_write_json, entity_key_str

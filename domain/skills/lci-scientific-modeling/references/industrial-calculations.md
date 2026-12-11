@@ -1,6 +1,6 @@
 # Industrial Process Physics, Conservation & TIDAS Schema Hygiene
 
-> Shared scientific reference for unit-process inventory construction and scientific review (`process-automated-builder`, `lifecycleinventory-review`). Covers solution stoichiometry, conservation balances, strict dependency build order, and mandatory TIDAS bilingual/field hygiene.
+> On-demand scientific reference for [lci-scientific-modeling](../SKILL.md), [lci-scientific-maintenance](../../lci-scientific-maintenance/SKILL.md), `process-automated-builder`, and `lifecycleinventory-review`. Covers solution stoichiometry, conservation balances, strict dependency build order, and mandatory TIDAS bilingual/field hygiene.
 
 ---
 
@@ -40,7 +40,7 @@ Applicable to acids/alkalis/salts (e.g., `98 wt% H₂SO₄`, `85 wt% H₃PO₄`,
 
 ## 4. Strict Dependency Build Order & Mandatory TIDAS/Bilingual Hygiene
 
-1. **Strict dependency authoring order**: Stage and validate dependencies strictly in order: **`Source` $\to$ `Flow` $\to$ `Process` $\to$ `LifecycleModel`**, verifying exact referenced `uuid@version` before linking downstream.
+1. **Strict dependency authoring order**: Stage and validate dependencies strictly in order: **`Source` -> `Flow` -> `Process` -> `LifecycleModel`**, verifying exact referenced `uuid@version` before linking downstream.
 2. **Initial version rule (`01.01.000`)**: All net-new datasets (`Flow`, `Process`, `Source`, `LifecycleModel`, `Contact`) MUST start at **`01.01.000`**—**never** use `00.00.000`, `00.00.001`, `00.*`, or arbitrary `01.00.000`. Revisions of existing versions must declare `common:referenceToPrecedingDataSetVersion` with strictly incremented version (e.g., `01.01.001`).
 3. **Bilingual purity & locked `ST100` exception**:
    - All newly authored `@xml:lang="en"` fields (`baseName`, `shortDescription`, `generalComment`, `method`, `name`) MUST contain **zero CJK characters or fullwidth punctuation (`、` `，` `。` `（` `）`)**.

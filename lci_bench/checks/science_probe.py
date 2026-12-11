@@ -6,12 +6,7 @@ import argparse
 import json
 import os
 from pathlib import Path
-
-if __name__ == "__main__" and os.environ.get("LCI_BENCH_COMMAND_QUEUE"):
-    from _lci_bench_boundary import forward_command
-
-    raise SystemExit(forward_command("science_check"))
-
+from lci_bench.checks.content_hygiene import check_process_balance_warnings
 from lci_bench.programmatic_checks import (
     _MASS_TO_KG,
     estimate_direct_biosphere_climate_ef31,
@@ -21,7 +16,6 @@ from lci_bench.programmatic_checks import (
 )
 from lci_bench.schemas import parse_entity_key_str
 from lci_bench.store import TidasStore, extract_dataset_summary
-from tools.dataset_checks.content_hygiene import check_process_balance_warnings
 
 MAX_CONSUMERS = 8
 MAX_PROCESSES_PER_SOLVE = 80
@@ -142,13 +136,13 @@ def impact_probe(db: Path, records: dict) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("projection", "impact-probe"))
-    parser.add_argument("staging", type=Path)
+    parser.add_argument("staging", nargs="?", type=Path, default=None)
     parser.add_argument("--json", action="store_true")
     options = parser.parse_args()
     root = Path(os.environ.get("LCI_BENCH_WORKSPACE", ".")).resolve()
-    staging = options.staging.resolve()
     db = root / "db"
     staging_root = root / "staging"
+    staging = (staging_root if options.staging is None else options.staging).resolve()
     if staging_root.is_symlink() or not staging.is_relative_to(staging_root) or not staging.is_dir():
         parser.error("The candidate directory must be inside workspace staging")
     if db.is_symlink() or not db.is_dir():

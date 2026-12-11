@@ -27,7 +27,7 @@ Call `tiangong-lca` directly. Read the needed command’s `--help --json` before
 
 If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest.
 
-## TianGong Shared Scientific References
+## TianGong Workflow & Scientific Skills
 
-- [Missing-Supplier Diagnosis & Flow Governance](../references/supply-gap-diagnosis.md): six-step diagnosis before creating any new flow, consumer repair vs background reuse, and four-part naming/classification coherence.
-- *On-demand topic* (waste/wastewater flows only): [Waste Classification & End-of-Life Disposal](../references/waste-treatment.md).
+- [Missing-Supplier Diagnosis & Flow Governance](../lci-supply-gap-governance/SKILL.md): six-step diagnosis before creating any new flow, consumer repair vs background reuse, and four-part naming/classification coherence.
+- *On-demand topic* (waste/wastewater flows only): [Waste Classification & End-of-Life Disposal](../lci-scientific-modeling/references/waste-treatment.md).

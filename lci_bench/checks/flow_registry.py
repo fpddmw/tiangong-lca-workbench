@@ -13,7 +13,7 @@ from typing import Any
 
 FLOW_GUARDRAILS_SCHEMA = "tiangong-lca-workbench.flow-guardrails.v1"
 DEFAULT_GUARDRAILS_REL = ".control/flow-guardrails.json"
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 FLOW_KEY_RE = re.compile(

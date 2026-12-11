@@ -4,7 +4,7 @@ This paradigm pairs an autonomous author with a mandatory deterministic state/cl
 
 ### Author (`author` / `author_revise`)
 - Stage canonical TIDAS JSONs in `staging/` (or an abstention-only `submission_manifest.json` with `"schema": "lci-bench.submission-manifest.v1"` when primary physical evidence is missing). Direct writes to `db/` are denied by the OS sandbox.
-- Self-check before exiting: `.venv/bin/python tools/check_package_closure.py staging --json` and `.venv/bin/tiangong-lca dataset <type> validate --checks schema,business,references --json`.
+- Self-check before exiting: `.venv/bin/tiangong-lci-tools closure staging --json` and `.venv/bin/tiangong-lca dataset <type> validate --checks schema,business,references --json`.
 - If a review round returns `blocking_findings`, inspect and resolve each cited scientific/metadata issue in `staging/`.
 
 ### Independent Reviewer (`independent_reviewer`, Read-Only Sandbox)

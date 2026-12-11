@@ -121,7 +121,7 @@ def _official_result(root: Path, argv: list[str], *, inputs: tuple[Path, ...] = 
 
 
 def _validate_dataset(root: Path, name: str, path: Path, request: dict, options) -> tuple[int, dict]:
-    from tools.dataset_checks.content_hygiene import check_native_dataset_hygiene
+    from lci_bench.checks.content_hygiene import check_native_dataset_hygiene
 
     dataset = extract_dataset_summary(request)
     if dataset["kind"] != KINDS[name]:
@@ -237,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
     command = []
     try:
         root = Path(os.environ["LCI_BENCH_WORKSPACE"]).resolve()
-        from tools.cli_guard import enforce_launcher_redlines
+        from lci_bench.checks.cli_guard import enforce_launcher_redlines
 
         if args == ["--version"]:
             exit_code, descriptor = _official_result(root, ["runtime", "describe"])
@@ -325,3 +325,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"error": {"code": code, "message": str(exc), "command": command, "backend": "local-cow"}},
                          ensure_ascii=False), file=sys.stderr)
         return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -41,3 +41,12 @@ test('evidence-table preserves exact numbers, escapes pointers and checks bytes'
   assert.equal(cli(root, 'evidence-table', 'calc.json', pointers[0], '--check', 'expected.md').status, 1);
   assert.equal(cli(root, 'evidence-table', 'calc.json', `${pointers[0]}/text`).status, 2);
 });
+
+test('help documents all 8 unified subcommands', t => {
+  const root = fixture(t);
+  const help = cli(root, '--help');
+  assert.equal(help.status, 0, help.stderr);
+  for (const sub of ['flow ', 'closure ', 'projection ', 'impact-probe ', 'evidence-table ', 'evidence-pages ', 'db ', 'corpus ']) {
+    assert.ok(help.stdout.includes(sub), `Missing ${sub} in usage`);
+  }
+});

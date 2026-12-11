@@ -5,7 +5,7 @@ from collections import Counter, deque
 from datetime import datetime, timezone
 from pathlib import Path
 
-from tools.dataset_checks.references import QA_KINDS, REFERENCE_TYPES, UUID, VERSION, nested_references, reference_body, reference_rows
+from lci_bench.checks.references import QA_KINDS, REFERENCE_TYPES, UUID, VERSION, nested_references, reference_body, reference_rows
 
 from .schemas import KIND_TO_CATEGORY
 from .store import TidasStore

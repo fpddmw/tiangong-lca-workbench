@@ -108,6 +108,6 @@ Stop when:
 - The requested brief, evidence dossier, candidate content, actual validation and semantic review are complete; any authorized write has confirmed readback or an explicit unresolved recovery state.
 - Every authored field points to evidence, profile policy, remote reuse decision, or explicit waiver.
 
-## TianGong Shared Scientific References
+## TianGong Workflow & Scientific Skills
 
-- [Scientific Modeling Principles & Data Admission](../references/scientific-modeling.md): hard database admission boundary, five-level evidence/estimation triage (P1–P3 `state=0` draft vs strict abstention), proxy compatibility, and `annualSupplyOrProductionVolume` rules.
+- [LCI Scientific Modeling Workflow & Data Admission](../lci-scientific-modeling/SKILL.md): hard database admission boundary, five-level evidence/estimation triage (P1–P3 `state=0` draft vs strict abstention), proxy compatibility, and `annualSupplyOrProductionVolume` rules.

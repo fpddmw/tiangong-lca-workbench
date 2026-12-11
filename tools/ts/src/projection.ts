@@ -155,7 +155,7 @@ export function estimateClimate(exchanges: Exchange[], method: ReturnType<typeof
 }
 
 export function projectionCommand(root: string, args: string[]): number {
-  const { positionals: [staging = 'staging', ...extra] } = options(args, [], ['json']);
+  const { positionals: [staging = join(root, 'staging'), ...extra] } = options(args, [], ['json']);
   if (extra.length) throw new Error('Projection takes one staging directory');
   const { records, issues } = readCandidates(root, staging);
   if (issues.length) throw new Error(`Invalid staged candidate: ${issues[0].detail || issues[0].code}`);

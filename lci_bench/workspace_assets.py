@@ -18,12 +18,16 @@ MANIFEST = DOMAIN / "assets.json"
 TS_CLI_WRAPPER = b'''#!/bin/sh
 exec "$(dirname "$0")/node" --no-warnings "$(dirname "$0")/../../tools/ts/src/cli.ts" "$@"
 '''
+LCA_CLI_WRAPPER = b'''#!/bin/sh
+exec "$(dirname "$0")/node" --no-warnings "$(dirname "$0")/../../tools/ts/src/bench-lca-shim.ts" "$@"
+'''
+TIANGONG_WORKFLOW_SKILLS = frozenset({"lci-scientific-modeling", "lci-supply-gap-governance", "lci-scientific-maintenance"})
 
 
 def _skill_dirs(mount_skill_references: bool):
     return sorted(
         path for path in (DOMAIN / "skills").iterdir()
-        if (path / "SKILL.md").is_file() or (mount_skill_references and path.name == "references" and path.is_dir())
+        if (path / "SKILL.md").is_file() and (mount_skill_references or path.name not in TIANGONG_WORKFLOW_SKILLS)
     )
 
 
@@ -56,7 +60,7 @@ def relative_link(name: str, target: str) -> str | None:
 
 
 _SHARED_REFERENCE_FOOTER = re.compile(
-    rb"^## TianGong Shared Scientific References[ \t]*\r?\n(?:(?!^##[ \t]).)*\Z", re.MULTILINE | re.DOTALL,
+    rb"^## TianGong Workflow & Scientific Skills[ \t]*\r?\n(?:(?!^##[ \t]).)*\Z", re.MULTILINE | re.DOTALL,
 )
 
 
@@ -121,8 +125,7 @@ def mount_assets(root: Path, *, paradigm_key: str | None = None, spec: ParadigmS
         for source in _skill_dirs(spec.mount_skill_references):
             name = source.name
             (root / "skills" / name).symlink_to(f"../.agents/skills/{name}", target_is_directory=True)
-            if name != "references":
-                skills.append(name)
+            skills.append(name)
     local_bin = root / ".venv/bin"
     local_bin.mkdir(parents=True, exist_ok=True)
     (local_bin / "python").symlink_to(REPO_ROOT / ".venv/bin/python")
@@ -130,12 +133,11 @@ def mount_assets(root: Path, *, paradigm_key: str | None = None, spec: ParadigmS
     (root / ".venv/pyvenv.cfg").write_text("include-system-site-packages = false\n")
     (root / ".venv/lib").symlink_to(REPO_ROOT / ".venv/lib", target_is_directory=True)
     if spec.mount_tiangong_tools:
-        shutil.copy2(root / "tools/bench_tiangong_cli.py", local_bin / "tiangong-lca")
-        (local_bin / "tiangong-lca").chmod(0o755)
-        for directory in (local_bin, root / "tools"):
-            shutil.copy2(Path(__file__).with_name("tool_boundary.py"), directory / "_lci_bench_boundary.py")
         mount_official_cli(root, REPO_ROOT)
         (local_bin / "node").symlink_to(Path("../..") / TOOLCHAIN / NODE_BIN)
+        lca_cli = local_bin / "tiangong-lca"
+        lca_cli.write_bytes(LCA_CLI_WRAPPER)
+        lca_cli.chmod(0o755)
         ts_cli = local_bin / "tiangong-lci-tools"
         ts_cli.write_bytes(TS_CLI_WRAPPER)
         ts_cli.chmod(0o755)

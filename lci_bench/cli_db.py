@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from tools.dataset_checks.content_hygiene import check_native_dataset_hygiene
+from lci_bench.checks.content_hygiene import check_native_dataset_hygiene
 
 from .paradigm_configs import tiangong_tools_enabled
 from .schemas import (
@@ -152,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
         from .tool_boundary import forward_command
 
         root = args.stage_root.resolve()
-        return forward_command("check_package_closure", [str(root / "staging")])
+        return forward_command("tiangong-lci-tools", ["closure", str(root / "staging"), "--json"])
     kwargs: dict[str, Any] = {}
     if hasattr(args, "query"):
         kwargs["query"] = args.query

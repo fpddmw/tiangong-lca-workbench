@@ -25,7 +25,7 @@ Call `tiangong-lca` directly. Read the needed command’s `--help --json` before
 
 If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest.
 
-## TianGong Shared Scientific References
+## TianGong Workflow & Scientific Skills
 
-- [Missing-Supplier Diagnosis & Flow Governance](../references/supply-gap-diagnosis.md): supplier matching vs genuine gaps, shared foreground providers, legal open boundaries, and cycle handling.
-- [Scientific Review, Lifecycle Versioning & Non-Regression](../references/scientific-maintenance.md): Model–resulting-Process coupling, single active version line, and protected reference families.
+- [Missing-Supplier Diagnosis & Flow Governance](../lci-supply-gap-governance/SKILL.md): supplier matching vs genuine gaps, shared foreground providers, legal open boundaries, and cycle handling.
+- [Scientific Review, Lifecycle Versioning & Non-Regression](../lci-scientific-maintenance/SKILL.md): Model–resulting-Process coupling, single active version line, and protected reference families.

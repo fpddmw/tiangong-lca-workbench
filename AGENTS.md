@@ -6,16 +6,16 @@ This repository hosts the clean, Workbench-free **TianGong LCI Agent Benchmark &
 
 | Path | Purpose | Tracked / Ignored |
 |---|---|---|
-| `domain/` | Agent-facing domain capability base: 16 official TianGong `skills/` + 6 distilled shared `skills/references/` (`scientific-modeling.md`, `industrial-calculations.md`, `supply-gap-diagnosis.md`, `waste-treatment.md`, `scientific-maintenance.md`, `topic-electricity.md`), concise `docs/SHARED_TOOLING_GUIDE.md`, neutral `guidance/` (`SHARED_AGENTS_BASE.md` + profile footers), `guardrails/` (`flow-guardrails.json`, `policy.json`, EF 3.1 index), `schemas/`, and `assets.json` digest manifest | Tracked (`ef31` stays out of workspaces) |
-| `tools/` | Offline scientific & runtime tools: native Node 24 TypeScript CLI package [`tools/ts/`](tools/ts/) (`tiangong-lci-tools` covering `flow`, `closure`, `projection`, `evidence-table`, `db`, `corpus`), Python tools (`check_package_closure.py`, `flow_tool.py`, `flow_registry.py`, `science_check.py` incl. SciPy `impact-probe`, `bench_tiangong_cli.py`, `cli_guard.py`, `dataset_checks/`, `evidence_pages.py`, `evidence_table.py`), and shared Node launcher `skill_cli/` | Tracked |
-| `lci_bench/` | Core benchmark harness, CoW stage materializer, capability-aware `workspace_assets.py` & `paradigm_configs.py`, native method drivers (`method_drivers.py`), deterministic `state_gate.py`, `cli_db.py`, `cli_corpus.py`, `cli_commit.py`, `tool_boundary.py`, `runtime/sandbox.py`, and evaluation/judge stack | Tracked |
+| `domain/` | Agent-facing domain capability base: 19 TianGong `skills/` (16 official upstream operational Skills + 3 TianGong workflow-stage Skills `lci-scientific-modeling` with on-demand `references/{industrial-calculations,waste-treatment,topic-electricity}.md`, `lci-supply-gap-governance`, and `lci-scientific-maintenance`), concise `docs/SHARED_TOOLING_GUIDE.md`, neutral `guidance/` (`SHARED_AGENTS_BASE.md` + profile footers), `guardrails/` (`flow-guardrails.json`, `policy.json`, EF 3.1 index), `schemas/`, and `assets.json` digest manifest | Tracked (`ef31` stays out of workspaces) |
+| `tools/` | Pure TypeScript / Node.js 24 offline scientific & runtime tools (zero `.py` files): [`tools/ts/`](tools/ts/) (`tiangong-lci-tools` covering `flow`, `closure`, `projection`, `impact-probe`, `evidence-table`, `evidence-pages`, `db`, `corpus`, plus `bench-lca-shim.ts` for `tiangong-lca`) and shared Node launcher `skill_cli/` | Tracked |
+| `lci_bench/` | Core benchmark harness, CoW stage materializer, capability-aware `workspace_assets.py` & `paradigm_configs.py`, native method drivers (`method_drivers.py`), deterministic `state_gate.py`, benchmark-internal Python checks/probes `checks/` (`content_hygiene.py`, `projection.py`, `references.py`, `flow_registry.py`, `cli_guard.py`, `science_probe.py`, `evidence_pages.py`), `cli_db.py`, `cli_corpus.py`, `cli_commit.py`, `tool_boundary.py`, `runtime/sandbox.py`, and evaluation/judge stack | Tracked |
 | `sandbox_store/` | Copy-on-Write TIDAS SQLite/JSON dataset store, delta scanner, and baseline materializer | Tracked |
 | `pool_adapters/` | Decoupled stateless worker adapters (`dsh_headless.py`, `devin_acp.py`, `profiles/`) | Tracked |
 | `scripts/` | Experiment lifecycle & validation scripts (`run_experiment.py`, `preflight_workspace.py`, `audit_leakage_and_rules.py`, etc.) | Tracked |
 | `datasets/` | Set A (`set_a/`), Set B (`set_b/`), `inventory/`, `_hydrated_sources/`, and `_shared_snapshots/` (1.5 GB shared DB/corpus snapshots, ignored) | Specs tracked; `_shared_snapshots/` ignored |
 | `runs/` | Preserved calibration archives and active run workspaces (180 GB) | Ignored |
 | `docs/` | Benchmark & research protocol documentation (`docs/archive/` holds retired legacy data docs) | Tracked |
-| `tests/` | Complete pytest suites (`tests/lci_bench/`, `tests/sandbox_store/`, `tests/tools/`) | Tracked |
+| `tests/` | Complete Python + Node.js 24 test suites (`tests/lci_bench/`, `tests/sandbox_store/`, `tests/tools/`, `tests/tools_ts/`) | Tracked |
 
 ## Operational Rules
 

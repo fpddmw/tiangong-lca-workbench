@@ -25,6 +25,6 @@ Call `tiangong-lca` directly. Read the needed command’s `--help --json` before
 
 If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest.
 
-## TianGong Shared Scientific References
+## TianGong Workflow & Scientific Skills
 
-- [Missing-Supplier Diagnosis & Flow Governance](../references/supply-gap-diagnosis.md): bounded upstream supply diagnosis, shared foreground providers, legal open boundaries, and loop handling.
+- [Missing-Supplier Diagnosis & Flow Governance](../lci-supply-gap-governance/SKILL.md): bounded upstream supply diagnosis, shared foreground providers, legal open boundaries, and loop handling.

@@ -1038,7 +1038,7 @@ def _exact_entity_key(value: str) -> str:
     if not isinstance(value, str):
         raise ValueError("entity_key must be a string")
     kind, ident, version = parse_entity_key_str(value)
-    from tools.dataset_checks.references import UUID, VERSION
+    from lci_bench.checks.references import UUID, VERSION
 
     if (kind not in KIND_TO_CATEGORY or not UUID.fullmatch(ident) or not VERSION.fullmatch(version)
             or value != entity_key_str(kind, ident, version)):

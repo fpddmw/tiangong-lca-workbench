@@ -1,0 +1,4 @@
+interface:
+  display_name: "LCI Scientific Modeling"
+  short_description: "Scientific admission, P1-P3 triage, conservation, and build order"
+  default_prompt: "Use $lci-scientific-modeling before authoring LCI datasets from industrial evidence to enforce database admission boundaries, P1-P3 vs abstention decisions, dependency order, working-body reconciliation, and tiangong-lci-tools verification."

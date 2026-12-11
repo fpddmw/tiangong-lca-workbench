@@ -115,7 +115,7 @@ class TestExperimentRunner(unittest.TestCase):
                 arm="B",
                 experiments_root=_EXP_DIR,
             )
-            self.assertEqual(len(m1["skill_names"]), 16)
+            self.assertEqual(len(m1["skill_names"]), 19)
             self.assertGreaterEqual(m1["mounted_corpus_docs"], 500)
             self.assertTrue((s1_dir / ".bench_control" / "db_before_snapshot" / "lci_store.sqlite").is_file())
             self.assertFalse((s1_dir / "workspace" / "db_before_snapshot").exists())

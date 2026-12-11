@@ -1,0 +1,4 @@
+interface:
+  display_name: "LCI Supply Gap & Flow Governance"
+  short_description: "Missing-supplier diagnosis, Flow reuse, naming, and bounded planning"
+  default_prompt: "Use $lci-supply-gap-governance before creating new Flows or upstream Processes to diagnose consumer bindings, reuse compatible background assets, enforce four-part naming and ISIC Rev.5 depth, and verify package closure with tiangong-lci-tools."

@@ -53,6 +53,7 @@ def test_shared_science_tools_under_home_seatbelt():
         output = ws / 'staging/flows' / f'flow_{flow_id}.json'
         output.parent.mkdir(exist_ok=True)
         py = ws / '.venv/bin/python'
+        cli = ws / '.venv/bin/tiangong-lci-tools'
         with scientific_queue(ws, control_dir=control) as (queue, private):
             def run(args, expected=0, cwd=ws, json_result=True):
                 proc = run_cli_in_os_sandbox(
@@ -81,21 +82,22 @@ def test_shared_science_tools_under_home_seatbelt():
             contact = run(['tiangong-lca', 'dataset', 'contact', 'get', '--uuid',
                            'f4b4c314-8c4c-4c83-968f-5b3c7724f6a8', '--version', '01.00.001', '--json'])
             assert '"stateCode": 100' in json.dumps(contact)
-            first = run([py, 'tools/check_package_closure.py', 'staging', '--json'])
+            first = run([cli, 'closure', 'staging', '--json'])
             assert first == run([py, '-m', 'lci_bench.cli_db', '--stage-root', '.', 'check-closure'])
             assert first['ok']
-            assert first == run([py, '../tools/check_package_closure.py', '.', '--json'], cwd=ws / 'staging')
-            denied = run([py, 'tools/evidence_table.py', control / 'run_manifest.json', '/schema'], expected=1)
+            assert first == run(['../.venv/bin/tiangong-lci-tools', 'closure', '.', '--json'], cwd=ws / 'staging')
+            denied = run([cli, 'evidence-table', control / 'run_manifest.json', '/schema'], expected=1)
             assert 'must be inside the workspace' in denied
-            assert run([py, 'tools/flow_tool.py', 'contract'])['status'] == 'completed'
-            assert run([py, 'tools/flow_tool.py', 'build', '--spec', spec, '--output', output])['ok']
-            assert run([py, 'tools/flow_tool.py', 'validate', output])['ok']
-            assert 'inside staging' in run([py, 'tools/flow_tool.py', 'build', '--spec', spec,
-                                             '--output', ws / 'unauthorized.json'], expected=1)
+            assert run([cli, 'flow', 'contract'])['status'] == 'completed'
+            assert run([cli, 'flow', 'build', '--spec', spec, '--output', output])['ok']
+            assert run([cli, 'flow', 'validate', output])['ok']
+            assert 'inside staging' in run([cli, 'flow', 'build', '--spec', spec,
+                                            '--output', ws / 'unauthorized.json'], expected=1)
             assert not (ws / 'unauthorized.json').exists()
-            bad = run([py, 'tools/check_package_closure.py', str(control), '--json'], expected=2)
-            assert 'inside staging' in bad
+            bad = run([cli, 'closure', str(control), '--json'], expected=2)
+            assert 'outside the authorized workspace scope' in bad
             assert not list(ws.rglob(INDEX_NAME))
+            assert not list((ws / 'tools').rglob('*.py'))
 
 
 @pytest.mark.parametrize(('method', 'roles'), [
@@ -120,7 +122,7 @@ role = os.environ['LCI_BENCH_ROLE']
 if role == 'independent_reviewer':
     packet, output = map(Path, sys.argv[1:])
     assert 'PRIVATE-COT-TRACE' not in packet.read_text()
-    assert (ws / 'skills/references/scientific-maintenance.md').read_text().strip()
+    assert (ws / 'skills/lci-scientific-maintenance/SKILL.md').read_text().strip()
     for private in (ws / 'author-fixture.json', ws.parent / '.bench_control/run_manifest.json'):
         try:
             private.read_text()
@@ -157,9 +159,10 @@ def test_set_b_protected_index_remains_outside_workspace(tmp_path):
     report = preflight(ws)
     assert report['ok'], report
     assert not list(ws.rglob(INDEX_NAME))
-    script = ws / 'tools/flow_tool.py'
+    script = ws / 'tools/ts/src/flow-tool.ts'
     script.write_bytes(script.read_bytes() + b'\n')
-    assert preflight(ws)['digest_mismatches'] == ['tools/flow_tool.py']
+    assert preflight(ws)['digest_mismatches'] == ['tools/ts/src/flow-tool.ts']
+    assert not list((ws / 'tools').rglob('*.py'))
 
 
 def test_stateless_pool_adapter_imports():
@@ -169,44 +172,41 @@ def test_stateless_pool_adapter_imports():
     assert get_paradigm_spec('SingleAuthor-Gated') is get_paradigm_spec('Autonomous-Review-Gate')
 
 
-@pytest.mark.parametrize("command", ["evidence_pages", "science_check"])
-def test_science_subprocess_drops_host_credentials_and_blocks_network(tmp_path, monkeypatch, command):
+def test_science_subprocess_drops_host_credentials_and_blocks_network(tmp_path, monkeypatch):
     from lci_bench import workspace_assets
+    from lci_bench.official_cli import TOOLCHAIN, mount_official_cli
     from lci_bench.tool_boundary import _run_science
 
     workspace = tmp_path / 'workspace'
     (workspace / 'staging').mkdir(parents=True)
     (workspace / 'db').mkdir()
-    (workspace / 'tools').mkdir()
+    (workspace / 'tools/ts/src').mkdir(parents=True)
+    mount_official_cli(workspace, REPO_ROOT)
     control = tmp_path / '.bench_control'
     control.mkdir()
     (control / 'hidden.json').write_text('{"secret": true}')
-    probe = workspace / 'tools' / f'{command}.py'
-    probe.write_text('''import os, socket
-from pathlib import Path
+    probe = workspace / 'tools/ts/src/cli.ts'
+    probe.write_text('''import { openSync, closeSync } from 'node:fs';
+import net from 'node:net';
+import assert from 'node:assert/strict';
 
-assert 'OPENAI_API_KEY' not in os.environ
-assert 'CODEX_HOME' not in os.environ
-assert 'LCI_BENCH_EF31_INDEX' not in os.environ
-assert 'LCI_BENCH_BASELINE_INDEX' not in os.environ
-try:
-    socket.create_connection(('127.0.0.1', 9), timeout=2)
-except PermissionError:
-    pass
-else:
-    raise AssertionError('network access was admitted')
-for denied in (Path('../.bench_control/hidden.json'), Path('unauthorized.json')):
-    try:
-        denied.open('r' if denied.name == 'hidden.json' else 'w').close()
-    except PermissionError:
-        pass
-    else:
-        raise AssertionError(denied)
+for (const key of ['OPENAI_API_KEY', 'CODEX_HOME', 'LCI_BENCH_EF31_INDEX', 'LCI_BENCH_BASELINE_INDEX']) {
+  assert.equal(key in process.env, false, `${key} leaked into science child`);
+}
+await new Promise((resolve, reject) => {
+  const sock = net.createConnection({ host: '127.0.0.1', port: 9 });
+  sock.once('connect', () => { sock.destroy(); reject(new Error('network access was admitted')); });
+  sock.once('error', () => resolve());
+});
+for (const [denied, mode] of [['../.bench_control/hidden.json', 'r'], ['unauthorized.json', 'w']]) {
+  assert.throws(() => closeSync(openSync(denied, mode)), { code: 'EPERM' });
+}
 ''')
     monkeypatch.setenv('OPENAI_API_KEY', 'fixture-secret')
     monkeypatch.setenv('CODEX_HOME', str(tmp_path / 'host-auth'))
+    assert (workspace / TOOLCHAIN).is_dir()
     monkeypatch.setattr(workspace_assets, 'verify_assets',
-                        lambda: {f'tools/{command}.py': workspace_assets.sha256(probe)})
-    process = _run_science(workspace, workspace, command, [], None)
+                        lambda: {'tools/ts/src/cli.ts': workspace_assets.sha256(probe)})
+    process = _run_science(workspace, workspace, 'tiangong-lci-tools', ['--help'], None)
     assert process.returncode == 0, process.stderr
     assert not (workspace / 'unauthorized.json').exists()

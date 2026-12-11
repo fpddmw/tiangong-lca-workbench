@@ -13,7 +13,16 @@ if str(REPO_ROOT) not in sys.path:
 
 from lci_bench.official_cli import CLI_VERSION, NODE_BIN, TOOLCHAIN, run_official_cli
 from lci_bench.paradigm_configs import get_paradigm_spec
-from lci_bench.workspace_assets import MARKDOWN_LINK, TS_CLI_WRAPPER, files, guidance_text, mounted_bytes, relative_link, verify_assets
+from lci_bench.workspace_assets import (
+    LCA_CLI_WRAPPER,
+    MARKDOWN_LINK,
+    TS_CLI_WRAPPER,
+    files,
+    guidance_text,
+    mounted_bytes,
+    relative_link,
+    verify_assets,
+)
 
 _UUID = re.compile(rb"\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b", re.I)
 _SECRET = re.compile(rb"/Users/[^/\s]+/|-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk-[A-Za-z0-9_-]{24,}")
@@ -57,10 +66,7 @@ def preflight(root: Path) -> dict:
             ".venv/lib": str(REPO_ROOT / ".venv/lib"),
         }
         if tools_enabled:
-            boundary = (REPO_ROOT / "lci_bench/tool_boundary.py").read_bytes()
-            expected[".venv/bin/_lci_bench_boundary.py"] = boundary
-            expected["tools/_lci_bench_boundary.py"] = boundary
-            expected[".venv/bin/tiangong-lca"] = expected["tools/bench_tiangong_cli.py"]
+            expected[".venv/bin/tiangong-lca"] = LCA_CLI_WRAPPER
             expected[".venv/bin/tiangong-lci-tools"] = TS_CLI_WRAPPER
             aliases[".venv/bin/node"] = (Path("../..") / TOOLCHAIN / NODE_BIN).as_posix()
         skill_dirs = {name.split("/")[2] for name in expected if name.startswith(".agents/skills/")}
@@ -115,6 +121,8 @@ def preflight(root: Path) -> dict:
             if name not in expected_paths and (name not in expected_dirs or not path.is_dir() or path.is_symlink()):
                 residual.add(name)
     residual.update(path.relative_to(root).as_posix() for path in root.rglob("*protected-uuid-families*"))
+    if (root / "tools").exists():
+        residual.update(path.relative_to(root).as_posix() for path in (root / "tools").rglob("*.py"))
     reference = REPO_ROOT / "datasets" / task["split"] / task["episode_id"] / "private_eval/g1_g4_reference.json"
     privacy = audit_assets(seen, reference)
     runtime = None

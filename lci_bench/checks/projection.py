@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from tools.dataset_checks.references import (REFERENCE_TYPES, UUID, VERSION, nested_references,
-                                 object_value, reference_body, reference_rows)
+from .references import (REFERENCE_TYPES, UUID, VERSION, nested_references,
+                         object_value, reference_body, reference_rows)
 SCHEMA = 'data-workspace.lca-candidate-projection.v3'
 SUMMARY_FORMAT = 'candidate-summary.v1'
 

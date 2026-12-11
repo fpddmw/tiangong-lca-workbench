@@ -1,0 +1,4 @@
+interface:
+  display_name: "LCI Scientific Maintenance"
+  short_description: "Scientific review, version governance, and non-regression repair"
+  default_prompt: "Use $lci-scientific-maintenance for scientific review, Blocking vs Advisory classification, single active version line governance, synchronized non-destructive repairs, and tiangong-lci-tools impact-probe verification."

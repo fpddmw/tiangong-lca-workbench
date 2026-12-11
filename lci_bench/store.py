@@ -11,8 +11,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from tools.dataset_checks.projection import array, at
-from tools.dataset_checks.references import KINDS, REFERENCE_TYPES, UUID, VERSION, nested_references, reference_body
+from lci_bench.checks.projection import array, at
+from lci_bench.checks.references import KINDS, REFERENCE_TYPES, UUID, VERSION, nested_references, reference_body
 
 from .schemas import (
     KIND_TO_CATEGORY,

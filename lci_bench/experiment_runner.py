@@ -239,7 +239,7 @@ def _render_stage_prompt(
     if spec.mount_tiangong_skills:
         capability_paths += "  - Domain skills: `skills/`\n"
     if spec.mount_tiangong_tools:
-        capability_paths += "  - TianGong tools: `.venv/bin/tiangong-lca`, `tools/`\n"
+        capability_paths += "  - TianGong tools: `.venv/bin/tiangong-lca`, `.venv/bin/tiangong-lci-tools`, `docs/SHARED_TOOLING_GUIDE.md`\n"
     return f"""# LCI Benchmark Stage Task (`{episode_id}` / `{stage_id}`)
 
 - Paradigm: `{spec.name}` (`lci_link={lci_link}`, `arm={arm}`, `corpus_mode={corpus_mode}`, `maintenance_mode={maintenance_mode}`)
