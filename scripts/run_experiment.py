@@ -67,6 +67,8 @@ def main(argv: list[str] | None = None) -> int:
     p_prep.add_argument("--corpus-mode", default="temporally_scoped_open_pool", choices=["temporally_scoped_open_pool", "oracle_assisted"])
     p_prep.add_argument("--maintenance-mode", default="targeted_repair_with_review", choices=["targeted_repair_with_review", "autonomous_diagnosis"])
     p_prep.add_argument("--routing-profile", choices=["homo-codex", "homo-dsh", "homo-gemini"])
+    p_prep.add_argument("--replicate-id", default="rep_01")
+    p_prep.add_argument("--skip-preflight", action="store_true")
     p_prep.add_argument("--prior-stage-db", default=None)
     p_prep.add_argument("--arm-c-db", default=None)
 
@@ -86,9 +88,9 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--max-stage-tokens", type=int, default=None)
     p_run.add_argument("--max-concurrency", type=int, default=4)
     p_run.add_argument("--checkpoint-interval", type=float, default=300.0, help="Periodic APFS CoW checkpoint interval in seconds (commit checkpoints always trigger immediately).")
-    p_run.add_argument("--allow-astra", action="store_true")
     p_run.add_argument("--allow-degraded-sandbox", action="store_true")
     p_run.add_argument("--require-complete-telemetry", action="store_true")
+    p_run.add_argument("--skip-preflight", action="store_true")
 
     p_eval = sub.add_parser("evaluate-stage", help="Run programmatic verification, blinding, and optional Dual+C LLM Judges.")
     p_eval.add_argument("--stage-dir", required=True)
@@ -145,6 +147,8 @@ def main(argv: list[str] | None = None) -> int:
             maintenance_mode=args.maintenance_mode,
             prior_stage_db_dir=Path(args.prior_stage_db) if args.prior_stage_db else None,
             reference_arm_c_db_dir=Path(args.arm_c_db) if args.arm_c_db else None,
+            replicate_id=args.replicate_id,
+            run_preflight=not bool(args.skip_preflight),
         )
     elif args.cmd == "run-stage":
         out = execute_stage_run(
@@ -158,9 +162,9 @@ def main(argv: list[str] | None = None) -> int:
             max_stage_tokens=args.max_stage_tokens,
             max_concurrency=args.max_concurrency,
             checkpoint_interval_seconds=args.checkpoint_interval,
-            allow_astra=bool(args.allow_astra),
             allow_degraded_sandbox=bool(args.allow_degraded_sandbox),
             require_complete_telemetry=bool(args.require_complete_telemetry),
+            require_preflight=not bool(args.skip_preflight),
         )
     elif args.cmd == "evaluate-stage":
         ja = jb = jc = None

@@ -17,7 +17,7 @@ import urllib.request
 
 from .scientific_judge import JudgeToolbox
 
-DEFAULT_CODEX_MODEL = "gpt-6.2-sol"
+DEFAULT_CODEX_MODEL = "gpt-6.3-astra"
 DEFAULT_CODEX_EFFORT = "xhigh"
 DEFAULT_DSH_MODEL = "deepseek-v41-1M"
 DEFAULT_DSH_EFFORT = "high"
@@ -144,7 +144,6 @@ class HostEndpointSpec:
     billing_mode: str = "subscription"  # subscription | grant_api | metered_api
     api_rate_per_1m_tokens_usd: float | None = None
     subagent_policy: str = "default"  # default | disabled | explicit_orchestrator
-    allow_astra: bool = False
     binary_override: str | None = None
     custom_template: str | None = None
     api_base_url: str | None = None
@@ -162,9 +161,9 @@ class HostEndpointSpec:
             object.__setattr__(self, "effort", _default_effort_for_harness(h))
         if self.api_rate_per_1m_tokens_usd is None:
             object.__setattr__(self, "api_rate_per_1m_tokens_usd", _DEFAULT_API_RATE_PER_1M.get(h, 4.0))
-        if h in {"codex", "openai_responses_reviewer"} and "astra" in self.model.lower() and not self.allow_astra:
+        if h in {"codex", "openai_responses_reviewer"} and self.model.lower() in {"gpt-6.2-sol", "gpt-6.2-astra"}:
             raise ValueError(
-                f"Model {self.model!r} is forbidden by Codex collaboration protocol unless allow_astra=True is explicitly granted."
+                f"Legacy model {self.model!r} is retired; use {DEFAULT_CODEX_MODEL!r} instead."
             )
         if self.subagent_policy not in {"default", "disabled", "explicit_orchestrator"}:
             raise ValueError(f"Invalid subagent_policy {self.subagent_policy!r}")
@@ -179,7 +178,6 @@ class HostEndpointSpec:
             billing_mode=self.billing_mode,
             api_rate_per_1m_tokens_usd=self.api_rate_per_1m_tokens_usd,
             subagent_policy=policy,
-            allow_astra=self.allow_astra,
             binary_override=self.binary_override,
             custom_template=self.custom_template,
             api_base_url=self.api_base_url,
@@ -196,7 +194,6 @@ class HostEndpointSpec:
             "billing_mode": self.billing_mode,
             "api_rate_per_1m_tokens_usd": self.api_rate_per_1m_tokens_usd,
             "subagent_policy": self.subagent_policy,
-            "allow_astra": self.allow_astra,
         }
 
 
@@ -333,7 +330,6 @@ def resolve_routing_config(
     routing_config_path: Path | None = None,
     host_cmd: str | None = None,
     cli_harness: str | None = None,
-    allow_astra: bool = False,
 ) -> RoleRoutingConfig:
     """Resolve explicit routing config from JSON file, named profile, `--cli-harness`, or `--host-cmd`."""
     if routing_config_path is not None:
@@ -360,7 +356,6 @@ def resolve_routing_config(
             effort=None,
             billing_mode="subscription",
             custom_template=host_cmd.strip(),
-            allow_astra=allow_astra,
             pool_id="custom_cmd",
         )
         return RoleRoutingConfig(
@@ -376,8 +371,7 @@ def resolve_routing_config(
             model=DEFAULT_CODEX_MODEL,
             effort=DEFAULT_CODEX_EFFORT,
             billing_mode="subscription",
-            allow_astra=allow_astra,
-            pool_id="codex-sub-sol",
+            pool_id="codex-sub-astra",
         )
         dsh_ep = HostEndpointSpec(
             harness="dsh",
@@ -398,8 +392,7 @@ def resolve_routing_config(
             model=DEFAULT_CODEX_MODEL,
             effort="high",
             billing_mode="subscription",
-            allow_astra=allow_astra,
-            pool_id="codex-sub-sol-review",
+            pool_id="codex-sub-astra-review",
         )
         if prof == "homo-codex":
             codex_author_ep = HostEndpointSpec(
@@ -407,7 +400,7 @@ def resolve_routing_config(
                 model=DEFAULT_CODEX_MODEL,
                 effort="high",
                 billing_mode="subscription",
-                pool_id="codex-sub-sol-author",
+                pool_id="codex-sub-astra-author",
             )
             return RoleRoutingConfig(
                 profile_name="homo-codex",
@@ -433,7 +426,6 @@ def resolve_routing_config(
         ep = HostEndpointSpec(
             harness=h,
             billing_mode="subscription",
-            allow_astra=allow_astra,
             pool_id=f"cli-{h}",
         )
         return RoleRoutingConfig(

@@ -29,7 +29,16 @@ from .g1_g4_evaluator import evaluate_submission
 from .lcia_regression import solve_connected_lci_lcia
 from .method_drivers import dispatch_agent_paradigm
 from .programmatic_checks import build_programmatic_verification_pack
-from .schemas import atomic_write_json, entity_key_str, parse_entity_key_str, validate_episode_spec, validate_submission_manifest
+from .schemas import (
+    atomic_write_json,
+    canonical_json_bytes,
+    entity_key_str,
+    parse_entity_key_str,
+    sha256_bytes,
+    sha256_file,
+    validate_episode_spec,
+    validate_submission_manifest,
+)
 from .scientific_judge import (
     JudgeBackend,
     JudgeToolbox,
@@ -39,6 +48,7 @@ from .scientific_judge import (
     find_blinding_leaks,
     run_two_stage_target_review,
     strip_forbidden_blinding_keys,
+    validate_human_adjudications,
 )
 from .state_gate import check_state_closure
 from .store import CorpusStore, TidasStore, extract_dataset_summary, materialize_stage_workspace
@@ -261,6 +271,109 @@ def _render_stage_prompt(
 """
 
 
+def _hash_directory_files(directory: Path) -> dict[str, str]:
+    """Return deterministic `{relative_posix_path: sha256}` mapping for all regular files under `directory`."""
+    if not directory.is_dir():
+        return {}
+    return {
+        fp.relative_to(directory).as_posix(): sha256_file(fp)
+        for fp in sorted(directory.rglob("*"))
+        if fp.is_file()
+    }
+
+
+def _verify_frozen_inputs(workspace_dir: Path, manifest: dict[str, Any]) -> None:
+    """Fail closed if immutable workspace task/evidence inputs changed post-prepare."""
+    frozen_hashes = manifest.get("frozen_input_hashes")
+    if not isinstance(frozen_hashes, dict):
+        return
+    checks = (
+        ("public_goal.json", frozen_hashes.get("public_goal_sha256")),
+        ("STAGE_TASK.json", frozen_hashes.get("stage_task_sha256")),
+        ("corpus/catalog.json", frozen_hashes.get("corpus_catalog_sha256")),
+    )
+    for rel_path, expected_sha in checks:
+        if not expected_sha:
+            continue
+        fp = workspace_dir / rel_path
+        if not fp.is_file():
+            raise ValueError(f"Integrity failure (P0-03): frozen input missing from workspace: {rel_path}")
+        actual_sha = sha256_file(fp)
+        if actual_sha != expected_sha:
+            raise ValueError(
+                f"Integrity failure (P0-03): workspace {rel_path} modified after preparation "
+                f"(expected {expected_sha[:12]}..., got {actual_sha[:12]}...)"
+            )
+    for field_name, dir_rel in (
+        ("corpus_docs_sha256", "corpus/docs"),
+        ("pre_revision_candidates_sha256", "pre_revision_candidates"),
+    ):
+        expected_map = frozen_hashes.get(field_name)
+        if not isinstance(expected_map, dict):
+            continue
+        actual_map = _hash_directory_files(workspace_dir / dir_rel)
+        if actual_map != expected_map:
+            raise ValueError(
+                f"Integrity failure (P0-03): workspace {dir_rel} files modified after preparation"
+            )
+
+
+def _verify_and_read_prior_lineage(
+    prior_resolved: Path,
+    *,
+    episode_id: str,
+    arm_norm: str,
+    paradigm_key: str,
+    replicate_id: str,
+    prior_stage_id: str | None,
+) -> str:
+    """Verify Arm B / Arm C prior-stage lineage fail-closed and return SQLite parent SHA-256."""
+    sqlite_path = prior_resolved / "lci_store.sqlite"
+    if not sqlite_path.is_file():
+        raise FileNotFoundError(f"Prior stage SQLite database missing (P0-09): {sqlite_path}")
+    parent_state_sha256 = sha256_file(sqlite_path)
+    if arm_norm == "B":
+        prior_lineage_path = prior_resolved.parent.parent / ".bench_control" / "state_lineage.json"
+        if not (prior_resolved.name == "db" and prior_resolved.parent.name == "workspace" and prior_lineage_path.is_file()):
+            raise ValueError(
+                f"Arm B stage lineage verification failed (P0-09): missing prior .bench_control/state_lineage.json for {prior_resolved}"
+            )
+        pl = json.loads(prior_lineage_path.read_text(encoding="utf-8"))
+        mismatches = []
+        if pl.get("episode_id") != episode_id:
+            mismatches.append(f"episode_id={pl.get('episode_id')!r}!={episode_id!r}")
+        if pl.get("arm") != arm_norm:
+            mismatches.append(f"arm={pl.get('arm')!r}!={arm_norm!r}")
+        if pl.get("paradigm_key") != paradigm_key:
+            mismatches.append(f"paradigm_key={pl.get('paradigm_key')!r}!={paradigm_key!r}")
+        if pl.get("replicate_id") != replicate_id:
+            mismatches.append(f"replicate_id={pl.get('replicate_id')!r}!={replicate_id!r}")
+        if prior_stage_id is not None and pl.get("stage_id") != prior_stage_id:
+            mismatches.append(f"stage_id={pl.get('stage_id')!r}!={prior_stage_id!r}")
+        if pl.get("result_state_sha256") is not None and parent_state_sha256 != pl["result_state_sha256"]:
+            mismatches.append("prior SQLite hash does not match prior execution result_state_sha256")
+        if mismatches:
+            raise ValueError(f"Arm B stage lineage verification failed (P0-09): {'; '.join(mismatches)}")
+    elif arm_norm == "C":
+        for meta_path in (
+            prior_resolved.parent.parent / ".bench_control" / "state_lineage.json",
+            prior_resolved / "ARM_C_MANIFEST.json",
+        ):
+            if meta_path.is_file():
+                pl = json.loads(meta_path.read_text(encoding="utf-8"))
+                mismatches = []
+                if pl.get("episode_id") and pl.get("episode_id") != episode_id:
+                    mismatches.append(f"episode_id={pl.get('episode_id')!r}!={episode_id!r}")
+                if prior_stage_id is not None and pl.get("stage_id") and pl.get("stage_id") != prior_stage_id:
+                    mismatches.append(f"stage_id={pl.get('stage_id')!r}!={prior_stage_id!r}")
+                if pl.get("result_state_sha256") is not None and parent_state_sha256 != pl["result_state_sha256"]:
+                    mismatches.append("Arm C SQLite hash does not match ARM_C_MANIFEST/lineage result_state_sha256")
+                if mismatches:
+                    raise ValueError(f"Arm C reference lineage verification failed (P0-09): {'; '.join(mismatches)}")
+                break
+    return parent_state_sha256
+
+
 def prepare_stage_run(
     *,
     split: str,
@@ -277,6 +390,9 @@ def prepare_stage_run(
     background_corpus_dir: Path | None = None,
     experiments_root: Path | None = None,
     routing_profile: str | None = None,
+    replicate_id: str = "rep_01",
+    run_preflight: bool = True,
+    verify_lineage: bool = True,
 ) -> dict[str, Any]:
     """Materialize a memory-wiped stage into `<out_dir>/workspace` and control state into `<out_dir>/.bench_control`."""
     from lci_bench.paradigm_configs import get_paradigm_spec
@@ -291,7 +407,7 @@ def prepare_stage_run(
     stage_idx = all_stages.index(stage_id)
     prior_stage_id = all_stages[stage_idx - 1] if stage_idx > 0 else None
 
-    _load_episode_reference(ep_dir)
+    ref_doc = _load_episode_reference(ep_dir)
     raw_goal_doc, vis_doc = _load_stage_inputs(ep_dir, stage_id)
     goal_doc = _materialize_effective_public_goal(raw_goal_doc, maintenance_mode)
     lci_link = require_lci_link(goal_doc["lci_link"])
@@ -335,12 +451,26 @@ def prepare_stage_run(
         )
 
     arrival_delta: dict[str, Any] | None = None
+    parent_state_sha256: str | None = None
+    parent_stage_dir: str | None = None
     with tempfile.TemporaryDirectory(prefix="lci_stage_seed_") as seed_tmp:
         seed_dir = Path(seed_tmp) / "seed_db"
         if arm_norm == "B" and prior_stage_db_dir is not None:
             prior_resolved = Path(prior_stage_db_dir).resolve()
             if not prior_resolved.is_dir():
                 raise FileNotFoundError(f"prior_stage_db_dir not found: {prior_resolved}")
+            if verify_lineage:
+                parent_state_sha256 = _verify_and_read_prior_lineage(
+                    prior_resolved,
+                    episode_id=episode_id,
+                    arm_norm=arm_norm,
+                    paradigm_key=spec.key,
+                    replicate_id=replicate_id,
+                    prior_stage_id=prior_stage_id,
+                )
+            elif (prior_resolved / "lci_store.sqlite").is_file():
+                parent_state_sha256 = sha256_file(prior_resolved / "lci_store.sqlite")
+            parent_stage_dir = str(prior_resolved.parent.parent)
             _cow_copy_tree(prior_resolved, seed_dir)
             _make_writable_tree(seed_dir)
             if rollback_spec is not None and stage_idx > 0:
@@ -357,6 +487,18 @@ def prepare_stage_run(
             ref_c_resolved = Path(reference_arm_c_db_dir).resolve()
             if not ref_c_resolved.is_dir():
                 raise FileNotFoundError(f"reference_arm_c_db_dir not found: {ref_c_resolved}")
+            if verify_lineage:
+                parent_state_sha256 = _verify_and_read_prior_lineage(
+                    ref_c_resolved,
+                    episode_id=episode_id,
+                    arm_norm=arm_norm,
+                    paradigm_key=spec.key,
+                    replicate_id=replicate_id,
+                    prior_stage_id=prior_stage_id,
+                )
+            elif (ref_c_resolved / "lci_store.sqlite").is_file():
+                parent_state_sha256 = sha256_file(ref_c_resolved / "lci_store.sqlite")
+            parent_stage_dir = str(ref_c_resolved.parent.parent if ref_c_resolved.name == "db" else ref_c_resolved)
             _cow_copy_tree(ref_c_resolved, seed_dir)
             _make_writable_tree(seed_dir)
             if rollback_spec is not None and stage_idx > 0:
@@ -493,6 +635,65 @@ def prepare_stage_run(
         )
 
     mount_manifest = json.loads((workspace_dir / "corpus" / "mount_manifest.json").read_text(encoding="utf-8"))
+    (control_dir / "frozen_public_goal.json").write_bytes((workspace_dir / "public_goal.json").read_bytes())
+    frozen_input_hashes = {
+        "public_goal_sha256": sha256_file(workspace_dir / "public_goal.json"),
+        "stage_task_sha256": sha256_file(workspace_dir / "STAGE_TASK.json"),
+        "corpus_catalog_sha256": (
+            sha256_file(workspace_dir / "corpus" / "catalog.json")
+            if (workspace_dir / "corpus" / "catalog.json").is_file()
+            else None
+        ),
+        "corpus_docs_sha256": _hash_directory_files(workspace_dir / "corpus" / "docs"),
+        "pre_revision_candidates_sha256": _hash_directory_files(workspace_dir / "pre_revision_candidates"),
+    }
+    _, stage_protected_keys = _collect_reference_scope_keys(
+        ref_doc,
+        workspace_dir / "db",
+        stage_id,
+        include_all_stage_targets=True,
+    )
+    lineage_doc = {
+        "schema": "lci-bench.state-lineage.v1",
+        "split": split,
+        "episode_id": episode_id,
+        "arm": arm_norm,
+        "paradigm": spec.name,
+        "paradigm_key": spec.key,
+        "replicate_id": replicate_id,
+        "stage_id": stage_id,
+        "parent_stage_id": prior_stage_id if arm_norm in {"B", "C"} else None,
+        "parent_stage_dir": parent_stage_dir if arm_norm in {"B", "C"} else None,
+        "base_snapshot_sha256": (
+            sha256_file(base_db / "lci_store.sqlite")
+            if (base_db / "lci_store.sqlite").is_file()
+            else None
+        ),
+        "parent_state_sha256": parent_state_sha256,
+        "arrival_delta": arrival_delta,
+        "arrival_delta_sha256": (
+            sha256_bytes(canonical_json_bytes(arrival_delta))
+            if arrival_delta is not None
+            else None
+        ),
+        "input_state_sha256": (
+            sha256_file(workspace_dir / "db" / "lci_store.sqlite")
+            if (workspace_dir / "db" / "lci_store.sqlite").is_file()
+            else None
+        ),
+        "result_state_sha256": None,
+    }
+    atomic_write_json(control_dir / "state_lineage.json", lineage_doc)
+
+    preflight_ok = True
+    if run_preflight:
+        from scripts.preflight_workspace import preflight as run_ws_preflight
+
+        pf = run_ws_preflight(workspace_dir)
+        preflight_ok = bool(pf.get("ok"))
+        if not preflight_ok:
+            raise RuntimeError(f"Workspace preflight failed for {episode_id}/{stage_id}/{spec.key}: {pf}")
+
     manifest = {
         "schema": "lci-bench.stage-run-manifest.v2",
         "split": split,
@@ -504,6 +705,7 @@ def prepare_stage_run(
         "workspace_dir": str(workspace_dir),
         "control_dir": str(control_dir),
         "arm": arm_norm,
+        "replicate_id": replicate_id,
         "inherited_state": inherited_state,
         "arrival_delta": arrival_delta,
         "memory_wiped_on_stage_transition": True,
@@ -516,6 +718,9 @@ def prepare_stage_run(
         "withheld_review_records": withheld_audit,
         "skill_names": skill_names,
         "routing_profile": routing_profile,
+        "frozen_input_hashes": frozen_input_hashes,
+        "stage_protected_keys": stage_protected_keys,
+        "preflight_ok": preflight_ok,
     }
     # Store run_manifest.json ONLY in control_dir (hidden from agent sandbox!)
     atomic_write_json(control_dir / "run_manifest.json", manifest)
@@ -534,9 +739,9 @@ def execute_stage_run(
     max_stage_tokens: int | None = None,
     max_concurrency: int = 4,
     checkpoint_interval_seconds: float = 300.0,
-    allow_astra: bool = False,
     allow_degraded_sandbox: bool = False,
     require_complete_telemetry: bool = False,
+    require_preflight: bool = True,
 ) -> dict[str, Any]:
     """Execute one prepared stage (`NoOp`, `DeterministicRule-Repair`, or method-authentic OS-sandboxed CLI driver)."""
     from lci_bench.paradigm_configs import get_paradigm_spec
@@ -544,6 +749,13 @@ def execute_stage_run(
     stage_root, workspace_dir, control_dir = resolve_stage_layout(stage_dir)
     manifest = json.loads((control_dir / "run_manifest.json").read_text(encoding="utf-8"))
     spec = get_paradigm_spec(manifest["paradigm"])
+    _verify_frozen_inputs(workspace_dir, manifest)
+    if require_preflight:
+        from scripts.preflight_workspace import preflight as run_ws_preflight
+
+        pf = run_ws_preflight(workspace_dir)
+        if not pf.get("ok"):
+            raise RuntimeError(f"Execution preflight gate failed for {stage_root}: {pf}")
 
     t0 = time.monotonic()
     exit_code = 0
@@ -589,7 +801,6 @@ def execute_stage_run(
             max_stage_tokens=max_stage_tokens,
             max_concurrency=max_concurrency,
             checkpoint_interval_seconds=checkpoint_interval_seconds,
-            allow_astra=allow_astra,
             allow_degraded_sandbox=allow_degraded_sandbox,
             require_complete_telemetry=require_complete_telemetry,
         )
@@ -598,6 +809,16 @@ def execute_stage_run(
         telemetry = dict(driver_res["telemetry"])
         blocking_findings = list(driver_res.get("blocking_findings") or [])
         invocations = list(driver_res.get("invocations") or [])
+
+    _verify_frozen_inputs(workspace_dir, manifest)
+    lineage_path = control_dir / "state_lineage.json"
+    if lineage_path.is_file():
+        lineage_doc = json.loads(lineage_path.read_text(encoding="utf-8"))
+        db_sqlite = workspace_dir / "db" / "lci_store.sqlite"
+        lineage_doc["result_state_sha256"] = sha256_file(db_sqlite) if db_sqlite.is_file() else None
+        lineage_doc["exit_code"] = exit_code
+        lineage_doc["terminal_status"] = terminal
+        atomic_write_json(lineage_path, lineage_doc)
 
     atomic_write_json(control_dir / "telemetry.json", telemetry)
     result = {
@@ -633,27 +854,39 @@ def _collect_reference_scope_keys(
     ref_doc: dict[str, Any],
     after_db_dir: Path,
     stage_id: str,
+    *,
+    include_all_stage_targets: bool = True,
 ) -> tuple[list[str], list[str]]:
-    """Collect `authorized_modify_keys` and explicit `T_pin_protected_consumers` from g1_g4_reference."""
+    """Collect `authorized_modify_keys` and explicit `T_pin_protected_consumers` / healthy controls from g1_g4_reference."""
     auth_uuids: set[str] = set()
     pinned_keys: list[str] = []
     seen_pin: set[str] = set()
 
     for t_ref in (ref_doc.get("targets") or {}).values():
-        if t_ref["stage_id"] != stage_id or t_ref["evaluation_role"] != "primary_requirement":
+        if t_ref["stage_id"] != stage_id:
             continue
-        tuuid = str(t_ref.get("target_process_uuid") or "").strip().lower()
-        if tuuid:
-            auth_uuids.add(tuuid)
-        for ak in (t_ref.get("authorized_modify_keys") or []):
-            s = str(ak).strip()
-            if s:
-                auth_uuids.add(s)
-        for pk in ((t_ref.get("G4") or {}).get("T_pin_protected_consumers") or []):
-            pks = str(pk).strip()
-            if pks and pks not in seen_pin:
-                seen_pin.add(pks)
-                pinned_keys.append(pks)
+        role = t_ref.get("evaluation_role")
+        if role == "primary_requirement":
+            tuuid = str(t_ref.get("target_process_uuid") or "").strip().lower()
+            if tuuid:
+                auth_uuids.add(tuuid)
+            for ak in (t_ref.get("authorized_modify_keys") or []):
+                s = str(ak).strip()
+                if s:
+                    auth_uuids.add(s)
+        if include_all_stage_targets or role == "primary_requirement":
+            for pk in ((t_ref.get("G4") or {}).get("T_pin_protected_consumers") or []):
+                pks = str(pk).strip()
+                if pks and pks not in seen_pin:
+                    seen_pin.add(pks)
+                    pinned_keys.append(pks)
+
+    if include_all_stage_targets:
+        for hk in ((ref_doc.get("healthy_control_keys") or {}).get(stage_id) or ()):
+            hks = str(hk).strip()
+            if hks and hks not in seen_pin:
+                seen_pin.add(hks)
+                pinned_keys.append(hks)
 
     auth_keys: list[str] = []
     if auth_uuids and (after_db_dir / "lci_store.sqlite").is_file():
@@ -823,7 +1056,7 @@ def _compute_link_context(
                     "supply_chain_closed": solved.get("supply_chain_closed"),
                     "unambiguous_provider_binding": solved.get("unambiguous_provider_binding"),
                     "open_external_inputs_count": solved.get("open_external_inputs_count"),
-                    "terminal_system_climate_kg_co2e": solved.get("terminal_system_climate_kg_co2e"),
+                    "terminal_system_climate_kg_co2e": solved.get("climate_change_kg_co2e"),
                 }
         ctx["terminal_calculation_diagnostics_by_target"] = terminals
         if len(terminals) == 1:
@@ -949,7 +1182,11 @@ def evaluate_stage_run(
     if not ep_dir.is_dir():
         ep_dir = discover_episode_dir(manifest["split"], manifest["episode_id"])
     ref_doc = _load_episode_reference(ep_dir)
-    goal_doc = json.loads((workspace_dir / "public_goal.json").read_text(encoding="utf-8"))
+    _verify_frozen_inputs(workspace_dir, manifest)
+    frozen_goal_path = control_dir / "frozen_public_goal.json"
+    goal_doc = json.loads(
+        (frozen_goal_path if frozen_goal_path.is_file() else (workspace_dir / "public_goal.json")).read_text(encoding="utf-8")
+    )
     stage_id = str(manifest["stage_id"])
     lci_link = require_lci_link(manifest["lci_link"])
     if lci_link != goal_doc["lci_link"]:
@@ -994,7 +1231,13 @@ def evaluate_stage_run(
         eval_dir = output_dir
     eval_dir.mkdir(parents=True, exist_ok=True)
 
-    auth_modify_keys, explicit_pinned_keys = _collect_reference_scope_keys(ref_doc, after_dir, stage_id)
+    auth_modify_keys, ref_pinned_keys = _collect_reference_scope_keys(
+        ref_doc,
+        after_dir,
+        stage_id,
+        include_all_stage_targets=True,
+    )
+    explicit_pinned_keys = list(dict.fromkeys([*(manifest.get("stage_protected_keys") or []), *ref_pinned_keys]))
     prog_rep = evaluate_submission(
         db_dir=after_dir,
         staging_dir=staging_dir_for_eval,
@@ -1025,8 +1268,8 @@ def evaluate_stage_run(
     human_overrides: dict[str, dict[str, Any]] = {}
     if human_adjudications_path is not None and Path(human_adjudications_path).is_file():
         hdoc = json.loads(Path(human_adjudications_path).read_text(encoding="utf-8"))
-        if isinstance(hdoc, dict):
-            human_overrides = dict(hdoc.get("targets") or hdoc)
+        expected_blinded_sha = sha256_file(eval_dir / "blinded_judge_input.json")
+        human_overrides = validate_human_adjudications(hdoc, expected_blinded_sha256=expected_blinded_sha)
 
     stage_ref_items = _discover_stage_reference_targets(ref_doc, stage_id, goal_doc)
 
@@ -1105,6 +1348,9 @@ def evaluate_stage_run(
 
                 if role_label == "primary_requirement":
                     spec = parse_target_spec_from_reference(tid, t_ref, lci_link)
+                    ev_ident = effective_adj.get("evidence_adjudicated_identifiability")
+                    if ev_ident and ((ev_ident == "identifiable") != bool(spec.identifiable) or ev_ident == "upstream_blocked"):
+                        effective_adj = {**effective_adj, "identifiability_conflict": True}
                     specs.append(spec)
                     primary_adjs.append(effective_adj)
                     adjudications_raw.append(effective_adj)
@@ -1210,6 +1456,8 @@ def evaluate_stage_run(
             newly_introduced_harm_count=newly_introduced_harm_count,
             pinned_harm_count=len(non_reg.get("regressed_keys", ())),
             pinned_unverified_count=non_reg.get("pinned_unverified_count", 0),
+            unverified_protection_rate=non_reg.get("unverified_protection_rate"),
+            verified_non_regression_rate=non_reg.get("verified_non_regression_rate"),
             delta_scan_report=delta_audit_dict,
             evaluation_telemetry=eval_tel,
             stage_state_integrity_score=resolved_state_integrity,

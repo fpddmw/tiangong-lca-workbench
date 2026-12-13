@@ -11,13 +11,14 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from lci_bench.checks.projection import array, at
 from lci_bench.checks.references import KINDS, REFERENCE_TYPES, UUID, VERSION, nested_references, reference_body
 
 from .schemas import (
     KIND_TO_CATEGORY,
     TIDAS_CATEGORIES,
     WRITABLE_CATEGORIES,
+    array,
+    at,
     atomic_write_json,
     canonical_json_bytes,
     entity_key_str,
@@ -30,6 +31,14 @@ _STAGE_STATE = ("CASE WHEN EXISTS (SELECT 1 FROM stage_before.entities b "
                 "WHERE b.key = e.key AND b.payload_sha256 = e.payload_sha256) THEN 100 ELSE 0 END")
 
 PAGE_MARKER_RE = re.compile(r"^\[Page\s+(\d+)\]\s*$", re.MULTILINE)
+INNER_PAGE_MARKER_RE = re.compile(
+    r"^(?:={2,}\s*(?:PDF\s+)?Page\s+(\d+)\s*={2,}"
+    r"|-{2,}\s*(?:PDF\s+)?Page\s+(\d+)\s*-{2,}"
+    r"|#{1,6}\s*(?:PDF\s+)?Page\s+(\d+)\b.*"
+    r"|PDF\s+p\.\s*(\d+))\s*$",
+    re.MULTILINE | re.IGNORECASE,
+)
+_TRIVIAL_PREAMBLE_RE = re.compile(r"^pages?\s+\d+\s*$", re.IGNORECASE)
 HEADING_OR_TABLE_RE = re.compile(r"^(#{1,4}\s+.+|\|\s*[^|]+.+)$")
 
 
@@ -530,17 +539,47 @@ class CorpusStore:
 
     @staticmethod
     def split_pages(text: str) -> dict[int, str]:
-        """Parse `[Page N]` markers into 1-based page dict (falls back to page 1)."""
-        matches = list(PAGE_MARKER_RE.finditer(text))
-        if not matches:
-            return {1: text.strip()} if text.strip() else {}
-        pages: dict[int, str] = {}
-        for idx, m in enumerate(matches):
-            pnum = int(m.group(1))
-            start = m.end()
-            end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
-            pages[pnum] = text[start:end].strip()
-        return pages
+        """Parse `[Page N]`, `=== PAGE N ===`, `--- PAGE N ---`, `# Page N`, or `\\f` boundaries."""
+        brackets = list(PAGE_MARKER_RE.finditer(text))
+        if len(brackets) >= 2:
+            pages: dict[int, str] = {}
+            for idx, m in enumerate(brackets):
+                pnum = int(m.group(1))
+                start = m.end()
+                end = brackets[idx + 1].start() if idx + 1 < len(brackets) else len(text)
+                chunk = text[start:end].strip()
+                pages[pnum] = f"{pages[pnum]}\n\n{chunk}".strip() if pnum in pages else chunk
+            return pages
+
+        body = PAGE_MARKER_RE.sub("", text, count=1).lstrip("\r\n") if len(brackets) == 1 else text
+        inner = list(INNER_PAGE_MARKER_RE.finditer(body))
+        if len(inner) >= 2 or (len(inner) == 1 and "\f" not in body):
+            pages = {}
+            preamble = body[: inner[0].start()].strip()
+            for idx, m in enumerate(inner):
+                pnum = int(next(g for g in m.groups() if g is not None))
+                start = m.end()
+                end = inner[idx + 1].start() if idx + 1 < len(inner) else len(body)
+                chunk = body[start:end].strip()
+                if idx == 0 and preamble and not _TRIVIAL_PREAMBLE_RE.fullmatch(preamble):
+                    chunk = f"{preamble}\n\n{chunk}".strip() if chunk else preamble
+                pages[pnum] = f"{pages[pnum]}\n\n{chunk}".strip() if pnum in pages else chunk
+            return pages
+
+        if "\f" in body:
+            raw_chunks = body.split("\f")
+            while len(raw_chunks) > 1 and not raw_chunks[-1].strip():
+                raw_chunks.pop()
+            pages = {idx + 1: chunk.strip() for idx, chunk in enumerate(raw_chunks)}
+            if any(pages.values()):
+                return pages
+
+        if len(brackets) == 1:
+            pnum = int(brackets[0].group(1))
+            chunk = text[brackets[0].end() :].strip()
+            return {pnum: chunk} if chunk else {}
+
+        return {1: text.strip()} if text.strip() else {}
 
     def load_catalog(self) -> dict[str, dict[str, Any]]:
         if not self.catalog_path.is_file():
@@ -758,6 +797,7 @@ def materialize_stage_workspace(
     background_corpus_dir: Path | None = None,
     goal_payload: dict[str, Any],
     gated_writes: bool,
+    capabilities: dict[str, bool] | None = None,
 ) -> dict[str, Path]:
     """Physically materialize ONLY stage-visible D_{t-1} and E_t into an isolated stage directory."""
     stage_root = Path(stage_root).resolve()
@@ -886,7 +926,11 @@ def materialize_stage_workspace(
 
     atomic_write_json(stage_root / "public_goal.json", goal_payload)
     mode_path = stage_root / ".bench_mode.json"
-    atomic_write_json(mode_path, {"gated_writes": bool(gated_writes)})
+    mode_payload: dict[str, Any] = {"gated_writes": bool(gated_writes)}
+    if capabilities:
+        for cap_key, cap_val in capabilities.items():
+            mode_payload[str(cap_key)] = bool(cap_val)
+    atomic_write_json(mode_path, mode_payload)
     return {
         "stage_root": stage_root,
         "db_dir": db_dir,

@@ -136,22 +136,35 @@ function climateMethod(root: string, db: DatabaseSync) {
 export function estimateClimate(exchanges: Exchange[], method: ReturnType<typeof climateMethod>) {
   const limitations = ['direct_biosphere_outputs_only_upstream_supply_chain_excluded'];
   const unconverted_unit_exchanges: { flow_uuid: string; unit: string; amount: number }[] = [];
-  let total = 0, matched_flow_count = 0, assumed = 0;
-  if (!method.factors.size) return { scope: 'direct_elementary_outputs_only_not_full_lcia_matrix', method_name: null,
-    kg_co2e: null, matched_flow_count: 0, unconverted_unit_exchanges, limitations: ['no_climate_lcia_method_found_in_db'] };
+  let total = 0, matched_flow_count = 0, exact_unit_total = 0, exact_unit_matched = 0, assumed = 0;
+  if (!method.factors.size) return {
+    scope: 'direct_elementary_outputs_only_not_full_lcia_matrix', method_name: null,
+    kg_co2e: null, exact_unit_only_kg_co2e: null, has_unitless_assumption: false,
+    not_full_product_system_lcia: true, matched_flow_count: 0, unconverted_unit_exchanges,
+    limitations: ['no_climate_lcia_method_found_in_db'],
+  };
   for (const { direction, flow_uuid, unit, amount } of exchanges) {
     const cf = method.factors.get(flow_uuid);
     if (direction !== 'output' || cf === undefined) continue;
-    const factor = unit ? massUnits[lower(unit)] : 1;
+    const isUnitless = !unit;
+    const factor = isUnitless ? 1 : massUnits[lower(unit)];
     if (factor === undefined) { unconverted_unit_exchanges.push({ flow_uuid, unit, amount }); continue; }
-    if (!unit) assumed++;
-    total += amount * factor * cf;
+    if (isUnitless) assumed++;
+    const contrib = amount * factor * cf;
+    total += contrib;
     matched_flow_count++;
+    if (!isUnitless) { exact_unit_total += contrib; exact_unit_matched++; }
   }
   if (assumed) limitations.push(`assumed_kg_for_${assumed}_unitless_exchanges`);
   if (unconverted_unit_exchanges.length) limitations.push('skipped_matched_flows_with_unrecognized_or_non_mass_unit');
-  return { scope: 'direct_elementary_outputs_only_not_full_lcia_matrix', method_name: method.method_name,
-    kg_co2e: matched_flow_count ? total : null, matched_flow_count, unconverted_unit_exchanges, limitations };
+  return {
+    scope: 'direct_elementary_outputs_only_not_full_lcia_matrix', method_name: method.method_name,
+    kg_co2e: matched_flow_count ? total : null,
+    exact_unit_only_kg_co2e: exact_unit_matched ? exact_unit_total : null,
+    has_unitless_assumption: Boolean(assumed),
+    not_full_product_system_lcia: true,
+    matched_flow_count, unconverted_unit_exchanges, limitations,
+  };
 }
 
 export function projectionCommand(root: string, args: string[]): number {

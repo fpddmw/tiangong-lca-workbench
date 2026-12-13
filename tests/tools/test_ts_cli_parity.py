@@ -189,15 +189,20 @@ def test_ts_flow_validation_and_guardrail_parity(seatbelt):
         result = run(".venv/bin/tiangong-lci-tools", "flow", "build", "--spec", source, *flags, exit_code=1)
         assert message in result.stderr
     assert not (ws / "outside.json").exists()
+    guard_doc = json.loads((DOMAIN / "guardrails/flow-guardrails.json").read_text(encoding="utf-8"))
+    assert guard_doc["rule_scope"] == "universal_scientific_guardrails_only"
+    assert not any(guard_doc.get(k) for k in (
+        "banned_generic_waste_prefixes", "banned_generic_waste_uuids",
+        "forbidden_held_m3_flows", "poisoned_providers", "excluded_flows",
+    ))
     with gzip.open(DOMAIN / "guardrails" / INDEX_NAME, "rt", encoding="utf-8-sig", newline="") as stream:
         ef_flow = next(row["uuid"] for row in csv.DictReader(stream) if row["dataset_type"].rstrip("s") == "flow")
-    for uuid, code in (("31fba8ef-0000-0000-0000-000000000000", "banned-generic-waste-sink"), (ef_flow, "ef31-protected-mutation")):
-        source.write_text(json.dumps({**spec, "uuid": uuid}, ensure_ascii=False))
-        blocked = output.parent / "blocked.json"
-        common = ("build", "--spec", source, "--output", blocked)
-        native = run(".venv/bin/tiangong-lci-tools", "flow", *common, exit_code=1)
-        assert code in [row["code"] for row in json.loads(native.stdout)["files"][0]["redline_issues"]]
-        assert not blocked.exists()
+    source.write_text(json.dumps({**spec, "uuid": ef_flow}, ensure_ascii=False))
+    blocked = output.parent / "blocked.json"
+    common = ("build", "--spec", source, "--output", blocked)
+    native = run(".venv/bin/tiangong-lci-tools", "flow", *common, exit_code=1)
+    assert "ef31-protected-mutation" in [row["code"] for row in json.loads(native.stdout)["files"][0]["redline_issues"]]
+    assert not blocked.exists()
 
 
 def test_ts_broker_rejects_an_import_digest_mismatch(seatbelt):

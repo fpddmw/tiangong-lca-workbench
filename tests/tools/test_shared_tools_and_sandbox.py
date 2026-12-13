@@ -180,6 +180,7 @@ def test_science_subprocess_drops_host_credentials_and_blocks_network(tmp_path, 
     workspace = tmp_path / 'workspace'
     (workspace / 'staging').mkdir(parents=True)
     (workspace / 'db').mkdir()
+    (workspace / '.bench_mode.json').write_text('{"mount_tiangong_tools": true, "mount_scientific_feedback": true}')
     (workspace / 'tools/ts/src').mkdir(parents=True)
     mount_official_cli(workspace, REPO_ROOT)
     control = tmp_path / '.bench_control'

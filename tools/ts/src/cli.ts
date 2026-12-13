@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node --no-warnings
 import { spawnSync } from 'node:child_process';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { forwardCommand } from './boundary.ts';
 
@@ -14,6 +14,17 @@ const usage = `Usage: tiangong-lci-tools <command> [arguments]
   db {search|list|get|trace-refs}
   corpus {list|search|toc|read-page}
 `;
+
+function assertScientificFeedbackEnabled(root: string): void {
+  const modePath = join(root, '.bench_mode.json');
+  if (!existsSync(modePath)) return;
+  const mode = JSON.parse(readFileSync(modePath, 'utf8'));
+  if (mode?.mount_scientific_feedback !== true) {
+    throw new Error(
+      'Scientific feedback commands (closure/projection/impact-probe) are disabled in this benchmark profile (mount_scientific_feedback=false)',
+    );
+  }
+}
 
 function runBenchModule(root: string, moduleName: string, args: string[]): number {
   const venvPy = join(root, '.venv/bin/python');
@@ -42,9 +53,15 @@ async function run(args: string[]): Promise<number> {
   const root = realpathSync(process.env.LCI_BENCH_WORKSPACE || process.cwd());
   switch (command) {
     case 'flow': return (await import('./flow-tool.ts')).flowCommand(root, rest);
-    case 'closure': return (await import('./closure.ts')).closureCommand(root, rest);
-    case 'projection': return (await import('./projection.ts')).projectionCommand(root, rest);
-    case 'impact-probe': return runBenchModule(root, 'lci_bench.checks.science_probe', ['impact-probe', ...rest]);
+    case 'closure':
+      assertScientificFeedbackEnabled(root);
+      return (await import('./closure.ts')).closureCommand(root, rest);
+    case 'projection':
+      assertScientificFeedbackEnabled(root);
+      return (await import('./projection.ts')).projectionCommand(root, rest);
+    case 'impact-probe':
+      assertScientificFeedbackEnabled(root);
+      return runBenchModule(root, 'lci_bench.checks.science_probe', ['impact-probe', ...rest]);
     case 'evidence-table': return (await import('./evidence-table.ts')).evidenceTable(root, rest);
     case 'evidence-pages': return runBenchModule(root, 'lci_bench.checks.evidence_pages', rest);
     case 'db': return (await import('./store-cli.ts')).dbCommand(root, rest);

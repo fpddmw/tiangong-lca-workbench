@@ -473,6 +473,9 @@ def estimate_direct_biosphere_climate_ef31(
             "scope": "direct_elementary_outputs_only_not_full_lcia_matrix",
             "method_name": None,
             "kg_co2e": None,
+            "exact_unit_only_kg_co2e": None,
+            "has_unitless_assumption": False,
+            "not_full_product_system_lcia": True,
             "matched_flow_count": 0,
             "unconverted_unit_exchanges": [],
             "limitations": ["no_climate_lcia_method_found_in_db"],
@@ -480,6 +483,8 @@ def estimate_direct_biosphere_climate_ef31(
 
     total = 0.0
     matched = 0
+    exact_unit_total = 0.0
+    exact_unit_matched = 0
     assumed_kg_units = 0
     unconverted: list[dict[str, Any]] = []
     for ex in exchanges:
@@ -490,9 +495,11 @@ def estimate_direct_biosphere_climate_ef31(
             continue
         unit_raw = str(ex.get("unit") or "").strip()
         unit_low = unit_raw.lower()
+        is_unitless_fallback = False
         if not unit_low:
             factor = 1.0
             assumed_kg_units += 1
+            is_unitless_fallback = True
         elif unit_low in _MASS_TO_KG:
             factor = _MASS_TO_KG[unit_low]
         else:
@@ -504,8 +511,12 @@ def estimate_direct_biosphere_climate_ef31(
                 }
             )
             continue
-        total += float(ex.get("amount") or 0.0) * factor * cf_by_flow_uuid[fu]
+        contrib = float(ex.get("amount") or 0.0) * factor * cf_by_flow_uuid[fu]
+        total += contrib
         matched += 1
+        if not is_unitless_fallback:
+            exact_unit_total += contrib
+            exact_unit_matched += 1
 
     limitations = ["direct_biosphere_outputs_only_upstream_supply_chain_excluded"]
     if assumed_kg_units:
@@ -517,6 +528,9 @@ def estimate_direct_biosphere_climate_ef31(
         "scope": "direct_elementary_outputs_only_not_full_lcia_matrix",
         "method_name": selected_name,
         "kg_co2e": total if matched > 0 else None,
+        "exact_unit_only_kg_co2e": exact_unit_total if exact_unit_matched > 0 else None,
+        "has_unitless_assumption": bool(assumed_kg_units),
+        "not_full_product_system_lcia": True,
         "matched_flow_count": matched,
         "unconverted_unit_exchanges": unconverted,
         "limitations": limitations,

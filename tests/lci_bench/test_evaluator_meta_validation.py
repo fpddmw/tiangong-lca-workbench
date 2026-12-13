@@ -582,7 +582,9 @@ class TestEvaluatorAndJudgeProtocol(unittest.TestCase):
             },
             "fixtures": per_fixture_rows,
         }
-        atomic_write_json(META_JSON_PATH, meta_doc)
+        # Avoid clobbering tracked docs/EVALUATOR_META_VALIDATION.json (which holds human calibration status).
+        tmp_meta_path = Path(tmp) / "EVALUATOR_META_VALIDATION.json"
+        atomic_write_json(tmp_meta_path, meta_doc)
 
     def test_evaluator_core_all_four_fixes_and_noncircular_novel_frr(self) -> None:
         # 1. Missing / Unresolved tasks must NEVER count as TN -> decision_accuracy == 0.0

@@ -51,9 +51,9 @@
 | 数据集原生注释与可选清单 `submission_manifest.json` | **是** | 若系统未生成 `manifest`，**不得因此惩罚有效原生产物** |
 | 确定性程序客观核验报告 | **是** | 提供 Schema/引用/物理余额与子图投影（附限度声明） |
 | 独立科学参考（`verified_facts`, `domain_principles`, `non_exclusive_ref`） | **仅阶段 B 展示** | 阶段 A 隐藏，防止审查员锚定唯一专家建模拓扑 |
-| **参评系统名称、基础模型名、工作流类型** | **否（严格剥离）** | 消除对 `DirectAutonomous` / `LCI-Workbench` 等标签的先入为主 |
+| **参评系统名称、基础模型名、工作流类型** | **否（严格剥离）** | 消除对 `Generic-Native` / `TianGong-Native` / `TianGong-Native-Audit` 等标签的先入为主 |
 | **工作台内审 `PASS` 回执、作者对话/推理链** | **否（严格剥离）** | 防止内部审查结果或冗长过程说明干扰独立判断 |
-| **生产耗时、Token 消耗、美元成本、其他系统表现** | **否（严格剥离）** | 全部单案独立评价，不因投入资源多而给高分 |
+> **对参评方法设盲边界澄清（`P1-10`）**：`build_blinded_judge_input` 与 `strip_forbidden_blinding_keys` 保证剥离所有结构化方法名称、模型标签、成本、对话推理链及阶段 A 中的参考拓扑，实现严格**元数据设盲**（同时通过 [`compute_judge_stack_bias_report()`](../lci_bench/scientific_judge.py) 审计方法文本/输出风格残余偏差）；仅当阶段 B 核对公开保护范围或原表硬事实时才读取独立参考派生约束。
 
 ### 2.2 模型审查只读工具箱（[`JudgeToolbox`](../lci_bench/scientific_judge.py)）
 1. `list_corpus_docs` / `get_corpus_toc` / `search_corpus` / `read_corpus_page`：自主定位并精读 `[Page N]` 原表与工艺说明；
@@ -145,16 +145,9 @@ Judge 分别裁决。四类为 `additional_valid_coverage`、`valid_supporting_d
 State Integrity 和新增损害审查。维护模式中额外真缺陷独立计数，取得有效资产信用需要
 有经核实的持久化修复。
 
-有效主交付数 `valid_built` 包含按主需求计的有效新建、复用和修复。
-`total_valid_lci_assets = valid_built + additional_valid_coverage_k + valid_supporting_decomposition_k`。
-物理净增另报。主覆盖 SVC 仍使用主分母、有效主交付数及主需求的不确定数。
+有效主交付数 `valid_built`（即 `valid_primary_deliverables`）包含按主需求计的有效新建、复用和修复，是**生产率与计算效率指标（`Valid Primary Tasks per Budget`）的核心分子**。额外新增覆盖 `additional_valid_coverage_count`（按 Judge `equivalence_cluster_id` 语义去重后计）与支撑性拆解 `supporting_decomposition_count` 作为独立的描述性结构指标单列汇报，**绝不通过将拆解 Process 数量简单累加进主效率分子来变相鼓励过程拆碎**。`total_valid_lci_assets` 仅作为向后兼容的辅助统计保留。主覆盖 `SVC` 仍使用可建主需求分母、有效主交付数及主需求不确定数。
 
-生产 Token、墙钟秒数和生产成本分别除以 `valid_built` 与 `total_valid_lci_assets`，
-输出 `tokens_per_valid_deliverable`、`wall_seconds_per_valid_deliverable`、
-`cost_per_valid_deliverable` 和相应的 `*_per_valid_asset`。分母为零或该项生产遥测
-未知时返回空值。实际付费、API 等价成本及外部评价投入分别保留。曲线每一点使用
-当时的持久化快照与生产遥测。基础设施故障和中止运行保留已有轨迹，其
-`formal_endpoint_available` 为 false，正式曲线无 `final` 点。
+生产 Token、墙钟秒数和生产成本主要除以 **`valid_built`（主交付分母）** 输出 `valid_primary_tasks_per_100k_tokens`、`valid_primary_tasks_per_hour`、`tokens_per_valid_deliverable`、`wall_seconds_per_valid_deliverable` 与 `cost_per_valid_deliverable`（同时兼容输出 `*_per_valid_asset`）。此外，`Q/C` 报告显式并列输出受保护集 **`verified_non_regression_rate`** 与 **`unverified_protection_rate`**（将缺失单位/断链/供方歧义/求解截断如实列为 `unverified`，不默认算作保持）。分母为零或该项生产遥测未知时返回空值。实际付费、API 等价成本及外部评价投入分别保留。曲线每一点使用当时的持久化快照与生产遥测；基础设施故障和中止运行保留已有轨迹，其 `formal_endpoint_available` 为 false，正式曲线无 `final` 点。
 
 ## 五、双模型分歧处理、三段式人类校准与测量误差报告
 

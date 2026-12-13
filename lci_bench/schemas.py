@@ -105,6 +105,16 @@ def parse_entity_key_str(key: str) -> tuple[str, str, str]:
     return kind.lower(), ident.lower(), version
 
 
+def array(value: Any) -> list[Any]:
+    return [] if value is None else value if isinstance(value, list) else [value]
+
+
+def at(value: Any, *fields: str) -> Any:
+    for field in fields:
+        value = value.get(field) if isinstance(value, dict) else None
+    return value
+
+
 EVALUATION_ROLES = frozenset({"primary_requirement", "diagnostic_checkpoint"})
 ADDITIONAL_ASSET_CLASSES = frozenset({
     "additional_valid_coverage", "valid_supporting_decomposition",

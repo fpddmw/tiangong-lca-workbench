@@ -40,6 +40,7 @@ class TestStoreAndClis(unittest.TestCase):
                 visible_doc_ids=("DOC-001",),
                 goal_payload={"target": "PCE production"},
                 gated_writes=True,
+                capabilities={"mount_tiangong_tools": True},
             )
 
             # Future doc must NOT be physically present in stage corpus

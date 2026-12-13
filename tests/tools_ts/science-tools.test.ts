@@ -48,7 +48,12 @@ test('flow applies SDK, official CLI, local hygiene and waste redlines', t => {
   const updated = JSON.parse(readFileSync(join(root, 'staging/update.json'), 'utf8'));
   assert.match(JSON.stringify(updated), /Updated synthetic data/);
   assert.equal(cli(root, 'flow', 'validate', 'staging/update.json').status, 0);
-  writeFileSync(spec, JSON.stringify({ ...flowSpec, uuid: '31fba8ef-0000-0000-0000-000000000000' }));
+  const localGuardrails = JSON.parse(readFileSync(join(root, '.control/flow-guardrails.json'), 'utf8'));
+  assert.deepEqual(localGuardrails.banned_generic_waste_uuids, []);
+  const syntheticBan = '00000000-0000-4000-8000-000000000499';
+  localGuardrails.banned_generic_waste_uuids = [syntheticBan];
+  writeFileSync(join(root, '.control/flow-guardrails.json'), JSON.stringify(localGuardrails));
+  writeFileSync(spec, JSON.stringify({ ...flowSpec, uuid: syntheticBan }));
   const blocked = cli(root, 'flow', 'build', '--spec', spec, '--output', 'staging/blocked.json');
   assert.equal(blocked.status, 1, blocked.stderr || blocked.stdout);
   assert.equal(JSON.parse(blocked.stdout).files[0].redline_issues[0].code, 'banned-generic-waste-sink');

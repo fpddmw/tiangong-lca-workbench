@@ -7,32 +7,8 @@ import os
 from pathlib import Path
 import sys
 import time
-import uuid
 
-
-def forward_command(command: str, arguments: list[str] | None = None) -> int | None:
-    directory = os.environ.get("LCI_BENCH_COMMAND_QUEUE")
-    if directory is None:
-        return None
-    base = Path(directory) / uuid.uuid4().hex
-    try:
-        cwd = os.getcwd()
-    except OSError:
-        cwd = os.environ.get("PWD")
-    request = {"command": command, "args": sys.argv[1:] if arguments is None else arguments, "cwd": cwd}
-    incoming = base.with_suffix(".incoming")
-    incoming.write_text(json.dumps(request))
-    incoming.rename(base.with_suffix(".request"))
-    response = base.with_suffix(".response")
-    deadline = time.monotonic() + 120
-    while not response.is_file():
-        if time.monotonic() >= deadline:
-            raise TimeoutError("Science command response timed out")
-        time.sleep(0.025)
-    result = json.loads(response.read_text())
-    sys.stdout.write(result["stdout"])
-    sys.stderr.write(result["stderr"])
-    return result["returncode"]
+from .queue_client import forward_command
 
 
 def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_index: Path | None):
@@ -40,7 +16,7 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
     import tempfile
 
     from .official_cli import NODE_BIN, SCIENCE_SANDBOX_ENV, TOOLCHAIN
-    from .paradigm_configs import tiangong_tools_enabled
+    from .paradigm_configs import scientific_feedback_enabled, tiangong_tools_enabled
     from .runtime.sandbox import build_cli_seatbelt_profile, SANDBOX_EXEC
     from .workspace_assets import DOMAIN, INDEX_NAME, REPO_ROOT, verify_assets
 
@@ -52,6 +28,8 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
         raise ValueError("Science command or working directory outside the approved scope")
     if not tiangong_tools_enabled(root):
         raise PermissionError("Science commands require the TianGong tools capability")
+    if native_cli and native_action in {"closure", "projection", "impact-probe"} and not scientific_feedback_enabled(root):
+        raise PermissionError("Scientific feedback commands require the scientific feedback capability")
     if not SANDBOX_EXEC.is_file() or sys.platform != "darwin":
         raise ValueError("Science tools require macOS Seatbelt")
 
@@ -96,8 +74,16 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
 
     pinned = verify_assets()
     target = root / commands[command]
-    from .workspace_assets import sha256
-    checked = [commands[command]] + [name for name in sorted(pinned) if name.startswith("tools/ts/") and name != commands[command]]
+    from .workspace_assets import _SCIENTIFIC_FEEDBACK_TOOL_FILES, sha256
+
+    feedback_on = scientific_feedback_enabled(root)
+    checked = [commands[command]] + [
+        name
+        for name in sorted(pinned)
+        if name.startswith("tools/ts/")
+        and name != commands[command]
+        and (feedback_on or name not in _SCIENTIFIC_FEEDBACK_TOOL_FILES)
+    ]
     for name in checked:
         artifact = root / name
         if artifact.resolve() != artifact or not artifact.is_file() or sha256(artifact) != pinned[name]:
@@ -122,7 +108,7 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
             runtime = [sys.executable, "-B", "-m", "lci_bench.cli_tools", *args]
             can_write_stage = True
         elif public_probe:
-            reads = (root / "db", stage, *py_reads)
+            reads = (root / "db", stage, root / ".bench_mode.json", *py_reads)
             runtime = [sys.executable, "-B", "-m", "lci_bench.checks.science_probe", "impact-probe", *args[1:]]
             can_write_stage = False
         elif native_action == "evidence-pages":
@@ -131,7 +117,7 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
             can_write_stage = False
         else:
             native_runtime = root / TOOLCHAIN
-            reads = (root / "tools/ts", native_runtime / NODE_BIN, Path("/System/Library"), Path("/usr/lib"))
+            reads = (root / "tools/ts", root / ".bench_mode.json", native_runtime / NODE_BIN, Path("/System/Library"), Path("/usr/lib"))
             if native_action in {"flow", "evidence-table"}:
                 reads += (root,)
             if native_action in {"db", "closure", "projection"}:

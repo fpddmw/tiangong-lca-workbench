@@ -1,5 +1,42 @@
 {
-  "schema": "icml-lca-leakage-and-rule-audit.v1",
+  "schema": "icml-lca-leakage-and-rule-audit.v2",
+  "post_ac_purification_refresh": {
+    "date": "2026-12-11",
+    "verified_by": "scripts/audit_leakage_and_rules.py",
+    "guardrail_purity_ok": true,
+    "case_specific_lists_purged": [
+      "banned_generic_waste_prefixes",
+      "banned_generic_waste_uuids",
+      "forbidden_held_m3_flows",
+      "poisoned_providers",
+      "excluded_flows"
+    ],
+    "ef31_protected_families": 94291,
+    "ef31_index_mounted_in_workspaces": false,
+    "skills_provenance": {
+      "schema": "domain/skills/UPSTREAM_PROVENANCE.json",
+      "upstream_adapted_skills": 16,
+      "study_workflow_skills": 3,
+      "legacy_workbench_orchestration_retired": true
+    },
+    "active_materialized_episodes": {
+      "set_a": ["EP-02", "EP-10", "EP-22", "EP-27"],
+      "set_b": [
+        "EP-08",
+        "EP-15",
+        "EP-16",
+        "EP-23R",
+        "EP-24",
+        "EP-28",
+        "EP-29-30-GOV",
+        "PKG-PV-FLUORO-SILICON",
+        "PKG-TEXTILE-02"
+      ],
+      "excluded_unready_candidates": ["EP-14", "EP-17", "PKG-STEEL-METALLURGY"],
+      "all_uuid_overlaps_empty": true,
+      "all_private_markers_empty": true
+    }
+  },
   "summary": {
     "audit_1_ep24_vs_fpddmw": "PASS_ZERO_EP24_LEAKAGE",
     "audit_2_ep23_vs_pkg_steel_metallurgy": "SWAP_TRIGGERED",

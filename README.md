@@ -6,15 +6,16 @@ Unlike heavy multi-role orchestration pipelines, **capability profiles share a s
 
 ## Architecture Overview
 
-1. **Unified TianGong Skill + CLI Base (`domain/` + `tools/`)**:
-   - **19 TianGong Skills (`domain/skills/`)**: `16` official operational Skills from `tiangong-lca/agent-skills` plus `3` first-class workflow-stage Skills (`lci-scientific-modeling` with on-demand `references/{industrial-calculations,waste-treatment,topic-electricity}.md`, `lci-supply-gap-governance`, and `lci-scientific-maintenance`), backed by shared Node launcher `tools/skill_cli/`.
-   - **100% Pure TypeScript / Node.js 24 Tooling (`tools/` -> `.venv/bin/tiangong-lci-tools` & `.venv/bin/tiangong-lca`)**: Zero `.py` files under `tools/`; native zero-dependency Node 24 CLI (`flow`, `closure`, `projection`, `impact-probe`, `evidence-table`, `evidence-pages`, `db`, `corpus`) paired with `@tiangong-lca/cli@0.4.5` (`bench-lca-shim.ts`), with benchmark-internal SciPy/PDF probes and evaluation helpers isolated in `lci_bench/checks/` behind `lci_bench/tool_boundary.py`.
-2. **Primary Capability Profiles & Retained Baselines (`lci_bench/paradigm_configs.py`)**:
-   - `Generic-Native`: Neutral Python + `corpus/` + `db/` + `schemas/` + `cli_commit` (no TianGong tools or Skills).
-   - `TianGong-Tool-Only`: Adds full TianGong CLI & scientific checking tools (`mount_tiangong_tools=True`), without Skills.
-   - `TianGong-Native`: Full unified TianGong capability environment (`Tools + Official Skills + Distilled Shared References`).
-   - `TianGong-Native-Stock`: TianGong Tools + stock upstream Skills only (`mount_skill_references=False`, footer links stripped cleanly).
-   - `TianGong-Native-Audit`: Full `TianGong-Native` with mandatory closure gate and OS-Seatbelt CoT-stripped independent review (`max_review_rounds=2`).
+1. **Unified TianGong Skill + CLI Base (`domain/` + `tools/` + `lci_bench/checks/`)**:
+   - **19 TianGong Skills (`domain/skills/`, [`UPSTREAM_PROVENANCE.json`](domain/skills/UPSTREAM_PROVENANCE.json))**: `16` localized adapted upstream operational Skills from `tiangong-lca/agent-skills` plus `3` study-organized workflow-stage Skills (`lci-scientific-modeling` with on-demand `references/{industrial-calculations,waste-treatment,topic-electricity}.md`, `lci-supply-gap-governance`, and `lci-scientific-maintenance`), backed by shared Node launcher `tools/skill_cli/`.
+   - **Unified TypeScript CLI Interface + Python Scientific Backend (`tools/` -> `.venv/bin/tiangong-lci-tools` & `.venv/bin/tiangong-lca`, zero `.py` files under `tools/`)**: Node 24 TypeScript CLI (`flow`, `closure`, `projection`, `evidence-table`, `db`, `corpus`) paired with `@tiangong-lca/cli@0.4.5` (`bench-lca-shim.ts`) and routing `impact-probe` / `evidence-pages` to the isolated Python scientific backend in `lci_bench/checks/` behind `lci_bench/tool_boundary.py`. Note `domain/guardrails/` enforces universal scientific rules only (zero case-specific overrides).
+2. **Core Capability Profiles & Retained Legacy Baselines (`lci_bench/paradigm_configs.py`)**:
+   - `Generic-Native`: Neutral Python + `corpus/` + `db/` + `schemas/` + `cli_commit` (OS Seatbelt blocks `tools/` and internal host science/eval modules).
+   - `TianGong-Tool-Only`: Adds full TianGong CLI & scientific feedback tools (`mount_tiangong_tools=True, mount_scientific_feedback=True`), without Skills.
+   - `TianGong-Native-Stock`: TianGong Tools + Feedback + 16 localized adapted upstream Skills (`mount_skill_references=False`, mandatory upstream baseline).
+   - `TianGong-Native-NoScientificFeedback`: TianGong basic object/corpus tools + all 19 Skills, with executable scientific feedback (`closure`/`projection`/`impact-probe`) disabled.
+   - `TianGong-Native`: Full unified TianGong capability environment (Tools + Scientific Feedback + all 19 Skills).
+   - `TianGong-Native-Audit`: Full `TianGong-Native` with mandatory closure gate and OS-Seatbelt metadata-blinded independent review (`max_review_rounds=2`).
    - Retained scheduling/gating/maintenance profiles: `DirectAutonomous`, `Strict-Single-Agent`, `Native-Orchestrator`, `ModularRAG-LCA`, `RolePipeline-MAS`, `Autonomous-Gated`, `Autonomous-Review-Gate`, `NoOp`, `DeterministicRule-Repair`.
 3. **Stateless Worker Pool Adapters (`pool_adapters/`)**:
    - Lightweight headless adapters for `dsh` (`dsh_headless.py`) and `devin` (`devin_acp.py`), decoupled from any central board or task-lead daemon.

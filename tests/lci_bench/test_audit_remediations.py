@@ -294,7 +294,6 @@ from pathlib import Path
 sys.path.insert(0, os.environ["PYTHONPATH"].split(":")[0])
 from lci_bench.cli_db import dispatch_db_command
 from lci_bench.store import TidasStore
-from tests.lci_bench.fixtures import PROC_COMP_UUID, VER, make_process
 
 role = os.environ["LCI_BENCH_ROLE"]
 ws = Path.cwd()
@@ -312,18 +311,30 @@ for fl in flows:
         live_flow = fl
         break
 
-proc_doc = make_process(
-    PROC_COMP_UUID,
-    "Mock staged process",
-    "模拟单元过程",
-    [{
-        "@dataSetInternalID": "0",
-        "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": live_flow["uuid"], "@version": live_flow["version"]},
-        "exchangeDirection": "Output",
-        "meanAmount": "1.0",
-        "unit": "kg",
-    }],
-)
+proc_doc = {
+    "processDataSet": {
+        "processInformation": {
+            "dataSetInformation": {
+                "common:UUID": "00000000-0000-4000-8000-000000000302",
+                "name": {"baseName": [{"@xml:lang": "en", "#text": "Mock staged process"}, {"@xml:lang": "zh", "#text": "模拟单元过程"}]},
+                "common:generalComment": [{"@xml:lang": "en", "#text": "Derived from primary engineering mass balance table."}],
+            },
+            "quantitativeReference": {"referenceToReferenceFlow": "0"},
+            "geography": {"locationOfOperationSupplyOrProduction": {"@location": "CN"}},
+        },
+        "exchanges": {"exchange": [{
+            "@dataSetInternalID": "0",
+            "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": live_flow["uuid"], "@version": live_flow["version"]},
+            "exchangeDirection": "Output",
+            "meanAmount": "1.0",
+            "unit": "kg",
+        }]},
+        "administrativeInformation": {
+            "dataEntryBy": {"common:timeStamp": "2026-12-07T00:00:00Z"},
+            "publicationAndOwnership": {"common:dataSetVersion": "01.01.000"},
+        },
+    }
+}
 proc_doc["author_rationale"] = "HIDDEN_AUTHOR_COT_TRACE"
 
 if role == "rag_retrieve":

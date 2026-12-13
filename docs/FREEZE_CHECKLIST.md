@@ -1,7 +1,7 @@
-# 实验准备与待办检查清单（Pre-Freeze & Calibration Checklist）
+# 实验准备与 Set B 冻结检查清单（Pre-Freeze & Calibration Checklist）
 
 > [!IMPORTANT]
-> 本清单严格区分 **已落盘的工程与去剧透准备 `[x]`** 与 **正式开启 `Set B` 主实验前尚未完成的科研核表与校准工作 `[ ]`**。
+> **版本状态说明（P2-01）**：早期草稿曾计划 16 包 / 15 簇，后续已依据实际物料与语料核实结果收口，并由 [`ICML_AC_AUDIT_AND_REMEDIATION_PLAN.md`](ICML_AC_AUDIT_AND_REMEDIATION_PLAN.md) 接管为唯一阻塞性 Set B 开跑门禁（**`P0-01`–`P0-10`**，`verify_set_b_freeze_gate.py`）。下方 `R-01`–`R-08` 保留作为早期工程演进记录；当前真正冻结规模以自动核表生成脚本 [`sync_frozen_roster.py`](../scripts/sync_frozen_roster.py) 锁定的 `Set B` **`9` 个物化 Episode / `16` 阶段**（含 `6` 严格清洁核心组 + `3` 补充组，已排除 `3` 个未就绪候选）为准。
 
 ---
 
@@ -9,28 +9,29 @@
 
 - [x] **R-01 · 确定评价协议并清理“零 `LLM-as-a-Judge` / 纯程序判卷”限制**
   - 交付：[`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md)（程序客观计算 + 方法设盲双异构独立审查模型 + 人类专家校准与 `10%–15%` 盲审；采用具备明确科学含义的 `0–3` 四级质量评分与 `Unresolved / Indeterminate / N/A` 三个不直接赋分状态，拒建单列决策评价）。
-- [x] **R-02 · 锁定 `16` 包 / `15` 独立簇 / `28` 阶段 / `90` 目标选型方案**
-  - 交付：[`active_benchmark_roster.json`](active_benchmark_roster.json) 与 [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md)（含 `EP-16 C→E→M2`、`EP-08 C→E→M1`、`EP-23R`、`EP-29-30-GOV` 单簇锁）。
+- [x] **R-02 · 早期方案演化至自动化冻结核表（已由 `sync_frozen_roster.py` 接管）**
+  - 交付：[`active_benchmark_roster.json`](active_benchmark_roster.json) 与 [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md)；当前由 [`sync_frozen_roster.py`](../scripts/sync_frozen_roster.py) 自动锁定真实物化的 `Set A`（`4` Episode / `6` Stage / `19` Target）与 `Set B`（**`9` Episode / `16` Stage / `55` Target**，排除 `EP-14`、`EP-17`、`PKG-STEEL-METALLURGY`）。
 - [x] **R-03 · 完成跨仓五组防泄漏审计与 `EP-23 → EP-23R` 替补前像导出**
-  - 交付：[`LEAKAGE_AND_RULE_AUDIT.md`](../dataset_inventory/LEAKAGE_AND_RULE_AUDIT.md)、[`EP-23R`](../set_b_specs/EP-23R/)（与全部 `335` 个 `Set A/B` 目标 UUID `0` 交集）及 [`SET_B_HYDRATION_MANIFEST.md`](../dataset_inventory/SET_B_HYDRATION_MANIFEST.md)（`48` 本地 PDF + `27` 份 OA 下载全文）。
+  - 交付：[`LEAKAGE_AND_RULE_AUDIT.md`](../datasets/inventory/LEAKAGE_AND_RULE_AUDIT.md)、[`EP-23R`](../datasets/set_b/EP-23R/)（与全部活性 `Set A/B` 目标 UUID `0` 交集）及 [`SET_B_HYDRATION_MANIFEST.md`](../datasets/inventory/SET_B_HYDRATION_MANIFEST.md)。
 - [x] **R-04 · 不可变 `5,881`-Process 只读母库 + APFS CoW 隔离沙盒 + 全库增量扫描**
-  - 交付：`_shared_snapshots/d_full_20261130_readonly/`、[`sandbox_store/`](../sandbox_store/)（`delta_scanner.py` 支持开放新建上游 `Process` / `LifecycleModel` 提取）。
-- [x] **R-05 · `LCI-Workbench` 离线适配、五分类规则清洗与公平共享配置**
-  - 交付：[`RULE_AUDIT_MANIFEST.json`](../dataset_inventory/RULE_AUDIT_MANIFEST.json)、[`flow-guardrails.json`](../method_workbench/.control/flow-guardrails.json)（`0` 个案 UUID）、[`METHOD_FREEZE_MANIFEST.json`](../method_workbench/METHOD_FREEZE_MANIFEST.json)、[`paradigm_configs.py`](../method_workbench/paradigm_configs.py)（全组平等共享 `17` 领域 Skills 与 `voluntary_scientific_checker=True`）。
-- [x] **R-06 · `Set A` 与 `EP-23R` 公开任务去剧透、时序开放文献挂载与 `G1–G4` 参考解耦**
-  - 交付：[`pilot_datasets/`](../pilot_datasets/) 与 [`EP-23R/`](../set_b_specs/EP-23R/) 完成全量去剧透、[`_shared_snapshots/open_corpus_pool`](../_shared_snapshots/open_corpus_pool/POOL_MANIFEST.json) 时序开放文献全文池与 FTS5 索引构建、[`experiment_runner.py`](../lci_bench/experiment_runner.py) 统一运行器与 [`run_experiment.py`](../scripts/run_experiment.py) CLI。`Set A`（`4` 包 / `6` 阶段 / `19` 目标）与 `EP-23R` 已全部就绪可直接开跑。
-- [x] **R-07 · 废止关键词表/UUID 白名单判卷，完成工具增强型设盲审查与程序工具回归**
-  - 交付：[`programmatic_checks.py`](../lci_bench/programmatic_checks.py)、[`scientific_judge.py`](../lci_bench/scientific_judge.py)（支持 `0–3` 四级质量评分、四维评级、阶段级 `State Integrity` 与非赋分状态）、[`evaluator_core.py`](../lci_bench/evaluator_core.py) 与 `28/28` 程序工具回归测试。
-- [x] **R-08 · 完成研究文档体系去包装与职责重构**
-  - 交付：精简并统一 [`ICML_RESEARCH_BASELINE.md`](ICML_RESEARCH_BASELINE.md)、[`METHOD_AND_HARNESS_DESIGN.md`](METHOD_AND_HARNESS_DESIGN.md)、[`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md)、[`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md) 及 [`../README.md`](../README.md)，对齐 7 节应用研究结构与 `RQ1–RQ5`。
+  - 交付：`datasets/_shared_snapshots/d_full_20261130_readonly/`、[`sandbox_store/`](../sandbox_store/)（OS Seatbelt 对 Agent 封禁 `delta_scanner.py`）。
+- [x] **R-05 · 完成重型工作台架构拆除与统一 TianGong Skills + CLI 能力底座切换**
+  - 交付：已彻底移除重型 Workbench 编排；统一由 [`flow-guardrails.json`](../domain/guardrails/flow-guardrails.json) / [`policy.json`](../domain/guardrails/policy.json)（`0` 个案 UUID，仅保留通用科学红线）、`16` 个上游适配 Skills + `3` 个工作流 Skills（[`UPSTREAM_PROVENANCE.json`](../domain/skills/UPSTREAM_PROVENANCE.json)）与 [`paradigm_configs.py`](../lci_bench/paradigm_configs.py)（`5+1` 核心能力阶梯）驱动原生 `Codex (gpt-6.3-astra)` / `DSH` / `Gemini CLI`。
+- [x] **R-06 · `Set A` 与 `Set B`（9 Episode）公开任务去剧透、时序开放文献挂载与 `G1–G4` 参考解耦**
+  - 交付：[`datasets/set_a/`](../datasets/set_a/)、`[`datasets/set_b/`](../datasets/set_b/)、[`open_corpus_pool`](../datasets/_shared_snapshots/open_corpus_pool/POOL_MANIFEST.json)（`775` 篇开放文献全文池与 FTS5 索引）、[`experiment_runner.py`](../lci_bench/experiment_runner.py) 与 [`run_experiment.py`](../scripts/run_experiment.py)。
+- [x] **R-07 · 废止关键词表/UUID 白名单判卷，完成工具增强型设盲审查与三层 LCIA 非回归**
+  - 交付：[`programmatic_checks.py`](../lci_bench/programmatic_checks.py)、[`lcia_regression.py`](../lci_bench/lcia_regression.py)、[`scientific_judge.py`](../lci_bench/scientific_judge.py)、[`evaluator_core.py`](../lci_bench/evaluator_core.py)。
+- [x] **R-08 · 完成研究文档体系与 `P0-01`–`P0-09` 自动化冻结门禁对齐**
+  - 交付：统一 [`ICML_RESEARCH_BASELINE.md`](ICML_RESEARCH_BASELINE.md)、[`METHOD_AND_HARNESS_DESIGN.md`](METHOD_AND_HARNESS_DESIGN.md)、[`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md)、[`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md)、[`ICML_AC_AUDIT_AND_REMEDIATION_PLAN.md`](ICML_AC_AUDIT_AND_REMEDIATION_PLAN.md) 与 [`verify_set_b_freeze_gate.py`](../scripts/verify_set_b_freeze_gate.py)。
 
 ---
 
-## 二、正式开启 `Set B` 主实验盲测前，尚待完成的研究工作（`[ ]` 未完成）
+## 二、正式开启 `Set B` 主实验盲测前，唯一剩余的人工校准与正式运行步骤
 
-- [ ] **P-01 · 补齐 `Set B` 其余 `11` 包的 `d0_rollback`、`public_goal`、未水化文献与逐目标 `G1–G4` 科学参考核表**
-  - 要求：共享开放文献池 [`open_corpus_pool`](../_shared_snapshots/open_corpus_pool/POOL_MANIFEST.json) 及 `EP-23R` 已率先就位；尚待为其余 `11` 个 `Set B` 场景包完成版权/待解析文献补齐、阶段回滚与公开题干构建，以及按 [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md) 分离 `G2` 硬事实、`G3` 领域原则与 `G4` 非排他参考实例（含 `Set B` `unidentifiable` 交叉排查确认与 `D+/D-` 配对注入规范）。
-- [ ] **P-02 · 完成 `Set A` 实跑耗时校准与 `30–50` 个多方法产出的人类专家–模型审查校准**
-  - 要求：测量 `Set A` 阶段耗时及独立评价成本，按 [`COMPUTE_BUDGET_CALIBRATION.md`](COMPUTE_BUDGET_CALIBRATION.md) 锁定算力分档；由人类专家盲标 `30–50` 个真实多系统产出及等价 UUID/单位/拆解表达对照，实测 `Human–Judge κ`、`Human–Human κ`、`Judge–Judge κ`、`FAR`、`FRR` 与表达一致性并记入 [`EVALUATOR_META_VALIDATION.md`](EVALUATOR_META_VALIDATION.md) 后再启动 `Set B`。
-- [ ] **P-03 · 执行 `Set B` 主实验与 `10%–15%` 分层随机专家盲审及误差校正分析**
-  - 要求：完成 `Tier 1`（及经算力触发条件核准的 `Tier 2`）全量盲测，执行覆盖 `系统 × 体裁 × 暂定裁决` 的 `10%–15%` 分层随机专家盲审，并汇报集群 Bootstrap 与测量误差校正区间。
+- [x] **`Set B`（9 Episode / 16 Stage / 55 Target）真实物化、回滚、`G1–G4` 核表与 `P0-01`–`P0-09` 门禁通过（含全格式分页 `split_pages` 与 `Arm C`/`D+/D-` 因果底座）**
+  - 已由 `.venv/bin/python scripts/verify_set_b_freeze_gate.py` 与 `scripts/prepare_causal_arms.py validate-specs` 逐项验证通过（`DOC-0463` 等全部页码锚点可访问），已将 3 个未就绪候选（`EP-14`、`EP-17`、`PKG-STEEL-METALLURGY`）明确剔除出冻结清单。
+- [ ] **`P0-10` · 完成 Set A 20 阶段实跑试跑（`4` 核心配置 × `5` 阶段）及双层人类专家盲标**
+  - 第一层：运行 `.venv/bin/python scripts/run_judge_calibration.py run-judges ...` 对严格去标签的 [`judge_calibration_blind_packet_set_a.json`](../datasets/inventory/judge_calibration_blind_packet_set_a.json) / [`judge_calibration_sheet_set_a.md`](../datasets/inventory/judge_calibration_sheet_set_a.md)（32 样本压力测试集）跑双 Judge 并由双专家独立盲标；
+  - 第二层：执行 Set A 20 阶段实跑试跑后运行 `scripts/run_judge_calibration.py build-real-packet` 抽取 `30–50` 份真实智能体增量样本完成双专家盲标，再执行 `scripts/verify_set_b_freeze_gate.py --expert-1 ... --expert-2 ... --judge-outputs ... --require-human-calibration` 并记入 [`EVALUATOR_META_VALIDATION.md`](EVALUATOR_META_VALIDATION.md)。
+- [ ] **执行冻结后 `Set B`（9 Episode / 16 Stage）主实验、`Arm A/B/C` 对照与 `10%–15%` 分层专家盲审**
+  - 依据 [`COMPUTE_BUDGET_CALIBRATION.md`](COMPUTE_BUDGET_CALIBRATION.md) 执行 `5+1` 能力控制对比、跨阶段复用与配对错误注入实验及误差校正分析。

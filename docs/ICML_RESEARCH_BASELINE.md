@@ -1,10 +1,7 @@
 # 论文总体蓝图与研究范围说明：AI Agents for Life Cycle Inventory Database Construction and Maintenance
 
 > [!NOTE]
-> 本文档说明整篇论文（目标赛道：**ICML 2027 Application-Driven Machine Learning**，同时兼容环境与工程系统期刊扩展）的研究定位、三项贡献与主张边界、8 页正文结构以及研究问题。
-> 具体系统与实验配置 $\rightarrow$ [`METHOD_AND_HARNESS_DESIGN.md`](METHOD_AND_HARNESS_DESIGN.md)
-> Benchmark 数据集与环境 $\rightarrow$ [`DATASET_AND_ENVIRONMENT_SPEC.md`](DATASET_AND_ENVIRONMENT_SPEC.md)
-> LCI 数据质量与任务完成度评价 $\rightarrow$ [`SCIENTIFIC_EVALUATION_PROTOCOL.md`](SCIENTIFIC_EVALUATION_PROTOCOL.md)
+> 本文档已依据最新 **ICML 2027 AC 立项审计**（[`ICML_AC_AUDIT_AND_REMEDIATION_PLAN.md`](ICML_AC_AUDIT_AND_REMEDIATION_PLAN.md)）更新定位，指向主命题 ***Scientific Agents in Persistent Databases: Domain Knowledge, Verifiable Feedback, and Non-Destructive Knowledge Evolution***。具体配置与实验矩阵见 [`METHOD_AND_HARNESS_DESIGN.md`](METHOD_AND_HARNESS_DESIGN.md)，当前冻结规模以自动核表生成脚本锁定的 [`active_benchmark_roster.json`](active_benchmark_roster.json) 为准。
 
 ---
 
@@ -35,9 +32,9 @@
 
 ## 二、三项收敛贡献与主张边界
 
-1. **Domain-Enabled LCI Agent Application System（领域增强自主 LCI 建库与维护应用系统）**：将通用原生自主智能体与天工专业科学工具（官方 `@tiangong-lca/cli@0.4.5`、离线数据库检索与依赖追踪、`flow_tool` 构造门禁、包闭包校验及只读公开库物理/影响诊断探针 `tools/science_check.py`）和天工官方 `16` 项领域 Skills 及其共享科学参考（`domain/skills/references/`）集成为统一、可审计的领域应用系统（明确界定为已有领域软件基础设施与生产科学经验的体系化整合，而非新多智能体算法）。
-2. **Persistent LCI Benchmark and Open-Ended Evaluation Protocol（真实持久化 LCI Benchmark 与开放式科学评价协议）**：基于 `5,881` 过程耦合库快照、时间去泄漏的一手工业文献池与多阶段真实任务，提出容纳合法多解、透明工程估算、缺证诚实拒建与下游耦合非回归检查的 `G1–G4` + `Q–C–E` 评价协议（结合程序核验、方法设盲双异构 LLM Judge 与人类 LCA 专家校准）。
-3. **Empirical Understanding of Agentic Database Construction（系统性应用实证研究 · *待 Set B 实测填充*）**：通过跨能力层级对照（`Generic-Native` / `TianGong-Tool-Only` / `TianGong-Native` / `TianGong-Native-Stock` / `TianGong-Native-Audit`）、跨阶段三臂复用与 `$D^+/D^-$` 错误注入以及存量维护与重型工作台对照，量化专业工具与专业 Skills 的分层价值，揭示自主智能体在持续建库、错误传播与生产效率上的真实能力边界与典型失败模式。
+1. **Domain-Enabled LCI Agent Application System（面向持久化 LCI 数据库的领域智能体能力环境）**：将通用原生自主智能体与天工领域基础设施（官方 `@tiangong-lca/cli@0.4.5`、`@tiangong-lca/tidas-sdk`、16 个本地化适配上游 Skills）、统一 TypeScript CLI 前端与 Python 科学反馈后端（[`lci_bench/checks/`](../lci_bench/checks/)）以及 3 个研究整理的工作流 Skills（[`domain/skills/`](../domain/skills/)）集成，并与上游团队既有工作严格划清界限。
+2. **Persistent LCI Benchmark and Open-Ended Evaluation Protocol（真实持久化 LCI Benchmark 与开放式科学评价协议）**：基于 `5,881` 过程耦合库快照、时间去泄漏的一手工业文献池与多阶段演化任务（`Set B` 真实冻结规模：`9` 个 Episode / `16` 阶段），提出容纳合法多解、透明估算、合理拒建、三层 LCIA 非回归核验与可识别性冲突复核的 `G1–G4` + `Q–C–E` 评价协议。
+3. **Empirical Understanding of Scientific Agents in Persistent Databases（持久化科学知识演化中的智能体实证认识 · *待 Set B 实测填充*）**：围绕 `Generic-Native` / `TianGong-Tool-Only` / `TianGong-Native-Stock` / `TianGong-Native-NoScientificFeedback` / `TianGong-Native` / `TianGong-Native-Audit` 与跨阶段 `Arm A/B/C` + `$D^+/D^-$`，揭示为何原生智能体在持久化科学库中发生状态污染、过度拒建或跨阶段退化，以及领域工作流知识与可执行反馈如何改变这一演化规律。
 
 ### 主张边界对照
 
@@ -57,16 +54,16 @@
 | **Sec. 2 Task Formulation** | `~0.7p` | 持久化建库状态转移 $(G_t, E_t, D_{t-1}) \to \Delta D_t \to D_t$、四类建库任务焦点（建设准入、扩展复用、Flow 治理、维护非回归）与开放多解约束 |
 | **Sec. 3 Domain-Enabled LCI Agents** | `~1.0p` | 统一天工领域能力体系（工具集 + Skills 及其共享科学参考 + 可选解耦只读审阅）及各检查工具的客观适用边界（不写成多角色流水线） |
 | **Sec. 4 Persistent Benchmark and Evaluation** | `~1.5p` | `5,881` 过程耦合库、时序开放语料池、`Set A/B` 簇划分、`G1–G4` 非排他评价、`Q–C–E` 指标口径（区分主交付 `SVC`、去重额外覆盖与描述性拆分）及防锚定 Judge/专家校准 |
-| **Sec. 5 Experimental Setup** | `~0.7p` | `Generic-Native` / `TianGong-Tool-Only` / `TianGong-Native` 能力隔离挂载、跨阶段三臂与 `$D^+/D^-$` 错误注入、统一资源信封与遥测协议 |
-| **Sec. 6 Results and Analysis** | `~2.5p` | 整体 `SVC`/质量/效率表现（Table 1）、工具 vs Skills 分层增益与持续复用曲线（Figure 2）、错误传播与存量维护非回归（Figure 3）、跨栈稳健性、历史重型工作台效率对照及失败模式解剖 |
-| **Sec. 7 Related Work and Limitations** | `~0.6p` | 对照 2026 相关科学智能体与 LCA 基准研究；诚实陈述独立簇规模、检查器语义边界、跨栈混杂因素与 Judge 偏差测量结果 |
+| **Sec. 5 Experimental Setup** | `~0.7p` | `Generic-Native` / `5+1` 能力隔离挂载（明确复合机制对照解释边界）、跨阶段 `Arm A/B/C` 与 `$D^+/D^-$` 配对受控错误注入、统一资源信封与遥测协议 |
+| **Sec. 6 Results and Analysis** | `~2.5p` | 整体 `SVC`/质量/效率表现（Table 1）、工具 vs Skills 分层增益与跨阶段机制/受控因果剖析（Figure 2–3）、跨栈稳健性、历史重型工作台效率对照及失败模式解剖 |
+| **Sec. 7 Related Work and Limitations** | `~0.6p` | 对照 2026 相关科学智能体与 LCA 基准研究；诚实陈述 `Set B` 独立簇 (`9`) 与多阶段簇 (`5`) 规模、将跨阶段结论定位于机制与受控因果证据、检查器语义边界、跨栈混杂因素与 Judge 校准结果 |
 | **合计（初稿上限）** | **`8.0p`** | — |
 
 ---
 
 ## 四、研究实现边界（`Set A / Set B` 防泄漏与评价铁律）
-1. 严格保持中立底座与各配置之间能力边界清晰：[`workspace_assets.py`](../lci_bench/workspace_assets.py) 按 `mount_tiangong_tools`、`mount_tiangong_skills`、`mount_skill_references` 实施隔离挂载，并由 [`preflight_workspace.py`](../scripts/preflight_workspace.py) 自动验收；
-2. 严禁把 `private_eval/`、EF 3.1 保护表（`ef31-effective-protected-uuid-families.csv.gz`）、`.bench_control/` 或个人路径/密钥带入工作区或追踪文件；
-3. 主评价严格以 `Valid Primary Deliverables` 计算 `SVC = N_valid_primary / N_buildable_primary`，单独汇报去重后的 `Additional Valid Coverage` 与描述性的 `Supporting Decomposition`，绝不以新建 Process 数量奖励过程拆碎；
-4. `tools/science_check.py` 严格只读取 `staging/` 与公开 `db/`，禁止读取任何评测参考或受保护非回归清单；
-5. 具体数据集冻结与校验清单见 [`FREEZE_CHECKLIST.md`](FREEZE_CHECKLIST.md) 与 [`active_benchmark_roster.json`](active_benchmark_roster.json)。
+1. 严格保持能力隔离边界：[`workspace_assets.py`](../lci_bench/workspace_assets.py)、[`tool_boundary.py`](../lci_bench/tool_boundary.py) 与 [`method_drivers.py`](../lci_bench/method_drivers.py) 通过四项 fail-closed 开关与 OS Seatbelt 禁止无权组调用天工工具、科学反馈模块与控制侧文件；
+2. 严禁把 `private_eval/`、EF 3.1 保护表（`ef31-effective-protected-uuid-families.csv.gz`）、`.bench_control/` 或任何历史个案 UUID/路径带入工作区；
+3. 主生产力指标严格以 `valid_primary_deliverables` 计算 `Valid Primary Tasks per Budget` 与 `SVC`，额外资产按语义等价簇去重并与支持性分解分开报告；
+4. [`science_probe.py`](../lci_bench/checks/science_probe.py) 与 [`lcia_regression.py`](../lci_bench/lcia_regression.py) 严格只读 `staging/` 与公开 `db/`，非回归将缺证/歧义/截断如实记为 `unverified`；
+5. Set B 开跑冻结以 [`ICML_AC_AUDIT_AND_REMEDIATION_PLAN.md`](ICML_AC_AUDIT_AND_REMEDIATION_PLAN.md) 与 `scripts/verify_set_b_freeze_gate.py` 10 项门禁为准（[`FREEZE_CHECKLIST.md`](FREEZE_CHECKLIST.md) 已同步）。

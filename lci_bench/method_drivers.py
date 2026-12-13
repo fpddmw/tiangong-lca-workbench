@@ -17,9 +17,40 @@ from typing import Any
 
 from . import REPO_ROOT
 from .cli_commit import _read_gate_mode, commit_staged_changeset
-from .paradigm_configs import tiangong_tools_enabled
+from .paradigm_configs import scientific_feedback_enabled, tiangong_tools_enabled
 from .tool_boundary import scientific_queue
 from .workspace_assets import TIANGONG_WORKFLOW_SKILLS
+
+_HOST_ONLY_LCI_MODULES: tuple[str, ...] = (
+    "lci_bench/calibration_suite.py",
+    "lci_bench/causal_arms.py",
+    "lci_bench/cli_tools.py",
+    "lci_bench/deterministic_repair.py",
+    "lci_bench/evaluator_core.py",
+    "lci_bench/experiment_runner.py",
+    "lci_bench/frozen_review_study.py",
+    "lci_bench/g1_g4_evaluator.py",
+    "lci_bench/host_routing.py",
+    "lci_bench/judge_backends.py",
+    "lci_bench/lcia_regression.py",
+    "lci_bench/method_drivers.py",
+    "lci_bench/offline_references.py",
+    "lci_bench/official_cli.py",
+    "lci_bench/programmatic_checks.py",
+    "lci_bench/scientific_judge.py",
+    "lci_bench/state_gate.py",
+    "lci_bench/timeline_checkpoints.py",
+    "lci_bench/tool_boundary.py",
+    "lci_bench/workspace_assets.py",
+    "lci_bench/checks/cli_guard.py",
+    "lci_bench/checks/content_hygiene.py",
+    "lci_bench/checks/evidence_pages.py",
+    "lci_bench/checks/flow_registry.py",
+    "lci_bench/checks/projection.py",
+    "lci_bench/checks/science_probe.py",
+    "lci_bench/__pycache__",
+    "lci_bench/checks/__pycache__",
+)
 from .host_routing import (
     HostEndpointSpec,
     RoleRoutingConfig,
@@ -249,13 +280,25 @@ def _invoke_cli_session(
                             author_private = (workspace_dir / ".review",) if author else ()
                             immutable = tuple(workspace_dir / name for name in (
                                 ".bench_mode.json", ".control", ".toolchain", ".venv", "tools", "AGENTS.md",
-                                "STAGE_PROMPT.md", "STAGE_TASK.json", "db_baseline", ".agents", "docs", "schemas", "skills", "corpus",
+                                "STAGE_PROMPT.md", "STAGE_TASK.json", "public_goal.json", "pre_revision_candidates",
+                                "db_baseline", ".agents", "docs", "schemas", "skills", "corpus",
                             ))
                             gated_db = (workspace_dir / "db",) if author and any(_read_gate_mode(workspace_dir)) else ()
                             env_map.update(LCI_BENCH_WORKSPACE=str(workspace_dir),
                                            LCI_BENCH_OFFLINE_DB_DIR=str(workspace_dir / "db"))
                             tools_enabled = tiangong_tools_enabled(workspace_dir)
-                            unavailable_tools = () if tools_enabled else (REPO_ROOT / "tools",)
+                            feedback_enabled = scientific_feedback_enabled(workspace_dir)
+                            host_internal_denied = (*(REPO_ROOT / rel for rel in _HOST_ONLY_LCI_MODULES), REPO_ROOT / "domain")
+                            unavailable_tools = host_internal_denied if tools_enabled else (
+                                *host_internal_denied,
+                                REPO_ROOT / "tools",
+                            )
+                            if tools_enabled and not feedback_enabled:
+                                unavailable_tools = (
+                                    *unavailable_tools,
+                                    REPO_ROOT / "tools/ts/src/closure.ts",
+                                    REPO_ROOT / "tools/ts/src/projection.ts",
+                                )
                             installed_cli = shutil.which("tiangong-lca") if not tools_enabled else None
                             if installed_cli:
                                 unavailable_tools += (Path(installed_cli),)
@@ -471,6 +514,12 @@ def _aggregate_invocations(
             **spec.workspace_capabilities,
             "allow_native_subagents": bool(spec.allow_native_subagents),
             "explicit_native_orchestrator": spec.key == "native_orchestrator",
+            "network_policy": {
+                "agent_session_model_api_allowed": True,
+                "science_tools_deny_network": True,
+                "sandbox_mode": "macos_seatbelt",
+                "disclosure": "Agent harness requires upstream model API access; science tools execute strictly under deny-network Seatbelt.",
+            },
             "routing": routing_config.to_frozen_dict(),
         },
     }
@@ -516,7 +565,7 @@ def run_direct_autonomous(
         )
         + "- After staging under `staging/`, commit via:\n"
         + "  `python3 -m lci_bench.cli_commit --stage-root . --disable-state-gate --disable-review-gate`\n\n"
-        + (_BENCHMARK_CLI_NOTE if spec.mount_tiangong_tools else
+        + (_BENCHMARK_CLI_NOTE if spec.mount_scientific_feedback else
            "python3 -m lci_bench.cli_corpus --stage-root . --help\n")
     )
     inv = _invoke_cli_session(
@@ -1026,7 +1075,6 @@ def dispatch_agent_paradigm(
     max_stage_tokens: int | None = None,
     max_concurrency: int = 4,
     checkpoint_interval_seconds: float = 300.0,
-    allow_astra: bool = False,
     allow_degraded_sandbox: bool = False,
     require_complete_telemetry: bool = False,
 ) -> dict[str, Any]:
@@ -1036,7 +1084,6 @@ def dispatch_agent_paradigm(
         routing_config_path=routing_config_path,
         host_cmd=host_cmd,
         cli_harness=cli_harness,
-        allow_astra=allow_astra,
     )
     if spec.key == "tiangong_native_audit" and routing_config.profile_name == "homo-codex":
         routing_config = replace(routing_config, role_chains={})
@@ -1057,7 +1104,7 @@ def dispatch_agent_paradigm(
     recorder.start()
     try:
         if spec.key in {"direct_autonomous", "strict_single_agent", "generic_native", "tiangong_tool_only",
-                        "tiangong_native", "tiangong_native_stock"}:
+                        "tiangong_native", "tiangong_native_stock", "tiangong_native_no_feedback"}:
             out = run_direct_autonomous(
                 spec=spec,
                 workspace_dir=workspace_dir,

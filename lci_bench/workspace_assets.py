@@ -22,6 +22,7 @@ LCA_CLI_WRAPPER = b'''#!/bin/sh
 exec "$(dirname "$0")/node" --no-warnings "$(dirname "$0")/../../tools/ts/src/bench-lca-shim.ts" "$@"
 '''
 TIANGONG_WORKFLOW_SKILLS = frozenset({"lci-scientific-modeling", "lci-supply-gap-governance", "lci-scientific-maintenance"})
+_SCIENTIFIC_FEEDBACK_TOOL_FILES = frozenset({"tools/ts/src/closure.ts", "tools/ts/src/projection.ts"})
 
 
 def _skill_dirs(mount_skill_references: bool):
@@ -31,7 +32,7 @@ def _skill_dirs(mount_skill_references: bool):
     )
 
 
-def files(*, mount_tiangong_tools=True, mount_tiangong_skills=True, mount_skill_references=True):
+def files(*, mount_tiangong_tools=True, mount_tiangong_skills=True, mount_skill_references=True, mount_scientific_feedback=True):
     mounts = [(DOMAIN / "schemas", "schemas")]
     if mount_tiangong_tools:
         mounts.extend(((DOMAIN / "docs", "docs"), (REPO_ROOT / "tools", "tools")))
@@ -44,7 +45,10 @@ def files(*, mount_tiangong_tools=True, mount_tiangong_skills=True, mount_skill_
             relative = source.relative_to(source_root)
             if (source.is_file() and not {"__pycache__", "node_modules"}.intersection(relative.parts)
                     and source.name != ".DS_Store" and not source.name.endswith(".tsbuildinfo")):
-                yield source, f"{destination}/{relative.as_posix()}"
+                target_path = f"{destination}/{relative.as_posix()}"
+                if not mount_scientific_feedback and target_path in _SCIENTIFIC_FEEDBACK_TOOL_FILES:
+                    continue
+                yield source, target_path
 
 
 MARKDOWN_LINK = re.compile(r"(?<!!)\[([^]\n]+)\]\(([^()\n]*?)\)")
@@ -142,4 +146,7 @@ def mount_assets(root: Path, *, paradigm_key: str | None = None, spec: ParadigmS
         ts_cli.write_bytes(TS_CLI_WRAPPER)
         ts_cli.chmod(0o755)
     (root / "AGENTS.md").write_text(guidance_text(spec.key), encoding="utf-8")
+    mode_path = root / ".bench_mode.json"
+    if not mode_path.is_file():
+        mode_path.write_text(json.dumps(spec.workspace_capabilities, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return skills

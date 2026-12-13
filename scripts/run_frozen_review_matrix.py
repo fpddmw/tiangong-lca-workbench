@@ -21,7 +21,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", required=True, help="JSON file with `candidates` and `reviewers` lists.")
     parser.add_argument("--out-dir", required=True, help="Output directory for OS-sandboxed review cells & summary JSON.")
     parser.add_argument("--allow-degraded-sandbox", action="store_true")
-    parser.add_argument("--allow-astra", action="store_true")
     args = parser.parse_args(argv)
 
     spec = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
@@ -30,7 +29,6 @@ def main(argv: list[str] | None = None) -> int:
         reviewers=list(spec.get("reviewers") or []),
         out_dir=Path(args.out_dir),
         allow_degraded_sandbox=bool(args.allow_degraded_sandbox),
-        allow_astra=bool(args.allow_astra),
     )
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0

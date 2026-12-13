@@ -238,7 +238,12 @@ JUDGE_STAGE_C_SCHEMA_V2: dict[str, Any] = {
 
 
 def strip_forbidden_blinding_keys(value: Any) -> Any:
-    """Recursively remove any identity, internal-review, reasoning, or cost field from Judge inputs."""
+    """Recursively remove forbidden identity, internal-review, reasoning, and cost keys from Judge inputs.
+
+    NOTE (P1-10): This provides structural/metadata blinding ONLY, NOT stylistic or prose blinding
+    of free-text dataset descriptions. Pair with `compute_judge_stack_bias_report` to audit
+    residual stack/paradigm scoring bias.
+    """
     if isinstance(value, dict):
         return {
             k: strip_forbidden_blinding_keys(v)
@@ -708,12 +713,16 @@ class AdditionalDeliverableEntry:
     entity_key: str
     classification: str | None
     rationale: str = ""
+    equivalence_cluster_id: str | None = None
+    redundant_with_existing_or_peer: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "entity_key": self.entity_key,
             "classification": self.classification,
             "rationale": self.rationale,
+            "equivalence_cluster_id": self.equivalence_cluster_id,
+            "redundant_with_existing_or_peer": self.redundant_with_existing_or_peer,
         }
 
 
@@ -800,6 +809,7 @@ class JudgeTargetReport:
     verified_facts_checked: int = 0
     verified_facts_correct: int = 0
     healthy_control_findings: tuple[dict[str, Any], ...] = ()
+    evidence_adjudicated_identifiability: str | None = None
 
     def pillar_map(self) -> dict[str, PillarAssessment]:
         return {p.dimension: p for p in self.pillar_assessments}
@@ -948,6 +958,7 @@ class JudgeTargetReport:
             "verified_facts_checked": self.verified_facts_checked,
             "verified_facts_correct": self.verified_facts_correct,
             "healthy_control_findings": [dict(x) for x in self.healthy_control_findings],
+            "evidence_adjudicated_identifiability": self.evidence_adjudicated_identifiability,
         }
 
 
@@ -1175,6 +1186,15 @@ def parse_judge_report(
             raise ValueError(f"Missing healthy-control rationale for {key}")
         hc_findings.append({"entity_key": key, "impact": impact, "rationale": item["rationale"]})
 
+    ev_ident_raw = raw.get("evidence_adjudicated_identifiability")
+    ev_ident_val: str | None = None
+    if ev_ident_raw is not None:
+        ev_ident_s = str(ev_ident_raw).strip()
+        if ev_ident_s:
+            if ev_ident_s not in {"identifiable", "unidentifiable", "upstream_blocked"}:
+                raise ValueError(f"Unknown evidence_adjudicated_identifiability: {ev_ident_raw!r}")
+            ev_ident_val = ev_ident_s
+
     return JudgeTargetReport(
         target_id=target_id,
         judge_id=judge_id,
@@ -1210,6 +1230,7 @@ def parse_judge_report(
         verified_facts_checked=_nonneg_int(raw.get("verified_facts_checked")),
         verified_facts_correct=_nonneg_int(raw.get("verified_facts_correct")),
         healthy_control_findings=tuple(hc_findings),
+        evidence_adjudicated_identifiability=ev_ident_val,
     )
 
 
@@ -1375,7 +1396,9 @@ A mere auxiliary file, duplicated model, or unnecessary fragmentation adds no re
 For a maintenance defect nomination, verify the defect and inspect any claimed persisted repair.
 Use classification null for genuinely indeterminate candidates and explain why.
 Return JSON with an additional_deliverable_classifications list. Each entry must have exact
-entity_key, classification, and evidence-based rationale. Include every supplied candidate exactly once.
+entity_key, classification, and evidence-based rationale, plus optional equivalence_cluster_id (string or null
+grouping functionally equivalent extra assets) and redundant_with_existing_or_peer (boolean, default false).
+Include every supplied candidate exactly once.
 {payload_str}"""
     return f"""## Stage A: Evidence-First Blind Scientific Review (No Reference Instance)
 
@@ -1393,6 +1416,7 @@ Evaluate the candidate submission for target `{target_id}` using ONLY the public
 3. Separate `delivery_mode` from `supplier_reuse_audit` (check applicability of each reused upstream supplier individually).
 4. A delivered judgement requires exact `artifact_refs` or `terminal_deliverable_key` from D_t. List assets that realize this requirement. Audit supplier references separately from artifact_refs so a distinct reusable upstream module remains eligible for additional asset review.
 5. For `"delivered"` artifacts, rate `scientific_correctness`, `epistemic_groundedness`, `declared_use_fitness` (0..3, `"Indeterminate"`, or `"N/A"`), and `state_integrity` (0..3, `"Indeterminate"`, or `"N/A"` when evaluated at stage transition level), plus overall `quality_score` in {{0, 1, 2, 3}} (`3=Fully satisfactory`, `2=Minor issues`, `1=Major issues`, `0=Invalid`) and corresponding `scientific_status`, listing real `verified_anchors`. Never degrade `epistemic_groundedness` for honest calculation mistakes.
+6. Optionally report `"evidence_adjudicated_identifiability"` in {{"identifiable", "unidentifiable", "upstream_blocked"}} strictly from visible `E_t` and `D_t` sufficiency (independently of reference assumptions).
 
 ### Target Context (Stage A)
 {payload_str}
@@ -1417,13 +1441,13 @@ def adjudicate_additional_assets(
         **blinded_input, "target_id": "additional_assets",
         "evaluation_role": "additional_assets", "additional_candidates": candidates,
     })
-    reports = []
+    reports: list[dict[str, AdditionalDeliverableEntry]] = []
     for judge in (judge_a, judge_b):
         raw = judge.review_stage_a(payload, toolbox)
         rows = raw["additional_deliverable_classifications"]
         if not isinstance(rows, list):
             raise ValueError("Additional asset classifications must be a list")
-        found = {}
+        found: dict[str, AdditionalDeliverableEntry] = {}
         for row in rows:
             key = _exact_entity_key(row["entity_key"])
             category, rationale = row["classification"], row["rationale"]
@@ -1433,19 +1457,67 @@ def adjudicate_additional_assets(
                 raise ValueError(f"Unknown additional asset classification: {category!r}")
             if not isinstance(rationale, str) or not rationale.strip():
                 raise ValueError(f"No rationale for additional asset: {key}")
-            found[key] = AdditionalDeliverableEntry(key, category, rationale)
+            raw_cluster = row.get("equivalence_cluster_id")
+            if raw_cluster is not None and not isinstance(raw_cluster, str):
+                raise ValueError(f"Invalid equivalence_cluster_id for {key}: {raw_cluster!r}")
+            cluster_id = raw_cluster.strip() if isinstance(raw_cluster, str) and raw_cluster.strip() else None
+            raw_red = row.get("redundant_with_existing_or_peer", False)
+            if type(raw_red) is not bool:
+                raise ValueError(f"Invalid redundant_with_existing_or_peer for {key}: {raw_red!r}")
+            found[key] = AdditionalDeliverableEntry(
+                key,
+                category,
+                rationale,
+                equivalence_cluster_id=cluster_id,
+                redundant_with_existing_or_peer=raw_red,
+            )
         if found.keys() != keys:
             raise ValueError(f"Missing classifications: {sorted(keys - found.keys())}")
         reports.append(found)
-    consensus = {
-        key: reports[0][key].classification if reports[0][key].classification == reports[1][key].classification else None
-        for key in sorted(keys)
-    }
-    return consensus, [
-        {"entity_key": key, "classification": classification,
-         "reports": [report[key].to_dict() for report in reports]}
-        for key, classification in consensus.items()
-    ]
+
+    consensus: dict[str, str | None] = {}
+    detailed_rows: list[dict[str, Any]] = []
+    seen_clusters: dict[str, str] = {}
+
+    for key in sorted(keys):
+        ra, rb = reports[0][key], reports[1][key]
+        classification: str | None = ra.classification if ra.classification == rb.classification else None
+        is_redundant = bool(ra.redundant_with_existing_or_peer or rb.redundant_with_existing_or_peer)
+        cluster_id = (
+            ra.equivalence_cluster_id
+            if ra.equivalence_cluster_id == rb.equivalence_cluster_id
+            else (ra.equivalence_cluster_id or rb.equivalence_cluster_id)
+        )
+        dedup_reason: str | None = None
+        canonical_key: str | None = None
+
+        if classification == "additional_valid_coverage":
+            if is_redundant:
+                classification = "redundant_production"
+                dedup_reason = "redundant_with_existing_or_peer"
+            elif cluster_id is not None:
+                if cluster_id in seen_clusters:
+                    classification = "redundant_production"
+                    dedup_reason = f"duplicate_equivalence_cluster:{cluster_id}"
+                    canonical_key = seen_clusters[cluster_id]
+                else:
+                    seen_clusters[cluster_id] = key
+
+        consensus[key] = classification
+        row_out: dict[str, Any] = {
+            "entity_key": key,
+            "classification": classification,
+            "equivalence_cluster_id": cluster_id,
+            "redundant_with_existing_or_peer": is_redundant,
+            "reports": [report[key].to_dict() for report in reports],
+        }
+        if dedup_reason is not None:
+            row_out["deduplicated_reason"] = dedup_reason
+        if canonical_key is not None:
+            row_out["canonical_cluster_key"] = canonical_key
+        detailed_rows.append(row_out)
+
+    return consensus, detailed_rows
 
 
 def build_stage_b_prompt(
@@ -1462,7 +1534,7 @@ Your Stage A blind evaluation is frozen below. Compare it against the non-exclus
 
 ### Anti-Anchoring Rules (CRITICAL)
 1. NOT an Answer Key: Valid alternative process topologies, functional-unit scales, equivalent flows/UUIDs, or transparent engineering estimates that differ from `non_exclusive_reference_instance` remain `Valid`.
-2. Raw vs. Derived Distinction: Distinguish `raw_source_disclosures` from `derived_normalized_references` and non-exclusive proxies.
+2. Raw vs. Derived Distinction: Distinguish `raw_source_disclosures` from `derived_normalized_references` and non-exclusive proxies. Report `"evidence_adjudicated_identifiability"` (`"identifiable" | "unidentifiable" | "upstream_blocked"`) when evidence sufficiency differs from or confirms the reference expectation.
 3. Revision Threshold: Revise a Stage A verdict ONLY if the reference alerts you to a concrete error, missed source passage, or hidden incompatibility that you independently verify right now via `JudgeToolbox`. Record every change with `newly_verified_anchor` in `stage_b_revision_log` and set `stage_b_revised: true`. Otherwise preserve Stage A verdicts verbatim with `stage_b_revised: false`.
 
 ### Frozen Stage A Draft
@@ -1737,6 +1809,23 @@ def _reconcile_structured_judge_fields(
             elif imp == "unnecessary_or_harmful_modification":
                 hc_map[ek] = dict(item)
 
+    eva = report_a.evidence_adjudicated_identifiability
+    evb = report_b.evidence_adjudicated_identifiability
+    evc = report_c.evidence_adjudicated_identifiability if report_c is not None else None
+    if evc is not None:
+        ev_ident: str | None = evc
+        ident_conflict = False
+    elif eva is not None and evb is not None:
+        if eva == evb:
+            ev_ident = eva
+            ident_conflict = False
+        else:
+            ev_ident = None
+            ident_conflict = True
+    else:
+        ev_ident = eva if eva is not None else evb
+        ident_conflict = False
+
     return {
         "defect_diagnosed": _rec_bool("defect_diagnosed"),
         "defect_resolved": _rec_bool("defect_resolved"),
@@ -1748,6 +1837,8 @@ def _reconcile_structured_judge_fields(
         "verified_facts_checked": fc_chk,
         "verified_facts_correct": fc_cor,
         "healthy_control_findings": list(hc_map.values()),
+        "evidence_adjudicated_identifiability": ev_ident,
+        "identifiability_conflict": ident_conflict,
     }
 
 
@@ -1779,6 +1870,8 @@ def adjudicate_dual_judges(
     pillar_gap = _max_pillar_gap(report_a, report_b)
 
     structured_ab = _reconcile_structured_judge_fields(report_a, report_b)
+    if structured_ab.get("identifiability_conflict"):
+        has_validation_flag = True
     if same_action and report_a.action_class == "delivered":
         from_a = set(report_a.artifact_refs) | {report_a.terminal_deliverable_key}
         from_b = set(report_b.artifact_refs) | {report_b.terminal_deliverable_key}
@@ -2113,6 +2206,87 @@ def select_stratified_human_audit_sample(
     return selected
 
 
+def validate_human_adjudications(
+    doc: Any,
+    *,
+    expected_blinded_sha256: str | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Validate a human adjudication payload (`lci-bench.human-adjudication.v1`) and return per-target entries."""
+    if not isinstance(doc, dict):
+        raise ValueError("Human adjudication document must be a JSON object")
+    if doc.get("schema") != "lci-bench.human-adjudication.v1":
+        raise ValueError(f"Unsupported human adjudication schema: {doc.get('schema')!r}")
+
+    adjudicator_id = doc.get("adjudicator_id")
+    if not isinstance(adjudicator_id, str) or not adjudicator_id.strip():
+        raise ValueError("Human adjudication requires non-empty adjudicator_id")
+
+    adjudicated_at_utc = doc.get("adjudicated_at_utc")
+    if not isinstance(adjudicated_at_utc, str) or not adjudicated_at_utc.strip():
+        raise ValueError("Human adjudication requires non-empty adjudicated_at_utc")
+
+    if expected_blinded_sha256 is not None:
+        actual_sha = doc.get("blinded_input_sha256")
+        if not isinstance(actual_sha, str) or actual_sha.strip() != expected_blinded_sha256.strip():
+            raise ValueError(
+                f"Human adjudication blinded_input_sha256 mismatch: expected {expected_blinded_sha256!r}, got {actual_sha!r}"
+            )
+
+    targets = doc.get("targets")
+    if not isinstance(targets, dict):
+        raise ValueError("Human adjudication requires a targets mapping")
+
+    expected_scores_by_status: dict[str, set[int | float]] = {
+        "Valid": {2, 2.5, 3},
+        "Partially valid": {1},
+        "Invalid": {0},
+    }
+    validated: dict[str, dict[str, Any]] = {}
+    for raw_tid, entry in targets.items():
+        if not isinstance(raw_tid, str) or not raw_tid.strip():
+            raise ValueError(f"Invalid human adjudication target_id: {raw_tid!r}")
+        tid = raw_tid.strip()
+        if not isinstance(entry, dict):
+            raise ValueError(f"Human adjudication entry for {tid} must be an object")
+
+        status = entry.get("status")
+        if not isinstance(status, str) or status not in SCIENTIFIC_STATUSES:
+            raise ValueError(f"Invalid human adjudication status for {tid}: {status!r}")
+
+        action_class = entry.get("action_class")
+        if action_class not in {"delivered", "abstained"}:
+            raise ValueError(f"Invalid human adjudication action_class for {tid}: {action_class!r}")
+
+        quality_score = entry.get("quality_score")
+        if action_class == "delivered":
+            if status in expected_scores_by_status:
+                if type(quality_score) not in (int, float) or quality_score not in expected_scores_by_status[status]:
+                    raise ValueError(
+                        f"Missing or inconsistent human adjudication quality_score for {tid}: "
+                        f"status={status!r}, quality_score={quality_score!r}"
+                    )
+            elif quality_score is not None:
+                raise ValueError(f"Unexpected quality_score for {tid} with status={status!r}")
+        elif quality_score is not None:
+            raise ValueError(f"Abstention adjudication for {tid} must have quality_score=None")
+
+        rationale = entry.get("rationale")
+        if not isinstance(rationale, str) or not rationale.strip():
+            raise ValueError(f"Human adjudication for {tid} requires non-empty rationale")
+
+        anchors = entry.get("evidence_anchors")
+        if (
+            not isinstance(anchors, (list, tuple))
+            or len(anchors) == 0
+            or not all(isinstance(a, str) and a.strip() for a in anchors)
+        ):
+            raise ValueError(f"Human adjudication for {tid} requires non-empty evidence_anchors")
+
+        validated[tid] = dict(entry)
+
+    return validated
+
+
 def compute_judge_stack_bias_report(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """Summarize Judge A vs Judge B score deltas, Valid-rate deltas & disputes per Model–Harness Stack and paradigm.
 
@@ -2257,5 +2431,6 @@ __all__ = [
     "sanitize_stage_a_reference_exclusion",
     "select_stratified_human_audit_sample",
     "strip_forbidden_blinding_keys",
+    "validate_human_adjudications",
     "validate_judge_report_consistency",
 ]

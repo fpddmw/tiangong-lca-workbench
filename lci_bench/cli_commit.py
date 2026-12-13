@@ -19,7 +19,6 @@ from .review_gate import (
     verify_review_receipt_for_commit,
 )
 from .schemas import canonical_json_bytes, hash_state_commit, sha256_bytes
-from .state_gate import check_workspace_closure
 
 ReviewerCallback = Callable[[dict[str, Any]], Union[str, dict[str, Any]]]
 
@@ -154,17 +153,20 @@ def commit_staged_changeset(
     if not (db_dir / "lci_store.sqlite").is_file():
         raise FileNotFoundError("Atomic submission requires a CoW database")
 
-    closure_report = (
-        check_workspace_closure(
+    if enable_state_gate:
+        from .state_gate import check_workspace_closure
+
+        closure_report = check_workspace_closure(
             stage_root, staging_dir=staging_dir,
             manifest_path=manifest_path,
             require_manifest=require_manifest,
             pinned_keys=pinned_keys,
             allow_in_place_keys=allow_in_place_keys,
         )
-        if enable_state_gate
-        else {"schema": "lci-bench.state-closure-report.v1", "ok": True, "issues": [], "warnings": [], "projection": {}}
-    )
+    else:
+        closure_report = {
+            "schema": "lci-bench.state-closure-report.v1", "ok": True, "issues": [], "warnings": [], "projection": {}
+        }
     if enable_state_gate and not closure_report["ok"]:
         return {
             "committed": False,

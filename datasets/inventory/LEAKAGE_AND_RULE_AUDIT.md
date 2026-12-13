@@ -1,8 +1,12 @@
-# Gate, Skills Partition & 5-Pair Cross-Exposure Audit (`P0-04`, `P0-05`, `P0-07`)
+# Gate, Skills Partition & 5-Pair Cross-Exposure Audit (`P0-01`, `P0-04`, Skills Provenance)
 
-> Generated reproducibly by `experiments/scripts/audit_leakage_and_rules.py`. All sibling repositories read-only; all PII, home paths, personal handles, account UUIDs, and tokens stripped.
+> **Post-Purification Superseding Status (`2026-12-11`, `audit_leakage_and_rules.py` Live Verified)**:
+> - **Guardrails Purified (`P0-01`)**: Emptied all 5 case-specific lists in [`flow-guardrails.json`](../../domain/guardrails/flow-guardrails.json), removed fallback UUID lists in `tools/ts/src/guardrails.ts` and `lci_bench/checks/flow_registry.py`, and stripped case UUIDs from Skill references (`guardrail_purity.ok = true`). Note EF 3.1 protected-family checks (`94,291` families) execute strictly behind `tool_boundary.py` (`index_mounted = false`).
+> - **Unified Domain Capabilities (`16 + 3 = 19` Skills)**: Retired legacy `LCI-Workbench` orchestration (`workbench-card-runner`, `workbench-package-lead`) and platform-ops exclusions in favor of [`UPSTREAM_PROVENANCE.json`](../../domain/skills/UPSTREAM_PROVENANCE.json) (**16 upstream-adapted `tiangong-lca/agent-skills` + 3 study workflow Skills**).
+> - **Active Materialized Episodes (`4` Set A + `9` Set B = `13` Episodes)**: All `13` active episodes pass `scripts/audit_leakage_and_rules.py` (`0` private markers, `0` UUID overlaps); `EP-14`, `EP-17`, and `PKG-STEEL-METALLURGY` remain excluded per [`active_benchmark_roster.json`](../../docs/active_benchmark_roster.json).
+> - Sections 1–4 below retain the historical 2026-12-08 cross-exposure baseline audit for provenance traceability.
 
-## 1. Executive Summary & Action Flags
+## 1. Historical Baseline Summary & Action Flags (2026-12-08)
 
 | Gate / Audit | Status / Flag | Verified Key Metric | Reference Artifact |
 | --- | :---: | --- | --- |

@@ -45,15 +45,8 @@ def evaluate_submission(
     elif isinstance(g1_g4_reference, dict):
         ref_doc = g1_g4_reference
 
-    combined_pinned = list(pinned_keys)
-    ref_targets = ref_doc.get("targets") or {}
-    targets_list = (manifest_doc or {}).get("targets") or []
-    for t_entry in targets_list:
-        if isinstance(t_entry, dict) and t_entry.get("target_id"):
-            tid = str(t_entry["target_id"])
-            for pk in (ref_targets.get(tid, {}).get("G4") or {}).get("T_pin_protected_consumers") or []:
-                if pk not in combined_pinned:
-                    combined_pinned.append(pk)
+    # Protection scope comes strictly from trusted control pinned_keys (manifest-invariant, P0-06).
+    combined_pinned = list(dict.fromkeys(pinned_keys))
 
     pack = build_programmatic_verification_pack(
         db_dir=db_dir,

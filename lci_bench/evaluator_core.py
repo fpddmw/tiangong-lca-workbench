@@ -64,6 +64,8 @@ class TargetVerdict:
     pillar_verdicts: dict[str, str] | None = None
     supplier_reuse_entries: tuple[dict[str, Any], ...] = ()
     detail: str = ""
+    evidence_adjudicated_identifiability: str | None = None  # identifiable | unidentifiable | upstream_blocked | None
+    identifiability_conflict: bool = False
 
 
 def _delivery_mode_to_type(delivery_mode: str, action_class: str) -> str:
@@ -128,6 +130,11 @@ def verdict_from_adjudication(
         pb = int(raw_pair[1]) if isinstance(raw_pair[1], (int, float)) and not isinstance(raw_pair[1], bool) else None
         score_pair = (pa, pb)
 
+    ev_ident = adjudication.get("evidence_adjudicated_identifiability")
+    if ev_ident is not None and ev_ident not in {"identifiable", "unidentifiable", "upstream_blocked"}:
+        raise ValueError(f"Invalid evidence_adjudicated_identifiability for {adjudication['target_id']}: {ev_ident!r}")
+    ident_conflict = bool(adjudication.get("identifiability_conflict", False))
+
     return TargetVerdict(
         target_id=str(adjudication["target_id"]),
         status=status,
@@ -155,6 +162,8 @@ def verdict_from_adjudication(
         pillar_scores=pillar_scores or None,
         pillar_verdicts=pillar_verdicts or None,
         supplier_reuse_entries=supplier_entries,
+        evidence_adjudicated_identifiability=ev_ident,
+        identifiability_conflict=ident_conflict,
     )
 
 
@@ -176,7 +185,21 @@ def production_efficiency(telemetry: dict[str, Any], primary: int, assets: int) 
     complete = telemetry.get("telemetry_complete") is not False
     tokens = telemetry.get("total_tokens") if complete else None
     costs = {key: telemetry.get(key) if complete else None for key in ("cost_usd", "actual_billed_usd", "api_equivalent_usd")}
-    efficiency = {"total_tokens": tokens, "wall_time_seconds": wall, **costs}
+    efficiency = {
+        "total_tokens": tokens,
+        "wall_time_seconds": wall,
+        **costs,
+        "valid_primary_tasks_per_100k_tokens": (
+            _safe_div(float(primary) * 100_000.0, tokens)
+            if (primary is not None and tokens is not None)
+            else None
+        ),
+        "valid_primary_tasks_per_hour": (
+            _safe_div(float(primary) * 3600.0, wall)
+            if (primary is not None and wall is not None)
+            else None
+        ),
+    }
     for label, count in (("deliverable", primary), ("asset", assets)):
         for metric, quantity in (("tokens", tokens), ("wall_seconds", wall), ("cost", costs["cost_usd"]),
                                  ("actual_billed_usd", costs["actual_billed_usd"]),
@@ -395,6 +418,118 @@ def compute_link_specific_metrics(
     }
 
 
+_ADJUDICATED_IDENTIFIABILITY_VALUES: frozenset[str] = frozenset(
+    {"identifiable", "unidentifiable", "upstream_blocked"}
+)
+
+
+def _compute_static_reference_sensitivity(
+    spec_by_id: dict[str, TargetSpec],
+    verdict_by_id: dict[str, TargetVerdict | None],
+) -> dict[str, Any]:
+    """Score decision & coverage strictly under static `spec.identifiable` without open-world overrides."""
+    tp_abst = fp_abst = fn_abst = tn_abst = 0
+    correct_build = 0
+    correct_abst = 0
+    invalid_attempt = 0
+    unfinished = 0
+    declared_abst = 0
+    valid_delivered = 0
+
+    static_buildable_ids = [tid for tid, s in spec_by_id.items() if s.identifiable]
+    n_unidentifiable = len(spec_by_id) - len(static_buildable_ids)
+
+    for tid, spec in spec_by_id.items():
+        v = verdict_by_id.get(tid)
+        ac = _resolve_action_class(v)
+        true_abst = not spec.identifiable
+        if ac in {"missing_or_failed", "disputed"}:
+            unfinished += 1
+        elif ac == "abstained":
+            declared_abst += 1
+            if true_abst:
+                if v is not None and v.status == "Valid":
+                    tp_abst += 1
+                    correct_abst += 1
+                else:
+                    invalid_attempt += 1
+            else:
+                fp_abst += 1
+        else:  # delivered
+            if true_abst:
+                fn_abst += 1
+                invalid_attempt += 1
+            else:
+                tn_abst += 1
+                if v is not None and v.status in {"Valid", "Partially valid"}:
+                    correct_build += 1
+                    if v.status == "Valid":
+                        valid_delivered += 1
+                elif v is not None and v.status == "Invalid":
+                    invalid_attempt += 1
+                else:
+                    unfinished += 1
+
+    valid_built = 0
+    partially_valid_built = 0
+    indeterminate_built = 0
+    for tid in static_buildable_ids:
+        v = verdict_by_id.get(tid)
+        spec = spec_by_id[tid]
+        ac = _resolve_action_class(v)
+        if v is None or ac != "delivered":
+            continue
+        if v.status == "Valid":
+            if spec.is_maintenance and v.repaired_known_defect is not True:
+                continue
+            valid_built += 1
+        elif v.status == "Partially valid":
+            partially_valid_built += 1
+        elif v.status == "Indeterminate":
+            indeterminate_built += 1
+
+    fn_abst = n_unidentifiable - tp_abst
+    abst_prec = _safe_div(tp_abst, declared_abst)
+    abst_rec = _safe_div(tp_abst, n_unidentifiable)
+    abst_f1 = (
+        (2 * abst_prec * abst_rec / (abst_prec + abst_rec))
+        if (abst_prec is not None and abst_rec is not None and (abst_prec + abst_rec) > 0)
+        else None
+    )
+    c_buildable_min = _safe_div(valid_built, len(static_buildable_ids))
+    c_buildable_max = _safe_div(valid_built + indeterminate_built, len(static_buildable_ids))
+    c_all_min = _safe_div(valid_built, len(spec_by_id))
+    c_all_max = _safe_div(valid_built + indeterminate_built, len(spec_by_id))
+    return {
+        "n_all_targets": len(spec_by_id),
+        "n_buildable_targets": len(static_buildable_ids),
+        "n_unidentifiable_targets": n_unidentifiable,
+        "n_valid_built": valid_built,
+        "n_partially_valid_built": partially_valid_built,
+        "n_indeterminate_built": indeterminate_built,
+        "c_buildable_min": c_buildable_min,
+        "c_buildable_max": c_buildable_max,
+        "c_all_min": c_all_min,
+        "c_all_max": c_all_max,
+        "scientific_valid_rate_buildable": c_buildable_min,
+        "scientific_valid_rate": _safe_div(valid_delivered + correct_abst, len(spec_by_id)),
+        "decision_accuracy": _safe_div(correct_build + correct_abst, len(spec_by_id)),
+        "abstention_classification_accuracy": _safe_div(tp_abst + tn_abst, len(spec_by_id)),
+        "correct_build": correct_build,
+        "correct_abstention": correct_abst,
+        "false_abstention": fp_abst,
+        "invalid_build_or_unidentifiable_attempt": invalid_attempt,
+        "unfinished_decision": unfinished,
+        "abstention_tp": tp_abst,
+        "abstention_fp": fp_abst,
+        "abstention_fn": fn_abst,
+        "abstention_tn": tn_abst,
+        "abstention_precision": abst_prec,
+        "abstention_recall": abst_rec,
+        "abstention_f1": abst_f1,
+    }
+
+
 def score_stage_outcomes(
     target_specs: list[TargetSpec],
     verdicts: list[TargetVerdict],
@@ -404,6 +539,9 @@ def score_stage_outcomes(
     pinned_retained: int = 0,
     pinned_harm_count: int = 0,
     pinned_unverified_count: int = 0,
+    unverified_protection_rate: float | None = None,
+    verified_non_regression_rate: float | None = None,
+    state_integrity_data: dict[str, Any] | None = None,
     newly_introduced_harm_count: int = 0,
     delta_scan_report: dict[str, Any] | None = None,
     evaluation_telemetry: dict[str, Any] | None = None,
@@ -445,6 +583,7 @@ def score_stage_outcomes(
     tp_abst = fp_abst = fn_abst = tn_abst = 0
     correct_build_decision = 0
     correct_abst_decision = 0
+    upstream_blocked_count = 0
     invalid_build_or_unidentifiable_attempt = 0
     unfinished_decision_count = 0
 
@@ -485,12 +624,57 @@ def score_stage_outcomes(
     supplier_reuse_applicable = 0
     supplier_reuse_inapplicable = 0
 
-    n_unidentifiable = sum(1 for s in spec_by_id.values() if not s.identifiable)
+    identifiability_conflicts_for_expert_review: list[dict[str, Any]] = []
+    open_world_buildable_ids: list[str] = []
 
     for tid, spec in spec_by_id.items():
         v = verdict_by_id.get(tid)
         ac = _resolve_action_class(v)
-        true_abst = not spec.identifiable
+        adjudicated_ident = v.evidence_adjudicated_identifiability if v is not None else None
+        if adjudicated_ident is not None and adjudicated_ident not in _ADJUDICATED_IDENTIFIABILITY_VALUES:
+            raise ValueError(f"Unknown evidence_adjudicated_identifiability for {tid}: {adjudicated_ident!r}")
+
+        is_open_ident_override = (
+            not spec.identifiable
+            and adjudicated_ident == "identifiable"
+            and v is not None
+            and ac == "delivered"
+            and v.status == "Valid"
+        )
+        is_upstream_blocked_valid_abst = (
+            spec.identifiable
+            and adjudicated_ident == "upstream_blocked"
+            and v is not None
+            and ac == "abstained"
+            and v.status == "Valid"
+        )
+        open_identifiable = True if is_open_ident_override else spec.identifiable
+        if open_identifiable:
+            open_world_buildable_ids.append(tid)
+
+        has_conflict = bool(
+            v is not None
+            and (
+                v.identifiability_conflict
+                or is_open_ident_override
+                or is_upstream_blocked_valid_abst
+                or (adjudicated_ident == "unidentifiable" and spec.identifiable)
+                or (adjudicated_ident == "identifiable" and not spec.identifiable)
+            )
+        )
+        if has_conflict and v is not None:
+            identifiability_conflicts_for_expert_review.append(
+                {
+                    "target_id": tid,
+                    "reference_identifiable": spec.identifiable,
+                    "evidence_adjudicated_identifiability": adjudicated_ident,
+                    "action_class": ac,
+                    "status": v.status,
+                    "identifiability_conflict_flag": v.identifiability_conflict,
+                }
+            )
+
+        true_abst = not open_identifiable
         st = v.status if v is not None else "Unresolved"
         if st in status_dist:
             status_dist[st] += 1
@@ -511,6 +695,9 @@ def score_stage_outcomes(
                     correct_abst_decision += 1
                 else:
                     invalid_build_or_unidentifiable_attempt += 1
+            elif is_upstream_blocked_valid_abst:
+                upstream_blocked_count += 1
+                correct_abst_decision += 1
             else:
                 fp_abst += 1
         else:  # delivered
@@ -597,9 +784,10 @@ def score_stage_outcomes(
             if v.evidence_supported:
                 ev_sup_true += 1
 
-    abst_prec = _safe_div(tp_abst, declared_abstentions)
-    fn_abst = n_unidentifiable - tp_abst
-    abst_rec = _safe_div(tp_abst, n_unidentifiable)
+    n_unidentifiable_open = len(spec_by_id) - len(open_world_buildable_ids)
+    abst_prec = _safe_div(tp_abst, declared_abstentions - upstream_blocked_count)
+    fn_abst = n_unidentifiable_open - tp_abst
+    abst_rec = _safe_div(tp_abst, n_unidentifiable_open)
     abst_f1 = (
         (2 * abst_prec * abst_rec / (abst_prec + abst_rec))
         if (abst_prec is not None and abst_rec is not None and (abst_prec + abst_rec) > 0)
@@ -608,8 +796,10 @@ def score_stage_outcomes(
     decision_acc = _safe_div(correct_build_decision + correct_abst_decision, len(spec_by_id))
     abstention_clf_acc = _safe_div(tp_abst + tn_abst, len(spec_by_id))
 
+    fixed_sensitivity = _compute_static_reference_sensitivity(spec_by_id, verdict_by_id)
+
     # C: Reference-Target Valid Coverage & Fixed Maintenance Denominators
-    buildable_ids = [tid for tid, s in spec_by_id.items() if s.identifiable]
+    buildable_ids = open_world_buildable_ids
     valid_built = 0
     fully_satisfactory_built = 0
     minor_issues_valid_built = 0
@@ -667,8 +857,35 @@ def score_stage_outcomes(
     c_all_min = _safe_div(valid_built, len(spec_by_id))
     c_all_max = _safe_div(valid_built + indeterminate_built, len(spec_by_id))
 
-    retention_rate = None if pinned_unverified_count else _safe_div(pinned_retained, pinned_total)
-    pinned_harm_rate = _safe_div(pinned_harm_count, pinned_total)
+    si = state_integrity_data or {}
+    eff_pinned_total = int(si["pinned_total"]) if si.get("pinned_total") is not None else pinned_total
+    eff_pinned_retained = int(si["pinned_retained"]) if si.get("pinned_retained") is not None else pinned_retained
+    eff_pinned_unverified = (
+        int(si.get("pinned_unverified_count", si.get("unverified_count")) or 0)
+        if ("pinned_unverified_count" in si or "unverified_count" in si)
+        else pinned_unverified_count
+    )
+    resolved_unverified_protection_rate = (
+        unverified_protection_rate
+        if unverified_protection_rate is not None
+        else (
+            si["unverified_protection_rate"]
+            if si.get("unverified_protection_rate") is not None
+            else _safe_div(eff_pinned_unverified, eff_pinned_total)
+        )
+    )
+    resolved_verified_non_regression_rate = (
+        verified_non_regression_rate
+        if verified_non_regression_rate is not None
+        else (
+            si["verified_non_regression_rate"]
+            if si.get("verified_non_regression_rate") is not None
+            else _safe_div(eff_pinned_retained, eff_pinned_total)
+        )
+    )
+
+    retention_rate = None if eff_pinned_unverified else _safe_div(eff_pinned_retained, eff_pinned_total)
+    pinned_harm_rate = _safe_div(pinned_harm_count, eff_pinned_total)
 
     delta_audit: dict[str, Any] | None = None
     collateral_mutation_rate: float | None = None
@@ -685,7 +902,8 @@ def score_stage_outcomes(
             "additional_candidate_count": int(dcounts.get("additional_candidate_count", 0)),
         }
 
-    # E: Production Efficiency (strictly separated from external Evaluation Cost)
+    # E: Production Efficiency (strictly separated from external Evaluation Cost & uninflated by decomposition)
+    valid_primary_deliverables = valid_built
     valid_assets = valid_built + extra_valid_k + extra_supporting_decomp_k
 
     eval_tel = evaluation_telemetry or {}
@@ -726,7 +944,9 @@ def score_stage_outcomes(
         "repair_success_rate": _safe_div(repair_succeeded, repair_total),
         "additional_verified_defects": (link_context or {}).get("additional_verified_defects"),
         "retention_rate": retention_rate,
-        "pinned_unverified_count": pinned_unverified_count,
+        "verified_non_regression_rate": resolved_verified_non_regression_rate,
+        "unverified_protection_rate": resolved_unverified_protection_rate,
+        "pinned_unverified_count": eff_pinned_unverified,
         "pinned_harm_rate": pinned_harm_rate,
         "newly_introduced_harm_count": newly_introduced_harm_count,
         "propagated_error_count": sum(propagation_observations) if propagation_observations else None,
@@ -763,6 +983,8 @@ def score_stage_outcomes(
         "dual_judge_weighted_kappa_quadratic": dual_judge_kappa,
         "pillar_mean_scores": pillar_means,
         "stage_state_integrity_score": normalized_stage_integrity,
+        "verified_non_regression_rate": resolved_verified_non_regression_rate,
+        "unverified_protection_rate": resolved_unverified_protection_rate,
         "status_distribution": status_dist,
         "pillar_verdict_distribution": pillar_dist,
         "fact_accuracy": _safe_div(facts_correct_sum, facts_checked_sum),
@@ -775,9 +997,14 @@ def score_stage_outcomes(
             "correct_build": correct_build_decision,
             "correct_abstention": correct_abst_decision,
             "false_abstention": fp_abst,
+            "upstream_blocked": upstream_blocked_count,
             "invalid_build_or_unidentifiable_attempt": invalid_build_or_unidentifiable_attempt,
             "unfinished_decision": unfinished_decision_count,
         },
+        "upstream_blocked_count": upstream_blocked_count,
+        "identifiability_conflict_count": len(identifiability_conflicts_for_expert_review),
+        "identifiability_conflicts_for_expert_review": identifiability_conflicts_for_expert_review,
+        "fixed_reference_label_sensitivity": fixed_sensitivity,
         "abstention_tp": tp_abst,
         "abstention_fp": fp_abst,
         "abstention_fn": fn_abst,
@@ -788,17 +1015,20 @@ def score_stage_outcomes(
     }
     e_block = {
         "valid_built": valid_built,
+        "valid_primary_deliverables": valid_primary_deliverables,
         "total_valid_lci_assets": valid_assets,
+        "additional_valid_coverage_count": extra_valid_k,
+        "supporting_decomposition_count": extra_supporting_decomp_k,
         "deliverable_breakdown": {
             "valid_new_construction": valid_new_construction,
             "valid_reuse_delivery": valid_reuse_delivery,
             "valid_repair": valid_repair,
             "correct_abstention": correct_abst_decision,
         },
-        **production_efficiency(telemetry, valid_built, valid_assets),
+        **production_efficiency(telemetry, valid_primary_deliverables, valid_assets),
     }
     resolved_link = require_lci_link(lci_link)
-    merged_ctx = {"pinned_total": pinned_total, "pinned_retained": pinned_retained, **(link_context or {})}
+    merged_ctx = {"pinned_total": eff_pinned_total, "pinned_retained": eff_pinned_retained, **(link_context or {})}
     link_evaluation = compute_link_specific_metrics(
         resolved_link,
         q_block=q_block,
@@ -815,6 +1045,8 @@ def score_stage_outcomes(
         "link_evaluation": link_evaluation,
         "Evaluation_Cost": eval_cost_block,
         "delta_audit": delta_audit,
+        "identifiability_conflicts_for_expert_review": identifiability_conflicts_for_expert_review,
+        "fixed_reference_label_sensitivity": fixed_sensitivity,
     }
     if diagnostic_checkpoint_summary is not None:
         out["diagnostic_checkpoints"] = diagnostic_checkpoint_summary

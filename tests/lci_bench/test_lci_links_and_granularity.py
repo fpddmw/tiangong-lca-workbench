@@ -360,7 +360,10 @@ class TestLciLinksAndPurification(unittest.TestCase):
                 explicit_pinned_keys=[pin_key],
                 authorized_modify_keys=[auth_key],
             )
-            self.assertEqual(probe_auth["pinned_retained"], 1)
+            self.assertEqual(probe_auth["pinned_retained"], 0)
+            self.assertEqual(probe_auth["pending_judge_shift_count"], 1)
+            self.assertEqual(probe_auth["reports"][0]["status"], "lcia_shifted_pending_judge_verification")
+            self.assertEqual(probe_auth["reports"][0]["scientific_non_regression"]["verdict"], "lcia_shifted_pending_judge_verification")
             self.assertEqual(probe_auth["regressed_keys"], [])
             self.assertEqual(probe_auth["unauthorized_harm_count"], 0)
             self.assertEqual(len(probe_auth["lcia_shift_observations"]), 1)
@@ -369,9 +372,15 @@ class TestLciLinksAndPurification(unittest.TestCase):
             probe_empty = run_protected_non_regression_probe(before_db, after_db, explicit_pinned_keys=[])
             self.assertEqual(probe_empty["probe_status"], "not_applicable")
             broken_pin = entity_key_str("process", "00000000-0000-4000-8000-000000000099", VER)
-            TidasStore(before_db).put_dataset(make_process("00000000-0000-4000-8000-000000000099", "Broken pin", "坏下游", [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": FLOW_PROD_UUID, "@version": VER}, "exchangeDirection": "Output", "meanAmount": "0.0", "unit": "kg"}]))
-            TidasStore(after_auth).put_dataset(make_process("00000000-0000-4000-8000-000000000099", "Broken pin", "坏下游", [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": FLOW_PROD_UUID, "@version": VER}, "exchangeDirection": "Output", "meanAmount": "0.0", "unit": "kg"}]))
-            probe_unv = run_protected_non_regression_probe(before_db, after_auth, explicit_pinned_keys=[broken_pin])
+            broken_proc = make_process("00000000-0000-4000-8000-000000000099", "Broken pin", "坏下游", [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": missing_flow_uuid, "@version": VER}, "exchangeDirection": "Output", "meanAmount": "0.0", "unit": "kg"}])
+            TidasStore(before_db).put_dataset(broken_proc)
+            TidasStore(after_auth).put_dataset(broken_proc)
+            probe_unv = run_protected_non_regression_probe(
+                before_db,
+                after_auth,
+                explicit_pinned_keys=[broken_pin],
+                authorized_modify_keys=[auth_key],
+            )
             self.assertEqual(probe_unv["pinned_unverified_count"], 1)
             self.assertEqual(probe_unv["pinned_retained"], 0)
 

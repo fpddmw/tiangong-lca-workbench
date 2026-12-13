@@ -1,0 +1,31 @@
+{
+  "schema": "tiangong-lca-workbench.skills-provenance.v1",
+  "upstream_source": {
+    "repository": "tiangong-lca/agent-skills",
+    "cli_dependency": "@tiangong-lca/cli@0.4.5",
+    "relationship": "Developed by the same TianGong team; adapted locally with shared skill_cli/ runner, offline benchmark safety links, and optional appended footer cross-references (stripped in TianGong-Native-Stock)."
+  },
+  "adapted_upstream_skills_16": [
+    "flow-governance-review",
+    "flow-hybrid-search",
+    "lca-study",
+    "lifecycleinventory-review",
+    "lifecyclemodel-automated-builder",
+    "lifecyclemodel-hybrid-search",
+    "lifecyclemodel-recursive-orchestrator",
+    "lifecyclemodel-resulting-process-builder",
+    "process-automated-builder",
+    "process-dedup-review",
+    "process-hybrid-search",
+    "process-scope-statistics",
+    "source-evidence-dataset-development",
+    "tidas-bilingual-transcreation",
+    "tidas-contract-context",
+    "tidas-data-import"
+  ],
+  "study_workflow_skills_3": {
+    "lci-scientific-modeling": "Study-organized scientific admission, P1-P3 vs abstention triage, dependency order, plus on-demand references (industrial-calculations, waste-treatment, topic-electricity).",
+    "lci-supply-gap-governance": "Study-organized six-step missing-supplier diagnosis, consumer interface repair, bounded planning, four-part naming, and ISIC Rev.5 governance.",
+    "lci-scientific-maintenance": "Study-organized scientific review, single active version line governance, synchronized non-destructive repairs, and consumer impact checks."
+  }
+}

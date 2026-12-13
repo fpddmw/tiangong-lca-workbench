@@ -8,16 +8,13 @@ import os
 from pathlib import Path
 from typing import Any
 
-from lci_bench.checks.content_hygiene import check_native_dataset_hygiene
-
-from .paradigm_configs import tiangong_tools_enabled
+from .paradigm_configs import scientific_feedback_enabled, tiangong_tools_enabled
 from .schemas import (
     KIND_TO_CATEGORY,
     atomic_write_json,
     strip_platform_fields,
     validate_submission_manifest,
 )
-from .state_gate import check_workspace_closure
 from .store import TidasStore, extract_dataset_summary
 
 
@@ -44,8 +41,13 @@ def dispatch_db_command(
 ) -> dict[str, Any]:
     """Execute one deterministic `lci-db` operation inside *stage_root*."""
     stage_root = Path(stage_root).resolve()
-    if command in {"trace-refs", "check-closure"} and not tiangong_tools_enabled(stage_root):
-        raise PermissionError(f"{command} requires the TianGong tools capability")
+    if command == "trace-refs" and not tiangong_tools_enabled(stage_root):
+        raise PermissionError("trace-refs requires the TianGong tools capability")
+    if command == "check-closure":
+        if not tiangong_tools_enabled(stage_root):
+            raise PermissionError("check-closure requires the TianGong tools capability")
+        if not scientific_feedback_enabled(stage_root):
+            raise PermissionError("check-closure requires the scientific feedback capability")
     store = TidasStore(stage_root / "db")
     staging_dir = stage_root / "staging"
     manifest_path = staging_dir.parent / "submission_manifest.json"
@@ -67,8 +69,7 @@ def dispatch_db_command(
         if payload is None:
             raise ValueError("'validate-schema' requires JSON payload")
         summary = extract_dataset_summary(payload)
-        issues = check_native_dataset_hygiene(summary["payload"], "<candidate>")
-        return {"ok": not issues, "key": summary["key"], "issues": issues}
+        return {"ok": True, "key": summary["key"], "kind": summary["kind"], "issues": []}
     if command == "put":
         if gated:
             raise PermissionError(
@@ -95,6 +96,8 @@ def dispatch_db_command(
                 staged.append({"key": summary["key"], "path": str(p.relative_to(stage_root))})
         return {"ok": True, "staged": staged}
     if command == "check-closure":
+        from .state_gate import check_workspace_closure
+
         return check_workspace_closure(
             stage_root, staging_dir=staging_dir,
             manifest_path=manifest_path if manifest_path.is_file() else None,
@@ -146,10 +149,15 @@ def main(argv: list[str] | None = None) -> int:
     workspace = os.environ.get("LCI_BENCH_WORKSPACE")
     if workspace and args.stage_root.resolve() != Path(workspace).resolve():
         parser.error("Stage root differs from the authorized workspace")
-    if args.command in {"trace-refs", "check-closure"} and not tiangong_tools_enabled(args.stage_root):
-        parser.error(f"{args.command} requires the TianGong tools capability")
+    if args.command == "trace-refs" and not tiangong_tools_enabled(args.stage_root):
+        parser.error("trace-refs requires the TianGong tools capability")
+    if args.command == "check-closure":
+        if not tiangong_tools_enabled(args.stage_root):
+            parser.error("check-closure requires the TianGong tools capability")
+        if not scientific_feedback_enabled(args.stage_root):
+            parser.error("check-closure requires the scientific feedback capability")
     if args.command == "check-closure" and os.environ.get("LCI_BENCH_COMMAND_QUEUE"):
-        from .tool_boundary import forward_command
+        from .queue_client import forward_command
 
         root = args.stage_root.resolve()
         return forward_command("tiangong-lci-tools", ["closure", str(root / "staging"), "--json"])

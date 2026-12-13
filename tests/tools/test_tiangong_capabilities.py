@@ -27,26 +27,32 @@ from tests.lci_bench.fixtures import (
 )
 
 CONFIGS = (
-    ("Generic-Native", False, False, False),
-    ("TianGong-Tool-Only", True, False, False),
-    ("TianGong-Native", True, True, True),
-    ("TianGong-Native-Stock", True, True, False),
-    ("TianGong-Native-Audit", True, True, True),
+    ("Generic-Native", False, False, False, False),
+    ("TianGong-Tool-Only", True, False, False, True),
+    ("TianGong-Native-Stock", True, True, False, True),
+    ("TianGong-Native-NoScientificFeedback", True, True, True, False),
+    ("TianGong-Native", True, True, True, True),
+    ("TianGong-Native-Audit", True, True, True, True),
 )
 
 
 @pytest.fixture(scope="module", params=CONFIGS, ids=[config[0] for config in CONFIGS])
 def prepared(request, tmp_path_factory):
-    name, tools, skills, references = request.param
+    name, tools, skills, references, feedback = request.param
     stage = tmp_path_factory.mktemp("tiangong-config") / "stage"
     prepare_stage_run(split="set_a", episode_id="EP-27", stage_id="stage_01", paradigm=name, out_dir=stage)
-    return stage, name, tools, skills, references
+    return stage, name, tools, skills, references, feedback
 
 
 def test_exact_mounts_and_preflight(prepared):
-    stage, name, tools, skills, references = prepared
+    stage, name, tools, skills, references, feedback = prepared
     ws = stage / "workspace"
-    caps = {"mount_tiangong_tools": tools, "mount_tiangong_skills": skills, "mount_skill_references": references}
+    caps = {
+        "mount_tiangong_tools": tools,
+        "mount_tiangong_skills": skills,
+        "mount_skill_references": references,
+        "mount_scientific_feedback": feedback,
+    }
     spec = get_paradigm_spec(name)
     for metadata in ("STAGE_TASK.json", ".bench_mode.json"):
         doc = json.loads((ws / metadata).read_bytes())
@@ -213,3 +219,70 @@ def test_public_science_tools_projection_and_impact_in_seatbelt(tmp_path):
         assert redirected.returncode != 0 and "regular file" in redirected.stderr
     assert store.get("process", PROC_BASE_UUID, VER) == original
     assert not list(ws.rglob(INDEX_NAME))
+
+
+def test_no_scientific_feedback_blocks_feedback_tools_but_keeps_db_corpus_flow(tmp_path):
+    import shutil
+
+    source_db, source_corpus = seed_base_db_and_corpus(tmp_path / "seed", cow=True)
+    ws = tmp_path / "workspace"
+    ws.mkdir()
+    source_db.rename(ws / "db")
+    source_corpus.rename(ws / "corpus")
+    (ws / "staging").mkdir()
+    control = tmp_path / "control"
+    control.mkdir()
+    shutil.copytree(ws / "db", control / "db_before_snapshot")
+    mount_assets(ws, spec=get_paradigm_spec("TianGong-Native-NoScientificFeedback"))
+    assert not (ws / "tools/ts/src/closure.ts").exists()
+    assert not (ws / "tools/ts/src/projection.ts").exists()
+    assert (ws / "tools/ts/src/cli.ts").is_file()
+    assert (ws / "tools/ts/src/flow-tool.ts").is_file()
+    tool = ws / ".venv/bin/tiangong-lci-tools"
+    lca_tool = ws / ".venv/bin/tiangong-lca"
+
+    with scientific_queue(ws, control_dir=control) as (queue, state):
+        for cmd in ("closure", "projection", "impact-probe"):
+            res = run_cli_in_os_sandbox(
+                [tool, cmd, "--json"],
+                cwd=ws,
+                writable_roots=(ws,),
+                control_dir=control,
+                extra_denied=(state, REPO_ROOT / "domain"),
+                deny_network=True,
+                extra_env={"LCI_BENCH_WORKSPACE": str(ws), "LCI_BENCH_COMMAND_QUEUE": str(queue)},
+            )
+            assert res.returncode != 0
+            assert (
+                "disabled" in res.stderr.lower()
+                or "scientific feedback capability" in res.stderr.lower()
+            )
+
+        res_direct = run_cli_in_os_sandbox(
+            [tool, "closure", "--json"],
+            cwd=ws,
+            writable_roots=(ws,),
+            control_dir=control,
+            extra_denied=(state, REPO_ROOT / "domain"),
+            deny_network=True,
+            extra_env={"LCI_BENCH_WORKSPACE": str(ws)},
+        )
+        assert res_direct.returncode != 0
+        assert "mount_scientific_feedback=false" in res_direct.stderr
+
+        for ok_args in (
+            [tool, "db", "list", "--kind", "process", "--json"],
+            [tool, "corpus", "list", "--json"],
+            [tool, "flow", "contract", "--json"],
+            [lca_tool, "runtime", "describe", "--json"],
+        ):
+            res_ok = run_cli_in_os_sandbox(
+                ok_args,
+                cwd=ws,
+                writable_roots=(ws,),
+                control_dir=control,
+                extra_denied=(state, REPO_ROOT / "domain"),
+                deny_network=True,
+                extra_env={"LCI_BENCH_WORKSPACE": str(ws), "LCI_BENCH_COMMAND_QUEUE": str(queue)},
+            )
+            assert res_ok.returncode == 0, (ok_args, res_ok.stdout, res_ok.stderr)

@@ -44,11 +44,13 @@ from lci_bench.paradigm_configs import PARADIGM_SPECS, get_paradigm_spec  # noqa
 
 class TestHarnessRoutingAndBudgetFairness(unittest.TestCase):
     def test_01_host_endpoint_astra_guard_and_command_builders(self) -> None:
-        # Astra forbidden unless explicitly allowed
+        # Legacy gpt-6.2-sol and gpt-6.2-astra are retired in favor of gpt-6.3-astra
+        with self.assertRaises(ValueError):
+            HostEndpointSpec(harness="codex", model="gpt-6.2-sol", effort="xhigh")
         with self.assertRaises(ValueError):
             HostEndpointSpec(harness="codex", model="gpt-6.2-astra", effort="xhigh")
-        allowed_astra = HostEndpointSpec(harness="codex", model="gpt-6.2-astra", effort="xhigh", allow_astra=True)
-        self.assertEqual(allowed_astra.model, "gpt-6.2-astra")
+        astra_ep = HostEndpointSpec(harness="codex", model="gpt-6.3-astra", effort="xhigh")
+        self.assertEqual(astra_ep.model, "gpt-6.3-astra")
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -60,14 +62,14 @@ class TestHarnessRoutingAndBudgetFairness(unittest.TestCase):
                 fake_bin[name] = str(p)
 
             codex_ep = HostEndpointSpec(harness="codex", binary_override=fake_bin["codex"])
-            self.assertEqual(codex_ep.model, "gpt-6.2-sol")
+            self.assertEqual(codex_ep.model, "gpt-6.3-astra")
             self.assertEqual(codex_ep.effort, "xhigh")
 
             cmd_strict = build_host_command(codex_ep, subagent_policy="disabled")
             self.assertIn("--disable multi_agent", cmd_strict)
             self.assertIn("features.multi_agent=false", cmd_strict)
             self.assertIn("--ephemeral", cmd_strict)
-            self.assertIn("gpt-6.2-sol", cmd_strict)
+            self.assertIn("gpt-6.3-astra", cmd_strict)
 
             cmd_orch = build_host_command(codex_ep, subagent_policy="explicit_orchestrator")
             self.assertIn("--enable multi_agent", cmd_orch)
@@ -93,7 +95,7 @@ class TestHarnessRoutingAndBudgetFairness(unittest.TestCase):
         }.items():
             with self.subTest(role=role):
                 endpoint, = homo.chain_for_role(role)
-                self.assertEqual((endpoint.harness, endpoint.model, endpoint.effort), ("codex", "gpt-6.2-sol", effort))
+                self.assertEqual((endpoint.harness, endpoint.model, endpoint.effort), ("codex", "gpt-6.3-astra", effort))
 
         self.assertEqual(homo.chain_for_role("independent_reviewer")[0].effort, "high")
         self.assertNotEqual(homo.chain_for_role("author")[0].pool_id,
@@ -348,7 +350,6 @@ sys.path.insert(0, os.environ["PYTHONPATH"].split(":")[0])
 from lci_bench.cli_commit import commit_staged_changeset
 from lci_bench.cli_db import dispatch_db_command
 from lci_bench.store import TidasStore
-from tests.lci_bench.fixtures import PROC_COMP_UUID, VER, make_process
 
 ws = Path.cwd()
 print(json.dumps({"usage": {"input_tokens": 120, "output_tokens": 30, "total_tokens": 150}}), flush=True)
@@ -359,12 +360,24 @@ live_flow = next(
     fl for fl in store.list_entities(kind="flow", limit=50)
     if (store.get("flow", fl["uuid"], fl["version"]).get("flowDataSet", {}).get("modellingAndValidation", {}).get("LCIMethod", {}).get("typeOfDataSet") == "Product flow")
 )
-proc_doc = make_process(
-    PROC_COMP_UUID,
-    "Timeline streamed process",
-    "时间线流式过程",
-    [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": live_flow["uuid"], "@version": live_flow["version"]}, "exchangeDirection": "Output", "meanAmount": "1.0", "unit": "kg"}],
-)
+proc_doc = {
+    "processDataSet": {
+        "processInformation": {
+            "dataSetInformation": {
+                "common:UUID": "00000000-0000-4000-8000-000000000302",
+                "name": {"baseName": [{"@xml:lang": "en", "#text": "Timeline streamed process"}, {"@xml:lang": "zh", "#text": "时间线流式过程"}]},
+                "common:generalComment": [{"@xml:lang": "en", "#text": "Derived from primary engineering mass balance table."}],
+            },
+            "quantitativeReference": {"referenceToReferenceFlow": "0"},
+            "geography": {"locationOfOperationSupplyOrProduction": {"@location": "CN"}},
+        },
+        "exchanges": {"exchange": [{"@dataSetInternalID": "0", "referenceToFlowDataSet": {"@type": "flow data set", "@refObjectId": live_flow["uuid"], "@version": live_flow["version"]}, "exchangeDirection": "Output", "meanAmount": "1.0", "unit": "kg"}]},
+        "administrativeInformation": {
+            "dataEntryBy": {"common:timeStamp": "2026-12-07T00:00:00Z"},
+            "publicationAndOwnership": {"common:dataSetVersion": "01.01.000"},
+        },
+    }
+}
 dispatch_db_command(ws, "stage", payload=proc_doc)
 commit_staged_changeset(ws, enable_state_gate=False, enable_review_gate=False, require_manifest=False)
 print(json.dumps({"usage": {"input_tokens": 200, "output_tokens": 50, "total_tokens": 250}}), flush=True)

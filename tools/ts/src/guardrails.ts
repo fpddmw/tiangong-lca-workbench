@@ -32,9 +32,7 @@ export function loadGuardrails(root: string) {
     return `${lower(row[kinds]).replace(/s$/, '')}/${lower(row[uuids])}`;
   }));
   const prefixes = array(rules.banned_generic_waste_prefixes).map(lower).filter(Boolean);
-  if (!prefixes.length) prefixes.push('31fba8ef-', '4e05fec1-');
   const bannedUuids = array(rules.banned_generic_waste_uuids).map(lower).filter(Boolean);
-  if (!bannedUuids.length) bannedUuids.push('31fba8ef-0000-0000-0000-000000000000', '4e05fec1-0000-0000-0000-000000000000');
   const held = array(rules.forbidden_held_m3_flows).filter(isObj);
   const excluded = array(rules.excluded_flows);
   const poisoned = array(rules.poisoned_providers).filter(isObj);

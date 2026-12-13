@@ -79,7 +79,6 @@ def _execute_cell(
     rev: dict[str, Any],
     out_dir: Path,
     allow_degraded_sandbox: bool = False,
-    allow_astra: bool = False,
     http_transport: Any = None,
 ) -> dict[str, Any]:
     cid = str(cand["candidate_id"])
@@ -109,7 +108,6 @@ def _execute_cell(
         api_base_url=rev.get("api_base_url"),
         api_key_env=str(rev.get("api_key_env") or "OPENAI_API_KEY"),
         subagent_policy="disabled",
-        allow_astra=allow_astra,
         pool_id=rid,
     )
     timeout_sec = int(rev.get("timeout_seconds") or 300)
@@ -256,7 +254,6 @@ def run_frozen_review_matrix(
     reviewers: Sequence[dict[str, Any]],
     out_dir: Path,
     allow_degraded_sandbox: bool = False,
-    allow_astra: bool = False,
     http_transport: Any = None,
 ) -> dict[str, Any]:
     """Execute a complete 2x2 frozen-candidate cross-family independent review comparison."""
@@ -271,7 +268,6 @@ def run_frozen_review_matrix(
                     rev=rev,
                     out_dir=root_out,
                     allow_degraded_sandbox=allow_degraded_sandbox,
-                    allow_astra=allow_astra,
                     http_transport=http_transport,
                 )
             )

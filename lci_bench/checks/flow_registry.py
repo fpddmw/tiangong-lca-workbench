@@ -24,13 +24,8 @@ FLOW_KEY_SEARCH_RE = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@[0-9]{2}\.[0-9]{2}\.[0-9]{3}",
     re.IGNORECASE,
 )
-BANNED_GENERIC_WASTE_UUIDS = frozenset(
-    {
-        "31fba8ef-0000-0000-0000-000000000000",
-        "4e05fec1-0000-0000-0000-000000000000",
-    }
-)
-BANNED_GENERIC_WASTE_PREFIXES = ("31fba8ef-", "4e05fec1-")
+BANNED_GENERIC_WASTE_UUIDS: frozenset[str] = frozenset()
+BANNED_GENERIC_WASTE_PREFIXES: tuple[str, ...] = ()
 
 
 def extract_uuid(ref: str) -> str:
@@ -83,12 +78,12 @@ def load_flow_guardrails(
         str(p).strip().lower()
         for p in (doc.get("banned_generic_waste_prefixes") or ())
         if str(p).strip()
-    ) or BANNED_GENERIC_WASTE_PREFIXES
+    )
     uuids = frozenset(
         str(u).strip().lower()
         for u in (doc.get("banned_generic_waste_uuids") or ())
         if str(u).strip()
-    ) or BANNED_GENERIC_WASTE_UUIDS
+    )
 
     held_m3_keys: set[str] = set()
     held_m3_uuids: set[str] = set()
