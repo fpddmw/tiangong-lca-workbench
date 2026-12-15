@@ -9,8 +9,9 @@ import subprocess
 import sys
 import tempfile
 
-CLI_VERSION = "0.4.5"
+CLI_VERSION = "0.4.6"
 TOOLCHAIN = Path(".toolchain/tiangong-lca")
+NODE_TOOLCHAIN = Path(".toolchain/node")
 CLI_ENTRY = Path("node_modules/@tiangong-lca/cli/bin/tiangong-lca.js")
 NODE_BIN = Path("bin/node")
 NODE_ENV = "LCI_BENCH_TIANGONG_NODE"
@@ -18,18 +19,52 @@ CLI_ENV = "LCI_BENCH_TIANGONG_CLI_ENTRY"
 SCIENCE_SANDBOX_ENV = "LCI_BENCH_SCIENCE_SANDBOX"
 
 
+def _find_node_binary(repo: Path) -> Path | None:
+    if NODE_ENV in os.environ:
+        return Path(os.environ[NODE_ENV]).expanduser().resolve(strict=True)
+    roots = (repo, repo.parent / "tiangong-lca-workbench")
+    for root in roots:
+        for candidate in sorted((root / ".toolchain/node").glob("*/bin/node"), reverse=True):
+            if candidate.is_file():
+                return candidate
+        direct = root / ".toolchain/node/bin/node"
+        if direct.is_file():
+            return direct
+    return None
+
+
+def mount_node_runtime(workspace: Path, repo: Path) -> Path:
+    """Mount the standalone Node 24 runtime into `.toolchain/node/bin/node` (Layer 2 neutral)."""
+    node = _find_node_binary(repo)
+    if node is None or not os.access(node, os.X_OK):
+        raise ValueError(f"Install Node 24 under .toolchain/node/*/bin/node, or set {NODE_ENV}")
+    dest = workspace / NODE_TOOLCHAIN / NODE_BIN
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(node, dest)
+    dest.chmod(0o755)
+    return dest
+
+
 def mount_official_cli(workspace: Path, repo: Path) -> None:
     roots = (repo, repo.parent / "tiangong-lca-workbench")
+    rel_candidates = (
+        Path(f".toolchain/cli/{CLI_VERSION}") / CLI_ENTRY,
+        Path(f".toolchain/package-tools/cli-{CLI_VERSION}") / CLI_ENTRY,
+        Path("installation/cli") / CLI_ENTRY,
+    )
     if CLI_ENV in os.environ:
         entry = Path(os.environ[CLI_ENV]).expanduser().resolve(strict=True)
     else:
-        entry = next((candidate for root in roots
-                      if (candidate := root / "installation/cli" / CLI_ENTRY).is_file()), None)
-    if NODE_ENV in os.environ:
-        node = Path(os.environ[NODE_ENV]).expanduser().resolve(strict=True)
-    else:
-        node = next((candidate for root in roots
-                     for candidate in sorted((root / ".toolchain/node").glob("*/bin/node"), reverse=True)), None)
+        entry = next(
+            (
+                candidate
+                for rel in rel_candidates
+                for root in roots
+                if (candidate := root / rel).is_file()
+            ),
+            None,
+        )
+    node = _find_node_binary(repo)
     if entry is None or node is None or not os.access(node, os.X_OK):
         raise ValueError(f"Install the offline TianGong CLI and Node, or set {CLI_ENV} and {NODE_ENV}")
 
@@ -45,8 +80,9 @@ def mount_official_cli(workspace: Path, repo: Path) -> None:
             raise ValueError("The installed CLI dependency tree contains a symlink outside node_modules")
 
     target = workspace / TOOLCHAIN
-    (target / NODE_BIN.parent).mkdir(parents=True)
+    (target / NODE_BIN.parent).mkdir(parents=True, exist_ok=True)
     shutil.copy2(node, target / NODE_BIN)
+    (target / NODE_BIN).chmod(0o755)
     shutil.copytree(modules, target / "node_modules", symlinks=True)
 
 

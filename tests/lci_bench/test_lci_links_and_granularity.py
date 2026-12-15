@@ -144,6 +144,8 @@ class TestLciLinksAndPurification(unittest.TestCase):
             root = Path(tmp)
             s1_dir = root / "ep02_s1"
             prepare_stage_run(split="set_a", episode_id="EP-02", stage_id="stage_01", paradigm="Autonomous-Review-Gate", out_dir=s1_dir, arm="B", experiments_root=_EXP_DIR)
+            from tests.lci_bench.fixtures import seal_fixture_database
+            seal_fixture_database(s1_dir)
             s2_dir = root / "ep02_s2"
             prepare_stage_run(split="set_a", episode_id="EP-02", stage_id="stage_02", paradigm="Autonomous-Review-Gate", out_dir=s2_dir, arm="B", prior_stage_db_dir=s1_dir / "workspace" / "db", experiments_root=_EXP_DIR)
 

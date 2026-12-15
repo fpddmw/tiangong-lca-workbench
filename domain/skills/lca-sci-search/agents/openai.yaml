@@ -1,0 +1,4 @@
+interface:
+  display_name: "LCA SCI Search"
+  short_description: "Discover peer-reviewed LCI literature via public scholarly metadata APIs"
+  default_prompt: "Use $lca-sci-search to formulate multilingual LCA process queries against public scholarly metadata APIs, deduplicate canonical DOIs, detect Supporting Information cues, and log structured search evidence before fetching full texts."

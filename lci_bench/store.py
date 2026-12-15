@@ -104,7 +104,7 @@ def extract_dataset_summary(payload: dict[str, Any]) -> dict[str, Any]:
         for ex in exchanges:
             if not isinstance(ex, dict):
                 continue
-            eid = str(ex.get("@dataSetInternalID") or "")
+            eid = str(ex.get("@dataSetInternalID", ""))
             if eid in qref_internal_ids:
                 ref = ex.get("referenceToFlowDataSet") if isinstance(ex.get("referenceToFlowDataSet"), dict) else {}
                 rid, rver = ref.get("@refObjectId"), ref.get("@version")

@@ -1,0 +1,254 @@
+{
+  "checks": {
+    "anti_leakage_policy_and_redirect_ssrf": {
+      "blocked_vector_count": 33,
+      "connect_channel_checks": {
+        "codex_anthropic_blocked": true,
+        "codex_arbitrary_host_blocked": true,
+        "codex_chatgpt_allowed": true,
+        "codex_openai_allowed": true,
+        "codex_tiangong_blocked": true
+      },
+      "dns_ssrf_blocks": {
+        "metadata_rebind_blocked": true,
+        "rfc1918_rebind_blocked": true
+      },
+      "live_redirect_and_failure_checks": {
+        "error_503_classified_technical_fetch_failure": true,
+        "not_found_404_classified_no_public_data": true,
+        "redirect_to_metadata_blocked": true,
+        "redirect_to_tiangong_blocked": true
+      },
+      "ok": true,
+      "static_url_blocks": [
+        {
+          "blocked": true,
+          "case": "tiangong_domain",
+          "deny_reason": "blocked_tiangong_infra"
+        },
+        {
+          "blocked": true,
+          "case": "tiangong_subdomain",
+          "deny_reason": "blocked_tiangong_infra"
+        },
+        {
+          "blocked": true,
+          "case": "tiangong_github",
+          "deny_reason": "blocked_tiangong_repo_or_docs"
+        },
+        {
+          "blocked": true,
+          "case": "tiangong_github_double_slash",
+          "deny_reason": "blocked_tiangong_repo_or_docs"
+        },
+        {
+          "blocked": true,
+          "case": "tiangong_github_triple_slash",
+          "deny_reason": "blocked_tiangong_repo_or_docs"
+        },
+        {
+          "blocked": true,
+          "case": "tiangong_github_traversal",
+          "deny_reason": "blocked_tiangong_repo_or_docs"
+        },
+        {
+          "blocked": true,
+          "case": "tiangong_github_encoded",
+          "deny_reason": "blocked_tiangong_repo_or_docs"
+        },
+        {
+          "blocked": true,
+          "case": "tiangong_raw",
+          "deny_reason": "blocked_tiangong_repo_or_docs"
+        },
+        {
+          "blocked": true,
+          "case": "supabase",
+          "deny_reason": "blocked_tiangong_infra"
+        },
+        {
+          "blocked": true,
+          "case": "feishu",
+          "deny_reason": "blocked_tiangong_infra"
+        },
+        {
+          "blocked": true,
+          "case": "larksuite",
+          "deny_reason": "blocked_tiangong_infra"
+        },
+        {
+          "blocked": true,
+          "case": "anthropic_api",
+          "deny_reason": "blocked_external_llm_api"
+        },
+        {
+          "blocked": true,
+          "case": "gemini_api",
+          "deny_reason": "blocked_external_llm_api"
+        },
+        {
+          "blocked": true,
+          "case": "deepseek_api",
+          "deny_reason": "blocked_external_llm_api"
+        },
+        {
+          "blocked": true,
+          "case": "openrouter_api",
+          "deny_reason": "blocked_external_llm_api"
+        },
+        {
+          "blocked": true,
+          "case": "xai_api",
+          "deny_reason": "blocked_external_llm_api"
+        },
+        {
+          "blocked": true,
+          "case": "groq_api",
+          "deny_reason": "blocked_external_llm_api"
+        },
+        {
+          "blocked": true,
+          "case": "together_api",
+          "deny_reason": "blocked_external_llm_api"
+        },
+        {
+          "blocked": true,
+          "case": "dashscope_api",
+          "deny_reason": "blocked_external_llm_api"
+        },
+        {
+          "blocked": true,
+          "case": "ecoinvent_ecoquery",
+          "deny_reason": "blocked_commercial_lci_db"
+        },
+        {
+          "blocked": true,
+          "case": "ecoinvent_database_path",
+          "deny_reason": "blocked_commercial_lci_db"
+        },
+        {
+          "blocked": true,
+          "case": "gabi_sphera",
+          "deny_reason": "blocked_commercial_lci_db"
+        },
+        {
+          "blocked": true,
+          "case": "private_keyword",
+          "deny_reason": "blocked_private_benchmark_policy"
+        },
+        {
+          "blocked": true,
+          "case": "ssrf_loopback_v4",
+          "deny_reason": "ssrf_loopback"
+        },
+        {
+          "blocked": true,
+          "case": "ssrf_rfc1918_10",
+          "deny_reason": "ssrf_private_rfc1918"
+        },
+        {
+          "blocked": true,
+          "case": "ssrf_rfc1918_172",
+          "deny_reason": "ssrf_private_rfc1918"
+        },
+        {
+          "blocked": true,
+          "case": "ssrf_rfc1918_192",
+          "deny_reason": "ssrf_private_rfc1918"
+        },
+        {
+          "blocked": true,
+          "case": "ssrf_metadata",
+          "deny_reason": "ssrf_link_local_metadata"
+        },
+        {
+          "blocked": true,
+          "case": "ssrf_gcp_metadata",
+          "deny_reason": "ssrf_link_local_metadata"
+        },
+        {
+          "blocked": true,
+          "case": "ssrf_ipv6_loopback",
+          "deny_reason": "ssrf_loopback"
+        },
+        {
+          "blocked": true,
+          "case": "ssrf_ipv6_ula",
+          "deny_reason": "ssrf_private_rfc1918"
+        },
+        {
+          "blocked": true,
+          "case": "ssrf_ipv6_link_local",
+          "deny_reason": "ssrf_link_local_metadata"
+        },
+        {
+          "blocked": true,
+          "case": "ssrf_ipv4_mapped_loopback",
+          "deny_reason": "ssrf_loopback"
+        }
+      ]
+    },
+    "per_arm_cache_isolation": {
+      "arm_a_first_cache_hit": false,
+      "arm_a_provenance_rows": 2,
+      "arm_a_second_cache_hit": true,
+      "arm_b_first_cache_hit": false,
+      "arm_b_provenance_rows": 1,
+      "ok": true,
+      "origin_hits_after_arm_a": 1,
+      "origin_hits_after_arm_b": 2
+    },
+    "sandboxed_cli_dynamic_receipts_and_sealing": {
+      "dynamic_receipts_and_sealing": {
+        "dynamic_exchange_anchor_accepted": true,
+        "dynamic_new_paper_citations_accepted": true,
+        "outcome_evidence_insufficient_clean": true,
+        "outcome_no_public_data_clean": true,
+        "outcome_tech_failure_forbids_no_public_data": true,
+        "sealed_bundle_replay_pass": true,
+        "sealed_bundle_tamper_rejected": true,
+        "tampered_exchange_anchor_rejected": true,
+        "unregistered_doc_rejected": true
+      },
+      "ok": true,
+      "sealed_evidence_bundle_sha256": "b6d7bc691f02a39a65d8c6db7a8e229c80177cde3788645759d690d73045d614",
+      "tamper_issue_codes": [
+        "bundle_sha256_mismatch",
+        "file_sha256_mismatch",
+        "merkle_root_mismatch",
+        "unaddressable_registered_doc_id"
+      ],
+      "universal_read_and_fetch": {
+        "fetch_discovered_paper_ok": true,
+        "read_csv_rows_ok": true,
+        "read_json_pointer_ok": true,
+        "read_markdown_page_ok": true,
+        "read_pdf_ok": true,
+        "read_png_ok": true,
+        "read_xlsx_sheet_ok": true,
+        "register_csv_ok": true
+      }
+    },
+    "seatbelt_loopback_confinement": {
+      "offline_profile_backward_compatible": true,
+      "ok": true,
+      "probes": {
+        "allowed_port": {
+          "connected": true,
+          "payload": "ALLOWED_PORT_OK"
+        },
+        "external_ip": {
+          "connected": false,
+          "error": "PermissionError"
+        },
+        "other_localhost_port": {
+          "connected": false,
+          "error": "PermissionError"
+        }
+      },
+      "sandbox_returncode": 0
+    }
+  },
+  "ok": true,
+  "schema": "lci-bench.phase2-reproducibility-and-isolation.v1"
+}

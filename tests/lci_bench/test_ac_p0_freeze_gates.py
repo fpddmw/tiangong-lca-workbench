@@ -41,6 +41,7 @@ from scripts.audit_leakage_and_rules import audit_guardrail_purification  # noqa
 from scripts.preflight_workspace import preflight  # noqa: E402
 from scripts.sync_frozen_roster import build_frozen_roster  # noqa: E402
 from tests.lci_bench.fixtures import (  # noqa: E402
+    seal_fixture_database,
     FLOW_COMP_UUID,
     FLOW_EMIT_UUID,
     FLOW_PROD_UUID,
@@ -346,6 +347,12 @@ class TestACP0FreezeGates(unittest.TestCase):
                 experiments_root=_EXP_DIR,
                 run_preflight=False,
             )
+            with self.assertRaisesRegex(ValueError, "result_state_sha256"):
+                prepare_stage_run(split="set_a", episode_id="EP-02", stage_id="stage_02",
+                                  paradigm="TianGong-Native", out_dir=root / "missing_result",
+                                  arm="B", prior_stage_db_dir=s1 / "workspace/db",
+                                  experiments_root=_EXP_DIR, run_preflight=False)
+            seal_fixture_database(s1)
             prepare_stage_run(
                 split="set_a",
                 episode_id="EP-02",
@@ -536,7 +543,9 @@ class TestACP0FreezeGates(unittest.TestCase):
             ep2 = root / "ep2"
             ep3 = root / "ep3"
             prepare_stage_run(split="set_a", episode_id="EP-02", stage_id="stage_01", paradigm="TianGong-Native", out_dir=ep1, arm="B", experiments_root=_EXP_DIR, run_preflight=False)
+            seal_fixture_database(ep1)
             prepare_stage_run(split="set_a", episode_id="EP-02", stage_id="stage_02", paradigm="TianGong-Native", out_dir=ep2, arm="B", prior_stage_db_dir=ep1 / "workspace/db", experiments_root=_EXP_DIR, run_preflight=False)
+            seal_fixture_database(ep2)
             prepare_stage_run(split="set_a", episode_id="EP-02", stage_id="stage_03", paradigm="TianGong-Native", out_dir=ep3, arm="B", prior_stage_db_dir=ep2 / "workspace/db", experiments_root=_EXP_DIR, run_preflight=False)
             lin3 = json.loads((ep3 / ".bench_control/state_lineage.json").read_text(encoding="utf-8"))
             self.assertTrue(bool(lin3.get("arrival_delta_sha256")))

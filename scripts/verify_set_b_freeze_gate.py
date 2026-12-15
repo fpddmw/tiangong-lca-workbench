@@ -40,6 +40,7 @@ from scripts.audit_leakage_and_rules import audit as audit_leakage_and_rules  # 
 from scripts.preflight_workspace import preflight as preflight_workspace  # noqa: E402
 from scripts.sync_frozen_roster import build_frozen_roster  # noqa: E402
 from tests.lci_bench.fixtures import (  # noqa: E402
+    seal_fixture_database,
     FLOW_COMP_UUID,
     FLOW_EMIT_UUID,
     FLOW_PROD_UUID,
@@ -556,6 +557,14 @@ def _check_p0_09(tmp_root: Path) -> dict[str, Any]:
         experiments_root=REPO_ROOT,
         run_preflight=False,
     )
+    missing_result_rejected = False
+    try:
+        prepare_stage_run(split="set_a", episode_id="EP-02", stage_id="stage_02", paradigm="TianGong-Native",
+                          out_dir=tmp_root / "p09_no_execution", arm="B", prior_stage_db_dir=s1 / "workspace/db",
+                          experiments_root=REPO_ROOT, run_preflight=False)
+    except ValueError as exc:
+        missing_result_rejected = "result_state_sha256" in str(exc)
+    seal_fixture_database(s1)
     m2 = prepare_stage_run(
         split="set_a",
         episode_id="EP-02",
@@ -604,6 +613,7 @@ def _check_p0_09(tmp_root: Path) -> dict[str, Any]:
     except ValueError:
         para_mismatch_rejected = True
 
+    seal_fixture_database(s2)
     s3 = tmp_root / "p09_s3"
     prepare_stage_run(
         split="set_a",
@@ -644,6 +654,7 @@ def _check_p0_09(tmp_root: Path) -> dict[str, Any]:
         and bool(lineage3.get("arrival_delta_sha256"))
         and rep_mismatch_rejected
         and para_mismatch_rejected
+        and missing_result_rejected
         and missing_lineage_rejected
     )
     return {
@@ -653,6 +664,7 @@ def _check_p0_09(tmp_root: Path) -> dict[str, Any]:
         "stage3_arrival_delta_sha256": lineage3.get("arrival_delta_sha256"),
         "rep_mismatch_rejected": rep_mismatch_rejected,
         "paradigm_mismatch_rejected": para_mismatch_rejected,
+        "missing_result_rejected": missing_result_rejected,
         "missing_lineage_rejected": missing_lineage_rejected,
     }
 

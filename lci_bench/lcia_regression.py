@@ -41,6 +41,11 @@ _MASS_FALLBACK_TO_KG: dict[str, float] = {
 }
 
 
+def _identifier(value: Any) -> str:
+    """Zero is a valid dataset, model and unit reference."""
+    return "" if value is None else str(value)
+
+
 def _to_float(val: Any) -> float | None:
     if val is None or isinstance(val, bool):
         return None
@@ -53,6 +58,18 @@ def _to_float(val: Any) -> float | None:
         return None
 
 
+def parse_version_key(version: str) -> tuple[tuple[int, int | str], ...]:
+    """Parse dotted TIDAS dataset version (e.g. '01.02.000') into a numeric-aware sort key."""
+    parts = str(version or "").strip().split(".")
+    out: list[tuple[int, int | str]] = []
+    for part in parts:
+        if part.isdigit():
+            out.append((0, int(part)))
+        else:
+            out.append((1, part))
+    return tuple(out)
+
+
 class _StoreCache:
     """Lazy indexed view over `lci_store.sqlite` or JSON tree for fast LCI/LCIA solving."""
 
@@ -61,8 +78,10 @@ class _StoreCache:
         self.sqlite_path = self.store_dir / "lci_store.sqlite"
         self.entities_by_key: dict[str, dict[str, Any]] = {}
         self.by_kind_uuid: dict[tuple[str, str], list[str]] = {}
+        self.latest_process_key_by_uuid: dict[str, str] = {}
         self.qref_producers_by_flow_key: dict[str, list[str]] = {}
         self.qref_producers_by_flow_uuid: dict[str, list[str]] = {}
+        self._qref_producer_ok: dict[tuple[str, str], bool] = {}
         self._payload_cache: dict[str, dict[str, Any]] = {}
         self._load_index()
         for payload in candidate_payloads:
@@ -72,14 +91,26 @@ class _StoreCache:
             self._payload_cache[record["key"]] = record["payload"]
         for key, record in sorted(self.entities_by_key.items()):
             self.by_kind_uuid.setdefault((record["kind"], record["uuid"]), []).append(key)
-            if record["kind"] == "process":
-                for flow_key in record["qref_flow_keys"]:
-                    self.qref_producers_by_flow_key.setdefault(flow_key, []).append(key)
-                    try:
-                        _, flow_uuid, _ = parse_entity_key_str(flow_key)
-                    except ValueError:
-                        continue
-                    self.qref_producers_by_flow_uuid.setdefault(flow_uuid, []).append(key)
+        for keys in self.by_kind_uuid.values():
+            keys.sort(key=lambda k: (parse_version_key(self.entities_by_key[k]["version"]), k))
+
+        # Only the highest version of each process UUID is active for default-supplier resolution,
+        # preventing superseded baseline versions from poisoning or creating ambiguity with
+        # decoupled successors or clean replacement supplier UUIDs.
+        for (kind, uuid), keys in sorted(self.by_kind_uuid.items()):
+            if kind != "process" or not keys:
+                continue
+            latest_key = keys[-1]
+            self.latest_process_key_by_uuid[uuid] = latest_key
+        for key in sorted(self.latest_process_key_by_uuid.values()):
+            record = self.entities_by_key[key]
+            for flow_key in record["qref_flow_keys"]:
+                self.qref_producers_by_flow_key.setdefault(flow_key, []).append(key)
+                try:
+                    _, flow_uuid, _ = parse_entity_key_str(flow_key)
+                except ValueError:
+                    continue
+                self.qref_producers_by_flow_uuid.setdefault(flow_uuid, []).append(key)
 
     def _load_index(self) -> None:
         if self.sqlite_path.is_file():
@@ -114,6 +145,42 @@ class _StoreCache:
                 conn.close()
         return None
 
+    def is_positive_output_qref_producer(self, proc_key: str, flow_uuid: str) -> bool:
+        """Return True iff *proc_key* exposes a positive Output quantitative reference for *flow_uuid*."""
+        fu_low = flow_uuid.strip().lower()
+        cache_key = (proc_key, fu_low)
+        if cache_key in self._qref_producer_ok:
+            return self._qref_producer_ok[cache_key]
+        pdoc = self.get_payload(proc_key)
+        if pdoc is None:
+            self._qref_producer_ok[cache_key] = False
+            return False
+        pbody = pdoc.get("processDataSet") or {}
+        qref_ids = {
+            str(x)
+            for x in array(at(pbody, "processInformation", "quantitativeReference", "referenceToReferenceFlow"))
+            if x is not None
+        }
+        ok = False
+        for ex in array(at(pbody, "exchanges", "exchange")):
+            if not isinstance(ex, dict):
+                continue
+            if str(ex.get("@dataSetInternalID", "")) not in qref_ids:
+                continue
+            if str(ex.get("exchangeDirection") or "").strip().casefold() != "output":
+                continue
+            ref = ex.get("referenceToFlowDataSet")
+            if not isinstance(ref, dict):
+                continue
+            if str(ref.get("@refObjectId") or "").strip().lower() != fu_low:
+                continue
+            amt = _to_float(ex.get("resultingAmount", ex.get("meanAmount")))
+            if amt is not None and amt > 0.0:
+                ok = True
+                break
+        self._qref_producer_ok[cache_key] = ok
+        return ok
+
     def resolve_flow_unit_scale(
         self,
         flow_key: str,
@@ -128,10 +195,10 @@ class _StoreCache:
         if fdoc is None:
             return 1.0, unit_tok, False
         fbody = fdoc.get("flowDataSet") or {}
-        fp_ref_id = str(at(fbody, "flowInformation", "quantitativeReference", "referenceToReferenceFlowProperty") or "")
+        fp_ref_id = _identifier(at(fbody, "flowInformation", "quantitativeReference", "referenceToReferenceFlowProperty"))
         fp_ref_obj = None
         for fp in array(at(fbody, "flowProperties", "flowProperty")):
-            if isinstance(fp, dict) and (not fp_ref_id or str(fp.get("@dataSetInternalID") or "") == fp_ref_id):
+            if isinstance(fp, dict) and (not fp_ref_id or _identifier(fp.get("@dataSetInternalID")) == fp_ref_id):
                 fp_ref_obj = fp.get("referenceToFlowPropertyDataSet")
                 break
         if not isinstance(fp_ref_obj, dict):
@@ -184,14 +251,14 @@ class _StoreCache:
             return 1.0, unit_tok, False
 
         ug_body = ug_doc.get("unitGroupDataSet") or {}
-        ref_uid = str(at(ug_body, "unitGroupInformation", "quantitativeReference", "referenceToReferenceUnit") or "")
+        ref_uid = _identifier(at(ug_body, "unitGroupInformation", "quantitativeReference", "referenceToReferenceUnit"))
         ref_name = ""
         ref_mean: float | None = None
         tok_mean: float | None = None
         for u in array(at(ug_body, "units", "unit")):
             if not isinstance(u, dict):
                 continue
-            uid = str(u.get("@dataSetInternalID") or "")
+            uid = _identifier(u.get("@dataSetInternalID"))
             uname = str(u.get("name") or "").strip()
             umean = _to_float(u.get("meanValue"))
             if umean is None or umean <= 0:
@@ -279,20 +346,20 @@ def _extract_model_bindings(cache: _StoreCache, model_key: str) -> tuple[str | N
     for inst in array(at(tech, "processes", "processInstance")):
         if not isinstance(inst, dict):
             continue
-        iid = str(inst.get("@dataSetInternalID") or "")
+        iid = _identifier(inst.get("@dataSetInternalID"))
         pref = inst.get("referenceToProcess")
         if isinstance(pref, dict) and pref.get("@refObjectId") and pref.get("@version"):
             pkey = entity_key_str("process", pref["@refObjectId"], pref["@version"])
             inst_by_id[iid] = pkey
 
-    ref_id = str(at(lm, "lifeCycleModelInformation", "quantitativeReference", "referenceToReferenceProcess") or "")
+    ref_id = _identifier(at(lm, "lifeCycleModelInformation", "quantitativeReference", "referenceToReferenceProcess"))
     ref_proc_key = inst_by_id.get(ref_id) or (next(iter(inst_by_id.values()), None))
 
     bindings: dict[tuple[str, str], str] = {}
     for inst in array(at(tech, "processes", "processInstance")):
         if not isinstance(inst, dict):
             continue
-        iid = str(inst.get("@dataSetInternalID") or "")
+        iid = _identifier(inst.get("@dataSetInternalID"))
         sup_key = inst_by_id.get(iid)
         if not sup_key:
             continue
@@ -302,7 +369,7 @@ def _extract_model_bindings(cache: _StoreCache, model_key: str) -> tuple[str | N
             fu = str(oex.get("@flowUUID") or "").strip().lower()
             for ds in array(oex.get("downstreamProcess")):
                 if isinstance(ds, dict):
-                    ds_id = str(ds.get("@id") or "")
+                    ds_id = _identifier(ds.get("@id"))
                     cons_key = inst_by_id.get(ds_id)
                     if cons_key and fu:
                         bindings[(cons_key, fu)] = sup_key
@@ -353,6 +420,7 @@ def _parse_process_exchanges(
     unresolved_unit_exchanges: list[dict[str, Any]],
     ambiguous_flows: set[str],
     open_external_inputs: list[dict[str, Any]],
+    resolution_log: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Parse one process dataset's QRef, technosphere inputs, and elementary flows."""
     pbody = pdoc.get("processDataSet") or {}
@@ -371,9 +439,9 @@ def _parse_process_exchanges(
     for ex in array(at(pbody, "exchanges", "exchange")):
         if not isinstance(ex, dict):
             continue
-        eid = str(ex.get("@dataSetInternalID") or "")
+        eid = str(ex.get("@dataSetInternalID", ""))
         direction = str(ex.get("exchangeDirection") or "").strip().casefold()
-        amt_raw = _to_float(ex.get("meanAmount") if ex.get("meanAmount") is not None else ex.get("resultingAmount"))
+        amt_raw = _to_float(ex.get("resultingAmount", ex.get("meanAmount")))
         ref = ex.get("referenceToFlowDataSet")
         if not isinstance(ref, dict) or amt_raw is None:
             continue
@@ -436,12 +504,31 @@ def _parse_process_exchanges(
         if ftype == "elementary flow":
             signed = amt if direction == "output" else -amt
             bio_net[fu] = bio_net.get(fu, 0.0) + signed
-        elif direction == "input" and amt > 0:
+        elif direction == "input" and amt > 0 and eid not in qref_ids:
             sup = model_bindings.get((pk, fu))
+            source = "explicit"
+            cands = [sup] if sup else []
             if sup is None:
-                cands_exact = [c for c in (cache.qref_producers_by_flow_key.get(fkey) or []) if c != pk]
-                cands_uuid = [c for c in (cache.qref_producers_by_flow_uuid.get(fu) or []) if c != pk]
+                active_exact = [
+                    c
+                    for c in (cache.qref_producers_by_flow_key.get(fkey) or [])
+                    if cache.is_positive_output_qref_producer(c, fu)
+                ]
+                cands_exact = [c for c in active_exact if c != pk]
+                if not cands_exact and pk in active_exact:
+                    # Genuine technosphere self-loop: pk consumes its own active QRef output
+                    # and no other active supplier exists for this flow.
+                    cands_exact = [pk]
+                active_uuid = [
+                    c
+                    for c in (cache.qref_producers_by_flow_uuid.get(fu) or [])
+                    if cache.is_positive_output_qref_producer(c, fu)
+                ]
+                cands_uuid = [c for c in active_uuid if c != pk]
+                if not cands_uuid and pk in active_uuid:
+                    cands_uuid = [pk]
                 cands = cands_exact or cands_uuid
+                source = "exact" if cands_exact else ("version_fallback" if cands_uuid else "open")
                 distinct_uuids = {parse_entity_key_str(c)[1] for c in cands}
                 if len(distinct_uuids) > 1:
                     ambiguous_flows.add(fu)
@@ -456,6 +543,14 @@ def _parse_process_exchanges(
                                 "resolved_key": sup,
                             }
                         )
+            if resolution_log is not None:
+                resolution_log.append({
+                    "consumer": pk, "id": eid, "flow": exact_fkey, "resolved_flow": fkey,
+                    "source": source, "supplier": sup, "quantity": amt, "unit": ref_u,
+                    "amount_field": "resultingAmount" if "resultingAmount" in ex else "meanAmount",
+                    "candidates": list(cands),
+                    "ambiguous": len({p.split("@")[0] for p in cands}) > 1,
+                })
             if sup is not None and cache.get_payload(sup) is not None:
                 tech_inputs.append((sup, fu, amt))
                 discovered_suppliers.append(sup)

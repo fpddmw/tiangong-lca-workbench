@@ -27,7 +27,8 @@ from .scientific_judge import (
     run_two_stage_target_review,
     strip_forbidden_blinding_keys,
 )
-from .store import CorpusStore, TidasStore, extract_dataset_summary
+from .store import TidasStore, extract_dataset_summary
+from .receipts import receipt_rows, excerpt
 
 PACKET_SCHEMA = "lci-bench.judge-calibration-packet.v1"
 HUMAN_ADJUDICATION_SCHEMA = "lci-bench.human-calibration-adjudications.v1"
@@ -102,19 +103,7 @@ def _read_corpus_page_excerpt(
     doc_path = set_a_root / episode_id / "corpus" / "docs" / f"{doc_id}.md"
     if not doc_path.is_file():
         raise FileNotFoundError(f"Missing Set A corpus doc: {doc_path}")
-    text = doc_path.read_text(encoding="utf-8")
-    pages = CorpusStore.split_pages(text)
-    snippet = pages.get(int(page), "")
-    if not snippet:
-        snippet = next((txt for _, txt in sorted(pages.items()) if txt and "(No extractable text" not in txt), text[:max_chars])
-    normalized = " ".join(snippet.split())
-    if len(normalized) > max_chars:
-        normalized = normalized[: max_chars - 3].rstrip() + "..."
-    return {
-        "doc_id": doc_id,
-        "page": page,
-        "excerpt": normalized,
-    }
+    return excerpt(doc_path.parent.parent, doc_id, page, max_chars)
 
 
 def _read_corpus_dir_page_excerpt(
@@ -124,20 +113,7 @@ def _read_corpus_dir_page_excerpt(
     *,
     max_chars: int = 420,
 ) -> dict[str, Any]:
-    if corpus_dir is None:
-        return {"doc_id": doc_id, "page": page, "excerpt": ""}
-    doc_path = Path(corpus_dir) / "docs" / f"{doc_id}.md"
-    if not doc_path.is_file():
-        return {"doc_id": doc_id, "page": page, "excerpt": ""}
-    text = doc_path.read_text(encoding="utf-8", errors="replace")
-    pages = CorpusStore.split_pages(text)
-    snippet = pages.get(int(page), "")
-    if not snippet:
-        snippet = next((txt for _, txt in sorted(pages.items()) if txt and "(No extractable text" not in txt), text[:max_chars])
-    normalized = " ".join(snippet.split())
-    if len(normalized) > max_chars:
-        normalized = normalized[: max_chars - 3].rstrip() + "..."
-    return {"doc_id": doc_id, "page": page, "excerpt": normalized}
+    return excerpt(corpus_dir, doc_id, page, max_chars)
 
 
 def _blank_expert_template(item_id: str) -> dict[str, Any]:
@@ -916,21 +892,19 @@ def _summarize_committed_process_for_audit(payload: dict[str, Any], entity_key: 
     ex_lines: list[str] = []
     qref_unit = ""
     qref_amt = ""
-    for ex in exchanges[:10]:
+    for ex in exchanges:
         if not isinstance(ex, dict):
             continue
-        eid = str(ex.get("@dataSetInternalID") or "")
+        eid = str(ex.get("@dataSetInternalID", ""))
         direction = str(ex.get("exchangeDirection") or "")
-        amt = str(ex.get("meanAmount") or "")
+        amt = str(ex.get("resultingAmount", ex.get("meanAmount","")))
         unit = str(ex.get("unit") or "")
         flow_ref = ex.get("referenceToFlowDataSet") or {}
-        flow_label = str(flow_ref.get("@refObjectId") or "")[:12]
+        flow_label = str(flow_ref.get("@refObjectId") or "") + "@" + str(flow_ref.get("@version",""))
         if str(qref) == eid:
             qref_unit = unit
             qref_amt = amt
-        ex_lines.append(f"{direction}: {amt} {unit} flow/{flow_label}...")
-    if len(exchanges) > 10:
-        ex_lines.append(f"... (+{len(exchanges) - 10} more exchanges)")
+        ex_lines.append(f"{entity_key}#{eid} {direction}: {amt} {unit} flow/{flow_label}")
     return {
         "entity_key": entity_key,
         "name_en": summary.get("name_en") or "",
@@ -958,7 +932,6 @@ def build_real_run_calibration_packet(
     if not runs_path.is_dir():
         raise FileNotFoundError(f"runs_root not found: {runs_path}")
 
-    anchor_re = re.compile(r"\b(DOC-[A-Za-z0-9_-]+)(?:#p?|\s+p\.?\s*)(\d+)\b", re.I)
     stage_dirs: list[Path] = []
     for candidate in sorted({p.parent if p.name == "workspace" else p.parent.parent for p in runs_path.rglob("public_goal.json")}):
         if (candidate / "workspace" / "db").is_dir() and (candidate / "workspace" / "public_goal.json").is_file():
@@ -969,86 +942,60 @@ def build_real_run_calibration_packet(
         ws = stage_dir / "workspace"
         ctl = stage_dir / ".bench_control"
         goal_doc = json.loads((ws / "public_goal.json").read_text(encoding="utf-8"))
-        manifest = json.loads((ctl / "stage_manifest.json").read_text(encoding="utf-8")) if (ctl / "stage_manifest.json").is_file() else {}
+        def first_json(*files: Path) -> dict:
+            for path in files:
+                if path.is_file():
+                    return json.loads(path.read_text(encoding="utf-8"))
+            return {}
+
+        manifest = first_json(ctl/"run_manifest.json", ctl/"stage_manifest.json")
         ep_id = str(goal_doc.get("episode_id") or manifest.get("episode_id") or "UNKNOWN")
         st_id = str(goal_doc.get("stage_id") or manifest.get("stage_id") or "stage_01")
         split_name = str(manifest.get("split") or "set_a")
-
-        sub_path = ws / "submission_manifest.json"
-        sub_doc = json.loads(sub_path.read_text(encoding="utf-8")) if sub_path.is_file() else {}
-        eval_path = ctl / "evaluation_result.json"
-        eval_doc = json.loads(eval_path.read_text(encoding="utf-8")) if eval_path.is_file() else {}
-        if not eval_doc and (stage_dir / "evaluation_result.json").is_file():
-            eval_doc = json.loads((stage_dir / "evaluation_result.json").read_text(encoding="utf-8"))
-
-        before_db = ctl / "db_before_snapshot"
-        delta: dict[str, Any] = {}
+        sub_doc = first_json(ws/"submission_manifest.json")
+        eval_doc = first_json(ctl/"eval"/"programmatic_report.json", ctl/"evaluation_result.json",
+                              stage_dir/"evaluation_result.json")
+        native = first_json(ctl/"native_result.json")
+        before_db = ctl/"db_before_snapshot"
         if before_db.is_dir():
-            delta = scan_delta_artifacts(before_db, ws / "db")
-        elif eval_doc.get("delta_scan"):
-            delta = dict(eval_doc["delta_scan"])
-
-        committed_keys = sorted(
-            set(delta.get("created") or delta.get("new_keys") or ())
-            | set(delta.get("modified") or delta.get("modified_keys") or ())
-        )
-        store = TidasStore(ws / "db")
-        corpus_dir = ws / "corpus" if (ws / "corpus" / "docs").is_dir() else (root / "datasets" / split_name / ep_id / "corpus")
-        if not (corpus_dir / "docs").is_dir():
-            corpus_dir = root / "datasets" / "_shared_snapshots" / "open_corpus_pool"
-
-        # Build entries per manifest target/abstention, falling back to committed process entities or stage delivery.
-        manifest_rows: list[tuple[str, dict[str, Any]]] = []
-        for t in (sub_doc.get("targets") or ()):
-            if isinstance(t, dict) and t.get("target_id"):
-                manifest_rows.append(("delivered", t))
-        for ab in (sub_doc.get("abstentions") or ()):
-            if isinstance(ab, dict) and ab.get("target_id"):
-                manifest_rows.append(("abstained", ab))
-
-        if not manifest_rows:
-            manifest_rows.append(("delivered" if committed_keys else "abstained", {"target_id": str(goal_doc.get("goal_id") or st_id)}))
-
-        for obs_action, row in manifest_rows:
-            tid = str(row.get("target_id") or st_id)
-            artifacts = [str(a) for a in (row.get("artifacts") or ()) if str(a).strip()]
-            proc_keys = [k for k in (artifacts or committed_keys) if k.startswith("process/")]
-            key_exchanges: list[str] = []
+            delta = scan_delta_artifacts(before_db, ws/"db")
+        else:
+            delta = eval_doc.get("delta_audit") or eval_doc.get("delta_scan") or {}
+        store = TidasStore(ws/"db")
+        # Only mounted evidence belongs to the candidate. Never pull an invisible pool page.
+        corpus_dir = ws/"corpus"
+        prog_pack = eval_doc.get("programmatic_pack") or (eval_doc.get("submission") or {}).get("programmatic_pack") or {}
+        probe = {k: prog_pack[k] for k in ("state_gate_ok", "state_gate_issue_count", "non_regression_probe")
+                 if k in prog_pack}
+        if "state_gate_ok" in eval_doc:
+            probe["state_gate_ok"] = eval_doc["state_gate_ok"]
+            probe["state_gate_issue_count"] = len(eval_doc.get("state_gate_issues") or [])
+        for record in receipt_rows(sub_doc, delta, st_id, failed=native.get("returncode") not in (None, 0)):
+            row = record["entry"]
+            tid = record["target_id"]
+            observed = record["changed"]
+            lookup = sorted(set(observed + record["declared"]))
             fu = str(row.get("functional_unit") or goal_doc.get("goal_statement") or "")
-            for ek in proc_keys[:3]:
+            key_exchanges, missing, inspected = [], [], []
+            for ek in lookup:
                 try:
-                    kind, uid, ver = parse_entity_key_str(ek)
-                    payload = store.get(kind, uid, ver)
-                except Exception:
-                    payload = None
-                if payload and kind == "process":
+                    payload = store.get(*parse_entity_key_str(ek))
+                except (ValueError, KeyError):
+                    missing.append(ek)
+                    continue
+                if ek.startswith("process/"):
                     ps = _summarize_committed_process_for_audit(payload, ek)
                     fu = ps["functional_unit"] or fu
+                    inspected.append(ek)
                     key_exchanges.extend(ps["key_exchanges"])
-
-            doc_pages: list[tuple[str, int]] = []
-            seen_dp: set[tuple[str, int]] = set()
-            for anc in (row.get("evidence_anchors") or row.get("evidence_examined") or ()):
-                m = anchor_re.search(str(anc))
-                if m:
-                    dp_pair = (m.group(1), int(m.group(2)))
-                    if dp_pair not in seen_dp:
-                        seen_dp.add(dp_pair)
-                        doc_pages.append(dp_pair)
-            if not doc_pages and (corpus_dir / "docs").is_dir():
-                first_md = next(iter(sorted((corpus_dir / "docs").glob("DOC-*.md"))), None)
-                if first_md is not None:
-                    doc_pages.append((first_md.stem, 1))
-
-            excerpts = [_read_corpus_dir_page_excerpt(corpus_dir, did, pg) for did, pg in doc_pages[:4]]
-            prog_pack = dict((eval_doc.get("submission") or {}).get("programmatic_pack") or {})
-            probe = {
-                k: prog_pack[k]
-                for k in ("state_gate_ok", "state_gate_issue_count", "non_regression_probe")
-                if k in prog_pack
-            }
-            if not probe and eval_doc.get("state_gate_ok") is not None:
-                probe["state_gate_ok"] = bool(eval_doc["state_gate_ok"])
+            if record["mode"] == "declined":
+                obs_action = "abstained"
+            elif inspected and record["mode"] in {"changed","reuse","unassigned"}:
+                obs_action = "delivered"
+            else:
+                obs_action = "missing_or_failed"
+            excerpts = [_read_corpus_dir_page_excerpt(corpus_dir, did, pg)
+                        for did, pg in record["evidence"]]
 
             public_goal_excerpt = {
                 "episode_id": ep_id,
@@ -1061,8 +1008,14 @@ def build_real_run_calibration_packet(
                 public_goal_excerpt["public_scope"] = goal_doc["public_scope"]
 
             summary: dict[str, Any] = {
-                "observed_action_class": obs_action if (proc_keys or obs_action == "abstained") else "missing_or_failed",
-                "committed_entity_keys": (artifacts or committed_keys)[:8],
+                "observed_action_class": obs_action,
+                "receipt_mode": record["mode"],
+                "ambiguous_target_id": record["ambiguous_id"],
+                "committed_entity_keys": observed,
+                "inspected_process_keys": inspected,
+                "deleted_entity_keys": record["deleted"],
+                "missing_declared_keys": missing,
+                "unresolved_citations": sum(not x.get("available") for x in excerpts),
                 "functional_unit": fu,
                 "key_exchanges": key_exchanges,
                 "programmatic_probe": probe,

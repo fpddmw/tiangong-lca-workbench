@@ -22,7 +22,7 @@ from tests.lci_bench.fixtures import PROC_COMP_UUID, make_process
 def test_tools_directory_contains_zero_python_files_and_valid_skills():
     assert list((REPO_ROOT / "tools").rglob("*.py")) == []
     skill_dirs = sorted(p for p in (DOMAIN / "skills").iterdir() if p.is_dir())
-    assert len(skill_dirs) == 19
+    assert len(skill_dirs) == 25
     assert not (DOMAIN / "skills/references").exists()
     for skill in skill_dirs:
         assert (skill / "SKILL.md").is_file(), skill.name

@@ -18,6 +18,7 @@ from lci_bench.checks.projection import array, at, reference_status, unit_chain
 from lci_bench.checks.references import KINDS, REFERENCE_TYPES, UUID, VERSION, nested_references, reference_body
 from lci_bench.checks.flow_registry import candidate_redlines, flow_redline, load_flow_guardrails
 
+from .receipts import load_dynamic_evidence_catalog
 from .schemas import entity_key_str, parse_entity_key_str, permits_missing_external_reference, validate_submission_manifest
 from .store import CorpusStore, TidasStore, extract_dataset_summary
 
@@ -159,6 +160,77 @@ def compute_changeset_projection(
     }
 
 
+def _iter_target_entity_keys(target: dict[str, Any]) -> list[str]:
+    """Extract canonical entity keys from both legacy `artifacts` and v2 `entity_keys`."""
+    keys: list[str] = []
+    seen: set[str] = set()
+    for art in target.get("artifacts") or []:
+        if isinstance(art, dict) and art.get("kind") and art.get("uuid") and art.get("version"):
+            akey = entity_key_str(str(art["kind"]), str(art["uuid"]), str(art["version"]))
+            if akey not in seen:
+                seen.add(akey)
+                keys.append(akey)
+    for ekey in target.get("entity_keys") or []:
+        if not isinstance(ekey, str) or not ekey.strip():
+            continue
+        try:
+            kind, ident, ver = parse_entity_key_str(ekey.strip())
+            norm = entity_key_str(kind, ident, ver)
+        except ValueError:
+            continue
+        if norm not in seen:
+            seen.add(norm)
+            keys.append(norm)
+    return keys
+
+
+def _corpus_has_page(corpus_store: CorpusStore, doc_id: str, page: int) -> bool:
+    """Safely check if `(doc_id, page)` exists in `corpus_store` without crashing when SQLite/corpus is absent."""
+    if page < 1:
+        return False
+    if corpus_store.index_path.is_file():
+        try:
+            conn = _open_sqlite_readonly(corpus_store.index_path)
+            try:
+                row = conn.execute(
+                    "SELECT 1 FROM pages WHERE doc_id = ? AND page = ?",
+                    (doc_id, int(page)),
+                ).fetchone()
+                return row is not None
+            finally:
+                conn.close()
+        except (sqlite3.Error, OSError):
+            pass
+    if corpus_store.docs_dir.is_dir():
+        md_path = corpus_store.docs_dir / f"{doc_id}.md"
+        try:
+            resolved = md_path.resolve()
+            if (
+                md_path.is_file()
+                and not md_path.is_symlink()
+                and resolved.is_relative_to(corpus_store.docs_dir.resolve())
+            ):
+                pages = CorpusStore.split_pages(resolved.read_text(encoding="utf-8", errors="replace"))
+                return int(page) in pages
+        except OSError:
+            return False
+    return False
+
+
+def _find_dynamic_registry_root(candidates: tuple[Path | None, ...]) -> Path | None:
+    seen: set[Path] = set()
+    for cand in candidates:
+        if cand is None:
+            continue
+        resolved = cand.resolve()
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        if (resolved / "evidence" / "registry.json").is_file():
+            return resolved
+    return None
+
+
 def _open_sqlite_readonly(db_path: Path) -> sqlite3.Connection:
     if os.access(db_path, os.W_OK) and os.access(db_path.parent, os.W_OK):
         conn = sqlite3.connect(db_path)
@@ -210,9 +282,7 @@ def _load_base_closure_slice_from_sqlite(
         if isinstance(manifest_doc, dict):
             for tgt in manifest_doc.get("targets") or []:
                 if isinstance(tgt, dict):
-                    for art in tgt.get("artifacts") or []:
-                        if isinstance(art, dict) and art.get("kind") and art.get("uuid") and art.get("version"):
-                            frontier.add(entity_key_str(art["kind"], art["uuid"], art["version"]))
+                    frontier.update(_iter_target_entity_keys(tgt))
 
         loaded: dict[str, dict[str, Any]] = {}
         visited: set[str] = set()
@@ -351,6 +421,21 @@ def check_state_closure(
     }
 
     # 2. Validate submission_manifest.json (if present or required)
+    dynamic_catalog: dict[str, dict[str, Any]] = {}
+    reg_root = _find_dynamic_registry_root(
+        (
+            Path(manifest_path).resolve().parent if manifest_path is not None else None,
+            staging_dir.parent,
+            db_dir.parent,
+            Path(corpus_dir).resolve().parent,
+        )
+    )
+    if reg_root is not None:
+        try:
+            dynamic_catalog = load_dynamic_evidence_catalog(reg_root, verify_digests=True)
+        except (OSError, ValueError) as exc:
+            issues.append({"code": "invalid-evidence-registry", "detail": str(exc)})
+
     cutoff_flows: set[str] = set()
     boundary_mode = ""
     internal_bridge_flows: set[str] = set()
@@ -372,26 +457,40 @@ def check_state_closure(
                     cutoff_flows.add(str(cf).lower())
                 for ib in target.get("internal_bridge_flows") or []:
                     internal_bridge_flows.add(str(ib).lower())
-                for art in target.get("artifacts") or []:
-                    if isinstance(art, dict) and art.get("kind") and art.get("uuid") and art.get("version"):
-                        akey = entity_key_str(art["kind"], art["uuid"], art["version"])
-                        if akey not in staged_records and akey not in base_keys:
-                            issues.append(
-                                {
-                                    "code": "manifest-artifact-missing",
-                                    "target_id": target.get("target_id"),
-                                    "key": akey,
-                                }
-                            )
+                for akey in _iter_target_entity_keys(target):
+                    if akey not in staged_records and akey not in base_keys:
+                        issues.append(
+                            {
+                                "code": "manifest-artifact-missing",
+                                "target_id": target.get("target_id"),
+                                "key": akey,
+                            }
+                        )
                 for anc in target.get("evidence_anchors") or []:
-                    if isinstance(anc, dict) and anc.get("doc_id") and isinstance(anc.get("page"), int):
-                        if not corpus_store.has_page(anc["doc_id"], anc["page"]):
+                    if not isinstance(anc, dict) or not anc.get("doc_id"):
+                        continue
+                    did = str(anc["doc_id"])
+                    anchor_pages: list[int] = []
+                    raw_page = anc.get("page")
+                    if isinstance(raw_page, int) and not isinstance(raw_page, bool):
+                        anchor_pages.append(raw_page)
+                    elif isinstance(anc.get("pages"), list):
+                        anchor_pages.extend(
+                            p for p in anc["pages"] if isinstance(p, int) and not isinstance(p, bool)
+                        )
+                    for pg in anchor_pages:
+                        in_dynamic = (
+                            pg >= 1
+                            and did in dynamic_catalog
+                            and dynamic_catalog[did].get("citation") == "page"
+                        )
+                        if not in_dynamic and not _corpus_has_page(corpus_store, did, pg):
                             issues.append(
                                 {
                                     "code": "manifest-anchor-not-found-in-corpus",
                                     "target_id": target.get("target_id"),
-                                    "doc_id": anc.get("doc_id"),
-                                    "page": anc.get("page"),
+                                    "doc_id": did,
+                                    "page": pg,
                                 }
                             )
     elif require_manifest:

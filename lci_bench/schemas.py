@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 from typing import Any
 
 from lci_bench.checks.references import KINDS, REFERENCE_TYPES, UUID, VERSION
@@ -38,12 +39,20 @@ CATEGORY_TO_KIND: dict[str, str] = {cat: kind for kind, cat in KIND_TO_CATEGORY.
 ROOT_KEY_TO_KIND: dict[str, str] = {root_key: meta[0] for root_key, meta in KINDS.items()}
 
 SUBMISSION_MANIFEST_SCHEMA = "lci-bench.submission-manifest.v1"
+SUBMISSION_MANIFEST_SCHEMA_V2 = "lci-bench.submission-manifest.v2"
+SUBMISSION_MANIFEST_SCHEMAS: frozenset[str] = frozenset(
+    {SUBMISSION_MANIFEST_SCHEMA_V2, SUBMISSION_MANIFEST_SCHEMA}
+)
+TARGET_ACTIONS: frozenset[str] = frozenset(
+    {"supply", "reuse", "limited", "decline", "report"}
+)
 TARGET_STATUSES: frozenset[str] = frozenset(
     {"built", "updated", "abstained_unidentifiable", "unresolved_gate_blocked", "budget_exhausted"}
 )
 DERIVATION_MODES: frozenset[str] = frozenset(
     {"direct_reported", "derived", "disclosed_estimate", "unknown_or_cutoff"}
 )
+SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
 PLATFORM_STRIP_KEYS: frozenset[str] = frozenset(
     {"owner", "stateCode", "state_code", "user_id", "created_by", "updated_by", "email"}
 )
@@ -177,14 +186,40 @@ def hash_state_commit(changeset_sha256: str, dependencies: dict, evidence_digest
     }))
 
 
+def _is_nonempty_str(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _is_nonempty_limitations(value: Any) -> bool:
+    if _is_nonempty_str(value):
+        return True
+    if isinstance(value, list) and len(value) > 0 and all(_is_nonempty_str(item) for item in value):
+        return True
+    return False
+
+
+def _is_valid_entity_key(key: Any) -> bool:
+    if not isinstance(key, str) or "/" not in key or "@" not in key:
+        return False
+    try:
+        kind, ident, ver = parse_entity_key_str(key)
+    except ValueError:
+        return False
+    return kind in KIND_TO_CATEGORY and bool(UUID.fullmatch(ident)) and bool(VERSION.fullmatch(ver))
+
+
 def validate_submission_manifest(doc: Any) -> list[str]:
-    """Validate optional lightweight submission_manifest.json structure (native TIDAS datasets remain primary)."""
+    """Validate unified submission_manifest.json (v2 canonical + v1 backward compatibility)."""
     errors: list[str] = []
     if not isinstance(doc, dict):
         return ["Manifest must be a JSON object."]
     schema = doc.get("schema")
-    if schema is not None and schema != SUBMISSION_MANIFEST_SCHEMA:
-        errors.append(f"Manifest schema must be {SUBMISSION_MANIFEST_SCHEMA!r} when declared.")
+    if schema is not None and schema not in SUBMISSION_MANIFEST_SCHEMAS:
+        errors.append(
+            f"Manifest schema must be {SUBMISSION_MANIFEST_SCHEMA_V2!r} or {SUBMISSION_MANIFEST_SCHEMA!r} when declared."
+        )
+    is_v2 = schema == SUBMISSION_MANIFEST_SCHEMA_V2
+
     abstentions = doc.get("abstentions", [])
     if not isinstance(abstentions, list):
         errors.append("Manifest 'abstentions' must be a list.")
@@ -196,69 +231,157 @@ def validate_submission_manifest(doc: Any) -> list[str]:
                 errors.append("Each abstention needs a unique nonempty target_id.")
             else:
                 ids.add(target)
+
     targets = doc.get("targets")
-    if targets is None:
-        return errors
-    if not isinstance(targets, list):
-        errors.append("Manifest 'targets' must be a list when provided.")
-        return errors
-
-    seen_ids: set[str] = set()
-    for idx, entry in enumerate(targets):
-        if not isinstance(entry, dict):
-            errors.append(f"Target[{idx}] must be an object.")
-            continue
-        tid = entry.get("target_id")
-        if not isinstance(tid, str) or not tid.strip():
-            errors.append(f"Target[{idx}].target_id must be a non-empty string.")
-        elif tid in seen_ids:
-            errors.append(f"Duplicate target_id {tid!r} in manifest.")
+    if targets is not None:
+        if not isinstance(targets, list):
+            errors.append("Manifest 'targets' must be a list when provided.")
         else:
-            seen_ids.add(tid)
-
-        status = entry.get("status")
-        if status not in TARGET_STATUSES:
-            errors.append(f"Target {tid!r}: invalid status {status!r}.")
-
-        # derivation_mode is optional; native dataset provenance is authoritative at parameter level
-        mode = entry.get("derivation_mode")
-        if mode is not None and mode not in DERIVATION_MODES:
-            errors.append(f"Target {tid!r}: invalid derivation_mode {mode!r}.")
-
-        artifacts = entry.get("artifacts", [])
-        if not isinstance(artifacts, list):
-            errors.append(f"Target {tid!r}: 'artifacts' must be a list.")
-        else:
-            for a_idx, art in enumerate(artifacts):
-                if not isinstance(art, dict):
-                    errors.append(f"Target {tid!r}.artifacts[{a_idx}] must be an object.")
+            seen_ids: set[str] = set()
+            for idx, entry in enumerate(targets):
+                if not isinstance(entry, dict):
+                    errors.append(f"Target[{idx}] must be an object.")
                     continue
-                akind = str(art.get("kind", "")).lower()
-                auuid = art.get("uuid")
-                aver = art.get("version")
-                if akind not in KIND_TO_CATEGORY:
-                    errors.append(f"Target {tid!r}.artifacts[{a_idx}]: unknown kind {akind!r}.")
-                if not isinstance(auuid, str) or not UUID.fullmatch(auuid):
-                    errors.append(f"Target {tid!r}.artifacts[{a_idx}]: invalid UUID {auuid!r}.")
-                if not isinstance(aver, str) or not VERSION.fullmatch(aver):
-                    errors.append(f"Target {tid!r}.artifacts[{a_idx}]: invalid version {aver!r}.")
+                tid = entry.get("target_id")
+                if not isinstance(tid, str) or not tid.strip():
+                    errors.append(f"Target[{idx}].target_id must be a non-empty string.")
+                elif tid in seen_ids:
+                    errors.append(f"Duplicate target_id {tid!r} in manifest.")
+                else:
+                    seen_ids.add(tid)
 
-        anchors = entry.get("evidence_anchors", [])
-        if not isinstance(anchors, list):
-            errors.append(f"Target {tid!r}: 'evidence_anchors' must be a list.")
+                has_action = "action" in entry
+                has_status = "status" in entry
+                if is_v2 or has_action:
+                    action = entry.get("action")
+                    if action not in TARGET_ACTIONS:
+                        errors.append(
+                            f"Target {tid!r}: invalid action {action!r} (expected one of {sorted(TARGET_ACTIONS)})."
+                        )
+                    elif action == "limited" and not _is_nonempty_limitations(entry.get("limitations")):
+                        errors.append(
+                            f"Target {tid!r}: action='limited' requires non-empty 'limitations'."
+                        )
+                elif has_status:
+                    status = entry.get("status")
+                    if status not in TARGET_STATUSES:
+                        errors.append(f"Target {tid!r}: invalid status {status!r}.")
+                else:
+                    errors.append(
+                        f"Target {tid!r}: must declare canonical 'action' ({sorted(TARGET_ACTIONS)}) or legacy 'status'."
+                    )
+
+                if "limitations" in entry and entry["limitations"] is not None:
+                    lims = entry["limitations"]
+                    if isinstance(lims, list):
+                        if not all(_is_nonempty_str(item) for item in lims):
+                            errors.append(f"Target {tid!r}: 'limitations' entries must be non-empty strings.")
+                    elif not isinstance(lims, str):
+                        errors.append(f"Target {tid!r}: 'limitations' must be a string or list of strings.")
+
+                # derivation_mode is optional; native dataset provenance is authoritative at parameter level
+                mode = entry.get("derivation_mode")
+                if mode is not None and mode not in DERIVATION_MODES:
+                    errors.append(f"Target {tid!r}: invalid derivation_mode {mode!r}.")
+
+                if "entity_keys" in entry and entry["entity_keys"] is not None:
+                    ekeys = entry["entity_keys"]
+                    if not isinstance(ekeys, list):
+                        errors.append(f"Target {tid!r}: 'entity_keys' must be a list.")
+                    else:
+                        for k_idx, ekey in enumerate(ekeys):
+                            if not _is_valid_entity_key(ekey):
+                                errors.append(
+                                    f"Target {tid!r}.entity_keys[{k_idx}]: invalid entity key {ekey!r}."
+                                )
+
+                artifacts = entry.get("artifacts", [])
+                if not isinstance(artifacts, list):
+                    errors.append(f"Target {tid!r}: 'artifacts' must be a list.")
+                else:
+                    for a_idx, art in enumerate(artifacts):
+                        if not isinstance(art, dict):
+                            errors.append(f"Target {tid!r}.artifacts[{a_idx}] must be an object.")
+                            continue
+                        akind = str(art.get("kind", "")).lower()
+                        auuid = art.get("uuid")
+                        aver = art.get("version")
+                        if akind not in KIND_TO_CATEGORY:
+                            errors.append(f"Target {tid!r}.artifacts[{a_idx}]: unknown kind {akind!r}.")
+                        if not isinstance(auuid, str) or not UUID.fullmatch(auuid):
+                            errors.append(f"Target {tid!r}.artifacts[{a_idx}]: invalid UUID {auuid!r}.")
+                        if not isinstance(aver, str) or not VERSION.fullmatch(aver):
+                            errors.append(f"Target {tid!r}.artifacts[{a_idx}]: invalid version {aver!r}.")
+
+                anchors = entry.get("evidence_anchors", [])
+                if not isinstance(anchors, list):
+                    errors.append(f"Target {tid!r}: 'evidence_anchors' must be a list.")
+                else:
+                    for c_idx, anc in enumerate(anchors):
+                        if not isinstance(anc, dict):
+                            errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}] must be an object.")
+                            continue
+                        if anc.get("doc_id") is not None and not _is_nonempty_str(anc.get("doc_id")):
+                            errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}]: invalid doc_id.")
+                        page = anc.get("page")
+                        if page is not None and (type(page) is not int or page < 1):
+                            errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}]: page must be int >= 1.")
+                        pages = anc.get("pages")
+                        if pages is not None:
+                            if not isinstance(pages, list) or not all(type(p) is int and p >= 1 for p in pages):
+                                errors.append(
+                                    f"Target {tid!r}.evidence_anchors[{c_idx}]: pages must be a list of int >= 1."
+                                )
+                        loc = anc.get("locator")
+                        if loc is not None and not _is_nonempty_str(loc):
+                            errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}]: invalid locator.")
+
+                if "quantities" in entry and entry["quantities"] is not None:
+                    quants = entry["quantities"]
+                    if not isinstance(quants, dict):
+                        errors.append(f"Target {tid!r}: 'quantities' must be an object.")
+                    else:
+                        for qname, qval in quants.items():
+                            if not isinstance(qval, dict) or qval.get("value") is None or not _is_nonempty_str(qval.get("unit")):
+                                errors.append(
+                                    f"Target {tid!r}.quantities[{qname!r}]: requires 'value' and non-empty 'unit'."
+                                )
+
+    if "exchange_anchors" in doc and doc["exchange_anchors"] is not None:
+        ex_anchors = doc["exchange_anchors"]
+        if not isinstance(ex_anchors, list):
+            errors.append("Manifest 'exchange_anchors' must be a list.")
         else:
-            for c_idx, anc in enumerate(anchors):
-                if not isinstance(anc, dict):
-                    errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}] must be an object.")
+            for e_idx, anchor in enumerate(ex_anchors):
+                if not isinstance(anchor, dict):
+                    errors.append(f"exchange_anchors[{e_idx}] must be an object.")
                     continue
-                if anc.get("doc_id") is not None and (not isinstance(anc.get("doc_id"), str) or not anc["doc_id"].strip()):
-                    errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}]: invalid doc_id.")
-                page = anc.get("page")
-                if page is not None and (type(page) is not int or page < 1):
-                    errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}]: page must be int >= 1.")
-                loc = anc.get("locator")
-                if loc is not None and (not isinstance(loc, str) or not loc.strip()):
-                    errors.append(f"Target {tid!r}.evidence_anchors[{c_idx}]: invalid locator.")
+                pkey = anchor.get("process_key")
+                if not _is_valid_entity_key(pkey) or not str(pkey).lower().startswith("process/"):
+                    errors.append(
+                        f"exchange_anchors[{e_idx}].process_key must be a valid process entity key, got {pkey!r}."
+                    )
+                eid = anchor.get("exchange_id")
+                if not (_is_nonempty_str(eid) or (type(eid) is int and eid >= 0)):
+                    errors.append(
+                        f"exchange_anchors[{e_idx}].exchange_id must be a non-empty string or non-negative integer."
+                    )
+                suuid = anchor.get("source_uuid")
+                if not isinstance(suuid, str) or not UUID.fullmatch(suuid):
+                    errors.append(f"exchange_anchors[{e_idx}].source_uuid is not a valid UUID: {suuid!r}.")
+                sver = anchor.get("source_version")
+                if not isinstance(sver, str) or not VERSION.fullmatch(sver):
+                    errors.append(f"exchange_anchors[{e_idx}].source_version is not a valid version: {sver!r}.")
+                srel = anchor.get("source_relpath")
+                if not _is_nonempty_str(srel) or Path(srel).is_absolute() or ".." in Path(srel).parts:
+                    errors.append(
+                        f"exchange_anchors[{e_idx}].source_relpath must be an in-workspace relative path: {srel!r}."
+                    )
+                ssha = anchor.get("source_sha256")
+                if not isinstance(ssha, str) or not SHA256_HEX.fullmatch(ssha):
+                    errors.append(
+                        f"exchange_anchors[{e_idx}].source_sha256 must be a 64-char lowercase hex SHA-256."
+                    )
     return errors
 
 
@@ -286,7 +409,11 @@ __all__ = [
     "READONLY_BASE_CATEGORIES",
     "REFERENCE_TYPES",
     "ROOT_KEY_TO_KIND",
+    "SHA256_HEX",
     "SUBMISSION_MANIFEST_SCHEMA",
+    "SUBMISSION_MANIFEST_SCHEMAS",
+    "SUBMISSION_MANIFEST_SCHEMA_V2",
+    "TARGET_ACTIONS",
     "TARGET_STATUSES",
     "TIDAS_CATEGORIES",
     "WRITABLE_CATEGORIES",

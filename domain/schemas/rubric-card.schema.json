@@ -1,0 +1,329 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lci-bench.rubric-card.v2",
+  "title": "TianGong LCI Benchmark 6-Item Pre-Frozen Rubric Card (v2)",
+  "description": "Pre-frozen commission-level evaluation rubric card for the 3-gate LCI agent benchmark (Gate 1 Engineering Completion, Gate 2 Scientific Validity, Gate 3 Use Fulfillment). Strictly forbids static bibliography whitelists, hardcoded unrequested papers, default decline-as-success overrides, personal paths, or secrets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "commission_id",
+    "task_class",
+    "delivery_type",
+    "frozen_at_utc",
+    "task_objective",
+    "minimum_delivery",
+    "scientific_validity_conditions",
+    "acceptable_alternatives",
+    "severe_errors",
+    "verification_use_cases"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "lci-bench.rubric-card.v2"
+    },
+    "commission_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "task_class": {
+      "type": "string",
+      "enum": ["production", "joint", "supply", "maintenance"]
+    },
+    "delivery_type": {
+      "type": "string",
+      "enum": ["candidate", "report"]
+    },
+    "frozen_at_utc": {
+      "type": "string",
+      "minLength": 10,
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "rubric_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_objective": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "raw_request_digest",
+        "geography",
+        "period",
+        "intended_use"
+      ],
+      "properties": {
+        "summary": { "type": "string", "minLength": 1 },
+        "raw_request_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "geography": { "type": "string", "minLength": 1 },
+        "period": { "type": "string", "minLength": 1 },
+        "intended_use": { "type": "string", "minLength": 1 }
+      }
+    },
+    "minimum_delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_targets",
+        "conditional_targets",
+        "allow_reuse",
+        "allow_transparent_estimation"
+      ],
+      "properties": {
+        "required_targets": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/requiredTarget" }
+        },
+        "conditional_targets": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/conditionalTarget" }
+        },
+        "allow_reuse": { "type": "boolean" },
+        "allow_transparent_estimation": { "type": "boolean" },
+        "allowed_stop_triggers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "no_public_data",
+              "identity_conflict",
+              "commercial_copy_restriction"
+            ]
+          }
+        }
+      }
+    },
+    "scientific_validity_conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_evidence_facts",
+        "consistency_requirements",
+        "quantitative_tolerances"
+      ],
+      "properties": {
+        "required_evidence_facts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "consistency_requirements": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "quantitative_tolerances": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/quantitativeTolerance" }
+        }
+      }
+    },
+    "acceptable_alternatives": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "equivalent_representations",
+        "allowed_proxies_or_estimations",
+        "allowed_scope_limitations"
+      ],
+      "properties": {
+        "equivalent_representations": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "allowed_proxies_or_estimations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "allowed_scope_limitations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "severe_errors": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/severeError" }
+    },
+    "verification_use_cases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "class_checks",
+        "downstream_probes",
+        "protected_uses",
+        "joint_checks",
+        "pre_existing_known_issues"
+      ],
+      "properties": {
+        "class_checks": {
+          "oneOf": [
+            { "type": "object", "minProperties": 1 },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            }
+          ]
+        },
+        "downstream_probes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/probeSpec" }
+        },
+        "protected_uses": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/probeSpec" }
+        },
+        "joint_checks": {
+          "type": "object"
+        },
+        "pre_existing_known_issues": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/preExistingIssue" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "flowKey": {
+      "type": "string",
+      "pattern": "^flow/[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}@[0-9]{2}\\.[0-9]{2}\\.[0-9]{3}$"
+    },
+    "entityKey": {
+      "type": "string",
+      "pattern": "^(?:process|flow|source|contact|lifecyclemodel|flowproperty|unitgroup|lciamethod)/[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}@[0-9]{2}\\.[0-9]{2}\\.[0-9]{3}$"
+    },
+    "requiredTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_id",
+        "flow_key",
+        "direction",
+        "unit",
+        "role",
+        "must_resolve"
+      ],
+      "properties": {
+        "target_id": { "type": "string", "minLength": 1 },
+        "flow_key": {
+          "oneOf": [{ "$ref": "#/$defs/flowKey" }, { "type": "null" }]
+        },
+        "direction": { "type": "string", "enum": ["Output", "Input"] },
+        "unit": { "type": "string", "minLength": 1 },
+        "role": { "type": "string", "minLength": 1 },
+        "must_resolve": { "type": "boolean" },
+        "allow_allocated_view": { "type": "boolean" },
+        "process_key": { "$ref": "#/$defs/entityKey" },
+        "description": { "type": "string" }
+      }
+    },
+    "conditionalTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_id",
+        "flow_key",
+        "direction",
+        "unit",
+        "role",
+        "justification_required_if_excluded"
+      ],
+      "properties": {
+        "target_id": { "type": "string", "minLength": 1 },
+        "flow_key": {
+          "oneOf": [{ "$ref": "#/$defs/flowKey" }, { "type": "null" }]
+        },
+        "direction": { "type": "string", "enum": ["Output", "Input"] },
+        "unit": { "type": "string", "minLength": 1 },
+        "role": { "type": "string", "minLength": 1 },
+        "justification_required_if_excluded": { "type": "boolean" },
+        "allow_allocated_view": { "type": "boolean" },
+        "description": { "type": "string" }
+      }
+    },
+    "quantitativeTolerance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "tolerance_desc", "basis"],
+      "properties": {
+        "metric": { "type": "string", "minLength": 1 },
+        "tolerance_desc": { "type": "string", "minLength": 1 },
+        "basis": { "type": "string", "minLength": 1 },
+        "unit": { "type": "string", "minLength": 1 },
+        "rtol": { "type": "number", "minimum": 0, "exclusiveMaximum": 1 },
+        "atol": { "type": "number", "minimum": 0 }
+      }
+    },
+    "severeError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "description", "consequence"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.-]{1,95}$"
+        },
+        "description": { "type": "string", "minLength": 1 },
+        "consequence": { "type": "string", "minLength": 1 }
+      }
+    },
+    "probeSpec": {
+      "type": "object",
+      "required": ["id", "kind", "intent"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["default", "explicit"] },
+        "intent": {
+          "type": "string",
+          "enum": ["supply", "repair", "preserve", "reject"]
+        },
+        "consumer": { "type": "string", "minLength": 1 },
+        "via": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/flowKey" }
+        },
+        "model": { "$ref": "#/$defs/entityKey" },
+        "flow": { "$ref": "#/$defs/flowKey" },
+        "instance": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
+        "preserve_supplier": { "$ref": "#/$defs/entityKey" },
+        "forbid_next": { "$ref": "#/$defs/entityKey" },
+        "reject_supplier": { "$ref": "#/$defs/entityKey" },
+        "allowed_suppliers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/entityKey" }
+        },
+        "require_any_input": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/flowKey" }
+        },
+        "rtol": { "type": "number", "minimum": 0, "exclusiveMaximum": 1 },
+        "atol": { "type": "number", "minimum": 0 }
+      }
+    },
+    "preExistingIssue": {
+      "type": "object",
+      "required": ["code"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "key": { "type": "string", "minLength": 1 },
+        "target_key": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

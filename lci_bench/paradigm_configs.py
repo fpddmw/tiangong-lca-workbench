@@ -16,6 +16,7 @@ class ParadigmSpec:
     max_review_rounds: int = 0
     workflow_stages: tuple[str, ...] = ()
     allow_commit: bool = True
+    mount_workspace_cli: bool = True
     mount_tiangong_tools: bool = True
     mount_tiangong_skills: bool = True
     mount_skill_references: bool = True
@@ -25,6 +26,7 @@ class ParadigmSpec:
     def workspace_capabilities(self) -> dict[str, bool]:
         active = self.key != "maintenance_noop"
         return {
+            "mount_workspace_cli": active and self.mount_workspace_cli,
             "mount_tiangong_tools": active and self.mount_tiangong_tools,
             "mount_tiangong_skills": active and self.mount_tiangong_skills,
             "mount_skill_references": active and self.mount_tiangong_skills and self.mount_skill_references,
@@ -65,7 +67,7 @@ PARADIGM_SPECS = {spec.name: spec for spec in (
                  enable_closure_gate=True, enable_independent_review=True, max_review_rounds=2),
     ParadigmSpec("NoOp", "maintenance_noop", family="maintenance_baseline", tier="core_maintenance",
                  allow_native_subagents=False, voluntary_scientific_checker=False, allow_commit=False,
-                 mount_tiangong_tools=False, mount_tiangong_skills=False,
+                 mount_workspace_cli=False, mount_tiangong_tools=False, mount_tiangong_skills=False,
                  mount_skill_references=False, mount_scientific_feedback=False),
     ParadigmSpec("DeterministicRule-Repair", "maintenance_deterministic_rule", family="maintenance_baseline",
                  tier="core_maintenance", allow_native_subagents=False),

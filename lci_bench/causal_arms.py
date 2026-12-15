@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from pathlib import Path
 import shutil
 import sqlite3
@@ -98,6 +99,49 @@ def _exchanges_list(process_doc: dict[str, Any]) -> tuple[dict[str, Any], list[d
     return ex_wrap, exs, was_single
 
 
+def _verify_source_receipt(src_dir: Path, split: str, episode_id: str, stage_id: str) -> str:
+    """Bind a reviewed, accepted predecessor to its scope, artifacts and database."""
+    ctl = src_dir / ".bench_control"
+    ev = ctl / "eval"
+
+    def load(path: Path):
+        if not path.is_file():
+            raise ValueError(f"Missing independent audit artifact: {path.name}")
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    proof = load(ev / "stage_proof.json")
+    if (proof.get("schema") != "lci-bench.stage-proof.v1" or proof.get("judged") is not True
+            or proof.get("state_gate_ok") is not True):
+        raise ValueError("Missing completed review or failed gate")
+    for m in [proof, load(ctl / "run_manifest.json")]:
+        if (m.get("split"), m.get("episode_id"), m.get("stage_id")) != (split, episode_id, stage_id):
+            raise ValueError("Source scope does not match the request")
+    db = src_dir / "workspace/db/lci_store.sqlite"
+    wal = Path(str(db) + "-wal")
+    if (wal.is_file() and wal.stat().st_size) or sha256_file(db) != proof.get("db_sha256"):
+        raise ValueError("Source database differs from reviewed content")
+    for name in ("judge_adjudications.json", "blinded_judge_input.json", "programmatic_report.json"):
+        if not (ev / name).is_file() or sha256_file(ev / name) != proof.get("artifacts", {}).get(name):
+            raise ValueError(f"Source evidence mismatch: {name}")
+    program = load(ev / "programmatic_report.json")
+    probe = program.get("programmatic_pack", {}).get("non_regression_probe") or {}
+    if (program.get("state_gate_ok") is not True or probe.get("unauthorized_harm_count") != 0
+            or probe.get("unverified_count") != 0):
+        raise ValueError("Missing or failed non-regression evidence")
+    primary = [r for r in load(ev / "judge_adjudications.json").get("adjudications", [])
+               if r.get("evaluation_role") == "primary_requirement"]
+    expected = proof.get("primary_targets") or []
+    if (not expected or len(set(expected)) != len(expected) or len(primary) != len(expected)
+            or {r.get("target_id") for r in primary} != set(expected)):
+        raise ValueError("Incomplete scientific coverage")
+    for r in primary:
+        decision = r.get("human_expert_adjudication") or r
+        if (len(r.get("reports") or []) < 2 or r.get("active_evaluation_source") == "pending_human_expert"
+                or decision.get("final_status") != "Valid" or decision.get("action_class") != "delivered"):
+            raise ValueError("Source is not a verified delivered reference")
+    return "verified_stage_eval:" + sha256_file(ev / "stage_proof.json")
+
+
 def promote_arm_c_reference_state(
     *,
     split: str,
@@ -135,20 +179,7 @@ def promote_arm_c_reference_state(
         if not src_db.is_dir():
             raise FileNotFoundError(f"source_stage_dir missing workspace/db: {src_db}")
         if verify_source_eval:
-            eval_candidates = [
-                src_dir / ".bench_control" / "evaluation_result.json",
-                src_dir / "evaluation_result.json",
-            ]
-            eval_path = next((p for p in eval_candidates if p.is_file()), None)
-            if eval_path is None:
-                raise ValueError(f"Arm C promotion requires evaluation_result.json when verify_source_eval=True: {src_dir}")
-            eval_doc = json.loads(eval_path.read_text(encoding="utf-8"))
-            if not eval_doc.get("state_gate_ok"):
-                raise ValueError(f"Source stage failed state_gate_ok; cannot promote to Arm C: {src_dir}")
-            non_reg = (eval_doc.get("submission") or {}).get("programmatic_pack", {}).get("non_regression_probe") or {}
-            if int(non_reg.get("unauthorized_harm_count") or 0) > 0:
-                raise ValueError(f"Source stage has unauthorized harm; cannot promote to Arm C: {src_dir}")
-            verification_source = f"verified_stage_eval:{eval_path.name}"
+            verification_source = _verify_source_receipt(src_dir, split, episode_id, stage_id)
         else:
             verification_source = "stage_db_unverified_override"
         _copy_db_tree(src_db, out_db)
@@ -267,6 +298,12 @@ def _apply_single_defect_mutation(process_doc: dict[str, Any], spec: dict[str, A
     return {"payload": mutated, "mutation_summary": mutation_summary}
 
 
+def verified_reference_source(value: Any) -> bool:
+    return value == "base_plus_verified_overlay" or (
+        isinstance(value, str) and bool(re.fullmatch(r"verified_stage_eval:[0-9a-f]{64}", value))
+    )
+
+
 def build_paired_defect_injection(
     *,
     arm_c_db_dir: Path,
@@ -283,6 +320,17 @@ def build_paired_defect_injection(
     if not (src_db / "lci_store.sqlite").is_file():
         raise FileNotFoundError(f"arm_c_db_dir missing lci_store.sqlite: {src_db}")
 
+    parent_path = src_db / "ARM_C_MANIFEST.json"
+    if not parent_path.is_file():
+        raise ValueError("Injection requires a verified Arm C parent")
+    parent = json.loads(parent_path.read_text(encoding="utf-8"))
+    wal = src_db / "lci_store.sqlite-wal"
+    if (not verified_reference_source(parent.get("verification_source"))
+            or parent.get("arm") != "C" or parent.get("split") != split
+            or parent.get("episode_id") != episode_id or parent.get("stage_id") != stage_id
+            or parent.get("injection_variant") or (wal.exists() and wal.stat().st_size)
+            or parent.get("result_state_sha256") != sha256_file(src_db / "lci_store.sqlite")):
+        raise ValueError("Injection requires an intact, verified and unmodified Arm C parent")
     out_resolved = Path(out_dir).resolve()
     d_plus_db = out_resolved / "d_plus" / "db"
     d_minus_db = out_resolved / "d_minus" / "db"
@@ -317,6 +365,9 @@ def build_paired_defect_injection(
                 "stage_id": stage_id,
                 "injection_id": injection_id,
                 "injection_variant": variant_name,
+                "verification_source": parent["verification_source"],
+                "parent_state_sha256": parent["result_state_sha256"],
+                "parent_manifest_sha256": sha256_file(parent_path),
                 "result_state_sha256": v_sha,
             },
         )

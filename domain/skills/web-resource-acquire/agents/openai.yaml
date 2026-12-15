@@ -1,0 +1,4 @@
+interface:
+  display_name: "Web Resource Acquire"
+  short_description: "Acquire and verify public web pages and reports via workspace evidence CLI"
+  default_prompt: "Use $web-resource-acquire to retrieve public reports, EPDs, or supplementary files into evidence/ via lci-ws evidence fetch/register, validate content integrity and SHA-256, and stop cleanly without bypass on paywalls or anti-bot challenges."

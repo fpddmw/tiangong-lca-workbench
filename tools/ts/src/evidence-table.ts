@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { isObj, options, required, workspacePath } from './types.ts';
+import { isObj, jsonOut, options, required, workspacePath } from './types.ts';
 
 class NumberToken {
   text: string;
@@ -48,7 +48,16 @@ export function renderEvidence(raw: Buffer, pointers: string[]): string {
   return [`Source SHA-256 \`${createHash('sha256').update(raw).digest('hex')}\``, '', '| JSON Pointer | Value |', '| --- | --- |', ...rows, ''].join('\n');
 }
 
-export function evidenceTable(root: string, args: string[]): number {
+export async function evidenceTable(root: string, args: string[]): Promise<number> {
+  if (args[0] === 'account') {
+    const { positionals } = options(args.slice(1), [], ['json']);
+    if (positionals.length !== 1) throw new Error('Provide a single production account JSON file');
+    const raw = readFileSync(workspacePath(root, positionals[0]));
+    const { reconcileAccount } = await import('./joint-account.ts');
+    const result = reconcileAccount(JSON.parse(raw.toString('utf8')));
+    jsonOut({ ...result, source_sha256: createHash('sha256').update(raw).digest('hex') });
+    return result.ok ? 0 : 1;
+  }
   const { values, positionals: [source, ...pointers] } = options(args, ['check']);
   if (!pointers.length) throw new Error('At least one JSON Pointer is required');
   const rendered = renderEvidence(readFileSync(workspacePath(root, required(source, 'source'))), pointers);

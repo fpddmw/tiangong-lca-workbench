@@ -1,31 +1,213 @@
 {
-  "schema": "tiangong-lca-workbench.skills-provenance.v1",
-  "upstream_source": {
-    "repository": "tiangong-lca/agent-skills",
-    "cli_dependency": "@tiangong-lca/cli@0.4.5",
-    "relationship": "Developed by the same TianGong team; adapted locally with shared skill_cli/ runner, offline benchmark safety links, and optional appended footer cross-references (stripped in TianGong-Native-Stock)."
+  "schema": "tiangong-lca-workbench.skills-provenance.v2",
+  "upstream_sources": {
+    "workbench_repository": "tiangong-lca-workbench",
+    "workbench_commit": "2e90b6df35ec787d0f597b201dc3c7c4bc77dc9d",
+    "workbench_commit_short": "2e90b6d",
+    "workbench_unified_overlay_commit": "6d864903891cfd8b406435289b04b968f89b1b7a",
+    "skills_lock": [
+      {
+        "repository": "tiangong-lca/agent-skills",
+        "commit": "a05374601996eba738e6c69b3128920b3f03a82c"
+      },
+      {
+        "repository": "tiangong-ai/agent-skills",
+        "commit": "bb83ba5b6a43f195e8be0bef502ecd996b07558b"
+      }
+    ],
+    "cli_dependency": "@tiangong-lca/cli@0.4.6",
+    "sdk_dependency": "@tiangong-lca/tidas-sdk@0.9.0",
+    "relationship": "Developed by the same TianGong team; adapted locally for isolated benchmark workspaces with pure TypeScript Copy-on-Write tooling, zero remote platform mutations, zero credentials/tokens, zero host browser handoffs, and optional appended workflow cross-references (stripped in TianGong-Native-Stock)."
   },
-  "adapted_upstream_skills_16": [
-    "flow-governance-review",
-    "flow-hybrid-search",
-    "lca-study",
-    "lifecycleinventory-review",
-    "lifecyclemodel-automated-builder",
-    "lifecyclemodel-hybrid-search",
-    "lifecyclemodel-recursive-orchestrator",
-    "lifecyclemodel-resulting-process-builder",
-    "process-automated-builder",
-    "process-dedup-review",
-    "process-hybrid-search",
-    "process-scope-statistics",
-    "source-evidence-dataset-development",
-    "tidas-bilingual-transcreation",
-    "tidas-contract-context",
-    "tidas-data-import"
+  "summary": {
+    "total_mounted_skills": 25,
+    "adapted_operational_skills": 16,
+    "adapted_retrieval_and_parsing_skills": 6,
+    "methodology_workflow_skills": 3,
+    "excluded_upstream_skills": 2
+  },
+  "sanitization_guarantees": [
+    "No remote platform mutations (create, save, publish, review submit, or live auth mutations).",
+    "No Feishu/Lark claiming, multi-pool orchestration, or external heterogeneous pre-submit reviewer models.",
+    "No paid API keys, bearer tokens, credential env vars, or credential-bearing upstream scripts.",
+    "No host Chrome cookie reads, host Downloads-directory headed browser handoffs, stealth browser bypass, or external cloud upload APIs.",
+    "No personal home-directory absolute paths, private_eval leakage, EF 3.1 protected UUID index mounts, or case-specific task/answer tokens."
   ],
-  "study_workflow_skills_3": {
-    "lci-scientific-modeling": "Study-organized scientific admission, P1-P3 vs abstention triage, dependency order, plus on-demand references (industrial-calculations, waste-treatment, topic-electricity).",
-    "lci-supply-gap-governance": "Study-organized six-step missing-supplier diagnosis, consumer interface repair, bounded planning, four-part naming, and ISIC Rev.5 governance.",
-    "lci-scientific-maintenance": "Study-organized scientific review, single active version line governance, synchronized non-destructive repairs, and consumer impact checks."
+  "synced_domain_docs": {
+    "domain/docs/PRINCIPLES_AND_DATA_RULES.md": "Benchmark-sanitized distillation of upstream docs/principles.md (TG-DATA-DEFAULTS v3 P1-P3 & P5; P4 scoped to isolated local workspace), docs/data-rules.md (admission, conservation, waste families, bilingual scoping, Section 4 lookup/dedup/reference protocol), and docs/pitfalls.md (PIT-002 to PIT-006 updated for @tiangong-lca/cli@0.4.6 / SDK 0.9.0).",
+    "domain/docs/SHARED_TOOLING_GUIDE.md": "Updated for @tiangong-lca/cli@0.4.6 / SDK 0.9.0 pure-TS CoW shim, closure governance ledgers (target-dispositions.json, allocation-ledger.json, evidence-anchors.json), and Layer 2 .venv/bin/lci-ws CLI."
+  },
+  "adapted_operational_skills_16": {
+    "flow-governance-review": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Shared skill_cli/ runner, offline CoW workspace adapter, optional workflow footer (stripped in TianGong-Native-Stock)."
+    },
+    "flow-hybrid-search": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Shared skill_cli/ runner targeting local CoW store via @tiangong-lca/cli."
+    },
+    "lca-study": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "pre-lock-snapshot",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Retained from prior tiangong-lca/agent-skills snapshot with shared skill_cli/ runner and offline safety links."
+    },
+    "lifecycleinventory-review": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Shared skill_cli/ runner, local validation/review only, optional workflow footer."
+    },
+    "lifecyclemodel-automated-builder": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Shared skill_cli/ runner, local CoW staging only, optional workflow footer."
+    },
+    "lifecyclemodel-hybrid-search": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Shared skill_cli/ runner targeting local CoW store."
+    },
+    "lifecyclemodel-recursive-orchestrator": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "pre-lock-snapshot",
+      "adaptation_status": "adapted_local_cow_cli_legacy_retained",
+      "notes": "Retained from prior tiangong-lca/agent-skills snapshot for compatibility; cross-references removed from lci-supply-gap-governance."
+    },
+    "lifecyclemodel-resulting-process-builder": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Shared skill_cli/ runner, local CoW staging only, optional workflow footer."
+    },
+    "process-automated-builder": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Shared skill_cli/ runner, local CoW staging only, optional workflow footer."
+    },
+    "process-dedup-review": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Shared skill_cli/ runner, local CoW read/review only, optional workflow footer."
+    },
+    "process-hybrid-search": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Shared skill_cli/ runner targeting local CoW store."
+    },
+    "process-scope-statistics": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Shared skill_cli/ runner targeting local CoW store."
+    },
+    "source-evidence-dataset-development": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Local evidence dossier and CoW authoring workflow; optional workflow footer."
+    },
+    "tidas-bilingual-transcreation": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "TIDAS bilingual translation and symmetry workflow."
+    },
+    "tidas-contract-context": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Local schema/methodology contract inspection via @tiangong-lca/cli."
+    },
+    "tidas-data-import": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_local_cow_cli",
+      "notes": "Local TIDAS conversion/validation workflow; remote writes disabled."
+    }
+  },
+  "adapted_retrieval_and_parsing_skills_6": {
+    "web-resource-acquire": {
+      "upstream_repo": "tiangong-ai/agent-skills",
+      "upstream_commit": "bb83ba5b6a43f195e8be0bef502ecd996b07558b",
+      "adaptation_status": "adapted_benchmark_safe_methodology_only",
+      "notes": "Preserves progressive public URL/report/EPD acquisition, content/magic-byte verification, and untrusted-data isolation via .venv/bin/lci-ws evidence fetch/register and workspace HTTP proxy; stripped headed Chrome/CDP handoffs, host Downloads-directory transfers, and upstream scripts."
+    },
+    "academic-paper-download": {
+      "upstream_repo": "tiangong-ai/agent-skills",
+      "upstream_commit": "bb83ba5b6a43f195e8be0bef502ecd996b07558b",
+      "adaptation_status": "adapted_benchmark_safe_methodology_only",
+      "notes": "Preserves DOI/title normalization, deterministic legal OA resolution (Crossref, OpenAlex, Unpaywall, Semantic Scholar, arXiv, Europe PMC, Zenodo), PDF structural and primary-DOI identity checks, and license provenance via .venv/bin/lci-ws evidence; stripped Chrome/stealth-browser handoffs, host Downloads-directory finalizers, and upstream Python scripts."
+    },
+    "lca-sci-search": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "adaptation_status": "adapted_benchmark_safe_methodology_only",
+      "notes": "Preserves SCI-only literature channel discipline, bilingual LCA synonym query formulation, primary-source hierarchy, canonical DOI deduplication, and SI cue detection using zero-key public scholarly metadata endpoints (OpenAlex, Crossref, Semantic Scholar, Europe PMC, arXiv); stripped commercial KB API keys and upstream wrapper scripts."
+    },
+    "google-patents-fetch": {
+      "upstream_repo": "tiangong-ai/agent-skills",
+      "upstream_commit": "bb83ba5b6a43f195e8be0bef502ecd996b07558b",
+      "adaptation_status": "adapted_benchmark_safe_methodology_only",
+      "notes": "Preserves 3-operation public patent discovery, HTML specification/claims inspection, verified PDF acquisition, and patent-example LCI guardrails via public Google Patents pages and .venv/bin/lci-ws evidence; stripped paid search API key fallbacks and headless Chromium triggers."
+    },
+    "figshare-data-download": {
+      "upstream_repo": "tiangong-ai/agent-skills",
+      "upstream_commit": "bb83ba5b6a43f195e8be0bef502ecd996b07558b",
+      "adaptation_status": "adapted_benchmark_safe_methodology_only",
+      "notes": "Adapted to Figshare public zero-key REST API v2 metadata/download manifest + .venv/bin/lci-ws evidence fetch/register with size/MD5/SHA-256 and container verification; stripped host browser Downloads-directory workflow, anti-bot workarounds, and upstream Python script."
+    },
+    "document-granular-decompose": {
+      "upstream_repo": "tiangong-ai/agent-skills",
+      "upstream_commit": "bb83ba5b6a43f195e8be0bef502ecd996b07558b",
+      "adaptation_status": "adapted_benchmark_safe_local_extraction",
+      "notes": "Replaced external bearer-authenticated cloud upload API with 100% local workspace extraction (.venv/bin/lci-ws evidence, .venv/bin/tiangong-lci-tools evidence-pages, pypdf layout mode, Python stdlib OOXML/CSV/HTML parsers, optional local OCR, and explicit technical_failure on unreadable scans) while preserving granular page/locator provenance."
+    }
+  },
+  "methodology_workflow_skills_3": {
+    "lci-scientific-modeling": {
+      "upstream_repo": "tiangong-lca-workbench",
+      "upstream_commit": "2e90b6df35ec787d0f597b201dc3c7c4bc77dc9d",
+      "upstream_overlay_commit": "6d864903891cfd8b406435289b04b968f89b1b7a",
+      "adaptation_status": "synced_with_icml_extensions",
+      "notes": "Synced TG-DATA-DEFAULTS v3 P1-P3 (including P2 fixed baseline/reference-flow annual volume fallback), target-dispositions.json (6 states), allocation-ledger.json, evidence-anchors.json, refs/before/ 3-way reconciliation, and handoff.json status triage; preserved ICML joint-account.md, exchange-level traceability, and sanitized topic-electricity.md (zero U04-U63 production codes)."
+    },
+    "lci-supply-gap-governance": {
+      "upstream_repo": "tiangong-lca-workbench",
+      "upstream_commit": "2e90b6df35ec787d0f597b201dc3c7c4bc77dc9d",
+      "upstream_overlay_commit": "6d864903891cfd8b406435289b04b968f89b1b7a",
+      "adaptation_status": "synced_with_icml_extensions",
+      "notes": "Synced 6-step consumer-side error-first diagnosis, PIT-002 stale higher-version state=0/20 shadowing check, and @tiangong-lca/cli@0.4.6 + tiangong-lci-tools flow/closure workflow; removed obsolete lifecyclemodel-recursive-orchestrator references; preserved flow candidates --direction Output/Input and double-allocation prevention."
+    },
+    "lci-scientific-maintenance": {
+      "upstream_repo": "tiangong-lca-workbench",
+      "upstream_commit": "2e90b6df35ec787d0f597b201dc3c7c4bc77dc9d",
+      "upstream_overlay_commit": "6d864903891cfd8b406435289b04b968f89b1b7a",
+      "adaptation_status": "synced_and_sanitized",
+      "notes": "Synced multi-product allocation balance and thin-inventory zero-direct-emission Blocking criteria, waste QRef=Input guardrail, refs/before/ baseline capture and derived-result synchronization, impact-probe dependencies route/LCIA checks, and single active version line + EF 3.1 read-only protection; stripped Feishu/remote-CAS/platform review submission and external review receipt signing."
+    }
+  },
+  "excluded_upstream_skills": {
+    "tiangong-lca-remote-ops": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "status": "explicitly_excluded",
+      "reason": "Production-only live platform operations (remote create/save/publish, review submission, and authenticated account mutations). Benchmark workspaces are isolated local Copy-on-Write environments with zero remote platform writes."
+    },
+    "current-account-dataset-review": {
+      "upstream_repo": "tiangong-lca/agent-skills",
+      "upstream_commit": "a05374601996eba738e6c69b3128920b3f03a82c",
+      "status": "explicitly_excluded",
+      "reason": "Production-only review workflow targeting live authenticated current-account remote drafts and platform review queues. Benchmark workspaces have no live user accounts, credentials, or remote review queues."
+    }
   }
 }

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+import tempfile
 import sys
 from typing import Any
 
@@ -10,8 +12,19 @@ _EXP_DIR = str(Path(__file__).resolve().parents[2])
 if _EXP_DIR not in sys.path:
     sys.path.insert(0, _EXP_DIR)
 
-from lci_bench.schemas import atomic_write_json
+from lci_bench.schemas import atomic_write_json, sha256_file
 from lci_bench.store import CorpusStore, TidasStore
+
+def seal_fixture_database(stage: Path) -> None:
+    """Simulate the execution boundary for a controlled temporary DB in a test."""
+    if not stage.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve()):
+        raise ValueError("Only seal temporary test fixtures")
+    path = stage / ".bench_control/state_lineage.json"
+    state = json.loads(path.read_text(encoding="utf-8"))
+    assert state["result_state_sha256"] is None
+    state["result_state_sha256"] = sha256_file(stage / "workspace/db/lci_store.sqlite")
+    atomic_write_json(path, state)
+
 
 UG_MASS_UUID = "00000000-0000-4000-8000-000000000101"
 FP_MASS_UUID = "00000000-0000-4000-8000-000000000102"

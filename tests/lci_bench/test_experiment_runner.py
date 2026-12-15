@@ -115,7 +115,7 @@ class TestExperimentRunner(unittest.TestCase):
                 arm="B",
                 experiments_root=_EXP_DIR,
             )
-            self.assertEqual(len(m1["skill_names"]), 19)
+            self.assertEqual(len(m1["skill_names"]), 25)
             self.assertGreaterEqual(m1["mounted_corpus_docs"], 500)
             self.assertTrue((s1_dir / ".bench_control" / "db_before_snapshot" / "lci_store.sqlite").is_file())
             self.assertFalse((s1_dir / "workspace" / "db_before_snapshot").exists())
@@ -126,6 +126,8 @@ class TestExperimentRunner(unittest.TestCase):
 
             # Simulate scratch memory artifacts from stage_01; stage_02 Arm B inherits DB ONLY, never scratch!
             (s1_dir / "workspace" / "agent_memory_leak.txt").write_text("prior stage scratch trace", encoding="utf-8")
+            from tests.lci_bench.fixtures import seal_fixture_database
+            seal_fixture_database(s1_dir)
             s2_dir = root / "ep02_s2"
             prepare_stage_run(
                 split="set_a",

@@ -29,6 +29,7 @@ from lci_bench.schemas import atomic_write_json, entity_key_str
 from lci_bench.scientific_judge import JudgeToolbox, adjudicate_dual_judges, parse_judge_report, run_two_stage_target_review
 from lci_bench.store import TidasStore, materialize_stage_workspace
 from tests.lci_bench.fixtures import (
+    seal_fixture_database,
     FLOW_COMP_UUID,
     FLOW_EMIT_UUID,
     FLOW_PROD_UUID,
@@ -181,6 +182,7 @@ class TestAuditRemediations(unittest.TestCase):
             # Commit an upstream asset produced in stage_01
             new_flow = make_flow(FLOW_COMP_UUID, "Stage1 PCE", "一阶段减水剂")
             TidasStore(s1 / "workspace" / "db").put_dataset(new_flow, strip_platform=True)
+            seal_fixture_database(s1)
 
             prepare_stage_run(
                 split="set_a",
@@ -196,6 +198,7 @@ class TestAuditRemediations(unittest.TestCase):
             self.assertIsNone(TidasStore(s2 / "workspace" / "db").get_payload_sha256("process", "584dbd8e-0f90-46e4-990e-cbaf3832c231", "01.01.001"))
             self.assertIsNotNone(TidasStore(s2 / "workspace" / "db").get_payload_sha256("flow", FLOW_COMP_UUID, VER))
 
+            seal_fixture_database(s2)
             m3 = prepare_stage_run(
                 split="set_a",
                 episode_id="EP-02",

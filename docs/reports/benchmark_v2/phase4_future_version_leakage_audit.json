@@ -1,0 +1,491 @@
+{
+  "all_eligible_verified_zero_future_leakage": true,
+  "all_selected_formal_zero_future_leakage": true,
+  "candidates_with_future_versions_detected": 0,
+  "candidates_with_repaired_outputs_in_snapshot": 0,
+  "eligible_zero_leakage_candidates": 8,
+  "entries": [
+    {
+      "all_snapshot_versions": [
+        "process/9388e829-6ab4-4c2b-9570-06ee15dfd169@01.01.000"
+      ],
+      "candidate_id": "P2-W2-112",
+      "entity_kind": "process",
+      "entity_uuid": "9388e829-6ab4-4c2b-9570-06ee15dfd169",
+      "excluded_pre_selection": true,
+      "exclusion_reasons": [
+        "case_dev_process_uuid",
+        "set_ab_exposed:set_a/EP-02"
+      ],
+      "future_versions_found": [],
+      "initial_db_exclusions": [],
+      "older_snapshot_versions": [],
+      "phase4_disposition": "excluded_pre_selection",
+      "post_exclusion_future_versions_remaining": [],
+      "post_exclusion_remaining_versions": [
+        "process/9388e829-6ab4-4c2b-9570-06ee15dfd169@01.01.000"
+      ],
+      "post_exclusion_repaired_outputs_remaining": [],
+      "qref_flow_key": "flow/4f19a2fe-7b3b-11dd-ad8b-0800200c9a66@03.00.000",
+      "repaired_output_keys_in_snapshot": [],
+      "source_channel": "feishu_inventory_20261203",
+      "target_key": "process/9388e829-6ab4-4c2b-9570-06ee15dfd169@01.01.000",
+      "target_present_in_snapshot": true,
+      "target_process_key": "process/9388e829-6ab4-4c2b-9570-06ee15dfd169@01.01.000",
+      "target_version": "01.01.000",
+      "zero_future_leakage_verified": true
+    },
+    {
+      "all_snapshot_versions": [
+        "process/ee945eea-cb62-5f98-b3eb-c23831bf7233@01.00.002",
+        "process/ee945eea-cb62-5f98-b3eb-c23831bf7233@01.00.003"
+      ],
+      "candidate_id": "FZ-W0-DEFECT-WB-PR-0001",
+      "entity_kind": "process",
+      "entity_uuid": "ee945eea-cb62-5f98-b3eb-c23831bf7233",
+      "excluded_pre_selection": false,
+      "exclusion_reasons": [],
+      "future_versions_found": [],
+      "initial_db_exclusions": [],
+      "older_snapshot_versions": [
+        "process/ee945eea-cb62-5f98-b3eb-c23831bf7233@01.00.002"
+      ],
+      "phase4_disposition": "selected_formal:FORMAL-D-05",
+      "post_exclusion_future_versions_remaining": [],
+      "post_exclusion_remaining_versions": [
+        "process/ee945eea-cb62-5f98-b3eb-c23831bf7233@01.00.002",
+        "process/ee945eea-cb62-5f98-b3eb-c23831bf7233@01.00.003"
+      ],
+      "post_exclusion_repaired_outputs_remaining": [],
+      "qref_flow_key": "flow/a3228c08-5dad-41d4-91b5-a0f64c0f5b65@01.01.001",
+      "repaired_output_keys_in_snapshot": [],
+      "source_channel": "feishu_inventory_20261203",
+      "target_key": "process/ee945eea-cb62-5f98-b3eb-c23831bf7233@01.00.003",
+      "target_present_in_snapshot": true,
+      "target_process_key": "process/ee945eea-cb62-5f98-b3eb-c23831bf7233@01.00.003",
+      "target_version": "01.00.003",
+      "zero_future_leakage_verified": true
+    },
+    {
+      "all_snapshot_versions": [
+        "process/c9516a5f-e0b0-4fb3-8238-56ed73eb1132@01.01.000",
+        "process/c9516a5f-e0b0-4fb3-8238-56ed73eb1132@01.01.001"
+      ],
+      "candidate_id": "FZ-W0-DEFECT-WB-PR-0003",
+      "entity_kind": "process",
+      "entity_uuid": "c9516a5f-e0b0-4fb3-8238-56ed73eb1132",
+      "excluded_pre_selection": false,
+      "exclusion_reasons": [],
+      "future_versions_found": [],
+      "initial_db_exclusions": [],
+      "older_snapshot_versions": [
+        "process/c9516a5f-e0b0-4fb3-8238-56ed73eb1132@01.01.000"
+      ],
+      "phase4_disposition": "selected_formal:FORMAL-D-04",
+      "post_exclusion_future_versions_remaining": [],
+      "post_exclusion_remaining_versions": [
+        "process/c9516a5f-e0b0-4fb3-8238-56ed73eb1132@01.01.000",
+        "process/c9516a5f-e0b0-4fb3-8238-56ed73eb1132@01.01.001"
+      ],
+      "post_exclusion_repaired_outputs_remaining": [],
+      "qref_flow_key": "flow/4b5aaf18-4297-4ff1-aaef-237d08e4b8f1@01.01.002",
+      "repaired_output_keys_in_snapshot": [],
+      "source_channel": "feishu_inventory_20261203",
+      "target_key": "process/c9516a5f-e0b0-4fb3-8238-56ed73eb1132@01.01.001",
+      "target_present_in_snapshot": true,
+      "target_process_key": "process/c9516a5f-e0b0-4fb3-8238-56ed73eb1132@01.01.001",
+      "target_version": "01.01.001",
+      "zero_future_leakage_verified": true
+    },
+    {
+      "all_snapshot_versions": [
+        "process/d6a4bed2-8c06-45c6-b3d9-78da13ed43a7@01.01.000"
+      ],
+      "candidate_id": "FZ-W0-DEFECT-WB-PR-0004",
+      "entity_kind": "process",
+      "entity_uuid": "d6a4bed2-8c06-45c6-b3d9-78da13ed43a7",
+      "excluded_pre_selection": false,
+      "exclusion_reasons": [],
+      "future_versions_found": [],
+      "initial_db_exclusions": [],
+      "older_snapshot_versions": [],
+      "phase4_disposition": "selected_formal:FORMAL-D-08",
+      "post_exclusion_future_versions_remaining": [],
+      "post_exclusion_remaining_versions": [
+        "process/d6a4bed2-8c06-45c6-b3d9-78da13ed43a7@01.01.000"
+      ],
+      "post_exclusion_repaired_outputs_remaining": [],
+      "qref_flow_key": "flow/4f19ca0f-7b3b-11dd-ad8b-0800200c9a66@03.00.000",
+      "repaired_output_keys_in_snapshot": [],
+      "source_channel": "feishu_inventory_20261203",
+      "target_key": "process/d6a4bed2-8c06-45c6-b3d9-78da13ed43a7@01.01.000",
+      "target_present_in_snapshot": true,
+      "target_process_key": "process/d6a4bed2-8c06-45c6-b3d9-78da13ed43a7@01.01.000",
+      "target_version": "01.01.000",
+      "zero_future_leakage_verified": true
+    },
+    {
+      "all_snapshot_versions": [
+        "process/44fa277c-7a2e-4732-b7a7-5f9f31cf6d29@01.01.000",
+        "process/44fa277c-7a2e-4732-b7a7-5f9f31cf6d29@01.01.001"
+      ],
+      "candidate_id": "FZ-W0-DEFECT-WB-PR-0005",
+      "entity_kind": "process",
+      "entity_uuid": "44fa277c-7a2e-4732-b7a7-5f9f31cf6d29",
+      "excluded_pre_selection": false,
+      "exclusion_reasons": [],
+      "future_versions_found": [],
+      "initial_db_exclusions": [],
+      "older_snapshot_versions": [
+        "process/44fa277c-7a2e-4732-b7a7-5f9f31cf6d29@01.01.000"
+      ],
+      "phase4_disposition": "selected_formal:FORMAL-D-01",
+      "post_exclusion_future_versions_remaining": [],
+      "post_exclusion_remaining_versions": [
+        "process/44fa277c-7a2e-4732-b7a7-5f9f31cf6d29@01.01.000",
+        "process/44fa277c-7a2e-4732-b7a7-5f9f31cf6d29@01.01.001"
+      ],
+      "post_exclusion_repaired_outputs_remaining": [],
+      "qref_flow_key": "flow/da2d966d-fe62-44dc-ba0f-b1cd7c7cf33e@01.01.002",
+      "repaired_output_keys_in_snapshot": [],
+      "source_channel": "feishu_inventory_20261203",
+      "target_key": "process/44fa277c-7a2e-4732-b7a7-5f9f31cf6d29@01.01.001",
+      "target_present_in_snapshot": true,
+      "target_process_key": "process/44fa277c-7a2e-4732-b7a7-5f9f31cf6d29@01.01.001",
+      "target_version": "01.01.001",
+      "zero_future_leakage_verified": true
+    },
+    {
+      "all_snapshot_versions": [
+        "process/b48d3339-d2ac-42ca-be1f-fa34c294f822@01.01.000",
+        "process/b48d3339-d2ac-42ca-be1f-fa34c294f822@01.01.002"
+      ],
+      "candidate_id": "FZ-W0-DEFECT-WB-PR-0006",
+      "entity_kind": "process",
+      "entity_uuid": "b48d3339-d2ac-42ca-be1f-fa34c294f822",
+      "excluded_pre_selection": false,
+      "exclusion_reasons": [],
+      "future_versions_found": [],
+      "initial_db_exclusions": [],
+      "older_snapshot_versions": [
+        "process/b48d3339-d2ac-42ca-be1f-fa34c294f822@01.01.000"
+      ],
+      "phase4_disposition": "selected_formal:FORMAL-D-07",
+      "post_exclusion_future_versions_remaining": [],
+      "post_exclusion_remaining_versions": [
+        "process/b48d3339-d2ac-42ca-be1f-fa34c294f822@01.01.000",
+        "process/b48d3339-d2ac-42ca-be1f-fa34c294f822@01.01.002"
+      ],
+      "post_exclusion_repaired_outputs_remaining": [],
+      "qref_flow_key": "flow/31fba8ef-e9c5-4a99-88a0-d0fe109fd510@03.00.004",
+      "repaired_output_keys_in_snapshot": [],
+      "source_channel": "feishu_inventory_20261203",
+      "target_key": "process/b48d3339-d2ac-42ca-be1f-fa34c294f822@01.01.002",
+      "target_present_in_snapshot": true,
+      "target_process_key": "process/b48d3339-d2ac-42ca-be1f-fa34c294f822@01.01.002",
+      "target_version": "01.01.002",
+      "zero_future_leakage_verified": true
+    },
+    {
+      "all_snapshot_versions": [
+        "process/0101971a-86de-409a-a0d7-6ae925c89ac0@01.01.001"
+      ],
+      "candidate_id": "FZ-W0-DEFECT-WB-PR-0007",
+      "entity_kind": "process",
+      "entity_uuid": "0101971a-86de-409a-a0d7-6ae925c89ac0",
+      "excluded_pre_selection": false,
+      "exclusion_reasons": [],
+      "future_versions_found": [],
+      "initial_db_exclusions": [],
+      "older_snapshot_versions": [],
+      "phase4_disposition": "selected_formal:FORMAL-D-02",
+      "post_exclusion_future_versions_remaining": [],
+      "post_exclusion_remaining_versions": [
+        "process/0101971a-86de-409a-a0d7-6ae925c89ac0@01.01.001"
+      ],
+      "post_exclusion_repaired_outputs_remaining": [],
+      "qref_flow_key": "flow/9425f2bf-e734-4884-be1b-645473a3e82d@01.01.001",
+      "repaired_output_keys_in_snapshot": [],
+      "source_channel": "feishu_inventory_20261203",
+      "target_key": "process/0101971a-86de-409a-a0d7-6ae925c89ac0@01.01.001",
+      "target_present_in_snapshot": true,
+      "target_process_key": "process/0101971a-86de-409a-a0d7-6ae925c89ac0@01.01.001",
+      "target_version": "01.01.001",
+      "zero_future_leakage_verified": true
+    },
+    {
+      "all_snapshot_versions": [
+        "process/41dafdb0-3a4e-4cd4-bb78-11004b3c1058@01.01.000"
+      ],
+      "candidate_id": "FZ-W0-DEFECT-WB-PR-0008",
+      "entity_kind": "process",
+      "entity_uuid": "41dafdb0-3a4e-4cd4-bb78-11004b3c1058",
+      "excluded_pre_selection": false,
+      "exclusion_reasons": [],
+      "future_versions_found": [],
+      "initial_db_exclusions": [],
+      "older_snapshot_versions": [],
+      "phase4_disposition": "selected_formal:FORMAL-D-06",
+      "post_exclusion_future_versions_remaining": [],
+      "post_exclusion_remaining_versions": [
+        "process/41dafdb0-3a4e-4cd4-bb78-11004b3c1058@01.01.000"
+      ],
+      "post_exclusion_repaired_outputs_remaining": [],
+      "qref_flow_key": "flow/14d56ab9-50eb-4f49-9605-d45ce6ba82b1@01.01.002",
+      "repaired_output_keys_in_snapshot": [],
+      "source_channel": "feishu_inventory_20261203",
+      "target_key": "process/41dafdb0-3a4e-4cd4-bb78-11004b3c1058@01.01.000",
+      "target_present_in_snapshot": true,
+      "target_process_key": "process/41dafdb0-3a4e-4cd4-bb78-11004b3c1058@01.01.000",
+      "target_version": "01.01.000",
+      "zero_future_leakage_verified": true
+    },
+    {
+      "all_snapshot_versions": [
+        "process/7ccd1339-3355-4a10-bd7d-efe1d582cadf@01.01.000"
+      ],
+      "candidate_id": "FZ-W0-DEFECT-WB-PR-0009",
+      "entity_kind": "process",
+      "entity_uuid": "7ccd1339-3355-4a10-bd7d-efe1d582cadf",
+      "excluded_pre_selection": false,
+      "exclusion_reasons": [],
+      "future_versions_found": [],
+      "initial_db_exclusions": [],
+      "older_snapshot_versions": [],
+      "phase4_disposition": "selected_formal:FORMAL-D-03",
+      "post_exclusion_future_versions_remaining": [],
+      "post_exclusion_remaining_versions": [
+        "process/7ccd1339-3355-4a10-bd7d-efe1d582cadf@01.01.000"
+      ],
+      "post_exclusion_repaired_outputs_remaining": [],
+      "qref_flow_key": "flow/854e6d1c-ee32-4b62-b030-b381c4898919@01.01.000",
+      "repaired_output_keys_in_snapshot": [],
+      "source_channel": "feishu_inventory_20261203",
+      "target_key": "process/7ccd1339-3355-4a10-bd7d-efe1d582cadf@01.01.000",
+      "target_present_in_snapshot": true,
+      "target_process_key": "process/7ccd1339-3355-4a10-bd7d-efe1d582cadf@01.01.000",
+      "target_version": "01.01.000",
+      "zero_future_leakage_verified": true
+    }
+  ],
+  "schema": "lci-bench.future-version-leakage-audit.v2",
+  "selected_formal_class_d_count": 8,
+  "snapshot_id": "d_full_20261130_readonly",
+  "source_channel_summaries": {
+    "archive_draft_saved": {
+      "runs": [
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 16,
+          "reason": "post_snapshot_repair_attempt_of_live_db_defect_kept_out_to_prevent_answer_leakage",
+          "run_id": "FZ-W0-DEFECT-WB-PR-0006",
+          "set_ab_hits": [],
+          "target_ref": "b48d3339-d2ac-42ca-be1f-fa34c294f822@01.01.002"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 20,
+          "reason": "post_snapshot_repair_attempt_of_live_db_defect_kept_out_to_prevent_answer_leakage",
+          "run_id": "FZ-W0-DEFECT-WB-PR-0008",
+          "set_ab_hits": [],
+          "target_ref": "41dafdb0-3a4e-4cd4-bb78-11004b3c1058@01.01.000"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 4,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "FZ-W0-WB-BG-0395",
+          "set_ab_hits": [],
+          "target_ref": "52461640-0ca7-5958-b4ef-518d53523c65@01.00.000"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 1,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "FZ-W1-WB-BG-0002",
+          "set_ab_hits": [],
+          "target_ref": "cdda6013-c0c5-4c72-990a-f5668fe71069@03.00.004"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 4,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "FZ-W1-WB-BG-0019",
+          "set_ab_hits": [],
+          "target_ref": "31915784-9764-49fd-96b4-c3f25f8a0380@01.01.001"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 0,
+          "reason": "no_needs_revision_review_verdict",
+          "run_id": "FZ-W3-WB-BG-0682",
+          "set_ab_hits": [],
+          "target_ref": "f1c8a7d2-6d9b-45e4-aa07-8c6b1e3696ce@01.00.007"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 1,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "FZ-W3-WB-BG-0689",
+          "set_ab_hits": [],
+          "target_ref": "8ef59ce5-3f54-4f65-a079-bb5f28e4ae43@01.01.001"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 1,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "FZ-W3-WB-BG-0794",
+          "set_ab_hits": [],
+          "target_ref": "e1a44d20-d968-4d64-bd7c-253a1441ab35@01.01.001"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 6,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "FZ-W3-WB-BG-1432",
+          "set_ab_hits": [],
+          "target_ref": "d74120f1-379f-4d45-a254-c2fd0b3f05e2@01.01.002"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 8,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "FZ-W3-WB-BG-1499",
+          "set_ab_hits": [],
+          "target_ref": "0330e9ff-a2b5-4380-8c83-e864fc9be882@01.01.002"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 1,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "P2-W1-005",
+          "set_ab_hits": [],
+          "target_ref": "e64eb06c-6dc9-45f1-b003-3dc6c44b27e2@01.01.001"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 20,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "P2-W1-008",
+          "set_ab_hits": [],
+          "target_ref": "f097a1b3-17d6-4dc5-a2be-642dbf1517e3@01.01.001"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 5,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "P2-W1-012",
+          "set_ab_hits": [],
+          "target_ref": "2ef9d37a-2fbf-42f6-8ccf-5d6677d5cfd8@01.01.003"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 1,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "P2-W1-028",
+          "set_ab_hits": [],
+          "target_ref": "72b1bfff-9f03-421a-9702-af05b801b665@01.01.002"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 0,
+          "reason": "no_needs_revision_review_verdict",
+          "run_id": "P2-W1-031",
+          "set_ab_hits": [],
+          "target_ref": "28c4ca0f-c924-4d2a-93dd-b9ac93009d25@01.01.002"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 4,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "P2-W2-020",
+          "set_ab_hits": [],
+          "target_ref": "6f18478c-5b27-4e3e-9d15-d37fb1149c5c@01.01.002"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 9,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "P2-W3-006",
+          "set_ab_hits": [],
+          "target_ref": "d05420ab-1fe9-4a24-91fa-b877460920cc@01.01.002"
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 23,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "WASTE-BRIDGE-ED-MEMBRANE-SHEETS",
+          "set_ab_hits": [],
+          "target_ref": ""
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 0,
+          "reason": "no_needs_revision_review_verdict",
+          "run_id": "WASTE-BRIDGE-MSW-LANDFILL",
+          "set_ab_hits": [],
+          "target_ref": ""
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 4,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "WASTE-BRIDGE-PVC-SCRUBBER-PURGE",
+          "set_ab_hits": [],
+          "target_ref": ""
+        },
+        {
+          "disposition": "excluded",
+          "needs_revision_verdict_count": 2,
+          "reason": "archived_post_nov30_draft_review_depends_on_unattached_local_scripts_and_eia_files",
+          "run_id": "WASTE-BRIDGE-WOODCHAR-RESIDUE",
+          "set_ab_hits": [],
+          "target_ref": ""
+        }
+      ],
+      "runs_audited": 21,
+      "total_needs_revision_verdicts_observed": 130
+    },
+    "central_packages": {
+      "member_json_audited": 10,
+      "member_json_missing_locked_snapshot_flow": 10,
+      "unique_wait_reason_memos_audited": 101,
+      "wait_reason_disposition": "excluded_orchestration_queue_wait_notes_without_standalone_snapshot_target_process"
+    },
+    "feishu_inventory_20261203": {
+      "abandoned_excluded": 3,
+      "electricity_excluded_internal_workbook": 32,
+      "eligible_live_db_maintenance": 8,
+      "exposed_or_quarantined_excluded": 1,
+      "paywall_check_excluded_ids": [
+        "P2-PAYWALL-P1",
+        "P2-PAYWALL-P2",
+        "P2-PAYWALL-P3"
+      ],
+      "subscription_paywall_excluded": 3,
+      "total_defect_or_paywall_rows": 15
+    },
+    "htam_retirement": {
+      "disposition": "excluded_orchestration_handoff_wait_memos_without_standalone_snapshot_target_process",
+      "wait_and_revision_memos_audited": 28
+    },
+    "validation_maintenance_20261126": {
+      "dec12_benchmark_folders_excluded": true,
+      "disposition": "excluded_workbench_cli_and_runtime_engineering_memos_not_lci_datasets",
+      "memo_files": [
+        "artifact-return.md",
+        "flow-lock-return.md",
+        "kaolin-return.md",
+        "pkg08-eight-seat-live-check.md",
+        "pkg08-inflight-review-entry.md",
+        "pkg08-original-table.md",
+        "pkg08-review-return.md",
+        "pkg08-runtime-return.md",
+        "pkg08-transport-real-resume.md",
+        "pkg08-wave-repair.md"
+      ],
+      "memos_audited": 10
+    }
+  },
+  "total_live_db_maintenance_candidates_audited": 9
+}

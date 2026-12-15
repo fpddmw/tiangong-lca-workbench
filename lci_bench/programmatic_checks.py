@@ -20,9 +20,12 @@ from typing import Any
 
 from lci_bench.checks.projection import array, at
 
+from .receipts import artifact_keys, evidence_pages, excerpt, load_dynamic_evidence_catalog, receipt_rows
+from .use_checks import inspect_function, ports
 from .schemas import entity_key_str
-from .state_gate import _open_sqlite_readonly, check_state_closure
+from .state_gate import _find_dynamic_registry_root, _open_sqlite_readonly, check_state_closure
 from .store import CorpusStore, TidasStore, extract_dataset_summary
+from .work_orders import checked_path
 
 _SAFE_BIN_OPS = {
     ast.Add: operator.add,
@@ -616,36 +619,84 @@ def build_programmatic_verification_pack(
     flow_meta = load_flow_metadata(db_dir, active_deliverable_records)
     corpus_store = CorpusStore(corpus_dir)
     catalog = corpus_store.load_catalog()
+    dynamic_catalog: dict[str, dict[str, Any]] = {}
+    reg_root = _find_dynamic_registry_root(
+        (
+            manifest_path.parent if manifest_path is not None else None,
+            staging_dir.parent,
+            corpus_dir.parent,
+            db_dir.parent,
+        )
+    )
+    if reg_root is not None:
+        try:
+            dynamic_catalog = load_dynamic_evidence_catalog(reg_root, verify_digests=True)
+        except (OSError, ValueError):
+            dynamic_catalog = {}
 
     anchor_checks: list[dict[str, Any]] = []
-    targets_list = (manifest_doc or {}).get("targets") or []
-    all_targets_by_id = {str(t.get("target_id")): t for t in targets_list if isinstance(t, dict) and t.get("target_id")}
+    observed = receipt_rows(manifest_doc or {}, delta_scan or {"created_keys": list(staged_records)}, "stage")
     proc_keys_by_target: dict[str, list[str]] = {}
-    for tid, t_entry in all_targets_by_id.items():
-        pks: list[str] = []
-        for art in t_entry.get("artifacts") or []:
-            if isinstance(art, dict) and art.get("kind") and art.get("uuid") and art.get("version"):
-                ak = entity_key_str(art["kind"], art["uuid"], art["version"])
-                if str(art["kind"]).lower() == "process":
-                    pks.append(ak)
-        proc_keys_by_target[tid] = pks
-        for anc in t_entry.get("evidence_anchors") or []:
-            if not isinstance(anc, dict):
-                continue
-            did = str(anc.get("doc_id") or "")
-            pg = anc.get("page")
-            in_cat = did in catalog
-            doc_pages = int(catalog[did].get("parsed_pages") or catalog[did].get("pages") or 0) if in_cat else 0
-            valid_page = in_cat and isinstance(pg, int) and 1 <= pg <= doc_pages
-            anchor_checks.append(
-                {
-                    "target_id": tid,
-                    "doc_id": did,
-                    "page": pg,
-                    "in_visible_catalog": in_cat,
-                    "valid_page_range": valid_page,
-                }
-            )
+    for row in observed:
+        tid = row["target_id"]
+        pks = [key for key in artifact_keys(row["entry"]) if key.startswith("process/")]
+        if pks:
+            proc_keys_by_target.setdefault(tid, []).extend(pks)
+        for did, pg in evidence_pages(row["entry"]):
+            if did in catalog:
+                doc_pages = int(catalog[did].get("parsed_pages") or catalog[did].get("pages") or 0)
+                anchor_checks.append({
+                    "target_id": tid, "doc_id": did, "page": pg, "in_visible_catalog": True,
+                    "valid_page_range": 1 <= pg <= doc_pages,
+                    "available": excerpt(corpus_dir, did, pg)["available"],
+                })
+            elif did in dynamic_catalog:
+                dyn = dynamic_catalog[did]
+                valid_range = False
+                avail = False
+                if dyn.get("citation") == "page" and pg >= 1:
+                    root_hint = Path(dyn["file_root"]) if dyn.get("file_root") else reg_root
+                    rel_file = dyn.get("original")
+                    resolved_dyn: Path | None = None
+                    if root_hint is not None and isinstance(rel_file, str):
+                        try:
+                            resolved_dyn = checked_path(root_hint, rel_file)
+                        except ValueError:
+                            resolved_dyn = None
+                    if resolved_dyn is not None and resolved_dyn.suffix.lower() in {".md", ".markdown", ".txt"}:
+                        pages_map = CorpusStore.split_pages(resolved_dyn.read_text(encoding="utf-8", errors="replace"))
+                        valid_range = pg in pages_map
+                        avail = excerpt(corpus_dir, did, pg, catalog=dynamic_catalog)["available"]
+                    elif resolved_dyn is not None:
+                        # Verified non-text page-cited file (e.g. registered PDF): file digest is verified on disk.
+                        valid_range = True
+                        avail = True
+                anchor_checks.append({
+                    "target_id": tid, "doc_id": did, "page": pg, "in_visible_catalog": True,
+                    "valid_page_range": valid_range,
+                    "available": avail,
+                })
+            else:
+                anchor_checks.append({
+                    "target_id": tid, "doc_id": did, "page": pg, "in_visible_catalog": False,
+                    "valid_page_range": False,
+                    "available": False,
+                })
+
+    role_checks = {}
+    for key, rec in active_deliverable_records.items():
+        if rec["kind"] != "process":
+            continue
+        try:
+            current = rec["payload"]
+            functions = sorted({(x["flow"], x["direction"]) for x in ports(current)
+                               if x["flow"] and x["direction"] in ("Input", "Output")})
+            role_checks[key] = [
+                {"flow": flow, "direction": d, "role": inspect_function(current, flow, d)["status"]}
+                for flow, d in functions
+            ]
+        except (KeyError, ValueError, TypeError, AttributeError):
+            role_checks[key] = [{"role": "unverified"}]
 
     all_declared_proc_keys = {pk for pks in proc_keys_by_target.values() for pk in pks}
 
@@ -705,6 +756,8 @@ def build_programmatic_verification_pack(
             "projection": closure.get("projection", {}),
         },
         "anchor_checks": anchor_checks,
+        "function_observations": role_checks,
+        "observed_receipts": [{k: v for k, v in row.items() if k != "entry"} for row in observed],
         "subgraph_projections": subgraph_projections,
         "native_provenance_notes": native_notes,
         "staged_entity_keys": [] if committed else sorted(staged_records),

@@ -71,6 +71,12 @@ def main(argv: list[str] | None = None) -> int:
     p_prep.add_argument("--skip-preflight", action="store_true")
     p_prep.add_argument("--prior-stage-db", default=None)
     p_prep.add_argument("--arm-c-db", default=None)
+    p_prep.add_argument(
+        "--network-mode",
+        choices=("offline", "research_proxy"),
+        default="offline",
+        help="Network confinement mode for stage execution ('offline' or loopback-only 'research_proxy').",
+    )
 
     p_run = sub.add_parser("run-stage", help="Execute NoOp, DeterministicRule-Repair, or native CLI/routing harness on a prepared stage.")
     p_run.add_argument("--stage-dir", required=True)
@@ -91,6 +97,12 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--allow-degraded-sandbox", action="store_true")
     p_run.add_argument("--require-complete-telemetry", action="store_true")
     p_run.add_argument("--skip-preflight", action="store_true")
+    p_run.add_argument(
+        "--network-mode",
+        choices=("offline", "research_proxy"),
+        default="offline",
+        help="Network confinement mode for stage execution ('offline' or loopback-only 'research_proxy').",
+    )
 
     p_eval = sub.add_parser("evaluate-stage", help="Run programmatic verification, blinding, and optional Dual+C LLM Judges.")
     p_eval.add_argument("--stage-dir", required=True)
@@ -149,6 +161,7 @@ def main(argv: list[str] | None = None) -> int:
             reference_arm_c_db_dir=Path(args.arm_c_db) if args.arm_c_db else None,
             replicate_id=args.replicate_id,
             run_preflight=not bool(args.skip_preflight),
+            network_mode=args.network_mode,
         )
     elif args.cmd == "run-stage":
         out = execute_stage_run(
@@ -165,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
             allow_degraded_sandbox=bool(args.allow_degraded_sandbox),
             require_complete_telemetry=bool(args.require_complete_telemetry),
             require_preflight=not bool(args.skip_preflight),
+            network_mode=args.network_mode,
         )
     elif args.cmd == "evaluate-stage":
         ja = jb = jc = None

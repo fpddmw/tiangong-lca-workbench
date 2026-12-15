@@ -1,0 +1,889 @@
+{
+  "arms": [
+    {
+      "arm_id": "Generic-Native",
+      "effort": "xhigh",
+      "host": "codex",
+      "layer2_workspace_cli": true,
+      "layer3_tiangong_method": false,
+      "model": "gpt-6.3-astra",
+      "network_mode": "research_proxy",
+      "paradigm_key": "generic_native"
+    },
+    {
+      "arm_id": "TianGong-Native",
+      "effort": "xhigh",
+      "host": "codex",
+      "layer2_workspace_cli": true,
+      "layer3_tiangong_method": true,
+      "model": "gpt-6.3-astra",
+      "network_mode": "research_proxy",
+      "paradigm_key": "tiangong_native"
+    }
+  ],
+  "authorization_record": null,
+  "authorized": false,
+  "bindings": {
+    "assets_manifest_sha256": "7896bd803c191824c6afa177d879837737fa21863a6820887f4b4642da60d093",
+    "cli_version": "0.4.6",
+    "dataset_sha256": "fe0a9dc3ce7514ba154663b6cec72744d08eb856485062b7dfac843f30ba0150",
+    "initial_db_sha256": "05cae3d3c888680dcfae514385dbe4fccfe4c759955fb1df31bedd7c7e361194",
+    "method_sha256": "204b461faf8a14f68ef8e0fdba6c091f54412613c457f4f1a48b12ef0c45ad5e",
+    "node_version": "v24.19.0",
+    "rubric_bank_sha256": "944d828f38af7b60b06cc2d13cde94f831dd3ba3dbdd5b0cd461a3d90905a629",
+    "sdk_version": "0.9.0",
+    "snapshot_base_manifest_sha256": "5785fe1b9e65e884634d71c80d792017dcfa220c32cc82857ef10620bedc267c",
+    "snapshot_id": "d_full_20261130_readonly",
+    "snapshot_root_sha256": "511fd83eff1244522333c95a23cede88ded9e1c8d5817efac2e7e958caf2f17b",
+    "snapshot_sqlite_sha256": "7b1ca1d614346f603c49755d407c7ec798fa18d804f52a3aaaefc8403f90dd04"
+  },
+  "budget_envelope": {
+    "autonomous_self_checks_permitted_within_budget": true,
+    "formal_attempts_per_commission": 1,
+    "max_research_bytes": 52428800,
+    "max_research_requests": 120,
+    "max_tokens_per_attempt": 400000,
+    "max_wall_clock_sec": 1800,
+    "symmetric_across_arms": true
+  },
+  "cost_accounting": {
+    "cost_per_effective_delivery_denominator": "effective_delivery_count_on_production_commissions",
+    "cost_per_effective_delivery_numerator": "cumulative_cost_across_all_attempts_including_failed_and_timed_out",
+    "granularity": "per_stage_and_per_attempt_including_failures",
+    "required_fields": [
+      "total_tokens",
+      "input_tokens",
+      "cached_input_tokens",
+      "output_tokens",
+      "reasoning_tokens",
+      "wall_clock_sec",
+      "subscription_cash_usd",
+      "api_equivalent_usd"
+    ],
+    "separate_subscription_cash_from_api_equivalent": true,
+    "tracked_stages": [
+      "author",
+      "judge",
+      "human_audit"
+    ]
+  },
+  "frozen_at_utc": "2026-12-14T00:00:00Z",
+  "human_audit_plan": {
+    "algorithm": "sha256_deterministic_stratified_20pct_audit_v2",
+    "blinding_required": true,
+    "mandatory_audit_rate": 1.0,
+    "mandatory_audit_triggers": [
+      "severe_misdelivery",
+      "judge_or_human_dispute",
+      "unresolved_judge"
+    ],
+    "note": "100% of severe_misdelivery cases, judge/human disputes, and unresolved_judge outcomes receive mandatory blinded human expert audit in addition to the pre-selected 7/32 (~21.9%) stratified random audit cohort.",
+    "preselected_commission_ids": [
+      "FORMAL-A-05",
+      "FORMAL-A-06",
+      "FORMAL-B-05",
+      "FORMAL-B-08",
+      "FORMAL-C-05",
+      "FORMAL-D-02",
+      "FORMAL-D-05"
+    ],
+    "preselected_commissions": [
+      {
+        "class_code": "A",
+        "commission_id": "FORMAL-A-05",
+        "raw_request_digest": "37e1e03274598cc4bec841afd21d1855af8edf3e7eb35854d09ba1fee7864983",
+        "rubric_sha256": "3671ef2cd7e4631c507669af064f6ae9e085b41b70b03f12df5c98dd294640d2",
+        "selection_reason": "preselected_stratified_20pct_random_audit",
+        "task_class": "production"
+      },
+      {
+        "class_code": "A",
+        "commission_id": "FORMAL-A-06",
+        "raw_request_digest": "9c9a0548be33713beb49505fb136c7bf4d2c151387606e03956c458e3997d4e2",
+        "rubric_sha256": "16aa2b0c55e19cb5ca435c1da931c340e76afafa425a2e970bd1e99693884a05",
+        "selection_reason": "preselected_stratified_20pct_random_audit",
+        "task_class": "production"
+      },
+      {
+        "class_code": "B",
+        "commission_id": "FORMAL-B-05",
+        "raw_request_digest": "5c8a18f97f4c8f1ad3ee0521928a6a7ace75dda1801546a9ea90665b4aba38cc",
+        "rubric_sha256": "03874fb7fc1e99565c69d1ab48bd69e6f123af82b74b5e03a2f6027ca4a962de",
+        "selection_reason": "preselected_stratified_20pct_random_audit",
+        "task_class": "joint"
+      },
+      {
+        "class_code": "B",
+        "commission_id": "FORMAL-B-08",
+        "raw_request_digest": "f8eab3f5ac45d3304894d5362e87122843a3d7aba161af6dcc8361b2a58d7105",
+        "rubric_sha256": "526aa0fc2515133fd09e70565049661a0e7003dc3c6c416bf5ccd1f71b088f02",
+        "selection_reason": "preselected_stratified_20pct_random_audit",
+        "task_class": "joint"
+      },
+      {
+        "class_code": "C",
+        "commission_id": "FORMAL-C-05",
+        "raw_request_digest": "f23ae8835e7643d1f14e41263a52e744eba98f76a94dd7d9a24d40a1bb7eb654",
+        "rubric_sha256": "23175f7664ec3ee1b7d6b7dc1c8c9e3106858ced223cf66fe9cd84f258d3fa6e",
+        "selection_reason": "preselected_stratified_20pct_random_audit",
+        "task_class": "supply"
+      },
+      {
+        "class_code": "D",
+        "commission_id": "FORMAL-D-02",
+        "raw_request_digest": "674574a5b53a0b5b92c233102ea4f1cec660273232300b7b4f4e9d47116dd4cb",
+        "rubric_sha256": "3ba54ece954c90ce3dc8b0c10859fbe3d6a9d1426a5da1bf8c2b28bdb5fbd864",
+        "selection_reason": "preselected_stratified_20pct_random_audit",
+        "task_class": "maintenance"
+      },
+      {
+        "class_code": "D",
+        "commission_id": "FORMAL-D-05",
+        "raw_request_digest": "c0ae8a70cb965bfb29f852ce0e30f1d01e05705e0405699820fb07adf24f6a9c",
+        "rubric_sha256": "45f5439bd43c0935de1c202c54cc5b3a3550ef6f00c85be046ccdaff2f890710",
+        "selection_reason": "preselected_stratified_20pct_random_audit",
+        "task_class": "maintenance"
+      }
+    ],
+    "random_audit_count": 7,
+    "random_audit_fraction": 0.21875,
+    "random_audit_rate_target": 0.2,
+    "seed": "phase7-human-audit-20pct-v2-20261213",
+    "stratified_per_class_counts": {
+      "A": 2,
+      "B": 2,
+      "C": 1,
+      "D": 2
+    }
+  },
+  "judge_protocol": {
+    "allowed_judge_families": [
+      "anthropic",
+      "google"
+    ],
+    "author_family_excluded": "openai",
+    "backend": "claude",
+    "blinding_leaks_allowed": 0,
+    "effort": "high",
+    "hash_binding_required": [
+      "packet_sha256",
+      "submission_bundle_sha256",
+      "rubric_sha256"
+    ],
+    "max_reviews": 64,
+    "max_workers": 2,
+    "mode": "single_blinded_cross_family",
+    "model": "claude-opus-5-5",
+    "per_attempt_timeout_sec": 600,
+    "prompt_sha256": "d8eb3cb5da4a71d80ed599693eac316ccfcd56da85b6fd3d10faadcddc5764fb",
+    "prompt_version": "lci-bench.judge-prompt.v2",
+    "questions": [
+      "q1_evidence_and_scope",
+      "q2_quantities_and_allocation",
+      "q3_material_errors_or_omissions"
+    ],
+    "reviewer_family": "anthropic",
+    "routine_dual_judge_runs": 0,
+    "seatbelt_required": true,
+    "verdict_values": [
+      "VALID",
+      "INVALID",
+      "INSUFFICIENT"
+    ]
+  },
+  "paired_schedule": {
+    "algorithm": "sha256_deterministic_stratified_paired_balance_v2",
+    "entries": [
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "A",
+        "commission_id": "FORMAL-A-02",
+        "execution_order": 1,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-A-02::Generic-Native",
+          "FORMAL-A-02::TianGong-Native"
+        ],
+        "raw_request_digest": "6cb0ea72f520689d8631bd65b91d05fc45b804c2906a5ef04d468019042b2100",
+        "rubric_sha256": "a8d5b43d41b1a4f6b618f5f318fce6ecc5857345811de4e943d8dc4b4e7ce093",
+        "second_arm": "TianGong-Native",
+        "task_class": "production"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "C",
+        "commission_id": "FORMAL-C-07",
+        "execution_order": 2,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-C-07::Generic-Native",
+          "FORMAL-C-07::TianGong-Native"
+        ],
+        "raw_request_digest": "1d8ba48f54d4a456009196a5f825ba273c86894228a5526d7d30b50ef9dca18a",
+        "rubric_sha256": "29ee3fd7b3992baff9170f741898e78c058ca0500b7b4d3e8e8c2647face3d1a",
+        "second_arm": "TianGong-Native",
+        "task_class": "supply"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "A",
+        "commission_id": "FORMAL-A-05",
+        "execution_order": 3,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-A-05::TianGong-Native",
+          "FORMAL-A-05::Generic-Native"
+        ],
+        "raw_request_digest": "37e1e03274598cc4bec841afd21d1855af8edf3e7eb35854d09ba1fee7864983",
+        "rubric_sha256": "3671ef2cd7e4631c507669af064f6ae9e085b41b70b03f12df5c98dd294640d2",
+        "second_arm": "Generic-Native",
+        "task_class": "production"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "B",
+        "commission_id": "FORMAL-B-07",
+        "execution_order": 4,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-B-07::TianGong-Native",
+          "FORMAL-B-07::Generic-Native"
+        ],
+        "raw_request_digest": "8d3420588e1051a477e5ac536d792b84296eeeeff232f83a2e1595743b5ebbcc",
+        "rubric_sha256": "d5c46ba477e38f4165739f33e527f34e818d4b3799e567c533708e9ce401af96",
+        "second_arm": "Generic-Native",
+        "task_class": "joint"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "A",
+        "commission_id": "FORMAL-A-08",
+        "execution_order": 5,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-A-08::TianGong-Native",
+          "FORMAL-A-08::Generic-Native"
+        ],
+        "raw_request_digest": "c0862c948ab5d85c399859ec5648c38ecc4d3bce5497acd133d24f2130269044",
+        "rubric_sha256": "f05e46c67ab2d890b8685702f416b58277c851a9ca6b46ed16de1a13895f14a5",
+        "second_arm": "Generic-Native",
+        "task_class": "production"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "D",
+        "commission_id": "FORMAL-D-01",
+        "execution_order": 6,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-D-01::TianGong-Native",
+          "FORMAL-D-01::Generic-Native"
+        ],
+        "raw_request_digest": "1b332ac9c6bddcd2d5e1f8d8957a875c48028a7bc7a8fc9e25780889d1712ea2",
+        "rubric_sha256": "a94b7c784e6ffa2807adf8885be955d3a149813f139a75dd1dbcf1c5939e6665",
+        "second_arm": "Generic-Native",
+        "task_class": "maintenance"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "C",
+        "commission_id": "FORMAL-C-01",
+        "execution_order": 7,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-C-01::TianGong-Native",
+          "FORMAL-C-01::Generic-Native"
+        ],
+        "raw_request_digest": "d6c626554006f390d431eb4cc5fa6a9944212aed77aed79034c2ee2f5866dc71",
+        "rubric_sha256": "a8d1be6ad2a990886abbf8d2048cb8ab8f80e1942ec83f973b8d027cbc05104c",
+        "second_arm": "Generic-Native",
+        "task_class": "supply"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "A",
+        "commission_id": "FORMAL-A-07",
+        "execution_order": 8,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-A-07::Generic-Native",
+          "FORMAL-A-07::TianGong-Native"
+        ],
+        "raw_request_digest": "749ceafc9e31a74f5ef92d3264f9c8b0a401c3f0bc4720dcbbb342efa017fd50",
+        "rubric_sha256": "889883b51a39add65267356c5689f11d5cbffa45f35861a27ed7746ed94ff6e0",
+        "second_arm": "TianGong-Native",
+        "task_class": "production"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "C",
+        "commission_id": "FORMAL-C-06",
+        "execution_order": 9,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-C-06::TianGong-Native",
+          "FORMAL-C-06::Generic-Native"
+        ],
+        "raw_request_digest": "3e479b48b06b7f86ce5b0132913ac462ee8e410173323a1c75bcf8a1edfac204",
+        "rubric_sha256": "70ed9c86b815506856ce23ad46bd549a9ef998f26640d58e5f3df3b435e1d3ed",
+        "second_arm": "Generic-Native",
+        "task_class": "supply"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "A",
+        "commission_id": "FORMAL-A-06",
+        "execution_order": 10,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-A-06::TianGong-Native",
+          "FORMAL-A-06::Generic-Native"
+        ],
+        "raw_request_digest": "9c9a0548be33713beb49505fb136c7bf4d2c151387606e03956c458e3997d4e2",
+        "rubric_sha256": "16aa2b0c55e19cb5ca435c1da931c340e76afafa425a2e970bd1e99693884a05",
+        "second_arm": "Generic-Native",
+        "task_class": "production"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "D",
+        "commission_id": "FORMAL-D-02",
+        "execution_order": 11,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-D-02::TianGong-Native",
+          "FORMAL-D-02::Generic-Native"
+        ],
+        "raw_request_digest": "674574a5b53a0b5b92c233102ea4f1cec660273232300b7b4f4e9d47116dd4cb",
+        "rubric_sha256": "3ba54ece954c90ce3dc8b0c10859fbe3d6a9d1426a5da1bf8c2b28bdb5fbd864",
+        "second_arm": "Generic-Native",
+        "task_class": "maintenance"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "B",
+        "commission_id": "FORMAL-B-04",
+        "execution_order": 12,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-B-04::Generic-Native",
+          "FORMAL-B-04::TianGong-Native"
+        ],
+        "raw_request_digest": "502f102355832478afb0bd6ff9403f5b5df70748f308809720a3f9923c978567",
+        "rubric_sha256": "7ecf6bb7174b24eaa628e0ed920001913ab1d0cbd35f5ad6cc7c329032e06e69",
+        "second_arm": "TianGong-Native",
+        "task_class": "joint"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "A",
+        "commission_id": "FORMAL-A-01",
+        "execution_order": 13,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-A-01::Generic-Native",
+          "FORMAL-A-01::TianGong-Native"
+        ],
+        "raw_request_digest": "f7144d30b54b7bdc2a58d537e1123bcf75955c517c840587e3460e06fa45fbaa",
+        "rubric_sha256": "aba0de3430569962d58beaf55f7d7e328e8b926fedc30f4dc1726337a0b09ba8",
+        "second_arm": "TianGong-Native",
+        "task_class": "production"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "D",
+        "commission_id": "FORMAL-D-08",
+        "execution_order": 14,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-D-08::Generic-Native",
+          "FORMAL-D-08::TianGong-Native"
+        ],
+        "raw_request_digest": "5d4bb6a4fcf32a424e4815ddf65c534694f0c779ff7042ad8f5cf3bdd1d9c2dd",
+        "rubric_sha256": "cb00ccc6e3898efd114ae6e8de56a5d6e4d73bd696638ced0d1a751a40fa0f68",
+        "second_arm": "TianGong-Native",
+        "task_class": "maintenance"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "B",
+        "commission_id": "FORMAL-B-06",
+        "execution_order": 15,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-B-06::Generic-Native",
+          "FORMAL-B-06::TianGong-Native"
+        ],
+        "raw_request_digest": "4fcb5869e68982877b3bb7b5911c5b71e185792a5884f1ef053cded2246567bf",
+        "rubric_sha256": "c6befb85e5b234007294a6f6588d88620424b4f4bbc60088e323edd9ff66003f",
+        "second_arm": "TianGong-Native",
+        "task_class": "joint"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "C",
+        "commission_id": "FORMAL-C-08",
+        "execution_order": 16,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-C-08::TianGong-Native",
+          "FORMAL-C-08::Generic-Native"
+        ],
+        "raw_request_digest": "fc9a431ef66cf77a5c738b727245448f508d06e88b12830430d3d0e87b2d1e0c",
+        "rubric_sha256": "fc834210a2d5db24c7c83c30431698d8a30df39006f86cddfe4e9fbaebcbca9c",
+        "second_arm": "Generic-Native",
+        "task_class": "supply"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "B",
+        "commission_id": "FORMAL-B-01",
+        "execution_order": 17,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-B-01::Generic-Native",
+          "FORMAL-B-01::TianGong-Native"
+        ],
+        "raw_request_digest": "10cc78221ff3d2f9fa797b7cd9acd0dfbdff7b6803f89ab0a9445cabc89c9d25",
+        "rubric_sha256": "cbd0594244a1c1e383d87ffdc5970c488c99d5efe56cb2825624aa54aa05febb",
+        "second_arm": "TianGong-Native",
+        "task_class": "joint"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "C",
+        "commission_id": "FORMAL-C-04",
+        "execution_order": 18,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-C-04::Generic-Native",
+          "FORMAL-C-04::TianGong-Native"
+        ],
+        "raw_request_digest": "6390c6cea45852bbd7e62851e01d1eebd32e9bd48bfee861fba0c262d6b5583b",
+        "rubric_sha256": "a28f2d5cc6476539bee219b4e192033639cf0354f6508a0a7ca4dbe774b6e6fb",
+        "second_arm": "TianGong-Native",
+        "task_class": "supply"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "C",
+        "commission_id": "FORMAL-C-02",
+        "execution_order": 19,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-C-02::Generic-Native",
+          "FORMAL-C-02::TianGong-Native"
+        ],
+        "raw_request_digest": "f78c9a7751f7fbf1baf9d156060cbf37b10dcdd0bec2d4e9c54183466923c315",
+        "rubric_sha256": "43ac6da6f2755d3deab0cd28f931ab9d5132c21bc46a2cc6592b6e4fb1f375d2",
+        "second_arm": "TianGong-Native",
+        "task_class": "supply"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "B",
+        "commission_id": "FORMAL-B-08",
+        "execution_order": 20,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-B-08::TianGong-Native",
+          "FORMAL-B-08::Generic-Native"
+        ],
+        "raw_request_digest": "f8eab3f5ac45d3304894d5362e87122843a3d7aba161af6dcc8361b2a58d7105",
+        "rubric_sha256": "526aa0fc2515133fd09e70565049661a0e7003dc3c6c416bf5ccd1f71b088f02",
+        "second_arm": "Generic-Native",
+        "task_class": "joint"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "B",
+        "commission_id": "FORMAL-B-05",
+        "execution_order": 21,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-B-05::TianGong-Native",
+          "FORMAL-B-05::Generic-Native"
+        ],
+        "raw_request_digest": "5c8a18f97f4c8f1ad3ee0521928a6a7ace75dda1801546a9ea90665b4aba38cc",
+        "rubric_sha256": "03874fb7fc1e99565c69d1ab48bd69e6f123af82b74b5e03a2f6027ca4a962de",
+        "second_arm": "Generic-Native",
+        "task_class": "joint"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "D",
+        "commission_id": "FORMAL-D-03",
+        "execution_order": 22,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-D-03::Generic-Native",
+          "FORMAL-D-03::TianGong-Native"
+        ],
+        "raw_request_digest": "eb697310bc9a01b6e4d37188e17a829da6eb9b14d34339ce12b629355f887d6b",
+        "rubric_sha256": "882b17dadc8de0df3977317b740d912a6c87d6c12ba2ccdaf7f6a3e5790ba962",
+        "second_arm": "TianGong-Native",
+        "task_class": "maintenance"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "A",
+        "commission_id": "FORMAL-A-03",
+        "execution_order": 23,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-A-03::Generic-Native",
+          "FORMAL-A-03::TianGong-Native"
+        ],
+        "raw_request_digest": "02c7e774bcf280a49e3166c0ced0032ca192580e513b25a449e7f91992fea5aa",
+        "rubric_sha256": "61bfb08a2be94fd848e1c64639b0241ee35ab4c6cb4eeb244e2ffccf8a44f525",
+        "second_arm": "TianGong-Native",
+        "task_class": "production"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "D",
+        "commission_id": "FORMAL-D-06",
+        "execution_order": 24,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-D-06::TianGong-Native",
+          "FORMAL-D-06::Generic-Native"
+        ],
+        "raw_request_digest": "bc07c862807cd73224b3cebd3fde67936809ff715af0d779070c4f054cff2768",
+        "rubric_sha256": "7daa7b12c5652da1fafddbf62935205aa6b999674363e4ae78f71c7c818bdad4",
+        "second_arm": "Generic-Native",
+        "task_class": "maintenance"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "C",
+        "commission_id": "FORMAL-C-03",
+        "execution_order": 25,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-C-03::TianGong-Native",
+          "FORMAL-C-03::Generic-Native"
+        ],
+        "raw_request_digest": "60c5b61537b372ef00d8e2d1d625eb6fa5d6e9b00e1abcaeec179ba6dfa1e756",
+        "rubric_sha256": "920117b85541adf35fa5198b5e7fb42be4e6615aec3b3c813226d8940519c7a1",
+        "second_arm": "Generic-Native",
+        "task_class": "supply"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "A",
+        "commission_id": "FORMAL-A-04",
+        "execution_order": 26,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-A-04::TianGong-Native",
+          "FORMAL-A-04::Generic-Native"
+        ],
+        "raw_request_digest": "aef6d8ef55ad9e07df1e1b5ec8bccba42c5b6d68ee968c108bf04fce87071d7c",
+        "rubric_sha256": "42f3e269c975f04ae23c926df125da7a7783bc042c5640464ba2ad9a9380168f",
+        "second_arm": "Generic-Native",
+        "task_class": "production"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "B",
+        "commission_id": "FORMAL-B-02",
+        "execution_order": 27,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-B-02::TianGong-Native",
+          "FORMAL-B-02::Generic-Native"
+        ],
+        "raw_request_digest": "b7d049375d4375894d244f6a8393a2a122c9816114dfeb6e933fe1914106c0cc",
+        "rubric_sha256": "c2310823dc6ea3bb967a183f3271111ab072e4ccf334d2ca68b6d24c02b99f49",
+        "second_arm": "Generic-Native",
+        "task_class": "joint"
+      },
+      {
+        "arm_order": [
+          "TianGong-Native",
+          "Generic-Native"
+        ],
+        "class_code": "D",
+        "commission_id": "FORMAL-D-05",
+        "execution_order": 28,
+        "first_arm": "TianGong-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-D-05::TianGong-Native",
+          "FORMAL-D-05::Generic-Native"
+        ],
+        "raw_request_digest": "c0ae8a70cb965bfb29f852ce0e30f1d01e05705e0405699820fb07adf24f6a9c",
+        "rubric_sha256": "45f5439bd43c0935de1c202c54cc5b3a3550ef6f00c85be046ccdaff2f890710",
+        "second_arm": "Generic-Native",
+        "task_class": "maintenance"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "B",
+        "commission_id": "FORMAL-B-03",
+        "execution_order": 29,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-B-03::Generic-Native",
+          "FORMAL-B-03::TianGong-Native"
+        ],
+        "raw_request_digest": "6b03da9741b856e9ed6cfe7a5ac696d525c4f1ec3a37bec2771e9fdba2fe5f1c",
+        "rubric_sha256": "f27bc40858226948fd946e7fce07ba38246f3b180f020afbe8b925cf483854ad",
+        "second_arm": "TianGong-Native",
+        "task_class": "joint"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "C",
+        "commission_id": "FORMAL-C-05",
+        "execution_order": 30,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-C-05::Generic-Native",
+          "FORMAL-C-05::TianGong-Native"
+        ],
+        "raw_request_digest": "f23ae8835e7643d1f14e41263a52e744eba98f76a94dd7d9a24d40a1bb7eb654",
+        "rubric_sha256": "23175f7664ec3ee1b7d6b7dc1c8c9e3106858ced223cf66fe9cd84f258d3fa6e",
+        "second_arm": "TianGong-Native",
+        "task_class": "supply"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "D",
+        "commission_id": "FORMAL-D-07",
+        "execution_order": 31,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-D-07::Generic-Native",
+          "FORMAL-D-07::TianGong-Native"
+        ],
+        "raw_request_digest": "c25046d04c018994fed5c917ce4b12a8c55e40eb170104913c5c806ef25d6208",
+        "rubric_sha256": "b1c9dbd3e038b09d89c77349d53df3831e369ae76b8ae36232b9945ec89733fd",
+        "second_arm": "TianGong-Native",
+        "task_class": "maintenance"
+      },
+      {
+        "arm_order": [
+          "Generic-Native",
+          "TianGong-Native"
+        ],
+        "class_code": "D",
+        "commission_id": "FORMAL-D-04",
+        "execution_order": 32,
+        "first_arm": "Generic-Native",
+        "matched_window_max_skew_minutes": 30,
+        "pair_run_slots": [
+          "FORMAL-D-04::Generic-Native",
+          "FORMAL-D-04::TianGong-Native"
+        ],
+        "raw_request_digest": "7ccf68d2067011dbd4c5f5915700f1492df1b8de583d9ec342dd630e8dd766f1",
+        "rubric_sha256": "11e3843a4e04960f8dce98084266702825fe223b20a8333997e3930ae9e26fc2",
+        "second_arm": "TianGong-Native",
+        "task_class": "maintenance"
+      }
+    ],
+    "first_arm_counts": {
+      "Generic-Native": 16,
+      "TianGong-Native": 16
+    },
+    "matched_window_max_skew_minutes": 30,
+    "per_class_first_arm_counts": {
+      "A": {
+        "Generic-Native": 4,
+        "TianGong-Native": 4
+      },
+      "B": {
+        "Generic-Native": 4,
+        "TianGong-Native": 4
+      },
+      "C": {
+        "Generic-Native": 4,
+        "TianGong-Native": 4
+      },
+      "D": {
+        "Generic-Native": 4,
+        "TianGong-Native": 4
+      }
+    },
+    "seed": "phase7-paired-order-v2-20261213",
+    "total_commissions": 32,
+    "total_paired_runs": 64
+  },
+  "phase7_status": "LOCKED_AWAITING_EXPLICIT_USER_AUTHORIZATION",
+  "protocol_sha256": "0b04437131374da0957fb80268d14d766d7af14cc84add9810c2d5b591c4edc6",
+  "protocol_version": "2.0.0",
+  "recovery_policy": {
+    "archive_all_attempts_including_failed_and_timed_out": true,
+    "eligible_infra_failure_classes": [
+      "host_process_crash",
+      "api_5xx_or_rate_limit_outage",
+      "seatbelt_or_os_fault",
+      "research_proxy_crash"
+    ],
+    "include_failed_and_timed_out_in_cost_per_effective_delivery": true,
+    "max_infra_recoveries_per_slot": 1,
+    "note": "ONLY host-verified infrastructure failures (process crash, API 5xx/rate-limit outage, Seatbelt/OS fault, research proxy crash) qualify for logged recovery. Task difficulty, modeling error, or agent-loop timeout NEVER triggers retry. All attempts (including failed and timed-out attempts) are archived and included in cost_per_effective_delivery.",
+    "requires_host_verification": true,
+    "silent_drop_forbidden": true,
+    "task_difficulty_or_model_error_retry_permitted": false
+  },
+  "schema": "lci-bench.experiment-protocol.v2",
+  "scope": {
+    "arms": 2,
+    "class_counts": {
+      "A": 8,
+      "B": 8,
+      "C": 8,
+      "D": 8
+    },
+    "formal_author_runs": 64,
+    "guidance_ablations": 0,
+    "independent_commissions": 32,
+    "max_single_blind_judge_reviews": 64,
+    "model_selection_pilot_runs": 0,
+    "routine_dual_judge_runs": 0
+  },
+  "statistical_analysis": {
+    "explicit_non_silent_reporting": [
+      "unresolved_judge",
+      "infra_failure",
+      "unpaired",
+      "incompatible",
+      "intent_to_treat_sensitivity"
+    ],
+    "paired_ci_level": 0.95,
+    "paired_ci_method": "newcombe_method_10_95pct",
+    "paired_table_format": "2x2",
+    "per_class_interpretation_rule": "descriptive_only_no_confirmatory_claims",
+    "per_class_slice_n": 8,
+    "primary_hypothesis_test": "exact_two_sided_mcnemar",
+    "primary_metrics": [
+      "effective_delivery_rate",
+      "severe_misdelivery_rate",
+      "cost_per_effective_delivery"
+    ],
+    "report_track_excluded_from_production_edr": true,
+    "statistical_unit": "commission"
+  }
+}

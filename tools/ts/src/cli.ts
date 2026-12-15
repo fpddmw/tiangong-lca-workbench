@@ -6,9 +6,11 @@ import { forwardCommand } from './boundary.ts';
 
 const usage = `Usage: tiangong-lci-tools <command> [arguments]
   flow {contract|build|update|validate}
+  flow candidates --uuid <id> --version <version> [--direction Output|Input]
   closure [staging] [--flow-only] [--json]
   projection [staging] [--json]
   impact-probe [staging] [--json]
+  evidence-table account <account.json> [--json]
   evidence-table <source.json> <pointers...> [--check <md>]
   evidence-pages <pdf> [--first N] [--last M]
   db {search|list|get|trace-refs}
@@ -62,7 +64,9 @@ async function run(args: string[]): Promise<number> {
     case 'impact-probe':
       assertScientificFeedbackEnabled(root);
       return runBenchModule(root, 'lci_bench.checks.science_probe', ['impact-probe', ...rest]);
-    case 'evidence-table': return (await import('./evidence-table.ts')).evidenceTable(root, rest);
+    case 'evidence-table':
+      if (rest[0] === 'account') assertScientificFeedbackEnabled(root);
+      return (await import('./evidence-table.ts')).evidenceTable(root, rest);
     case 'evidence-pages': return runBenchModule(root, 'lci_bench.checks.evidence_pages', rest);
     case 'db': return (await import('./store-cli.ts')).dbCommand(root, rest);
     case 'corpus': return (await import('./store-cli.ts')).corpusCommand(root, rest);

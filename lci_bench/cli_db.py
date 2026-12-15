@@ -8,14 +8,132 @@ import os
 from pathlib import Path
 from typing import Any
 
+from .checks.references import KINDS, UUID, VERSION
 from .paradigm_configs import scientific_feedback_enabled, tiangong_tools_enabled
 from .schemas import (
     KIND_TO_CATEGORY,
+    array,
+    at,
     atomic_write_json,
     strip_platform_fields,
     validate_submission_manifest,
 )
 from .store import TidasStore, extract_dataset_summary
+
+
+def _validate_dataset_structure(payload: Any) -> dict[str, Any]:
+    """Check required top-level native TIDAS sections, identity, and internal references."""
+    if not isinstance(payload, dict):
+        return {
+            "ok": False,
+            "key": None,
+            "kind": None,
+            "issues": [{"code": "invalid-payload-type", "message": "Dataset payload must be a JSON object."}],
+        }
+    try:
+        summary = extract_dataset_summary(payload)
+    except (ValueError, TypeError, KeyError) as exc:
+        return {
+            "ok": False,
+            "key": None,
+            "kind": None,
+            "issues": [{"code": "invalid-dataset-identity", "message": str(exc)}],
+        }
+
+    issues: list[dict[str, str]] = []
+    kind = summary["kind"]
+    normalized = summary["payload"]
+    root_key = next((rk for rk, meta in KINDS.items() if meta[0] == kind and rk in normalized), None)
+    if root_key is None or not isinstance(normalized.get(root_key), dict):
+        issues.append({"code": "missing-root-section", "message": f"Missing canonical root object for kind {kind!r}."})
+        return {"ok": False, "key": summary["key"], "kind": kind, "issues": issues}
+
+    info_key = KINDS[root_key][1]
+    body = normalized[root_key]
+    info = body.get(info_key)
+    if not isinstance(info, dict) or not isinstance(info.get("dataSetInformation"), dict):
+        issues.append({"code": "missing-info-section", "message": f"Missing {info_key}.dataSetInformation."})
+    if not isinstance(at(body, "administrativeInformation", "publicationAndOwnership"), dict):
+        issues.append(
+            {"code": "missing-admin-section", "message": "Missing administrativeInformation.publicationAndOwnership."}
+        )
+    if not (summary.get("name_en") or summary.get("name_zh")):
+        issues.append({"code": "missing-dataset-name", "message": "Dataset name / shortName must be non-empty."})
+
+    if kind == "process":
+        exchanges = array(at(body, "exchanges", "exchange"))
+        if not exchanges:
+            issues.append({"code": "missing-exchanges", "message": "Process requires at least one exchange."})
+        seen_ids: set[str] = set()
+        for idx, ex in enumerate(exchanges):
+            if not isinstance(ex, dict):
+                issues.append({"code": "invalid-exchange", "message": f"exchanges.exchange[{idx}] must be an object."})
+                continue
+            eid = str(ex.get("@dataSetInternalID") if ex.get("@dataSetInternalID") is not None else "").strip()
+            if not eid:
+                issues.append({"code": "missing-exchange-id", "message": f"Exchange[{idx}] missing @dataSetInternalID."})
+            elif eid in seen_ids:
+                issues.append({"code": "duplicate-exchange-id", "message": f"Duplicate exchange @dataSetInternalID {eid!r}."})
+            else:
+                seen_ids.add(eid)
+            direction = ex.get("exchangeDirection")
+            if direction not in {"Input", "Output"}:
+                issues.append(
+                    {"code": "invalid-exchange-direction", "message": f"Exchange {eid or idx}: invalid exchangeDirection {direction!r}."}
+                )
+            fref = ex.get("referenceToFlowDataSet")
+            if (
+                not isinstance(fref, dict)
+                or not isinstance(fref.get("@refObjectId"), str)
+                or not UUID.fullmatch(fref["@refObjectId"])
+                or not isinstance(fref.get("@version"), str)
+                or not VERSION.fullmatch(fref["@version"])
+            ):
+                issues.append(
+                    {"code": "invalid-flow-reference", "message": f"Exchange {eid or idx}: invalid referenceToFlowDataSet."}
+                )
+        qrefs = [str(x).strip() for x in array(at(info, "quantitativeReference", "referenceToReferenceFlow")) if x is not None and str(x).strip()]
+        if not qrefs:
+            issues.append({"code": "missing-qref", "message": "Process quantitativeReference.referenceToReferenceFlow is required."})
+        for qid in qrefs:
+            if qid not in seen_ids:
+                issues.append(
+                    {"code": "broken-qref-internal-id", "message": f"referenceToReferenceFlow {qid!r} does not match any exchange @dataSetInternalID."}
+                )
+    elif kind == "flow":
+        props = [p for p in array(at(body, "flowProperties", "flowProperty")) if isinstance(p, dict)]
+        if not props:
+            issues.append({"code": "missing-flow-properties", "message": "Flow requires flowProperties.flowProperty."})
+        fp_ids = {str(p.get("@dataSetInternalID")).strip() for p in props if p.get("@dataSetInternalID") is not None}
+        ref_fp = at(info, "quantitativeReference", "referenceToReferenceFlowProperty")
+        if ref_fp is None or str(ref_fp).strip() not in fp_ids:
+            issues.append({"code": "broken-qref-internal-id", "message": f"referenceToReferenceFlowProperty {ref_fp!r} does not match any flowProperty."})
+        if not at(body, "modellingAndValidation", "LCIMethod", "typeOfDataSet"):
+            issues.append({"code": "missing-flow-type", "message": "Flow requires modellingAndValidation.LCIMethod.typeOfDataSet."})
+    elif kind == "unitgroup":
+        units = [u for u in array(at(body, "units", "unit")) if isinstance(u, dict)]
+        if not units:
+            issues.append({"code": "missing-units", "message": "UnitGroup requires units.unit."})
+        u_ids = {str(u.get("@dataSetInternalID")).strip() for u in units if u.get("@dataSetInternalID") is not None}
+        ref_u = at(info, "quantitativeReference", "referenceToReferenceUnit")
+        if ref_u is None or str(ref_u).strip() not in u_ids:
+            issues.append({"code": "broken-qref-internal-id", "message": f"referenceToReferenceUnit {ref_u!r} does not match any unit."})
+    elif kind == "flowproperty":
+        ug_ref = at(info, "quantitativeReference", "referenceToReferenceUnitGroup")
+        if (
+            not isinstance(ug_ref, dict)
+            or not isinstance(ug_ref.get("@refObjectId"), str)
+            or not UUID.fullmatch(ug_ref["@refObjectId"])
+            or not isinstance(ug_ref.get("@version"), str)
+            or not VERSION.fullmatch(ug_ref["@version"])
+        ):
+            issues.append({"code": "invalid-unitgroup-reference", "message": "FlowProperty requires valid referenceToReferenceUnitGroup."})
+    elif kind == "lifecyclemodel":
+        instances = [p for p in array(at(info, "technology", "processes", "processInstance")) if isinstance(p, dict)]
+        if not instances:
+            issues.append({"code": "missing-process-instances", "message": "LifeCycleModel requires technology.processes.processInstance."})
+
+    return {"ok": not issues, "key": summary["key"], "kind": kind, "issues": issues}
 
 
 def _is_gated_workspace(stage_root: Path) -> bool:
@@ -41,8 +159,6 @@ def dispatch_db_command(
 ) -> dict[str, Any]:
     """Execute one deterministic `lci-db` operation inside *stage_root*."""
     stage_root = Path(stage_root).resolve()
-    if command == "trace-refs" and not tiangong_tools_enabled(stage_root):
-        raise PermissionError("trace-refs requires the TianGong tools capability")
     if command == "check-closure":
         if not tiangong_tools_enabled(stage_root):
             raise PermissionError("check-closure requires the TianGong tools capability")
@@ -68,8 +184,7 @@ def dispatch_db_command(
     if command == "validate-schema":
         if payload is None:
             raise ValueError("'validate-schema' requires JSON payload")
-        summary = extract_dataset_summary(payload)
-        return {"ok": True, "key": summary["key"], "kind": summary["kind"], "issues": []}
+        return _validate_dataset_structure(payload)
     if command == "put":
         if gated:
             raise PermissionError(
@@ -149,8 +264,6 @@ def main(argv: list[str] | None = None) -> int:
     workspace = os.environ.get("LCI_BENCH_WORKSPACE")
     if workspace and args.stage_root.resolve() != Path(workspace).resolve():
         parser.error("Stage root differs from the authorized workspace")
-    if args.command == "trace-refs" and not tiangong_tools_enabled(args.stage_root):
-        parser.error("trace-refs requires the TianGong tools capability")
     if args.command == "check-closure":
         if not tiangong_tools_enabled(args.stage_root):
             parser.error("check-closure requires the TianGong tools capability")

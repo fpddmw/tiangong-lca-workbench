@@ -285,12 +285,23 @@ def scrubbed_cli_env(
     return env
 
 
+def _validate_loopback_ports(ports: Sequence[int]) -> tuple[int, ...]:
+    """Validate optional localhost TCP ports allowed under deny-network Seatbelt."""
+    validated: list[int] = []
+    for port in ports:
+        if isinstance(port, bool) or not isinstance(port, int) or not (1 <= port <= 65535):
+            raise ValueError(f"Invalid loopback port {port!r}; expected integer in 1..65535.")
+        validated.append(port)
+    return tuple(sorted(set(validated)))
+
+
 def build_cli_seatbelt_profile(
     *,
     writable_roots: Sequence[Path],
     denied_paths: Sequence[Path],
     write_denied_paths: Sequence[Path] = (),
     deny_network: bool = False,
+    allow_loopback_ports: Sequence[int] = (),
     runs_root: Path | None = None,
     read_allowed_roots: Sequence[Path] = (),
     allow_global_tmp_write: bool = True,
@@ -299,6 +310,7 @@ def build_cli_seatbelt_profile(
     other_read_boundaries: Sequence[Path] = (),
 ) -> str:
     """Build macOS sandbox-exec SBPL confining an external agent/reviewer CLI host."""
+    validated_loopback_ports = _validate_loopback_ports(allow_loopback_ports)
     write_allow = [
         *(("/tmp", "/private/tmp") if allow_global_tmp_write else ()),
         *(str(Path(p).resolve()) for p in writable_roots),
@@ -309,6 +321,8 @@ def build_cli_seatbelt_profile(
     ]
     if deny_network:
         lines.append("(deny network*)")
+        for port in validated_loopback_ports:
+            lines.append(f'(allow network-outbound (remote tcp "localhost:{port}"))')
     if restrict_reads:
         lines.append("(deny file-read*)")
         # macOS dyld opens the root directory while locating its shared cache.
@@ -424,6 +438,7 @@ def run_cli_in_os_sandbox(
     extra_denied: Sequence[Path] = (),
     write_denied_paths: Sequence[Path] = (),
     deny_network: bool = False,
+    allow_loopback_ports: Sequence[int] = (),
     shell: bool = False,
     extra_env: Mapping[str, str] | None = None,
     pythonpath_entries: Sequence[Path | str] = (),
@@ -436,6 +451,7 @@ def run_cli_in_os_sandbox(
     workspace_reads: Sequence[Path] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Execute an external CLI command inside OS-level macOS Seatbelt confinement (fail-closed)."""
+    validated_loopback_ports = _validate_loopback_ports(allow_loopback_ports)
     cwd_path = Path(cwd).resolve()
     private_homes = tuple(Path.home() / name for name in (".ssh", ".aws", ".secrets", ".config", ".codex", ".dsh", ".devin"))
     denied = default_protected_deny_paths(control_dir=control_dir, extra_denied=(*extra_denied, *private_homes))
@@ -503,6 +519,7 @@ def run_cli_in_os_sandbox(
                 denied_paths=denied,
                 write_denied_paths=write_denied_paths,
                 deny_network=deny_network,
+                allow_loopback_ports=validated_loopback_ports,
                 runs_root=runs_dir,
                 other_read_boundaries=(cwd_path,) if workspace_reads is not None else (),
                 allow_global_tmp_write=workspace_reads is None,

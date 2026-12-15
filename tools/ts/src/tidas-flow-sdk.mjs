@@ -249,10 +249,11 @@ function makeFlowPropertyEntry(spec, index) {
     throw new Error(`Flow property at index ${index} requires mean_value.`);
   }
   let fpMeta = null;
-  if (spec.unit && STANDARD_FLOW_PROPERTIES[spec.unit]) {
+  if (spec.unit && Object.hasOwn(STANDARD_FLOW_PROPERTIES, spec.unit)) {
     fpMeta = STANDARD_FLOW_PROPERTIES[spec.unit];
   } else if (spec.fp_uuid) {
-    const known = KNOWN_FP_BY_UUID[String(spec.fp_uuid).toLowerCase()];
+    const fpKey = String(spec.fp_uuid).toLowerCase();
+    const known = Object.hasOwn(KNOWN_FP_BY_UUID, fpKey) ? KNOWN_FP_BY_UUID[fpKey] : null;
     fpMeta = {
       uuid: String(spec.fp_uuid).toLowerCase(),
       version: String(spec.fp_version || known?.version || "03.00.003"),
@@ -537,13 +538,17 @@ function buildFlowFromSpec(sdk, sdkRoot, spec) {
 
 function normalizeUpdateFlow(sdk, sdkRoot, payload) {
   const cpcMap = loadCpcCatalog(sdk, sdkRoot);
-  const existing = payload?.existing?.flowDataSet
-    ? payload.existing
-    : payload?.existing?.content?.flowDataSet
-      ? payload.existing.content
-      : payload?.existing?.data?.content?.flowDataSet
-        ? payload.existing.data.content
-        : null;
+  const rawExisting = payload?.existing;
+  const existing =
+    [
+      rawExisting,
+      rawExisting?.json_ordered,
+      rawExisting?.jsonOrdered,
+      rawExisting?.content,
+      rawExisting?.data?.json_ordered,
+      rawExisting?.data?.jsonOrdered,
+      rawExisting?.data?.content,
+    ].find((candidate) => candidate && typeof candidate === "object" && candidate.flowDataSet) ?? null;
   if (!existing) {
     throw new Error("normalize-update requires 'existing' Flow JSON with flowDataSet.");
   }
@@ -658,7 +663,8 @@ function normalizeUpdateFlow(sdk, sdkRoot, payload) {
     for (const fp of fpList) {
       const ref = fp?.referenceToFlowPropertyDataSet;
       if (ref && ref["@refObjectId"]) {
-        const known = KNOWN_FP_BY_UUID[String(ref["@refObjectId"]).toLowerCase()];
+        const refKey = String(ref["@refObjectId"]).toLowerCase();
+        const known = Object.hasOwn(KNOWN_FP_BY_UUID, refKey) ? KNOWN_FP_BY_UUID[refKey] : null;
         if (known) {
           ref["common:shortDescription"] = localized(known.zh, known.en);
           ref["@version"] = known.version;
@@ -711,10 +717,12 @@ function normalizeUpdateFlow(sdk, sdkRoot, payload) {
       : existingRaw
         ? [structuredClone(existingRaw)]
         : [];
-    const maxIid = fpList.reduce(
-      (acc, item) => Math.max(acc, Number(item?.["@dataSetInternalID"] ?? -1)),
-      -1
-    );
+    const maxIid = fpList.reduce((acc, item) => {
+      const raw = item?.["@dataSetInternalID"];
+      if (raw === undefined || raw === null || raw === "") return acc;
+      const parsed = Number(raw);
+      return Number.isInteger(parsed) && parsed >= 0 ? Math.max(acc, parsed) : acc;
+    }, -1);
     patch.append_flow_properties.forEach((fpSpec, offset) => {
       fpList.push(makeFlowPropertyEntry(fpSpec, maxIid + 1 + offset));
     });
@@ -752,18 +760,34 @@ function normalizeUpdateFlow(sdk, sdkRoot, payload) {
       "@uri": `../flows/${uuid}_${prevVersion}.xml`,
       "common:shortDescription": structuredClone(dsi.name.baseName),
     };
-  } else if (
-    pub["common:referenceToPrecedingDataSetVersion"] &&
-    String(pub["common:referenceToPrecedingDataSetVersion"]["@version"] || "").trim() === nextVersion
-  ) {
-    // Repair broken self-reference when performing an in-place update without incrementing version
-    delete pub["common:referenceToPrecedingDataSetVersion"];
+  } else if (pub["common:referenceToPrecedingDataSetVersion"]) {
+    // Repair broken self-reference(s) when performing an in-place update without incrementing version
+    const currentPred = pub["common:referenceToPrecedingDataSetVersion"];
+    if (Array.isArray(currentPred)) {
+      const kept = currentPred.filter(
+        (entry) => String(entry?.["@version"] || "").trim() !== nextVersion
+      );
+      if (kept.length === 0) {
+        delete pub["common:referenceToPrecedingDataSetVersion"];
+      } else {
+        pub["common:referenceToPrecedingDataSetVersion"] = kept.length === 1 ? kept[0] : kept;
+      }
+    } else if (String(currentPred["@version"] || "").trim() === nextVersion) {
+      delete pub["common:referenceToPrecedingDataSetVersion"];
+    }
   }
 
   if (pub["common:referenceToPrecedingDataSetVersion"] && dsi.name?.baseName) {
-    pub["common:referenceToPrecedingDataSetVersion"]["common:shortDescription"] = structuredClone(
-      dsi.name.baseName
-    );
+    const predNode = pub["common:referenceToPrecedingDataSetVersion"];
+    if (Array.isArray(predNode)) {
+      for (const entry of predNode) {
+        if (entry && typeof entry === "object") {
+          entry["common:shortDescription"] = structuredClone(dsi.name.baseName);
+        }
+      }
+    } else if (typeof predNode === "object") {
+      predNode["common:shortDescription"] = structuredClone(dsi.name.baseName);
+    }
   }
 
   pub["common:permanentDataSetURI"] = String(

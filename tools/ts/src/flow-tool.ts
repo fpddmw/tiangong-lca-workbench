@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { checkFlowMethodologyAndBilingual, checkNativeDatasetHygiene } from './content-hygiene.ts';
@@ -8,10 +8,11 @@ import { candidateRedlines, loadGuardrails } from './guardrails.ts';
 import type { Guardrails } from './guardrails.ts';
 import { keyOf, nestedReferences, REFERENCE_TYPES, summarize } from './references.ts';
 import { dataset, openStore } from './store-cli.ts';
-import { array, at, isObj, jsonOut, lower, obj, options, required, str, UUID, VERSION, workspacePath } from './types.ts';
+import { array, at, isObj, jsonOut, lower, obj, options, required, resolveExistingPrefix, str, UUID, VERSION, workspacePath } from './types.ts';
 import type { Obj } from './types.ts';
 
 const schema = 'tiangong-lca-workbench.flow-tool.v1';
+const cliVersion = '0.4.6';
 const cliRelative = 'node_modules/@tiangong-lca/cli/bin/tiangong-lca.js';
 type SDKAdapter = {
   loadSdk(entry: string): { sdk: unknown; sdkRoot: string };
@@ -20,15 +21,73 @@ type SDKAdapter = {
   validateFlowDocument(sdk: unknown, doc: Obj, label: string): Obj;
 };
 
+function findFallbackCliEntry(): string | undefined {
+  const roots = [
+    resolve(import.meta.dirname, '../../..'),
+    resolve(import.meta.dirname, '../../../../tiangong-lca-workbench'),
+  ];
+  const rels = [
+    join(`.toolchain/cli/${cliVersion}`, cliRelative),
+    join(`.toolchain/package-tools/cli-${cliVersion}`, cliRelative),
+    join('installation/cli', cliRelative),
+  ];
+  for (const rel of rels) {
+    for (const candidateRoot of roots) {
+      const candidate = join(candidateRoot, rel);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return undefined;
+}
+
+function findFallbackNodeBinary(root: string, inSandbox = false): string | undefined {
+  if (!inSandbox) {
+    const explicit = process.env.LCI_BENCH_TIANGONG_NODE;
+    if (explicit && existsSync(explicit)) return explicit;
+  }
+  const roots = inSandbox
+    ? [root]
+    : [
+        root,
+        resolve(import.meta.dirname, '../../..'),
+        resolve(import.meta.dirname, '../../../../tiangong-lca-workbench'),
+      ];
+  for (const candidateRoot of roots) {
+    const nodeRoot = join(candidateRoot, '.toolchain/node');
+    if (!existsSync(nodeRoot)) continue;
+    try {
+      const entries = readdirSync(nodeRoot)
+        .filter(name => name !== 'bin')
+        .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+      for (const name of entries) {
+        const candidate = join(nodeRoot, name, 'bin/node');
+        if (existsSync(candidate)) return candidate;
+      }
+    } catch {
+      // Ignore unreadable or non-directory .toolchain/node
+    }
+    const direct = join(nodeRoot, 'bin/node');
+    if (existsSync(direct)) return direct;
+  }
+  return undefined;
+}
+
 function runtime(root: string) {
   const mounted = join(root, '.toolchain/tiangong-lca');
   const local = join(mounted, cliRelative);
+  const sandboxEnv = process.env.LCI_BENCH_SCIENCE_SANDBOX;
+  const inSandbox = Boolean(sandboxEnv && resolveExistingPrefix(sandboxEnv) === root);
   const explicit = process.env.LCI_BENCH_TIANGONG_CLI_ENTRY;
-  const sibling = resolve(import.meta.dirname, '../../../../tiangong-lca-workbench/installation/cli', cliRelative);
-  const entry = existsSync(local) ? local : explicit || sibling;
+  const entry = existsSync(local) ? local : (!inSandbox ? explicit || findFallbackCliEntry() : undefined);
+  if (!entry || !existsSync(entry)) throw new Error(`The offline Flow tool requires @tiangong-lca/cli@${cliVersion}`);
   const metadata = obj(JSON.parse(readFileSync(join(dirname(entry), '../package.json'), 'utf8')));
-  if (metadata.name !== '@tiangong-lca/cli' || metadata.version !== '0.4.5') throw new Error('The offline Flow tool requires @tiangong-lca/cli@0.4.5');
-  const node = existsSync(join(mounted, 'bin/node')) ? join(mounted, 'bin/node') : process.execPath;
+  if (metadata.name !== '@tiangong-lca/cli' || metadata.version !== cliVersion) {
+    throw new Error(`The offline Flow tool requires @tiangong-lca/cli@${cliVersion}`);
+  }
+  const mountedNode = join(mounted, 'bin/node');
+  const node = existsSync(mountedNode)
+    ? mountedNode
+    : findFallbackNodeBinary(root, inSandbox) ?? process.execPath;
   return { node, entry, metadata, cwd: existsSync(mounted) ? mounted : dirname(entry) };
 }
 
@@ -37,7 +96,7 @@ type Runtime = ReturnType<typeof runtime>;
 function official(rt: Runtime, args: string[]) {
   const temp = tmpdir();
   const result = spawnSync(rt.node, ['--no-warnings', rt.entry, ...args, '--json'], { cwd: rt.cwd,
-    env: { PATH: '/usr/bin:/bin', HOME: temp, TMPDIR: temp }, encoding: 'utf8', timeout: 30_000, maxBuffer: 16 * 1024 * 1024 });
+    env: { PATH: '/usr/bin:/bin', HOME: temp, TMPDIR: temp, NO_NETWORK: '1' }, encoding: 'utf8', timeout: 30_000, maxBuffer: 16 * 1024 * 1024 });
   if (result.error) throw result.error;
   if (result.status === null) throw new Error(`Official CLI stopped: ${result.signal}`);
   let body: Obj = {};
@@ -87,17 +146,32 @@ function auditReferences(root: string, doc: Obj) {
 }
 
 function unwrap(raw: Obj): Obj {
-  for (const value of [raw, raw.content, at(raw, 'data', 'content'), at(raw, 'data', 'record', 'content')]) {
+  for (const value of [
+    raw, raw.json_ordered, raw.jsonOrdered, raw.content,
+    at(raw, 'data', 'json_ordered'), at(raw, 'data', 'jsonOrdered'),
+    at(raw, 'data', 'content'), at(raw, 'data', 'record', 'content'),
+  ]) {
     if (isObj(at(value, 'flowDataSet'))) return obj(value);
   }
   throw new Error('Input JSON does not contain a valid flowDataSet body.');
 }
 
-function cliValidate(rt: Runtime, root: string, path: string, doc: Obj, requested: string[]) {
+function cliValidate(rt: Runtime, root: string, path: string, doc: Obj, requested: string[], scratch: string) {
   const checks = [...new Set(requested)].filter(check => check !== 'references');
   if (!checks.length) checks.push('schema', 'business');
-  const { result, body } = official(rt, ['dataset', 'flow', 'validate', '--input', path, '--checks', checks.join(',')]);
-  const validation = obj(at(body, 'data', 'validation'));
+  const fullOut = join(scratch, `val-${randomUUID()}.json`);
+  const { result, body } = official(rt, ['dataset', 'flow', 'validate', '--input', path, '--checks', checks.join(','), '--output', fullOut, '--force']);
+  const preview = obj(at(body, 'data', 'validation'));
+  let validation = preview;
+  if (existsSync(fullOut)) {
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(fullOut, 'utf8'));
+      const keys = ['id', 'version', 'type', 'status', 'issue_count', 'payload_sha256'] as const;
+      if (isObj(parsed) && keys.every(key => parsed[key] === preview[key])) validation = parsed;
+    } catch {
+      // Keep preview if artifact cannot be parsed.
+    }
+  }
   const native = checkNativeDatasetHygiene(doc, basename(path));
   const issues = [...array(validation.issues), ...native];
   let status = str(validation.status ?? body.status ?? 'error');
@@ -115,10 +189,10 @@ function runValidation(rt: Runtime, sdk: unknown, adapter: SDKAdapter, root: str
   const files = paths.map((file, index) => {
     const raw = obj(JSON.parse(readFileSync(file, 'utf8')));
     const doc = unwrap(raw);
-    const sdkResult = adapter.validateFlowDocument(sdk, raw, file);
+    const sdkResult = adapter.validateFlowDocument(sdk, doc, file);
     const input = raw === doc ? file : join(scratch, `unwrapped-${index}.json`);
     if (input !== file) writeFileSync(input, JSON.stringify(doc));
-    const cli = cliValidate(rt, root, input, doc, checks);
+    const cli = cliValidate(rt, root, input, doc, checks, scratch);
     const hygiene = checkFlowMethodologyAndBilingual(doc, file, mode);
     const redline_issues = candidateRedlines(summarize(doc, file), rules);
     const ok = sdkResult.ok === true && cli.passed && !hygiene.issues.length && !redline_issues.length;
@@ -138,8 +212,85 @@ function writeOutput(output: string, doc: Obj): void {
   } finally { rmSync(temp, { force: true }); }
 }
 
+function candidateProcesses(root: string, args: string[]): number {
+  const { values, positionals } = options(args, ['uuid', 'version', 'direction'], ['json']);
+  const id = lower(values.uuid), version = str(values.version), direction = str(values.direction || 'Output');
+  if (!UUID.test(id) || !VERSION.test(version) || !['Input', 'Output'].includes(direction) || positionals.length)
+    throw new Error('Supply --uuid, --version and optionally --direction Input|Output');
+  const requested = keyOf('flow', id, version);
+  const db = openStore(root);
+  try {
+    const flow = dataset(db, 'flow', id, version, root);
+    const kind = lower(at(flow, 'flowDataSet', 'modellingAndValidation', 'LCIMethod', 'typeOfDataSet'));
+    const compatible = direction === 'Input' ? kind === 'waste flow' : kind === 'product flow';
+    const rows = db.prepare(`
+      SELECT DISTINCT e.key, e.name_zh, e.name_en, e.location, p.payload_json
+      FROM edges x JOIN entities e ON e.key=x.src_key JOIN payloads p ON p.key=e.key
+      WHERE x.target_key LIKE ? AND e.kind='process' ORDER BY e.key`
+    ).all('flow/' + id + '@%');
+    const candidates: Obj[] = [];
+    for (const row of rows) {
+      const body = obj(JSON.parse(str(row.payload_json)).processDataSet);
+      const info = obj(body.processInformation);
+      const qrefs = array(at(info,'quantitativeReference','referenceToReferenceFlow')).map(str);
+      const ports = array(at(body, 'exchanges', 'exchange')).map(obj);
+      const refCount = ports.filter(p => qrefs.includes(str(p['@dataSetInternalID']))).length;
+      const matches = ports.filter(p => lower(at(p,'referenceToFlowDataSet','@refObjectId')) === id);
+      const metadata = obj(at(info, 'dataSetInformation', 'name'));
+      for (const p of matches) {
+        const v = str(at(p,'referenceToFlowDataSet','@version'));
+        const portId = str(p['@dataSetInternalID']);
+        const ref = portId !== '' && qrefs.includes(portId);
+        const raw = p.resultingAmount;
+        const positive = (typeof raw === 'number' || typeof raw === 'string') &&
+          /^\+?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(str(raw).trim()) &&
+          Number.isFinite(Number(raw)) && Number(raw) > 0;
+        const duplicateId = ports.filter(x => str(x['@dataSetInternalID']) === portId).length !== 1;
+        const allocationLinks = !portId || duplicateId || p.exchangeDirection !== 'Output' ? [] :
+          ports.flatMap(x => array(at(x,'allocations','allocation')).map(obj)
+            .filter(a => str(a['@internalReferenceToCoProduct']) === portId)
+            .map(a => ({
+              exchange_id: str(x['@dataSetInternalID']), exchange_direction: x.exchangeDirection,
+              flow_uuid: at(x,'referenceToFlowDataSet','@refObjectId'),
+              flow_version: at(x,'referenceToFlowDataSet','@version'),
+              percent_as_recorded: a['@allocatedFraction'] ?? null,
+            })));
+        const reasons = [
+          ...(duplicateId || !portId ? ['unresolved_exchange_id'] : []),
+          ...(!flow ? ['missing_exact_flow'] : []),
+          ...(version !== v ? ['different_flow_version'] : []),
+          ...(p.exchangeDirection !== direction ? ['different_direction'] : []),
+          ...(!ref ? ['occurrence_only'] : []),
+          ...(!positive ? ['unverified_positive_quantity'] : []),
+          ...(ref && (refCount !== 1 || qrefs.length !== 1) ? ['inspect_joint_reference'] : []),
+          ...(!compatible ? ['verify_flow_type'] : []),
+        ];
+        const role = !ref ? (p.exchangeDirection === 'Output' ? 'other_output' : 'ordinary_input')
+          : p.exchangeDirection === 'Input' ? 'input_reference' : 'output_reference';
+        candidates.push({
+          process: row.key, name: row.name_zh || row.name_en, geography: row.location,
+          period: info.time ?? null, route: metadata.treatmentStandardsRoutes ?? metadata.technicalPurposeOfProductOrProcess
+                 ?? at(info,'technology','technologyDescriptionAndIncludedProcesses') ?? null,
+          state: metadata.mixAndLocationTypes ?? null, specification: metadata.functionalUnitFlowProperties ?? null,
+          exchange_id: portId, flow_version: v, direction: p.exchangeDirection, amount: raw ?? null,
+          unit: p.unit ?? p['@unit'] ?? null, role, sources: array(at(p,'referencesToDataSource','referenceToDataSource'))
+            .map(s => ({ uuid: at(s,'@refObjectId'), version: at(s,'@version') })),
+          allocation_links: allocationLinks, candidate: reasons.length === 0, reasons,
+        });
+      }
+    }
+    const count = candidates.filter(c => c.candidate).length;
+    jsonOut({ schema: 'lci-bench.visible-function.v1', requested, direction, flow_type: kind,
+      exact_flow_available: Boolean(flow), candidates, candidate_count: count,
+      scope: 'visible indexed process exchanges only',
+      verify: ['sale_or_internal_use', 'quality_and_route', 'period_and_geography', 'unit_basis', 'allocation', 'explicit_supplier_locks'] });
+    return 0;
+  } finally { db.close(); }
+}
+
 export async function flowCommand(root: string, args: string[]): Promise<number> {
   const [command, ...argv] = args;
+  if (command === 'candidates') return candidateProcesses(root, argv);
   if (!['contract', 'build', 'update', 'validate'].includes(command)) throw new Error('Expected flow contract, build, update or validate');
   const flowOptions: Record<string, string[]> = { contract: ['role'], build: ['role', 'spec', 'output'],
     update: ['role', 'input', 'patch', 'output', 'mode'], validate: ['role', 'mode', 'checks'] };

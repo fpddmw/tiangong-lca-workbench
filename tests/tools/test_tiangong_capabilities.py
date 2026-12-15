@@ -48,6 +48,7 @@ def test_exact_mounts_and_preflight(prepared):
     stage, name, tools, skills, references, feedback = prepared
     ws = stage / "workspace"
     caps = {
+        "mount_workspace_cli": True,
         "mount_tiangong_tools": tools,
         "mount_tiangong_skills": skills,
         "mount_skill_references": references,
@@ -59,11 +60,30 @@ def test_exact_mounts_and_preflight(prepared):
         assert {key: doc[key] for key in caps} == caps
     assert spec.workspace_capabilities == caps
     assert (ws / "schemas/review-verdict.schema.json").is_file()
+    assert (ws / "schemas/tidas/tidas_processes.json").is_file()
     assert (ws / "AGENTS.md").is_file() and (ws / ".venv/bin/python").is_file()
-    for path in ("tools", ".toolchain", ".control", ".venv/bin/tiangong-lca", ".venv/bin/tiangong-lci-tools", "docs/SHARED_TOOLING_GUIDE.md"):
-        assert (ws / path).exists() is tools
-    if tools:
-        assert not list((ws / "tools").rglob("*.py"))
+    for l2_path in (
+        "tools/workspace",
+        "docs/neutral/DATABASE_OBJECTS_AND_FIELDS.md",
+        "docs/neutral/WORKSPACE_CLI_AND_FORMAT.md",
+        "docs/neutral/SUBMISSION_CONTRACT_AND_EXAMPLE.md",
+        ".toolchain/node/bin/node",
+        ".venv/bin/node",
+        ".venv/bin/lci-ws",
+    ):
+        assert (ws / l2_path).exists(), f"Missing Layer 2 path {l2_path} on {name}"
+    for l3_path in (
+        "tools/ts",
+        "tools/skill_cli",
+        ".toolchain/tiangong-lca",
+        ".control",
+        ".venv/bin/tiangong-lca",
+        ".venv/bin/tiangong-lci-tools",
+        "docs/SHARED_TOOLING_GUIDE.md",
+        "docs/PRINCIPLES_AND_DATA_RULES.md",
+    ):
+        assert (ws / l3_path).exists() is tools, f"Layer 3 path {l3_path} mismatch on {name}"
+    assert not list((ws / "tools").rglob("*.py"))
     for path in (".agents/skills", "skills"):
         assert (ws / path).exists() is skills
     assert not (ws / ".agents/skills/references").exists()
@@ -80,17 +100,21 @@ def test_exact_mounts_and_preflight(prepared):
     assert spec.enable_closure_gate is (name == "TianGong-Native-Audit")
     if skills:
         mounted_skills = [p for p in (ws / ".agents/skills").iterdir() if p.is_dir()]
-        assert len(mounted_skills) == (19 if references else 16)
+        assert len(mounted_skills) == (25 if references else 22)
         skill = ".agents/skills/process-automated-builder/SKILL.md"
         assert ("## TianGong Workflow & Scientific Skills" in (ws / skill).read_text()) is references
         assert (ws / "skills/process-automated-builder").is_symlink()
     if references:
-        assert len(list((ws / ".agents/skills/lci-scientific-modeling/references").glob("*.md"))) == 3
+        assert {f.name for f in (ws / ".agents/skills/lci-scientific-modeling/references").glob("*.md")} == {
+            "industrial-calculations.md", "joint-account.md", "topic-electricity.md", "waste-treatment.md"
+        }
+    assert (ws / "tools/ts/src/joint-account.ts").is_file() is (tools and feedback)
+    if references:
         assert (ws / "skills/lci-scientific-modeling").is_symlink()
     report = preflight(ws)
     assert report["ok"], report
     assert report["broken_links"] == report["digest_mismatches"] == []
-    assert (report["official_runtime"] or {}).get("version") == ("0.4.5" if tools else None)
+    assert (report["official_runtime"] or {}).get("version") == ("0.4.6" if tools else None)
     forbidden = ws / ("skills/scripts" if skills else "skills")
     forbidden.mkdir()
     try:
@@ -135,8 +159,12 @@ assert cli('cli_db', 'search', '--query', 'water', '--kind', 'flow')['ok']
 assert cli('cli_db', 'list', '--kind', 'process', '--limit', '1')['results']
 identity = '--kind', 'process', '--uuid', sys.argv[1], '--version', sys.argv[2]
 assert 'processDataSet' in cli('cli_db', 'get', *identity)['dataset']
-assert 'requires the TianGong tools capability' in cli('cli_db', 'trace-refs', *identity, code=2)
+assert cli('cli_db', 'trace-refs', *identity)['ok']
 assert 'requires the TianGong tools capability' in cli('cli_db', 'check-closure', code=2)
+ws_help = subprocess.run(['.venv/bin/lci-ws', '--help'], capture_output=True, text=True)
+assert ws_help.returncode == 0 and 'Usage: lci-ws' in ws_help.stdout
+ws_trace = subprocess.run(['.venv/bin/lci-ws', 'db', 'trace-refs', *identity, '--json'], capture_output=True, text=True)
+assert ws_trace.returncode == 0 and json.loads(ws_trace.stdout)['ok']
 assert cli('cli_db', 'validate-schema', '--input', 'candidate.json')['ok']
 assert cli('cli_db', 'stage', '--input', 'candidate.json')['staged']
 assert cli('cli_db', 'save-manifest', '--input', 'manifest.json')['ok']

@@ -71,14 +71,14 @@ def test_shared_science_tools_under_home_seatbelt():
                 return json.loads(proc.stdout) if json_result else proc.stdout
 
             describe = run(['tiangong-lca', 'runtime', 'describe', '--json'])
-            assert describe['package']['version'] == '0.4.5'
+            assert describe['package']['version'] == '0.4.6'
             assert Path(describe['command']['executable']).is_relative_to(ws / '.toolchain')
-            assert run(['tiangong-lca', '--version'], json_result=False).strip() == '0.4.5'
+            assert run(['tiangong-lca', '--version'], json_result=False).strip() == '0.4.6'
             skill = '.agents/skills/flow-hybrid-search/scripts/run-flow-hybrid-search.mjs'
             matches = run(['node', skill, '--query', 'water', '--scope', 'public', '--limit', '5', '--json'])
             assert matches['data'] and all(row['stateCode'] == 100 for row in matches['data'])
             wrapper = '.agents/skills/process-automated-builder/scripts/run-cli.mjs'
-            assert run(['node', wrapper, 'runtime', 'describe', '--json'])['package']['version'] == '0.4.5'
+            assert run(['node', wrapper, 'runtime', 'describe', '--json'])['package']['version'] == '0.4.6'
             contact = run(['tiangong-lca', 'dataset', 'contact', 'get', '--uuid',
                            'f4b4c314-8c4c-4c83-968f-5b3c7724f6a8', '--version', '01.00.001', '--json'])
             assert '"stateCode": 100' in json.dumps(contact)

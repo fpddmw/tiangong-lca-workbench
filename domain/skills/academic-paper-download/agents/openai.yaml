@@ -1,0 +1,4 @@
+interface:
+  display_name: "Academic Paper Download"
+  short_description: "Resolve and verify legal OA academic paper PDFs in the workspace"
+  default_prompt: "Use $academic-paper-download to resolve a paper by DOI or exact title via public zero-key OA registries, fetch it into evidence/, verify PDF structure and primary DOI/title identity, and register SHA-256 provenance without paywall bypass."

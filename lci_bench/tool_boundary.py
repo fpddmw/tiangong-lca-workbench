@@ -28,7 +28,8 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
         raise ValueError("Science command or working directory outside the approved scope")
     if not tiangong_tools_enabled(root):
         raise PermissionError("Science commands require the TianGong tools capability")
-    if native_cli and native_action in {"closure", "projection", "impact-probe"} and not scientific_feedback_enabled(root):
+    account = native_cli and native_action == "evidence-table" and args[1:2] in (["account"], ("account",))
+    if native_cli and (native_action in {"closure", "projection", "impact-probe"} or account) and not scientific_feedback_enabled(root):
         raise PermissionError("Scientific feedback commands require the scientific feedback capability")
     if not SANDBOX_EXEC.is_file() or sys.platform != "darwin":
         raise ValueError("Science tools require macOS Seatbelt")
@@ -37,8 +38,10 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
     if not stage.is_dir() or stage.resolve() != stage:
         raise ValueError("Staging must be a workspace directory")
     denied_names = {".bench_control", "private_eval", ".review", ".secrets", ".env", "packets", "receipts"}
+    if account and (len(args) < 3 or args[2].startswith("-")):
+        raise ValueError("Supply the account file before any options")
     if native_cli and native_action == "evidence-table" and len(args) > 1 and not args[1].startswith("-"):
-        evidence = (cwd / args[1]).resolve()
+        evidence = (cwd / args[2 if account else 1]).resolve()
         if not evidence.is_relative_to(root) or (evidence != root and bool(denied_names & set(evidence.relative_to(root).parts))):
             raise ValueError("Evidence input must be inside the workspace")
     if native_cli and native_action == "evidence-pages":
@@ -102,10 +105,10 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
                     Path(sys.base_prefix), Path("/System/Library"), Path("/usr/lib"))
         uses_index = False
         if command == "tiangong-lca":
-            reads = (root, *py_reads)
+            reads = (root, Path("/System/Library"), Path("/usr/lib"))
             if state_index:
                 reads += (state_index,)
-            runtime = [sys.executable, "-B", "-m", "lci_bench.cli_tools", *args]
+            runtime = [str(root / TOOLCHAIN / NODE_BIN), "--no-warnings", str(target), *args]
             can_write_stage = True
         elif public_probe:
             reads = (root / "db", stage, root / ".bench_mode.json", *py_reads)
@@ -118,7 +121,7 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
         else:
             native_runtime = root / TOOLCHAIN
             reads = (root / "tools/ts", root / ".bench_mode.json", native_runtime / NODE_BIN, Path("/System/Library"), Path("/usr/lib"))
-            if native_action in {"flow", "evidence-table"}:
+            if native_action in {"flow", "evidence-table", "closure"}:
                 reads += (root,)
             if native_action in {"db", "closure", "projection"}:
                 reads += (root / "db",)
@@ -130,7 +133,7 @@ def _run_science(root: Path, cwd: Path, command: str, args: list[str], state_ind
                 reads += (root / "submission_manifest.json",)
             if native_action in {"flow", "closure"}:
                 reads += (root / ".control/flow-guardrails.json", root / ".control/policy.json")
-                uses_index = True
+                uses_index = not (native_action == "flow" and len(args) > 1 and args[1] == "candidates")
             runtime = [str(root / TOOLCHAIN / NODE_BIN), "--no-warnings", str(target), *args]
             can_write_stage = native_flow_write
         if uses_index:

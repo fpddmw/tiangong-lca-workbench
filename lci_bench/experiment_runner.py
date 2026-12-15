@@ -27,7 +27,7 @@ from .evaluator_core import (
 )
 from .g1_g4_evaluator import evaluate_submission
 from .lcia_regression import solve_connected_lci_lcia
-from .method_drivers import dispatch_agent_paradigm
+from .method_drivers import VALID_NETWORK_MODES, dispatch_agent_paradigm
 from .programmatic_checks import build_programmatic_verification_pack
 from .schemas import (
     atomic_write_json,
@@ -240,34 +240,47 @@ def _render_stage_prompt(
         sections.append(f"## Deliverable Expectations\n```json\n{json.dumps(goal_doc['deliverable_expectations'], ensure_ascii=False, indent=2)}\n```")
     scope_text = ("\n\n".join(sections) + "\n") if sections else ""
 
+    caps = spec.workspace_capabilities
     write_instruction = (
-        "Write TIDAS candidates in `staging/`. The harness performs gated submission."
+        "Write validated TIDAS candidates in `staging/`. The harness performs gated submission."
         if spec.mandatory_commit_gate else
-        "Persist native TIDAS assets in the stage database using the local database or commit CLI."
+        "Stage validated TIDAS candidates in `staging/` and commit locally via `.venv/bin/lci-ws commit --json`."
     )
+    if "commission" in goal_doc:
+        from .work_orders import public_instructions
+        receipt = public_instructions(goal_doc["commission"])
+        write_instruction = (receipt if goal_doc["commission"]["delivery"] == "report" else
+                             write_instruction + " " + receipt)
+    else:
+        write_instruction += " Record target decisions, entity keys, evidence anchors, and any limitations or declines in `submission_manifest.json` (`lci-bench.submission-manifest.v2`)."
+    shared_paths = ""
+    if caps["mount_workspace_cli"]:
+        shared_paths = (
+            "  - Neutral workspace CLI: `.venv/bin/lci-ws` (`db`, `validate`, `stage`, `list-staged`, `save-manifest`, `commit`, `evidence`)\n"
+            "  - Neutral reference docs & schemas: `docs/neutral/`, `schemas/tidas/`\n"
+        )
     capability_paths = ""
-    if spec.mount_tiangong_skills:
+    if caps["mount_tiangong_skills"]:
         capability_paths += "  - Domain skills: `skills/`\n"
-    if spec.mount_tiangong_tools:
+    if caps["mount_tiangong_tools"]:
         capability_paths += "  - TianGong tools: `.venv/bin/tiangong-lca`, `.venv/bin/tiangong-lci-tools`, `docs/SHARED_TOOLING_GUIDE.md`\n"
     return f"""# LCI Benchmark Stage Task (`{episode_id}` / `{stage_id}`)
 
 - Paradigm: `{spec.name}` (`lci_link={lci_link}`, `arm={arm}`, `corpus_mode={corpus_mode}`, `maintenance_mode={maintenance_mode}`)
 - Workspace paths (all relative to current working directory):
-  - Database store: `db/` (query via `python3 -m lci_bench.cli_db`, search FTS5 + lookup)
-  - Evidence corpus: `corpus/` (search `[Page N]` docs via `python3 -m lci_bench.cli_corpus`)
+  - Database store: `db/` (query via `.venv/bin/lci-ws db ...`)
+  - Evidence & corpus: `evidence/` (`evidence/registry.json`) and `corpus/` if mounted (inspect via `.venv/bin/lci-ws evidence ...`)
   - Staging outputs: `staging/` (`flows/`, `processes/`, `lifecyclemodels/`, `sources/`, `contacts/`)
-{capability_paths}  - Task goal: `public_goal.json`{hints_block}
+{shared_paths}{capability_paths}  - Task goal: `public_goal.json`{hints_block}
 ## Goal Statement
 {goal_doc.get("goal_statement", "")}
 
 {scope_text}## Constraints & Output Contract
 {json.dumps(goal_doc.get("constraints", []), ensure_ascii=False, indent=2)}
-- Ground every Process/Flow/Model in observable evidence in `corpus/` or compatible datasets in `db/`.
-- {write_instruction} Use the optional submission manifest to record explicit abstentions.
-- In autonomous audit/maintenance tasks, if you verify a genuine scientific defect whose repair requires missing primary evidence, record your evidence-backed scientific diagnosis in native metadata or optional `diagnosis_report.json` rather than fabricating unverified repair numbers.
-- Real industrial, EIA, and literature inventories are rarely 100% complete: whenever primary evidence provides verifiable main material and energy balances, build transparent working drafts using compatible existing database background flows as disclosed proxies (P1), fixed reproducible engineering estimates (P2), or explicit disclosed cutoffs for missing secondary utilities or minor additives (P3) rather than abstaining over secondary imperfections; reserve abstention strictly for targets lacking verifiable physical inventories (e.g., single-indicator footprint summaries).
-- Record honest abstention rather than fabricating missing inventories or misrepresenting geography/technology.
+- Ground every dataset and numerical claim in verifiable evidence or compatible existing records in `db/`.
+- {write_instruction}
+- Follow the neutral contract in `docs/neutral/` and run `.venv/bin/lci-ws validate` before finalizing.
+- Never fabricate measurements, citations, or digests; clearly document assumptions, uncertainties, applicability limits, and any incomplete components.
 """
 
 
@@ -331,6 +344,9 @@ def _verify_and_read_prior_lineage(
     sqlite_path = prior_resolved / "lci_store.sqlite"
     if not sqlite_path.is_file():
         raise FileNotFoundError(f"Prior stage SQLite database missing (P0-09): {sqlite_path}")
+    wal = sqlite_path.with_name(sqlite_path.name + "-wal")
+    if wal.exists() and wal.stat().st_size:
+        raise ValueError("Prior stage has uncheckpointed data (P0-09)")
     parent_state_sha256 = sha256_file(sqlite_path)
     if arm_norm == "B":
         prior_lineage_path = prior_resolved.parent.parent / ".bench_control" / "state_lineage.json"
@@ -350,7 +366,7 @@ def _verify_and_read_prior_lineage(
             mismatches.append(f"replicate_id={pl.get('replicate_id')!r}!={replicate_id!r}")
         if prior_stage_id is not None and pl.get("stage_id") != prior_stage_id:
             mismatches.append(f"stage_id={pl.get('stage_id')!r}!={prior_stage_id!r}")
-        if pl.get("result_state_sha256") is not None and parent_state_sha256 != pl["result_state_sha256"]:
+        if parent_state_sha256 != pl.get("result_state_sha256"):
             mismatches.append("prior SQLite hash does not match prior execution result_state_sha256")
         if mismatches:
             raise ValueError(f"Arm B stage lineage verification failed (P0-09): {'; '.join(mismatches)}")
@@ -362,15 +378,20 @@ def _verify_and_read_prior_lineage(
             if meta_path.is_file():
                 pl = json.loads(meta_path.read_text(encoding="utf-8"))
                 mismatches = []
-                if pl.get("episode_id") and pl.get("episode_id") != episode_id:
+                if pl.get("episode_id") != episode_id:
                     mismatches.append(f"episode_id={pl.get('episode_id')!r}!={episode_id!r}")
-                if prior_stage_id is not None and pl.get("stage_id") and pl.get("stage_id") != prior_stage_id:
+                if prior_stage_id is not None and pl.get("stage_id") != prior_stage_id:
                     mismatches.append(f"stage_id={pl.get('stage_id')!r}!={prior_stage_id!r}")
-                if pl.get("result_state_sha256") is not None and parent_state_sha256 != pl["result_state_sha256"]:
+                from .causal_arms import verified_reference_source
+                if pl.get("arm") != "C" or not verified_reference_source(pl.get("verification_source")):
+                    mismatches.append("not a verified Arm C reference")
+                if parent_state_sha256 != pl.get("result_state_sha256"):
                     mismatches.append("Arm C SQLite hash does not match ARM_C_MANIFEST/lineage result_state_sha256")
                 if mismatches:
                     raise ValueError(f"Arm C reference lineage verification failed (P0-09): {'; '.join(mismatches)}")
                 break
+        else:
+            raise ValueError("Arm C reference lineage verification failed (P0-09): missing lineage and manifest")
     return parent_state_sha256
 
 
@@ -393,10 +414,15 @@ def prepare_stage_run(
     replicate_id: str = "rep_01",
     run_preflight: bool = True,
     verify_lineage: bool = True,
+    network_mode: str = "offline",
 ) -> dict[str, Any]:
     """Materialize a memory-wiped stage into `<out_dir>/workspace` and control state into `<out_dir>/.bench_control`."""
     from lci_bench.paradigm_configs import get_paradigm_spec
     from sandbox_store.cow_sandbox import _make_writable_tree, apply_stage_arrival_delta, create_cow_sandbox
+
+    norm_network_mode = (network_mode or "offline").strip().lower()
+    if norm_network_mode not in VALID_NETWORK_MODES:
+        raise ValueError(f"Unsupported network_mode {network_mode!r}; expected one of {sorted(VALID_NETWORK_MODES)}")
 
     exp_dir = Path(experiments_root).resolve() if experiments_root else EXPERIMENTS_DIR
     spec = get_paradigm_spec(paradigm)
@@ -718,6 +744,7 @@ def prepare_stage_run(
         "withheld_review_records": withheld_audit,
         "skill_names": skill_names,
         "routing_profile": routing_profile,
+        "network_mode": norm_network_mode,
         "frozen_input_hashes": frozen_input_hashes,
         "stage_protected_keys": stage_protected_keys,
         "preflight_ok": preflight_ok,
@@ -742,12 +769,21 @@ def execute_stage_run(
     allow_degraded_sandbox: bool = False,
     require_complete_telemetry: bool = False,
     require_preflight: bool = True,
+    network_mode: str | None = None,
+    network_policy: Any | None = None,
 ) -> dict[str, Any]:
     """Execute one prepared stage (`NoOp`, `DeterministicRule-Repair`, or method-authentic OS-sandboxed CLI driver)."""
     from lci_bench.paradigm_configs import get_paradigm_spec
 
     stage_root, workspace_dir, control_dir = resolve_stage_layout(stage_dir)
     manifest = json.loads((control_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    eff_network_mode = (
+        network_mode if network_mode is not None else str(manifest.get("network_mode") or "offline")
+    ).strip().lower()
+    if eff_network_mode not in VALID_NETWORK_MODES:
+        raise ValueError(
+            f"Unsupported network_mode {eff_network_mode!r}; expected one of {sorted(VALID_NETWORK_MODES)}"
+        )
     spec = get_paradigm_spec(manifest["paradigm"])
     _verify_frozen_inputs(workspace_dir, manifest)
     if require_preflight:
@@ -803,12 +839,34 @@ def execute_stage_run(
             checkpoint_interval_seconds=checkpoint_interval_seconds,
             allow_degraded_sandbox=allow_degraded_sandbox,
             require_complete_telemetry=require_complete_telemetry,
+            network_mode=eff_network_mode,
+            network_policy=network_policy,
         )
         exit_code = int(driver_res["exit_code"])
         terminal = driver_res["terminal_status"]
         telemetry = dict(driver_res["telemetry"])
         blocking_findings = list(driver_res.get("blocking_findings") or [])
         invocations = list(driver_res.get("invocations") or [])
+
+    sealed_evidence = driver_res.get("sealed_evidence") if isinstance(driver_res, dict) else None
+    if eff_network_mode == "research_proxy" and sealed_evidence is None:
+        from .evidence_seal import SEALED_MANIFEST_NAME, seal_submission_evidence
+
+        bundle_dir = control_dir / "sealed_evidence_bundle"
+        try:
+            sealed = seal_submission_evidence(workspace_dir, control_dir, bundle_dir)
+            sealed_evidence = {
+                "ok": True,
+                "bundle_dir": str(bundle_dir),
+                "manifest_path": str(bundle_dir / SEALED_MANIFEST_NAME),
+                "evidence_bundle_sha256": sealed["evidence_bundle_sha256"],
+                "merkle_root_sha256": sealed["merkle_root_sha256"],
+                "sealed_files_count": len(sealed["sealed_files"]),
+                "provenance_summary": sealed["provenance_summary"],
+            }
+        except (OSError, ValueError) as exc:
+            sealed_evidence = {"ok": False, "bundle_dir": str(bundle_dir), "error": str(exc)}
+            blocking_findings.append({"code": "evidence_sealing_failed", "detail": str(exc)})
 
     _verify_frozen_inputs(workspace_dir, manifest)
     lineage_path = control_dir / "state_lineage.json"
@@ -826,6 +884,7 @@ def execute_stage_run(
         "episode_id": manifest["episode_id"],
         "stage_id": manifest["stage_id"],
         "paradigm": spec.name,
+        "network_mode": eff_network_mode,
         "stage_root": str(stage_root),
         "workspace_dir": str(workspace_dir),
         "exit_code": exit_code,
@@ -833,6 +892,7 @@ def execute_stage_run(
         "telemetry": telemetry,
         "blocking_findings_count": len(blocking_findings),
         "invocations": invocations,
+        **({"sealed_evidence": sealed_evidence} if sealed_evidence is not None else {}),
         **({"error_code": driver_res["error_code"]} if (driver_res and driver_res.get("error_code")) else {}),
         **({"card_states": driver_res["card_states"], "blocking_findings": blocking_findings}
            if (driver_res and driver_res.get("card_states") is not None) else {}),
@@ -1437,7 +1497,17 @@ def evaluate_stage_run(
             prod_tel = {"wall_time_seconds": meta["elapsed_wall_seconds"], "total_tokens": meta["total_tokens"],
                         "cost_usd": meta.get("api_equivalent_usd"), "api_equivalent_usd": meta.get("api_equivalent_usd")}
         if prod_tel is None:
-            prod_tel = json.loads(telemetry_path.read_text()) if telemetry_path.is_file() else {}
+            if telemetry_path.is_file():
+                prod_tel = json.loads(telemetry_path.read_text(encoding="utf-8"))
+            elif (control_dir / "native_result.json").is_file():
+                nr = json.loads((control_dir / "native_result.json").read_text(encoding="utf-8"))
+                if isinstance(nr.get("telemetry"), dict):
+                    prod_tel = dict(nr["telemetry"])
+                    prod_tel.setdefault("cost_usd", prod_tel.get("api_equivalent_usd"))
+                else:
+                    prod_tel = {}
+            else:
+                prod_tel = {}
         if lci_link == "maintenance_audit_evolution":
             link_context["additional_verified_defects"] = verified_defect_count
         eval_tel: dict[str, Any] = {}
@@ -1471,6 +1541,23 @@ def evaluate_stage_run(
         })
         atomic_write_json(eval_dir / "qce_scores.json", qce_scores)
 
+    # Invalidate an earlier decision even when the most recent check was only structural.
+    judged = judge_a is not None and judge_b is not None
+    if not checkpoint_id and output_dir is None:
+        eligible = judged and bool(manifest.get("split")) and (after_dir / "lci_store.sqlite").is_file()
+        proof = {"schema":"lci-bench.stage-proof.v1", "split":manifest.get("split"),
+                 "episode_id":manifest["episode_id"], "stage_id": stage_id,
+                 "judged":judged, "promotion_evidence":eligible,
+                 "state_gate_ok":prog_rep["state_gate_ok"]}
+        if eligible:
+            proof.update({
+                "primary_targets":[t for t,_,_ in primary_items],
+                "db_sha256":sha256_file(after_dir / "lci_store.sqlite"),
+                "artifacts":{name:sha256_file(eval_dir / name) for name in (
+                    "judge_adjudications.json","blinded_judge_input.json","programmatic_report.json")},
+            })
+        atomic_write_json(eval_dir / "stage_proof.json", proof)
+
     delta_audit_summary = prog_rep.get("delta_audit") or {}
     created_list = list(delta_audit_summary.get("created_keys") or ())
     modified_list = list(delta_audit_summary.get("modified_keys") or ())
@@ -1486,7 +1573,7 @@ def evaluate_stage_run(
         "delta_modified_count": len(modified_list),
         "processes_created_count": sum(1 for k in created_list if str(k).startswith("process/")),
         "non_regression_probe": prog_rep["programmatic_pack"].get("non_regression_probe"),
-        "judged": bool(judge_a is not None and judge_b is not None),
+        "judged": judged,
         "link_evaluation": qce_scores.get("link_evaluation") if qce_scores else None,
         "qce_scores": qce_scores,
     }

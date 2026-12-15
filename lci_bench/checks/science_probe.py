@@ -93,6 +93,99 @@ def affected_consumers(store: TidasStore, records: dict) -> set[str]:
     return consumers
 
 
+def visible_dependencies(db: Path, records: dict, consumers: list[str]) -> dict:
+    """Compare visible routes only. Avoid consulting evaluation files or solving a hidden graph."""
+    from lci_bench.lcia_regression import _StoreCache, _parse_process_exchanges
+    from lci_bench.use_checks import exact_key, many, model_edges, ports
+
+    old = _StoreCache(db)
+    new = _StoreCache(db, (r["payload"] for r in records.values()))
+    store = TidasStore(db)
+    changes, links, routes = [], [], []
+    model_ids = {k for k in consumers if k.startswith("lifecyclemodel/")}
+    focus = set(consumers)
+    affected_flows = set()
+
+    def summary(doc):
+        return [{k: x[k] for k in ("flow", "direction", "amount", "unit", "reference")}
+                for x in ports(doc or {})]
+
+    for key, rec in sorted(records.items()):
+        kind = rec["kind"]
+        if kind == "lifecyclemodel":
+            model_ids.add(key)
+        elif kind == "flow":
+            affected_flows.add(key)
+        elif kind == "process":
+            versions = sorted(old.by_kind_uuid.get((kind, rec["uuid"]), ()))
+            prior = key if key in versions else next((v for v in reversed(versions) if v < key), None)
+            previous = summary(old.get_payload(prior)) if prior else []
+            incoming = summary(rec["payload"])
+            for x in previous + incoming:
+                if x["flow"] and (x["reference"] or x["direction"] == "Output"):
+                    affected_flows.add(x["flow"])
+            changes.append({"process": key, "comparison_version": prior,
+                            "other_existing_versions": [v for v in versions if v != prior],
+                            "exchange_fields_unchanged": previous == incoming if prior else None,
+                            "previous": previous, "proposed": incoming})
+            for original in versions:
+                model_ids.update(e["src_key"] for e in store.trace_refs(
+                    *parse_entity_key_str(original))["incoming"] if e["src_key"].startswith("lifecyclemodel/"))
+    for flow in sorted(affected_flows):
+        for edge in store.trace_refs(*parse_entity_key_str(flow))["incoming"]:
+            pk = edge["src_key"]
+            if pk.startswith("process/") and any(
+                x["flow"] == flow and x["direction"] == "Input" and not x["reference"]
+                for x in ports(old.get_payload(pk) or {})
+            ):
+                focus.add(pk)
+
+    def connections(cache, key):
+        doc = cache.get_payload(key)
+        if not doc:
+            return None
+        info = doc["lifeCycleModelDataSet"]["lifeCycleModelInformation"]
+        refs = many(info.get("dataSetInformation", {}).get("referenceToResultingProcess"))
+        return {"explicit_links": model_edges(doc),
+                "resulting_processes": [exact_key("process", r) for r in refs if isinstance(r, dict)]}
+
+    for key in sorted(model_ids)[:MAX_CONSUMERS]:
+        try:
+            original = connections(old, key)
+            proposed = connections(new, key)
+            links.append({"model": key, "before": original, "after": proposed,
+                          "bindings_unchanged": original == proposed})
+        except (ValueError, KeyError, TypeError, AttributeError):
+            links.append({"model": key, "warning": "unresolved_model_instances"})
+
+    def selected(cache, pk):
+        doc = cache.get_payload(pk)
+        if not doc:
+            return []
+        log, uncertain, fallbacks = [], [], []
+        _parse_process_exchanges(cache, pk, doc, model_bindings={}, version_fallback_refs=fallbacks,
+                                 unresolved_unit_exchanges=uncertain, ambiguous_flows=set(),
+                                 open_external_inputs=[], resolution_log=log)
+        result = []
+        for entry in log:
+            if entry["flow"] in affected_flows:
+                result.append({**entry, "unverified_unit": any(
+                    u["exchange_id"] == entry["id"] for u in uncertain),
+                    "check_fallbacks": bool(fallbacks)})
+        return result
+
+    process_ids = sorted(k for k in focus if k.startswith("process/"))
+    for pk in process_ids[:MAX_CONSUMERS]:
+        a, b = selected(old, pk), selected(new, pk)
+        signature = lambda items: [(x["flow"], x["supplier"], x["quantity"], x["unit"]) for x in items]
+        routes.append({"consumer": pk, "before": a, "after": b,
+                       "effective_route_changed": signature(a) != signature(b) if a or b else None})
+    return {"affected_flows": sorted(affected_flows), "changes": changes, "explicit": links,
+            "default": routes, "visible_model_count": len(model_ids), "direct_process_count": len(process_ids),
+            "omitted_models": sorted(model_ids)[MAX_CONSUMERS:], "omitted_processes": process_ids[MAX_CONSUMERS:],
+            "scope": "visible direct bindings and selected inputs only. Inspect derived inventories separately."}
+
+
 def impact_probe(db: Path, records: dict) -> dict:
     from lci_bench.lcia_regression import solve_connected_lci_lcia
 
@@ -128,7 +221,8 @@ def impact_probe(db: Path, records: dict) -> dict:
             applicability.append("climate_method_changed")
         results[key] = {"before": before, "after": after, "delta_kg_co2e": delta,
                         "applicability_warnings": applicability}
-    return {"consumer_count": len(consumers), "max_consumers": MAX_CONSUMERS,
+    return {"dependencies": visible_dependencies(db, records, consumers),
+            "consumer_count": len(consumers), "max_consumers": MAX_CONSUMERS,
             "max_processes_per_solve": MAX_PROCESSES_PER_SOLVE, "consumers": results,
             "applicability_warnings": warnings}
 
