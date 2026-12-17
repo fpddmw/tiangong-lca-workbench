@@ -1,29 +1,17 @@
-# Repository Agent & Developer Guide
+# 企业多产品 LCA 工作仓库
 
-This repository hosts the clean, Workbench-free **TianGong LCI Agent Benchmark & Shared Tooling Framework** (`icml-experiments` branch). Heavy multi-role Workbench orchestration (`demand.py`, `worker.py`, `persist_card.py`, `roles/`, `workflows/`, `docs/onboarding/`) has been retired in favor of a unified **TianGong Skill + CLI capability system** (`domain/` + `tools/` + `@tiangong-lca/cli@0.4.5` + Python scientific backend `lci_bench/checks/`) paired cleanly with native agent harnesses and fail-closed capability-controlled benchmark profiles (`Generic-Native`, `TianGong-Tool-Only`, `TianGong-Native-Stock`, `TianGong-Native-NoScientificFeedback`, `TianGong-Native`, `TianGong-Native-Audit`).
+在当前企业项目里把数据做出来。用户只需提出企业、用途与约束，主会话维护项目，按需直接调用宿主原生子代理。只做讨论、代码阅读或文档整理时无需启动生产流程。
 
-## Directory Layout
+## 从哪里接手
 
-| Path | Purpose | Tracked / Ignored |
-|---|---|---|
-| `domain/` | Agent-facing domain capability base: 19 TianGong `skills/` (16 localized adapted upstream operational Skills + 3 workflow-stage Skills `lci-scientific-modeling` with on-demand `references/{industrial-calculations,waste-treatment,topic-electricity}.md`, `lci-supply-gap-governance`, and `lci-scientific-maintenance` + `UPSTREAM_PROVENANCE.json`), concise `docs/SHARED_TOOLING_GUIDE.md`, neutral `guidance/` (`SHARED_AGENTS_BASE.md` + profile footers), purified `guardrails/` (`flow-guardrails.json`, `policy.json`, EF 3.1 index), `schemas/`, and `assets.json` digest manifest | Tracked (`ef31` stays out of workspaces) |
-| `tools/` | Unified TypeScript / Node.js 24 CLI interface (zero `.py` files under `tools/`): [`tools/ts/`](tools/ts/) (`tiangong-lci-tools` covering `flow`, `closure`, `projection`, `evidence-table`, `db`, `corpus` in Node 24 TS and bridging `impact-probe`/`evidence-pages` to the Python scientific backend, plus `bench-lca-shim.ts` for `tiangong-lca`) and shared Node launcher `skill_cli/` | Tracked |
-| `lci_bench/` | Core benchmark harness, CoW stage materializer, capability-aware `workspace_assets.py` & `paradigm_configs.py`, native method drivers (`method_drivers.py`), deterministic `state_gate.py`, benchmark-internal Python checks/probes `checks/` (`content_hygiene.py`, `projection.py`, `references.py`, `flow_registry.py`, `cli_guard.py`, `science_probe.py`, `evidence_pages.py`), `cli_db.py`, `cli_corpus.py`, `cli_commit.py`, `tool_boundary.py`, `runtime/sandbox.py`, and evaluation/judge stack | Tracked |
-| `sandbox_store/` | Copy-on-Write TIDAS SQLite/JSON dataset store, delta scanner, and baseline materializer | Tracked |
-| `pool_adapters/` | Decoupled stateless worker adapters (`dsh_headless.py`, `devin_acp.py`, `profiles/`) | Tracked |
-| `scripts/` | Experiment lifecycle & validation scripts (`run_experiment.py`, `preflight_workspace.py`, `audit_leakage_and_rules.py`, etc.) | Tracked |
-| `datasets/` | Set A (`set_a/`), Set B (`set_b/`), `inventory/`, `_hydrated_sources/`, and `_shared_snapshots/` (1.5 GB shared DB/corpus snapshots, ignored) | Specs tracked; `_shared_snapshots/` ignored |
-| `runs/` | Preserved calibration archives and active run workspaces (180 GB) | Ignored |
-| `docs/` | Benchmark & research protocol documentation (`docs/archive/` holds retired legacy data docs) | Tracked |
-| `tests/` | Complete Python + Node.js 24 test suites (`tests/lci_bench/`, `tests/sandbox_store/`, `tests/tools/`, `tests/tools_ts/`) | Tracked |
+1. 看 [README](README.md)、项目的 `brief.md` 与 `enterprise/`，运行 `python3 bin/project.py status <企业代号>`。重开对话先读已有报告、交接和相关版本，再补做。按[对齐协议](docs/alignment-protocol.md)回显适用范围，默认报告，候选只交本地，个人草稿须用户明确授权。
+2. 主会话先调查企业，确定产品、厂址、期间、单位和用途。已有可复用的资料和流优先核实。共用事实写清适用条件与出处，主会话负责更新；共享新 Flow 按[数据规则](docs/data-rules.md)查重、获授权创建、精确读回后写入本项目 frozen-flow-catalog.json。无授权保留缺口。
+3. 有独立工作再派原生子代理。明确项目绝对路径、工作项目录、依据、产出和限制。一个工作项同时仅一位作者。任一会话可承担多项工作，同一工作可跨会话。子代理只写所领 runs/<id>/，按需以 WORKBENCH_WORKER=1 使用 bin/env_run.py research 或 readonly。禁止读取凭据、author、persist、远程写、改任务要求或共享材料。研究与只读权限由工具配置和操作者维护，原生子代理共享本机环境。
+4. 按[生产说明](docs/production.md)调用原版天工 Skills、CLI、SDK，交 report.md、handoff.json 及相应工作文件。记录来源、关键选择、被排除解释及未决点。缺口先主动补查，禁止编造、跨案例拼数。技术受阻和无公开数据分开报告。主会话复核候选和依赖，允许按新增事实续做。已提交但未确认的写请求先核查，禁止盲重放。
+5. 主会话在交接、证据改变前后用 [trace](docs/trajectory.md) 关联原生会话及产物版本；未取得事件时如实记为只有交接。研究者在评价目录从成果追查决策，保留 t0、t1 和追加调查，见[评价说明](docs/evaluation.md)。执行者不填评委表。
 
-## Operational Rules
+项目和轨迹只留本地。不得提交 projects/、workspace/、凭据或个人配置。保留历史 runs/ 和本地 datasets/，新工作不读取它们。勿手改 .agents/skills 或 .control/reference-indexes。修改公共工具前读 [开发边界](docs/friction-to-issue.md)，运行 make check 和 make test。未经授权不对外提交或发帖。
 
-1. **Workspace Mounting & Manifest Integrity**: `lci_bench/workspace_assets.py` mounts capabilities according to `ParadigmSpec.workspace_capabilities` (`mount_tiangong_tools`, `mount_tiangong_skills`, `mount_skill_references`, `mount_scientific_feedback`) alongside the official `@tiangong-lca/cli@0.4.5` SDK runtime when enabled, and verifies SHA-256 digests against `domain/assets.json`. Whenever you intentionally update files under `domain/schemas/`, `domain/guardrails/`, or `tools/`, regenerate `domain/assets.json` using `asset_digests()` and run `scripts/preflight_workspace.py` + `scripts/verify_set_b_freeze_gate.py` + `pytest`.
-2. **Leakage & Blinding Discipline**: Never copy `datasets/*/private_eval/`, `domain/guardrails/ef31-effective-protected-uuid-families.csv.gz`, `.bench_control/`, or personal `/Users/...` paths or API keys into tracked files or agent workspaces. EF 3.1 protected-family checks run strictly through the trusted science queue (`lci_bench/tool_boundary.py`).
-3. **Zero-Copy Heavy Data**: `datasets/_shared_snapshots/` and `runs/` live in place on APFS. Never duplicate them inside subdirectories or temporary archives without explicit instruction.
-4. **Python & CLI Environment**: Always run tests and benchmark commands with the repo `.venv` and Codex binary on `PATH` when invoking Codex CLI sandboxes:
-   ```sh
-   PATH="/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin:$PATH" .venv/bin/python -m pytest -q tests/
-   ```
-5. **Model & Commit Hygiene**: Use `gpt-6.3-astra` for Codex runs; legacy `gpt-6.2-sol` and `gpt-6.2-astra` are retired; never use `modelhub_api`. Never touch external `datasets/_shared_snapshots/` or run `git commit`/`git push` without explicit user sign-off.
+## 批前确认共享 Flow
+
+核对共同对象的用途、地域、UUID 与版本。库中已有对象可精确读取复用。缺失时，只有明确获准的主会话可统一构造新流，按 `01.01.000` 校验、创建、读回核实 `state_code=0`，在项目目录登记白名单。子代理发现新的需求或身份冲突时交回主会话处理，继续不受影响的工作。

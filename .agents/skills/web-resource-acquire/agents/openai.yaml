@@ -1,0 +1,4 @@
+interface:
+  display_name: "Web Resource Acquire"
+  short_description: "Acquire and validate public web pages and document downloads"
+  default_prompt: "Use $web-resource-acquire to retrieve a page or document in its own output directory, validate the result, and hand off to a human browser when sign-in is required."

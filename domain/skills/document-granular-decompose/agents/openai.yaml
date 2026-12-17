@@ -1,4 +1,0 @@
-interface:
-  display_name: "Document Granular Decompose"
-  short_description: "Extract page- and table-anchored text locally from PDFs and Office docs"
-  default_prompt: "Use $document-granular-decompose to parse local PDF, spreadsheet, Office, and HTML evidence strictly inside the workspace with exact page or cell/locator anchors and SHA-256 provenance, with zero external uploads."

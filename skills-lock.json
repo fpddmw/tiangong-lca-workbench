@@ -1,0 +1,1690 @@
+{
+  "schema": "data-workspace.skills-lock.v1",
+  "source": {
+    "repository": "tiangong-lca/agent-skills",
+    "commit": "a05374601996eba738e6c69b3128920b3f03a82c"
+  },
+  "additional_sources": [
+    {
+      "repository": "tiangong-ai/agent-skills",
+      "commit": "bb83ba5b6a43f195e8be0bef502ecd996b07558b"
+    }
+  ],
+  "scope": "project",
+  "skills": [
+    {
+      "name": "academic-paper-download",
+      "path": ".agents/skills/academic-paper-download",
+      "source": "tiangong-ai/agent-skills",
+      "files": [
+        {
+          "path": "LICENSE.paper-fetch.txt",
+          "bytes": 1069,
+          "sha256": "0d43b46456eda48a9054fbfa915ac80e150f5db5cf90714eda710c02e1df461a",
+          "mode": "0o644"
+        },
+        {
+          "path": "SKILL.md",
+          "bytes": 5129,
+          "sha256": "6774345df6aaf50da1502a43432c3f08f8bc972516ec77095bfdea3baf40ed9d",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 327,
+          "sha256": "9d33038f1b3e77ae9f5cf7743c615714e1923366e715cacd994baa19385850f5",
+          "mode": "0o644"
+        },
+        {
+          "path": "pyproject.toml",
+          "bytes": 217,
+          "sha256": "e6245976005588f635bd615be625c3d9cae60608a56a677d82b22d770bd06d68",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/browser-handoff.md",
+          "bytes": 4221,
+          "sha256": "581cb5fdd6da2f0aece03f6965657ed98fa0eaaa07021896928c2009e4a9666f",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/cloakbrowser-handoff.md",
+          "bytes": 6885,
+          "sha256": "d1a9fac17439ffe0294d4b6ea66a1161040fcff749504612214e7a5d7caecea8",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/env.md",
+          "bytes": 3689,
+          "sha256": "eef2b1cc81b109209c5687d701ec1833a349136aea850f977a59cfc2cca39c4b",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/integration.md",
+          "bytes": 3326,
+          "sha256": "dbec65b6e673109d68b8b366c18ba86b09b38132f789cb3e3090524f9b4339f6",
+          "mode": "0o644"
+        },
+        {
+          "path": "requirements-cloakbrowser.txt",
+          "bytes": 559,
+          "sha256": "35364685fd89469296d66900a5637a6bb4e9b819545dfa7d3a0678c473ca3ce5",
+          "mode": "0o644"
+        },
+        {
+          "path": "requirements.lock",
+          "bytes": 243,
+          "sha256": "1aca232249376d40760d01362fa63e652ae2ac2115c9c2cb4249e777faae5250",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/cloakbrowser_handoff.py",
+          "bytes": 4217,
+          "sha256": "57ae52b0d6eab08d3bb19cc1cbb1fb226489a0c52204911e1894544889f1398c",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/fetch.py",
+          "bytes": 211,
+          "sha256": "da15588c0844a67dc5d5d08082879ff8cc3bc0e6e66cb68908311cd50014b2f3",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/finalize_browser_download.py",
+          "bytes": 18409,
+          "sha256": "a286ebad8c7fa3a9f2aff1b2199a27447d8a0fba1a633fb6b3c1e4d0f2136aaa",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/notify_human.py",
+          "bytes": 5996,
+          "sha256": "b1407b3279c366a6803946a00bc29d55049b82108b7b6d55623fdb0f50455cf6",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/__init__.py",
+          "bytes": 288,
+          "sha256": "6e68a22cfdb4f823e88d884038c8826e30601393dafb4991f8a49dc5a09557b2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/api.py",
+          "bytes": 4429,
+          "sha256": "e57d71e15697a15b0ba353edf33b69e0528d13fd3dca7303368dd0536a329c7c",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/artifact.py",
+          "bytes": 11026,
+          "sha256": "40aaa905aadbb50e05eda0c17de32133dc3931ae570b4ce6698200dd431c940b",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/cli.py",
+          "bytes": 10545,
+          "sha256": "77129604352f55df19acbc07ad8b40256c7be1f1043a5e7df6efbfd7334539db",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/cloakbrowser_handoff.py",
+          "bytes": 26599,
+          "sha256": "9d77e21ccbff844c62963a612d3a7bd6ee77b2f7718118fc97b4ceb97fc20c22",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/errors.py",
+          "bytes": 736,
+          "sha256": "a7544321e0e965c59eb16cc50a6569d5dfd23d50a795383d8f96bb9de8e30a58",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/http.py",
+          "bytes": 5822,
+          "sha256": "bdd1fa0b4ba6018b0d4d2e36872959cc81e92d41e31412501bc7483caf63ae7a",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/idempotency.py",
+          "bytes": 2410,
+          "sha256": "6c5aaef109dda71ac0be08948f1d901ec17fc2328cfeb15b54714b487d96b2e0",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/identity.py",
+          "bytes": 23647,
+          "sha256": "603dfecfd04a1a4749c374670c35b9bd387dfc7c1d2a1678ccb562d8e25511c5",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/models.py",
+          "bytes": 1829,
+          "sha256": "4bf39f024a36a90ca802779fa7f7e7076e502620af995212a21d476f14eaf818",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/normalize.py",
+          "bytes": 1368,
+          "sha256": "15b20d6b983db29ab18f06c45905952b624be9d722b38f06e666d3c7bc46c2f3",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/pipeline.py",
+          "bytes": 8272,
+          "sha256": "60f8045db41ebc8725ae40e1ee6ce77ee73cd3a84437dcb42da8bc9aac1ffaf0",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/resolvers.py",
+          "bytes": 14832,
+          "sha256": "1c08d93bcc1ad53de804beed24713533b768772d8d625bf984372ef3ac825551",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/sanitize.py",
+          "bytes": 3513,
+          "sha256": "78db05aaa763cd05344330dd78436553391ebb619e1bde10b5bc5adbb1f5816e",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/paper_fetch/security.py",
+          "bytes": 3060,
+          "sha256": "0dec95d1cdd4e680fb9dcd9d5284b368d8370302ffadeacc43b636f117413a81",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/runtime.py",
+          "bytes": 12358,
+          "sha256": "8fddb1fce185f505dba6f2986dd2daf210eeaf47520fde46f0514b4ebe0d75b2",
+          "mode": "0o755"
+        },
+        {
+          "path": "scripts/smoke_test.py",
+          "bytes": 3206,
+          "sha256": "7fa26f99e1eeb12155055199838c780d117b6a2d4ea75df165b16c523617871c",
+          "mode": "0o755"
+        },
+        {
+          "path": "scripts/tests/__init__.py",
+          "bytes": 50,
+          "sha256": "b24534d509bd5e398a153e371b67498b40928c08c6ad4949c3c7e17103c9f61a",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/helpers.py",
+          "bytes": 4280,
+          "sha256": "a9389cf7b502c2159d3814be2e2710382a23705e4a3e4ac21236dcc5e0869ba9",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_artifacts.py",
+          "bytes": 21587,
+          "sha256": "c4d0fd30c031a9eb4df51391bf8056960831456f030063677ec34215373ed349",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_browser_finalizer.py",
+          "bytes": 10946,
+          "sha256": "6371d630701c5ef2104b339c8c3d33c9cd73f34109a3657a1cfe514d04176a7b",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_channels.py",
+          "bytes": 11203,
+          "sha256": "de495cf1c6c920869954f390ee98393bf1a688289e1c9429699696828826aaaa",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_cli.py",
+          "bytes": 4744,
+          "sha256": "cb249ce7b282f09361a9e0722051cdfd51ea4aa3bd9af52d6424a0195d13cd26",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_cloakbrowser_handoff.py",
+          "bytes": 17207,
+          "sha256": "369d31db2177f9c0411ef5bc21161993541bb837c8d597d72a4751c3ea1fbd7d",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_idempotency.py",
+          "bytes": 2831,
+          "sha256": "cc1aa543a55ace35dd197de13ec9e20422b97f98b9256e74b3accb3adc737203",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_install_smoke.py",
+          "bytes": 4208,
+          "sha256": "650e7239adcfecc3b667be3cc11d96da4e5efb43855ac6685b3454c14742737f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_normalize.py",
+          "bytes": 672,
+          "sha256": "4080992106abe73f7cc0e172b21de62c69a7d9ad81072e389b0dc8d905fc4dee",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_notify_human.py",
+          "bytes": 3514,
+          "sha256": "b2c0214034cf39a215c6fd094d090dbf4104383d67d7ed8c3b93e31e710bfcc3",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_resolvers.py",
+          "bytes": 7369,
+          "sha256": "a03bb3ba55a75c8da1e383bcfeac53fa8b442653b3d25be82f126794ad45a204",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_runtime.py",
+          "bytes": 3657,
+          "sha256": "1a908bf740bd02fd7b0ed710d676a3129fb1d615747e4b8d8b1d6fc1a21ceb76",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_sanitization.py",
+          "bytes": 4749,
+          "sha256": "add80e115d021737125d3c6e7ae7e8c200b38c0afa059ca275ae446035380eab",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/test_security.py",
+          "bytes": 2230,
+          "sha256": "02ab884b02675c2084f55fa241c0b65351f1c6100d36d28f7575ecef885b24d0",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "current-account-dataset-review",
+      "path": ".agents/skills/current-account-dataset-review",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 3810,
+          "sha256": "fb1f39c3fe80313f4548eb0064c96a797d5911d032dbf3d2d5e58c10c17f9a44",
+          "mode": "0o600"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 899,
+          "sha256": "9aa69b22541856290233668e967f7abed80d9650acf1644f263da7647a16bfb0",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-current-account-dataset-review.mjs",
+          "bytes": 537,
+          "sha256": "3c2619b1ab5c2f15705c3854da47d385350e72b77be15bc4cb030efabe1acee1",
+          "mode": "0o755"
+        }
+      ]
+    },
+    {
+      "name": "document-granular-decompose",
+      "path": ".agents/skills/document-granular-decompose",
+      "source": "tiangong-ai/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 3894,
+          "sha256": "d43b9d64657e675f254b178a18536175587b0220f7c8975e5037fd3f44f03947",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 260,
+          "sha256": "7e5a5e27b1a2df0e40432a0bba333c0ea3a13fe264ad5acd4d3a31fc6ae8cddb",
+          "mode": "0o644"
+        },
+        {
+          "path": "assets/config.example.env",
+          "bytes": 256,
+          "sha256": "94ff325b66cd3a5732be5f3bd9b319d31b1c2d0ba2fa1bfd174c0c80d01a259a",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/env.md",
+          "bytes": 810,
+          "sha256": "9eb2d7ed801bf515f3c3e57461678c6669673f82a1652ab69accfe2b10793f05",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/request-response.md",
+          "bytes": 1106,
+          "sha256": "343286831d9983cc6a90a8f38df2feba5c50eccb9d8bcdef05ae0da56a4375fc",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/mineru_fulltext_extract.py",
+          "bytes": 9049,
+          "sha256": "b1e4442a0bb73602bf4e5010c996256094f54acc2d894d295d1906da611f3b2b",
+          "mode": "0o755"
+        },
+        {
+          "path": "scripts/tests/test_mineru_fulltext_extract.py",
+          "bytes": 2241,
+          "sha256": "d6f797e52760fd52ab011070ab59ffdf769c4777a519acc6e32d27ebcbae4334",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "figshare-data-download",
+      "path": ".agents/skills/figshare-data-download",
+      "source": "tiangong-ai/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1746,
+          "sha256": "25c28939f9fea351b547f34bfb911adfefa2f70d4ba9660abd864d0f53703c53",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 370,
+          "sha256": "82ebb211e5d0a54ecfe29f6fcf9c57577dd1ecb325e1dc53dbe6b574b6416925",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/figshare_data_download.py",
+          "bytes": 4442,
+          "sha256": "93d44bb8443e710aae262bebb65bc58882cf6e1fac7b9df46d210192a566d7c9",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "flow-governance-review",
+      "path": ".agents/skills/flow-governance-review",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 3747,
+          "sha256": "df4273d43c4a67aedf7abfd834a8e19e13178e3299799a7acc8a5b19b164a33d",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 655,
+          "sha256": "8e8996c7bb585c913eee6b853f6bf97520d37f029c754a24bb6397909fc04c70",
+          "mode": "0o644"
+        },
+        {
+          "path": "assets/example-flow.json",
+          "bytes": 3507,
+          "sha256": "d0cbd9975aa8da0788ed7f357cc2f5ee9442218930674ea2a2d72eaac715a2c4",
+          "mode": "0o644"
+        },
+        {
+          "path": "assets/tidas-public-rules/public-rules.source.json",
+          "bytes": 329,
+          "sha256": "d122e43a081bc28cbd751b9a6b7ce78d5fe39fde741b637cb69820945a2f96b5",
+          "mode": "0o644"
+        },
+        {
+          "path": "assets/tidas-public-rules/public-rules.v1.json",
+          "bytes": 8919,
+          "sha256": "d8f1e90777fe0c675d1e24cbd7f1141ee776d3ebda9d8b24c91f714779540dec",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/decision-schema.md",
+          "bytes": 770,
+          "sha256": "fca243f0351c91fb84d62cca4a00037654aa31d01d9487fe8f2ec2c58e373d1d",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/env.md",
+          "bytes": 2423,
+          "sha256": "aac49c52159e8c1c5f1110ad8a6b827c5b117e6b985634764fea258cb50a3c6c",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/real-db-first-runbook.md",
+          "bytes": 880,
+          "sha256": "b2872d9e6304cda848a7110c6e97fc8f02b8dd6867e748098fed48b06f600760",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/tidas_flows.yaml",
+          "bytes": 20638,
+          "sha256": "c7eadc36124e0f9294c846be72fbd7b59776a3bf1213ee969b85df553fa06029",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/workflow.md",
+          "bytes": 653,
+          "sha256": "b9e5dd444461e23bf17e7d72ca28abea9163bf176b1b0cacf028019f9c26db88",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command-manifest.mjs",
+          "bytes": 1516,
+          "sha256": "24baf7446c4f2717a08e5ba7d4594aa68b7e9b01ec19e40b9243975f04aed290",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/read-public-rule.mjs",
+          "bytes": 2209,
+          "sha256": "1201097a4a37a83894737dc0972606cf69e4d06320d0e6c01b1d0be286d04936",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-flow-governance-review-fixture.mjs",
+          "bytes": 2516,
+          "sha256": "ff4a0ead781813080c86f1589e2961d07471871a050d0a6b3f30aff450fc22cb",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-flow-governance-review.mjs",
+          "bytes": 1061,
+          "sha256": "e7f92b119aebbd042b26cc46971f119beea0dee0ed2a838311a804759b8795da",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "flow-hybrid-search",
+      "path": ".agents/skills/flow-hybrid-search",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 3435,
+          "sha256": "9d95dd35beb0420a964cc88874783ed0ee5e1db1d37aeb62ddfed1f70c4ce7a0",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 559,
+          "sha256": "d4b790719ba8086f671970df3aad43b6577fa8e1895fdcb3ed6849d938dffe0c",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/env.md",
+          "bytes": 804,
+          "sha256": "c94abd500495e234cae00fe802a11279c61fe54e265ab9b26d7652ad861f291f",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/prompts.md",
+          "bytes": 476,
+          "sha256": "326b681b496c88c027ea04d4e02f0089ce75cfb0a6091133521ca58ada248f42",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/request-response.md",
+          "bytes": 1028,
+          "sha256": "f6c487c667041b726f6e3a6c55a0da2cedbdff601a7ca62d576facb3bd9fca68",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/testing.md",
+          "bytes": 697,
+          "sha256": "af1d9a8e1501f655a0c47eb1d514751235430e5e71d734d32d47eea7bfd029da",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-flow-hybrid-search.mjs",
+          "bytes": 555,
+          "sha256": "f3e7a82f63bb4649b4c258ef03551259bd74948e9cde9d8d408c763e3a3b2dee",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "google-patents-fetch",
+      "path": ".agents/skills/google-patents-fetch",
+      "source": "tiangong-ai/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 5115,
+          "sha256": "c1e22b3ce183eaaf74d88fda58e601f86689f1c943edbdfc221936fb743ead44",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 268,
+          "sha256": "b07ccba1b2bee37ef2d81a24797b877c2781982383f60cca48aa80ffa510305c",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/tiangong-data-requirement.json",
+          "bytes": 807,
+          "sha256": "346ac993cc5a3b888ad2a5825f148cee864cfcbb8f2e15e3e618632717bddcf2",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "lca-sci-search",
+      "path": ".agents/skills/lca-sci-search",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 4863,
+          "sha256": "150855835b8db7610b1e0c5d09a2b5250a57fa0c7175697a56c8a57d691e0c10",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 429,
+          "sha256": "8df103099f43e5457107c065efadb181861db7f48ebf766b1ad09bde89d71555",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-runner.ts",
+          "bytes": 13116,
+          "sha256": "96225393610bdd2651f9e56053e3b98cbbe436825a1a22ebd9da7d4f00d21a81",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/env.ts",
+          "bytes": 4309,
+          "sha256": "ffa2ca79cdf5cef3234bd647ff9fb41c227922ba95d099b4735336877b8385db",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/normalize.ts",
+          "bytes": 10772,
+          "sha256": "78f66eba481892ac4ee1701931c4f2e1ce09e3f9a098da48a42d74961abce3da",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/types.ts",
+          "bytes": 1749,
+          "sha256": "fd1e989e18ac6826af2562ee043987e4944e5f997b293e1e98ccbace90a53441",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/package.json",
+          "bytes": 23,
+          "sha256": "3ca9d4afd21425087cf31893b8f9f63c81b0b8408db5e343ca76e5f8aa26ab9a",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-lca-sci-search.ts",
+          "bytes": 16206,
+          "sha256": "bbb85798b045ae59eaf468d4fd3009af099a38beaa9362c3c79feef803f1bef7",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "lifecycleinventory-review",
+      "path": ".agents/skills/lifecycleinventory-review",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 3507,
+          "sha256": "d709b9f7b350a2526770361e61d26ad9acfd8e298ad4316b1d5cec0d8682fd70",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 644,
+          "sha256": "4c956ad0b2832ff9848ccc9421606f73f686d4408c4aefacce119ec3b1e0e106",
+          "mode": "0o644"
+        },
+        {
+          "path": "assets/tidas-public-rules/public-rules.source.json",
+          "bytes": 329,
+          "sha256": "d122e43a081bc28cbd751b9a6b7ce78d5fe39fde741b637cb69820945a2f96b5",
+          "mode": "0o644"
+        },
+        {
+          "path": "assets/tidas-public-rules/public-rules.v1.json",
+          "bytes": 8919,
+          "sha256": "d8f1e90777fe0c675d1e24cbd7f1141ee776d3ebda9d8b24c91f714779540dec",
+          "mode": "0o644"
+        },
+        {
+          "path": "profiles/lifecyclemodel/README.md",
+          "bytes": 620,
+          "sha256": "2777d1b682aa73b5c1c9d7d8d7a851732469b42ee636f067d4481bbabe04d559",
+          "mode": "0o644"
+        },
+        {
+          "path": "profiles/process/references/process-review-rules.md",
+          "bytes": 16596,
+          "sha256": "b3a8e1bd231936990c4f76e1ed6639e8a5f1f206b107e593508034617b66efc3",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/read-public-rule.mjs",
+          "bytes": 2209,
+          "sha256": "1201097a4a37a83894737dc0972606cf69e4d06320d0e6c01b1d0be286d04936",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-remote-process-review.mjs",
+          "bytes": 548,
+          "sha256": "cd5b89ee3a9719e19027ef805731276f4d3f7c6149c1847cef993544791eda57",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-review.mjs",
+          "bytes": 1047,
+          "sha256": "5d6daafbc77223fdcf14f405aeb6a4239b4f257676cf5a98c8e2fe2a1ca18354",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "lifecyclemodel-automated-builder",
+      "path": ".agents/skills/lifecyclemodel-automated-builder",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 3474,
+          "sha256": "9c683f7859b7c7969a79f8f758688dfd84498a8ab69a5806e6209343cd12407c",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 691,
+          "sha256": "5cbdf37f6d48199bd2b82a36555d287800f895994ea2946da2b506892de53fcc",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/model-contract.md",
+          "bytes": 2206,
+          "sha256": "807209d3ae60caf80a5143af7f566cccb2ed8ba88c7e9e81d73fa4dd830f244f",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/source-analysis.md",
+          "bytes": 597,
+          "sha256": "556ae5e1992c7feb4525458f4fef528235cf29cb36aeae5f32a7fc8268435bad",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/workflow.md",
+          "bytes": 708,
+          "sha256": "9ebe455e902684be4cd799ec837fef8a2fb9d9102b73f3c38aa518b3caa48b0f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-lifecyclemodel-automated-builder.mjs",
+          "bytes": 546,
+          "sha256": "7d6db542c9a74cd40d828cbbc83d14c1bba7846d6c2cd67485d5063ff351168e",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "lifecyclemodel-hybrid-search",
+      "path": ".agents/skills/lifecyclemodel-hybrid-search",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 3480,
+          "sha256": "382acda02d31700954fa00889417bdf246f47bc9a7df0b5893c39073b12a6a3e",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 572,
+          "sha256": "55d7e1ed9b42249042a6ab358e879d940a4af3f42906eb37d729610906ed1b31",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/env.md",
+          "bytes": 804,
+          "sha256": "c94abd500495e234cae00fe802a11279c61fe54e265ab9b26d7652ad861f291f",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/prompts.md",
+          "bytes": 476,
+          "sha256": "326b681b496c88c027ea04d4e02f0089ce75cfb0a6091133521ca58ada248f42",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/request-response.md",
+          "bytes": 1030,
+          "sha256": "2a94449385ed0d4848718c6ac257e1640aefdae0a7064eed889d5cf7df72507c",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/testing.md",
+          "bytes": 707,
+          "sha256": "4a0cd317e06eb6015b75357a03fcdbe966b3e4aacd5bb084a8f8da9aacbb4dcc",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-lifecyclemodel-hybrid-search.mjs",
+          "bytes": 556,
+          "sha256": "9303c9c1991813dd9f47219a92e45770da4a4354da90919951c6f8712975b204",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "lifecyclemodel-resulting-process-builder",
+      "path": ".agents/skills/lifecyclemodel-resulting-process-builder",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2781,
+          "sha256": "fc7642659c241a0ccc7e95b0c4e002faa3d6b3e7fb5dd634e25a9d2efb6aa002",
+          "mode": "0o600"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 486,
+          "sha256": "dc531c3e5b3e66f1d0b9add5953ccfb59a2751d807fb39d80436fab7ccef867e",
+          "mode": "0o600"
+        },
+        {
+          "path": "assets/example-model.json",
+          "bytes": 5698,
+          "sha256": "ecfe88fea9127c6f36d4c305ec3df961ba9898cc638f3741fab332a679f780d0",
+          "mode": "0o644"
+        },
+        {
+          "path": "assets/example-processes/process.json",
+          "bytes": 8537,
+          "sha256": "59387b05b030bb96e6a286b4fadb6deea29e500ace317956c3f48f8517bb04dc",
+          "mode": "0o644"
+        },
+        {
+          "path": "assets/example-request.json",
+          "bytes": 462,
+          "sha256": "3a8945af1e9fc07ba40cb3c561f97d6cb8ae49343774887c7c5cd9fe95341521",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/builder-invocation-contract.md",
+          "bytes": 323,
+          "sha256": "e121d3143f169535ef55d4011158dcaea0e27f3c78c3c38934875e9ede17e756",
+          "mode": "0o600"
+        },
+        {
+          "path": "references/integration-notes.md",
+          "bytes": 371,
+          "sha256": "0591b14ae195036dc0ddb74a1f80a9a8abfb2c79edc589efd103376537323a98",
+          "mode": "0o600"
+        },
+        {
+          "path": "references/projection-contract.md",
+          "bytes": 401,
+          "sha256": "0e6c3cb1e4dbfaa0fb7ab45286fe14d90d4e6d1dc82038016d42c1e73c49863d",
+          "mode": "0o600"
+        },
+        {
+          "path": "references/projection-workflow.md",
+          "bytes": 374,
+          "sha256": "4defefd03f0c1502c3f9c72d7a3fc14bb1fee6202eb6d0ecfa3f43158fb02f57",
+          "mode": "0o600"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-lifecyclemodel-resulting-process-builder.mjs",
+          "bytes": 707,
+          "sha256": "b6167a470c2d4fa62d007311776482f52f14793c83315ed9c370eb74499f8b49",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "process-automated-builder",
+      "path": ".agents/skills/process-automated-builder",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 7633,
+          "sha256": "c878411216397d87dd967d8a29b0ac54700bd3ff73e12332713434edb925bf0c",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 802,
+          "sha256": "c3f32bddda5b80b5d99b1bfc93354e923a5d5dec44eaaae60848f92f4105b58d",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/ilcd_method_guardrails.md",
+          "bytes": 5790,
+          "sha256": "6403ba0f97ff17af6056a836ff8f5f59fa11e1d671070903a7db5eb23e1e7161",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/operations-playbook.md",
+          "bytes": 1352,
+          "sha256": "8c7efd2014c5bdd76cb698d648cb6acda9879f458a35a64dbc11001f608d07cf",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/workflow-map.md",
+          "bytes": 622,
+          "sha256": "c323b09fe14b98deecc3fea9c5998c8cf19bab460ffa3f51724e2c5a226371f7",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-process-automated-builder.mjs",
+          "bytes": 548,
+          "sha256": "cd5b89ee3a9719e19027ef805731276f4d3f7c6149c1847cef993544791eda57",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "process-dedup-review",
+      "path": ".agents/skills/process-dedup-review",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2999,
+          "sha256": "05433eded2d7a4101e0cf059170c4a5fc949dfa1d7d6ebe97bfa2607270d9cbd",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 649,
+          "sha256": "4d4ed720e949d6142b1c204fff277d44c9f7ff702081584a59c89be475a392a1",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/review-rules.md",
+          "bytes": 2267,
+          "sha256": "1a1023912c03a5b79d13733cfa29a55ea3c14c73f5b6235af8bd5d0b1227bda5",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-process-dedup-review.mjs",
+          "bytes": 556,
+          "sha256": "0ecbc62e7afbe09930bb15ad3dd45d10c872e28790acc4577e4d46ca4c034530",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "process-hybrid-search",
+      "path": ".agents/skills/process-hybrid-search",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 3462,
+          "sha256": "8e778f9f2b605dd61d88e1829543714c86a117a70785a19146632cd27918d0ba",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 571,
+          "sha256": "b9826878c6a0264ff8cac81cddf4672c5547891ee8109d4f173c770514ea02b9",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/env.md",
+          "bytes": 804,
+          "sha256": "c94abd500495e234cae00fe802a11279c61fe54e265ab9b26d7652ad861f291f",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/prompts.md",
+          "bytes": 476,
+          "sha256": "326b681b496c88c027ea04d4e02f0089ce75cfb0a6091133521ca58ada248f42",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/request-response.md",
+          "bytes": 1034,
+          "sha256": "e4aee18be824c7a5f554750ede37484f653687749bdde8d2a695126350f0bbf9",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/testing.md",
+          "bytes": 700,
+          "sha256": "97a75ae006a8722a361d1911ba2fe734732ae5d3f7646a166e7efac2fe030051",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-process-hybrid-search.mjs",
+          "bytes": 558,
+          "sha256": "bd2faae8b75a9cbb963bdc61d13504bb910b7ae8512a8190d4aa54937be577a7",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "process-scope-statistics",
+      "path": ".agents/skills/process-scope-statistics",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2789,
+          "sha256": "49ebdd36fdde60d785724a15ab68fe6444951ac8cc7e76f2eff083860fe04d72",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 617,
+          "sha256": "34f6dc23577742d28c10e79d144f646657f1abe0022a5f05513fab315137be64",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/metric-definitions.md",
+          "bytes": 3487,
+          "sha256": "73118dda481bb39fe6f8cbdd5ea9205e3bb3e6a6a2768e54ee1520db2612607f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-process-scope-statistics.mjs",
+          "bytes": 562,
+          "sha256": "53bff7b8d560526eca2ed0a55f1b0d8e0c23fc62933d8191ce4e3ef1a2b43ed0",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "source-evidence-dataset-development",
+      "path": ".agents/skills/source-evidence-dataset-development",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 7955,
+          "sha256": "dee64cbb72c4c2f0ded21f892b8337896560b3f584ee2c70d1ad95554354091d",
+          "mode": "0o600"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 1265,
+          "sha256": "aadcc48c5e6c23db170f093b2f6a5162ab124a00a3f4a2e7d2de696923c638d8",
+          "mode": "0o600"
+        }
+      ]
+    },
+    {
+      "name": "tiangong-lca-remote-ops",
+      "path": ".agents/skills/tiangong-lca-remote-ops",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 3014,
+          "sha256": "983c71e0a80c9190704197eb2cdd3105831157dcda70c12c2d088c3d473c5061",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 809,
+          "sha256": "3ff88231eafd55c05555ccc1acd0467f73bc3a78651725f10600847057b626c0",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/process-write-routing.md",
+          "bytes": 5234,
+          "sha256": "2e4c6644e4d09d3fdf408ec7c2eb6c6b680a4d207b6bfea1531e6977105d128e",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-command.mjs",
+          "bytes": 2521,
+          "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-development.mjs",
+          "bytes": 27752,
+          "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-installed.mjs",
+          "bytes": 2780,
+          "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cli-launcher.mjs",
+          "bytes": 8329,
+          "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/run-cli.mjs",
+          "bytes": 1469,
+          "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/update-process-references.mjs",
+          "bytes": 557,
+          "sha256": "5d250f0bce591783b9054479719947cb9c32f3fd116931d04fb0d42f4fd32347",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/verify-process-rows.mjs",
+          "bytes": 560,
+          "sha256": "e113f5ca7910497b92f4bed73c3fa20a122a19d81445f26a7ba9111bbfeed906",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "tidas-bilingual-transcreation",
+      "path": ".agents/skills/tidas-bilingual-transcreation",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2815,
+          "sha256": "ada1f52804fdfa9d885cca5ac1bb5ec56b63512f7e9fe09c8a004665c809d8a0",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 517,
+          "sha256": "d984cd1bb5faa7f33b3afe60e161edfc456f1e18582d62fbe660f1c527ec515e",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "tidas-contract-context",
+      "path": ".agents/skills/tidas-contract-context",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1018,
+          "sha256": "1b12518621dc7e290546c4a67366ce8514a9dd5ad707bc96ce9b91d9728047db",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 503,
+          "sha256": "0299310dd0adb2417c06f5f3809c920cc88417af352cbf386d59e1fda0f1801f",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "tidas-data-import",
+      "path": ".agents/skills/tidas-data-import",
+      "source": "tiangong-lca/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2231,
+          "sha256": "82543492f586c6e4781156ca8b38bc61d2cb61e9d818aac8984d50f301860640",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 493,
+          "sha256": "5d07aeb22fc09aec043e1752c2c509b49cf478033d382b98efceaaf732f43ec4",
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "name": "web-resource-acquire",
+      "path": ".agents/skills/web-resource-acquire",
+      "source": "tiangong-ai/agent-skills",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 4529,
+          "sha256": "e59510dbed75096493830be7d5629b94b6c375ddb1903cee3a8f949244c5e9ad",
+          "mode": "0o644"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "bytes": 319,
+          "sha256": "96c6b166f4d4eef5343b89fc663364b7afd1cf8096cb985b4c700bb07c769183",
+          "mode": "0o644"
+        },
+        {
+          "path": "references/headed-handoff.md",
+          "bytes": 3032,
+          "sha256": "565186dacfc7a38f8a53938104f3bdaafa450b8b91873e022bbe7a3077885a48",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/acquire.ts",
+          "bytes": 23582,
+          "sha256": "5231ba699de4fa6f6fed0a25b7cfa82919895f1a328a0043d0efaf7edf326e49",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/browser-network.ts",
+          "bytes": 10865,
+          "sha256": "987e9fa8f6f41d9781d8fa3a1dfe8ad6ba43e4166c845a3981af35028b3d7d87",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/cdp.ts",
+          "bytes": 55746,
+          "sha256": "5ca79d6e7241a79045557ef009b544f1ab38a5d5764f0f7770c2fa7d8615ec83",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/container-formats.ts",
+          "bytes": 14517,
+          "sha256": "12ceedf0f7d4adc5ff37e18a04d1b40c97c86bbf6b8b518739f00dc02d610e9e",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/handoff-command.ts",
+          "bytes": 594,
+          "sha256": "9bf13577aa1c1abea26abc9871d15f2b4e733b6b014a18c7ad0b19cb5635e079",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/headed.ts",
+          "bytes": 18252,
+          "sha256": "0522fddd06d9d3fe342a08e64917d8dbe037a47d110ac8b44e444de0e0327302",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/http.ts",
+          "bytes": 19485,
+          "sha256": "37a1c360ee009c793b9f4821681f6208e760fd6879445c1d19c9c31c49e6bf5c",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/markdown.ts",
+          "bytes": 11333,
+          "sha256": "672a9b277b0c9ac7dcfffb1e685345b6cae917fadbbe41a93ae38854ecc01483",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/ssrf.ts",
+          "bytes": 6044,
+          "sha256": "62000ae212f0c6b0ed75f0496410d0d3d9a0aa08bb8683d3ef5a11261f8e06ee",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/transport.ts",
+          "bytes": 3604,
+          "sha256": "c380ecd7c485369152dc7e012a36e2522cef8170126db5b24e4a16e4596f5db9",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/types.ts",
+          "bytes": 3808,
+          "sha256": "8f2de5164f5fcaed6d679cb24dc04d3493e1cebfe03a0686de6f1a702c1a8236",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/lib/validate.ts",
+          "bytes": 31165,
+          "sha256": "9d5ff87de6e6fa20adb9c4cc1ae1c7121f999b3f59bf5c8f01b529bd908b5066",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/package.json",
+          "bytes": 42,
+          "sha256": "609158e6c5fbc237939fa3ddf7faab80ab690bdc0c8d584414a885130103c4e8",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/acquire.test.ts",
+          "bytes": 35204,
+          "sha256": "3ad46b65bd692bc3dc3c7e5e73c9715066f3b320f6c182ae2a1963681e8990a3",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/browser-policy.test.ts",
+          "bytes": 23131,
+          "sha256": "ca66d30220dd48c6eb5192155ba839bee0e18e3f482039a222518333866b7e6a",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/file-quality.test.ts",
+          "bytes": 23148,
+          "sha256": "cde6b899ae1500c5904845e18ad3879a5a7ab674ec199a1ad29bed226bb6bde5",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/http-policy.test.ts",
+          "bytes": 4259,
+          "sha256": "32f8488a24af962af89088dd0b23e60bbc86a68d4309e095a67a9d77aa39c1a0",
+          "mode": "0o644"
+        },
+        {
+          "path": "scripts/tests/support/file-fixtures.ts",
+          "bytes": 5092,
+          "sha256": "8eca097aaebee5b101ec2a759539b38e68a0e4e6adf07b2cca7c569f5791cf93",
+          "mode": "0o644"
+        }
+      ]
+    }
+  ],
+  "support_files": [
+    {
+      "path": ".agents/skills/scripts/check-toolchain.mjs",
+      "bytes": 1313,
+      "sha256": "b3a35cbe7171693eccf5e8fffcbb84cf486941d2edec6221fe9644e3441ebc81",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/scripts/docpact",
+      "bytes": 1434,
+      "sha256": "a04bcf3de8600700ce6d5ff69810c66b42147d1bc8aac13ebd56155a40ca2f46",
+      "mode": "0o755"
+    },
+    {
+      "path": ".agents/skills/scripts/docpact-gate.sh",
+      "bytes": 1043,
+      "sha256": "e6176bef2ec39c032323bed0beb4772d9273f26a3ce4ebc4605475d669bb522d",
+      "mode": "0o755"
+    },
+    {
+      "path": ".agents/skills/scripts/inspect-local-cli.mjs",
+      "bytes": 2071,
+      "sha256": "0f0b91ee72b6339e57c5c727c95b36df0bce8b000ec0f9e133ecdaede820e9ea",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/scripts/install-git-hooks.sh",
+      "bytes": 240,
+      "sha256": "b45b719c9fcc159a651b5d25eb7c68d917c963688129097c1d1070c030e85d5e",
+      "mode": "0o755"
+    },
+    {
+      "path": ".agents/skills/scripts/lib/ci-test-shard.mjs",
+      "bytes": 2866,
+      "sha256": "282d50d7d6657eb2ddc2429528d1c3b7d822b6a2489131f703e62e5213af9b07",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/scripts/lib/cli-command.mjs",
+      "bytes": 2521,
+      "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/scripts/lib/cli-development.mjs",
+      "bytes": 27752,
+      "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/scripts/lib/cli-installed.mjs",
+      "bytes": 2780,
+      "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/scripts/lib/cli-launcher.mjs",
+      "bytes": 8329,
+      "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/scripts/lib/windows-foundry-diagnostics.mjs",
+      "bytes": 6890,
+      "sha256": "1bea1e008e9a3f9553588a308f986df18c75d6efa3c61f7dda4bf5da7e2824ca",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/scripts/qualify-ci-cli.mjs",
+      "bytes": 1008,
+      "sha256": "0f3baf36e5a35dc52bf00cfced99ab659eb41c316ca2850df4cff6e59e1fae62",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/scripts/run-cli.mjs",
+      "bytes": 1469,
+      "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/scripts/sync-tidas-public-rules.mjs",
+      "bytes": 3200,
+      "sha256": "826cecf73e8134e7156f88aeceebd1962bbcc04afc298a019b14512e0d1e3caf",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/scripts/validate-skills.mjs",
+      "bytes": 24582,
+      "sha256": "d9dc7014970a1b23f508b71b6e14d85761e84f1ecdc8a528bc26096037e5d280",
+      "mode": "0o644"
+    }
+  ]
+}

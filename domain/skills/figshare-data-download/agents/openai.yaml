@@ -1,4 +1,0 @@
-interface:
-  display_name: "Figshare Data Download"
-  short_description: "Fetch and verify public Figshare SI datasets via REST API v2"
-  default_prompt: "Use $figshare-data-download to resolve a Figshare DOI or URL via Figshare public REST API v2, fetch and register files into evidence/ via lci-ws evidence, verify size/MD5/SHA-256 and file format, and stop cleanly without bypass on anti-bot blocks."

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Google Patents Fetch"
-  short_description: "Fetch public patent specifications, claims, and verified PDFs"
-  default_prompt: "Use $google-patents-fetch to fetch public Google Patents HTML specifications and official patent PDFs into evidence/ via lci-ws evidence fetch/register with zero API keys, verify identity and structure, and apply LCI patent-example caveats."
