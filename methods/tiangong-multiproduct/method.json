@@ -1,144 +1,29 @@
 {
   "schema": "lca-method/1",
   "id": "tiangong-multiproduct",
-  "name": "M1 TianGong Multi-Product Production Method",
+  "name": "M1 天工企业多产品生产方法",
   "version": "1.0.0",
-  "description": "Current enterprise multi-product LCA production workbench method (AGENTS.md contract, production defaults, scientific data rules, 3 local production skills, 22 locked upstream skills, .control guardrails, and local project/check/release scripts).",
   "project_root_mode": "work_projects",
   "copy_files": [
-    {
-      "src": "docs/common-capabilities.md",
-      "dst": "common-capabilities.md"
-    },
-    {
-      "src": "methods/tiangong-multiproduct/experiment-scope.md",
-      "dst": "EXPERIMENT-SCOPE.md"
-    },
-    {
-      "src": "AGENTS.md",
-      "dst": "AGENTS.md"
-    },
-    {
-      "src": "README.md",
-      "dst": "README.md"
-    },
-    {
-      "src": "docs/production.md",
-      "dst": "docs/production.md"
-    },
-    {
-      "src": "docs/production-defaults.md",
-      "dst": "docs/production-defaults.md"
-    },
-    {
-      "src": "docs/production-checks.md",
-      "dst": "docs/production-checks.md"
-    },
-    {
-      "src": "docs/data-rules.md",
-      "dst": "docs/data-rules.md"
-    },
-    {
-      "src": "docs/alignment-protocol.md",
-      "dst": "docs/alignment-protocol.md"
-    },
-    {
-      "src": "docs/trajectory.md",
-      "dst": "docs/trajectory.md"
-    },
-    {
-      "src": "docs/friction-to-issue.md",
-      "dst": "docs/friction-to-issue.md"
-    },
-    {
-      "src": "skills/lca-production",
-      "dst": "skills/lca-production"
-    },
-    {
-      "src": "skills/lca-production-review",
-      "dst": "skills/lca-production-review"
-    },
-    {
-      "src": "skills/lca-production-release",
-      "dst": "skills/lca-production-release"
-    },
-    {
-      "src": ".agents/skills",
-      "dst": ".agents/skills"
-    },
-    {
-      "src": "skills-lock.json",
-      "dst": "skills-lock.json"
-    },
-    {
-      "src": ".control/flow-guardrails.json",
-      "dst": ".control/flow-guardrails.json"
-    },
-    {
-      "src": ".control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz",
-      "dst": ".control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz"
-    },
-    {
-      "src": "bin/project.py",
-      "dst": "bin/project.py"
-    },
-    {
-      "src": "bin/trace.py",
-      "dst": "bin/trace.py"
-    },
-    {
-      "src": "bin/native_events.py",
-      "dst": "bin/native_events.py"
-    },
-    {
-      "src": "bin/tool_evidence.py",
-      "dst": "bin/tool_evidence.py"
-    },
-    {
-      "src": "bin/gate.py",
-      "dst": "bin/gate.py"
-    },
-    {
-      "src": "bin/check_skill_lock.py",
-      "dst": "bin/check_skill_lock.py"
-    },
-    {
-      "src": "bin/lca-check",
-      "dst": "bin/lca-check"
-    },
-    {
-      "src": "bin/lca_checks.py",
-      "dst": "bin/lca_checks.py"
-    },
-    {
-      "src": "bin/production_audit.py",
-      "dst": "bin/production_audit.py"
-    },
-    {
-      "src": "bin/lca-release",
-      "dst": "bin/lca-release"
-    },
-    {
-      "src": "bin/production_release.py",
-      "dst": "bin/production_release.py"
-    }
-  ],
-  "required_dependencies": [
-    "AGENTS.md",
-    "EXPERIMENT-SCOPE.md",
-    "docs/production-defaults.md",
-    "docs/data-rules.md",
-    "docs/production-checks.md",
-    "skills/lca-production/SKILL.md",
-    "skills/lca-production-review/SKILL.md",
-    "skills/lca-production-release/SKILL.md",
-    "skills-lock.json",
+    { "src": "docs/common-capabilities.md", "dst": "common-capabilities.md" },
+    { "src": "methods/tiangong-multiproduct/experiment-scope.md", "dst": "EXPERIMENT-SCOPE.md" },
+    "AGENTS.md", "README.md",
+    "docs/production.md", "docs/production-defaults.md", "docs/production-checks.md",
+    "docs/data-rules.md", "docs/alignment-protocol.md", "docs/trajectory.md", "docs/friction-to-issue.md",
+    "skills/lca-production", "skills/lca-production-review", "skills/lca-production-release",
+    ".agents/skills", "skills-lock.json",
     ".control/flow-guardrails.json",
     ".control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz",
-    "bin/project.py",
-    "bin/trace.py",
-    "bin/gate.py",
-    "bin/lca-check",
-    "bin/lca-release"
+    "bin/project.py", "bin/trace.py", "bin/native_events.py", "bin/tool_evidence.py",
+    "bin/gate.py", "bin/check_skill_lock.py", "bin/lca-check", "bin/lca_checks.py",
+    "bin/production_audit.py", "bin/lca-release", "bin/production_release.py"
+  ],
+  "required_dependencies": [
+    "AGENTS.md", "EXPERIMENT-SCOPE.md", "docs/production-defaults.md", "docs/data-rules.md",
+    "skills/lca-production/SKILL.md", "skills/lca-production-review/SKILL.md",
+    "skills/lca-production-release/SKILL.md", "skills-lock.json",
+    ".control/flow-guardrails.json",
+    ".control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz",
+    "bin/project.py", "bin/trace.py", "bin/gate.py", "bin/lca-check", "bin/lca-release"
   ]
 }

@@ -1,62 +1,29 @@
 {
   "schema": "lca-method/1",
   "id": "generic-native",
-  "name": "M0 Generic Native Agent",
+  "name": "M0 原生基线",
   "version": "1.0.0",
-  "description": "Native Agent equipped only with neutral public operational capabilities (TianGong read-only CLI, local model calculation engine, and pure operational document/web acquisition skills) and no pre-installed LCA modeling methodology or multi-product templates.",
   "project_root_mode": "operator_record",
   "copy_files": [
-    {
-      "src": "docs/common-capabilities.md",
-      "dst": "common-capabilities.md"
-    },
-    {
-      "src": ".agents/skills/academic-paper-download",
-      "dst": ".agents/skills/academic-paper-download"
-    },
-    {
-      "src": ".agents/skills/document-granular-decompose",
-      "dst": ".agents/skills/document-granular-decompose"
-    },
-    {
-      "src": ".agents/skills/figshare-data-download",
-      "dst": ".agents/skills/figshare-data-download"
-    },
-    {
-      "src": ".agents/skills/google-patents-fetch",
-      "dst": ".agents/skills/google-patents-fetch"
-    },
-    {
-      "src": ".agents/skills/web-resource-acquire",
-      "dst": ".agents/skills/web-resource-acquire"
-    }
+    { "src": "docs/common-capabilities.md", "dst": "common-capabilities.md" },
+    ".agents/skills/academic-paper-download",
+    ".agents/skills/document-granular-decompose",
+    ".agents/skills/figshare-data-download",
+    ".agents/skills/google-patents-fetch",
+    ".agents/skills/web-resource-acquire"
   ],
+  "skip_dir_names": ["tests"],
   "forbidden_in_work": [
-    "AGENTS.md",
-    "docs/production-defaults.md",
-    "docs/production.md",
-    "docs/data-rules.md",
-    "skills",
-    ".control",
-    "skills-lock.json",
-    ".agents/skills/scripts",
-    ".agents/skills/current-account-dataset-review",
-    ".agents/skills/flow-governance-review",
-    ".agents/skills/flow-hybrid-search",
-    ".agents/skills/lca-sci-search",
-    ".agents/skills/lifecycleinventory-review",
-    ".agents/skills/lifecyclemodel-automated-builder",
-    ".agents/skills/lifecyclemodel-hybrid-search",
-    ".agents/skills/lifecyclemodel-resulting-process-builder",
-    ".agents/skills/process-automated-builder",
-    ".agents/skills/process-dedup-review",
-    ".agents/skills/process-hybrid-search",
-    ".agents/skills/process-scope-statistics",
-    ".agents/skills/source-evidence-dataset-development",
-    ".agents/skills/tiangong-lca-remote-ops",
-    ".agents/skills/tidas-bilingual-transcreation",
-    ".agents/skills/tidas-contract-context",
-    ".agents/skills/tidas-data-import",
-    "enterprise/shared-facts.json"
+    "AGENTS.md", "docs/production-defaults.md", "docs/production.md", "docs/data-rules.md",
+    "skills", ".control", "skills-lock.json", ".agents/skills/scripts",
+    ".agents/skills/current-account-dataset-review", ".agents/skills/flow-governance-review",
+    ".agents/skills/flow-hybrid-search", ".agents/skills/lca-sci-search",
+    ".agents/skills/lifecycleinventory-review", ".agents/skills/lifecyclemodel-automated-builder",
+    ".agents/skills/lifecyclemodel-hybrid-search", ".agents/skills/lifecyclemodel-resulting-process-builder",
+    ".agents/skills/process-automated-builder", ".agents/skills/process-dedup-review",
+    ".agents/skills/process-hybrid-search", ".agents/skills/process-scope-statistics",
+    ".agents/skills/source-evidence-dataset-development", ".agents/skills/tiangong-lca-remote-ops",
+    ".agents/skills/tidas-bilingual-transcreation", ".agents/skills/tidas-contract-context",
+    ".agents/skills/tidas-data-import", "enterprise/shared-facts.json"
   ]
 }

@@ -1,8 +1,5 @@
-# Experiment Scope Override (M1 Workspace Rule)
+# M1 实验范围覆盖说明
 
-This workspace is an isolated run of the `tiangong-multiproduct` production method.
-
-1. **Task Brief Precedence**: The objectives, target product(s), functional unit, system boundary, evaluated indicators, reference period, and resource/scope limits declared in `task.md` and `inputs/` strictly **override** optional defaults in `docs/production-defaults.md`. In particular, never silently expand a single-product or cradle-to-gate task into an enterprise-wide or cradle-to-grave study.
-2. **Isolated Project Container**: Keep all project artifacts inside `./projects/` by setting `TIANGONG_LCA_PROJECTS_DIR="$PWD/projects"` (in a subshell or command prefix) when invoking `bin/project.py`, `bin/trace.py`, or `bin/lca-release`. Never read from or write to any external production repository's `projects/`, `runs/`, or `workspace/`.
-3. **Equal Safety, Auth, and Rights Boundaries**: Do not copy `.env`, credentials, or session tokens into this workspace; do not perform unauthorized remote writes or shared-flow creation; enforce source rights (`external_upload_allowed`) and honest reporting of gaps and limitations.
-4. **Intentionally Excluded Host-Only Files**: `.env`, `.env.example`, `bin/env_run.py`, `bin/persist.py`, `docs/research-plan.md`, and `docs/native-smoke.md` are intentionally omitted from this isolated `work/` directory. Credentialed remote queries or authorized writes remain host/operator-mediated.
+1. **委托优先**：`task.md` 与 `inputs/` 中的目标、产品、边界、指标和预算优先级高于 `docs/production-defaults.md` 的可选默认值；严禁将单产品或厂门委托静默扩展为全企业全生命周期。
+2. **独立项目根**：操作 `bin/project.py`、`bin/trace.py`、`bin/lca-release` 时通过 `TIANGONG_LCA_PROJECTS_DIR="$PWD/projects"` 写入本工作区 `./projects/`，严禁读写外部生产仓的 `projects/`、`runs/` 或 `workspace/`。
+3. **安全与排除项**：本隔离工作区刻意不包含 `.env`、`.env.example`、`bin/env_run.py`、`bin/persist.py`、`docs/research-plan.md` 与 `docs/native-smoke.md`；受控查库与授权写入由宿主或操作者介导，遵守相同的资料权利与零泄露约束。
