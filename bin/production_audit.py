@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -388,8 +389,9 @@ def table(cases):
 
 def installed_methods():
     """Use verified identities from the installed engine, not cache filenames."""
+    lca_bin = os.environ.get("TIANGONG_LCA_BIN", "").strip() or "tiangong-lca"
     raw = subprocess.run(
-        ["tiangong-lca", "setup", "model-calculation", "--check", "--json"],
+        [lca_bin, "setup", "model-calculation", "--check", "--json"],
         capture_output=True,
         text=True,
     )
@@ -566,3 +568,7 @@ def main():
         ArithmeticError,
     ) as ex:
         parser.error(str(ex))
+
+
+if __name__ == "__main__":
+    main()

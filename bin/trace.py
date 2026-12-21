@@ -17,7 +17,7 @@ PRIVATE = {"auth.json", "cookies.json", "credentials.json", "tokens.json", "toke
 
 
 def archive(p, tasks):
-    targets = ["brief.md", "project.json", "enterprise", "frozen-flow-catalog.json", "evaluation", "distillation"]
+    targets = ["brief.md", "project.json", "enterprise", "frozen-flow-catalog.json"]
     targets.extend(f"runs/{t}" for t in tasks)
     blobs = child(p / "trajectory", "_files")
     blobs.mkdir(exist_ok=True)

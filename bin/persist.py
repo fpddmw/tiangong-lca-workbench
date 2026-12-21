@@ -22,8 +22,9 @@ DEPENDENCY_ORDER = {"source": 0, "contact": 0, "flow": 1, "process": 2, "model":
 def _run_cli(root, args):
     if os.environ.get("WORKBENCH_READONLY") == "1" or os.environ.get("WORKBENCH_WORKER") == "1":
         raise RuntimeError("Readonly execution cannot use the persistence entry")
-    cmd = (["tiangong-lca", *args] if os.environ.get("TIANGONG_LCA_SESSION_FILE") else
-           [sys.executable, "-B", str(root / "bin/env_run.py"), "author", "--", "tiangong-lca", *args])
+    lca_bin = os.environ.get("TIANGONG_LCA_BIN", "").strip() or "tiangong-lca"
+    cmd = ([lca_bin, *args] if os.environ.get("TIANGONG_LCA_SESSION_FILE") else
+           [sys.executable, "-B", str(root / "bin/env_run.py"), "author", "--", lca_bin, *args])
     proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=90)
     try:
         payload = json.loads(proc.stdout)

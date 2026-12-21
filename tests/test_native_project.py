@@ -91,13 +91,20 @@ class NativeProjectTest(unittest.TestCase):
         self.assertIn("runs/a/report.md", m["files"])
 
     def test_original_survives_followup_and_tampering_is_detected(self):
-        (self.p / "distillation/b3ae-case/case.md").write_text("question")
+        (self.p / "enterprise/overview.md").write_text("shared facts")
+        # Legacy evaluation/distillation dirs are NOT created by init and NOT scooped into new production archives
+        self.assertFalse((self.p / "evaluation").exists())
+        self.assertFalse((self.p / "distillation").exists())
+        self.assertTrue((self.p / "releases").is_dir())
+        (self.p / "evaluation").mkdir()
+        (self.p / "evaluation/legacy.md").write_text("isolated")
         for label in ("t0", "t1"):
             self.output.write_text(label)
             self.call("capture", label, "--task", "a", "--link", PARENT)
         self.assertIn("handoff-only", self.call("verify"))
         m0, m1 = [trace_module.verify(self.p, label) for label in ("t0", "t1")]
-        self.assertIn("distillation/b3ae-case/case.md", m1["files"])
+        self.assertIn("enterprise/overview.md", m1["files"])
+        self.assertNotIn("evaluation/legacy.md", m1["files"])
         key = "runs/a/report.md"
         self.assertNotEqual(m0["files"][key], m1["files"][key])
         blob = self.p / "trajectory/_files" / m0["files"][key]
@@ -111,6 +118,29 @@ class NativeProjectTest(unittest.TestCase):
         (self.p / "trajectory/t1/events.jsonl").write_text("modified")
         with self.assertRaises(ValueError):
             trace_module.verify(self.p, "t1")
+
+    def test_projects_base_env_and_dotenv_resolution(self):
+        env_dir = self.root / "custom-projects"
+        alias_dir = self.root / "alias-projects"
+        dotenv_file = self.root / ".env.test"
+        dotenv_file.write_text(f"TIANGONG_LCA_PROJECTS_DIR={self.root / 'dotenv-projects'}\n", encoding="utf-8")
+        with patch.object(project, "BASE", project.DEFAULT_BASE):
+            self.assertEqual(
+                project.projects_base(env={"TIANGONG_LCA_PROJECTS_DIR": str(env_dir)}, env_file=dotenv_file),
+                env_dir,
+            )
+            self.assertEqual(
+                project.projects_base(env={"LCA_PROJECTS_DIR": str(alias_dir)}, env_file=dotenv_file),
+                alias_dir,
+            )
+            self.assertEqual(
+                project.projects_base(env={}, env_file=dotenv_file),
+                self.root / "dotenv-projects",
+            )
+            self.assertEqual(
+                project.projects_base(env={}, env_file=self.root / "missing.env"),
+                project.DEFAULT_BASE,
+            )
 
     def test_wrong_parent_or_missing_thread_has_no_partial_record(self):
         self.native(PARENT)

@@ -15,6 +15,8 @@ BASE_ENV_KEYS = (
     "SSL_CERT_FILE", "SSL_CERT_DIR", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
     "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy",
     "XDG_STATE_HOME", "WORKBENCH_WORKER", "WORKBENCH_READONLY",
+    "TIANGONG_LCA_PROJECTS_DIR", "LCA_PROJECTS_DIR", "TIANGONG_LCA_BIN",
+    "CODEX_HOME", "AGY_HOME",
 )
 RESEARCH_KEYS = (
     "TIANGONG_SCI_APIKEY", "TIANGONG_AI_APIKEY", "TIANGONG_SCI_SEARCH_URL",
@@ -108,7 +110,8 @@ def main(argv=None):
             allowed = (cmd[1:3] in (["auth", "status"], ["auth", "doctor-auth"], ["auth", "identity-receipt"])
                        or len(cmd) >= 4 and cmd[1] == "dataset" and cmd[3] in
                        ("get", "search", "list", "list-references", "versions", "statistics", "contract", "validate", "diff"))
-            if cmd[0] != "tiangong-lca" or not allowed:
+            lca_bin = os.environ.get("TIANGONG_LCA_BIN", "").strip() or "tiangong-lca"
+            if cmd[0] not in ("tiangong-lca", lca_bin) or not allowed:
                 parser.error("Worker readonly profile only supports read-only tiangong-lca commands")
     env_path = Path(args.env_file) if Path(args.env_file).is_absolute() else ROOT / args.env_file
     env = build_env(args.profile, read_env(env_path), root=ROOT, slot=args.slot)

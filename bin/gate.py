@@ -357,7 +357,8 @@ def run_gate(run_dir, *, root=ROOT, reference_documents=None, flow_catalog=None,
                 if rp not in defined_processes:
                     issues.append({"code": "MODEL_PROCESS_MISSING", "path": path, "detail": f"Resulting Process {rp} missing in work/."})
         if not offline:
-            cmd = ["tiangong-lca", "dataset", kind, "validate", "--input", path, "--json"]
+            lca_bin = os.environ.get("TIANGONG_LCA_BIN", "").strip() or "tiangong-lca"
+            cmd = [lca_bin, "dataset", kind, "validate", "--input", path, "--json"]
             try:
                 with tempfile.TemporaryDirectory() as tmp:
                     if kind == "process" and (merged or refs):

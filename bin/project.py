@@ -2,12 +2,57 @@
 """Local company folders and a read-only view of native handoffs."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = ROOT / "projects"
+DEFAULT_BASE = ROOT / "projects"
+BASE = DEFAULT_BASE
+PROJECTS_ENV_KEYS = ("TIANGONG_LCA_PROJECTS_DIR", "LCA_PROJECTS_DIR")
+
+
+def _dotenv_projects_dir(env_path=ROOT / ".env"):
+    """Read only non-secret TIANGONG_LCA_PROJECTS_DIR / LCA_PROJECTS_DIR from a local non-symlink .env."""
+    path = Path(env_path)
+    if not path.is_file() or path.is_symlink():
+        return None
+    found = {}
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        if "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k, v = k.strip(), v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
+            v = v[1:-1]
+        elif " #" in v:
+            v = v.split(" #", 1)[0].strip()
+        if k in PROJECTS_ENV_KEYS and v:
+            found[k] = v
+    for k in PROJECTS_ENV_KEYS:
+        if k in found:
+            return found[k]
+    return None
+
+
+def projects_base(*, env=None, env_file=None):
+    """Resolve projects root: patched BASE > TIANGONG_LCA_PROJECTS_DIR / LCA_PROJECTS_DIR > .env > ROOT/projects."""
+    if BASE != DEFAULT_BASE:
+        return Path(BASE)
+    env_map = os.environ if env is None else env
+    raw = next((env_map.get(k, "").strip() for k in PROJECTS_ENV_KEYS if env_map.get(k, "").strip()), None)
+    if not raw:
+        raw = _dotenv_projects_dir(ROOT / ".env" if env_file is None else env_file)
+    if raw:
+        candidate = Path(raw).expanduser()
+        return candidate if candidate.is_absolute() else (ROOT / candidate)
+    return Path(BASE)
 
 
 def now():
@@ -34,17 +79,16 @@ def child(parent, name):
 
 
 def project(name):
-    p = child(BASE, name)
+    p = child(projects_base(), name)
     if not (p / "brief.md").is_file():
         raise ValueError(f"Unknown project: {name}")
     return p
 
 
 def init(name, brief):
-    p = child(BASE, name)
+    p = child(projects_base(), name)
     p.mkdir(mode=0o700, parents=True)
-    for d in ("enterprise/sources", "runs", "trajectory", "evaluation",
-              "distillation/method-candidates", "distillation/b3ae-case"):
+    for d in ("enterprise/sources", "runs", "trajectory", "releases"):
         (p / d).mkdir(parents=True)
     write(p / "project.json", {"project": name, "created": now()})
     (p / "brief.md").write_text(brief + "\n", encoding="utf-8")
