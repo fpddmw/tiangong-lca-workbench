@@ -14,7 +14,7 @@
   "skills": [
     {
       "name": "academic-paper-download",
-      "path": ".agents/skills/academic-paper-download",
+      "path": "infra/acquisition-skills/academic-paper-download",
       "source": "tiangong-ai/agent-skills",
       "files": [
         {
@@ -297,7 +297,7 @@
     },
     {
       "name": "current-account-dataset-review",
-      "path": ".agents/skills/current-account-dataset-review",
+      "path": "methods/tiangong-multiproduct/.agents/skills/current-account-dataset-review",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -352,7 +352,7 @@
     },
     {
       "name": "document-granular-decompose",
-      "path": ".agents/skills/document-granular-decompose",
+      "path": "infra/acquisition-skills/document-granular-decompose",
       "source": "tiangong-ai/agent-skills",
       "files": [
         {
@@ -401,7 +401,7 @@
     },
     {
       "name": "figshare-data-download",
-      "path": ".agents/skills/figshare-data-download",
+      "path": "infra/acquisition-skills/figshare-data-download",
       "source": "tiangong-ai/agent-skills",
       "files": [
         {
@@ -426,7 +426,7 @@
     },
     {
       "name": "flow-governance-review",
-      "path": ".agents/skills/flow-governance-review",
+      "path": "methods/tiangong-multiproduct/.agents/skills/flow-governance-review",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -547,7 +547,7 @@
     },
     {
       "name": "flow-hybrid-search",
-      "path": ".agents/skills/flow-hybrid-search",
+      "path": "methods/tiangong-multiproduct/.agents/skills/flow-hybrid-search",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -626,7 +626,7 @@
     },
     {
       "name": "google-patents-fetch",
-      "path": ".agents/skills/google-patents-fetch",
+      "path": "infra/acquisition-skills/google-patents-fetch",
       "source": "tiangong-ai/agent-skills",
       "files": [
         {
@@ -651,7 +651,7 @@
     },
     {
       "name": "lca-sci-search",
-      "path": ".agents/skills/lca-sci-search",
+      "path": "methods/tiangong-multiproduct/.agents/skills/lca-sci-search",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -706,7 +706,7 @@
     },
     {
       "name": "lifecycleinventory-review",
-      "path": ".agents/skills/lifecycleinventory-review",
+      "path": "methods/tiangong-multiproduct/.agents/skills/lifecycleinventory-review",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -797,7 +797,7 @@
     },
     {
       "name": "lifecyclemodel-automated-builder",
-      "path": ".agents/skills/lifecyclemodel-automated-builder",
+      "path": "methods/tiangong-multiproduct/.agents/skills/lifecyclemodel-automated-builder",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -870,7 +870,7 @@
     },
     {
       "name": "lifecyclemodel-hybrid-search",
-      "path": ".agents/skills/lifecyclemodel-hybrid-search",
+      "path": "methods/tiangong-multiproduct/.agents/skills/lifecyclemodel-hybrid-search",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -949,7 +949,7 @@
     },
     {
       "name": "lifecyclemodel-resulting-process-builder",
-      "path": ".agents/skills/lifecyclemodel-resulting-process-builder",
+      "path": "methods/tiangong-multiproduct/.agents/skills/lifecyclemodel-resulting-process-builder",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -1046,7 +1046,7 @@
     },
     {
       "name": "process-automated-builder",
-      "path": ".agents/skills/process-automated-builder",
+      "path": "methods/tiangong-multiproduct/.agents/skills/process-automated-builder",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -1119,7 +1119,7 @@
     },
     {
       "name": "process-dedup-review",
-      "path": ".agents/skills/process-dedup-review",
+      "path": "methods/tiangong-multiproduct/.agents/skills/process-dedup-review",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -1180,7 +1180,7 @@
     },
     {
       "name": "process-hybrid-search",
-      "path": ".agents/skills/process-hybrid-search",
+      "path": "methods/tiangong-multiproduct/.agents/skills/process-hybrid-search",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -1259,7 +1259,7 @@
     },
     {
       "name": "process-scope-statistics",
-      "path": ".agents/skills/process-scope-statistics",
+      "path": "methods/tiangong-multiproduct/.agents/skills/process-scope-statistics",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -1320,7 +1320,7 @@
     },
     {
       "name": "source-evidence-dataset-development",
-      "path": ".agents/skills/source-evidence-dataset-development",
+      "path": "methods/tiangong-multiproduct/.agents/skills/source-evidence-dataset-development",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -1339,7 +1339,7 @@
     },
     {
       "name": "tiangong-lca-remote-ops",
-      "path": ".agents/skills/tiangong-lca-remote-ops",
+      "path": "methods/tiangong-multiproduct/.agents/skills/tiangong-lca-remote-ops",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -1406,7 +1406,7 @@
     },
     {
       "name": "tidas-bilingual-transcreation",
-      "path": ".agents/skills/tidas-bilingual-transcreation",
+      "path": "methods/tiangong-multiproduct/.agents/skills/tidas-bilingual-transcreation",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -1425,7 +1425,7 @@
     },
     {
       "name": "tidas-contract-context",
-      "path": ".agents/skills/tidas-contract-context",
+      "path": "methods/tiangong-multiproduct/.agents/skills/tidas-contract-context",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -1444,7 +1444,7 @@
     },
     {
       "name": "tidas-data-import",
-      "path": ".agents/skills/tidas-data-import",
+      "path": "methods/tiangong-multiproduct/.agents/skills/tidas-data-import",
       "source": "tiangong-lca/agent-skills",
       "files": [
         {
@@ -1463,7 +1463,7 @@
     },
     {
       "name": "web-resource-acquire",
-      "path": ".agents/skills/web-resource-acquire",
+      "path": "infra/acquisition-skills/web-resource-acquire",
       "source": "tiangong-ai/agent-skills",
       "files": [
         {
@@ -1597,91 +1597,91 @@
   ],
   "support_files": [
     {
-      "path": ".agents/skills/scripts/check-toolchain.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/check-toolchain.mjs",
       "bytes": 1313,
       "sha256": "b3a35cbe7171693eccf5e8fffcbb84cf486941d2edec6221fe9644e3441ebc81",
       "mode": "0o644"
     },
     {
-      "path": ".agents/skills/scripts/docpact",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/docpact",
       "bytes": 1434,
       "sha256": "a04bcf3de8600700ce6d5ff69810c66b42147d1bc8aac13ebd56155a40ca2f46",
       "mode": "0o755"
     },
     {
-      "path": ".agents/skills/scripts/docpact-gate.sh",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/docpact-gate.sh",
       "bytes": 1043,
       "sha256": "e6176bef2ec39c032323bed0beb4772d9273f26a3ce4ebc4605475d669bb522d",
       "mode": "0o755"
     },
     {
-      "path": ".agents/skills/scripts/inspect-local-cli.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/inspect-local-cli.mjs",
       "bytes": 2071,
       "sha256": "0f0b91ee72b6339e57c5c727c95b36df0bce8b000ec0f9e133ecdaede820e9ea",
       "mode": "0o644"
     },
     {
-      "path": ".agents/skills/scripts/install-git-hooks.sh",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/install-git-hooks.sh",
       "bytes": 240,
       "sha256": "b45b719c9fcc159a651b5d25eb7c68d917c963688129097c1d1070c030e85d5e",
       "mode": "0o755"
     },
     {
-      "path": ".agents/skills/scripts/lib/ci-test-shard.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/lib/ci-test-shard.mjs",
       "bytes": 2866,
       "sha256": "282d50d7d6657eb2ddc2429528d1c3b7d822b6a2489131f703e62e5213af9b07",
       "mode": "0o644"
     },
     {
-      "path": ".agents/skills/scripts/lib/cli-command.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/lib/cli-command.mjs",
       "bytes": 2521,
       "sha256": "4c44142fa4462eca5eff426357004d62ddc999fd33f6dfefb9e919cdb9ff3cef",
       "mode": "0o644"
     },
     {
-      "path": ".agents/skills/scripts/lib/cli-development.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/lib/cli-development.mjs",
       "bytes": 27752,
       "sha256": "63c5a341a4b503d8cebf9a1343deaf663434be4538e4f1ad9bcba215c14056d2",
       "mode": "0o644"
     },
     {
-      "path": ".agents/skills/scripts/lib/cli-installed.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/lib/cli-installed.mjs",
       "bytes": 2780,
       "sha256": "8d17f2260a02a8fb483bbabbacf58cd65ae5b75d702340e555da81b768686f9f",
       "mode": "0o644"
     },
     {
-      "path": ".agents/skills/scripts/lib/cli-launcher.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/lib/cli-launcher.mjs",
       "bytes": 8329,
       "sha256": "96ad7b8589546a053788a4e808f772b962be32906fcee27a8b4c78d32aa285ea",
       "mode": "0o644"
     },
     {
-      "path": ".agents/skills/scripts/lib/windows-foundry-diagnostics.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/lib/windows-foundry-diagnostics.mjs",
       "bytes": 6890,
       "sha256": "1bea1e008e9a3f9553588a308f986df18c75d6efa3c61f7dda4bf5da7e2824ca",
       "mode": "0o644"
     },
     {
-      "path": ".agents/skills/scripts/qualify-ci-cli.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/qualify-ci-cli.mjs",
       "bytes": 1008,
       "sha256": "0f3baf36e5a35dc52bf00cfced99ab659eb41c316ca2850df4cff6e59e1fae62",
       "mode": "0o644"
     },
     {
-      "path": ".agents/skills/scripts/run-cli.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/run-cli.mjs",
       "bytes": 1469,
       "sha256": "d3639e5103cf22e6debb71d7751f2b315222fd49aa1f8baaeb26878edbed627f",
       "mode": "0o644"
     },
     {
-      "path": ".agents/skills/scripts/sync-tidas-public-rules.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/sync-tidas-public-rules.mjs",
       "bytes": 3200,
       "sha256": "826cecf73e8134e7156f88aeceebd1962bbcc04afc298a019b14512e0d1e3caf",
       "mode": "0o644"
     },
     {
-      "path": ".agents/skills/scripts/validate-skills.mjs",
+      "path": "methods/tiangong-multiproduct/.agents/skills/scripts/validate-skills.mjs",
       "bytes": 24582,
       "sha256": "d9dc7014970a1b23f508b71b6e14d85761e84f1ecdc8a528bc26096037e5d280",
       "mode": "0o644"

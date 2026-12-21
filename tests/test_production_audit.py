@@ -9,7 +9,7 @@ from pathlib import Path
 import production_release as rel
 from production_audit import background, inspect
 
-BIN = Path(__file__).resolve().parents[1] / "bin"
+BIN = Path(__file__).resolve().parents[1] / "infra/bin"
 
 
 def raw(d):

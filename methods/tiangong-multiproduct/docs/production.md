@@ -58,7 +58,7 @@ python3 bin/gate.py "$r" --strict --flow-catalog "$p/frozen-flow-catalog.json" \
 
 ## 4　凭据和接手
 
-`bin/env_run.py` 沿用工作台的角色配置。按需使用已有受保护的工作台环境入口，无须复制凭据。下例在同一组 Git 工作树中指向已有主工作树。独立部署时在本仓使用同样的入口和个人配置，格式见 [示例](../.env.example)，要求文件属于当前用户、权限 0600。
+`infra/bin/env_run.py`（独立工作区外由操作者维护）沿用工作台的角色配置。按需使用已有受保护的工作台环境入口，无须复制凭据。独立部署时使用同样的入口和个人配置，格式见仓库根目录 `.env.example`，要求文件属于当前用户、权限 0600。
 
 ```sh
 env_runner=bin/env_run.py

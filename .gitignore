@@ -17,8 +17,9 @@ node_modules/
 datasets/*/*/corpus/_corpus_fts.sqlite
 !.env.example
 /projects/
+/methods/*/projects/
 /workspace/
-/.control/*.local.json
+*.local.json
 /.codex/
 .ruff_cache/
 *.log

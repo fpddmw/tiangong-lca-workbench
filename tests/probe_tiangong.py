@@ -212,7 +212,7 @@ if __name__ == "__main__":
             if isinstance(result, list):
                 subprocess.run(
                     [
-                        str(Path(__file__).resolve().parents[1] / "bin/lca-check"),
+                        str(Path(__file__).resolve().parents[1] / "infra/bin/lca-check"),
                         str(folder / "run"),
                     ],
                     check=True,

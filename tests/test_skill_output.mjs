@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-const skillsDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../.agents/skills')
+const skillsDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../methods/tiangong-multiproduct/.agents/skills')
 const skills = ['']
 for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
   if (entry.isDirectory() && existsSync(path.join(skillsDir, entry.name, 'scripts/lib/cli-launcher.mjs'))) {
@@ -17,7 +17,7 @@ for (const skill of skills) {
   test(`ordinary Skill output survives large stdout and stderr (${skill || 'shared'})`, () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'skill-stream-'))
     try {
-      const launcher = new URL(`../.agents/skills/${skill}scripts/lib/cli-launcher.mjs`, import.meta.url)
+      const launcher = new URL(`../methods/tiangong-multiproduct/.agents/skills/${skill}scripts/lib/cli-launcher.mjs`, import.meta.url)
       const runner = path.join(dir, 'probe.mjs')
       const child = "const s=require('node:fs').readFileSync(0,'utf8');process.stdout.write(s+'x'.repeat(3*1024*1024));process.stderr.write('y'.repeat(2*1024*1024),()=>process.exitCode=7)"
       writeFileSync(runner, `import {runTiangongCommand} from ${JSON.stringify(launcher.href)};
@@ -34,7 +34,7 @@ process.exitCode=runTiangongCommand(['--eval',${JSON.stringify(child)}],{cliComm
 }
 
 test('explicit capture returns the two strings and child status', async () => {
-  const { executeTiangongCommand } = await import('../.agents/skills/scripts/lib/cli-launcher.mjs')
+  const { executeTiangongCommand } = await import('../methods/tiangong-multiproduct/.agents/skills/scripts/lib/cli-launcher.mjs')
   const result = executeTiangongCommand(['--eval', "process.stdout.write('a');process.stderr.write('b');process.exitCode=7"], { cliCommand: process.execPath })
   assert.deepEqual([result.stdout, result.stderr, result.status], ['a', 'b', 7])
 })

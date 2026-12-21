@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import gate
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1] / "methods/tiangong-multiproduct"
 VALID_PROC_UID = "11111111-1111-4111-8111-111111111111"
 VALID_FLOW_UID = "22222222-2222-4222-8222-222222222222"
 

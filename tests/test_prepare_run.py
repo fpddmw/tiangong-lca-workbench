@@ -10,14 +10,14 @@ import unittest
 from unittest.mock import patch
 
 import check_skill_lock
-import prepare_method as pm
+import prepare_run as pr
 import probe_tiangong
 import production_audit
 import production_release as rel
 import project as project_mod
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-BIN_DIR = REPO_ROOT / "bin"
+BIN_DIR = REPO_ROOT / "infra/bin"
 
 
 def _write(path, text):
@@ -66,7 +66,7 @@ def _solver_ready():
         return False
 
 
-class PrepareMethodTests(unittest.TestCase):
+class PrepareRunTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -80,8 +80,8 @@ class PrepareMethodTests(unittest.TestCase):
 
     def test_conditions_visibility_and_isolation(self):
         r0, r1 = self.root / "R017", self.root / "R042"
-        self.assertEqual(self._sh("prepare_method.py", ["--method", "generic-native", "--run-id", "R017", "--task", str(self.task), "--materials", str(self.pub), "--out", str(r0), "--json"]).returncode, 0)
-        self.assertEqual(self._sh("prepare_method.py", ["--method", "tiangong-multiproduct", "--run-id", "R042", "--task", str(self.task), "--materials", str(self.pub), "--out", str(r1), "--json"]).returncode, 0)
+        self.assertEqual(self._sh("prepare_run.py", ["--method", "generic-native", "--run-id", "R017", "--task", str(self.task), "--materials", str(self.pub), "--out", str(r0), "--json"]).returncode, 0)
+        self.assertEqual(self._sh("prepare_run.py", ["--method", "tiangong-multiproduct", "--run-id", "R042", "--task", str(self.task), "--materials", str(self.pub), "--out", str(r1), "--json"]).returncode, 0)
 
         j0 = json.loads((r0 / "record/run.json").read_text(encoding="utf-8"))
         j1 = json.loads((r1 / "record/run.json").read_text(encoding="utf-8"))
@@ -89,42 +89,57 @@ class PrepareMethodTests(unittest.TestCase):
         self.assertEqual(j0["materials"], j1["materials"])
         self.assertEqual(check_skill_lock.sha256_file(r0 / "work/common-capabilities.md"), check_skill_lock.sha256_file(r1 / "work/common-capabilities.md"))
 
-        # M0 has only the 5 pure acquisition skills (without tests/), zero M1 assets
-        self.assertEqual(j0["visibility"]["work_upstream_skills"], ["academic-paper-download", "document-granular-decompose", "figshare-data-download", "google-patents-fetch", "web-resource-acquire"])
-        self.assertEqual(j0["visibility"]["work_local_skills"], [])
+        # M0 has only task, inputs, common-capabilities.md, and the 5 default acquisition skills (without tests/)
+        self.assertEqual(j0["visibility"]["work_skills"], ["academic-paper-download", "document-granular-decompose", "figshare-data-download", "google-patents-fetch", "web-resource-acquire"])
         self.assertFalse((r0 / "work/AGENTS.md").exists())
+        self.assertFalse((r0 / "work/bin").exists())
+        self.assertFalse((r0 / "work/skills").exists())
         self.assertFalse((r0 / "work/.agents/skills/web-resource-acquire/scripts/tests").exists())
         self.assertTrue((r0 / "record/projects").is_dir())
 
-        # M1 passes check_skill_lock directly inside work/ and keeps all 22 + 3 skills
-        self.assertEqual(len(j1["visibility"]["work_upstream_skills"]), 22)
-        self.assertEqual(j1["visibility"]["skills_lock_status"], "lock_verified")
-        self.assertEqual(subprocess.run([sys.executable, str(r1 / "work/bin/check_skill_lock.py")], cwd=r1 / "work", capture_output=True).returncode, 0)
+        # M1 has all 25 skills (5 default acquisition + 17 tiangong-lca + 3 local), self-contained bin/ & .control/
+        self.assertEqual(len(j1["visibility"]["work_skills"]), 25)
+        self.assertTrue((r1 / "work/AGENTS.md").is_file())
+        self.assertTrue((r1 / "work/.control/flow-guardrails.json").is_file())
+        self.assertTrue((r1 / "work/bin/gate.py").is_file())
+        self.assertTrue((r1 / "work/bin/lca-check").is_file())
+        self.assertTrue((r1 / "work/bin/lca-release").is_file())
+        self.assertFalse((r1 / "work/bin/env_run.py").exists())
+        self.assertFalse((r1 / "work/method.json").exists())
+        self.assertTrue((r1 / "work/projects").is_dir())
 
-        # Runner-perspective warning if global CODEX_HOME leaks M1 skills into M0
+        # Mounted M1 tools work directly inside work/ (standalone gate.py, lca-check, project.py)
+        self.assertEqual(subprocess.run([sys.executable, "bin/gate.py", "--help"], cwd=r1 / "work", capture_output=True).returncode, 0)
+        self.assertEqual(subprocess.run([str(r1 / "work/bin/lca-check"), "--methods"], cwd=r1 / "work", capture_output=True).returncode, 0)
+        proj_rc = subprocess.run([sys.executable, "bin/project.py", "init", "smoke", "Test"], cwd=r1 / "work", env={"PATH": os.environ["PATH"]}, capture_output=True)
+        self.assertEqual(proj_rc.returncode, 0, proj_rc.stderr)
+        self.assertTrue((r1 / "work/projects/smoke/project.json").is_file())
+        shutil.rmtree(r1 / "work/projects/smoke")
+
+        # Runner-perspective warning if global CODEX_HOME leaks M1 skills (both local and .agents) into M0
         polluted = self.root / "polluted_codex"
-        _write(polluted / "skills/lca-production/SKILL.md", "# leaked\n")
-        spec0, _ = pm.load_method("generic-native")
-        vis = pm.check_visibility(r0 / "work", spec0, env={"HOME": str(self.root), "CODEX_HOME": str(polluted)})
-        self.assertTrue(any("lca-production" in w for w in vis["warnings"]))
+        _write(polluted / "skills/lca-production/SKILL.md", "# leaked local\n")
+        _write(polluted / "skills/process-automated-builder/SKILL.md", "# leaked upstream\n")
+        vis = pr.check_visibility(r0 / "work", env={"HOME": str(self.root), "CODEX_HOME": str(polluted)})
+        self.assertTrue(any("lca-production" in w and "process-automated-builder" in w for w in vis["warnings"]))
 
-        # True copies (no hardlinks), same-path split.py isolated, refuse overwrite / repo-inside / symlinks / .env
+        # True copies (no hardlinks), same-path split.py isolated, refuse overwrite / repo-inside / symlinks
         self.assertNotEqual(self.task.lstat().st_ino, (r0 / "work/task.md").lstat().st_ino)
         self.assertEqual((r0 / "work/task.md").lstat().st_nlink, 1)
         s0, s1 = _write(r0 / "work/scripts/split.py", "m0\n"), _write(r1 / "work/scripts/split.py", "m1\n")
         s0.unlink()
         self.assertEqual(s1.read_text(encoding="utf-8"), "m1\n")
         with self.assertRaisesRegex(ValueError, "exists"):
-            pm.prepare_run(method_id="generic-native", run_id="R017", task_file=self.task, materials_dir=self.pub, out_dir=r0, probe_env=False)
+            pr.prepare_run(method_id="generic-native", run_id="R017", task_file=self.task, materials_dir=self.pub, out_dir=r0, probe_env=False)
         nested = REPO_ROOT / "tmp_never_created_parent"
         with self.assertRaisesRegex(ValueError, "outside repo"):
-            pm.prepare_run(method_id="generic-native", run_id="R99", task_file=self.task, materials_dir=self.pub, out_dir=nested / "R99", probe_env=False)
+            pr.prepare_run(method_id="generic-native", run_id="R99", task_file=self.task, materials_dir=self.pub, out_dir=nested / "R99", probe_env=False)
         self.assertFalse(nested.exists())
         bad_mat = self.root / "bad_mat"
         bad_mat.mkdir()
         (bad_mat / "link.txt").symlink_to(self.task)
         with self.assertRaisesRegex(ValueError, "Symlink"):
-            pm.prepare_run(method_id="generic-native", run_id="R98", task_file=self.task, materials_dir=bad_mat, out_dir=self.root / "R98", probe_env=False)
+            pr.prepare_run(method_id="generic-native", run_id="R98", task_file=self.task, materials_dir=bad_mat, out_dir=self.root / "R98", probe_env=False)
         self.assertFalse((self.root / "R98").exists())
 
         # Explicit TIANGONG_LCA_PROJECTS_DIR overrides decoy global .env
@@ -132,9 +147,28 @@ class PrepareMethodTests(unittest.TestCase):
         with patch.object(project_mod, "BASE", project_mod.DEFAULT_BASE):
             self.assertEqual(project_mod.projects_base(env={"TIANGONG_LCA_PROJECTS_DIR": str(r0 / "record/projects")}, env_file=decoy), r0 / "record/projects")
 
+    def test_custom_method_own_acquisition_skills_fallback_rule(self):
+        """A method with use_default_acquisition_skills=false gets only its own skills, not infra defaults."""
+        fake_repo = self.root / "fake_repo"
+        _write(fake_repo / "infra/common-capabilities.md", "# Common\n")
+        _write(fake_repo / "infra/acquisition-skills/web-resource-acquire/SKILL.md", "# Default Web\n")
+        _write(fake_repo / "methods/custom-ext/method.json", json.dumps({
+            "schema": "lca-method/1", "id": "custom-ext", "name": "Custom External", "version": "1.0.0",
+            "project_root_mode": "operator_record", "use_default_acquisition_skills": False, "mount_operator_bin": False,
+        }))
+        _write(fake_repo / "methods/custom-ext/AGENTS.md", "# Custom method instructions\n")
+        _write(fake_repo / "methods/custom-ext/.agents/skills/custom-fetch/SKILL.md", "# Custom Fetch\n")
+        out = self.root / "R_CUSTOM"
+        pr.prepare_run(method_id="custom-ext", run_id="R_CUSTOM", task_file=self.task, materials_dir=self.pub, out_dir=out, root=fake_repo, probe_env=False)
+        j = json.loads((out / "record/run.json").read_text(encoding="utf-8"))
+        self.assertEqual(j["visibility"]["work_skills"], ["custom-fetch"])
+        self.assertTrue((out / "work/common-capabilities.md").is_file())
+        self.assertTrue((out / "work/AGENTS.md").is_file())
+        self.assertFalse((out / "work/.agents/skills/web-resource-acquire").exists())
+
     def test_continuous_t0_t1_t2_assets_and_trace_recovery(self):
         run_dir = self.root / "R017"
-        pm.prepare_run(method_id="generic-native", run_id="R017", task_file=self.task, materials_dir=self.pub, out_dir=run_dir, probe_env=False)
+        pr.prepare_run(method_id="generic-native", run_id="R017", task_file=self.task, materials_dir=self.pub, out_dir=run_dir, probe_env=False)
         work, pdir = run_dir / "work", run_dir / "record/projects"
         env = {"TIANGONG_LCA_PROJECTS_DIR": str(pdir)}
         for cmd in (["init", "sample", "A/B case"], ["add", "sample", "a", "Product A"], ["add", "sample", "assets", "Assets"]):
@@ -150,7 +184,7 @@ class PrepareMethodTests(unittest.TestCase):
         self.assertEqual(subprocess.run([sys.executable, "scripts/split.py", "inputs/meter_a.csv", "out/a.json"], cwd=work).returncode, 0)
         self.assertAlmostEqual(json.loads((work / "out/a.json").read_text())["v"], 10.0)
         sha1 = check_skill_lock.sha256_file(work / "scripts/split.py")
-        pm.sync_assets(run_dir, "sample")
+        pr.sync_assets(run_dir, "sample")
         st0 = _codex_stream(self.root / "s0.jsonl", "11111111-1111-4111-8111-111111111111", ["t0 done"])
         self.assertEqual(self._sh("trace.py", ["capture", "sample", "t0", "--stream", str(st0), "--task", "a", "--task", "assets"], env).returncode, 0)
 
@@ -160,7 +194,7 @@ class PrepareMethodTests(unittest.TestCase):
         self.assertEqual(subprocess.run([sys.executable, "scripts/split.py", "inputs/t1/meter_b.csv", "out/b.json"], cwd=work).returncode, 0)
         self.assertAlmostEqual(json.loads((work / "out/b.json").read_text())["v"], 6.0)
         self.assertEqual(check_skill_lock.sha256_file(work / "scripts/split.py"), sha1)
-        pm.sync_assets(run_dir, "sample")
+        pr.sync_assets(run_dir, "sample")
         st1 = _codex_stream(self.root / "s1.jsonl", "11111111-1111-4111-8111-111111111111", ["t1 reused split.py"])
         self.assertEqual(self._sh("trace.py", ["capture", "sample", "t1", "--stream", str(st1), "--related-to", "t0", "--task", "a", "--task", "b", "--task", "assets"], env).returncode, 0)
 
@@ -172,7 +206,7 @@ class PrepareMethodTests(unittest.TestCase):
         self.assertEqual(subprocess.run([sys.executable, "scripts/split.py", "inputs/t1/meter_b.csv", "out/b.json", "inputs/t2/defect_b.json"], cwd=work).returncode, 0)
         self.assertAlmostEqual(json.loads((work / "out/b.json").read_text())["v"], 7.5)
         self.assertAlmostEqual(json.loads((work / "out/a.json").read_text())["v"], 10.0)
-        pm.sync_assets(run_dir, "sample")
+        pr.sync_assets(run_dir, "sample")
         self.assertFalse((pdir / "sample/runs/assets/work/scripts/temp_v0.py").exists())
         st2 = _codex_stream(self.root / "s2.jsonl", "11111111-1111-4111-8111-111111111111", ["t2 revised split.py"])
         self.assertEqual(self._sh("trace.py", ["capture", "sample", "t2", "--stream", str(st2), "--related-to", "t1", "--task", "a", "--task", "b", "--task", "assets"], env).returncode, 0)
@@ -196,7 +230,7 @@ class PrepareMethodTests(unittest.TestCase):
         hs = {}
         for mid, rid in (("generic-native", "R017"), ("tiangong-multiproduct", "R042")):
             out = self.root / rid
-            res = pm.prepare_run(method_id=mid, run_id=rid, task_file=self.task, materials_dir=self.pub, out_dir=out, probe_env=True)
+            res = pr.prepare_run(method_id=mid, run_id=rid, task_file=self.task, materials_dir=self.pub, out_dir=out, probe_env=True)
             work, pdir = out / "work", Path(res["projects_dir"])
             env = {"TIANGONG_LCA_PROJECTS_DIR": str(pdir)}
             for cmd in (["init", "sample", "Neutral export"], ["add", "sample", "a", "Product A"], ["add", "sample", "assets", "Assets"]):
@@ -204,7 +238,6 @@ class PrepareMethodTests(unittest.TestCase):
             run_dir = _run_local_model(work / "calc_a")
             hs[mid] = json.loads((run_dir / "result.json").read_text())["h"]
             self.assertEqual(hs[mid], [1.0])
-            # Copy triplet into runs/a/work/model_a (and inject absolute non-home path in lcia_25 to verify neutralization)
             dst_m = pdir / "sample/runs/a/work/model_a"
             dst_m.mkdir(parents=True)
             for fn in ("prepared.json", "result.json", "lcia_25.json"):
@@ -213,13 +246,12 @@ class PrepareMethodTests(unittest.TestCase):
             lcia_doc["outputDirectory"] = f"/tmp/exp/{mid}/{rid}/work/calc_a/run"
             (dst_m / "lcia_25.json").write_text(json.dumps(lcia_doc), encoding="utf-8")
 
-            # Plant research marker in assets & self_eval + restricted source in evidence-registry
             _write(work / "scripts/internal.py", "# RESEARCH_ONLY_MARKER_99\n")
             _write(pdir / "sample/self_eval/note.md", "RESEARCH_ONLY_MARKER_99\n")
             nda = b"RESTRICTED_NDA_BODY_99\n"
             (pdir / "sample/enterprise/sources/nda.pdf").write_bytes(nda)
             _write(pdir / "sample/enterprise/evidence-registry.json", json.dumps({"schema": "lca-evidence-registry/1", "sources": [{"id": "nda", "path": "enterprise/sources/nda.pdf", "sha256": hashlib.sha256(nda).hexdigest(), "external_upload_allowed": False}]}))
-            pm.sync_assets(out, "sample")
+            pr.sync_assets(out, "sample")
             st = _codex_stream(self.root / f"{rid}.jsonl", "33333333-3333-4333-8333-333333333333", [f"RESEARCH_ONLY_MARKER_99 {mid}"])
             self.assertEqual(self._sh("trace.py", ["capture", "sample", "t0", "--stream", str(st), "--task", "a", "--task", "assets"], env).returncode, 0)
 

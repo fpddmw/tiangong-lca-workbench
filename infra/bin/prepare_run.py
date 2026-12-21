@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Prepare an isolated per-method workspace once, or sync work assets for bin/trace.py."""
+"""Prepare an isolated workspace from methods/<id>/ + infra/, or sync work assets for trace.py."""
 
 import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
-import importlib.metadata as importlib_metadata
 import json
 import os
 from pathlib import Path
@@ -15,31 +14,26 @@ import subprocess
 import sys
 import tempfile
 
-ROOT = Path(__file__).resolve().parent.parent
 BIN_DIR = Path(__file__).resolve().parent
+INFRA_DIR = BIN_DIR.parent
+ROOT = INFRA_DIR.parent
 if str(BIN_DIR) not in sys.path:
     sys.path.insert(0, str(BIN_DIR))
 
-from check_skill_lock import sha256_file, skill_binding  # noqa: E402
+from check_skill_lock import sha256_file  # noqa: E402
 import project as project_mod  # noqa: E402
 
 IDENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 INITIAL_PROMPT = "请按 task.md 和 inputs/ 中的本轮材料完成委托，成果保存在本工作区，保留依据、可复算文件和未解决的问题。"
-FORBIDDEN_PREFIXES = ("projects", "runs", "workspace", ".secrets", ".git", ".venv", ".harness-local")
 PRIVATE_NAMES = {".env", "auth.json", "cookies.json", "credentials.json", "tokens.json", "token.json", "session.json"}
 PRIVATE_SUFFIXES = (".key", ".pem", ".p12", ".log", ".stderr")
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".DS_Store"}
 RAW_SESSION_RE = re.compile(r"(?i)(?:rollout|transcript).*\.jsonl$")
-M1_SKILLS = {
-    "lca-production", "lca-production-review", "lca-production-release",
-    "current-account-dataset-review", "flow-governance-review", "flow-hybrid-search",
-    "lca-sci-search", "lifecycleinventory-review", "lifecyclemodel-automated-builder",
-    "lifecyclemodel-hybrid-search", "lifecyclemodel-resulting-process-builder",
-    "process-automated-builder", "process-dedup-review", "process-hybrid-search",
-    "process-scope-statistics", "source-evidence-dataset-development",
-    "tiangong-lca-remote-ops", "tidas-bilingual-transcreation",
-    "tidas-contract-context", "tidas-data-import",
-}
+MOUNTABLE_OPERATOR_BINS = (
+    "check_skill_lock.py", "project.py", "trace.py", "native_events.py", "tool_evidence.py",
+    "lca-check", "lca_checks.py", "production_audit.py",
+    "lca-release", "production_release.py",
+)
 
 
 def require(cond, msg):
@@ -57,27 +51,7 @@ def is_within(path, parent):
 
 def is_private(name):
     low = name.lower()
-    return (
-        low in PRIVATE_NAMES
-        or low.startswith(".env.")
-        or any(low.endswith(s) for s in PRIVATE_SUFFIXES)
-        or bool(RAW_SESSION_RE.search(name))
-    )
-
-
-def safe_rel(rel):
-    p = Path(rel)
-    require(isinstance(rel, str) and rel and not p.is_absolute() and ".." not in p.parts and "." not in p.parts and p.as_posix() == rel, f"Unsafe relative path: {rel!r}")
-    return rel
-
-
-def no_symlinks(base, rel):
-    cur = Path(base)
-    require(not cur.is_symlink(), f"Symlink rejected: {cur}")
-    for part in Path(rel).parts:
-        cur = cur / part
-        require(not cur.is_symlink(), f"Symlink rejected: {cur}")
-    return cur
+    return low in PRIVATE_NAMES or low.startswith(".env.") or any(low.endswith(s) for s in PRIVATE_SUFFIXES) or bool(RAW_SESSION_RE.search(name))
 
 
 def copy_file(src, dst):
@@ -90,7 +64,7 @@ def copy_file(src, dst):
     return sha256_file(dst), st.st_size
 
 
-def copy_tree(src_root, dst_root, work_root, *, allow_dot=False, skip_names=()):
+def copy_tree(src_root, dst_root, work_root, *, allow_dot=False, skip_names=(), skip_top_files=()):
     src_root = Path(src_root)
     require(not src_root.is_symlink() and src_root.is_dir(), f"Expected directory: {src_root}")
     skip_set = SKIP_DIRS | set(skip_names)
@@ -101,6 +75,8 @@ def copy_tree(src_root, dst_root, work_root, *, allow_dot=False, skip_names=()):
             require(not entry.is_symlink(), f"Symlink rejected: {entry}")
             require(is_within(entry, src_root), f"Path escaped source root: {entry}")
             rel = entry.relative_to(src_root)
+            if cur == src_root and entry.name in skip_top_files:
+                continue
             if entry.is_dir():
                 if entry.name in skip_set or (not allow_dot and entry.name.startswith(".")):
                     continue
@@ -123,32 +99,13 @@ def content_digest(items):
 
 def load_method(method_id, root=ROOT):
     require(isinstance(method_id, str) and bool(IDENT_RE.fullmatch(method_id)), f"Invalid method: {method_id!r}")
-    path = no_symlinks(root, f"methods/{method_id}/method.json")
-    require(path.is_file(), f"Unknown method: {method_id}")
-    spec = json.loads(path.read_text(encoding="utf-8"))
+    mdir = root / "methods" / method_id
+    mpath = mdir / "method.json"
+    require(not mdir.is_symlink() and not mpath.is_symlink() and mpath.is_file(), f"Unknown method: {method_id}")
+    spec = json.loads(mpath.read_text(encoding="utf-8"))
     require(spec.get("schema") == "lca-method/1" and spec.get("id") == method_id, "Invalid method.json")
     require(spec.get("project_root_mode") in ("operator_record", "work_projects"), "Invalid project_root_mode")
-    return spec, sha256_file(path)
-
-
-def copy_method_files(spec, work, root=ROOT):
-    root_res = Path(root).resolve()
-    skip_names = spec.get("skip_dir_names", [])
-    copied = []
-    for item in spec.get("copy_files", []):
-        src_rel, dst_rel = (safe_rel(item), safe_rel(item)) if isinstance(item, str) else (safe_rel(item["src"]), safe_rel(item["dst"]))
-        require(Path(src_rel).parts[0] not in FORBIDDEN_PREFIXES and not src_rel.endswith(".local.json") and not is_private(Path(src_rel).name), f"Forbidden method source: {src_rel}")
-        src = no_symlinks(root_res, src_rel)
-        require(src.exists() and is_within(src, root_res), f"Missing or escaped method asset: {src_rel}")
-        dst = work / dst_rel
-        if src.is_dir():
-            dst.mkdir(parents=True, exist_ok=True)
-            os.chmod(dst, 0o700)
-            copied.extend(copy_tree(src, dst, work, allow_dot=True, skip_names=skip_names))
-        else:
-            digest, size = copy_file(src, dst)
-            copied.append({"path": dst_rel, "sha256": digest, "bytes": size})
-    return sorted(copied, key=lambda r: r["path"])
+    return mdir, spec, sha256_file(mpath)
 
 
 def _probe(cmd, cwd):
@@ -164,28 +121,17 @@ def probe_tools(cwd):
     rc, out = _probe([lca_bin, "--version"], cwd)
     cli = out.splitlines()[0].strip() if rc == 0 and out else None
     rc_ai, out_ai = _probe(["tiangong-ai", "--version"], cwd)
-    rc_node, out_node = _probe(["node", "--version"], cwd)
-    sdk = None
-    for pkg in ("tidas-sdk", "tidas_sdk", "tiangong-lca", "tiangong_lca"):
-        try:
-            sdk = f"{pkg}=={importlib_metadata.version(pkg)}"
-            break
-        except importlib_metadata.PackageNotFoundError:
-            pass
+    rc_n, out_n = _probe(["node", "--version"], cwd)
     solver = None
     if cli:
         rc_s, out_s = _probe([lca_bin, "setup", "model-calculation", "--check", "--json"], cwd)
-        if rc_s == 0 and out_s:
-            data = json.loads(out_s).get("data") or {}
-            solver = {"ready": data.get("status") == "ready", "engine_version": data.get("engineVersion"), "method_count": data.get("methodCount")}
-        else:
-            solver = {"ready": False}
+        data = (json.loads(out_s).get("data") or {}) if rc_s == 0 and out_s else {}
+        solver = {"ready": data.get("status") == "ready", "engine_version": data.get("engineVersion"), "method_count": data.get("methodCount")}
     return {
         "cli": cli,
         "tiangong_ai": out_ai.splitlines()[0].strip() if rc_ai == 0 and out_ai else None,
-        "node": out_node.splitlines()[0].strip() if rc_node == 0 and out_node else None,
+        "node": out_n.splitlines()[0].strip() if rc_n == 0 and out_n else None,
         "python": sys.version.split()[0],
-        "sdk": sdk,
         "solver": solver,
     }
 
@@ -195,57 +141,38 @@ def probe_revision(root=ROOT):
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.DEVNULL).strip()
         branch = subprocess.check_output(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root, text=True, stderr=subprocess.DEVNULL).strip()
         dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=root, text=True, stderr=subprocess.DEVNULL).strip())
-        diff_sha = sha256(subprocess.check_output(["git", "diff", "HEAD"], cwd=root, stderr=subprocess.DEVNULL)).hexdigest() if dirty else None
-        return {"branch": branch, "commit": commit, "dirty": dirty, "tracked_diff_sha256": diff_sha}
+        return {"branch": branch, "commit": commit, "dirty": dirty}
     except (OSError, subprocess.SubprocessError):
-        return {"branch": None, "commit": None, "dirty": None, "tracked_diff_sha256": None}
+        return {"branch": None, "commit": None, "dirty": None}
 
 
-def check_visibility(work_dir, spec, *, env=None):
+def check_visibility(work_dir, root=ROOT, env=None):
+    """Report runner-visible skills in work/ and warn if host globals expose other methods' skills."""
     env_map = os.environ if env is None else env
     work = Path(work_dir).resolve()
-    violations, warnings = [], []
-    for rel in spec.get("forbidden_in_work", []):
-        if (work / rel).exists() or (work / rel).is_symlink():
-            violations.append(f"forbidden in work/: {rel}")
-    for rel in spec.get("required_dependencies", []):
-        if not (work / rel).exists():
-            violations.append(f"missing dependency: {rel}")
-    for sk in work.glob("skills/*/SKILL.md"):
-        for tgt in re.findall(r"\[[^\]]+\]\(([^)#\s]+)", sk.read_text(encoding="utf-8")):
-            if not tgt.startswith(("http://", "https://", "mailto:")):
-                res = (sk.parent / tgt).resolve()
-                if not is_within(res, work) or not res.exists():
-                    violations.append(f"broken link: {sk.relative_to(work).as_posix()} -> {tgt}")
-    lock_status = None
-    if (work / "skills-lock.json").is_file():
-        lock_status = skill_binding(work).get("status")
-        if lock_status != "lock_verified":
-            violations.append(f"skills-lock: {lock_status}")
+    work_skills = sorted({p.parent.name for p in work.glob(".agents/skills/*/SKILL.md")} | {p.parent.name for p in work.glob("skills/*/SKILL.md")})
+    # Dynamically gather domain skill names from methods/ (excluding infra/acquisition-skills)
+    domain_skills = (
+        {p.parent.name for p in (root / "methods").glob("*/.agents/skills/*/SKILL.md")}
+        | {p.parent.name for p in (root / "methods").glob("*/skills/*/SKILL.md")}
+    )
+    warnings = []
     if any((anc / "AGENTS.md").is_file() for anc in work.parents):
         warnings.append("工作区上级存在 AGENTS.md，请确认宿主不会继承上级指令。")
     home = Path(env_map.get("HOME", str(Path.home())))
-    gdirs = [
+    for label, gdir in (
         ("CODEX_HOME/skills", Path(env_map["CODEX_HOME"]) / "skills" if env_map.get("CODEX_HOME") else home / ".codex/skills"),
         ("~/.agents/skills", home / ".agents/skills"),
         ("AGY_HOME/skills", Path(env_map["AGY_HOME"]) / "skills" if env_map.get("AGY_HOME") else home / ".gemini/antigravity/skills"),
-    ]
-    for label, gdir in gdirs:
+    ):
         if gdir.is_dir() and not gdir.is_symlink():
-            overlap = sorted({p.parent.name for p in gdir.glob("*/SKILL.md")} & M1_SKILLS)
-            if overlap and spec.get("id") == "generic-native":
-                warnings.append(f"宿主全局 {label} 暴露领域 Skill ({', '.join(overlap)})，M0 须用独立配置启动或标为受污染。")
-    return {
-        "ok": not violations,
-        "violations": violations,
-        "warnings": warnings,
-        "work_upstream_skills": sorted(p.parent.name for p in work.glob(".agents/skills/*/SKILL.md") if not p.is_symlink()),
-        "work_local_skills": sorted(p.parent.name for p in work.glob("skills/*/SKILL.md") if not p.is_symlink()),
-        "skills_lock_status": lock_status,
-    }
+            leaked = sorted(({p.parent.name for p in gdir.glob("*/SKILL.md")} & domain_skills) - set(work_skills))
+            if leaked:
+                warnings.append(f"宿主全局 {label} 暴露本方法未配置的领域 Skill ({', '.join(leaked)})。")
+    return {"work_skills": work_skills, "warnings": warnings}
 
 
-def _resolve_outside_repo(out_path, root):
+def _check_outside_repo(out_path, root):
     abs_out = Path(os.path.abspath(str(out_path)))
     anc, tail = abs_out.parent, [abs_out.name]
     while not anc.exists():
@@ -262,12 +189,12 @@ def _resolve_outside_repo(out_path, root):
 
 def prepare_run(*, method_id, run_id, task_file, materials_dir, out_dir, root=ROOT, probe_env=True):
     require(isinstance(run_id, str) and bool(IDENT_RE.fullmatch(run_id)), f"Invalid run-id: {run_id!r}")
-    spec, manifest_sha = load_method(method_id, root=root)
+    mdir, spec, manifest_sha = load_method(method_id, root=root)
     task_p, mat_p, out_p = Path(task_file), Path(materials_dir), Path(out_dir)
     require(not task_p.is_symlink() and task_p.is_file(), f"Task file missing or symlinked: {task_p}")
     require(not mat_p.is_symlink() and mat_p.is_dir(), f"Materials dir missing or symlinked: {mat_p}")
     require(not out_p.exists() and not out_p.is_symlink(), f"Output exists (refusing overwrite): {out_p}")
-    _resolve_outside_repo(out_p, root)
+    _check_outside_repo(out_p, root)
     out_p.parent.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(dir=out_p.parent) as raw:
@@ -276,16 +203,37 @@ def prepare_run(*, method_id, run_id, task_file, materials_dir, out_dir, root=RO
         work, record, delivery = staged / "work", staged / "record", staged / "delivery"
         for d in (work, record, delivery, work / "inputs"):
             d.mkdir(mode=0o700)
+
+        # 1. Copy public task & materials
         task_sha, task_bytes = copy_file(task_p, work / "task.md")
         materials = sorted(copy_tree(mat_p, work / "inputs", work, allow_dot=False), key=lambda r: r["path"])
-        method_assets = copy_method_files(spec, work, root=root)
-        method_sha = content_digest(method_assets)
+
+        # 2. Copy shared common-capabilities.md + self-contained methods/<id>/ body
+        cap_sha, cap_bytes = copy_file(root / "infra/common-capabilities.md", work / "common-capabilities.md")
+        assets = [{"path": "common-capabilities.md", "sha256": cap_sha, "bytes": cap_bytes}]
+        assets.extend(copy_tree(mdir, work, work, allow_dot=True, skip_top_files=("method.json",)))
+
+        # 3. Attach default acquisition skills if method does not ship its own
+        if spec.get("use_default_acquisition_skills", True):
+            acq_dst = work / ".agents/skills"
+            acq_dst.mkdir(parents=True, exist_ok=True)
+            assets.extend(copy_tree(root / "infra/acquisition-skills", acq_dst, work, allow_dot=True, skip_names=("tests",)))
+
+        # 4. Optionally mount non-secret local operator helpers into work/bin/ (e.g. M1)
+        if spec.get("mount_operator_bin"):
+            for name in MOUNTABLE_OPERATOR_BINS:
+                src = root / "infra/bin" / name
+                if src.is_file() and not (work / "bin" / name).exists():
+                    dig, sz = copy_file(src, work / "bin" / name)
+                    assets.append({"path": f"bin/{name}", "sha256": dig, "bytes": sz})
+
+        assets.sort(key=lambda r: r["path"])
+        method_sha = content_digest(assets)
         projects_rel = "record/projects" if spec["project_root_mode"] == "operator_record" else "work/projects"
         (staged / projects_rel).mkdir(mode=0o700)
 
-        tools = probe_tools(work) if probe_env else {"cli": None, "tiangong_ai": None, "node": None, "python": sys.version.split()[0], "sdk": None, "solver": None}
-        vis = check_visibility(work, spec)
-        require(vis["ok"], "Visibility check failed: " + "; ".join(vis["violations"]))
+        tools = probe_tools(work) if probe_env else {"cli": None, "tiangong_ai": None, "node": None, "python": sys.version.split()[0], "solver": None}
+        vis = check_visibility(work, root=root)
         run_json = {
             "schema": "lca-method-run/1",
             "run_id": run_id,
@@ -295,7 +243,7 @@ def prepare_run(*, method_id, run_id, task_file, materials_dir, out_dir, root=RO
             "materials": materials,
             "production_revision": probe_revision(root),
             "projects_relpath": projects_rel,
-            "initial_files": sorted([{"path": "task.md", "sha256": task_sha, "bytes": task_bytes}, *materials, *method_assets], key=lambda r: r["path"]),
+            "initial_files": sorted([{"path": "task.md", "sha256": task_sha, "bytes": task_bytes}, *materials, *assets], key=lambda r: r["path"]),
             "tools": tools,
             "visibility": vis,
         }
@@ -308,7 +256,6 @@ def prepare_run(*, method_id, run_id, task_file, materials_dir, out_dir, root=RO
         (bool(tools.get("cli")), "tiangong-lca 未就绪"),
         (bool((tools.get("solver") or {}).get("ready")), "本地模型计算引擎未就绪"),
         (bool(tools.get("tiangong_ai")), "tiangong-ai 未就绪"),
-        (bool(tools.get("sdk")), "Python TIDAS SDK 未安装（直接用 CLI）"),
     ) if not ok] + vis["warnings"]
     return {
         "run_id": run_id,
@@ -328,9 +275,9 @@ def sync_assets(run_dir, project_name, *, task_name="assets"):
     run_data = json.loads((rdir / "record/run.json").read_text(encoding="utf-8"))
     work = rdir / "work"
     require(not work.is_symlink() and work.is_dir(), f"Invalid work dir: {work}")
-    pdir = no_symlinks(rdir, run_data["projects_relpath"])
-    proj = project_mod.child(pdir, project_name)
-    task_dir = project_mod.child(proj / "runs", task_name)
+    pdir = rdir / run_data["projects_relpath"]
+    require(not pdir.is_symlink() and pdir.is_dir(), f"Invalid projects_dir: {pdir}")
+    task_dir = project_mod.child(project_mod.child(pdir, project_name) / "runs", task_name)
     require((task_dir / "task.json").is_file(), f"Register task first: project.py add {project_name} {task_name} ...")
 
     skip_proj = pdir.resolve().relative_to(work.resolve()).as_posix() if is_within(pdir, work) else None
@@ -381,19 +328,18 @@ def sync_assets(run_dir, project_name, *, task_name="assets"):
 def main(argv=None):
     os.umask(0o077)
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--method", help="Method ID under methods/<id>/method.json")
+    p.add_argument("--method", help="Method directory under methods/<id>/")
     p.add_argument("--run-id", help="Independent experimental run identifier")
     p.add_argument("--task", type=Path, help="Public task.md path")
     p.add_argument("--materials", type=Path, help="Allowed initial materials directory")
     p.add_argument("--out", type=Path, help="New output directory outside repo tree")
-    p.add_argument("--sync-assets", nargs=2, metavar=("RUN_DIR", "PROJECT"), help="Mirror work/ assets into runs/assets/work/ for trace.py")
-    p.add_argument("--assets-task", default="assets", help="Archive task name for --sync-assets (default: assets)")
+    p.add_argument("--sync-assets", nargs=2, metavar=("RUN_DIR", "PROJECT"), help="Mirror work/ assets for trace.py")
+    p.add_argument("--assets-task", default="assets", help="Archive task name (default: assets)")
     p.add_argument("--json", action="store_true", help="Output JSON")
     a = p.parse_args(argv)
     try:
         if a.sync_assets:
-            res = sync_assets(a.sync_assets[0], a.sync_assets[1], task_name=a.assets_task)
-            print(json.dumps(res, ensure_ascii=False, indent=2))
+            print(json.dumps(sync_assets(a.sync_assets[0], a.sync_assets[1], task_name=a.assets_task), ensure_ascii=False, indent=2))
             return 0
         require(all((a.method, a.run_id, a.task, a.materials, a.out)), "Required: --method --run-id --task --materials --out")
         res = prepare_run(method_id=a.method, run_id=a.run_id, task_file=a.task, materials_dir=a.materials, out_dir=a.out)

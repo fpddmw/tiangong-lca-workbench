@@ -448,7 +448,7 @@ class Release(unittest.TestCase):
         import sys
 
         out_cli = self.p / "exported_v1_cli"
-        bin_dir = Path(__file__).resolve().parents[1] / "bin"
+        bin_dir = Path(__file__).resolve().parents[1] / "infra/bin"
         env = {**os.environ, "TIANGONG_LCA_PROJECTS_DIR": str(self.p / "projects")}
         proc = subprocess.run(
             [
@@ -622,7 +622,7 @@ class Release(unittest.TestCase):
 
         # 1. CLI export-pkg with NO explicit overrides falls back to plan fields
         out_plan = self.p / "exported_beta_plan"
-        bin_dir = Path(__file__).resolve().parents[1] / "bin"
+        bin_dir = Path(__file__).resolve().parents[1] / "infra/bin"
         env = {**os.environ, "TIANGONG_LCA_PROJECTS_DIR": str(self.p / "projects")}
         proc = subprocess.run(
             [

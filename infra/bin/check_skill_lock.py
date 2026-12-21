@@ -43,12 +43,20 @@ def skill_binding(root):
     items.extend((Path(f["path"]), f) for f in spec.get("support_files", []))
     if not items:
         return {"status": "lock_invalid", "lock_sha256": sha256_file(lock)}
-    skills_root = (root / ".agents/skills").resolve()
+    allowed_roots = (
+        (root / "infra/acquisition-skills").resolve(),
+        (root / "methods/tiangong-multiproduct/.agents/skills").resolve(),
+        (root / ".agents/skills").resolve(),
+    )
     mismatched, verified = [], 0
     for rel, meta in items:
         path = root / rel
         actual, mode = None, None
-        if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(skills_root):
+        if (
+            path.is_file()
+            and not path.is_symlink()
+            and any(path.resolve().is_relative_to(sr) for sr in allowed_roots)
+        ):
             actual = sha256_file(path)
             mode = stat.S_IMODE(path.stat().st_mode)
         if actual and "bytes" in meta and path.stat().st_size != meta["bytes"]:
@@ -67,7 +75,7 @@ def skill_binding(root):
 
 
 def main():
-    res = skill_binding(Path(__file__).resolve().parents[1])
+    res = skill_binding(Path(__file__).resolve().parents[2])
     if res["status"] != "lock_verified":
         detail = ", ".join(res.get("mismatched_files", [])) or res["status"]
         raise SystemExit(f"Skill lock {res['status']}: {detail}")

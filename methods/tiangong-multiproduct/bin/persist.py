@@ -23,8 +23,13 @@ def _run_cli(root, args):
     if os.environ.get("WORKBENCH_READONLY") == "1" or os.environ.get("WORKBENCH_WORKER") == "1":
         raise RuntimeError("Readonly execution cannot use the persistence entry")
     lca_bin = os.environ.get("TIANGONG_LCA_BIN", "").strip() or "tiangong-lca"
+    env_runner = root / "infra/bin/env_run.py"
+    if not env_runner.is_file():
+        env_runner = Path(__file__).resolve().parents[3] / "infra/bin/env_run.py"
+    if not env_runner.is_file():
+        env_runner = root / "bin/env_run.py"
     cmd = ([lca_bin, *args] if os.environ.get("TIANGONG_LCA_SESSION_FILE") else
-           [sys.executable, "-B", str(root / "bin/env_run.py"), "author", "--", lca_bin, *args])
+           [sys.executable, "-B", str(env_runner), "author", "--", lca_bin, *args])
     proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=90)
     try:
         payload = json.loads(proc.stdout)

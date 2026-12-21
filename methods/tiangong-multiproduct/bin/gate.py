@@ -11,7 +11,15 @@ import subprocess
 import sys
 import tempfile
 
-from check_skill_lock import sha256_file
+from hashlib import sha256
+
+
+def sha256_file(path):
+    digest = sha256()
+    with Path(path).open("rb") as handle:
+        while chunk := handle.read(65536):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 ROOT = Path(__file__).resolve().parent.parent
 KIND_ROOTS = {

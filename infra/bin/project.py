@@ -8,7 +8,8 @@ import re
 import tempfile
 from datetime import datetime, timezone
 
-ROOT = Path(__file__).resolve().parents[1]
+_BIN = Path(__file__).resolve().parent
+ROOT = _BIN.parent.parent if _BIN.parent.name == "infra" else _BIN.parent
 DEFAULT_BASE = ROOT / "projects"
 BASE = DEFAULT_BASE
 PROJECTS_ENV_KEYS = ("TIANGONG_LCA_PROJECTS_DIR", "LCA_PROJECTS_DIR")

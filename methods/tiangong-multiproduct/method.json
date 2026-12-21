@@ -4,26 +4,6 @@
   "name": "M1 天工企业多产品生产方法",
   "version": "1.0.0",
   "project_root_mode": "work_projects",
-  "copy_files": [
-    { "src": "docs/common-capabilities.md", "dst": "common-capabilities.md" },
-    { "src": "methods/tiangong-multiproduct/experiment-scope.md", "dst": "EXPERIMENT-SCOPE.md" },
-    "AGENTS.md", "README.md",
-    "docs/production.md", "docs/production-defaults.md", "docs/production-checks.md",
-    "docs/data-rules.md", "docs/alignment-protocol.md", "docs/trajectory.md", "docs/friction-to-issue.md",
-    "skills/lca-production", "skills/lca-production-review", "skills/lca-production-release",
-    ".agents/skills", "skills-lock.json",
-    ".control/flow-guardrails.json",
-    ".control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz",
-    "bin/project.py", "bin/trace.py", "bin/native_events.py", "bin/tool_evidence.py",
-    "bin/gate.py", "bin/check_skill_lock.py", "bin/lca-check", "bin/lca_checks.py",
-    "bin/production_audit.py", "bin/lca-release", "bin/production_release.py"
-  ],
-  "required_dependencies": [
-    "AGENTS.md", "EXPERIMENT-SCOPE.md", "docs/production-defaults.md", "docs/data-rules.md",
-    "skills/lca-production/SKILL.md", "skills/lca-production-review/SKILL.md",
-    "skills/lca-production-release/SKILL.md", "skills-lock.json",
-    ".control/flow-guardrails.json",
-    ".control/reference-indexes/ef31-effective-protected-uuid-families.csv.gz",
-    "bin/project.py", "bin/trace.py", "bin/gate.py", "bin/lca-check", "bin/lca-release"
-  ]
+  "use_default_acquisition_skills": true,
+  "mount_operator_bin": true
 }
