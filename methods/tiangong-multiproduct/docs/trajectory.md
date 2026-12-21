@@ -60,13 +60,33 @@ python3 bin/trace.py capture firm t0 --host agy --thread "$CONV_ID" --task a --t
 
 工具从 `<AGY_HOME>/brain/<id>/.system_generated/logs/transcript.jsonl`（默认 `~/.gemini/antigravity`）读取可见对话、调用指针与脱敏摘要，根据父会话的 `invoke_subagent` 记录核验子代理 `conversationId` 的归属关系，记录 `coverage: visible-events`，并排除 `thinking`、隐藏系统输入、完整工具参数与原始 `GENERIC` 输出。
 
+## 自动发现全任务与原生子代理（`--all-tasks` / `--auto-children`）
+
+对于动态增减子任务或多代理协作的企业项目，可在 `capture` 时直接启用自动发现选项（可同时使用或单独使用）：
+
+```sh
+python3 bin/trace.py capture firm t1 --all-tasks --auto-children --related-to t0 --note '全量归档含动态子任务与子线程'
+```
+
+- `--all-tasks`：自动发现项目下全部 `runs/<task>/task.json`（包括运行过程中动态创建的子任务），并一并快照非私有的额外项目文件与目录；自动排除 `trajectory/`、`releases/`、`self_eval/`、点文件/隐藏目录（dotfiles）以及凭据/缓存目录。
+- `--auto-children`：无需依赖 `handoff.json` 手工声明，自动从原生宿主记录中发现直属子线程——Codex 依据 `parent_thread_id`，Antigravity（`agy`）依据父会话的 `invoke_subagent` 记录。无法读取或内容为空的子线程统一登记在清单的 `unresolved_children` 字段中，绝不伪造完整性。
+
 ## 归档里有什么
 
 | 位置 | 信息和限制 |
 | --- | --- |
-| `manifest.json` | 版本、时间、工作项、宿主、角色、父子线程、关联版本、来源文件及 SHA-256 清单 |
+| `manifest.json` | 版本、时间、工作项、宿主、角色、父子线程、关联版本、未解子线程（`unresolved_children`）、来源文件及 SHA-256 清单 |
 | `events.jsonl` | 白名单参数、输入输出摘要、可见问答和进度、工具名称与调用 ID、原始文件行号。CLI 记录按原导出行号回查。没有时间戳时保留原顺序 |
 | `trajectory/_files/` | 项目说明、企业资料、流目录、选中工作项、评价及方法与案例文件按内容去重。版本标签不可覆盖。用 `show` 读旧版，不改现有成果 |
+
+### 留存边界说明（原生宿主当前无法完整捕获的内容）
+
+| 未完整留存项 | 原因与核验口径 |
+| --- | --- |
+| 内部 `thinking` / 推理过程 | 宿主隐藏推理链路不纳入 `events.jsonl`，仅保留可见对话、工具指针与脱敏摘要。 |
+| 完整未截断的工具参数、`stdout` / 输出载荷 | 为控制泄露与体积，仅保存字节数、SHA-256、行数/状态与白名单短字段；需要核验的回执、脚本与结果必须落盘到工作项目录。 |
+| 两次检查点之间被覆盖或删除的中间文件版本 | 无常驻文件监听器；仅在每次 `capture` 时刻对磁盘现状取快照，中间过渡态无法回溯。 |
+| 缺乏宿主父子 ID 关联的独立旁路会话（side chats） | 未写入 `parent_thread_id` / `invoke_subagent` 的独立会话不会被 `--auto-children` 自动收入；仅通过 `--link` 记录的指针不构成完整留存证据。 |
 
 原始宿主记录留在原处。只提取选中线程，可跨多个分段。不会归档内部推理、系统指令、工具原始参数和任意终端输出。需要复核的检索表、计算脚本、调用回执、原件与人工说明要实际保存在工作项。自动遮盖少量常见凭据模式不能替代脱敏。仅在授权的本地项目归档资料，避免把密钥或无关对话写进工作区。混合用途的对话应先限定时间范围或用独立导出。
 

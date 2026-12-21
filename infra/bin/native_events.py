@@ -86,6 +86,48 @@ def codex(thread, since, *, home=None):
     return {"session": thread, "parent": parents.pop(), "sources": sources}, events
 
 
+def codex_children(parent_thread, since, *, home=None):
+    if not re.fullmatch(r"[0-9a-fA-F-]{32,36}", parent_thread):
+        raise ValueError("Use the native Codex thread UUID")
+    home = Path(home) if home is not None else Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
+    start_ts = timestamp(since).timestamp()
+    children = set()
+    for folder in ("sessions", "archived_sessions"):
+        root = home / folder
+        if not root.is_dir() or root.is_symlink():
+            continue
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            dp = Path(dirpath)
+            dirnames[:] = sorted(d for d in dirnames if not (dp / d).is_symlink())
+            for fname in sorted(filenames):
+                if not (fname.startswith("rollout-") and fname.endswith(".jsonl")):
+                    continue
+                path = dp / fname
+                if path.is_symlink():
+                    continue
+                try:
+                    if path.stat().st_mtime < start_ts:
+                        continue
+                    header = None
+                    with path.open("rb") as f:
+                        for raw in f:
+                            if raw.strip():
+                                header = json.loads(raw)
+                                break
+                except (OSError, ValueError, json.JSONDecodeError):
+                    continue
+                if not isinstance(header, dict) or header.get("type") != "session_meta":
+                    continue
+                meta = header.get("payload")
+                if not isinstance(meta, dict):
+                    continue
+                cid = meta.get("id")
+                if (meta.get("parent_thread_id") == parent_thread
+                        and isinstance(cid, str) and cid != parent_thread):
+                    children.add(cid)
+    return children
+
+
 def exported(path, host, prompt=None):
     events, sessions = [], set()
     if prompt:

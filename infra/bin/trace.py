@@ -4,19 +4,89 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
 
 from check_skill_lock import sha256_file
-from native_events import agy, agy_children, codex, exported, SECRET, timestamp
+from native_events import agy, agy_children, codex, codex_children, exported, SECRET, timestamp
 from project import child, project, now, read, write
 
 PRIVATE = {"auth.json", "cookies.json", "credentials.json", "tokens.json", "token.json",
            "session.json", "node_modules", "__pycache__"}
+RESERVED_PROJECT_TOP = {"brief.md", "project.json", "enterprise", "frozen-flow-catalog.json",
+                        "runs", "trajectory", "releases", "self_eval"}
+SKIP_EXTRA_DIRS = {".git", ".venv", "venv", ".cache", ".pytest_cache", ".ruff_cache", ".mypy_cache"}
+SKIP_SUFFIXES = (".key", ".pem", ".p12", ".log", ".stderr",
+                 ".sqlite", ".sqlite-wal", ".sqlite-shm", ".sqlite-journal")
+RAW_SESSION_RE = re.compile(r"(?i)(?:rollout|transcript).*\.jsonl$")
 
 
-def archive(p, tasks):
+def _discover_tasks(p):
+    runs = p / "runs"
+    if not runs.is_dir() or runs.is_symlink():
+        return []
+    found = []
+    for entry in sorted(runs.iterdir(), key=lambda x: x.name):
+        if entry.name.startswith(".") or entry.is_symlink() or not entry.is_dir():
+            continue
+        task_json = entry / "task.json"
+        if task_json.is_file() and not task_json.is_symlink():
+            found.append(entry.name)
+    return found
+
+
+def _store_file(blobs, p, src, files):
+    rel = src.relative_to(p)
+    digest = sha256_file(src)
+    dest = child(blobs, digest)
+    if not dest.exists():
+        with tempfile.NamedTemporaryFile(dir=blobs) as tmp, src.open("rb") as original:
+            shutil.copyfileobj(original, tmp)
+            tmp.flush()
+            if sha256_file(tmp.name) != digest:
+                raise ValueError(f"File changed while copying: {rel}")
+            try:
+                os.link(tmp.name, dest)
+            except FileExistsError:
+                pass
+    files[rel.as_posix()] = digest
+
+
+def _iter_extra_files(entry, p):
+    if entry.is_symlink():
+        return
+    rel = entry.relative_to(p)
+    if any(s.startswith(".") or s.lower() in PRIVATE or s.lower() in SKIP_EXTRA_DIRS for s in rel.parts):
+        return
+    if entry.is_file():
+        if not entry.name.lower().endswith(SKIP_SUFFIXES) and not RAW_SESSION_RE.search(entry.name):
+            yield entry
+        return
+    if not entry.is_dir():
+        return
+    for dirpath, dirnames, filenames in os.walk(entry, followlinks=False):
+        dp = Path(dirpath)
+        dirnames[:] = sorted(
+            d for d in dirnames
+            if not d.startswith(".")
+            and d.lower() not in PRIVATE
+            and d.lower() not in SKIP_EXTRA_DIRS
+            and not (dp / d).is_symlink()
+        )
+        for fname in sorted(filenames):
+            if fname.startswith(".") or fname.lower() in PRIVATE:
+                continue
+            if fname.lower().endswith(SKIP_SUFFIXES) or RAW_SESSION_RE.search(fname):
+                continue
+            fpath = dp / fname
+            if fpath.is_symlink() or not fpath.is_file():
+                continue
+            yield fpath
+
+
+def archive(p, tasks, *, include_project_extras=False):
     targets = ["brief.md", "project.json", "enterprise", "frozen-flow-catalog.json"]
     targets.extend(f"runs/{t}" for t in tasks)
     blobs = child(p / "trajectory", "_files")
@@ -34,19 +104,21 @@ def archive(p, tasks):
                 raise ValueError(f"Cannot archive symlink: {rel}")
             if not src.is_file() or src.suffix.lower() in (".key", ".pem", ".p12", ".log", ".stderr"):
                 continue
-            digest = sha256_file(src)
-            dest = child(blobs, digest)
-            if not dest.exists():
-                with tempfile.NamedTemporaryFile(dir=blobs) as tmp, src.open("rb") as original:
-                    shutil.copyfileobj(original, tmp)
-                    tmp.flush()
-                    if sha256_file(tmp.name) != digest:
-                        raise ValueError(f"File changed while copying: {rel}")
-                    try:
-                        os.link(tmp.name, dest)
-                    except FileExistsError:
-                        pass
-            files[rel.as_posix()] = digest
+            _store_file(blobs, p, src, files)
+    if include_project_extras:
+        task_set = set(tasks)
+        runs = p / "runs"
+        if runs.is_dir() and not runs.is_symlink():
+            for entry in sorted(runs.iterdir(), key=lambda x: x.name):
+                if entry.name in task_set:
+                    continue
+                for src in _iter_extra_files(entry, p):
+                    _store_file(blobs, p, src, files)
+        for entry in sorted(p.iterdir(), key=lambda x: x.name):
+            if entry.name in RESERVED_PROJECT_TOP:
+                continue
+            for src in _iter_extra_files(entry, p):
+                _store_file(blobs, p, src, files)
     return files
 
 
@@ -56,6 +128,10 @@ def capture(p, args):
         raise ValueError(f"Choose a new checkpoint label: {args.label}")
     since = args.since or read(p / "project.json")["created"]
     tasks = list(dict.fromkeys(args.task))
+    if args.all_tasks:
+        for discovered in _discover_tasks(p):
+            if discovered not in tasks:
+                tasks.append(discovered)
     agents = []
     for spec in args.agent:
         task, sep, thread = spec.partition("=")
@@ -67,6 +143,14 @@ def capture(p, args):
     for task in tasks:
         if not (child(p / "runs", task) / "task.json").is_file():
             raise ValueError(f"Unknown task: {task}")
+    if (args.stream or args.link) and args.since:
+        raise ValueError("--since applies to native logs only")
+    if not args.stream and args.prompt:
+        raise ValueError("--prompt requires --stream")
+    if args.agent and (args.link or args.stream):
+        raise ValueError("Map native children on the parent thread")
+    if args.auto_children and (args.link or args.stream):
+        raise ValueError("Auto-discover native children on the parent thread")
     if args.stream:
         meta, events = exported(args.stream, args.host, args.prompt)
     elif args.link:
@@ -81,12 +165,6 @@ def capture(p, args):
         if not thread:
             raise ValueError("Provide --thread, --stream or --link")
         meta, events = agy(thread, since)
-    if (args.stream or args.link) and args.since:
-        raise ValueError("--since applies to native logs only")
-    if not args.stream and args.prompt:
-        raise ValueError("--prompt requires --stream")
-    if args.agent and (args.link or args.stream):
-        raise ValueError("Map native children on the parent thread")
     children = []
     if not args.stream and not args.link:
         for task in tasks:
@@ -101,9 +179,11 @@ def capture(p, args):
                 if parent_id == meta["session"] and child_id:
                     agents.append((task, child_id))
     seen = set()
+    raw_agy_children = None
     allowed_agy_children = None
-    if args.host == "agy" and agents and not args.stream and not args.link:
-        allowed_agy_children = {c.lower() for c in agy_children(meta["session"])}
+    if args.host == "agy" and (agents or args.auto_children) and not args.stream and not args.link:
+        raw_agy_children = agy_children(meta["session"])
+        allowed_agy_children = {c.lower() for c in raw_agy_children}
     for task, thread in dict.fromkeys(agents):
         if args.host == "agy":
             if thread.lower() not in (allowed_agy_children or set()):
@@ -115,12 +195,41 @@ def capture(p, args):
             if sub["parent"] != meta["session"]:
                 raise ValueError(f"Wrong parent for {thread}")
         children.append(dict(sub, task=task))
-        if thread not in seen:
+        key = thread.lower() if args.host == "agy" else thread
+        if key not in seen:
             events.extend(extra)
-            seen.add(thread)
-    if agents:
+            seen.add(key)
+    unresolved_children = []
+    if args.auto_children and not args.stream and not args.link:
+        if args.host == "agy":
+            known = {t.lower() for _, t in agents}
+            discovered_children = sorted(raw_agy_children or set())
+        else:
+            known = {t for _, t in agents}
+            discovered_children = sorted(codex_children(meta["session"], since))
+        for cid in discovered_children:
+            key = cid.lower() if args.host == "agy" else cid
+            if key in known:
+                continue
+            known.add(key)
+            try:
+                if args.host == "agy":
+                    sub, extra = agy(cid, since)
+                    sub["parent"] = meta["session"]
+                else:
+                    sub, extra = codex(cid, since)
+                    if sub["parent"] != meta["session"]:
+                        raise ValueError(f"Wrong parent for {cid}")
+            except (ValueError, OSError) as exc:
+                unresolved_children.append({"session": cid, "reason": str(exc)})
+                continue
+            children.append(dict(sub, task="auto"))
+            if key not in seen:
+                events.extend(extra)
+                seen.add(key)
+    if children:
         events.sort(key=lambda e: timestamp(e["at"]))
-    files = archive(p, tasks)
+    files = archive(p, tasks, include_project_extras=args.all_tasks)
     versions={}
     if args.related_to:
         prior=child(p/"trajectory",args.related_to)/"manifest.json"
@@ -130,6 +239,8 @@ def capture(p, args):
             previous=read(prior)
             common=set(tasks)&set(previous["tasks"])
             def in_scope(k):
+                if args.all_tasks:
+                    return True
                 return k.startswith("enterprise/") or any(k.startswith(f"runs/{t}/") for t in common)
             changes=[dict(path=k,before=previous["files"].get(k),after=files.get(k))
                       for k in sorted(files.keys()|previous["files"].keys()) if in_scope(k)
@@ -140,6 +251,8 @@ def capture(p, args):
                   since=None if args.stream or args.link else since,
                   coverage="handoff-only" if args.link else "export" if args.stream else "visible-events",
                   note=SECRET.sub("[redacted]", args.note), files=files, count=len(events))
+    if unresolved_children:
+        record["unresolved_children"] = unresolved_children
     with tempfile.TemporaryDirectory(dir=folder.parent) as td:
         data = Path(td) / "events.jsonl"
         with data.open("x", encoding="utf-8") as out:
@@ -175,7 +288,11 @@ def main():
             s.add_argument("path", nargs="?", help="project-relative file, defaults to manifest")
             continue
         s.add_argument("--task", action="append", default=[])
+        s.add_argument("--all-tasks", action="store_true",
+                       help="include all registered tasks and extra project files")
         s.add_argument("--agent", action="append", default=[], metavar="TASK=CHILD_UUID")
+        s.add_argument("--auto-children", action="store_true",
+                       help="discover direct native child sessions automatically")
         s.add_argument("--host", choices=("codex", "agy"), default="codex")
         s.add_argument("--role", default="main")
         s.add_argument("--related-to", help="project checkpoint for this side conversation")

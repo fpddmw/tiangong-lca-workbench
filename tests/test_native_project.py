@@ -432,3 +432,96 @@ class NativeProjectTest(unittest.TestCase):
             json.loads(self._call_project("shared-fact", "list", "company"))["pending_rechecks"],
             [],
         )
+
+    def test_all_tasks_extras_history_and_auto_children_codex(self):
+        # Create main, assets, line_a, line_b, shared_util, plus unregistered extra script & project-level script
+        p = self.p
+        for tid in ("main", "assets", "line_a", "line_b", "shared_util"):
+            project.add(p, tid, f"Task {tid}")
+        (p / "runs/main/main.py").write_text("print('main v1')\n", encoding="utf-8")
+        (p / "runs/line_a/product.py").write_text("print('a v1')\n", encoding="utf-8")
+        (p / "runs/line_b/b.py").write_text("print('b v1')\n", encoding="utf-8")
+        (p / "runs/shared_util/energy.py").write_text("print('energy v1')\n", encoding="utf-8")
+        (p / "runs/unregistered_dir").mkdir()
+        (p / "runs/unregistered_dir/helper.py").write_text("print('unreg')\n", encoding="utf-8")
+        (p / "scripts").mkdir()
+        (p / "scripts/proj_helper.py").write_text("print('proj')\n", encoding="utf-8")
+        (p / "cache_tmp.sqlite").write_text("skip", encoding="utf-8")
+        (p / "secrets.key").write_text("skip", encoding="utf-8")
+        (p / "self_eval").mkdir(exist_ok=True)
+        (p / "self_eval/skip.txt").write_text("skip", encoding="utf-8")
+
+        # Synthetic Codex parent + 1 active child (no handoff.json!) + 1 empty/unresolved child
+        EMPTY_CHILD = "12345678-1234-1234-1234-123456789000"
+        dump(self.logs / f"rollout-2026-{PARENT}.jsonl", [
+            {"type": "session_meta", "payload": {"id": PARENT, "parent_thread_id": None}},
+            {"type": "response_item", "timestamp": "2099-01-01T00:00:00Z", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Build enterprise LCA"}]}},
+        ])
+        dump(self.logs / f"rollout-2026-{CHILD}.jsonl", [
+            {"type": "session_meta", "payload": {"id": CHILD, "parent_thread_id": PARENT}},
+            {"type": "response_item", "timestamp": "2099-01-01T00:01:00Z", "payload": {"type": "message", "role": "assistant", "phase": "final_answer", "content": [{"type": "output_text", "text": "Child worked on line_a"}]}},
+        ])
+        dump(self.logs / f"rollout-2026-{EMPTY_CHILD}.jsonl", [
+            {"type": "session_meta", "payload": {"id": EMPTY_CHILD, "parent_thread_id": PARENT}},
+        ])
+        dump(self.logs / "rollout-2026-corrupt.jsonl", [{"bad": "line"}])
+        (self.logs / "rollout-2026-broken.jsonl").write_text("{not json\n", encoding="utf-8")
+
+        # s0: --all-tasks --auto-children (no manual listing of line_a/line_b/shared_util or CHILD!)
+        self.call("capture", "s0", "--host", "codex", "--thread", PARENT, "--all-tasks", "--auto-children")
+        m0 = json.loads(self.call("show", "s0"))
+        self.assertTrue({"main", "assets", "line_a", "line_b", "shared_util"}.issubset(set(m0["tasks"])))
+        for rel in (
+            "runs/main/main.py", "runs/line_a/product.py", "runs/line_b/b.py",
+            "runs/shared_util/energy.py", "runs/unregistered_dir/helper.py", "scripts/proj_helper.py",
+        ):
+            self.assertIn(rel, m0["files"], rel)
+        for skipped in ("cache_tmp.sqlite", "secrets.key", "self_eval/skip.txt"):
+            self.assertNotIn(skipped, m0["files"], skipped)
+        self.assertEqual([c["session"] for c in m0["children"]], [CHILD])
+        self.assertEqual(m0["children"][0]["task"], "auto")
+        self.assertEqual([u["session"] for u in m0["unresolved_children"]], [EMPTY_CHILD])
+
+        # s1: modify line_a/product.py, add dynamic task line_c, delete shared_util/energy.py
+        (p / "runs/line_a/product.py").write_text("print('a v2')\n", encoding="utf-8")
+        project.add(p, "line_c", "Dynamic product C")
+        (p / "runs/line_c/c.py").write_text("print('c v1')\n", encoding="utf-8")
+        (p / "runs/shared_util/energy.py").unlink()
+        self.call("capture", "s1", "--host", "codex", "--thread", PARENT, "--all-tasks", "--auto-children", "--related-to", "s0")
+
+        m1 = json.loads(self.call("show", "s1"))
+        def _blob(manifest, rel):
+            return (p / "trajectory/_files" / manifest["files"][rel]).read_text(encoding="utf-8")
+        self.assertEqual(_blob(m0, "runs/line_a/product.py"), "print('a v1')\n")
+        self.assertEqual(_blob(m1, "runs/line_a/product.py"), "print('a v2')\n")
+        self.assertEqual(_blob(m0, "runs/shared_util/energy.py"), "print('energy v1')\n")
+        self.assertEqual(_blob(m1, "runs/line_c/c.py"), "print('c v1')\n")
+        self.assertIn("line_c", m1["tasks"])
+        changed_paths = {c["path"] for c in m1["changes"]}
+        self.assertTrue({"runs/line_a/product.py", "runs/line_c/c.py", "runs/shared_util/energy.py"}.issubset(changed_paths), changed_paths)
+        self.call("verify")
+
+    def test_auto_children_agy_without_handoff(self):
+        agy_home = self.root / "agy_home"
+        p_id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        c_ok = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        c_miss = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        def _agy_log(cid, rows):
+            f = agy_home / "brain" / cid / ".system_generated/logs/transcript.jsonl"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            dump(f, rows)
+        _agy_log(p_id, [
+            {"type": "USER_INPUT", "source": "USER_EXPLICIT", "created_at": "2099-01-01T00:00:00Z", "step_index": 0, "content": "<USER_REQUEST>Start</USER_REQUEST>"},
+            {"type": "PLANNER_RESPONSE", "created_at": "2099-01-01T00:00:05Z", "step_index": 1, "tool_calls": [{"name": "invoke_subagent"}, {"name": "invoke_subagent"}]},
+            {"type": "GENERIC", "created_at": "2099-01-01T00:00:06Z", "step_index": 2, "content": f"created {c_ok}"},
+            {"type": "GENERIC", "created_at": "2099-01-01T00:00:06Z", "step_index": 3, "content": f"created {c_miss}"},
+        ])
+        _agy_log(c_ok, [
+            {"type": "PLANNER_RESPONSE", "created_at": "2099-01-01T00:00:10Z", "step_index": 0, "content": "Child analysis done"},
+        ])
+        with patch.dict(os.environ, AGY_HOME=str(agy_home)):
+            self.call("capture", "ag0", "--host", "agy", "--thread", p_id, "--all-tasks", "--auto-children")
+        m = json.loads(self.call("show", "ag0"))
+        self.assertEqual([c["session"] for c in m["children"]], [c_ok])
+        self.assertEqual([u["session"] for u in m["unresolved_children"]], [c_miss])
+

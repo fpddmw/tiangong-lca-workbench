@@ -387,6 +387,77 @@ class PrepareRunTests(unittest.TestCase):
         self.assertEqual(self._sh("prepare_run.py", ["--log-human", str(run_dir), "--turn", "0", "--kind", "ops_fix", "--minutes", "1", "--summary", "blocked"]).returncode, 2)
         self.assertEqual(target.read_text(encoding="utf-8"), "")
 
+    def test_m1_docs_autonomous_and_timeline_export_isolation(self):
+        # Verify M1 docs contain no contradictory mandatory Gate 1-3 / 1-page Decision Card rules
+        import re
+        m1 = REPO_ROOT / "methods/tiangong-multiproduct"
+        for rel_p in ("AGENTS.md", "docs/production-defaults.md", "skills/lca-production/SKILL.md"):
+            txt = (m1 / rel_p).read_text(encoding="utf-8")
+            self.assertIsNone(re.search(r"Gate\s*[123]|一页纸决策卡", txt), rel_p)
+
+        # Prepare M1, create multi-location scripts (work/scripts/shared.py, main, line_a), sync & capture --all-tasks
+        r1 = self.root / "R_M1_AUTO"
+        res = pr.prepare_run(method_id="tiangong-multiproduct", run_id="R_M1_AUTO", task_file=self.task, materials_dir=self.pub, out_dir=r1, probe_env=False)
+        work, pdir = r1 / "work", Path(res["projects_dir"])
+        env = {"TIANGONG_LCA_PROJECTS_DIR": str(pdir)}
+        for cmd in (["init", "ent", "Enterprise"], ["add", "ent", "main", "Main"], ["add", "ent", "assets", "Assets"], ["add", "ent", "line_a", "Line A"]):
+            self.assertEqual(self._sh("project.py", cmd, env).returncode, 0)
+        _write(work / "scripts/shared.py", "shared = 1\n")
+        _write(pdir / "ent/runs/main/main.py", "main = 1\n")
+        _write(pdir / "ent/runs/line_a/product.py", "line_a = 1\n")
+        _write(pdir / "ent/self_eval/note.md", "INTERNAL_SELF_EVAL\n")
+        pr.log_human(r1, turn=0, kind="goal_setting", minutes=1.0, summary="HUMAN_LOG_SECRET_MARKER")
+        pr.sync_assets(r1, "ent")
+
+        # Synthetic Codex parent + child thread for timeline=["s0"] export check
+        codex_home = self.root / "codex_home"
+        sess_dir = codex_home / "sessions/2026"
+        sess_dir.mkdir(parents=True)
+        pid = "11111111-1111-4111-8111-111111111199"
+        cid = "22222222-2222-4222-8222-222222222299"
+        _write(sess_dir / f"rollout-2026-{pid}.jsonl", "\n".join(json.dumps(x) for x in [
+            {"type": "session_meta", "payload": {"id": pid, "parent_thread_id": None}},
+            {"type": "response_item", "timestamp": "2099-01-01T00:00:00Z", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Start enterprise study"}]}},
+        ]) + "\n")
+        _write(sess_dir / f"rollout-2026-{cid}.jsonl", "\n".join(json.dumps(x) for x in [
+            {"type": "session_meta", "payload": {"id": cid, "parent_thread_id": pid}},
+            {"type": "response_item", "timestamp": "2099-01-01T00:01:00Z", "payload": {"type": "message", "role": "assistant", "phase": "final_answer", "content": [{"type": "output_text", "text": "Subagent finished"}]}},
+        ]) + "\n")
+        cap = self._sh("trace.py", ["capture", "ent", "s0", "--host", "codex", "--thread", pid, "--all-tasks", "--auto-children"], {**env, "CODEX_HOME": str(codex_home)})
+        self.assertEqual(cap.returncode, 0, cap.stderr)
+        m0 = json.loads((pdir / "ent/trajectory/s0/manifest.json").read_text(encoding="utf-8"))
+        for f in ("runs/assets/work/scripts/shared.py", "runs/main/main.py", "runs/line_a/product.py"):
+            self.assertIn(f, m0["files"], f)
+        self.assertEqual([c["session"] for c in m0["children"]], [cid])
+
+        # Freeze & export with timeline=["s0"] produces sanitized history/events.jsonl with child events & excludes human_log/self_eval/assets
+        plan = {
+            "release": {"project": "ent", "version": "v1", "owner": "lead", "limitations": "synthetic no numeric models"},
+            "scope": "Synthetic history check", "boundary": "cradle-to-gate", "indicators": ["EF3.1-25"],
+            "products": [{"id": "A", "unit": "kg"}],
+            "tasks": {
+                "main": {"role": "active", "label": "s0", "products": ["A"], "depends_on": [], "reason": "Main"},
+                "line_a": {"role": "history", "label": "s0", "reason": "Product line A"},
+                "assets": {"role": "history", "label": "s0", "reason": "Assets history"},
+            },
+            "expected_models": [], "materials": ["s0"], "timeline": ["s0"],
+        }
+        pp = _write(r1 / "record/plan.json", json.dumps(plan))
+        fz = self._sh("production_release.py", ["freeze", "ent", "v1", str(pp), "--owner", "lead"], env)
+        self.assertEqual(fz.returncode, 0, fz.stderr)
+        sha = json.loads(fz.stdout)
+        self.assertEqual(self._sh("production_release.py", ["verify", "ent", "v1", sha], env).returncode, 0)
+        pkg = r1 / "delivery/v1"
+        self.assertEqual(self._sh("production_release.py", ["export-pkg", "ent", "v1", "--out", str(pkg), "--branch", "experiment"], env).returncode, 0)
+        self.assertTrue(production_audit.hygiene_scan(pkg)["ok"])
+        self.assertTrue((pkg / "history/events.jsonl").is_file())
+        ev_rows = [json.loads(line) for line in (pkg / "history/events.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertTrue(any(e.get("actor") == "user" for e in ev_rows))
+        self.assertTrue(any(e.get("actor") == "subagent" for e in ev_rows))
+        pkg_text = "\n".join(f.read_text(encoding="utf-8", errors="ignore") for f in pkg.rglob("*") if f.is_file())
+        for secret_marker in ("HUMAN_LOG_SECRET_MARKER", "INTERNAL_SELF_EVAL", "shared = 1", "line_a = 1"):
+            self.assertNotIn(secret_marker, pkg_text)
+
 
 if __name__ == "__main__":
     unittest.main()
