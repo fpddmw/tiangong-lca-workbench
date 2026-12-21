@@ -263,7 +263,9 @@ def cmd_calculate(args: argparse.Namespace) -> int:
         if not required.is_file():
             print(f"error: missing expected output: {required}", file=sys.stderr)
             return 1
-        json.loads(required.read_text(encoding="utf-8"))
+        if not isinstance(json.loads(required.read_text(encoding="utf-8")), dict):
+            print(f"error: expected JSON object in output: {required}", file=sys.stderr)
+            return 1
     lcia_data = _neutralize_output_dir(lcia_path, out_dir.name)
     if contrib_path.is_file():
         contrib_data = _neutralize_output_dir(contrib_path, out_dir.name)

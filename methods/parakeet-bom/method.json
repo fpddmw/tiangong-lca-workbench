@@ -1,0 +1,9 @@
+{
+  "schema": "lca-method/1",
+  "id": "parakeet-bom",
+  "name": "Amazon Parakeet Two-Stage Semantic BOM Linking (Tiangong Backend)",
+  "version": "1.0.0",
+  "project_root_mode": "operator_record",
+  "use_default_acquisition_skills": true,
+  "mount_operator_bin": false
+}

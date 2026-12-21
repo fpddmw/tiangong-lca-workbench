@@ -143,7 +143,7 @@ def _validate_and_normalize(doc):
             raise ValueError(f"Unsupported Waste flow direction in {label}: expected 'Output', got {direction!r}")
         if flow_type == "Product flow" and direction != "Input":
             raise ValueError(f"Unsupported Product flow direction in {label}: expected 'Input', got {direction!r}")
-        if flow_type == "Elementary flow" and (row.get("process_uuid") or row.get("process_version")):
+        if flow_type == "Elementary flow" and (row.get("process_uuid") not in (None, "") or row.get("process_version") not in (None, "")):
             raise ValueError(f"Elementary flow must not specify supplier process_uuid/process_version in {label}")
         proc_u = _require_uuid(row.get("process_uuid"), f"{label}.process_uuid") if flow_type != "Elementary flow" else None
         proc_v = _require_ver(row.get("process_version"), f"{label}.process_version") if flow_type != "Elementary flow" else None
@@ -289,7 +289,7 @@ def _validate_doc(kind, file_path):
     data = (env.get("data") or {}) if isinstance(env, dict) else {}
     val = data.get("validation") if isinstance(data.get("validation"), dict) else data
     issues = val.get("issues") or []
-    count = val.get("issue_count") if isinstance(val.get("issue_count"), int) else len(issues)
+    count = val.get("issue_count") if (not isinstance(val.get("issue_count"), bool) and isinstance(val.get("issue_count"), int)) else len(issues)
     return {"exit_code": rc, "ok": val.get("ok"), "status": val.get("status") or env.get("status"), "outcome": env.get("outcome"), "issue_count": count}
 
 
@@ -307,13 +307,15 @@ def compile_bom(linked_path, out_dir, local_dir=None, calculate=False):
 
     dataset_refs = [{"file": f"datasets/{f}"} for f in ("assembly_process.json", "product_flow.json", "flow_property.json", "unit_group.json")]
     allow_remote = True
+    dst_local = ds_dir / "local"
+    if dst_local.is_symlink() or dst_local.is_file():
+        dst_local.unlink()
+    elif dst_local.exists():
+        shutil.rmtree(dst_local)
     if local_dir:
         src_dir = Path(local_dir)
         if not src_dir.is_dir() or src_dir.is_symlink():
             raise ValueError(f"--local-datasets-dir is not a regular directory: {local_dir}")
-        dst_local = ds_dir / "local"
-        if dst_local.exists():
-            shutil.rmtree(dst_local)
         dst_local.mkdir(parents=True, exist_ok=True)
         for src in sorted(src_dir.glob("*.json")):
             if src.is_symlink() or not src.is_file():
@@ -358,8 +360,8 @@ def compile_bom(linked_path, out_dir, local_dir=None, calculate=False):
         summary["calculated"] = True
         summary["validation"] = {"process": _validate_doc("process", ds_dir / "assembly_process.json"), "model": _validate_doc("model", ds_dir / "model.json")}
         for fn in ("prepared.json", "result.json", "lcia_25.json"):
-            if json.loads((out_p / fn).read_text(encoding="utf-8")) is None:
-                raise RuntimeError(f"Null JSON in calculation artifact: {fn}")
+            if not isinstance(json.loads((out_p / fn).read_text(encoding="utf-8")), dict):
+                raise RuntimeError(f"Expected JSON object in calculation artifact: {fn}")
         summary["triplet_ready"] = True
     (out_p / "compile_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return summary

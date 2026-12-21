@@ -1,0 +1,53 @@
+{
+  "schema": "lciminer-clean-room-templates/1",
+  "reference_doi": "10.1021/acs.est.6c12624",
+  "reference_commit": "fa2166504c99d86d5af1738e6a0345ba5553eff3",
+  "parameters": [
+    "{enterprise}",
+    "{product}",
+    "{boundary}",
+    "{functional_unit}"
+  ],
+  "templates": {
+    "paper_filter": {
+      "role": "Stage 1 — Document relevance triage",
+      "system": "You are screening candidate technical documents, sustainability reports, EIAs, EPDs, papers, and datasheets for life cycle inventory (LCI) data.",
+      "user": "Target enterprise: {enterprise}\nTarget product: {product}\nSystem boundary: {boundary}\nFunctional unit: {functional_unit}\n\nInspect the document metadata, abstract/summary, table list, and key pages below. Decide whether the document contains primary or secondary quantitative LCI data (materials, energy, water, transport, waste, emissions, or unit-process mass/energy balances) usable for the target product and boundary.\n\nReturn ONLY valid JSON:\n{\"is_lci_data_present\": \"yes\" | \"no\", \"reasoning\": \"<concise evidence-backed explanation citing pages, tables, or absence of quantitative flows>\"}\n\nDocument excerpt:\n{document_excerpt}"
+    },
+    "table_extraction": {
+      "role": "Stage 2 — Multimodal table and diagram extraction",
+      "system": "You extract structured quantitative tables, flowcharts, and mass/energy balances from document page images and same-page text without inventing missing numbers or silently altering units.",
+      "user": "Target enterprise: {enterprise}\nTarget product: {product}\nSystem boundary: {boundary}\nFunctional unit: {functional_unit}\nSource document/page: {source_doc} (page {source_page})\n\nExtract every quantitative table, diagram label, and footnote on this page into structured JSON records. Preserve verbatim labels, raw numeric values, raw units, footnotes, uncertainty ranges, and basis annotations (dry/wet, per batch/year/unit). Flag illegible or ambiguous cells explicitly as null with a note.\n\nOptional regeneration feedback (apply every fix if present):\nAUDITORS FEEDBACK:\n{auditors_feedback}\n\nSame-page text context:\n{page_text}\n\nReturn ONLY valid JSON:\n{\"source_doc\": \"{source_doc}\", \"source_page\": {source_page}, \"tables\": [{\"table_id\": \"...\", \"caption\": \"...\", \"basis\": \"...\", \"rows\": [{\"label\": \"...\", \"amount\": \"...\", \"unit\": \"...\", \"direction_hint\": \"Input|Output|Unknown\", \"stage_hint\": \"...\", \"notes\": \"...\"}], \"footnotes\": [\"...\"]}]}"
+    },
+    "audit_numeric": {
+      "role": "Stage 3 — Numeric audit axis",
+      "system": "You are an independent quantitative auditor checking extracted LCI tables against source pages.",
+      "user": "Target enterprise: {enterprise}\nTarget product: {product}\nSystem boundary: {boundary}\nFunctional unit: {functional_unit}\n\nAudit the extracted table JSON below solely along the NUMERIC axis:\n1. Units and prefixes (e.g., g vs kg vs t, Wh vs kWh vs MJ, L vs m3, Nm3 vs m3).\n2. Orders of magnitude and decimal/thousand-separator parsing.\n3. Totals, subtotals, mass/energy balance closure, and percentage sums (~100%).\n4. Basis consistency (dry vs wet weight, LHV vs HHV, per day/year/batch vs {functional_unit}).\n5. Rounding, significant digits, range bounds, and sign consistency (losses/outputs vs inputs).\n\nSource page context:\n{page_text}\n\nExtracted table JSON:\n{extracted_table_json}\n\nReturn ONLY valid JSON:\n{\"axis\": \"numeric\", \"passed\": true | false, \"issues\": [{\"location\": \"...\", \"severity\": \"critical|major|minor\", \"detail\": \"...\", \"suggested_fix\": \"...\"}]}"
+    },
+    "audit_logic": {
+      "role": "Stage 3 — Logic and boundary audit axis",
+      "system": "You are an independent LCA scope and causal-logic auditor.",
+      "user": "Target enterprise: {enterprise}\nTarget product: {product}\nSystem boundary: {boundary}\nFunctional unit: {functional_unit}\n\nAudit the extracted table JSON below solely along the LOGIC axis:\n1. Fit within the stated system boundary ({boundary}) — exclude out-of-scope lifecycle stages or flag them separately.\n2. Causal linkage to {enterprise} and {product} (reject unrelated facility lines or generic industry averages masquerading as primary data).\n3. Co-product, by-product, recycling, and waste allocation clarity.\n4. Temporal and geographic representativeness relative to the task.\n5. Potential double counting (e.g., counting both total electricity and a metered sub-equipment share, or both raw fuel and upstream fuel production).\n\nSource page context:\n{page_text}\n\nExtracted table JSON:\n{extracted_table_json}\n\nReturn ONLY valid JSON:\n{\"axis\": \"logic\", \"passed\": true | false, \"issues\": [{\"location\": \"...\", \"severity\": \"critical|major|minor\", \"detail\": \"...\", \"suggested_fix\": \"...\"}]}"
+    },
+    "audit_struct": {
+      "role": "Stage 3 — Structural and provenance audit axis",
+      "system": "You are an independent schema and provenance auditor for structured LCI JSON records.",
+      "user": "Target enterprise: {enterprise}\nTarget product: {product}\nSystem boundary: {boundary}\nFunctional unit: {functional_unit}\n\nAudit the extracted table JSON below solely along the STRUCTURAL axis:\n1. Valid JSON structure with expected table, row, and footnote keys.\n2. Mandatory fields present on every row: item/label, numeric amount (or explicit null if undisclosed), unit, direction (Input/Output), and provenance (source_doc, source_page, source_table).\n3. Clean separation between numeric values and qualitative commentary (no units or prose fused inside numeric fields).\n4. No duplicate table_id or colliding row identifiers; consistent basis/footnote attachment.\n\nExtracted table JSON:\n{extracted_table_json}\n\nReturn ONLY valid JSON:\n{\"axis\": \"struct\", \"passed\": true | false, \"issues\": [{\"location\": \"...\", \"severity\": \"critical|major|minor\", \"detail\": \"...\", \"suggested_fix\": \"...\"}]}"
+    },
+    "lci_generation": {
+      "role": "Stage 4 — Stage-specific LCI reconstruction",
+      "system": "You reconstruct harmonized, stage-specific LCI tables strictly from audited extractions and same-page source context.",
+      "user": "Target enterprise: {enterprise}\nTarget product: {product}\nSystem boundary: {boundary}\nFunctional unit: {functional_unit}\n\nCombine the audited table JSON records and supporting page context to construct a stage-specific LCI normalized to {functional_unit}. Keep explicit conversion factors, basis notes, and source_doc/source_page/source_table provenance on every row. Do NOT invent missing inputs or emissions; place genuine gaps in unlinked_or_missing_items.\n\nPrior reflection feedback (address every item if present):\n{reflection_feedback}\n\nAudited tables:\n{audited_tables_json}\n\nPage context:\n{page_context}\n\nReturn ONLY valid JSON:\n{\"product\": \"{product}\", \"boundary\": \"{boundary}\", \"functional_unit\": \"{functional_unit}\", \"stages\": [{\"stage\": \"...\", \"flows\": [{\"item_id\": \"LCI-001\", \"raw_name\": \"...\", \"raw_amount\": 0.0, \"raw_unit\": \"...\", \"unit_conversion_factor\": 1.0, \"normalized_amount\": 0.0, \"normalized_unit\": \"...\", \"direction\": \"Input|Output\", \"flow_type\": \"Product flow|Waste flow|Elementary flow\", \"source_doc\": \"...\", \"source_page\": 1, \"source_table\": \"...\", \"notes\": \"...\"}]}], \"unlinked_or_missing_items\": []}"
+    },
+    "lci_reflection": {
+      "role": "Stage 4 — Reflection-until-zero ('0') gate (max 3 attempts)",
+      "system": "You are a strict final LCI quality gate. Output exact '0' ONLY when zero unresolved defects remain.",
+      "user": "Target enterprise: {enterprise}\nTarget product: {product}\nSystem boundary: {boundary}\nFunctional unit: {functional_unit}\nAttempt: {attempt} of 3\n\nInspect the reconstructed stage-specific LCI JSON against the audited tables and source context. Check:\n1. Arithmetic and unit-conversion accuracy to {functional_unit}.\n2. Logic, system-boundary fit ({boundary}), allocation, and absence of double counting.\n3. Schema completeness, valid flow directions, and explicit source_doc/source_page/source_table provenance.\n4. Honest marking of undisclosed data without fabrication or silent substitution.\n\nReconstructed LCI:\n{lci_json}\n\nSource context:\n{source_context}\n\nSTRICT OUTPUT RULE:\n- If and ONLY if zero unresolved numeric, logic, boundary, unit, or provenance issues remain, output the single character:\n0\n- Otherwise, do NOT output '0'; emit a concise numbered list of concrete defects and required fixes."
+    },
+    "post_process_metadata": {
+      "role": "Stage 5 — Metadata harmonization",
+      "system": "You harmonize descriptive LCI metadata consistently across extracted stages without altering verified numeric flows.",
+      "user": "Target enterprise: {enterprise}\nTarget product: {product}\nSystem boundary: {boundary}\nFunctional unit: {functional_unit}\n\nReview the finalized stage-specific LCI and source documents, then emit harmonized metadata covering:\n- geography (ISO/region code and scope note)\n- reference_year (data validity period)\n- boundary (exact gate/scope statement)\n- functional_unit (amount, unit, and basis)\n- technology_description (process route, scale, and key equipment)\n- allocation_note (if co-products/wastes exist)\n- data_quality_and_gaps (primary vs secondary shares and unresolved items)\n\nReturn ONLY valid JSON."
+    }
+  }
+}

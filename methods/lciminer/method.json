@@ -1,0 +1,9 @@
+{
+  "schema": "lca-method/1",
+  "id": "lciminer",
+  "name": "LCIMiner Multimodal Extraction & Audit-Reflection Workflow (ES&T 2026)",
+  "version": "1.0.0",
+  "project_root_mode": "operator_record",
+  "use_default_acquisition_skills": true,
+  "mount_operator_bin": false
+}

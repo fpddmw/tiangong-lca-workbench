@@ -20,7 +20,7 @@
 - **天工查库与 TIDAS 校验**：统一走 [common-capabilities.md](common-capabilities.md) 的只读 `tiangong-lca dataset` 命令（严禁未经授权执行远端写入或 `tiangong-lca study` 云端写操作）。
 - **本地矩阵求解**：优先走 `scripts/tiangong_bridge.py`（`doctor` / `methods` / `calculate`）。在 `request.json` 中省略 `methods`、留空或写入 `"EF3.1-25"` 会自动解析为全部 25 项已核验 EF3.1 方法。
 - **公开文献与附件获取**：优先使用 `.agents/skills/` 中已挂载的 5 个默认获取工具及宿主可用检索工具，严格区分 `access_restricted` 与 `not_disclosed`。
-- **CLI 调用注意**：上游 `bin/lca-skills` 使用 `python` 命令；若宿主仅提供 `python3`，请改用 `python3 -m lca_tools.cli`。
+- **CLI 调用注意**：上游 `bin/lca-skills` 使用 `python` 命令；macOS 等宿主常缺失 `python`，请一律改用 `python3 -m lca_tools.cli`。
 
 ## 3. 原生停顿门与反保姆底线
 
@@ -31,3 +31,10 @@
   - 工具报错、脚本调试、平衡不闭合排查、数据库检索、TIDAS 组装、参数校验与本地求解失败等技术细节一律由 Agent 自行定位修复，不得向用户索取琐碎操作代劳。
   - 若上游缺失可选软件（openLCA、Brightway、GREET），必须如实报告缺失，不得伪造调用结果；不得将“环境连通”表述为“科学合规已验证”。
   - 产物中严禁写入本机家目录绝对路径（`/Users/...`、`/home/...`）、密钥或指向工作区外的符号链接。
+
+## 4. 企业级多产品委托组织
+
+- 当委托涉及同一企业下的多款产品或型号时，在 `lca/studies/` 下按产品建立独立研究目录（或在单一研究目录内维护按产品/场景分行的台账）。
+- 显式分离企业级共享信息（工厂能耗、公用工程、运输路线）与各产品专属清单及假设，避免跨产品混淆或重复计入。
+- 每个产品分别运行 `python3 scripts/tiangong_bridge.py calculate`，将各自标准求解三件套（`prepared.json`、`result.json`、`lcia_25.json`）输出至 `deliverables/models/<case_id>/`。
+- 上游工具命令统一使用 `python3 -m lca_tools.cli`（避免 macOS 等宿主缺失 `python` 可执行文件导致失败）。

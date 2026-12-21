@@ -1,7 +1,7 @@
 {
   "schema": "lca-method/1",
-  "id": "bom-linking",
-  "name": "Two-Stage Semantic BOM & Activity Linking",
+  "id": "ai-agents-for-lca",
+  "name": "AI-Agents-for-LCA Adversarial Self-Play (Nature Electronics 2026)",
   "version": "1.0.0",
   "project_root_mode": "operator_record",
   "use_default_acquisition_skills": true,

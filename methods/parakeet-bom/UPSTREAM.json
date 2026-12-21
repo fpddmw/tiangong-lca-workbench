@@ -1,0 +1,16 @@
+{
+  "upstream_url": "https://github.com/amazon-science/carbon-assessment-with-ml",
+  "commit": "45b912a90fd79db6cf35a70af17771d827c83592",
+  "license": "Apache-2.0",
+  "verbatim_files": [
+    "LICENSE.txt",
+    "NOTICE.txt"
+  ],
+  "extracted_prompts": [
+    "text_clean_prompt",
+    "reference_prods_prompt",
+    "best_eif_prompt"
+  ],
+  "extracted_from": "parakeet/src/prompts.py",
+  "adaptation_boundary": "Replaces upstream ecoinvent Excel tables, AWS Bedrock/LangChain orchestration, and gte-large embedding lookup with read-only Tiangong public DB retrieval (bom_linker.py) and local 25-axis EF3.1 matrix solving (bom_to_tidas.py). Upstream public acquisition via infra/acquisition-skills/ produces the flat BOM list while preserving Parakeet's authentic flat-BOM modeling assumption."
+}

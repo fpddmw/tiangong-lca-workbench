@@ -1,0 +1,8 @@
+{
+  "upstream_url": "https://github.com/Wang-Yulong-XMU/LCIMiner",
+  "commit": "fa2166504c99d86d5af1738e6a0345ba5553eff3",
+  "doi": "10.1021/acs.est.6c12624",
+  "license_status": "unspecified_public_academic_repo",
+  "implementation_mode": "clean-room implementation of published 5-stage workflow, 3-axis audit loop, and reflection-until-zero ('0') protocol (zero verbatim upstream .py code copied)",
+  "adaptation_boundary": "Generalizes the published aquaculture-oriented prompts into domain-neutral templates parameterized by {enterprise}, {product}, {boundary}, and {functional_unit}; delegates candidate document retrieval to the 5 default infra/acquisition-skills/ tools; replaces proprietary VLM/PDF pipelines with host native PDF/multimodal reading plus graceful scripts/pdf_page_helper.py (fitz/pypdf/pdftoppm optional, exiting 0 with page text fallback when rasterizers are absent); and bridges audited LCI tables to Tiangong 0.4.6 public background lookup plus the pure-stdlib scripts/lci_to_tidas.py 25-axis EF3.1 solver."
+}

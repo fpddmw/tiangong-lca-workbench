@@ -1,0 +1,26 @@
+{
+  "upstream_url": "https://github.com/iamZhihanZhang/AI-Agents-for-LCA",
+  "commit": "c14e3a698ea17bea17985af5905583b7653e21f4",
+  "doi": "10.1038/s41928-026-01653-w",
+  "license": "BSD-3-Clause (root LICENSE) + per-file SPDX LicenseRef-AI-Agents-for-LCA-Noncommercial (non-commercial academic research use)",
+  "upstream_source_prefix": "agents_for_lifecycle_inventory/agentic_lci/",
+  "vendored_reference_files": [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "upstream_ref/agents/lca_agent.py",
+    "upstream_ref/agents/stakeholder_agent.py",
+    "upstream_ref/agents/self_play.py",
+    "upstream_ref/schemas/__init__.py",
+    "upstream_ref/schemas/delta_lca.py",
+    "upstream_ref/schemas/electronics.py",
+    "upstream_ref/schemas/living_sustainability.py"
+  ],
+  "excluded_upstream_artifacts": [
+    "Binary images, notebooks, model weights, .env.example",
+    "llm_adapters/ (OpenAI/Gemini proprietary API wrappers)",
+    "mcp/ and retrieval/vision/ (Roboflow/SAM/Tesseract wrappers)",
+    "retrieval/web/electricity.py (Electricity Maps API wrapper)",
+    "schemas/electronics_gwp.py (static electronics GWP dict)"
+  ],
+  "adaptation_boundary": "Native Codex/Antigravity sessions host LCAAgent (main session: design_schema and read-only critique) and StakeholderAgent (isolated subagent spawned per round: fill). Proprietary OpenAI/Google/Roboflow/Electricity Maps APIs are replaced by the five infra/acquisition-skills/ tools plus native multimodal PDF/image reading, and the upstream static electronics GWP dict is replaced by Tiangong 0.4.6 public database lookup plus the local stdlib scripts/inventory_to_tidas.py 25-axis EF3.1 solver."
+}

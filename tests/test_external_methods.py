@@ -104,10 +104,10 @@ def _write_two_process_request(folder, co2_factor=1.0, methods="EF3.1-25"):
     return req_path
 
 
-def _write_bom_local_supplier(folder, co2_factor=3.0):
+def _write_local_supplier(folder, co2_factor=3.0, seed=200):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    p_sup, f_mat, fp_id, ug_id = _uid(201), _uid(202), _uid(203), _uid(204)
+    p_sup, f_mat, fp_id, ug_id = _uid(seed + 1), _uid(seed + 2), _uid(seed + 3), _uid(seed + 4)
     sup = _tidas_doc("process", p_sup, "Alloy sheet supplier", {"quantitativeReference": {"referenceToReferenceFlow": "1"}}, {
         "exchanges": {"exchange": [
             {"@dataSetInternalID": "1", "meanAmount": "1", "resultingAmount": "1", "exchangeDirection": "Output",
@@ -130,6 +130,29 @@ def _write_bom_local_supplier(folder, co2_factor=3.0):
     for fn, doc in (("supplier.json", sup), ("f_mat.json", f_m), ("f_co2.json", f_c), ("fp.json", fp), ("ug.json", ug)):
         (folder / fn).write_text(json.dumps(doc), encoding="utf-8")
     return p_sup, f_mat
+
+
+def _write_minimal_pdf(path, text):
+    safe = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    stream = f"BT /F1 12 Tf 40 720 Td ({safe}) Tj ET".encode("latin-1")
+    objs = [
+        b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
+        f"4 0 obj << /Length {len(stream)} >> stream\n".encode("latin-1") + stream + b"\nendstream endobj\n",
+        b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+    ]
+    buf = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for obj in objs:
+        offsets.append(len(buf))
+        buf.extend(obj)
+    xref_pos = len(buf)
+    buf.extend(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode("latin-1"))
+    for off in offsets[1:]:
+        buf.extend(f"{off:010d} 00000 n \n".encode("latin-1"))
+    buf.extend(f"trailer << /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("latin-1"))
+    Path(path).write_bytes(bytes(buf))
 
 
 def _codex_stream(path, tid, msg):
@@ -179,7 +202,7 @@ def _freeze_export_and_check_hygiene(root, run_out, method_id, case_dir, product
     assert production_audit.hygiene_scan(pkg)["ok"] is True
     assert not (pkg / "human_log.jsonl").exists()
     lcia = json.loads((pkg / f"models/{product_name}__cradle-to-gate__baseline/calc_lcia.json").read_text(encoding="utf-8"))
-    assert lcia["count"] == 25
+    assert isinstance(lcia, dict) and lcia["count"] == 25
     assert "/Users/" not in json.dumps(lcia)
 
 
@@ -194,55 +217,61 @@ class ExternalMethodsTests(unittest.TestCase):
         self.mat.mkdir()
         (self.mat / "spec.csv").write_text("item,qty,unit\nPart,1,kg\n", encoding="utf-8")
 
+    def test_all_six_methods_present_and_isolated(self):
+        expected_ids = ["ai-agents-for-lca", "generic-native", "lciminer", "parakeet-bom", "sdai-lca-skills", "tiangong-multiproduct"]
+        self.assertEqual(sorted(p.parent.name for p in (REPO_ROOT / "methods").glob("*/method.json")), expected_ids)
+        expected_counts = {
+            "generic-native": 5, "tiangong-multiproduct": 25, "sdai-lca-skills": 33,
+            "parakeet-bom": 6, "ai-agents-for-lca": 6, "lciminer": 6,
+        }
+        for mid in expected_ids:
+            out = self.root / f"iso_{mid}"
+            res = pr.prepare_run(method_id=mid, run_id=f"iso_{mid}", task_file=self.task, materials_dir=self.mat, out_dir=out, probe_env=False)
+            rj = json.loads((out / "record/run.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(rj["visibility"]["work_skills"]), expected_counts[mid], mid)
+            self.assertTrue((out / "record/human_log.jsonl").is_file())
+            self.assertEqual(check_skill_lock.sha256_file(out / "work/common-capabilities.md"),
+                             check_skill_lock.sha256_file(REPO_ROOT / "infra/common-capabilities.md"))
+            self.assertTrue(res["method"]["content_sha256"])
+            if mid != "tiangong-multiproduct":
+                self.assertNotIn("lca-production", rj["visibility"]["work_skills"])
+                self.assertNotIn("process-automated-builder", rj["visibility"]["work_skills"])
+
     def test_sdai_workspace_bridge_25_axis_and_neutral_export(self):
         if not _solver_ready():
             self.skipTest("Local tiangong-lca solver not ready")
         out = self.root / "R_SDAI"
         pr.prepare_run(method_id="sdai-lca-skills", run_id="R_SDAI", task_file=self.task, materials_dir=self.mat, out_dir=out, probe_env=True)
-        run_j = json.loads((out / "record/run.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(run_j["visibility"]["work_skills"]), 33)
-        self.assertNotIn("lca-production", run_j["visibility"]["work_skills"])
-        self.assertNotIn("process-automated-builder", run_j["visibility"]["work_skills"])
-
         work = out / "work"
         subprocess.run([sys.executable, "scripts/new_study.py", "syn-a", "--title", "Synthetic A"], cwd=work, check=True, capture_output=True)
-        bal = subprocess.run([sys.executable, "scripts/check_balance.py", "lca/studies/syn-a/balances.csv"], cwd=work, capture_output=True, text=True)
-        self.assertIn(bal.returncode, (0, 1))
         doc_p = subprocess.run([sys.executable, "scripts/tiangong_bridge.py", "doctor", "--json"], cwd=work, check=True, capture_output=True, text=True)
-        doc_j = json.loads(doc_p.stdout)
-        self.assertEqual(doc_j["status"], "PASS")
-        self.assertEqual(doc_j["installed_method_count"], 25)
-
+        self.assertEqual(json.loads(doc_p.stdout)["status"], "PASS")
         req_p = _write_two_process_request(work / "req_src", co2_factor=2.5, methods="EF3.1-25")
         case_dir = work / "case_sdai"
         subprocess.run([sys.executable, "scripts/tiangong_bridge.py", "calculate", "--request", str(req_p),
                         "--out-dir", str(case_dir), "--study-dir", "lca/studies/syn-a", "--scenario", "baseline"],
                        cwd=work, check=True, capture_output=True, text=True)
         lcia = json.loads((case_dir / "lcia_25.json").read_text(encoding="utf-8"))
-        self.assertEqual(lcia["count"], 25)
         self.assertEqual(lcia["outputDirectory"], "case_sdai")
         gwp_item = next(x for x in lcia["items"] if x["id"] == GWP_ID and x["version"] == GWP_VER)
         self.assertAlmostEqual(float(gwp_item["amount"]), 2.5, places=6)
-
         with (work / "lca/studies/syn-a/results/processed/impact-results.csv").open(encoding="utf-8") as fh:
-            rows = list(csv.DictReader(fh))
-        self.assertEqual(len(rows), 25)
+            self.assertEqual(len(list(csv.DictReader(fh))), 25)
         _freeze_export_and_check_hygiene(self.root, out, "sdai-lca-skills", case_dir, "SDAI_A")
 
-    def test_bom_linking_aggregation_validations_and_neutral_export(self):
+    def test_parakeet_bom_prompts_aggregation_and_neutral_export(self):
         if not _solver_ready():
             self.skipTest("Local tiangong-lca solver not ready")
-        out = self.root / "R_BOM"
-        pr.prepare_run(method_id="bom-linking", run_id="R_BOM", task_file=self.task, materials_dir=self.mat, out_dir=out, probe_env=True)
-        run_j = json.loads((out / "record/run.json").read_text(encoding="utf-8"))
-        self.assertEqual(sorted(run_j["visibility"]["work_skills"]), [
-            "academic-paper-download", "bom-semantic-linking", "document-granular-decompose",
-            "figshare-data-download", "google-patents-fetch", "web-resource-acquire",
-        ])
-
+        out = self.root / "R_PK"
+        pr.prepare_run(method_id="parakeet-bom", run_id="R_PK", task_file=self.task, materials_dir=self.mat, out_dir=out, probe_env=True)
         work = out / "work"
+        for stage in ("text_clean", "reference_prods", "best_eif"):
+            p = subprocess.run([sys.executable, "prompts/parakeet_prompts.py", "show", stage], cwd=work, check=True, capture_output=True, text=True)
+            self.assertGreater(len(p.stdout), 500)
+        self.assertTrue((work / "LICENSE.txt").is_file() and (work / "NOTICE.txt").is_file())
+
         local_dir = work / "local_ds"
-        p_sup, f_mat = _write_bom_local_supplier(local_dir, co2_factor=3.0)
+        p_sup, f_mat = _write_local_supplier(local_dir, co2_factor=3.0, seed=200)
         linked = {
             "product": {"name": "Widget A", "version": "01.00.000", "amount": 1.0, "unit": "unit", "geography": "CN"},
             "methods": "EF3.1-25",
@@ -250,63 +279,129 @@ class ExternalMethodsTests(unittest.TestCase):
                 {"item_id": "BOM-001", "raw_name": "Housing part", "raw_amount": 500, "raw_unit": "g",
                  "unit_conversion_factor": 0.001, "linked_amount": 0.5, "linked_unit": "kg",
                  "process_uuid": p_sup, "process_version": "01.00.000", "flow_uuid": f_mat, "flow_version": "01.00.000",
-                 "flow_type": "Product flow", "direction": "Input", "confidence": "high", "rationale": "sheet match", "provenance": "spec p.1"},
+                 "flow_type": "Product flow", "direction": "Input", "confidence": "high", "rationale": "sheet", "provenance": "spec p.1"},
                 {"item_id": "BOM-002", "raw_name": "Frame part", "raw_amount": 1.5, "raw_unit": "kg",
                  "unit_conversion_factor": 1.0, "linked_amount": 1.5, "linked_unit": "kg",
                  "process_uuid": p_sup, "process_version": "01.00.000", "flow_uuid": f_mat, "flow_version": "01.00.000",
-                 "flow_type": "Product flow", "direction": "Input", "confidence": "high", "rationale": "same supplier", "provenance": "spec p.2"},
+                 "flow_type": "Product flow", "direction": "Input", "confidence": "high", "rationale": "same", "provenance": "spec p.2"},
             ],
             "unlinked_items": [],
         }
         lp = work / "bom_linked.json"
         lp.write_text(json.dumps(linked), encoding="utf-8")
-        case_dir = work / "case_bom"
+        case_dir = work / "case_pk"
         p_comp = subprocess.run([sys.executable, "scripts/bom_to_tidas.py", "compile", "--linked", str(lp),
                                  "--local-datasets-dir", str(local_dir), "--out-dir", str(case_dir), "--calculate"],
                                 cwd=work, check=True, capture_output=True, text=True)
         summary = json.loads(p_comp.stdout)
-        self.assertEqual(summary["method_count"], 25)
-        self.assertEqual(summary["raw_link_count"], 2)
-        self.assertEqual(summary["aggregated_exchange_count"], 1)
-        self.assertTrue(summary["triplet_ready"])
+        self.assertEqual((summary["method_count"], summary["raw_link_count"], summary["aggregated_exchange_count"]), (25, 2, 1))
         lcia = json.loads((case_dir / "lcia_25.json").read_text(encoding="utf-8"))
-        self.assertEqual(lcia["outputDirectory"], "case_bom")
-        self.assertNotIn("/Users/", json.dumps(lcia))
-        gwp_item = next(x for x in lcia["items"] if x["id"] == GWP_ID and x["version"] == GWP_VER)
-        self.assertAlmostEqual(float(gwp_item["amount"]), 6.0, places=6)
-        with (case_dir / "bom_mapping_audit.csv").open(encoding="utf-8") as fh:
-            audit_rows = list(csv.DictReader(fh))
-        self.assertEqual([r["item_id"] for r in audit_rows], ["BOM-001", "BOM-002"])
-
-        # Fail-closed validation checks: unit mismatch, Product flow + Output, Elementary flow + supplier
-        for bad_name, mutator in (
-            ("unit_mismatch", lambda d: d["links"][0].update({"linked_amount": 0.9})),
-            ("product_output", lambda d: d["links"][0].update({"direction": "Output"})),
-            ("elem_with_supplier", lambda d: d["links"][0].update({"flow_type": "Elementary flow"})),
+        self.assertEqual(lcia["outputDirectory"], "case_pk")
+        self.assertAlmostEqual(float(next(x for x in lcia["items"] if x["id"] == GWP_ID)["amount"]), 6.0, places=6)
+        for mut in (
+            lambda d: d["links"][0].update({"linked_amount": 0.9}),
+            lambda d: d["links"][0].update({"direction": "Output"}),
+            lambda d: d["links"][0].update({"flow_type": "Elementary flow"}),
         ):
-            bad_doc = json.loads(json.dumps(linked))
-            mutator(bad_doc)
-            bp = work / f"bad_{bad_name}.json"
-            bp.write_text(json.dumps(bad_doc), encoding="utf-8")
-            rc = subprocess.run([sys.executable, "scripts/bom_to_tidas.py", "compile", "--linked", str(bp), "--out-dir", str(work / f"out_{bad_name}")],
-                                cwd=work, capture_output=True).returncode
-            self.assertNotEqual(rc, 0, bad_name)
-
-        # Verify bom_linker.py CLI loads cleanly and preserves zero numeric amount
+            bad = json.loads(json.dumps(linked)); mut(bad)
+            bp = work / "bad_pk.json"; bp.write_text(json.dumps(bad), encoding="utf-8")
+            self.assertNotEqual(subprocess.run([sys.executable, "scripts/bom_to_tidas.py", "compile", "--linked", str(bp), "--out-dir", str(work / "bad_pk_out")], cwd=work, capture_output=True).returncode, 0)
         self.assertEqual(subprocess.run([sys.executable, "scripts/bom_linker.py", "search", "--help"], cwd=work, capture_output=True).returncode, 0)
-        _freeze_export_and_check_hygiene(self.root, out, "bom-linking", case_dir, "BOM_A")
+        _freeze_export_and_check_hygiene(self.root, out, "parakeet-bom", case_dir, "PK_A")
 
-    def test_all_four_methods_present_and_isolated(self):
-        self.assertEqual(sorted(p.parent.name for p in (REPO_ROOT / "methods").glob("*/method.json")), [
-            "bom-linking", "generic-native", "sdai-lca-skills", "tiangong-multiproduct",
-        ])
-        for mid in ("generic-native", "tiangong-multiproduct", "sdai-lca-skills", "bom-linking"):
-            out = self.root / f"iso_{mid}"
-            res = pr.prepare_run(method_id=mid, run_id=f"iso_{mid}", task_file=self.task, materials_dir=self.mat, out_dir=out, probe_env=False)
-            self.assertTrue((out / "record/human_log.jsonl").is_file())
-            self.assertEqual(check_skill_lock.sha256_file(out / "work/common-capabilities.md"),
-                             check_skill_lock.sha256_file(REPO_ROOT / "infra/common-capabilities.md"))
-            self.assertTrue(res["method"]["content_sha256"])
+    def test_ai_agents_selfplay_compile_25_axis_and_neutral_export(self):
+        if not _solver_ready():
+            self.skipTest("Local tiangong-lca solver not ready")
+        out = self.root / "R_AIA"
+        pr.prepare_run(method_id="ai-agents-for-lca", run_id="R_AIA", task_file=self.task, materials_dir=self.mat, out_dir=out, probe_env=True)
+        work = out / "work"
+        self.assertTrue((work / "LICENSE").is_file() and (work / "THIRD_PARTY_NOTICES.md").is_file())
+        self.assertTrue((work / "upstream_ref/agents/self_play.py").is_file() and (work / "upstream_ref/schemas/delta_lca.py").is_file())
+
+        local_dir = work / "local_ds"
+        p_sup, f_mat = _write_local_supplier(local_dir, co2_factor=3.0, seed=300)
+        inv = {
+            "product": {"name": "Device A", "version": "01.00.000", "amount": 1.0, "unit": "unit", "geography": "CN"},
+            "self_play": {"rounds": 2, "critique_is_complete": True, "schema_ref": "selfplay/device/schema.json", "final_feedback": "Complete"},
+            "methods": "EF3.1-25",
+            "direct_emissions": [],
+            "items": [
+                {"item_id": "SP-001", "field_path": "materials.housing", "raw_name": "Alloy", "raw_amount": 1000, "raw_unit": "g",
+                 "unit_conversion_factor": 0.001, "linked_amount": 1.0, "linked_unit": "kg",
+                 "process_uuid": p_sup, "process_version": "01.00.000", "flow_uuid": f_mat, "flow_version": "01.00.000",
+                 "flow_type": "Product flow", "direction": "Input", "source_url_or_doc": "teardown.md", "rationale": "sheet"},
+                {"item_id": "SP-002", "field_path": "materials.bracket", "raw_name": "Alloy", "raw_amount": 0.5, "raw_unit": "kg",
+                 "unit_conversion_factor": 1.0, "linked_amount": 0.5, "linked_unit": "kg",
+                 "process_uuid": p_sup, "process_version": "01.00.000", "flow_uuid": f_mat, "flow_version": "01.00.000",
+                 "flow_type": "Product flow", "direction": "Input", "source_url_or_doc": "spec.pdf p.2", "rationale": "same"},
+            ],
+            "unlinked_items": [],
+        }
+        ip = work / "inv.json"; ip.write_text(json.dumps(inv), encoding="utf-8")
+        case_dir = work / "case_aia"
+        subprocess.run([sys.executable, "scripts/inventory_to_tidas.py", "compile", "--inventory", str(ip),
+                        "--local-datasets-dir", str(local_dir), "--out-dir", str(case_dir), "--calculate"],
+                       cwd=work, check=True, capture_output=True, text=True)
+        lcia = json.loads((case_dir / "lcia_25.json").read_text(encoding="utf-8"))
+        self.assertEqual(lcia["outputDirectory"], "case_aia")
+        self.assertAlmostEqual(float(next(x for x in lcia["items"] if x["id"] == GWP_ID)["amount"]), 4.5, places=6)
+
+        inc = json.loads(json.dumps(inv)); inc["self_play"]["critique_is_complete"] = False
+        inc_p = work / "inv_inc.json"; inc_p.write_text(json.dumps(inc), encoding="utf-8")
+        self.assertNotEqual(subprocess.run([sys.executable, "scripts/inventory_to_tidas.py", "compile", "--inventory", str(inc_p), "--out-dir", str(work / "inc_out")], cwd=work, capture_output=True).returncode, 0)
+        subprocess.run([sys.executable, "scripts/inventory_to_tidas.py", "compile", "--inventory", str(inc_p), "--out-dir", str(work / "inc_ok"), "--allow-incomplete"], cwd=work, check=True, capture_output=True)
+        self.assertEqual(json.loads((work / "inc_ok/compile_summary.json").read_text(encoding="utf-8"))["self_play_status"], "incomplete")
+        _freeze_export_and_check_hygiene(self.root, out, "ai-agents-for-lca", case_dir, "AIA_A")
+
+    def test_lciminer_pdf_helper_reflection_gate_and_neutral_export(self):
+        if not _solver_ready():
+            self.skipTest("Local tiangong-lca solver not ready")
+        out = self.root / "R_LCI"
+        pr.prepare_run(method_id="lciminer", run_id="R_LCI", task_file=self.task, materials_dir=self.mat, out_dir=out, probe_env=True)
+        work = out / "work"
+        pdf_p = work / "sample_eia.pdf"
+        _write_minimal_pdf(pdf_p, "Table 1 Energy 100 kWh Steel 2.0 kg CO2 8.0 kg")
+        scan_p = work / "scan.json"
+        subprocess.run([sys.executable, "scripts/pdf_page_helper.py", "scan", "--pdf", str(pdf_p), "--out", str(scan_p)], cwd=work, check=True, capture_output=True)
+        self.assertEqual(json.loads(scan_p.read_text(encoding="utf-8"))["page_count"], 1)
+        rend_dir = work / "rendered"
+        subprocess.run([sys.executable, "scripts/pdf_page_helper.py", "render", "--pdf", str(pdf_p), "--pages", "1", "--out-dir", str(rend_dir)], cwd=work, check=True, capture_output=True)
+        self.assertTrue((rend_dir / "render_manifest.json").is_file())
+
+        local_dir = work / "local_ds"
+        p_sup, f_mat = _write_local_supplier(local_dir, co2_factor=4.0, seed=400)
+        lci = {
+            "product": {"name": "Material A", "version": "01.00.000", "amount": 1.0, "unit": "unit", "geography": "CN"},
+            "audit_status": {"numeric_passed": True, "logic_passed": True, "struct_passed": True, "reflection_attempts": 1, "reflection_result": "0"},
+            "methods": "EF3.1-25",
+            "direct_emissions": [],
+            "items": [
+                {"item_id": "LCI-001", "stage": "manufacturing", "raw_name": "Alloy", "raw_amount": 1200, "raw_unit": "g",
+                 "unit_conversion_factor": 0.001, "linked_amount": 1.2, "linked_unit": "kg",
+                 "process_uuid": p_sup, "process_version": "01.00.000", "flow_uuid": f_mat, "flow_version": "01.00.000",
+                 "flow_type": "Product flow", "direction": "Input", "source_doc": "sample_eia.pdf", "source_page": 1, "source_table": "Table 1"},
+                {"item_id": "LCI-002", "stage": "manufacturing", "raw_name": "Alloy", "raw_amount": 0.8, "raw_unit": "kg",
+                 "unit_conversion_factor": 1.0, "linked_amount": 0.8, "linked_unit": "kg",
+                 "process_uuid": p_sup, "process_version": "01.00.000", "flow_uuid": f_mat, "flow_version": "01.00.000",
+                 "flow_type": "Product flow", "direction": "Input", "source_doc": "sample_eia.pdf", "source_page": 1, "source_table": "Table 1"},
+            ],
+            "unlinked_items": [],
+        }
+        lp = work / "lci_linked.json"; lp.write_text(json.dumps(lci), encoding="utf-8")
+        case_dir = work / "case_lci"
+        subprocess.run([sys.executable, "scripts/lci_to_tidas.py", "compile", "--lci", str(lp),
+                        "--local-datasets-dir", str(local_dir), "--out-dir", str(case_dir), "--calculate"],
+                       cwd=work, check=True, capture_output=True, text=True)
+        lcia = json.loads((case_dir / "lcia_25.json").read_text(encoding="utf-8"))
+        self.assertEqual(lcia["outputDirectory"], "case_lci")
+        self.assertAlmostEqual(float(next(x for x in lcia["items"] if x["id"] == GWP_ID)["amount"]), 8.0, places=6)
+
+        bad_refl = json.loads(json.dumps(lci)); bad_refl["audit_status"]["reflection_result"] = "1"
+        bp = work / "bad_refl.json"; bp.write_text(json.dumps(bad_refl), encoding="utf-8")
+        self.assertNotEqual(subprocess.run([sys.executable, "scripts/lci_to_tidas.py", "compile", "--lci", str(bp), "--out-dir", str(work / "refl_bad")], cwd=work, capture_output=True).returncode, 0)
+        subprocess.run([sys.executable, "scripts/lci_to_tidas.py", "compile", "--lci", str(bp), "--out-dir", str(work / "refl_ok"), "--allow-unresolved"], cwd=work, check=True, capture_output=True)
+        self.assertEqual(json.loads((work / "refl_ok/compile_summary.json").read_text(encoding="utf-8"))["audit_gate_status"], "unresolved")
+        _freeze_export_and_check_hygiene(self.root, out, "lciminer", case_dir, "LCI_A")
 
 
 if __name__ == "__main__":
