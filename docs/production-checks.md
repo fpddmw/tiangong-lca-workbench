@@ -25,12 +25,18 @@ bin/lca-check RUN OTHER
 
 ```sh
 bin/lca-check --background one-lcia.json two-lcia.json --inventory one-lci.json two-lci.json
-bin/lca-check --root projects/firm --plan projects/firm/plan.json --table projects/firm/runs/build/work/table.md > /tmp/firm-check.json
+bin/lca-check --root projects/firm --plan projects/firm/plan.json --table projects/firm/runs/build/work/table.md \
+  --materiality --evidence-meta projects/firm/enterprise/evidence-meta.json \
+  --self-eval-out projects/firm/self_eval/v1-audit.json
+bin/lca-check --hygiene /path/to/export-pkg --registry projects/firm/enterprise/evidence-registry.json
 ```
 
 - 背景比较读取天工 dataset process get-result 导出的完整 LCIA 数据文件，可选同次发布、同一结果的 LCI。按单位参考量、方向、方法版本和影响单位分组。不同单位不直接比较。列出非零量级比、缺轴、零值及 LCI 中含 water 或水的候选流。名称筛选不能代替水量平衡。每组候选的功能和技术可比性由研究者判断。
 - Run 检查验证 prepared 散列、维度、方程、连接、方法版本、单位和 LCIA 数值。包含所有直接过程贡献、每轴前五项基本流、不可达节点、截断端口、未链接交换、非活跃表征、零值原因线索。按过程及版本列出跨算例复用。聚合背景不会凭空拆成更深的供应链。
-- 退出 0 表示请求的机器检查完成且无硬冲突。仍要查看 review、graph、skipped 与供应过程异常。退出 1 表示至少一个算例校验失败，其余仍会检查。参数错误或文件无效可返回 2。未提供 values 的算例只核原生结果。--table 创建 Markdown 数值表，不覆盖已有文件，生成前先确认目录存在。自检输出保存在独立文件，勿混入初评资料。
+- `--materiality`（可配合 `--evidence-meta <json>` 与 `--threshold 0.05`）核查各影响轴贡献占比 `>= threshold` 的过程：若在证据元数据中标为 `E4` 或 `E5` 且 `round2_checked` 不为 `true`，不论前景或背景均报出重要性补救缺口；同时检查存在截断但未映射的端口。发现缺口时退出 1。
+- `--hygiene <dir>`（可选 `--registry <evidence-registry.json>`）执行零泄露卫生扫描：拒绝符号链接；扫描文本/配置/数据/代码文件中的本机绝对路径（`/Users/...`、`/home/...`、`C:\Users\...`）与密钥/令牌模式；按相对路径与 SHA-256 拦截标记为 `external_upload_allowed: false` 的受限文件；拦截 `history/` 外或含未脱敏路径/密钥的原始会话 `.jsonl`。存在任何违规项时退出 1。
+- `--self-eval-out <path>` 将自检输出原子写入 `self_eval/` 隔离目录（权限 `0700`）；若目标路径不含 `self_eval` 目录段，自动在目标目录下创建 `self_eval/` 子目录存放。
+- 退出 0 表示请求的机器检查完成且无硬冲突。仍要查看 review、graph、skipped 与供应过程异常。退出 1 表示至少一个算例、重要性或卫生校验失败，其余仍会检查。参数错误或文件无效可返回 2。未提供 values 的算例只核原生结果。--table 创建 Markdown 数值表，不覆盖已有文件，生成前先确认目录存在。自检输出保存在 `self_eval/` 独立文件，勿混入交付数值或外部评议。
 - 计算恒等式按各行实际绝对项之和与结果幅度取大者计算相对残差。未舍入结果和声明按相对容差 1e-9 对账，零值不吞掉极小非零值。这是机器一致性检查约定。展示精度、测量误差、科学不确定性另行说明。
 
 ## 交付中可复用的最少信息
@@ -62,4 +68,4 @@ bin/lca-check --root projects/firm --plan projects/firm/plan.json --table projec
 
 ## 合成验证
 
-生产仓运行 `make check && make test`。安装本机引擎和方法库时可另跑上述原生试验。相邻评价仓运行 `.venv/bin/python examples/handoff_demo.py`，会在临时目录创建合成数据、两种 Run 布局、共享程序指纹、补算表和两路合成回执，打印本地网页和 Markdown 路径。加 `--native` 可使用已安装的天工引擎、完整方法清单与两个合成模型跑通同一流程。不访问企业或发起实际评议。
+生产仓运行 `make check && make test`。安装本机引擎和方法库时可另跑上述原生试验。相邻评价仓运行 `make demo`（或 `.venv/bin/python examples/cradle_to_grave_demo.py`），会在临时目录创建合成交付包与双版本演示数据，验证最小稳定交付包摄取、结构审校、多标准评议与迭代整改闭环，打印本地报告路径。不访问企业或发起实际评议。

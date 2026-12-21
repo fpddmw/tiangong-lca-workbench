@@ -526,6 +526,622 @@ def verify_and_register(p, version, expected, extra_names=()):
     return expected
 
 
+SELF_EVAL_SEGMENTS = {"self_eval", "self-eval", "evaluation", "distillation"}
+OPINION_NAME_RE = re.compile(
+    r"(?i)(?:^|[._-])(?:self[_-]?eval|self[_-]?check|critique|review[_-]?opinion)(?:$|[._-])"
+)
+
+
+def _is_self_eval_or_opinion(rel):
+    parts = Path(rel).parts
+    if any(part.lower() in SELF_EVAL_SEGMENTS for part in parts):
+        return True
+    return bool(OPINION_NAME_RE.search(Path(rel).name))
+
+
+def _collect_restricted_registry(p, obj):
+    """Collect external_upload_allowed=false entries from frozen and live evidence-registry.json."""
+    by_path = {}
+    by_sha = {}
+    all_entries = []
+
+    def _ingest(data):
+        if not isinstance(data, dict) or not isinstance(data.get("sources"), list):
+            return
+        for entry in data["sources"]:
+            if not isinstance(entry, dict):
+                continue
+            allowed = entry.get("external_upload_allowed")
+            if allowed is None and isinstance(entry.get("rights"), dict):
+                allowed = entry["rights"].get("external_upload_allowed")
+            if allowed is False:
+                all_entries.append(entry)
+                raw_path = entry.get("path") or entry.get("relpath") or ""
+                if isinstance(raw_path, str) and raw_path.strip():
+                    norm = Path(raw_path.strip()).as_posix().lstrip("./")
+                    by_path[norm] = entry
+                sha_val = entry.get("sha256")
+                if isinstance(sha_val, str) and re.fullmatch(
+                    r"[0-9a-fA-F]{64}", sha_val.strip()
+                ):
+                    by_sha[sha_val.strip().lower()] = entry
+
+    for label in sorted(obj.get("files", {})):
+        rel = "enterprise/evidence-registry.json"
+        if rel in obj["files"][label]:
+            expected_sha = obj["files"][label][rel]
+            blob = safe(p, "trajectory/_files/" + expected_sha)
+            check(digest(blob) == expected_sha, "evidence-registry blob mismatch")
+            _ingest(json.loads(blob.read_bytes()))
+    ent_dir = p / "enterprise"
+    if ent_dir.exists() or ent_dir.is_symlink():
+        safe(p, "enterprise")
+        live_reg = safe(p, "enterprise/evidence-registry.json")
+        if live_reg.exists():
+            _ingest(read(live_reg))
+    return by_path, by_sha, all_entries
+
+
+def _sanitize_evidence_payload(value, sanitize_fn, *, depth=0):
+    if depth > 6:
+        return "[truncated]"
+    if isinstance(value, str):
+        return sanitize_fn(value, max_len=500)
+    if isinstance(value, (int, float, bool)) or value is None:
+        return value
+    if isinstance(value, list):
+        return [
+            _sanitize_evidence_payload(item, sanitize_fn, depth=depth + 1)
+            for item in value[:50]
+        ]
+    if isinstance(value, dict):
+        return {
+            sanitize_fn(str(k), max_len=120): _sanitize_evidence_payload(
+                v, sanitize_fn, depth=depth + 1
+            )
+            for k, v in value.items()
+        }
+    return sanitize_fn(str(value), max_len=500)
+
+
+def _normalize_history_event(
+    row, *, version_str, child_sessions, fallback_at, sanitize_fn
+):
+    if not isinstance(row, dict):
+        return None
+    ev = str(row.get("event") or row.get("kind") or "event")
+    if ev in ("system", "developer", "reasoning", "thinking"):
+        return None
+    raw_text = row.get("text")
+    if isinstance(raw_text, str) and raw_text.lstrip().startswith(
+        ("# AGENTS.md instructions", "<environment_context>", "<SYSTEM_MESSAGE>")
+    ):
+        return None
+    if ev == "user":
+        actor = "user"
+    elif ev in (
+        "assistant",
+        "commentary",
+        "final_answer",
+        "agent_message",
+        "agent_message_ref",
+        "result",
+    ):
+        actor = "subagent" if row.get("session") in child_sessions else "assistant"
+    elif ev in (
+        "tool_call",
+        "tool_result",
+        "function_call",
+        "custom_tool_call",
+        "function_call_output",
+        "custom_tool_call_output",
+        "step",
+        "command_execution",
+        "file_change",
+        "mcp_tool_call",
+        "web_search",
+        "collab_tool_call",
+    ):
+        actor = "tool"
+    else:
+        actor = "system"
+    text_val = sanitize_fn(raw_text, max_len=2000) if isinstance(raw_text, str) else None
+    tool_val = row.get("name") or (row.get("kind") if actor == "tool" else None)
+    if isinstance(tool_val, str):
+        tool_val = sanitize_fn(tool_val, max_len=120)
+    call_val = row.get("call") or row.get("id")
+    if isinstance(call_val, str):
+        call_val = sanitize_fn(call_val, max_len=120)
+    turn_val = row.get("turn") if row.get("turn") is not None else row.get("step")
+    ev_payload = (
+        _sanitize_evidence_payload(row["evidence"], sanitize_fn)
+        if row.get("evidence") is not None
+        else None
+    )
+    return dict(
+        at=row.get("at") or fallback_at or "",
+        actor=actor,
+        kind=ev,
+        text=text_val,
+        tool=tool_val,
+        call=call_val,
+        turn=turn_val,
+        version=version_str,
+        evidence=ev_payload,
+    )
+
+
+def _copy_self_eval_tree(src_root, dst_root):
+    check(not src_root.is_symlink(), f"symlink in self_eval: {src_root}")
+    if not src_root.is_dir():
+        return
+    stack = [src_root]
+    while stack:
+        cur = stack.pop()
+        for entry in sorted(cur.iterdir(), key=lambda x: x.name):
+            check(not entry.is_symlink(), f"symlink in self_eval: {entry}")
+            if entry.is_dir():
+                stack.append(entry)
+            elif entry.is_file():
+                rel = entry.relative_to(src_root)
+                target = dst_root / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(entry.read_bytes())
+
+
+def _normalize_declared_claims(raw_claims, valid_products):
+    check(isinstance(raw_claims, list), "declared_claims must be a list")
+    valid_set = set(valid_products)
+    seen_ids = set()
+    normalized = []
+    for item in raw_claims:
+        check(isinstance(item, dict), "declared_claims entry must be a dict")
+        entry = dict(item)
+        raw_id = entry.get("id")
+        check(
+            isinstance(raw_id, str) and raw_id.strip(),
+            "declared_claims entry requires non-empty id",
+        )
+        claim_id = raw_id.strip()
+        check(claim_id not in seen_ids, f"duplicate declared_claims id: {claim_id}")
+        seen_ids.add(claim_id)
+        entry["id"] = claim_id
+
+        if "claim_text" in entry and entry["claim_text"] is not None:
+            raw_text = entry["claim_text"]
+        elif "question" in entry and entry["question"] is not None:
+            raw_text = entry.pop("question")
+        elif "statement" in entry and entry["statement"] is not None:
+            raw_text = entry.pop("statement")
+        else:
+            raw_text = None
+        check(
+            isinstance(raw_text, str) and raw_text.strip(),
+            f"declared_claims entry {claim_id!r} requires non-empty claim_text",
+        )
+        entry["claim_text"] = raw_text.strip()
+
+        if "products" in entry and entry["products"] is not None:
+            raw_prods = entry["products"]
+            check(
+                isinstance(raw_prods, list) and bool(raw_prods),
+                f"declared_claims entry {claim_id!r} requires non-empty products list",
+            )
+        elif "product" in entry and entry["product"] is not None:
+            single_prod = entry.pop("product")
+            check(
+                isinstance(single_prod, str) and single_prod.strip(),
+                f"declared_claims entry {claim_id!r} has invalid product",
+            )
+            raw_prods = [single_prod]
+        else:
+            raw_prods = list(valid_products)
+        clean_prods = []
+        for prod in raw_prods:
+            check(
+                isinstance(prod, str) and prod.strip() in valid_set,
+                f"declared_claims entry {claim_id!r} references unknown product: {prod!r}",
+            )
+            p_clean = prod.strip()
+            if p_clean not in clean_prods:
+                clean_prods.append(p_clean)
+        entry["products"] = clean_prods
+        normalized.append(entry)
+    return normalized
+
+
+def export_package(
+    p,
+    version,
+    out_dir,
+    *,
+    boundary=None,
+    indicators=None,
+    background_db=None,
+    branch=None,
+    include_self_eval=False,
+):
+    """Export a Minimal Stable Delivery Package from a verified frozen release."""
+    from production_audit import hygiene_scan, sanitize_text
+
+    if boundary is not None:
+        check(isinstance(boundary, str) and boundary.strip(), "boundary is required")
+    if indicators is not None:
+        check(
+            isinstance(indicators, (list, tuple))
+            and bool(indicators)
+            and all(isinstance(i, str) and i.strip() for i in indicators),
+            "indicators must be non-empty strings",
+        )
+    if background_db is not None:
+        check(isinstance(background_db, dict), "background_db must be a dict")
+    if branch is not None:
+        check(isinstance(branch, str) and branch.strip(), "branch is required")
+    folder = child(child(p, "releases"), version)
+    entry = safe(folder, "delivery.json")
+    check(entry.is_file(), "frozen delivery.json not found")
+    release_sha = digest(entry)
+    verify(p, version, release_sha)
+    obj = read(entry)
+    plan = obj["plan"]
+
+    raw_boundary = boundary if boundary is not None else plan.get("boundary")
+    if raw_boundary is None:
+        resolved_boundary = "cradle-to-grave"
+    else:
+        check(
+            isinstance(raw_boundary, str) and raw_boundary.strip(),
+            "boundary is required",
+        )
+        resolved_boundary = raw_boundary.strip()
+
+    raw_indicators = indicators if indicators is not None else plan.get("indicators")
+    if raw_indicators is None:
+        ind_list = ["EF3.1-25"]
+    else:
+        check(
+            isinstance(raw_indicators, (list, tuple))
+            and bool(raw_indicators)
+            and all(isinstance(i, str) and i.strip() for i in raw_indicators),
+            "indicators must be non-empty strings",
+        )
+        ind_list = [i.strip() for i in raw_indicators]
+
+    raw_bg_db = (
+        background_db if background_db is not None else plan.get("background_db")
+    )
+    if raw_bg_db is None:
+        resolved_bg_db = {}
+    else:
+        check(isinstance(raw_bg_db, dict), "background_db must be a dict")
+        resolved_bg_db = dict(raw_bg_db)
+
+    raw_branch = branch if branch is not None else plan.get("branch")
+    if raw_branch is None:
+        resolved_branch = "workbench-icml"
+    else:
+        check(isinstance(raw_branch, str) and raw_branch.strip(), "branch is required")
+        resolved_branch = raw_branch.strip()
+
+    out_path = Path(out_dir)
+    check(
+        not out_path.exists() and not out_path.is_symlink(),
+        "export destination already exists",
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    check(not out_path.parent.is_symlink(), "symlink export parent")
+
+    restricted_by_path, restricted_by_sha, restricted_entries = (
+        _collect_restricted_registry(p, obj)
+    )
+
+    def _find_restriction(rel, file_sha):
+        norm = Path(rel).as_posix().lstrip("./")
+        if norm in restricted_by_path:
+            return restricted_by_path[norm]
+        return restricted_by_sha.get(file_sha.lower())
+
+    with tempfile.TemporaryDirectory(dir=out_path.parent) as raw_stage:
+        staged = Path(raw_stage)
+        os.chmod(staged, 0o700)
+        (staged / "models").mkdir(exist_ok=True)
+        (staged / "evidence").mkdir(exist_ok=True)
+        (staged / "notes").mkdir(exist_ok=True)
+
+        # 1. Models (handle both native and flat layouts)
+        expected_map = {
+            (row["label"], row["directory"]): row
+            for row in plan.get("expected_models", [])
+        }
+        used_case_ids = set()
+        exported_model_files = set()
+        manifest_models = []
+        for m in obj.get("models", []):
+            if m.get("missing"):
+                continue
+            label = m["label"]
+            directory = m["directory"]
+            layout = m["layout"]
+            row = expected_map.get((label, directory))
+            if row:
+                parts = [
+                    str(row.get(k) or "").strip()
+                    for k in ("product", "stage", "scenario")
+                    if str(row.get(k) or "").strip()
+                ]
+                raw_case = "__".join(parts)
+            else:
+                raw_case = (
+                    directory.removeprefix("runs/")
+                    .replace("/work/", "__")
+                    .replace("/", "__")
+                )
+            base_id = (
+                re.sub(r"[^A-Za-z0-9_.-]+", "_", raw_case)
+                .strip("._-")[:80]
+                .rstrip("._-")
+                or "case"
+            )
+            case_id = base_id
+            suffix_idx = 2
+            while case_id in used_case_ids:
+                suffix = f"_{suffix_idx}"
+                case_id = f"{base_id[: 90 - len(suffix)]}{suffix}"
+                suffix_idx += 1
+            used_case_ids.add(case_id)
+
+            if layout == "native":
+                triplets = (
+                    (directory + "/output/prepared.json", "prepared.json"),
+                    (directory + "/output/result.json", "result.json"),
+                    (directory + "/calc_lcia.json", "calc_lcia.json"),
+                )
+            else:
+                triplets = (
+                    (directory + "/prepared.json", "prepared.json"),
+                    (directory + "/result.json", "result.json"),
+                    (directory + "/lcia_25.json", "calc_lcia.json"),
+                )
+            model_dir = staged / "models" / case_id
+            model_dir.mkdir(parents=True, exist_ok=True)
+            for src_rel, dst_name in triplets:
+                expected_sha = obj["files"][label][src_rel]
+                blob = safe(p, "trajectory/_files/" + expected_sha)
+                check(digest(blob) == expected_sha, f"model blob mismatch: {src_rel}")
+                (model_dir / dst_name).write_bytes(blob.read_bytes())
+                exported_model_files.add((label, src_rel))
+            has_values = False
+            if row and "values" in row:
+                val_rel = row["values"]
+                val_sha = obj["files"][label][val_rel]
+                val_blob = safe(p, "trajectory/_files/" + val_sha)
+                check(digest(val_blob) == val_sha, f"values blob mismatch: {val_rel}")
+                (model_dir / "values.json").write_bytes(val_blob.read_bytes())
+                exported_model_files.add((label, val_rel))
+                has_values = True
+            if row and row.get("product"):
+                prod_val = str(row["product"]).strip()
+            elif m.get("products"):
+                prod_val = str(m["products"][0]).strip()
+            else:
+                prod_val = str(plan["products"][0]["id"]).strip()
+            model_entry = dict(
+                case=case_id,
+                product=prod_val,
+                directory=f"models/{case_id}",
+                stage=((row.get("stage") if row else "") or "").strip()
+                or resolved_boundary,
+                scenario=((row.get("scenario") if row else "") or "").strip()
+                or "baseline",
+                role=((row.get("role") if row else "") or "").strip() or "baseline",
+                revision=((row.get("revision") if row else "") or "").strip()
+                or version,
+            )
+            if has_values:
+                model_entry["values"] = f"models/{case_id}/values.json"
+            manifest_models.append(model_entry)
+
+        # 2. Evidence (admitted non-model frozen files, excluding restricted & self_eval)
+        excluded_restricted = []
+        seen_excluded = set()
+        written_evidence = {}
+        for label in sorted(obj.get("files", {})):
+            for rel, expected_sha in sorted(obj["files"][label].items()):
+                if (label, rel) in exported_model_files:
+                    continue
+                if _is_self_eval_or_opinion(rel):
+                    continue
+                if rel.lower().endswith(".jsonl"):
+                    continue
+                restricted = _find_restriction(rel, expected_sha)
+                if restricted is not None:
+                    key = (rel, expected_sha)
+                    if key not in seen_excluded:
+                        seen_excluded.add(key)
+                        excluded_restricted.append(
+                            dict(
+                                path=rel,
+                                label=label,
+                                sha256=expected_sha,
+                                reason="external_upload_allowed=false",
+                                source_id=restricted.get("id"),
+                            )
+                        )
+                    continue
+                blob = safe(p, "trajectory/_files/" + expected_sha)
+                check(digest(blob) == expected_sha, f"evidence blob mismatch: {rel}")
+                if rel in written_evidence:
+                    if written_evidence[rel] == expected_sha:
+                        continue
+                    dst_rel = Path(label) / rel
+                else:
+                    dst_rel = Path(rel)
+                    written_evidence[rel] = expected_sha
+                dst_path = safe(staged / "evidence", dst_rel.as_posix())
+                dst_path.parent.mkdir(parents=True, exist_ok=True)
+                dst_path.write_bytes(blob.read_bytes())
+
+        # 3. Notes (sanitized README.md + sealed supplements + excluded restricted audit)
+        readme_src = safe(folder, "README.md")
+        if readme_src.is_file():
+            readme_clean = sanitize_text(readme_src.read_text(encoding="utf-8"))
+            (staged / "notes" / "README.md").write_text(readme_clean, encoding="utf-8")
+        for sup_name, expected_sha in sorted(
+            plan.get("sealed_supplements", {}).items()
+        ):
+            if _is_self_eval_or_opinion(sup_name):
+                continue
+            restricted = _find_restriction(sup_name, expected_sha)
+            if restricted is not None:
+                key = (sup_name, expected_sha)
+                if key not in seen_excluded:
+                    seen_excluded.add(key)
+                    excluded_restricted.append(
+                        dict(
+                            path=sup_name,
+                            label="supplements",
+                            sha256=expected_sha,
+                            reason="external_upload_allowed=false",
+                            source_id=restricted.get("id"),
+                        )
+                    )
+                continue
+            src_sup = safe(folder, "supplements/" + sup_name)
+            check(digest(src_sup) == expected_sha, f"supplement mismatch: {sup_name}")
+            dst_sup = safe(staged / "notes", "supplements/" + sup_name)
+            dst_sup.parent.mkdir(parents=True, exist_ok=True)
+            dst_sup.write_bytes(src_sup.read_bytes())
+        if excluded_restricted:
+            write(
+                staged / "notes" / "excluded_restricted_sources.json",
+                dict(
+                    schema="lca-excluded-sources/1",
+                    excluded=excluded_restricted,
+                ),
+            )
+
+        # 4. Sanitized history/events.jsonl + raw SHA-256 anchors
+        raw_session_sha256 = {}
+        sanitized_events = []
+        for label in plan.get("timeline", []):
+            m_path, m = snapshot(p, label)
+            ev_path = safe(m_path.parent, "events.jsonl")
+            ev_sha = digest(ev_path)
+            check(ev_sha == m["events_sha256"], f"events mismatch: {label}")
+            raw_session_sha256[label] = ev_sha
+            child_sessions = {
+                c.get("session")
+                for c in m.get("children", [])
+                if isinstance(c, dict) and c.get("session")
+            }
+            fallback_at = m.get("created", "")
+            for line in ev_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                norm = _normalize_history_event(
+                    row,
+                    version_str=version,
+                    child_sessions=child_sessions,
+                    fallback_at=fallback_at,
+                    sanitize_fn=sanitize_text,
+                )
+                if norm is not None:
+                    sanitized_events.append(norm)
+        if raw_session_sha256:
+            hist_dir = staged / "history"
+            hist_dir.mkdir(exist_ok=True)
+            with (hist_dir / "events.jsonl").open("x", encoding="utf-8") as f:
+                for ev in sanitized_events:
+                    f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+
+        # 5. Optional self_eval/ isolation export
+        if include_self_eval:
+            se_out = staged / "self_eval"
+            se_out.mkdir(mode=0o700, exist_ok=True)
+            for label in sorted(obj.get("files", {})):
+                for rel, expected_sha in sorted(obj["files"][label].items()):
+                    if _is_self_eval_or_opinion(rel):
+                        blob = safe(p, "trajectory/_files/" + expected_sha)
+                        check(
+                            digest(blob) == expected_sha,
+                            f"self_eval blob mismatch: {rel}",
+                        )
+                        dst_se = safe(se_out, f"archived/{label}/{rel}")
+                        dst_se.parent.mkdir(parents=True, exist_ok=True)
+                        dst_se.write_bytes(blob.read_bytes())
+            if (p / "self_eval").exists():
+                _copy_self_eval_tree(p / "self_eval", se_out / "project")
+            runs_dir = p / "runs"
+            if runs_dir.is_dir() and not runs_dir.is_symlink():
+                for task_dir in sorted(runs_dir.iterdir(), key=lambda x: x.name):
+                    if task_dir.is_symlink() or not task_dir.is_dir():
+                        continue
+                    task_se = task_dir / "self_eval"
+                    if task_se.exists():
+                        _copy_self_eval_tree(task_se, se_out / "runs" / task_dir.name)
+
+        # 6. Manifest
+        company = plan["aliases"][0] if plan.get("aliases") else p.name
+        valid_product_ids = [r["id"] for r in plan["products"]]
+        normalized_claims = _normalize_declared_claims(
+            plan.get("declared_claims", []), valid_product_ids
+        )
+        manifest_obj = dict(
+            schema="lca-delivery-pkg/1",
+            company=company,
+            project=p.name,
+            version=version,
+            branch=resolved_branch,
+            boundary=resolved_boundary,
+            indicators=ind_list,
+            background_db=resolved_bg_db,
+            scope=plan["scope"],
+            release_sha256=release_sha,
+            products=plan["products"],
+            models=manifest_models,
+            declared_claims=normalized_claims,
+        )
+        history_obj = {}
+        if raw_session_sha256:
+            history_obj["events"] = "history/events.jsonl"
+            history_obj["raw_session_sha256"] = raw_session_sha256
+        raw_timeline_lim = plan.get("timeline_limitation")
+        if isinstance(raw_timeline_lim, str) and raw_timeline_lim.strip():
+            history_obj["limitation"] = raw_timeline_lim.strip()
+        if history_obj:
+            manifest_obj["history"] = history_obj
+        write(staged / "manifest.json", manifest_obj)
+
+        # 7. Mandatory hygiene scan BEFORE atomic rename (zero leaks anywhere!)
+        with tempfile.TemporaryDirectory() as reg_tmp:
+            reg_path = None
+            if restricted_entries:
+                reg_path = Path(reg_tmp) / "effective-registry.json"
+                write(
+                    reg_path,
+                    dict(schema="lca-evidence-registry/1", sources=restricted_entries),
+                )
+            scan = hygiene_scan(staged, registry_path=reg_path)
+        check(
+            scan["ok"],
+            "hygiene scan failed: "
+            + json.dumps(scan["violations"], ensure_ascii=False),
+        )
+        os.rename(staged, out_path)
+
+    return dict(
+        ok=True,
+        out=str(out_path),
+        version=version,
+        release_sha256=release_sha,
+        models=len(manifest_models),
+        excluded_restricted=len(excluded_restricted),
+        events=len(sanitized_events),
+        hygiene=scan,
+    )
+
+
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
@@ -549,9 +1165,39 @@ def main():
             q.add_argument(
                 "--owner", required=True, help="responsible main session identifier"
             )
+    exp = sub.add_parser(
+        "export-pkg",
+        help="export a verified Minimal Stable Delivery Package from a frozen release",
+    )
+    exp.add_argument("project")
+    exp.add_argument("version")
+    exp.add_argument("--out", required=True, type=Path, help="new output directory")
+    exp.add_argument(
+        "--boundary",
+        default=None,
+        help="system boundary declaration (default: plan.boundary or cradle-to-grave)",
+    )
+    exp.add_argument(
+        "--indicator",
+        action="append",
+        default=None,
+        help="indicator set ID (repeatable; default: plan.indicators or EF3.1-25)",
+    )
+    exp.add_argument("--background-db-name", help="background database name")
+    exp.add_argument("--background-db-snapshot", help="background database snapshot")
+    exp.add_argument(
+        "--branch",
+        default=None,
+        help="branch identifier (default: plan.branch or workbench-icml)",
+    )
+    exp.add_argument(
+        "--include-self-eval",
+        action="store_true",
+        help="include project/run self_eval/ artifacts strictly under self_eval/",
+    )
     a = parser.parse_args()
     try:
-        if a.verb in ("freeze", "verify"):
+        if a.verb in ("freeze", "verify", "export-pkg"):
             check(
                 os.getenv("WORKBENCH_WORKER") in (None, "", "0"),
                 "only the responsible main session may deliver",
@@ -569,6 +1215,24 @@ def main():
                 "plan.release.owner mismatch",
             )
             result = freeze(p, a.version, plan)
+        elif a.verb == "export-pkg":
+            bg_db = None
+            if a.background_db_name or a.background_db_snapshot:
+                bg_db = {}
+                if a.background_db_name:
+                    bg_db["name"] = a.background_db_name
+                if a.background_db_snapshot:
+                    bg_db["snapshot"] = a.background_db_snapshot
+            result = export_package(
+                p,
+                a.version,
+                a.out,
+                boundary=a.boundary,
+                indicators=a.indicator,
+                background_db=bg_db,
+                branch=a.branch,
+                include_self_eval=a.include_self_eval,
+            )
         else:
             result = verify_and_register(p, a.version, a.sha256, a.alias)
         print(json.dumps(result, ensure_ascii=False, indent=2))

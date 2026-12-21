@@ -1,6 +1,6 @@
 # 企业多产品 LCA 生产仓库
 
-本仓负责企业多产品、全生命周期 LCA 数据的调查取证、建模、原生计算、生产自检、轨迹归档与本地冻结交付。正式独立科学评价由外部评价仓（`tiangong-lca-evaluation`）只读接收本仓的冻结交接索引开展，跨轮方法总结与基准沉淀由独立研究仓负责；完整分工边界见 [AGENTS.md](AGENTS.md)。
+本仓负责企业多产品、全生命周期 LCA 数据的调查取证、建模、原生计算、生产自检、轨迹归档与本地冻结交付。正式独立科学评价（**六大评价方面 × 国际/国家标准**）由外部评价仓（`tiangong-lca-evaluation`）只读接收本仓冻结交接索引或最小稳定交付包开展，跨轮方法总结与基准沉淀由独立研究仓负责；完整分工边界见 [AGENTS.md](AGENTS.md)，一句话启动与两轮补救默认规范见 [默认生产契约](docs/production-defaults.md)。
 
 ## 输入与来源
 
@@ -12,10 +12,11 @@
 
 | 想解决的问题 | 从这里开始 |
 | --- | --- |
+| 一句话启动默认契约、溯源权利与两轮补救纪律 | [默认生产契约](docs/production-defaults.md) |
 | 调查、选品、建模、复算与交付工作法 | [lca-production](skills/lca-production/SKILL.md) · [生产说明](docs/production.md) · [科学数据规则](docs/data-rules.md) |
-| 生产期科学自检、机器检查与数值交付 | [lca-production-review](skills/lca-production-review/SKILL.md) · [数值交付与检查约定](docs/production-checks.md) |
+| 生产期科学自检、重要性/卫生检查与数值交付 | [lca-production-review](skills/lca-production-review/SKILL.md) · [数值交付与检查约定](docs/production-checks.md) |
 | 交接、续做、轨迹采集与回查 | [原生会话与轨迹](docs/trajectory.md) |
-| 多轮版本整理、冻结交付与只读索引登记 | [lca-production-release](skills/lca-production-release/SKILL.md)（`bin/lca-release`） |
+| 多轮版本整理、冻结交付、交付包导出与索引登记 | [lca-production-release](skills/lca-production-release/SKILL.md)（`bin/lca-release`） |
 | 验证本机工具链确实能用 | [合成验收与复跑](docs/native-smoke.md) |
 
 ## 文件放在哪里
@@ -23,10 +24,14 @@
 ```text
 projects/<企业>/                       本地工作材料，Git 忽略
   brief.md                            目标、范围、使用者与授权
-  enterprise/products.csv  sources/   企业底稿与共享资料
+  enterprise/                         企业底稿、共享资料、证据权利与共享事实台账
+    products.csv  sources/
+    evidence-registry.json            输入证据溯源（E1–E5）与 7 项布尔数据权利登记
+    shared-facts.json                 企业共用事实与受影响产品 needs_recheck 传播状态
   runs/<工作项>/                       可交接的产品、共用过程或专题
     task.json  report.md  handoff.json
     sources/  refs/  work/
+  self_eval/                          隔离存放的生产自检输出（绝不混入交付数值或外部评议）
   frozen-flow-catalog.json            经核实的共享新流
   trajectory/<版本>/                   会话索引、可见事件、文件哈希
   trajectory/_files/                  按内容去重的历史文件

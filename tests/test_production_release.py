@@ -150,3 +150,608 @@ class Release(unittest.TestCase):
         self.plan["supplements"] = ["session.json"]
         with self.assertRaises(ValueError):
             rel.assemble(self.p, self.plan)
+
+    def _make_model_triplet(self):
+        ref = dict(id="mass", version="1")
+        port = dict(instanceId="1", exchangeId="1")
+        prepared = dict(
+            modelHash="abc",
+            model=dict(
+                reference=port,
+                instances=[
+                    dict(
+                        id="1",
+                        process=ref,
+                        exchanges=[
+                            dict(id="1", unit="kg", flow=ref, direction="Output")
+                        ],
+                    )
+                ],
+                connections=[],
+                cutoffs=[],
+            ),
+            numeric=dict(
+                a=[[0]],
+                b=[[1]],
+                c=[[2.5]],
+                views=[dict(port=port)],
+                reference=dict(unit="kg", flow=ref),
+                inventoryAxes=["air"],
+                methodAxes=[dict(id="gwp100", unit="kg CO2e", version="01.00.000")],
+                y=[1],
+            ),
+        )
+        prep_bytes = json.dumps(prepared).encode()
+        result = dict(
+            modelHash="abc",
+            preparedArtifactSha256=hashlib.sha256(prep_bytes).hexdigest(),
+            completeLciaScores=True,
+            x=[1],
+            g=[1],
+            h=[2.5],
+        )
+        lcia = dict(
+            count=1,
+            items=[dict(id="gwp100", unit="kg CO2e", version="01.00.000", amount=2.5)],
+        )
+        return prep_bytes, json.dumps(result).encode(), json.dumps(lcia).encode()
+
+    def test_export_package_native_flat_rights_history_and_hygiene(self):
+        from production_audit import hygiene_scan
+
+        proj = self.p / "projects" / "acme"
+        for d in (
+            "enterprise/sources",
+            "runs/t_nat/work/m1/output",
+            "runs/t_flat/work/m2",
+            "trajectory/t0",
+            "trajectory/_files",
+            "self_eval",
+        ):
+            (proj / d).mkdir(parents=True)
+        (proj / "brief.md").write_text("Acme full lifecycle scope\n", encoding="utf-8")
+        (proj / "self_eval/check.json").write_text(json.dumps({"ok": True}), encoding="utf-8")
+
+        prep_b, res_b, lcia_b = self._make_model_triplet()
+        pub_ev = b"Public EPD table excerpt\n"
+        restricted_ev = b"NDA supplier bill of materials\n"
+        restricted_sha = hashlib.sha256(restricted_ev).hexdigest()
+        ev_reg = json.dumps(
+            {
+                "schema": "lca-evidence-registry/1",
+                "sources": [
+                    {
+                        "id": "src-public",
+                        "path": "enterprise/sources/public.md",
+                        "sha256": hashlib.sha256(pub_ev).hexdigest(),
+                        "evidence_level": "E1",
+                        "external_upload_allowed": True,
+                    },
+                    {
+                        "id": "src-nda",
+                        "path": "enterprise/sources/nda_bom.pdf",
+                        "sha256": restricted_sha,
+                        "evidence_level": "E1",
+                        "external_upload_allowed": False,
+                    },
+                ],
+            }
+        ).encode()
+
+        archived_files = {
+            "runs/t_nat/work/m1/output/prepared.json": prep_b,
+            "runs/t_nat/work/m1/output/result.json": res_b,
+            "runs/t_nat/work/m1/calc_lcia.json": lcia_b,
+            "runs/t_flat/work/m2/prepared.json": prep_b,
+            "runs/t_flat/work/m2/result.json": res_b,
+            "runs/t_flat/work/m2/lcia_25.json": lcia_b,
+            "enterprise/sources/public.md": pub_ev,
+            "enterprise/sources/nda_bom.pdf": restricted_ev,
+            "enterprise/evidence-registry.json": ev_reg,
+        }
+        manifest_files = {}
+        for rel_path, content in archived_files.items():
+            dst = proj / rel_path
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(content)
+            h = hashlib.sha256(content).hexdigest()
+            (proj / "trajectory/_files" / h).write_bytes(content)
+            manifest_files[rel_path] = h
+
+        fake_tok = "sk-" + "x" * 24
+        raw_events = [
+            {
+                "event": "user",
+                "text": f"Check /Users/alice/docs/bom.xlsx with token {fake_tok}",
+                "session": "main-1",
+                "at": "2026-12-21T01:00:00Z",
+                "turn": "t1",
+            },
+            {
+                "event": "user",
+                "text": "<SYSTEM_MESSAGE>hidden prompt</SYSTEM_MESSAGE>",
+                "session": "main-1",
+                "at": "2026-12-21T01:00:01Z",
+                "turn": "t1",
+            },
+            {
+                "event": "assistant",
+                "text": "Completed model calculation.",
+                "session": "child-1",
+                "at": "2026-12-21T01:01:00Z",
+                "turn": "t2",
+            },
+            {
+                "event": "tool_call",
+                "name": "read_file",
+                "call": "c-1",
+                "session": "main-1",
+                "at": "2026-12-21T01:02:00Z",
+                "turn": "t2",
+                "evidence": {"parameters": {"file": "/home/bob/input.json"}},
+            },
+        ]
+        ev_bytes = "".join(json.dumps(r) + "\n" for r in raw_events).encode()
+        ev_sha = hashlib.sha256(ev_bytes).hexdigest()
+        (proj / "trajectory/t0/events.jsonl").write_bytes(ev_bytes)
+        (proj / "trajectory/t0/manifest.json").write_text(
+            json.dumps(
+                {
+                    "label": "t0",
+                    "created": "2026-12-21T01:05:00Z",
+                    "count": len(raw_events),
+                    "tasks": ["t_nat", "t_flat"],
+                    "events_sha256": ev_sha,
+                    "children": [{"task": "t_flat", "session": "child-1"}],
+                    "files": manifest_files,
+                }
+            ),
+            encoding="utf-8",
+        )
+        (proj / "summary.md").write_text("Clean supplement\n", encoding="utf-8")
+
+        plan = {
+            "release": {"project": "acme", "version": "v1", "owner": "lead", "limitations": "synthetic"},
+            "aliases": ["测试企业有限公司"],
+            "scope": "2025 cradle-to-grave multi-product LCA",
+            "products": [{"id": "P_nat", "unit": "kg"}, {"id": "P_flat", "unit": "kg"}],
+            "declared_claims": [{"id": "c1", "statement": "P_nat GWP100 = 2.5 kg CO2e/kg"}],
+            "tasks": {
+                "t_nat": {
+                    "role": "active",
+                    "label": "t0",
+                    "products": ["P_nat"],
+                    "depends_on": [],
+                    "reason": "native model",
+                },
+                "t_flat": {
+                    "role": "active",
+                    "label": "t0",
+                    "products": ["P_flat"],
+                    "depends_on": [],
+                    "reason": "flat model",
+                },
+            },
+            "expected_models": [
+                {
+                    "label": "t0",
+                    "directory": "runs/t_nat/work/m1",
+                    "product": "P_nat",
+                    "stage": "A1-C4",
+                    "scenario": "baseline",
+                    "role": "baseline",
+                    "revision": "v1",
+                },
+                {
+                    "label": "t0",
+                    "directory": "runs/t_flat/work/m2",
+                    "product": "P_flat",
+                    "stage": "A1-C4",
+                    "scenario": "baseline",
+                    "role": "baseline",
+                    "revision": "v1",
+                },
+            ],
+            "materials": ["t0"],
+            "timeline": ["t0"],
+            "supplements": ["summary.md"],
+        }
+        release_sha = rel.freeze(proj, "v1", plan)
+        out_dir = self.p / "exported_v1"
+        summary = rel.export_package(
+            proj,
+            "v1",
+            out_dir,
+            boundary="cradle-to-grave",
+            indicators=["EF3.1-25"],
+            background_db={"name": "tiangong-ef31", "snapshot": "2026-12"},
+            include_self_eval=False,
+        )
+        self.assertTrue(summary["ok"])
+        self.assertEqual(summary["models"], 2)
+        self.assertEqual(summary["excluded_restricted"], 1)
+
+        # Verify manifest fields
+        mf = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(mf["schema"], "lca-delivery-pkg/1")
+        self.assertEqual(mf["company"], "测试企业有限公司")
+        self.assertEqual(mf["project"], "acme")
+        self.assertEqual(mf["version"], "v1")
+        self.assertEqual(mf["branch"], "workbench-icml")
+        self.assertEqual(mf["boundary"], "cradle-to-grave")
+        self.assertEqual(mf["indicators"], ["EF3.1-25"])
+        self.assertEqual(mf["background_db"], {"name": "tiangong-ef31", "snapshot": "2026-12"})
+        self.assertEqual(mf["release_sha256"], release_sha)
+        self.assertEqual(
+            mf["declared_claims"],
+            [
+                {
+                    "id": "c1",
+                    "claim_text": "P_nat GWP100 = 2.5 kg CO2e/kg",
+                    "products": ["P_nat", "P_flat"],
+                }
+            ],
+        )
+        self.assertEqual(mf["history"]["events"], "history/events.jsonl")
+        self.assertEqual(mf["history"]["raw_session_sha256"]["t0"], ev_sha)
+
+        # Verify both native & flat normalized to models/<case>/{prepared,result,calc_lcia}.json
+        self.assertEqual(len(mf["models"]), 2)
+        for m_row in mf["models"]:
+            mdir = out_dir / m_row["directory"]
+            for fn in ("prepared.json", "result.json", "calc_lcia.json"):
+                self.assertTrue((mdir / fn).is_file())
+
+        # Verify restricted file excluded and audited; self_eval excluded by default
+        self.assertTrue((out_dir / "evidence/enterprise/sources/public.md").is_file())
+        self.assertFalse((out_dir / "evidence/enterprise/sources/nda_bom.pdf").exists())
+        self.assertFalse((out_dir / "self_eval").exists())
+        excl = json.loads((out_dir / "notes/excluded_restricted_sources.json").read_text(encoding="utf-8"))
+        self.assertEqual(excl["excluded"][0]["sha256"], restricted_sha)
+        self.assertEqual(excl["excluded"][0]["reason"], "external_upload_allowed=false")
+
+        # Verify sanitized history/events.jsonl
+        hist_text = (out_dir / "history/events.jsonl").read_text(encoding="utf-8")
+        for forbidden in ("/Users/alice/", "/home/bob/", fake_tok, "hidden prompt"):
+            self.assertNotIn(forbidden, hist_text)
+        hist_rows = [json.loads(line) for line in hist_text.splitlines() if line.strip()]
+        self.assertEqual(len(hist_rows), 3)
+        self.assertEqual(
+            set(hist_rows[0].keys()),
+            {"at", "actor", "kind", "text", "tool", "call", "turn", "version", "evidence"},
+        )
+        self.assertEqual(hist_rows[1]["actor"], "subagent")
+        self.assertEqual(hist_rows[2]["actor"], "tool")
+
+        # Entire package passes hygiene_scan
+        self.assertTrue(hygiene_scan(out_dir, registry_path=proj / "enterprise/evidence-registry.json")["ok"])
+
+        # Refuses overwrite
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            rel.export_package(proj, "v1", out_dir)
+
+        # include_self_eval=True includes self_eval cleanly
+        out_se = self.p / "exported_v1_se"
+        rel.export_package(proj, "v1", out_se, include_self_eval=True)
+        self.assertTrue((out_se / "self_eval/project/check.json").is_file())
+
+        # Leaky self_eval aborts export atomically before rename!
+        (proj / "self_eval/leak.txt").write_text("Leaked /Users/alice/secret.txt\n", encoding="utf-8")
+        out_bad = self.p / "exported_v1_bad"
+        with self.assertRaisesRegex(ValueError, "hygiene scan failed"):
+            rel.export_package(proj, "v1", out_bad, include_self_eval=True)
+        self.assertFalse(out_bad.exists())
+
+        # Verify CLI export-pkg end-to-end
+        import os
+        import subprocess
+        import sys
+
+        out_cli = self.p / "exported_v1_cli"
+        bin_dir = Path(__file__).resolve().parents[1] / "bin"
+        env = {**os.environ, "TIANGONG_LCA_PROJECTS_DIR": str(self.p / "projects")}
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(bin_dir / "production_release.py"),
+                "export-pkg",
+                "acme",
+                "v1",
+                "--out",
+                str(out_cli),
+                "--boundary",
+                "cradle-to-gate",
+                "--indicator",
+                "EF3.1-25",
+                "--indicator",
+                "GWP100",
+                "--background-db-name",
+                "tiangong-ef31",
+                "--background-db-snapshot",
+                "2026-12",
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        cli_mf = json.loads((out_cli / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(cli_mf["boundary"], "cradle-to-gate")
+        self.assertEqual(cli_mf["indicators"], ["EF3.1-25", "GWP100"])
+        self.assertEqual(cli_mf["background_db"], {"name": "tiangong-ef31", "snapshot": "2026-12"})
+
+        # M3: WORKBENCH_WORKER=1 must block export-pkg
+        out_worker = self.p / "exported_v1_worker"
+        proc_worker = subprocess.run(
+            [
+                sys.executable,
+                str(bin_dir / "production_release.py"),
+                "export-pkg",
+                "acme",
+                "v1",
+                "--out",
+                str(out_worker),
+            ],
+            capture_output=True,
+            text=True,
+            env={**env, "WORKBENCH_WORKER": "1"},
+        )
+        self.assertNotEqual(proc_worker.returncode, 0)
+        self.assertIn("only the responsible main session may deliver", proc_worker.stderr)
+        self.assertFalse(out_worker.exists())
+
+    def test_export_package_values_plan_fallbacks_case_id_claims_and_symlink_safety(self):
+        import os
+        import re
+        import subprocess
+        import sys
+
+        proj = self.p / "projects" / "beta"
+        for d in (
+            "enterprise/sources",
+            "runs/t_long/work/m_a",
+            "runs/t_long/work/m_b",
+            "runs/t_multi/work/m_shared",
+            "trajectory/t0",
+            "trajectory/_files",
+        ):
+            (proj / d).mkdir(parents=True)
+        (proj / "brief.md").write_text("Beta multi-product scope\n", encoding="utf-8")
+
+        prep_b, res_b, lcia_b = self._make_model_triplet()
+        values_b = json.dumps(
+            {"gwp100": {"version": "01.00.000", "unit": "kg CO2e", "amount": 2.5, "terms": []}}
+        ).encode()
+        archived_files = {
+            "runs/t_long/work/m_a/prepared.json": prep_b,
+            "runs/t_long/work/m_a/result.json": res_b,
+            "runs/t_long/work/m_a/lcia_25.json": lcia_b,
+            "runs/t_long/work/m_a/values.json": values_b,
+            "runs/t_long/work/m_b/prepared.json": prep_b,
+            "runs/t_long/work/m_b/result.json": res_b,
+            "runs/t_long/work/m_b/lcia_25.json": lcia_b,
+            "runs/t_multi/work/m_shared/prepared.json": prep_b,
+            "runs/t_multi/work/m_shared/result.json": res_b,
+            "runs/t_multi/work/m_shared/lcia_25.json": lcia_b,
+        }
+        manifest_files = {}
+        for rel_path, content in archived_files.items():
+            dst = proj / rel_path
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(content)
+            h = hashlib.sha256(content).hexdigest()
+            (proj / "trajectory/_files" / h).write_bytes(content)
+            manifest_files[rel_path] = h
+
+        ev_sha = hashlib.sha256(b"").hexdigest()
+        (proj / "trajectory/t0/events.jsonl").write_bytes(b"")
+        (proj / "trajectory/t0/manifest.json").write_text(
+            json.dumps(
+                {
+                    "label": "t0",
+                    "created": "2026-12-21T01:05:00Z",
+                    "count": 0,
+                    "tasks": ["t_long", "t_multi"],
+                    "events_sha256": ev_sha,
+                    "children": [],
+                    "files": manifest_files,
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        long_prod = "P_" + "A" * 50
+        long_stage = "stage_" + "B" * 40
+        long_scen = "scenario_" + "C" * 40
+        plan = {
+            "release": {
+                "project": "beta",
+                "version": "v1",
+                "owner": "lead",
+                "limitations": "multi-product unmapped model kept for test",
+            },
+            "scope": "2025 beta scope",
+            "boundary": "cradle-to-gate",
+            "indicators": ["EF3.1-25", "GWP100"],
+            "background_db": {"name": "tiangong-ef31", "snapshot": "2026-11"},
+            "branch": "custom-branch",
+            "products": [{"id": long_prod}, {"id": "P2"}, {"id": "P3"}],
+            "declared_claims": [
+                {"id": "q1", "question": "What is P2 footprint?", "products": ["P2"]},
+                {"id": "s1", "statement": "Portfolio scope claim"},
+            ],
+            "tasks": {
+                "t_long": {
+                    "role": "active",
+                    "label": "t0",
+                    "products": [long_prod],
+                    "depends_on": [],
+                    "reason": "long case ids",
+                },
+                "t_multi": {
+                    "role": "active",
+                    "label": "t0",
+                    "products": ["P2", "P3"],
+                    "depends_on": [],
+                    "reason": "multi-product shared model",
+                },
+            },
+            "expected_models": [
+                {
+                    "label": "t0",
+                    "directory": "runs/t_long/work/m_a",
+                    "product": long_prod,
+                    "stage": long_stage,
+                    "scenario": long_scen,
+                    "role": "baseline",
+                    "values": "runs/t_long/work/m_a/values.json",
+                },
+                {
+                    "label": "t0",
+                    "directory": "runs/t_long/work/m_b",
+                    "product": long_prod,
+                    "stage": long_stage,
+                    "scenario": long_scen,
+                    "role": "alternative",
+                },
+            ],
+            "timeline": [],
+            "timeline_limitation": "handoff-only capture without raw session logs",
+        }
+        rel.freeze(proj, "v1", plan)
+
+        # 1. CLI export-pkg with NO explicit overrides falls back to plan fields
+        out_plan = self.p / "exported_beta_plan"
+        bin_dir = Path(__file__).resolve().parents[1] / "bin"
+        env = {**os.environ, "TIANGONG_LCA_PROJECTS_DIR": str(self.p / "projects")}
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(bin_dir / "production_release.py"),
+                "export-pkg",
+                "beta",
+                "v1",
+                "--out",
+                str(out_plan),
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        mf = json.loads((out_plan / "manifest.json").read_text(encoding="utf-8"))
+
+        # M2.1: plan fallbacks used
+        self.assertEqual(mf["boundary"], "cradle-to-gate")
+        self.assertEqual(mf["indicators"], ["EF3.1-25", "GWP100"])
+        self.assertEqual(mf["background_db"], {"name": "tiangong-ef31", "snapshot": "2026-11"})
+        self.assertEqual(mf["branch"], "custom-branch")
+
+        # M2.2: timeline_limitation preserved even with empty timeline
+        self.assertEqual(
+            mf["history"],
+            {"limitation": "handoff-only capture without raw session logs"},
+        )
+        self.assertFalse((out_plan / "history").exists())
+
+        # M2.3: case_id truncated to <= 80 base and <= 90 total (including _2 suffix)
+        ident_re = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,89}")
+        self.assertEqual(len(mf["models"]), 3)
+        for m_row in mf["models"]:
+            self.assertLessEqual(len(m_row["case"]), 90)
+            self.assertRegex(m_row["case"], ident_re)
+        long_rows = [r for r in mf["models"] if r["product"] == long_prod]
+        self.assertEqual(len(long_rows), 2)
+        self.assertLessEqual(len(long_rows[0]["case"]), 80)
+        self.assertTrue(long_rows[1]["case"].endswith("_2"))
+        self.assertLessEqual(len(long_rows[1]["case"]), 82)
+
+        # H3: values path included when values.json written, omitted otherwise
+        with_vals = [r for r in long_rows if r["role"] == "baseline"][0]
+        without_vals = [r for r in long_rows if r["role"] == "alternative"][0]
+        self.assertEqual(with_vals["values"], f"models/{with_vals['case']}/values.json")
+        self.assertTrue((out_plan / with_vals["values"]).is_file())
+        self.assertNotIn("values", without_vals)
+
+        # M2.4: unmapped multi-product model gets single valid product & stage=resolved_boundary
+        multi_row = [r for r in mf["models"] if r["product"] != long_prod][0]
+        self.assertEqual(multi_row["product"], "P2")
+        self.assertNotIn(",", multi_row["product"])
+        self.assertEqual(multi_row["stage"], "cradle-to-gate")
+
+        # M2.5: declared_claims normalized cleanly
+        self.assertEqual(
+            mf["declared_claims"],
+            [
+                {"id": "q1", "claim_text": "What is P2 footprint?", "products": ["P2"]},
+                {
+                    "id": "s1",
+                    "claim_text": "Portfolio scope claim",
+                    "products": [long_prod, "P2", "P3"],
+                },
+            ],
+        )
+
+        # M2.1: explicit args override plan values
+        out_override = self.p / "exported_beta_override"
+        rel.export_package(
+            proj,
+            "v1",
+            out_override,
+            boundary="gate-to-gate",
+            indicators=["GWP100"],
+            background_db={"name": "override-db"},
+            branch="override-branch",
+        )
+        mf_ov = json.loads((out_override / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(mf_ov["boundary"], "gate-to-gate")
+        self.assertEqual(mf_ov["indicators"], ["GWP100"])
+        self.assertEqual(mf_ov["background_db"], {"name": "override-db"})
+        self.assertEqual(mf_ov["branch"], "override-branch")
+
+        # M2.1: default fallbacks when neither explicit nor plan sets them
+        plan_defaults = {
+            k: v
+            for k, v in plan.items()
+            if k not in ("boundary", "indicators", "background_db", "branch")
+        }
+        plan_defaults["release"] = {**plan["release"], "version": "v2"}
+        rel.freeze(proj, "v2", plan_defaults)
+        out_def = self.p / "exported_beta_defaults"
+        rel.export_package(proj, "v2", out_def)
+        mf_def = json.loads((out_def / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(mf_def["boundary"], "cradle-to-grave")
+        self.assertEqual(mf_def["indicators"], ["EF3.1-25"])
+        self.assertEqual(mf_def["background_db"], {})
+        self.assertEqual(mf_def["branch"], "workbench-icml")
+
+        # M2.5: invalid declared_claims rejected
+        for bad_claims in (
+            [{"id": "", "claim_text": "missing id"}],
+            [{"id": "c1", "question": "   "}],
+            [{"id": "c1", "claim_text": "ok", "products": ["UNKNOWN"]}],
+            [{"id": "c1", "claim_text": "ok", "products": []}],
+        ):
+            with self.subTest(bad_claims=bad_claims), self.assertRaises(ValueError):
+                rel._normalize_declared_claims(bad_claims, ["P1", "P2"])
+
+        # M6 (part 4): _collect_restricted_registry rejects symlinked enterprise/ and registry
+        ext_ent = self.p / "external_ent"
+        ext_ent.mkdir()
+        (ext_ent / "evidence-registry.json").write_text(
+            json.dumps({"schema": "lca-evidence-registry/1", "sources": []}),
+            encoding="utf-8",
+        )
+        sym_proj = self.p / "sym_proj"
+        sym_proj.mkdir()
+        (sym_proj / "enterprise").symlink_to(ext_ent)
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            rel._collect_restricted_registry(sym_proj, {"files": {}})
+
+        sym_reg_proj = self.p / "sym_reg_proj"
+        (sym_reg_proj / "enterprise").mkdir(parents=True)
+        (sym_reg_proj / "enterprise/evidence-registry.json").symlink_to(
+            ext_ent / "evidence-registry.json"
+        )
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            rel._collect_restricted_registry(sym_reg_proj, {"files": {}})

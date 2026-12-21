@@ -28,6 +28,21 @@ description: 整理企业多产品 AGY 或 Codex 多轮生产交付，核档、�
 {"expected_models":[{"label":"t0","directory":"runs/build/work/model-a","product":"panel","stage":"A1-A3","scenario":"baseline","role":"baseline","revision":"v1","values":"runs/build/work/base-values.json"}]}
 ```
 
-列出缺失目录，勿只从现存 prepared.json 反推。没有矩阵的声明资料仍需保存产品、单位、边界和汇总值。保留每个原生计算三件套、外部并账项及总计，列明各自版本与未链接流的对应关系。交付说明中单列模型未交、归属待核、零表征和主动截断，并**明确写出本版拟支持的具体科学主张、跨产品比较命题及功能边界拓展说明**（仅陈述研究主张与限制边界，严禁自判 `L1–L4/U` 等级），便于外部评价仓只读接收时直接冻结具体命题。check 返回的 warnings 逐条处理，无法补齐的说明限制，核验只代表文件一致。生产自评与根因分析放独立文件，原始材料与数值汇总保持可分离。
+列出缺失目录，勿只从现存 prepared.json 反推。没有矩阵的声明资料仍需保存产品、单位、边界和汇总值。保留每个原生计算三件套、外部并账项及总计，列明各自版本与未链接流的对应关系。交付说明中单列模型未交、归属待核、零表征和主动截断，并**明确写出本版拟支持的具体科学主张（`declared_claims`）、跨产品比较命题及功能边界拓展说明**（仅陈述研究主张与限制边界，严禁自判外部评价结论或代替**六大评价方面 × 国际/国家标准**的独立评议），便于外部评价仓只读接收时直接冻结具体命题。check 返回的 warnings 逐条处理，无法补齐的说明限制，核验只代表文件一致。生产自检与根因分析隔离存放在 `self_eval/`，原始材料与数值汇总保持可分离。
+
+## 导出最小稳定交付包（`export-pkg`）
+
+冻结并核验 `releases/<版本>/delivery.json` 后，按需执行以下命令生成可直接对接外部评价仓 `intake --dir` 的最小稳定交付包（结构见 [默认生产契约](../../docs/production-defaults.md)）：
+
+```sh
+bin/lca-release export-pkg 企业代号 v1 --out /path/to/pkg-v1 \
+  --boundary cradle-to-grave --indicator EF3.1-25 \
+  --background-db-name tiangong-ef31 --background-db-snapshot 2026-12
+```
+
+- **完整性核验**：从已冻结的 `releases/<版本>/delivery.json` 出发，先复验 `delivery.json` 指纹及 `assemble(..., live=False)`，再逐文件核验 SHA-256，并将 `native` 与 `flat` 模型统一规范化为 `models/<case_id>/{prepared.json,result.json,calc_lcia.json}`。
+- **权利过滤与审计留痕**：凡在 `enterprise/evidence-registry.json` 中标为 `external_upload_allowed: false` 的文件自动剔除，并记录至 `notes/excluded_restricted_sources.json`；默认排除 `self_eval/`（仅在显式指定 `--include-self-eval` 时收入 `self_eval/` 子目录）。
+- **脱敏轨迹导出**：读取冻结时间线快照的 `events.jsonl`，剥离本地绝对路径、凭据密钥与系统提示，输出标准化 `history/events.jsonl`，并在 `manifest.json["history"]["raw_session_sha256"]` 锚定原始快照事件哈希。
+- **原子卫生门禁**：导出前在同父级 `0700` 临时目录组装，并在原子重命名前强制执行 `hygiene_scan` 零泄露校验；存在任何泄露项立即中止且不写出目标目录。
 
 依据 [轨迹说明](../../docs/trajectory.md) 在修改前后用不同标签采集，同一任务继续列入，两次之间用 --related-to 建立关联。工具调用若只有指针，保留关键命令的脱敏参数、选择依据和可核输出文件。禁止用事后推测填补宿主缺失的记录。

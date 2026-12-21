@@ -7,12 +7,79 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 from hashlib import sha256
 from pathlib import Path
 
 from lca_checks import number, reference, require
 from production_release import safe
+
+SKIP_DIRS = {".git", "__pycache__", "node_modules"}
+TEXT_SUFFIXES = {
+    ".txt",
+    ".md",
+    ".json",
+    ".jsonl",
+    ".csv",
+    ".tsv",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".py",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".ts",
+    ".sh",
+    ".html",
+    ".xml",
+    ".ini",
+    ".cfg",
+    ".env",
+    ".log",
+}
+LOCAL_PATH_RE = re.compile(
+    r"(?:/Users/[A-Za-z0-9_.-]+/|/home/[A-Za-z0-9_.-]+/|[A-Za-z]:(?:\\\\|\\)Users(?:\\\\|\\)[A-Za-z0-9_.-]+(?:\\\\|\\))"
+)
+SECRET_PATTERNS = (
+    ("api_key", re.compile(r"\bsk-(?:ant-|proj-|live-|test-)?[A-Za-z0-9_-]{16,}\b")),
+    ("github_token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,})\b")),
+    ("aws_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    (
+        "private_key",
+        re.compile(r"BEGIN (?:(?:RSA|EC|DSA|OPENSSH|PGP|ENCRYPTED) )?PRIVATE KEY"),
+    ),
+    ("bearer_token", re.compile(r"(?i)\bBearer\s+([A-Za-z0-9._~+/=-]{16,})")),
+)
+CREDENTIAL_ASSIGN_RE = re.compile(
+    r"""(?i)(?:^|[\s,{(\["'])([\w-]*(?:password|passwd|secret(?:_?(?:key|token))?|api_?(?:key|token)|access_?token|auth_?token|private_?key))["']?\s*[:=]\s*["']?([^\s,;}"'\]]{8,})"""
+)
+PLACEHOLDER_RE = re.compile(
+    r"(?i)^(?:\[?redacted\]?|<[^>]+>|\*+|x+|your[_-].*|example.*|placeholder.*|changeme.*|dummy.*|sample.*|none|null|true|false|test[_-]?(?:only|placeholder))$"
+)
+RAW_SESSION_NAME_RE = re.compile(r"(?i)(?:rollout|transcript|session|events)")
+RAW_SESSION_CONTENT_RE = re.compile(
+    r'(?:"type"\s*:\s*"(?:session_meta|response_item|PLANNER_RESPONSE|USER_INPUT)"|"source"\s*:\s*"SYSTEM_INJECTED"|"thinking"\s*:|<SYSTEM_MESSAGE>|# AGENTS\.md instructions)'
+)
+OUTSIDE_SESSION_CONTENT_RE = re.compile(
+    r'(?:"type"\s*:\s*"(?:session_meta|response_item|PLANNER_RESPONSE|USER_INPUT)"|"conversation_id"\s*:|"thread_id"\s*:|"tool_calls"\s*:|"thinking"\s*:)'
+)
+SYSTEM_BLOCK_RE = re.compile(
+    r"(?:<SYSTEM_MESSAGE>.*?</SYSTEM_MESSAGE>|<environment_context>.*?</environment_context>|<ADDITIONAL_METADATA>.*?</ADDITIONAL_METADATA>)",
+    re.DOTALL,
+)
+BARE_SYSTEM_TAG_RE = re.compile(
+    r"</?(?:SYSTEM_MESSAGE|environment_context|ADDITIONAL_METADATA)>"
+)
+AGENTS_MD_MARKER_RE = re.compile(r"# AGENTS\.md instructions")
+MAX_EXTENSIONLESS_TEXT_BYTES = 2 * 1024 * 1024
+EXPORT_RESTRICTED_PREFIXES = (
+    "evidence/",
+    "notes/supplements/",
+    "notes/",
+    "self_eval/",
+)
 
 
 def unique(pairs):
@@ -424,6 +491,340 @@ def installed_methods():
     )
 
 
+def _is_placeholder(val):
+    return bool(PLACEHOLDER_RE.fullmatch(val.strip()))
+
+
+def sanitize_text(text, *, max_len=None):
+    """Strip system prompt blocks, local user paths, and credential patterns."""
+    if not isinstance(text, str):
+        return ""
+    cleaned = SYSTEM_BLOCK_RE.sub("", text)
+    cleaned = BARE_SYSTEM_TAG_RE.sub("[redacted]", cleaned)
+    if cleaned.lstrip().startswith("# AGENTS.md instructions"):
+        cleaned = "[system-instructions-removed]"
+    else:
+        cleaned = AGENTS_MD_MARKER_RE.sub("[system-instructions-removed]", cleaned)
+    cleaned = LOCAL_PATH_RE.sub("<local-path>/", cleaned)
+    for _, pat in SECRET_PATTERNS:
+        cleaned = pat.sub("[redacted]", cleaned)
+
+    def _redact_assign(m):
+        val = m.group(2)
+        if _is_placeholder(val):
+            return m.group(0)
+        return m.group(0).replace(val, "[redacted]")
+
+    cleaned = CREDENTIAL_ASSIGN_RE.sub(_redact_assign, cleaned)
+    if max_len is not None and len(cleaned) > max_len:
+        cleaned = cleaned[:max_len] + "... [truncated]"
+    return cleaned
+
+
+def _load_restricted_sources(registry_path):
+    restricted_paths = set()
+    restricted_shas = set()
+    if registry_path is None:
+        return restricted_paths, restricted_shas
+    reg = Path(registry_path)
+    require(not reg.is_symlink(), f"symlink in registry path: {reg}")
+    require(reg.is_file(), f"registry not found: {reg}")
+    data = json.loads(reg.read_bytes(), object_pairs_hook=unique)
+    require(
+        isinstance(data, dict) and isinstance(data.get("sources"), list),
+        "invalid evidence-registry format",
+    )
+    for entry in data["sources"]:
+        if not isinstance(entry, dict):
+            continue
+        allowed = entry.get("external_upload_allowed")
+        if allowed is None and isinstance(entry.get("rights"), dict):
+            allowed = entry["rights"].get("external_upload_allowed")
+        if allowed is False:
+            raw_path = entry.get("path") or entry.get("relpath") or ""
+            if isinstance(raw_path, str) and raw_path.strip():
+                norm = Path(raw_path.strip()).as_posix().lstrip("./")
+                restricted_paths.add(norm)
+            digest_val = entry.get("sha256")
+            if isinstance(digest_val, str) and re.fullmatch(
+                r"[0-9a-fA-F]{64}", digest_val.strip()
+            ):
+                restricted_shas.add(digest_val.strip().lower())
+    return restricted_paths, restricted_shas
+
+
+def _restricted_path_candidates(rel):
+    norm = Path(rel).as_posix().lstrip("./")
+    candidates = {norm}
+    for prefix in EXPORT_RESTRICTED_PREFIXES:
+        if norm.startswith(prefix):
+            stripped = norm.removeprefix(prefix).lstrip("./")
+            if stripped:
+                candidates.add(stripped)
+    return candidates
+
+
+def hygiene_scan(root_dir, *, registry_path=None):
+    """Scan a directory tree for local paths, secrets, symlinks, restricted sources, and raw .jsonl dumps."""
+    root = Path(root_dir)
+    require(not root.is_symlink(), f"symlink not allowed: {root}")
+    require(root.is_dir(), f"not a directory: {root}")
+    restricted_paths, restricted_shas = _load_restricted_sources(registry_path)
+    violations = []
+    checked_files = 0
+    stack = [root]
+    while stack:
+        current = stack.pop()
+        entries = sorted(current.iterdir(), key=lambda p: p.name)
+        for entry in entries:
+            rel = entry.relative_to(root).as_posix()
+            if entry.is_symlink():
+                violations.append(
+                    dict(path=rel, code="symlink", detail="symlink rejected")
+                )
+                continue
+            if entry.is_dir():
+                if entry.name in SKIP_DIRS:
+                    continue
+                stack.append(entry)
+                continue
+            if not entry.is_file():
+                continue
+            checked_files += 1
+            raw_bytes = entry.read_bytes()
+            # 1. Check restricted sources from evidence-registry.json
+            matched_restricted = (
+                bool(_restricted_path_candidates(rel) & restricted_paths)
+                or (
+                    bool(restricted_shas)
+                    and sha256(raw_bytes).hexdigest() in restricted_shas
+                )
+            )
+            if matched_restricted:
+                violations.append(
+                    dict(
+                        path=rel,
+                        code="restricted_source",
+                        detail="file marked external_upload_allowed=false in evidence-registry",
+                    )
+                )
+            # 2. Text / JSONL content checks
+            is_jsonl = entry.suffix.lower() == ".jsonl"
+            is_extensionless_text = (
+                entry.suffix == ""
+                and len(raw_bytes) <= MAX_EXTENSIONLESS_TEXT_BYTES
+                and b"\x00" not in raw_bytes[:4096]
+            )
+            is_text = (
+                entry.suffix.lower() in TEXT_SUFFIXES
+                or entry.name.startswith(".env")
+                or is_extensionless_text
+            )
+            if not (is_text or is_jsonl):
+                continue
+            try:
+                text = raw_bytes.decode("utf-8")
+            except UnicodeDecodeError:
+                text = raw_bytes.decode("utf-8", errors="replace")
+            if LOCAL_PATH_RE.search(text):
+                violations.append(
+                    dict(
+                        path=rel,
+                        code="local_path",
+                        detail="contains local absolute user path",
+                    )
+                )
+            secret_found = False
+            for kind, pat in SECRET_PATTERNS:
+                m = pat.search(text)
+                if m:
+                    if kind == "bearer_token" and _is_placeholder(m.group(1)):
+                        continue
+                    violations.append(
+                        dict(
+                            path=rel,
+                            code="secret",
+                            detail=f"matched credential pattern ({kind})",
+                        )
+                    )
+                    secret_found = True
+                    break
+            if not secret_found:
+                for m in CREDENTIAL_ASSIGN_RE.finditer(text):
+                    if not _is_placeholder(m.group(2)):
+                        violations.append(
+                            dict(
+                                path=rel,
+                                code="secret",
+                                detail=f"matched credential assignment ({m.group(1)})",
+                            )
+                        )
+                        break
+            if is_jsonl:
+                parts = Path(rel).parts
+                in_history = len(parts) >= 2 and parts[0] == "history"
+                if not in_history:
+                    if RAW_SESSION_NAME_RE.search(entry.name) or OUTSIDE_SESSION_CONTENT_RE.search(text):
+                        violations.append(
+                            dict(
+                                path=rel,
+                                code="unsanitized_jsonl",
+                                detail="raw session .jsonl placed outside history/",
+                            )
+                        )
+                elif RAW_SESSION_CONTENT_RE.search(text):
+                    violations.append(
+                        dict(
+                            path=rel,
+                            code="unsanitized_jsonl",
+                            detail="unsanitized raw session content inside history/",
+                        )
+                    )
+    violations.sort(key=lambda v: (v["path"], v["code"]))
+    return dict(
+        ok=not violations,
+        checked_files=checked_files,
+        violations=violations,
+    )
+
+
+def check_materiality(cases, *, evidence_meta=None, threshold=0.05):
+    """Flag material (>= threshold) E4/E5 contributors missing Round-2 check and unmapped cutoffs."""
+    thr = number(threshold)
+    require(0 < thr <= 1, "threshold must be in (0, 1]")
+    meta_map = evidence_meta or {}
+    require(isinstance(meta_map, dict), "invalid evidence_meta")
+    if (
+        isinstance(meta_map.get("processes"), dict)
+        and not any(
+            isinstance(v, dict) and "evidence_level" in v
+            for k, v in meta_map.items()
+            if k != "processes"
+        )
+    ):
+        meta_map = meta_map["processes"]
+
+    def _lookup(case_key, pid):
+        for candidate in (
+            f"{case_key}:{pid}",
+            pid,
+            pid.split("@", 1)[0] if "@" in pid else None,
+        ):
+            if candidate and isinstance(meta_map.get(candidate), dict):
+                return meta_map[candidate]
+        return None
+
+    material_contributors = []
+    gaps = []
+    for case_key, case_data in sorted(cases.items()):
+        for mid, axis in sorted(case_data.get("axes", {}).items()):
+            ranked = axis.get("processes") or []
+            gross = math.fsum(abs(v) for _, v in ranked)
+            for pid, val in ranked:
+                share = abs(val) / gross if gross else 0.0
+                if share < thr:
+                    continue
+                item = dict(
+                    case=case_key,
+                    axis=mid,
+                    process=pid,
+                    share=share,
+                    value=val,
+                )
+                meta = _lookup(case_key, pid)
+                if meta is not None:
+                    level = str(meta.get("evidence_level") or "").strip().upper()
+                    raw_r2 = meta.get("round2_checked", False)
+                    require(
+                        isinstance(raw_r2, bool),
+                        f"round2_checked must be a boolean for {pid}",
+                    )
+                    r2 = raw_r2 is True
+                    item.update(
+                        evidence_level=level or None,
+                        round2_checked=r2,
+                        root_cause=meta.get("root_cause"),
+                    )
+                    if level in ("E4", "E5") and not r2:
+                        gaps.append(
+                            dict(
+                                case=case_key,
+                                axis=mid,
+                                process=pid,
+                                share=share,
+                                evidence_level=level,
+                                round2_checked=False,
+                                root_cause=meta.get("root_cause"),
+                                code="round2_remediation_required",
+                                detail=(
+                                    f"material contributor ({share:.1%} >= {thr:.0%}) "
+                                    f"has {level} provenance without Round-2 remediation"
+                                ),
+                            )
+                        )
+                material_contributors.append(item)
+        unmapped = (case_data.get("review") or {}).get("unmapped_cutoffs") or {}
+        for mid, ports in sorted(unmapped.items()):
+            if ports:
+                gaps.append(
+                    dict(
+                        case=case_key,
+                        axis=mid,
+                        ports=list(ports),
+                        code="unmapped_cutoffs",
+                        detail=f"axis {mid} has {len(ports)} unmapped cutoff port(s)",
+                    )
+                )
+    return dict(
+        ok=not gaps,
+        threshold=thr,
+        material_contributors=material_contributors,
+        gaps=gaps,
+    )
+
+
+def write_self_eval(target, payload):
+    """Atomically write self-check payload strictly inside a self_eval/ directory (mode 0700)."""
+    path = Path(target)
+    require(not path.is_symlink(), f"symlink not allowed: {path}")
+    if "self_eval" in path.parts:
+        idx = path.parts.index("self_eval")
+        se_dir = Path(*path.parts[: idx + 1])
+        dest = path / "self_check.json" if path == se_dir else path
+    else:
+        if path.suffix:
+            se_dir = path.parent / "self_eval"
+            dest = se_dir / path.name
+        else:
+            se_dir = path / "self_eval"
+            dest = se_dir / "self_check.json"
+    require(not se_dir.is_symlink(), f"symlink self_eval dir: {se_dir}")
+    se_dir.parent.mkdir(parents=True, exist_ok=True)
+    se_dir.mkdir(mode=0o700, exist_ok=True)
+    os.chmod(se_dir, 0o700)
+    cur = se_dir
+    for part in dest.relative_to(se_dir).parts[:-1]:
+        cur = cur / part
+        require(not cur.is_symlink(), f"symlink in self_eval path: {cur}")
+        cur.mkdir(mode=0o700, exist_ok=True)
+    require(not dest.is_symlink(), f"symlink self_eval output: {dest}")
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=dest.parent, delete=False
+        ) as f:
+            tmp_path = Path(f.name)
+            json.dump(payload, f, ensure_ascii=False, indent=2, allow_nan=False)
+            f.write("\n")
+        os.chmod(tmp_path, 0o600)
+        os.replace(tmp_path, dest)
+    except Exception:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
+    return dest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", nargs="*", type=Path)
@@ -451,26 +852,73 @@ def main():
         action="store_true",
         help="read checked installed method identities",
     )
+    parser.add_argument(
+        "--hygiene",
+        type=Path,
+        help="scan directory for local paths, secrets, symlinks, restricted sources, and raw .jsonl",
+    )
+    parser.add_argument(
+        "--registry",
+        type=Path,
+        help="optional evidence-registry.json for --hygiene",
+    )
+    parser.add_argument(
+        "--materiality",
+        action="store_true",
+        help="run materiality Round-2 remediation and cutoff check on inspected cases",
+    )
+    parser.add_argument(
+        "--evidence-meta",
+        type=Path,
+        help="optional process/flow evidence metadata JSON for --materiality",
+    )
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=0.05,
+        help="materiality share threshold for --materiality (default 0.05)",
+    )
+    parser.add_argument(
+        "--self-eval-out",
+        type=Path,
+        help="atomically write self-check JSON inside a self_eval/ directory (mode 0700)",
+    )
     a = parser.parse_args()
     if (
-        sum(map(bool, (a.runs, a.background, a.plan, a.methods))) != 1
+        sum(map(bool, (a.runs, a.background, a.plan, a.methods, a.hygiene))) != 1
         or bool(a.plan) != bool(a.root)
-        or ((a.background or a.methods) and a.table)
+        or ((a.background or a.methods or a.hygiene) and a.table)
         or (a.inventory and not a.background)
+        or (a.registry and not a.hygiene)
+        or ((a.materiality or a.evidence_meta) and not (a.runs or a.plan))
     ):
         parser.error(
-            "choose --methods, Run directories, --root PROJECT --plan PLAN, or --background FILE ..."
+            "choose --methods, --hygiene DIR, Run directories, --root PROJECT --plan PLAN, or --background FILE ..."
         )
     failures = []
     results = {}
     try:
         if a.methods:
-            print(json.dumps(installed_methods(), indent=2))
+            out_obj = installed_methods()
+            if a.self_eval_out:
+                write_self_eval(a.self_eval_out, out_obj)
+            print(json.dumps(out_obj, indent=2))
+            return
+        if a.hygiene:
+            scan = hygiene_scan(a.hygiene, registry_path=a.registry)
+            if a.self_eval_out:
+                write_self_eval(a.self_eval_out, scan)
+            print(json.dumps(scan, ensure_ascii=False, allow_nan=False))
+            if not scan["ok"]:
+                sys.exit(1)
             return
         if a.background:
+            out_obj = dict(ok=True, **background(a.background, a.inventory or []))
+            if a.self_eval_out:
+                write_self_eval(a.self_eval_out, out_obj)
             print(
                 json.dumps(
-                    dict(ok=True, **background(a.background, a.inventory or [])),
+                    out_obj,
                     ensure_ascii=False,
                     allow_nan=False,
                 )
@@ -542,21 +990,43 @@ def main():
         if a.table and not failures:
             with a.table.open("x", encoding="utf-8") as f:
                 f.write(table(results))
+        materiality_report = None
+        if a.materiality:
+            ev_meta = None
+            if a.evidence_meta:
+                require(
+                    not a.evidence_meta.is_symlink(),
+                    f"symlink in evidence-meta: {a.evidence_meta}",
+                )
+                ev_meta = json.loads(
+                    a.evidence_meta.read_bytes(), object_pairs_hook=unique
+                )
+            materiality_report = check_materiality(
+                results, evidence_meta=ev_meta, threshold=a.threshold
+            )
+        overall_ok = (not failures) and (
+            materiality_report is None or materiality_report["ok"]
+        )
+        payload = dict(
+            ok=overall_ok,
+            checked=len(results),
+            expected=len(entries),
+            failures=failures,
+            cases=results,
+            **portfolio(results),
+        )
+        if materiality_report is not None:
+            payload["materiality"] = materiality_report
+        if a.self_eval_out:
+            write_self_eval(a.self_eval_out, payload)
         print(
             json.dumps(
-                dict(
-                    ok=not failures,
-                    checked=len(results),
-                    expected=len(entries),
-                    failures=failures,
-                    cases=results,
-                    **portfolio(results),
-                ),
+                payload,
                 ensure_ascii=False,
                 allow_nan=False,
             )
         )
-        if failures:
+        if not overall_ok:
             sys.exit(1)
     except (
         OSError,

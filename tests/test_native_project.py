@@ -318,3 +318,117 @@ class NativeProjectTest(unittest.TestCase):
             self.assertNotIn("t0 child", content)
             self.assertIn("t1 child", content)
             self.assertIn("child revised", content)
+
+    def _call_project(self, *args):
+        stream = io.StringIO()
+        with patch("sys.argv", ["project.py", *args]), \
+                contextlib.redirect_stdout(stream), contextlib.redirect_stderr(stream):
+            project.main()
+        return stream.getvalue()
+
+    def test_init_creates_evidence_registry_and_shared_facts(self):
+        ev_reg = self.p / "enterprise/evidence-registry.json"
+        sf_path = self.p / "enterprise/shared-facts.json"
+        self.assertTrue(ev_reg.is_file())
+        self.assertTrue(sf_path.is_file())
+        self.assertEqual(
+            project.read(ev_reg),
+            {"schema": "lca-evidence-registry/1", "sources": []},
+        )
+        self.assertEqual(
+            project.read(sf_path),
+            {"schema": "lca-shared-facts/1", "facts": []},
+        )
+
+    def test_shared_fact_set_propagation_ack_list_and_status(self):
+        # 1. Create initial shared fact -> no needs_recheck yet
+        out1 = json.loads(
+            self._call_project(
+                "shared-fact", "set", "company", "grid_ef",
+                "--value", "0.5703", "--unit", "kg CO2e/kWh",
+                "--products", "P1,P2", "--source", "esg-2025-p42",
+                "--note", "initial factor",
+            )
+        )
+        self.assertEqual(out1["id"], "grid_ef")
+        self.assertEqual(out1["products"], ["P1", "P2"])
+        self.assertEqual(out1["needs_recheck"], {})
+        self.assertEqual(len(out1["history"]), 1)
+        self.assertNotIn("NEEDS_RECHECK", self._call_project("status", "company"))
+
+        # 2. Updating note only does NOT trigger needs_recheck
+        out_note = json.loads(
+            self._call_project(
+                "shared-fact", "set", "company", "grid_ef",
+                "--value", "0.5703", "--unit", "kg CO2e/kWh",
+                "--products", "P1,P2", "--source", "esg-2025-p42",
+                "--note", "clarified page ref",
+            )
+        )
+        self.assertEqual(out_note["needs_recheck"], {})
+
+        # 3. Updating value and products flags union(old, new) = {P1, P2, P3}
+        out2 = json.loads(
+            self._call_project(
+                "shared-fact", "set", "company", "grid_ef",
+                "--value", "0.5200", "--unit", "kg CO2e/kWh",
+                "--products", "P2,P3", "--source", "esg-2025-revised",
+            )
+        )
+        self.assertEqual(sorted(out2["needs_recheck"].keys()), ["P1", "P2", "P3"])
+        for prod in ("P1", "P2", "P3"):
+            self.assertEqual(out2["needs_recheck"][prod]["reason"], "shared_fact_updated")
+        self.assertEqual(len(out2["history"]), 3)
+
+        # 4. status prints NEEDS_RECHECK alerts and list summarizes pending
+        st = self._call_project("status", "company")
+        for prod in ("P1", "P2", "P3"):
+            self.assertIn(f"NEEDS_RECHECK grid_ef {prod} shared_fact_updated", st)
+        listed = json.loads(self._call_project("shared-fact", "list", "company"))
+        self.assertEqual(len(listed["pending_rechecks"]), 3)
+
+        # 5. ack clears products one by one
+        ack1 = json.loads(
+            self._call_project("shared-fact", "ack", "company", "grid_ef", "--product", "P1")
+        )
+        self.assertTrue(ack1["cleared"])
+        self.assertEqual(ack1["remaining_rechecks"], ["P2", "P3"])
+        st2 = self._call_project("status", "company")
+        self.assertNotIn("NEEDS_RECHECK grid_ef P1", st2)
+        self.assertIn("NEEDS_RECHECK grid_ef P2", st2)
+
+        for prod in ("P2", "P3"):
+            self._call_project("shared-fact", "ack", "company", "grid_ef", "--product", prod)
+        listed_done = json.loads(self._call_project("shared-fact", "list", "company"))
+        self.assertEqual(listed_done["pending_rechecks"], [])
+        self.assertNotIn("NEEDS_RECHECK", self._call_project("status", "company"))
+
+        # 6. Updating products ONLY (same value/unit/source) flags symmetric difference
+        out_prods = json.loads(
+            self._call_project(
+                "shared-fact", "set", "company", "grid_ef",
+                "--value", "0.5200", "--unit", "kg CO2e/kWh",
+                "--products", "P3,P4", "--source", "esg-2025-revised",
+            )
+        )
+        # Old was [P2, P3], new is [P3, P4] -> symmetric difference is {P2, P4}
+        self.assertEqual(sorted(out_prods["needs_recheck"].keys()), ["P2", "P4"])
+        for prod in ("P2", "P4"):
+            self.assertEqual(
+                out_prods["needs_recheck"][prod]["reason"],
+                "shared_fact_products_changed",
+            )
+        self.assertNotIn("P3", out_prods["needs_recheck"])
+        st3 = self._call_project("status", "company")
+        self.assertIn("NEEDS_RECHECK grid_ef P2 shared_fact_products_changed", st3)
+        self.assertIn("NEEDS_RECHECK grid_ef P4 shared_fact_products_changed", st3)
+        self.assertNotIn("NEEDS_RECHECK grid_ef P3", st3)
+        for prod in ("P2", "P4"):
+            ack = json.loads(
+                self._call_project("shared-fact", "ack", "company", "grid_ef", "--product", prod)
+            )
+            self.assertTrue(ack["cleared"])
+        self.assertEqual(
+            json.loads(self._call_project("shared-fact", "list", "company"))["pending_rechecks"],
+            [],
+        )
