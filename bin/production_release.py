@@ -908,7 +908,27 @@ def export_package(
                 expected_sha = obj["files"][label][src_rel]
                 blob = safe(p, "trajectory/_files/" + expected_sha)
                 check(digest(blob) == expected_sha, f"model blob mismatch: {src_rel}")
-                (model_dir / dst_name).write_bytes(blob.read_bytes())
+                raw_bytes = blob.read_bytes()
+                if dst_name == "calc_lcia.json":
+                    try:
+                        lcia_doc = json.loads(raw_bytes)
+                    except ValueError:
+                        lcia_doc = None
+                    if isinstance(lcia_doc, dict) and isinstance(
+                        lcia_doc.get("outputDirectory"), str
+                    ):
+                        raw_out_dir = lcia_doc["outputDirectory"]
+                        if (
+                            raw_out_dir.startswith(("/", "\\"))
+                            or bool(re.match(r"^[A-Za-z]:[/\\]", raw_out_dir))
+                            or "/" in raw_out_dir
+                            or "\\" in raw_out_dir
+                        ):
+                            lcia_doc["outputDirectory"] = f"models/{case_id}"
+                            raw_bytes = (
+                                json.dumps(lcia_doc, ensure_ascii=False, indent=2) + "\n"
+                            ).encode("utf-8")
+                (model_dir / dst_name).write_bytes(raw_bytes)
                 exported_model_files.add((label, src_rel))
             has_values = False
             if row and "values" in row:
