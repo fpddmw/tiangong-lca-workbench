@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -277,6 +278,8 @@ class PrepareRunTests(unittest.TestCase):
             self.assertFalse((pkg / "history").exists())
             self.assertFalse((pkg / "self_eval").exists())
             self.assertFalse((pkg / "evidence/enterprise/sources/nda.pdf").exists())
+            self.assertFalse(any(p.name == "human_log.jsonl" for p in work.rglob("*")))
+            self.assertFalse(any(p.name == "human_log.jsonl" for p in pkg.rglob("*")))
             self.assertTrue((pkg / "notes/excluded_restricted_sources.json").is_file())
             exp_lcia = json.loads((pkg / "models/A__cradle-to-gate__baseline/calc_lcia.json").read_text())
             self.assertEqual(exp_lcia["outputDirectory"], "models/A__cradle-to-gate__baseline")
@@ -317,6 +320,72 @@ class PrepareRunTests(unittest.TestCase):
         gmf = json.loads((self.root / "R017/delivery/v2/manifest.json").read_text())
         self.assertEqual([p["id"] for p in gmf["products"]], ["A", "B"])
         self.assertEqual([m["product"] for m in gmf["models"]], ["A"])
+
+    def test_human_log_creation_append_validation_and_isolation(self):
+        run_dir = self.root / "R_HL"
+        pr.prepare_run(method_id="generic-native", run_id="R_HL", task_file=self.task, materials_dir=self.pub, out_dir=run_dir, probe_env=False)
+        log_path = run_dir / "record/human_log.jsonl"
+        self.assertTrue(log_path.is_file())
+        self.assertEqual(log_path.read_text(encoding="utf-8"), "")
+        self.assertEqual(stat.S_IMODE(log_path.lstat().st_mode), 0o600)
+        self.assertFalse((run_dir / "work/human_log.jsonl").exists())
+        self.assertFalse((run_dir / "work/record/human_log.jsonl").exists())
+
+        # Python API append
+        e0 = pr.log_human(run_dir, turn=0, kind="goal_setting", minutes=1.5, summary="  Initial task dispatch  ")
+        self.assertEqual(e0["schema"], "lca-human-log/1")
+        self.assertEqual(e0["turn"], 0)
+        self.assertEqual(e0["kind"], "goal_setting")
+        self.assertEqual(e0["minutes"], 1.5)
+        self.assertFalse(e0["new_info_provided"])
+        self.assertEqual(e0["summary"], "Initial task dispatch")
+        self.assertIn("T", e0["ts"])
+
+        # CLI append (including turn=0 / minutes=0 boundary and --new-info)
+        cli = self._sh("prepare_run.py", ["--log-human", str(run_dir), "--turn", "2", "--kind", "fallback_rescue", "--minutes", "0", "--new-info", "--summary", "Manual fix note"])
+        self.assertEqual(cli.returncode, 0, cli.stderr)
+        e1 = json.loads(cli.stdout)
+        self.assertEqual(e1["turn"], 2)
+        self.assertEqual(e1["kind"], "fallback_rescue")
+        self.assertEqual(e1["minutes"], 0.0)
+        self.assertTrue(e1["new_info_provided"])
+        self.assertEqual(stat.S_IMODE(log_path.lstat().st_mode), 0o600)
+        rows = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(rows, [e0, e1])
+        self.assertFalse(any(p.name == "human_log.jsonl" for p in (run_dir / "work").rglob("*")))
+
+        # Invalid arguments rejected by API (ValueError) and CLI (exit code 2)
+        for bad in (
+            dict(turn=-1, kind="goal_setting", minutes=1, summary="ok"),
+            dict(turn=True, kind="goal_setting", minutes=1, summary="ok"),
+            dict(turn=0, kind="goal_setting", minutes=-0.1, summary="ok"),
+            dict(turn=0, kind="goal_setting", minutes=float("nan"), summary="ok"),
+            dict(turn=0, kind="goal_setting", minutes=float("inf"), summary="ok"),
+            dict(turn=0, kind="goal_setting", minutes=False, summary="ok"),
+            dict(turn=0, kind="unknown_kind", minutes=1, summary="ok"),
+            dict(turn=0, kind="ops_fix", minutes=1, summary="   "),
+        ):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                pr.log_human(run_dir, **bad)
+        for bad_args in (
+            ["--log-human", str(run_dir), "--turn", "-1", "--kind", "ops_fix", "--minutes", "1", "--summary", "x"],
+            ["--log-human", str(run_dir), "--turn", "0", "--kind", "ops_fix", "--minutes", "-0.1", "--summary", "x"],
+            ["--log-human", str(run_dir), "--turn", "0", "--kind", "ops_fix", "--minutes", "nan", "--summary", "x"],
+            ["--log-human", str(run_dir), "--turn", "0", "--kind", "bogus", "--minutes", "1", "--summary", "x"],
+            ["--log-human", str(run_dir), "--turn", "0", "--kind", "ops_fix", "--minutes", "1", "--summary", "  "],
+            ["--log-human", str(run_dir), "--turn", "0", "--kind", "ops_fix"],
+        ):
+            res = self._sh("prepare_run.py", bad_args)
+            self.assertEqual(res.returncode, 2, f"{bad_args} -> {res.returncode} {res.stderr}")
+
+        # Symlinked human_log.jsonl rejected
+        target = _write(self.root / "outside.jsonl", "")
+        log_path.unlink()
+        log_path.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "human_log"):
+            pr.log_human(run_dir, turn=0, kind="ops_fix", minutes=1, summary="blocked")
+        self.assertEqual(self._sh("prepare_run.py", ["--log-human", str(run_dir), "--turn", "0", "--kind", "ops_fix", "--minutes", "1", "--summary", "blocked"]).returncode, 2)
+        self.assertEqual(target.read_text(encoding="utf-8"), "")
 
 
 if __name__ == "__main__":

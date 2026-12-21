@@ -5,6 +5,7 @@ import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -29,6 +30,7 @@ PRIVATE_NAMES = {".env", "auth.json", "cookies.json", "credentials.json", "token
 PRIVATE_SUFFIXES = (".key", ".pem", ".p12", ".log", ".stderr")
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".DS_Store"}
 RAW_SESSION_RE = re.compile(r"(?i)(?:rollout|transcript).*\.jsonl$")
+HUMAN_LOG_KINDS = ("goal_setting", "decision_gate", "critique_redirect", "ops_fix", "fallback_rescue")
 MOUNTABLE_OPERATOR_BINS = (
     "check_skill_lock.py", "project.py", "trace.py", "native_events.py", "tool_evidence.py",
     "lca-check", "lca_checks.py", "production_audit.py",
@@ -250,6 +252,9 @@ def prepare_run(*, method_id, run_id, task_file, materials_dir, out_dir, root=RO
         rpath = record / "run.json"
         rpath.write_text(json.dumps(run_json, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         os.chmod(rpath, 0o600)
+        hlog = record / "human_log.jsonl"
+        hlog.write_text("", encoding="utf-8")
+        os.chmod(hlog, 0o600)
         os.rename(staged, out_p)
 
     not_ready = [m for ok, m in (
@@ -325,6 +330,29 @@ def sync_assets(run_dir, project_name, *, task_name="assets"):
     return {"project": project_name, "task": task_name, "synced": len(mirror), "skipped_symlinks": skipped_links}
 
 
+def log_human(run_dir, *, turn, kind, minutes, summary, new_info_provided=False):
+    """Append one human-interaction ledger row to record/human_log.jsonl (mode 0600)."""
+    rdir = Path(run_dir)
+    record = rdir / "record"
+    rjson, log_path = record / "run.json", record / "human_log.jsonl"
+    require(not rdir.is_symlink() and rdir.is_dir(), f"Invalid run_dir: {rdir}")
+    require(not record.is_symlink() and record.is_dir(), f"Invalid record dir: {record}")
+    require(not rjson.is_symlink() and rjson.is_file(), f"Missing run.json: {rjson}")
+    require(not log_path.is_symlink() and (not log_path.exists() or log_path.is_file()), f"Invalid human_log: {log_path}")
+    require(type(turn) is int and turn >= 0, f"Invalid turn: {turn!r}")
+    require(kind in HUMAN_LOG_KINDS, f"Invalid kind: {kind!r}")
+    require(not isinstance(minutes, bool) and isinstance(minutes, (int, float)) and math.isfinite(minutes) and minutes >= 0, f"Invalid minutes: {minutes!r}")
+    require(isinstance(summary, str) and bool(summary.strip()), "Summary must be non-empty")
+    require(isinstance(new_info_provided, bool), f"Invalid new_info_provided: {new_info_provided!r}")
+    norm_min = 0.0 if minutes == 0 else float(minutes)
+    entry = {"schema": "lca-human-log/1", "ts": datetime.now(timezone.utc).isoformat(timespec="microseconds"), "turn": turn, "kind": kind, "minutes": norm_min, "new_info_provided": new_info_provided, "summary": summary.strip()}
+    flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+    with os.fdopen(os.open(str(log_path), flags, 0o600), "a", encoding="utf-8") as fh:
+        os.fchmod(fh.fileno(), 0o600)
+        fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return entry
+
+
 def main(argv=None):
     os.umask(0o077)
     p = argparse.ArgumentParser(description=__doc__)
@@ -335,9 +363,19 @@ def main(argv=None):
     p.add_argument("--out", type=Path, help="New output directory outside repo tree")
     p.add_argument("--sync-assets", nargs=2, metavar=("RUN_DIR", "PROJECT"), help="Mirror work/ assets for trace.py")
     p.add_argument("--assets-task", default="assets", help="Archive task name (default: assets)")
+    p.add_argument("--log-human", metavar="RUN_DIR", help="Append a human-interaction entry to record/human_log.jsonl")
+    p.add_argument("--turn", type=int, help="Conversation/intervention turn index (>= 0)")
+    p.add_argument("--kind", choices=HUMAN_LOG_KINDS, help="Intervention kind")
+    p.add_argument("--minutes", type=float, help="Human effort in minutes (>= 0)")
+    p.add_argument("--new-info", action="store_true", help="Mark that new external information was provided")
+    p.add_argument("--summary", help="Concise non-empty summary of the human action")
     p.add_argument("--json", action="store_true", help="Output JSON")
     a = p.parse_args(argv)
     try:
+        if a.log_human is not None:
+            require(a.turn is not None and a.kind is not None and a.minutes is not None and a.summary is not None, "Required with --log-human: --turn --kind --minutes --summary")
+            print(json.dumps(log_human(a.log_human, turn=a.turn, kind=a.kind, minutes=a.minutes, summary=a.summary, new_info_provided=a.new_info), ensure_ascii=False, indent=2))
+            return 0
         if a.sync_assets:
             print(json.dumps(sync_assets(a.sync_assets[0], a.sync_assets[1], task_name=a.assets_task), ensure_ascii=False, indent=2))
             return 0

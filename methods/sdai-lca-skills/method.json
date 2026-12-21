@@ -1,0 +1,9 @@
+{
+  "schema": "lca-method/1",
+  "id": "sdai-lca-skills",
+  "name": "SDAI LCA-Skills (Compound Workflow + Tiangong Backend)",
+  "version": "0.2.0",
+  "project_root_mode": "operator_record",
+  "use_default_acquisition_skills": true,
+  "mount_operator_bin": false
+}

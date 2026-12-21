@@ -16,20 +16,20 @@ tiangong-lca dataset <flow|process|model|source|contact|flowproperty|unitgroup|l
 常用只读与本地校验命令（`--scope public` 仅用于 `search`，不可传给 `get`）：
 
 ```sh
-# 检索公开候选并按精确 UUID 与版本读回
 tiangong-lca dataset process search --query "<关键词>" --scope public --state 100 --limit 10 --output search.json --json
 tiangong-lca dataset process get --id <uuid> --version <ver> --output proc.json --json
 tiangong-lca dataset process get-result --id <uuid> --version <ver> --kind lci --output proc-lci.json --json
 tiangong-lca dataset flow get --id <flow_uuid> --version <ver> --output flow.json --json
 tiangong-lca dataset flowproperty get --id <fp_uuid> --version <ver> --output fp.json --json
 tiangong-lca dataset unitgroup get --id <ug_uuid> --version <ver> --output ug.json --json
-
-# 读取本地 TIDAS 契约并校验数据集 JSON（无需登录）
 tiangong-lca dataset process contract --include schema,methodology,ruleset --output contract.json --json
 tiangong-lca dataset process validate --input process.json --json
+tiangong-lca dataset model validate --input model.json --json
 ```
 
-注意：查单位时须追到 `flow → flowproperty → unitgroup`；检查返回体中的 `completeness` 与 `error`，有限条数或报错均不等于库内无记录；记下所引公开数据集的访问时间、UUID 与精确版本。
+- **单位解析链**：`flow get` → `flowProperties`（`referenceToFlowPropertyDataSet`）→ `flowproperty get` → `unitgroup get`（`units.unit[]`），不可仅凭字段名猜测。
+- **接入前检查**：链接背景过程前先跑 `process get-result --kind lci` 确认 `nonzeroCount > 0` 且无 `PROCESS_RESULT_UNAVAILABLE`；`validate` 校验完整 TIDAS 发布编目 schema，`prepare` 校验本地求解最小字段。
+- **完整性记录**：检查 `completeness` 与 `error`（有限条数或报错不等于库内无记录）；记下公开数据集的访问时间、UUID 与精确版本。
 
 ## 2. 本地模型准备、求解与结果读取
 
@@ -43,31 +43,73 @@ tiangong-lca calculation result --dir run --kind lcia --output run/lcia_25.json 
 # 也可按需读取 --kind lci | activities | contributions，或用 calculation get / compare
 ```
 
-- **常见引擎诊断**：`study_exchange_limit`（超默认 4096 交换上限，可在 `request.json` 调高 `limits.maxExchanges`）、`study_consumed_reference_unsupported`（下游参考交换方向不兼容）、`PROCESS_RESULT_UNAVAILABLE`（远端无已发布 LCI）、`nonzeroCount == 0`（空 LCI，接入前须核验）。
-- **无关行业极小算例骨架**（离线准备 `allowRemoteLookup: false`，Model 与 Process UUID 须不同）：
+- **读取全部 25 项已安装 EF3.1 LCIA 方法**：从 `setup model-calculation --check --json` 取 `data.staticCache`，读取 `<data.staticCache>/lciamethods/cache_manifest.json` 即可精确获得 `[{"id": m["method_id"], "version": m["method_version"]} for m in manifest["methods"]]`。
+- **常见引擎诊断**：`study_exchange_limit`（超默认 4096 交换上限，在 `request.json` 调高 `limits.maxExchanges`）、`study_consumed_reference_unsupported`（下游参考交换方向不兼容）、`PROCESS_RESULT_UNAVAILABLE`（远端无已发布 LCI）、`nonzeroCount == 0`（空 LCI）。
+- **最小双过程互联 TIDAS JSON 骨架**（已用 `tiangong-lca 0.4.6` 离线验证，`h = [1.0]`；Model 与 Process UUID 须互不相同）：
+
+`model.json`（上游 `"2"` 通过 `connections.outputExchange` 供料给下游参考过程 `"1"`）：
+
+```json
+{
+  "lifeCycleModelDataSet": {
+    "lifeCycleModelInformation": {
+      "dataSetInformation": { "common:UUID": "<model-uuid>", "name": { "baseName": { "@xml:lang": "en", "#text": "syn" } } },
+      "quantitativeReference": { "referenceToReferenceProcess": 1 },
+      "technology": { "processes": { "processInstance": [
+        { "@dataSetInternalID": "1", "@multiplicationFactor": "1", "referenceToProcess": { "@refObjectId": "<p1-uuid>", "@version": "01.00.000" } },
+        { "@dataSetInternalID": "2", "@multiplicationFactor": "1", "referenceToProcess": { "@refObjectId": "<p2-uuid>", "@version": "01.00.000" },
+          "connections": { "outputExchange": [{ "@flowUUID": "<mid-flow-uuid>", "@version": "01.00.000",
+            "downstreamProcess": [{ "@id": "1", "@flowUUID": "<mid-flow-uuid>", "@version": "01.00.000" }] }] } }
+      ] } }
+    },
+    "administrativeInformation": { "publicationAndOwnership": { "common:dataSetVersion": "01.00.000" } }
+  }
+}
+```
+
+`process.json`（下游 `p1` 产出 `<out-flow-uuid>` 并消耗 `<mid-flow-uuid>`；上游 `p2` 同构，参考流输出 `<mid-flow-uuid>` 并输出 1 kg 基本流 `adcb79f3-89cf-45fb-b0b2-65558cb2af26` @ `03.01.004`）：
+
+```json
+{
+  "processDataSet": {
+    "processInformation": {
+      "dataSetInformation": { "common:UUID": "<p1-uuid>", "name": { "baseName": { "@xml:lang": "en", "#text": "syn" } } },
+      "quantitativeReference": { "referenceToReferenceFlow": "1" }
+    },
+    "administrativeInformation": { "publicationAndOwnership": { "common:dataSetVersion": "01.00.000" } },
+    "exchanges": { "exchange": [
+      { "@dataSetInternalID": "1", "meanAmount": "1", "resultingAmount": "1", "exchangeDirection": "Output", "quantitativeReference": true, "referenceToFlowDataSet": { "@refObjectId": "<out-flow-uuid>", "@version": "01.00.000" } },
+      { "@dataSetInternalID": "2", "meanAmount": "1", "resultingAmount": "1", "exchangeDirection": "Input", "referenceToFlowDataSet": { "@refObjectId": "<mid-flow-uuid>", "@version": "01.00.000" } }
+    ] }
+  }
+}
+```
+
+`request.json`（离线准备 `allowRemoteLookup: false`；`datasets` 须含过程、流、`flowProperty` 与 `unitGroup`）：
 
 ```json
 {
   "model": { "file": "model.json" },
   "datasets": [
-    { "file": "process.json" }, { "file": "product-flow.json" },
-    { "file": "elementary-flow.json" }, { "file": "flow-property.json" }, { "file": "unit-group.json" }
+    { "file": "p1.json" }, { "file": "p2.json" },
+    { "file": "mid-flow.json" }, { "file": "out-flow.json" }, { "file": "elementary-flow.json" },
+    { "file": "flow-property.json" }, { "file": "unit-group.json" }
   ],
   "methods": [{ "id": "6209b35f-9447-40b5-b68c-a1099e3674a0", "version": "01.00.000" }],
   "amount": 1, "cutoffs": [], "allowRemoteLookup": false
 }
 ```
 
-其中 `process.json` 声明 `1 kg` 抽象产品参考输出与 `1 kg` 基本流（如 `adcb79f3-89cf-45fb-b0b2-65558cb2af26` @ `03.01.004`），依次执行 `prepare` → `calculate` → `calculation result --kind lcia` 即生成 `run/{prepared.json,result.json,lcia_25.json}`（`h = [1.0]`）。
+配套 `flow`（`flowDataSet`，`typeOfDataSet` 为 `Product flow` 或 `Elementary flow`，`flowProperties.flowProperty[0]` 引 `flow-property`）、`flowProperty`（`flowPropertyDataSet`，引 `unit-group`）与 `unitGroup`（`unitGroupDataSet`，`units.unit[0]` 为 `kg`）经 `prepare` → `calculate` → `calculation result --kind lcia` 即产出 `run/{prepared.json,result.json,lcia_25.json}`。
 
 ## 3. 信息获取与解析工具
 
-可使用本机 Python、Node、常规文档读取与自主编写的脚本。若工作区 `.agents/skills/` 中已配备纯操作型获取工具，可直接调用：
+可使用本机 Python、Node、常规文档读取与自主编写的脚本。若工作区 `.agents/skills/` 已配备纯操作型获取工具，可直接调用：
 
 - `web-resource-acquire`：公开网页、报告、EPD 与附件采集；
 - `academic-paper-download`：按 DOI/标题合法获取 OA 学术论文 PDF；
 - `figshare-data-download` / `google-patents-fetch`：Figshare 与 Google Patents 获取；
-- `document-granular-decompose`：MinerU 文档全文解析（需宿主配置 `UNSTRUCTURED_*` 环境变量，且原件须允许外传）。
+- `document-granular-decompose`：MinerU 文档全文解析（需宿主配置 `UNSTRUCTURED_*` 且原件允许外传）。
 
 若宿主开放 `tiangong-ai` 检索通道，先看 `tiangong-ai --help`。**遵守资料权利**（未获 `external_upload_allowed` 不得外传受限原件），如实区分 `access_restricted`（访问受限）与 `not_disclosed`（公开未披露）。
 

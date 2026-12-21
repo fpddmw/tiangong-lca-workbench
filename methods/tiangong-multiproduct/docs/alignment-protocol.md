@@ -60,6 +60,7 @@
 
 | 修订号 | 日期 | 变更 |
 |---|---|---|
+| v1.9 | 2026-12-21 | 主线生产方法原地演进，将原硬停机请示升级为可伸缩高杠杆 HITL 决策闸口（Gate 1 调研与范围拆解/首件选定 → Gate 2 首件样板与共享底盘通关 → Gate 3 全企交付确认；单产品/无歧义/显式直通可跳过 Gate 1/2），统一呈交一页纸决策卡（结论、备选、量级影响、证据等级、推荐项），保留远程写入与共享新 Flow 显式授权停机点，并明确严禁找人兜底的 Agent 内部闭环清单（同步更新 `docs/production-defaults.md`、`skills/lca-production/SKILL.md` 与 `AGENTS.md`）。 |
 | v1.8 | 2026-12-21 | 固化「一句话启动」默认生产契约（`docs/production-defaults.md`）、输入证据溯源阶梯（`E1–E5`）与 7 项布尔数据权利登记（`enterprise/evidence-registry.json`）、共享事实变更传播（`enterprise/shared-facts.json` 与 `needs_recheck`）、重要性两轮补救与零泄露卫生检查（`bin/lca-check --materiality` / `--hygiene` / `--self-eval-out`）及最小稳定交付包导出（`bin/lca-release export-pkg`），统一以「六大评价方面 × 国际/国家标准」表述外部独立评价范围。 |
 | v1.7 | 2026-12-20 | 明确三仓协作架构（本生产仓 / 外部独立评价仓 `tiangong-lca-evaluation` / 独立研究仓），清理本仓残留评测脚本与目录模板，所有跨仓/本机路径统一经环境变量或 `.env`（`TIANGONG_LCA_PROJECTS_DIR`、`TIANGONG_LCA_BIN` 等）配置，禁止硬编码仓名。 |
 | v1.6 | 2026-12-17 | 明确生产侧与独立评价/研究侧职责边界：生产主会话及所有子会话（含只读/换模型）无权启动或委派正式评测与独立多标准裁决（六大评价方面 × 国际/国家标准），撤销「累计截断 `<5%` 即直接达标」的捷径要求，生产停在交接点并隔离评价/研究侧产物。原有凭据、科学准入与写入限制不变。 |
