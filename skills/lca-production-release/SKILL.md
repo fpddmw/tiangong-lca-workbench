@@ -1,0 +1,33 @@
+---
+name: lca-production-release
+description: 整理企业多产品 AGY 或 Codex 多轮生产交付，核档、选择版本、冻结只读成果并交接给独立研究侧。仅用于本地工程交付。
+---
+
+在生产仓根目录使用 bin/lca-release。遵循 AGENTS.md。用户要求盘点时仅 inventory 和 check。明确交付时才冻结。不要开展独立评议、修改模型、清理历史或写远端。
+
+仅本企业的主会话可以正式冻结和登记。读[数值交付与检查约定](../../docs/production-checks.md)。新计划显式写 release.project、release.version、release.owner 和 expected_models。owner 填本次负责的主会话标识，核实项目和目标版本与委托一致。只读核验旧包不改变旧版本。不得轮询到第一个版本就代另一会话收件。
+
+1. 运行 `bin/lca-release inventory 企业代号`。检查 unarchived、跨标签复用、主子线程及后续自检。标签只包含当时选择的任务。按产品逐个核对采用的模型、共用过程、资料、计算结果及替代关系。缺档按 docs/trajectory.md 使用新标签 capture，无法恢复时标明限制。
+2. 在项目本地编写计划。aliases 列出企业全称和用户常用的无歧义简称，企业代号自动可用。优先采用递增版本 v1、v2。下例的标签、任务均为示例。tasks 必须覆盖盘点全集。active 指向采用的标签及产品，history 指向保留的旧任务，excluded 说明未交付原因。工作区比选中标签更新时先补档，刻意采用历史版才填 historical_basis。补充文件只作交接附件，勿收录凭据或无关资料。
+   
+```json
+{"release":{"project":"firm","version":"v1","owner":"main-session-id"},"aliases":["合成板材厂","合成板材"],"scope":"本版厂门交付，限定年份、单位与范围","products":[{"id":"panel","unit":"件"}],"tasks":{"build":{"role":"active","label":"t0","products":["panel"],"depends_on":[],"reason":"首次交付"}},"materials":["t0"],"timeline":["t0"],"supplements":[],"interventions":[]}
+```
+
+3. materials 选取企业来源所在标签。timeline 只选允许摘录的生产范围。记录用户提示、自检、其他反馈及会话混用，必要时先从原生宿主导出限定区间并单独归档。旧评议留在历史。缺失时用空数组及 timeline_limitation。
+4. 执行 `bin/lca-release check 企业代号 计划路径`。逐项说明未解缺件、任务覆盖及依赖。确认交付后运行 `bin/lca-release freeze 企业代号 v1 计划路径 --owner 主会话标识`，再用 `bin/lca-release verify 企业代号 v1 指纹`。向负责人交付 releases/v1/delivery.json 路径、独立核对的 SHA-256、限制及 README。版本不可覆盖。生产到此结束。
+
+
+核验成功后同一条 verify 命令会在 projects/.release-index/企业代号/版本.json 登记名称、版本和指纹。核验失败不产生新登记。已有冻结包无需重做，用原先交付的指纹首次登记，若原计划缺中文名称，在 verify 命令末尾追加 `--alias "企业全称" --alias "简称"`。不要从待核文件现算指纹冒充原交付值。重复核验不能改写原登记。向用户报清企业名称、版本、指纹和缺档即可。不得替研究者开展或安排评价。
+
+## 按预期清单核对交付
+
+从本批原始委托逐产品列出预期计算，先核对再清理临时目录。将数值声明、实际程序及参数依赖与算例关联。若使用 --table，先生成再 capture，保持同一算例顺序。计划增加 expected_models 数组，每个阶段、情景、版本一行，例如
+
+```json
+{"expected_models":[{"label":"t0","directory":"runs/build/work/model-a","product":"panel","stage":"A1-A3","scenario":"baseline","role":"baseline","revision":"v1","values":"runs/build/work/base-values.json"}]}
+```
+
+列出缺失目录，勿只从现存 prepared.json 反推。没有矩阵的声明资料仍需保存产品、单位、边界和汇总值。保留每个原生计算三件套、外部并账项及总计，列明各自版本与未链接流的对应关系。交付说明中单列模型未交、归属待核、零表征和主动截断，并**明确写出本版拟支持的具体科学主张、跨产品比较命题及功能边界拓展说明**（仅陈述研究主张与限制边界，严禁自判 `L1–L4/U` 等级），便于外部评价仓只读接收时直接冻结具体命题。check 返回的 warnings 逐条处理，无法补齐的说明限制，核验只代表文件一致。生产自评与根因分析放独立文件，原始材料与数值汇总保持可分离。
+
+依据 [轨迹说明](../../docs/trajectory.md) 在修改前后用不同标签采集，同一任务继续列入，两次之间用 --related-to 建立关联。工具调用若只有指针，保留关键命令的脱敏参数、选择依据和可核输出文件。禁止用事后推测填补宿主缺失的记录。

@@ -130,6 +130,36 @@ class NativeProjectTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             trace_module.archive(self.p, ["a"])
 
+    def test_delta_and_tool_hashes(self):
+        self.native(PARENT)
+        self.call("capture","old","--task","a","--since",AT)
+        self.output.write_text("new value")
+        self.call("capture","new","--task","a","--since",AT,"--related-to","old")
+        m=trace_module.verify(self.p,"new")
+        self.assertEqual(m["changes"][0]["before"],trace_module.verify(self.p,"old")["files"]["runs/a/report.md"])
+        self.assertEqual(m["changes"][0]["after"],m["files"]["runs/a/report.md"])
+        rows=[json.loads(line) for line in (self.p/"trajectory/new/events.jsonl").read_text().splitlines()]
+        self.assertEqual(len(rows[-2]["evidence"]["input"]["sha256"]),64)
+        self.assertEqual(rows[-1]["evidence"]["output"]["lines"],1)
+
+    def test_agy_summary_explicit_join_only(self):
+        home=self.root/"agy"
+        self._agy_transcript(PARENT,[
+            dict(type="PLANNER_RESPONSE",step_index=1,created_at=AT,
+                tool_calls=[dict(id="foo",name="search",args=dict(query="recycled glass",token="sensitive")),
+                    dict(id="bar",name="command",args=dict(CommandLine="python3 foo.py --password sensitive",
+                    TargetFile="/Users/private/sensitive.json"))]),
+            dict(type="GENERIC",created_at=AT,content="sensitive"),
+            dict(type="TOOL_RESULT",tool_call_id="foo",created_at=AT,
+                 output={"items":["sensitive","sensitive"]},status="completed")],agy_home=home)
+        _, events=native_events.agy(PARENT,AT,home=home)
+        self.assertEqual(len(events),3)
+        self.assertEqual(events[0]["evidence"]["parameters"],{"query":"recycled glass"})
+        self.assertEqual(events[1]["evidence"]["parameters"],{"program":"python3"})
+        self.assertEqual(events[2]["call"],events[0]["call"])
+        self.assertEqual(events[2]["evidence"]["output"]["items"],2)
+        self.assertNotIn("sensitive",json.dumps(events))
+
     def test_codex_stream(self):
         p = self.root / "cli.jsonl"
         dump(p, [{"type": "thread.started", "thread_id": CHILD},
@@ -155,3 +185,106 @@ class NativeProjectTest(unittest.TestCase):
                  {"event": "result", "result": {"conversation_id": CHILD}}])
         with self.assertRaises(ValueError):
             native_events.exported(p, "agy")
+
+    def _agy_transcript(self, conv_id, rows_list, *, agy_home):
+        logs_dir = agy_home / "brain" / conv_id / ".system_generated" / "logs"
+        logs_dir.mkdir(parents=True, exist_ok=True)
+        path = logs_dir / "transcript.jsonl"
+        dump(path, rows_list)
+        return path
+
+    def test_agy_native_capture_filters_private_fields_and_links_subagent(self):
+        agy_home = self.root / "agy_home"
+        with patch.dict(os.environ, AGY_HOME=str(agy_home), AGY_CONVERSATION_ID=PARENT):
+            self._agy_transcript(PARENT, [
+                {"step_index": 0, "source": "USER_EXPLICIT", "type": "USER_INPUT", "created_at": "2019-01-01T00:00:00Z",
+                 "content": "<USER_REQUEST>\nout of range\n</USER_REQUEST>"},
+                {"step_index": 1, "source": "SYSTEM_INJECTED", "type": "USER_INPUT", "created_at": AT,
+                 "content": "hidden system prompt"},
+                {"step_index": 2, "source": "USER_EXPLICIT", "type": "USER_INPUT", "created_at": AT,
+                 "content": "<USER_REQUEST>\npublic agy task\n</USER_REQUEST>\n<ADDITIONAL_METADATA>secret-meta</ADDITIONAL_METADATA>"},
+                {"step_index": 3, "source": "MODEL", "type": "PLANNER_RESPONSE", "created_at": AT,
+                 "thinking": "private-chain-of-thought",
+                 "tool_calls": [{"name": "invoke_subagent", "args": {"Prompt": "secret-arg"}}]},
+                {"step_index": 4, "source": "MODEL", "type": "GENERIC", "created_at": AT,
+                 "content": f"Subagent launched with conversationId: {CHILD} raw-generic-secret"},
+                {"step_index": 5, "source": "MODEL", "type": "PLANNER_RESPONSE", "created_at": AT,
+                 "thinking": "private-thought-2",
+                 "content": "agy answer API_KEY=excluded-token"},
+            ], agy_home=agy_home)
+            self._agy_transcript(CHILD, [
+                {"step_index": 0, "source": "USER_EXPLICIT", "type": "USER_INPUT", "created_at": AT,
+                 "content": "<USER_REQUEST>\nchild task\n</USER_REQUEST>"},
+                {"step_index": 1, "source": "MODEL", "type": "PLANNER_RESPONSE", "created_at": AT,
+                 "thinking": "child-private-thinking", "content": "child finished"},
+            ], agy_home=agy_home)
+            project.write(self.r / "handoff.json", {"parent_conversation_id": PARENT, "conversation_id": CHILD})
+            self.call("capture", "t0", "--host", "agy", "--task", "a", "--since", AT)
+            m = trace_module.verify(self.p, "t0")
+            self.assertEqual(m["host"], "agy")
+            self.assertEqual(m["coverage"], "visible-events")
+            self.assertEqual(m["session"], PARENT)
+            self.assertEqual(len(m["children"]), 1)
+            self.assertEqual(m["children"][0]["session"], CHILD)
+            self.assertEqual(m["children"][0]["parent"], PARENT)
+            content = (self.p / "trajectory/t0/events.jsonl").read_text()
+            for hidden in ("out of range", "hidden system prompt", "secret-meta",
+                           "private-chain-of-thought", "secret-arg", "raw-generic-secret",
+                           "private-thought-2", "excluded-token", "child-private-thinking"):
+                self.assertNotIn(hidden, content)
+            for visible_text in ("public agy task", "invoke_subagent", "agy answer", "child task", "child finished"):
+                self.assertIn(visible_text, content)
+
+    def test_agy_native_rejects_wrong_parent_missing_and_symlink(self):
+        agy_home = self.root / "agy_home"
+        other = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        with patch.dict(os.environ, AGY_HOME=str(agy_home), AGY_CONVERSATION_ID=PARENT):
+            self._agy_transcript(PARENT, [
+                {"step_index": 0, "source": "USER_EXPLICIT", "type": "USER_INPUT", "created_at": AT,
+                 "content": "<USER_REQUEST>\nparent\n</USER_REQUEST>"},
+                {"step_index": 1, "source": "MODEL", "type": "PLANNER_RESPONSE", "created_at": AT,
+                 "content": "no subagents"},
+            ], agy_home=agy_home)
+            self._agy_transcript(CHILD, [
+                {"step_index": 0, "source": "USER_EXPLICIT", "type": "USER_INPUT", "created_at": AT,
+                 "content": "<USER_REQUEST>\nunrelated\n</USER_REQUEST>"},
+            ], agy_home=agy_home)
+            for flag, value in (("--agent", f"a={CHILD}"), ("--thread", other)):
+                with self.assertRaises(SystemExit):
+                    self.call("capture", "bad", "--host", "agy", "--since", AT, flag, value)
+                self.assertFalse((self.p / "trajectory/bad").exists())
+            sym_dir = agy_home / "brain" / other / ".system_generated" / "logs"
+            sym_dir.mkdir(parents=True)
+            (sym_dir / "transcript.jsonl").symlink_to(agy_home / "brain" / PARENT / ".system_generated" / "logs" / "transcript.jsonl")
+            with self.assertRaises(ValueError):
+                native_events.agy(other, AT, home=agy_home)
+
+    def test_agy_native_t1_resume_keeps_parent_verified_from_t0(self):
+        agy_home = self.root / "agy_home"
+        t1_at = "2020-12-18T12:00:00Z"
+        with patch.dict(os.environ, AGY_HOME=str(agy_home), AGY_CONVERSATION_ID=PARENT):
+            self._agy_transcript(PARENT, [
+                {"step_index": 0, "source": "MODEL", "type": "PLANNER_RESPONSE", "created_at": AT,
+                 "tool_calls": [{"name": "invoke_subagent", "args": {}}]},
+                {"step_index": 1, "source": "MODEL", "type": "GENERIC", "created_at": AT,
+                 "content": f"spawned {CHILD}"},
+                {"step_index": 2, "source": "USER_EXPLICIT", "type": "USER_INPUT", "created_at": t1_at,
+                 "content": "<USER_REQUEST>\nfollowup\n</USER_REQUEST>"},
+                {"step_index": 3, "source": "MODEL", "type": "PLANNER_RESPONSE", "created_at": t1_at,
+                 "content": "followup done"},
+            ], agy_home=agy_home)
+            self._agy_transcript(CHILD, [
+                {"step_index": 0, "source": "USER_EXPLICIT", "type": "USER_INPUT", "created_at": AT,
+                 "content": "<USER_REQUEST>\nt0 child\n</USER_REQUEST>"},
+                {"step_index": 1, "source": "USER_EXPLICIT", "type": "USER_INPUT", "created_at": t1_at,
+                 "content": "<USER_REQUEST>\nt1 child\n</USER_REQUEST>"},
+                {"step_index": 2, "source": "MODEL", "type": "PLANNER_RESPONSE", "created_at": t1_at,
+                 "content": "child revised"},
+            ], agy_home=agy_home)
+            self.call("capture", "t1", "--host", "agy", "--agent", f"a={CHILD}", "--since", t1_at)
+            m = trace_module.verify(self.p, "t1")
+            self.assertEqual(m["children"][0]["session"], CHILD)
+            content = (self.p / "trajectory/t1/events.jsonl").read_text()
+            self.assertNotIn("t0 child", content)
+            self.assertIn("t1 child", content)
+            self.assertIn("child revised", content)

@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from check_skill_lock import sha256_file
-from native_events import codex, exported, SECRET, timestamp
+from native_events import agy, agy_children, codex, exported, SECRET, timestamp
 from project import child, project, now, read, write
 
 PRIVATE = {"auth.json", "cookies.json", "credentials.json", "tokens.json", "token.json",
@@ -71,17 +71,22 @@ def capture(p, args):
         meta, events = exported(args.stream, args.host, args.prompt)
     elif args.link:
         meta, events = {"session": args.link, "sources": []}, []
-    else:
+    elif args.host == "codex":
         thread = args.thread or os.environ.get("CODEX_THREAD_ID")
-        if args.host != "codex" or not thread:
+        if not thread:
             raise ValueError("Provide --thread, --stream or --link")
         meta, events = codex(thread, since)
+    else:
+        thread = args.thread or os.environ.get("AGY_CONVERSATION_ID")
+        if not thread:
+            raise ValueError("Provide --thread, --stream or --link")
+        meta, events = agy(thread, since)
     if (args.stream or args.link) and args.since:
-        raise ValueError("--since applies to native Codex logs only")
+        raise ValueError("--since applies to native logs only")
     if not args.stream and args.prompt:
         raise ValueError("--prompt requires --stream")
     if args.agent and (args.link or args.stream):
-        raise ValueError("Map native children on the parent Codex thread")
+        raise ValueError("Map native children on the parent thread")
     children = []
     if not args.stream and not args.link:
         for task in tasks:
@@ -91,13 +96,24 @@ def capture(p, args):
             if (handoff.is_file() and handoff.stat().st_mtime >= timestamp(since).timestamp()
                     and not any(t == task for t, _ in agents)):
                 h = read(handoff)
-                if h.get("parent_thread_id") == meta["session"] and h.get("thread_id"):
-                    agents.append((task, h["thread_id"]))
+                parent_id = h.get("parent_thread_id") or h.get("parent_conversation_id")
+                child_id = h.get("thread_id") or h.get("conversation_id")
+                if parent_id == meta["session"] and child_id:
+                    agents.append((task, child_id))
     seen = set()
+    allowed_agy_children = None
+    if args.host == "agy" and agents and not args.stream and not args.link:
+        allowed_agy_children = {c.lower() for c in agy_children(meta["session"])}
     for task, thread in dict.fromkeys(agents):
-        sub, extra = codex(thread, since)
-        if sub["parent"] != meta["session"]:
-            raise ValueError(f"Wrong parent for {thread}")
+        if args.host == "agy":
+            if thread.lower() not in (allowed_agy_children or set()):
+                raise ValueError(f"Wrong parent for {thread}")
+            sub, extra = agy(thread, since)
+            sub["parent"] = meta["session"]
+        else:
+            sub, extra = codex(thread, since)
+            if sub["parent"] != meta["session"]:
+                raise ValueError(f"Wrong parent for {thread}")
         children.append(dict(sub, task=task))
         if thread not in seen:
             events.extend(extra)
@@ -105,7 +121,21 @@ def capture(p, args):
     if agents:
         events.sort(key=lambda e: timestamp(e["at"]))
     files = archive(p, tasks)
-    record = dict(meta, label=args.label, created=now(), tasks=tasks, host=args.host,
+    versions={}
+    if args.related_to:
+        prior=child(p/"trajectory",args.related_to)/"manifest.json"
+        if prior.exists():
+            if prior.is_symlink():
+                raise ValueError("linked predecessor")
+            previous=read(prior)
+            common=set(tasks)&set(previous["tasks"])
+            def in_scope(k):
+                return k.startswith("enterprise/") or any(k.startswith(f"runs/{t}/") for t in common)
+            changes=[dict(path=k,before=previous["files"].get(k),after=files.get(k))
+                      for k in sorted(files.keys()|previous["files"].keys()) if in_scope(k)
+                      and files.get(k)!=previous["files"].get(k)]
+            versions=dict(predecessor_sha256=sha256_file(prior),changes=changes)
+    record = dict(meta, **versions, label=args.label, created=now(), tasks=tasks, host=args.host,
                   role=args.role, related_to=args.related_to, children=children,
                   since=None if args.stream or args.link else since,
                   coverage="handoff-only" if args.link else "export" if args.stream else "visible-events",
@@ -152,7 +182,7 @@ def main():
         s.add_argument("--note", default="")
         s.add_argument("--since", help="ISO timestamp, default project creation")
         source = s.add_mutually_exclusive_group()
-        source.add_argument("--thread", help="native Codex thread, default CODEX_THREAD_ID")
+        source.add_argument("--thread", help="native Codex thread or agy conversation UUID (CODEX_THREAD_ID / AGY_CONVERSATION_ID)")
         source.add_argument("--stream", type=Path, help="one native JSONL export")
         source.add_argument("--link", help="native ID when no event export is available")
         s.add_argument("--prompt", type=Path, help="public prompt accompanying an export")

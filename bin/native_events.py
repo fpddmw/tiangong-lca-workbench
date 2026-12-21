@@ -5,9 +5,13 @@ from datetime import datetime
 from pathlib import Path
 import re
 
-# Keep only visible messages and tool pointers. Source line numbers stay stable on append.
+from tool_evidence import summary
+
+# Keep visible messages and sanitized tool summaries, never internal deliberation.
 SECRET = re.compile(r"(?i)\b(?:sk-[\w-]{12,}|gh[pousr]_[\w-]{12,}|bearer\s+\S+|"
                     r"(?:[\w-]*(?:token|password|secret|api_?key))[\"']?\s*[:=]\s*[\"']?[^\s,;\"']+)")
+USER_REQUEST_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.DOTALL)
+UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 
 
 def timestamp(value):
@@ -43,7 +47,7 @@ def visible(payload):
     if kind == "agent_message":
         return {"event": "agent_message_ref", "id": payload.get("id")}
     if kind in {"function_call", "custom_tool_call", "function_call_output", "custom_tool_call_output"}:
-        return {"event": kind, "call": payload.get("call_id"), "name": payload.get("name")}
+        return {"event": kind, "call": payload.get("call_id"), "name": payload.get("name"), **summary(payload)}
 
 
 def codex(thread, since, *, home=None):
@@ -97,7 +101,7 @@ def exported(path, host, prompt=None):
                 event = {"event": "result", "status": result.get("status"),
                          "text": SECRET.sub("[redacted]", result.get("response") or "")}
             elif step.get("step_type") in ("tool_call", "command", "run_command", "file_change", "search"):
-                event = {"event": "step", "kind": step["step_type"], "index": step.get("step_index")}
+                event = {"event": "step", "kind": step["step_type"], "index": step.get("step_index"), **summary(step)}
         else:
             sid = row.get("thread_id")
             kind = row.get("type")
@@ -108,7 +112,7 @@ def exported(path, host, prompt=None):
                 event = {"event": "agent_message", "text": SECRET.sub("[redacted]", item.get("text") or "")}
             elif kind == "item.completed" and item.get("type") in (
                     "command_execution", "file_change", "mcp_tool_call", "web_search", "collab_tool_call"):
-                event = {"event": item["type"], "id": item.get("id"), "status": item.get("status")}
+                event = {"event": item["type"], "id": item.get("id"), "status": item.get("status"), **summary(item)}
         if sid:
             sessions.add(sid)
         if event:
@@ -117,3 +121,113 @@ def exported(path, host, prompt=None):
         raise ValueError("Expected one native thread per export with recognizable events")
     session = sessions.pop()
     return {"session": session, "sources": [{"file": path.name}]}, [dict(e, session=session) for e in events]
+
+
+def _agy_transcript_path(conversation_id, *, home=None):
+    if not re.fullmatch(r"[0-9a-fA-F-]{32,36}", conversation_id):
+        raise ValueError("Use the native agy conversation UUID")
+    base = Path(home) if home is not None else Path(os.environ.get("AGY_HOME", Path.home() / ".gemini" / "antigravity"))
+    cur = base
+    for part in ("brain", conversation_id, ".system_generated", "logs", "transcript.jsonl"):
+        cur = cur / part
+        if cur.is_symlink():
+            raise ValueError(f"Unexpected symlink in agy transcript path: {cur}")
+    if not cur.is_file():
+        raise ValueError(f"No native agy transcript for {conversation_id}")
+    return cur
+
+
+def agy_children(conversation_id, *, home=None):
+    path = _agy_transcript_path(conversation_id, home=home)
+    pending_invoke_slots = 0
+    children = set()
+    for _, row in rows(path):
+        kind = row.get("type")
+        if kind == "PLANNER_RESPONSE":
+            tcs = row.get("tool_calls") or []
+            if isinstance(tcs, list) and any(
+                    isinstance(tc, dict) and tc.get("name") == "invoke_subagent" for tc in tcs):
+                pending_invoke_slots = len(tcs)
+            else:
+                pending_invoke_slots = 0
+        elif kind == "USER_INPUT":
+            pending_invoke_slots = 0
+        elif kind == "GENERIC" and pending_invoke_slots > 0:
+            pending_invoke_slots -= 1
+            content = row.get("content")
+            if isinstance(content, str):
+                for uid in UUID_RE.findall(content):
+                    if uid.lower() != conversation_id.lower():
+                        children.add(uid)
+    return children
+
+
+def agy(conversation_id, since, *, home=None):
+    path = _agy_transcript_path(conversation_id, home=home)
+    start = timestamp(since)
+    events = []
+    source_name = f"{conversation_id}/{path.name}"
+    if path.stat().st_mtime >= start.timestamp():
+        for n, row in rows(path):
+            created_at = row.get("created_at")
+            if not isinstance(created_at, str) or timestamp(created_at) < start:
+                continue
+            kind = row.get("type")
+            if kind == "USER_INPUT" and row.get("source") == "USER_EXPLICIT":
+                raw = row.get("content")
+                if isinstance(raw, str):
+                    match = USER_REQUEST_RE.search(raw)
+                    text = (match.group(1) if match else raw).strip()
+                    if text:
+                        events.append({
+                            "event": "user",
+                            "text": SECRET.sub("[redacted]", text),
+                            "session": conversation_id,
+                            "at": created_at,
+                            "step": row.get("step_index"),
+                            "source": source_name,
+                            "line": n,
+                        })
+            elif kind == "PLANNER_RESPONSE":
+                content = row.get("content")
+                if isinstance(content, str) and content.strip():
+                    events.append({
+                        "event": "assistant",
+                        "text": SECRET.sub("[redacted]", content.strip()),
+                        "session": conversation_id,
+                        "at": created_at,
+                        "step": row.get("step_index"),
+                        "source": source_name,
+                        "line": n,
+                    })
+                tcs = row.get("tool_calls")
+                if isinstance(tcs, list):
+                    for idx, tc in enumerate(tcs):
+                        if isinstance(tc, dict) and isinstance(tc.get("name"), str) and tc["name"]:
+                            events.append({
+                                "event": "tool_call",
+                                "name": tc["name"], **summary(tc),
+                                "call": f"s{row.get('step_index')}-{idx}",
+                                "native_id": tc.get("id") or tc.get("tool_call_id"),
+                                "session": conversation_id,
+                                "at": created_at,
+                                "step": row.get("step_index"),
+                                "source": source_name,
+                                "line": n,
+                            })
+            elif kind in ("TOOL_RESULT","TOOL_RESPONSE","GENERIC") and row.get("tool_call_id"):
+                # Never infer an association solely from chronological proximity.
+                call=row["tool_call_id"]
+                origin=next((e for e in reversed(events) if e.get("native_id")==call),None)
+                if origin:
+                    events.append(dict(event="tool_result",session=conversation_id,at=created_at,
+                                       step=row.get("step_index"),source=source_name,line=n,
+                                       call=origin["call"],name=origin["name"],
+                                       **summary({"output":row.get("output",row.get("content")), "status":row.get("status")})))
+    for e in events:
+        e.pop("native_id",None)
+    if not events:
+        raise ValueError(f"No unambiguous visible agy record for {conversation_id} since {since}. "
+                         "Check thread/time, or link the handoff explicitly.")
+    return {"session": conversation_id, "parent": None,
+            "sources": [{"id": conversation_id, "file": source_name}]}, events
