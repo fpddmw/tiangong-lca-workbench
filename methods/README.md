@@ -70,10 +70,12 @@
 按“准备 → 初始化 → 原生会话（按需记 `human_log`）→ 自动归档捕获 → 冻结导出”执行（不手动罗列运行中动态创建的子任务）：
 
 ```sh
-# 1. 准备工作区（自动初始化 mode 0600 的 record/human_log.jsonl）
+# 1. 准备工作区（自动初始化 mode 0600 的 record/human_log.jsonl 与 record/run.json["info_boundary"]）
 python3 infra/bin/prepare_run.py --method generic-native \
-  --run-id R017 --task "$INPUT/task.md" --materials "$INPUT/public" --out "$ROOT/R017"
+  --run-id R017 --task "$INPUT/task.md" --materials "$INPUT/public" --out "$ROOT/R017" \
+  --protocol protocol-a --model "<host-model>" --reasoning-effort "<effort>" --network-mode open-web
 # 其余方法替换 --method：tiangong-multiproduct | sdai-lca-skills | parakeet-bom | ai-agents-for-lca | lciminer
+# 注：--protocol / --model / --reasoning-effort / --network-mode 均仅记入仓外 record/run.json["info_boundary"]，不侵入 work/ 或任何 Method 本体
 
 # 2. 初始化独立项目根（M1 用 $ROOT/<run>/work/projects；其余 5 个用 $ROOT/<run>/record/projects）
 (

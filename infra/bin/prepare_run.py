@@ -31,6 +31,8 @@ PRIVATE_SUFFIXES = (".key", ".pem", ".p12", ".log", ".stderr")
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".DS_Store"}
 RAW_SESSION_RE = re.compile(r"(?i)(?:rollout|transcript).*\.jsonl$")
 HUMAN_LOG_KINDS = ("goal_setting", "decision_gate", "critique_redirect", "ops_fix", "fallback_rescue")
+NETWORK_MODES = ("open-web", "restricted", "offline")
+PROTOCOLS = ("protocol-a", "protocol-b")
 MOUNTABLE_OPERATOR_BINS = (
     "check_skill_lock.py", "project.py", "trace.py", "native_events.py", "tool_evidence.py",
     "lca-check", "lca_checks.py", "audit_core.py", "audit_hygiene.py", "audit_materiality.py",
@@ -190,8 +192,25 @@ def _check_outside_repo(out_path, root):
     require(not is_within(resolved, root), f"Output directory must be outside repo tree: {resolved}")
 
 
-def prepare_run(*, method_id, run_id, task_file, materials_dir, out_dir, root=ROOT, probe_env=True):
+def prepare_run(
+    *,
+    method_id,
+    run_id,
+    task_file,
+    materials_dir,
+    out_dir,
+    root=ROOT,
+    probe_env=True,
+    protocol=None,
+    host_model=None,
+    reasoning_effort=None,
+    network_mode="open-web",
+):
     require(isinstance(run_id, str) and bool(IDENT_RE.fullmatch(run_id)), f"Invalid run-id: {run_id!r}")
+    require(protocol is None or protocol in PROTOCOLS, f"Invalid protocol: {protocol!r}")
+    require(network_mode in NETWORK_MODES, f"Invalid network_mode: {network_mode!r}")
+    for opt_name, opt_val in (("host_model", host_model), ("reasoning_effort", reasoning_effort)):
+        require(opt_val is None or (isinstance(opt_val, str) and bool(opt_val.strip())), f"Invalid {opt_name}: {opt_val!r}")
     mdir, spec, manifest_sha = load_method(method_id, root=root)
     task_p, mat_p, out_p = Path(task_file), Path(materials_dir), Path(out_dir)
     require(not task_p.is_symlink() and task_p.is_file(), f"Task file missing or symlinked: {task_p}")
@@ -237,10 +256,35 @@ def prepare_run(*, method_id, run_id, task_file, materials_dir, out_dir, root=RO
 
         tools = probe_tools(work) if probe_env else {"cli": None, "tiangong_ai": None, "node": None, "python": sys.version.split()[0], "solver": None}
         vis = check_visibility(work, root=root)
+        created_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+        use_default_acq = bool(spec.get("use_default_acquisition_skills", True))
+        acq_skills = (
+            sorted({p.parent.name for p in (root / "infra/acquisition-skills").glob("*/SKILL.md")})
+            if use_default_acq
+            else []
+        )
+        solver_info = tools.get("solver") or {}
+        info_boundary = {
+            "schema": "lca-info-boundary/1",
+            "captured_at": created_at,
+            "protocol": protocol,
+            "host_model": host_model.strip() if isinstance(host_model, str) else None,
+            "reasoning_effort": reasoning_effort.strip() if isinstance(reasoning_effort, str) else None,
+            "network_mode": network_mode,
+            "acquisition_mode": "default-infra-5" if use_default_acq else "method-own",
+            "acquisition_skills": acq_skills,
+            "public_inputs_sha256": content_digest([{"path": "task.md", "sha256": task_sha}, *materials]),
+            "public_inputs_count": 1 + len(materials),
+            "tiangong_cli_version": tools.get("cli"),
+            "solver_ready": solver_info.get("ready"),
+            "solver_engine_version": solver_info.get("engine_version"),
+            "solver_method_count": solver_info.get("method_count"),
+            "observed_access_events_source": "passive-history-projection",
+        }
         run_json = {
             "schema": "lca-method-run/1",
             "run_id": run_id,
-            "created_at": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
+            "created_at": created_at,
             "method": {"id": method_id, "version": spec["version"], "effective_version": f"{spec['version']}+{method_sha[:12]}", "manifest_sha256": manifest_sha, "content_sha256": method_sha},
             "task": {"id": task_p.stem, "sha256": task_sha, "bytes": task_bytes},
             "materials": materials,
@@ -248,6 +292,7 @@ def prepare_run(*, method_id, run_id, task_file, materials_dir, out_dir, root=RO
             "projects_relpath": projects_rel,
             "initial_files": sorted([{"path": "task.md", "sha256": task_sha, "bytes": task_bytes}, *materials, *assets], key=lambda r: r["path"]),
             "tools": tools,
+            "info_boundary": info_boundary,
             "visibility": vis,
         }
         rpath = record / "run.json"
@@ -362,6 +407,10 @@ def main(argv=None):
     p.add_argument("--task", type=Path, help="Public task.md path")
     p.add_argument("--materials", type=Path, help="Allowed initial materials directory")
     p.add_argument("--out", type=Path, help="New output directory outside repo tree")
+    p.add_argument("--protocol", choices=PROTOCOLS, help="Optional experiment protocol recorded in record/run.json info_boundary")
+    p.add_argument("--model", help="Optional host model identifier recorded in record/run.json info_boundary")
+    p.add_argument("--reasoning-effort", help="Optional reasoning effort label recorded in record/run.json info_boundary")
+    p.add_argument("--network-mode", choices=NETWORK_MODES, default="open-web", help="Network access policy recorded in info_boundary (default: open-web)")
     p.add_argument("--sync-assets", nargs=2, metavar=("RUN_DIR", "PROJECT"), help="Mirror work/ assets for trace.py")
     p.add_argument("--assets-task", default="assets", help="Archive task name (default: assets)")
     p.add_argument("--log-human", metavar="RUN_DIR", help="Append a human-interaction entry to record/human_log.jsonl")
@@ -381,7 +430,17 @@ def main(argv=None):
             print(json.dumps(sync_assets(a.sync_assets[0], a.sync_assets[1], task_name=a.assets_task), ensure_ascii=False, indent=2))
             return 0
         require(all((a.method, a.run_id, a.task, a.materials, a.out)), "Required: --method --run-id --task --materials --out")
-        res = prepare_run(method_id=a.method, run_id=a.run_id, task_file=a.task, materials_dir=a.materials, out_dir=a.out)
+        res = prepare_run(
+            method_id=a.method,
+            run_id=a.run_id,
+            task_file=a.task,
+            materials_dir=a.materials,
+            out_dir=a.out,
+            protocol=a.protocol,
+            host_model=a.model,
+            reasoning_effort=a.reasoning_effort,
+            network_mode=a.network_mode,
+        )
         if a.json:
             print(json.dumps(res, ensure_ascii=False, indent=2))
         else:

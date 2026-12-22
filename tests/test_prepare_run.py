@@ -95,6 +95,12 @@ class PrepareRunTests(unittest.TestCase):
         j1 = json.loads((r1 / "record/run.json").read_text(encoding="utf-8"))
         self.assertEqual(j0["task"]["sha256"], j1["task"]["sha256"])
         self.assertEqual(j0["materials"], j1["materials"])
+        self.assertEqual(j0["info_boundary"]["schema"], "lca-info-boundary/1")
+        self.assertEqual(j0["info_boundary"]["public_inputs_sha256"], j1["info_boundary"]["public_inputs_sha256"])
+        self.assertEqual(j0["info_boundary"]["public_inputs_count"], 2)
+        self.assertEqual(j0["info_boundary"]["network_mode"], "open-web")
+        self.assertEqual(j0["info_boundary"]["acquisition_mode"], "default-infra-5")
+        self.assertEqual(j0["info_boundary"]["observed_access_events_source"], "passive-history-projection")
         self.assertEqual(check_skill_lock.sha256_file(r0 / "work/common-capabilities.md"), check_skill_lock.sha256_file(r1 / "work/common-capabilities.md"))
 
         # M0 has only task, inputs, common-capabilities.md, and the 5 default acquisition skills (without tests/)
@@ -168,12 +174,35 @@ class PrepareRunTests(unittest.TestCase):
         _write(fake_repo / "methods/custom-ext/AGENTS.md", "# Custom method instructions\n")
         _write(fake_repo / "methods/custom-ext/.agents/skills/custom-fetch/SKILL.md", "# Custom Fetch\n")
         out = self.root / "R_CUSTOM"
-        pr.prepare_run(method_id="custom-ext", run_id="R_CUSTOM", task_file=self.task, materials_dir=self.pub, out_dir=out, root=fake_repo, probe_env=False)
+        pr.prepare_run(
+            method_id="custom-ext",
+            run_id="R_CUSTOM",
+            task_file=self.task,
+            materials_dir=self.pub,
+            out_dir=out,
+            root=fake_repo,
+            probe_env=False,
+            protocol="protocol-a",
+            host_model="gpt-6.3-astra",
+            reasoning_effort="xhigh",
+            network_mode="restricted",
+        )
         j = json.loads((out / "record/run.json").read_text(encoding="utf-8"))
         self.assertEqual(j["visibility"]["work_skills"], ["custom-fetch"])
+        self.assertEqual(j["info_boundary"]["acquisition_mode"], "method-own")
+        self.assertEqual(j["info_boundary"]["acquisition_skills"], [])
+        self.assertEqual(j["info_boundary"]["protocol"], "protocol-a")
+        self.assertEqual(j["info_boundary"]["host_model"], "gpt-6.3-astra")
+        self.assertEqual(j["info_boundary"]["reasoning_effort"], "xhigh")
+        self.assertEqual(j["info_boundary"]["network_mode"], "restricted")
+        self.assertFalse((out / "work/info_boundary.json").exists())
         self.assertTrue((out / "work/common-capabilities.md").is_file())
         self.assertTrue((out / "work/AGENTS.md").is_file())
         self.assertFalse((out / "work/.agents/skills/web-resource-acquire").exists())
+        with self.assertRaisesRegex(ValueError, "Invalid protocol"):
+            pr.prepare_run(method_id="custom-ext", run_id="R_BADP", task_file=self.task, materials_dir=self.pub, out_dir=self.root / "R_BADP", root=fake_repo, probe_env=False, protocol="protocol-z")
+        with self.assertRaisesRegex(ValueError, "Invalid host_model"):
+            pr.prepare_run(method_id="custom-ext", run_id="R_BADM", task_file=self.task, materials_dir=self.pub, out_dir=self.root / "R_BADM", root=fake_repo, probe_env=False, host_model="   ")
 
     def test_continuous_t0_t1_t2_assets_and_trace_recovery(self):
         run_dir = self.root / "R017"
