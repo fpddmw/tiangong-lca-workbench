@@ -1,6 +1,6 @@
 # 企业多产品 LCA 生产仓库
 
-本仓负责企业多产品、全生命周期 LCA 数据的调查取证、建模、原生计算、生产自检、轨迹归档与本地冻结交付。正式独立科学评价（**六大评价方面 × 国际/国家标准**）由外部评价仓（`tiangong-lca-evaluation`）只读接收本仓冻结交接索引或最小稳定交付包开展，跨轮方法总结与基准沉淀由独立研究仓负责；完整分工边界见 [AGENTS.md](AGENTS.md)，一句话启动与两轮补救默认规范见 [默认生产契约](docs/production-defaults.md)。
+本仓负责企业多产品、全生命周期 LCA 数据的调查取证、建模、原生计算、生产自检、轨迹归档与本地冻结交付。正式独立科学评价（**六大评价方面 × 国际/国家标准**）由外部评价仓（`tiangong-lca-evaluation`）只读接收本仓冻结交接索引或最小稳定交付包开展，跨轮方法总结与基准沉淀由独立研究仓负责；完整分工边界见 [AGENTS.md](AGENTS.md)，一句话启动与收束判据见 [默认生产契约](docs/production-defaults.md)。
 
 ## 输入与来源
 
@@ -12,7 +12,7 @@
 
 | 想解决的问题 | 从这里开始 |
 | --- | --- |
-| 一句话启动默认契约、溯源权利与两轮补救纪律 | [默认生产契约](docs/production-defaults.md) |
+| 一句话启动默认契约、溯源权利与科研收束判据 | [默认生产契约](docs/production-defaults.md) |
 | 调查、选品、建模、复算与交付工作法 | [lca-production](skills/lca-production/SKILL.md) · [生产说明](docs/production.md) · [科学数据规则](docs/data-rules.md) |
 | 生产期科学自检、重要性/卫生检查与数值交付 | [lca-production-review](skills/lca-production-review/SKILL.md) · [数值交付与检查约定](docs/production-checks.md) |
 | 交接、续做、轨迹采集与回查 | [原生会话与轨迹](docs/trajectory.md) |

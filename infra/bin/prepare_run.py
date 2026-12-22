@@ -162,10 +162,11 @@ def check_visibility(work_dir, root=ROOT, env=None):
     if any((anc / "AGENTS.md").is_file() for anc in work.parents):
         warnings.append("工作区上级存在 AGENTS.md，请确认宿主不会继承上级指令。")
     home = Path(env_map.get("HOME", str(Path.home())))
+    agy_base = env_map.get("ANTIGRAVITY_APP_DATA_DIR") or env_map.get("AGY_HOME")
     for label, gdir in (
         ("CODEX_HOME/skills", Path(env_map["CODEX_HOME"]) / "skills" if env_map.get("CODEX_HOME") else home / ".codex/skills"),
         ("~/.agents/skills", home / ".agents/skills"),
-        ("AGY_HOME/skills", Path(env_map["AGY_HOME"]) / "skills" if env_map.get("AGY_HOME") else home / ".gemini/antigravity/skills"),
+        ("AGY_HOME/skills", Path(agy_base) / "skills" if agy_base else home / ".gemini/antigravity/skills"),
     ):
         if gdir.is_dir() and not gdir.is_symlink():
             leaked = sorted(({p.parent.name for p in gdir.glob("*/SKILL.md")} & domain_skills) - set(work_skills))

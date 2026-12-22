@@ -44,6 +44,7 @@ tiangong-lca calculation result --dir run --kind lcia --output run/lcia_25.json 
 ```
 
 - **读取全部 25 项已安装 EF3.1 LCIA 方法**：从 `setup model-calculation --check --json` 取 `data.staticCache`，读取 `<data.staticCache>/lciamethods/cache_manifest.json` 即可精确获得 `[{"id": m["method_id"], "version": m["method_version"]} for m in manifest["methods"]]`。
+- **指标核对防丢列/错列**：读取 LCIA 或制作同行对照表时，按 `artifact_filename` 将 `cache_manifest.json` 与同目录 `list.json` 对照，始终同时绑定并核对 `(method_id, version, name, unit)`；明确检查请求指标无缺失，并区分零值原因是 `no_factor`（无可用表征因子）、`no_active_inventory`（无活动基本流）还是正负抵消。
 - **常见引擎诊断**：`study_exchange_limit`（超默认 4096 交换上限，在 `request.json` 调高 `limits.maxExchanges`）、`study_consumed_reference_unsupported`（下游参考交换方向不兼容）、`PROCESS_RESULT_UNAVAILABLE`（远端无已发布 LCI）、`nonzeroCount == 0`（空 LCI）。
 - **最小双过程互联 TIDAS JSON 骨架**（已用 `tiangong-lca 0.4.6` 离线验证，`h = [1.0]`；Model 与 Process UUID 须互不相同）：
 

@@ -60,6 +60,7 @@
 
 | 修订号 | 日期 | 变更 |
 |---|---|---|
+| v1.11 | 2026-12-21 | 基于正泰 v1–v6、天合 v1–v5 与晶澳实证复盘完成 M1 原地迭代与文档减法：瘦身 `AGENTS.md` / `docs/production.md` 去重；松绑 `docs/production-defaults.md` 第 5 节为「断言强度与证据相称 + 科研收束判据」（保留 `>=5%` 为高优先级信号与底线，明确 `round2_checked` 仅作调查记录）；`skills/lca-production/SKILL.md` 收口为 5 条高层研究原则；`skills/lca-production-review/references/` 新增 5 份正反例与边界参考卡；新增只读 `bin/diff_models.py` 与 `bin/cross_product.py`；公共 `infra/bin/production_audit.py` 补齐规范方法名、`--require-methods`、`zero_axes_summary` 与 `identity_collisions`。 |
 | v1.10 | 2026-12-21 | 移除强制 Gate 1–3 审批节点与强制一页纸决策卡要求，改为委托明确时默认自主连续推进（仅保留远程写入、共享新 Flow、法人主体/显式范围根本歧义 3 类硬停机点）；多产品流程重写为可灵活调整的候选策略，明确首件假设不预设通用于全部产品、扩展他品时可反向修订共享模型与首件；补充人机科学分工边界（实验自律口径，复用既有 `record/human_log.jsonl`，不新增字段或表单；同步更新 `docs/production-defaults.md`、`skills/lca-production/SKILL.md` 与 `AGENTS.md`）。 |
 | v1.9 | 2026-12-21 | 主线生产方法原地演进，将原硬停机请示升级为可伸缩高杠杆 HITL 决策闸口（Gate 1 调研与范围拆解/首件选定 → Gate 2 首件样板与共享底盘通关 → Gate 3 全企交付确认；单产品/无歧义/显式直通可跳过 Gate 1/2），统一呈交一页纸决策卡（结论、备选、量级影响、证据等级、推荐项），保留远程写入与共享新 Flow 显式授权停机点，并明确严禁找人兜底的 Agent 内部闭环清单（同步更新 `docs/production-defaults.md`、`skills/lca-production/SKILL.md` 与 `AGENTS.md`）。 |
 | v1.8 | 2026-12-21 | 固化「一句话启动」默认生产契约（`docs/production-defaults.md`）、输入证据溯源阶梯（`E1–E5`）与 7 项布尔数据权利登记（`enterprise/evidence-registry.json`）、共享事实变更传播（`enterprise/shared-facts.json` 与 `needs_recheck`）、重要性两轮补救与零泄露卫生检查（`bin/lca-check --materiality` / `--hygiene` / `--self-eval-out`）及最小稳定交付包导出（`bin/lca-release export-pkg`），统一以「六大评价方面 × 国际/国家标准」表述外部独立评价范围。 |

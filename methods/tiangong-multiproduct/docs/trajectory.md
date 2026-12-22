@@ -52,13 +52,15 @@ python3 bin/trace.py capture firm review-g0 --task a --related-to t0 --role revi
 
 ## Antigravity 原生会话与子代理
 
-在 Antigravity（`agy`）交互会话中为主生产或子代理归档时，可直接指定 `--host agy --thread "$CONV_ID"`（未传 `--thread` 时读取 `AGY_CONVERSATION_ID`）：
+在 Antigravity（`agy`）交互会话中为主生产或子代理归档时，可直接指定 `--host agy --thread "$CONV_ID"`（未传 `--thread` 时优先读取 `ANTIGRAVITY_CONVERSATION_ID`，兼容回退 `AGY_CONVERSATION_ID`）：
 
 ```sh
 python3 bin/trace.py capture firm t0 --host agy --thread "$CONV_ID" --task a --task b --note '按初始边界合并'
 ```
 
-工具从 `<AGY_HOME>/brain/<id>/.system_generated/logs/transcript.jsonl`（默认 `~/.gemini/antigravity`）读取可见对话、调用指针与脱敏摘要，根据父会话的 `invoke_subagent` 记录核验子代理 `conversationId` 的归属关系，记录 `coverage: visible-events`，并排除 `thinking`、隐藏系统输入、完整工具参数与原始 `GENERIC` 输出。
+工具从 `<ANTIGRAVITY_APP_DATA_DIR 或 AGY_HOME>/brain/<id>/.system_generated/logs/transcript.jsonl`（默认 `~/.gemini/antigravity`）读取可见对话、父/平级纯 UUID 代理发来的派工消息（记为 `agent_message_in`，导出为 `actor: "coordinator"`，不冒充 `user`）、调用指针与脱敏摘要，根据父会话的 `invoke_subagent` 记录核验子代理 `conversationId` 的归属关系，记录 `coverage: visible-events`，并排除 `thinking`、隐藏系统输入、后台任务通知（`<uuid>/task-*`）、完整工具参数与原始 `GENERIC` 输出。
+
+> **不要为了防隐私泄露改用 `--link`**：`--thread` 配合 `export-pkg` 已内置脱敏与 `hygiene_scan` 零泄露校验；`--link` **仅用于本机确无原生日志时**，会产生 `0` 事件与 `coverage: "handoff-only"`，且 `lca-release` 强制要求填写 `timeline_limitation`。
 
 ## 自动发现全任务与原生子代理（`--all-tasks` / `--auto-children`）
 

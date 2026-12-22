@@ -11,7 +11,7 @@
 | **Method 本体** | `methods/<id>/`（仅含该方法自身规则、领域 Skill、护栏与脚本） | 准备时整目录拷至仓外 `$ROOT/<run>/work/`；运行中自建脚本仅归该运行 |
 | **操作者出口** | `infra/bin/{prepare_run.py,project.py,trace.py,lca-release,lca-check,env_run.py}` | 仅操作者执行；统一导出 `lca-delivery-pkg/1`（`--branch experiment`）交评价仓 |
 
-注：`infra/bin/env_run.py` 的 `research` 与 `readonly` 为独立配置，绝不将 `.env`、会话或密钥拷入 `work/`；线上库无全局时间快照，须记录访问时间、UUID 与精确版本。
+注：`infra/bin/env_run.py` 的 `research` 与 `readonly` 为独立配置，绝不将 `.env`、会话或密钥拷入 `work/`；线上库无全局时间快照，须记录访问时间、UUID 与精确版本。当前仅 M1（`tiangong-multiproduct`）开启 `mount_operator_bin: true`（在 `work/bin/` 挂载工作台自检/项目/观察工具）；其余 5 个 Method 工作区内仅提供 `common-capabilities.md` 与 `tiangong-lca` CLI，操作者在运行外统一调用 `infra/bin/` 归档与导出。
 
 ## 2. 实验原则与 HITL 边界
 

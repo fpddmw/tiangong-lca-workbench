@@ -15,6 +15,138 @@ from pathlib import Path
 from lca_checks import number, reference, require
 from production_release import safe
 
+_UUID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
+_METHOD_META_CACHE = {}
+
+
+def _norm_name(value):
+    return " ".join(str(value).split()).casefold()
+
+
+def _pick_lang_text(value, lang="en"):
+    """Extract text for a preferred xml:lang from a TIDAS string, dict, or list."""
+    if isinstance(value, str):
+        text = value.strip()
+        return text or None
+    if isinstance(value, dict):
+        text = value.get("#text")
+        return text.strip() if isinstance(text, str) and text.strip() else None
+    if isinstance(value, list):
+        fallback = None
+        for item in value:
+            if isinstance(item, dict):
+                t = item.get("#text")
+                if isinstance(t, str) and t.strip():
+                    if item.get("@xml:lang") == lang:
+                        return t.strip()
+                    if fallback is None:
+                        fallback = t.strip()
+            elif isinstance(item, str) and item.strip() and fallback is None:
+                fallback = item.strip()
+        return fallback
+    return None
+
+
+def _read_list_metadata(static_cache):
+    """Read optional method name/unit metadata from static_cache/lciamethods/list.json."""
+    by_file = {}
+    by_id = {}
+    if not static_cache:
+        return by_file, by_id
+    list_path = Path(static_cache) / "lciamethods/list.json"
+    if not list_path.is_file() or list_path.is_symlink():
+        return by_file, by_id
+    try:
+        data = json.loads(list_path.read_bytes())
+    except (OSError, ValueError):
+        return by_file, by_id
+    entries = data if isinstance(data, list) else data.get("files") if isinstance(data, dict) else []
+    for item in entries or []:
+        if not isinstance(item, dict):
+            continue
+        desc = item.get("description")
+        name_en = _pick_lang_text(desc, "en") or _pick_lang_text(item.get("name"), "en")
+        name_zh = _pick_lang_text(desc, "zh")
+        rq = item.get("referenceQuantity")
+        unit = None
+        if isinstance(rq, dict):
+            unit = _pick_lang_text(rq.get("common:shortDescription"), "en")
+        meta = {}
+        if name_en:
+            meta["name"] = name_en
+        if name_zh:
+            meta["name_zh"] = name_zh
+        if unit:
+            meta["unit"] = unit
+        if not meta:
+            continue
+        fname = item.get("filename")
+        if isinstance(fname, str) and fname:
+            by_file[fname] = meta
+        mid, mver = item.get("id"), item.get("version")
+        if isinstance(mid, str) and mid and isinstance(mver, str) and mver:
+            by_id[(mid, mver)] = meta
+    return by_file, by_id
+
+
+def _load_manifest_methods(static_cache):
+    manifest_path = Path(static_cache) / "lciamethods/cache_manifest.json"
+    require(not manifest_path.is_symlink(), f"Symlink rejected: {manifest_path}")
+    manifest = json.loads(manifest_path.read_bytes())
+    require(manifest["release_ready"] is True, "unverified method manifest")
+    by_file, by_id = _read_list_metadata(static_cache)
+    methods = []
+    for m in manifest["methods"]:
+        entry = dict(id=m["method_id"], version=m["method_version"])
+        meta = (
+            by_file.get(m.get("artifact_filename"))
+            or by_id.get((m["method_id"], m["method_version"]))
+            or by_id.get((m.get("artifact_locator_id"), m["method_version"]))
+            or {}
+        )
+        for field in ("name", "name_zh", "unit"):
+            if meta.get(field):
+                entry[field] = meta[field]
+        methods.append(entry)
+    return methods, manifest
+
+
+def _resolve_method_names(method_ids):
+    """Best-effort cached lookup of canonical method names for UUID axes only."""
+    if not any(isinstance(mid, str) and _UUID_RE.fullmatch(mid) for mid in method_ids):
+        return {}
+    env_cache = os.environ.get("TIANGONG_LCA_STATIC_CACHE", "").strip()
+    cache_key = env_cache or "__installed__"
+    if cache_key not in _METHOD_META_CACHE:
+        names = {}
+        try:
+            if env_cache:
+                methods, _ = _load_manifest_methods(env_cache)
+            else:
+                methods = installed_methods()["methods"]
+            for m in methods:
+                if m.get("name"):
+                    names[m["id"]] = m["name"]
+        except Exception:
+            names = {}
+        _METHOD_META_CACHE[cache_key] = names
+    return _METHOD_META_CACHE[cache_key]
+
+
+def _exchange_signature(exchanges):
+    """Canonical SHA-256 of sorted process exchanges for identity collision detection."""
+    rows = []
+    for e in exchanges:
+        flow_ref = reference(e["flow"])
+        amt = e.get("amount")
+        amt_key = None if amt is None else float(number(amt))
+        rows.append([flow_ref, e.get("direction"), e.get("unit"), amt_key])
+    rows.sort(key=lambda r: json.dumps(r, sort_keys=True, ensure_ascii=False))
+    payload = json.dumps(rows, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return sha256(payload).hexdigest()
+
 SKIP_DIRS = {".git", "__pycache__", "node_modules"}
 TEXT_SUFFIXES = {
     ".txt",
@@ -170,7 +302,7 @@ def check_graph(m):
     )
 
 
-def inspect(load, layout, ledger=None):
+def inspect(load, layout, ledger=None, *, method_names=None):
     """load(relative name) returns exact bytes. Also used with frozen blobs."""
     require(layout in ("native", "flat"), "layout")
     prefix = "output/" if layout == "native" else ""
@@ -192,6 +324,8 @@ def inspect(load, layout, ledger=None):
     values = {a["id"]: a for a in items}
     n, m = prepared["numeric"], prepared["model"]
     axes = n["methodAxes"]
+    if method_names is None:
+        method_names = _resolve_method_names([a["id"] for a in axes])
     require(
         len(set(a["id"] for a in axes))
         == len(axes)
@@ -206,6 +340,11 @@ def inspect(load, layout, ledger=None):
         "numeric axes",
     )
     graph = check_graph(m)
+    sig_sets = defaultdict(set)
+    for inst in m["instances"]:
+        pid = reference(inst["process"])
+        sig_sets[pid].add(_exchange_signature(inst["exchanges"]))
+    process_signatures = {pid: sorted(sigs) for pid, sigs in sorted(sig_sets.items())}
     require(
         len({port(x["port"]) for x in n["views"]}) == len(n["views"]),
         "duplicate numeric view",
@@ -216,6 +355,7 @@ def inspect(load, layout, ledger=None):
     )
     out = dict(
         graph=graph,
+        process_signatures=process_signatures,
         reference=n["reference"],
         demand=math.fsum(n["y"]),
         residuals=validate_numeric(n, calc),
@@ -224,6 +364,7 @@ def inspect(load, layout, ledger=None):
     if ledger is not None:
         require(isinstance(ledger, dict), "invalid numerical ledger")
         require(set(ledger) == set(values), "declared axis coverage")
+    name_mismatches = []
     for axis, h, row in zip(axes, calc["h"], n["c"]):
         mid = axis["id"]
         v = values[mid]
@@ -240,7 +381,30 @@ def inspect(load, layout, ledger=None):
             processes[pid] += x * math.fsum(c * b[j] for c, b in zip(row, n["b"]) if c)
         ranked = sorted(processes.items(), key=lambda pair: -abs(pair[1]))
         gross = math.fsum(abs(v) for v in processes.values())
+        reported_name = (
+            _pick_lang_text(axis.get("name"), "en")
+            or _pick_lang_text(v.get("name"), "en")
+        )
+        canonical_name = (method_names or {}).get(mid)
+        name = canonical_name or reported_name
+        if (
+            reported_name
+            and canonical_name
+            and _norm_name(reported_name) != _norm_name(canonical_name)
+        ):
+            name_mismatches.append(
+                dict(
+                    method=mid,
+                    version=axis["version"],
+                    unit=axis["unit"],
+                    reported_name=reported_name,
+                    canonical_name=canonical_name,
+                )
+            )
         item = dict(
+            name=name,
+            reported_name=reported_name,
+            canonical_name=canonical_name,
             version=axis["version"],
             unit=axis["unit"],
             native=h,
@@ -308,6 +472,7 @@ def inspect(load, layout, ledger=None):
             for i, ax in enumerate(n["inventoryAxes"])
             if calc["g"][i] and not any(r[i] for r in n["c"])
         ],
+        name_mismatches=name_mismatches,
     )
     return out
 
@@ -315,11 +480,60 @@ def inspect(load, layout, ledger=None):
 def portfolio(cases):
     users = defaultdict(set)
     attributes = defaultdict(dict)
+    axis_cases = defaultdict(list)
+    axis_meta = {}
+    axis_zeros = defaultdict(lambda: {"no_factor": [], "no_active_inventory": [], "cancellation": []})
+    sig_map = defaultdict(lambda: defaultdict(set))
     for key, r in cases.items():
         for pid in r["graph"]["processes"].values():
             users[pid].add(key)
+        for pid, sigs in (r.get("process_signatures") or {}).items():
+            items = [sigs] if isinstance(sigs, str) else list(sigs)
+            for sig in items:
+                sig_map[pid][sig].add(key)
         for name, value in r.get("assumptions", {}).items():
             attributes[name][key] = value
+        for mid, ax in (r.get("axes") or {}).items():
+            axis_cases[mid].append(key)
+            if mid not in axis_meta:
+                axis_meta[mid] = dict(name=ax.get("name"), unit=ax.get("unit"))
+            elif not axis_meta[mid].get("name") and ax.get("name"):
+                axis_meta[mid]["name"] = ax.get("name")
+            reason = ax.get("zero")
+            if reason:
+                axis_zeros[mid].setdefault(reason, []).append(key)
+    zero_axes_summary = {}
+    for mid in sorted(axis_zeros):
+        by_reason = {k: sorted(v) for k, v in axis_zeros[mid].items()}
+        zero_count = sum(len(v) for v in by_reason.values())
+        total = len(axis_cases[mid])
+        if zero_count:
+            zero_axes_summary[mid] = dict(
+                name=axis_meta[mid].get("name"),
+                unit=axis_meta[mid].get("unit"),
+                total_cases=total,
+                zero_cases=zero_count,
+                by_reason=by_reason,
+                all_zero=(zero_count == total),
+            )
+    identity_collisions = []
+    for pid in sorted(sig_map):
+        variants = sig_map[pid]
+        if len(variants) >= 2:
+            identity_collisions.append(
+                dict(
+                    process=pid,
+                    variant_count=len(variants),
+                    variants=[
+                        dict(signature=sig, cases=sorted(cs))
+                        for sig, cs in sorted(variants.items())
+                    ],
+                )
+            )
+    name_mismatches = []
+    for key in sorted(cases):
+        for mm in ((cases[key].get("review") or {}).get("name_mismatches") or []):
+            name_mismatches.append(dict(case=key, **mm))
     return dict(
         shared_processes={
             p: sorted(keys) for p, keys in users.items() if len(keys) > 1
@@ -333,10 +547,13 @@ def portfolio(cases):
             )
             for name, v in attributes.items()
         },
+        zero_axes_summary=zero_axes_summary,
+        identity_collisions=identity_collisions,
+        name_mismatches=name_mismatches,
     )
 
 
-def background(paths, inventory=()):
+def background(paths, inventory=(), *, method_names=None):
     """Compare only explicitly selected peers. Read paired TianGong get-result exports."""
     rows = []
     seen = set()
@@ -352,6 +569,8 @@ def background(paths, inventory=()):
         )
         pairs[src] = raw
     groups = defaultdict(list)
+    group_names = {}
+    name_mismatches = []
     for path in paths:
         data = json.loads(path.read_bytes(), object_pairs_hook=unique)
         src = reference(data["source"])
@@ -385,13 +604,47 @@ def background(paths, inventory=()):
                         dict(key=key, per_unit=number(f["amount"]) / amount)
                     )
         scores = {}
-        for hit in data["data"]["impacts"]:
+        impacts = data["data"]["impacts"]
+        active_names = method_names
+        if active_names is None:
+            active_names = _resolve_method_names([hit["method"]["id"] for hit in impacts])
+        for hit in impacts:
             m = hit["method"]
             key = reference(m)
             require(key not in scores, "duplicate impact")
+            reported_name = (
+                _pick_lang_text(m.get("name"), "en")
+                or _pick_lang_text(m.get("description"), "en")
+            )
+            canonical_name = (active_names or {}).get(m["id"])
+            name = canonical_name or reported_name
+            if (
+                reported_name
+                and canonical_name
+                and _norm_name(reported_name) != _norm_name(canonical_name)
+            ):
+                name_mismatches.append(
+                    dict(
+                        process=src,
+                        method=m["id"],
+                        version=m["version"],
+                        unit=m["unit"],
+                        reported_name=reported_name,
+                        canonical_name=canonical_name,
+                    )
+                )
             value = number(hit["amount"]) / amount
-            scores[key] = dict(value=value, unit=m["unit"])
-            groups[(key, m["unit"], unit, ref.get("direction"))].append((src, value))
+            scores[key] = dict(
+                name=name,
+                reported_name=reported_name,
+                canonical_name=canonical_name,
+                value=value,
+                unit=m["unit"],
+            )
+            gkey = (key, m["unit"], unit, ref.get("direction"))
+            groups[gkey].append((src, value))
+            if name and gkey not in group_names:
+                group_names[gkey] = name
         require(scores, "empty background")
         rows.append(
             dict(
@@ -410,6 +663,7 @@ def background(paths, inventory=()):
         ratios.append(
             dict(
                 method=method,
+                name=group_names.get((method, impact, unit, direction)),
                 unit=impact,
                 per=unit,
                 direction=direction,
@@ -424,20 +678,22 @@ def background(paths, inventory=()):
     return dict(
         backgrounds=rows,
         comparisons=ratios,
+        name_mismatches=name_mismatches,
         scope="LCIA exports, check equivalence and inventory independently",
     )
 
 
 def table(cases):
     lines = [
-        "| Product | Stage | Scenario | Case | Method | Version | Unit | Native | Adjustment | Declared |",
-        "|---|---|---|---|---|---|---|---:|---:|---:|",
+        "| Product | Stage | Scenario | Case | Method | Name | Version | Unit | Native | Adjustment | Declared |",
+        "|---|---|---|---|---|---|---|---|---:|---:|---:|",
     ]
     for key, r in cases.items():
         for mid, a in r["axes"].items():
             fields = [r.get(k, "") for k in ("product", "stage", "scenario")] + [
                 key,
                 mid,
+                a.get("name") or "",
                 a["version"],
                 a["unit"],
                 a["native"],
@@ -467,14 +723,7 @@ def installed_methods():
         "native setup check failed: run tiangong-lca setup model-calculation --check --json",
     )
     data = json.loads(raw.stdout)["data"]
-    manifest = json.loads(
-        (Path(data["staticCache"]) / "lciamethods/cache_manifest.json").read_bytes()
-    )
-    require(manifest["release_ready"] is True, "unverified method manifest")
-    methods = [
-        dict(id=m["method_id"], version=m["method_version"])
-        for m in manifest["methods"]
-    ]
+    methods, manifest = _load_manifest_methods(data["staticCache"])
     require(
         len({m["id"] for m in methods}) == len(methods) == data["methodCount"] > 0,
         "method count mismatch",
@@ -777,6 +1026,7 @@ def check_materiality(cases, *, evidence_meta=None, threshold=0.05):
                 )
     return dict(
         ok=not gaps,
+        advisory=True,
         threshold=thr,
         material_contributors=material_contributors,
         gaps=gaps,
@@ -879,6 +1129,11 @@ def main():
         help="materiality share threshold for --materiality (default 0.05)",
     )
     parser.add_argument(
+        "--require-methods",
+        nargs="+",
+        help="verify these method IDs (or id@version) are present in outputs",
+    )
+    parser.add_argument(
         "--self-eval-out",
         type=Path,
         help="atomically write self-check JSON inside a self_eval/ directory (mode 0700)",
@@ -891,6 +1146,7 @@ def main():
         or (a.inventory and not a.background)
         or (a.registry and not a.hygiene)
         or ((a.materiality or a.evidence_meta) and not (a.runs or a.plan))
+        or (a.require_methods and not (a.runs or a.plan or a.background))
     ):
         parser.error(
             "choose --methods, --hygiene DIR, Run directories, --root PROJECT --plan PLAN, or --background FILE ..."
@@ -902,7 +1158,7 @@ def main():
             out_obj = installed_methods()
             if a.self_eval_out:
                 write_self_eval(a.self_eval_out, out_obj)
-            print(json.dumps(out_obj, indent=2))
+            print(json.dumps(out_obj, ensure_ascii=False, indent=2))
             return
         if a.hygiene:
             scan = hygiene_scan(a.hygiene, registry_path=a.registry)
@@ -913,7 +1169,23 @@ def main():
                 sys.exit(1)
             return
         if a.background:
-            out_obj = dict(ok=True, **background(a.background, a.inventory or []))
+            bg = background(a.background, a.inventory or [])
+            missing_req = {}
+            if a.require_methods:
+                for row in bg["backgrounds"]:
+                    present_refs = set(row["impacts_per_unit"])
+                    present_ids = {ref.split("@", 1)[0] for ref in present_refs}
+                    miss = [
+                        req
+                        for req in a.require_methods
+                        if (req not in present_refs if "@" in req else req not in present_ids)
+                    ]
+                    if miss:
+                        missing_req[row["process"]] = miss
+            bg_ok = not missing_req
+            out_obj = dict(ok=bg_ok, **bg)
+            if a.require_methods:
+                out_obj["missing_requested_axes"] = missing_req
             if a.self_eval_out:
                 write_self_eval(a.self_eval_out, out_obj)
             print(
@@ -923,6 +1195,8 @@ def main():
                     allow_nan=False,
                 )
             )
+            if not bg_ok:
+                sys.exit(1)
             return
         if a.plan:
             entries = json.loads(a.plan.read_bytes(), object_pairs_hook=unique)[
@@ -1004,9 +1278,20 @@ def main():
             materiality_report = check_materiality(
                 results, evidence_meta=ev_meta, threshold=a.threshold
             )
-        overall_ok = (not failures) and (
-            materiality_report is None or materiality_report["ok"]
-        )
+        missing_req = {}
+        if a.require_methods:
+            for key, r in sorted(results.items()):
+                axes = r.get("axes") or {}
+                present_refs = {f"{mid}@{ax['version']}" for mid, ax in axes.items()}
+                present_ids = set(axes)
+                miss = [
+                    req
+                    for req in a.require_methods
+                    if (req not in present_refs if "@" in req else req not in present_ids)
+                ]
+                if miss:
+                    missing_req[key] = miss
+        overall_ok = (not failures) and (not missing_req)
         payload = dict(
             ok=overall_ok,
             checked=len(results),
@@ -1015,6 +1300,8 @@ def main():
             cases=results,
             **portfolio(results),
         )
+        if a.require_methods:
+            payload["missing_requested_axes"] = missing_req
         if materiality_report is not None:
             payload["materiality"] = materiality_report
         if a.self_eval_out:

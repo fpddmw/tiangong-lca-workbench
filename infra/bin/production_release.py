@@ -414,6 +414,18 @@ def assemble(p, plan, *, live=True):
         else:
             supplement[f] = plan["sealed_supplements"][f]
     check(plan.get("timeline") or plan.get("timeline_limitation"), "declare trace gaps")
+    if live and plan.get("timeline"):
+        tl_labels = list(plan["timeline"])
+        raw_tl_lim = plan.get("timeline_limitation")
+        tl_lim = raw_tl_lim.strip() if isinstance(raw_tl_lim, str) else ""
+        has_handoff_only = any(
+            manifests[tl].get("coverage") == "handoff-only" for tl in tl_labels
+        )
+        all_zero_events = all(manifests[tl].get("count", 0) == 0 for tl in tl_labels)
+        if (has_handoff_only or all_zero_events) and not tl_lim:
+            raise ValueError(
+                "declare timeline_limitation for handoff-only or 0-event timeline snapshots (or recapture with --thread)"
+            )
     check(
         not any(
             x.get("role") in ("digest", "critique", "review")
@@ -619,6 +631,8 @@ def _normalize_history_event(
         return None
     if ev == "user":
         actor = "user"
+    elif ev == "agent_message_in":
+        actor = "subagent" if row.get("sender") in child_sessions else "coordinator"
     elif ev in (
         "assistant",
         "commentary",
@@ -760,6 +774,7 @@ def export_package(
     background_db=None,
     branch=None,
     include_self_eval=False,
+    allow_empty_history=False,
 ):
     """Export a Minimal Stable Delivery Package from a verified frozen release."""
     from production_audit import hygiene_scan, sanitize_text
@@ -1043,12 +1058,15 @@ def export_package(
         # 4. Sanitized history/events.jsonl + raw SHA-256 anchors
         raw_session_sha256 = {}
         sanitized_events = []
+        timeline_coverages = set()
         for label in plan.get("timeline", []):
             m_path, m = snapshot(p, label)
             ev_path = safe(m_path.parent, "events.jsonl")
             ev_sha = digest(ev_path)
             check(ev_sha == m["events_sha256"], f"events mismatch: {label}")
             raw_session_sha256[label] = ev_sha
+            if m.get("coverage"):
+                timeline_coverages.add(str(m["coverage"]))
             child_sessions = {
                 c.get("session")
                 for c in m.get("children", [])
@@ -1123,12 +1141,28 @@ def export_package(
             declared_claims=normalized_claims,
         )
         history_obj = {}
+        raw_timeline_lim = plan.get("timeline_limitation")
+        lim_text = (
+            raw_timeline_lim.strip()
+            if isinstance(raw_timeline_lim, str) and raw_timeline_lim.strip()
+            else ""
+        )
         if raw_session_sha256:
+            if not sanitized_events and not lim_text and not allow_empty_history:
+                raise ValueError(
+                    "selected timeline snapshots produced 0 events (e.g. captured with --link); "
+                    "recapture with --thread, declare plan.timeline_limitation, or pass --allow-empty-history"
+                )
             history_obj["events"] = "history/events.jsonl"
             history_obj["raw_session_sha256"] = raw_session_sha256
-        raw_timeline_lim = plan.get("timeline_limitation")
-        if isinstance(raw_timeline_lim, str) and raw_timeline_lim.strip():
-            history_obj["limitation"] = raw_timeline_lim.strip()
+            history_obj["coverage"] = (
+                next(iter(timeline_coverages))
+                if len(timeline_coverages) == 1
+                else ("mixed" if len(timeline_coverages) > 1 else "unknown")
+            )
+            history_obj["event_count"] = len(sanitized_events)
+        if lim_text:
+            history_obj["limitation"] = lim_text
         if history_obj:
             manifest_obj["history"] = history_obj
         write(staged / "manifest.json", manifest_obj)
@@ -1215,6 +1249,11 @@ def main():
         action="store_true",
         help="include project/run self_eval/ artifacts strictly under self_eval/",
     )
+    exp.add_argument(
+        "--allow-empty-history",
+        action="store_true",
+        help="allow exporting a timeline whose normalized events.jsonl is empty",
+    )
     a = parser.parse_args()
     try:
         if a.verb in ("freeze", "verify", "export-pkg"):
@@ -1252,6 +1291,7 @@ def main():
                 background_db=bg_db,
                 branch=a.branch,
                 include_self_eval=a.include_self_eval,
+                allow_empty_history=a.allow_empty_history,
             )
         else:
             result = verify_and_register(p, a.version, a.sha256, a.alias)

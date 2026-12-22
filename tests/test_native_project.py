@@ -225,7 +225,7 @@ class NativeProjectTest(unittest.TestCase):
 
     def test_agy_native_capture_filters_private_fields_and_links_subagent(self):
         agy_home = self.root / "agy_home"
-        with patch.dict(os.environ, AGY_HOME=str(agy_home), AGY_CONVERSATION_ID=PARENT):
+        with patch.dict(os.environ, AGY_HOME=str(agy_home), AGY_CONVERSATION_ID=PARENT, ANTIGRAVITY_APP_DATA_DIR="", ANTIGRAVITY_CONVERSATION_ID=""):
             self._agy_transcript(PARENT, [
                 {"step_index": 0, "source": "USER_EXPLICIT", "type": "USER_INPUT", "created_at": "2019-01-01T00:00:00Z",
                  "content": "<USER_REQUEST>\nout of range\n</USER_REQUEST>"},
@@ -268,7 +268,7 @@ class NativeProjectTest(unittest.TestCase):
     def test_agy_native_rejects_wrong_parent_missing_and_symlink(self):
         agy_home = self.root / "agy_home"
         other = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
-        with patch.dict(os.environ, AGY_HOME=str(agy_home), AGY_CONVERSATION_ID=PARENT):
+        with patch.dict(os.environ, AGY_HOME=str(agy_home), AGY_CONVERSATION_ID=PARENT, ANTIGRAVITY_APP_DATA_DIR="", ANTIGRAVITY_CONVERSATION_ID=""):
             self._agy_transcript(PARENT, [
                 {"step_index": 0, "source": "USER_EXPLICIT", "type": "USER_INPUT", "created_at": AT,
                  "content": "<USER_REQUEST>\nparent\n</USER_REQUEST>"},
@@ -292,7 +292,7 @@ class NativeProjectTest(unittest.TestCase):
     def test_agy_native_t1_resume_keeps_parent_verified_from_t0(self):
         agy_home = self.root / "agy_home"
         t1_at = "2020-12-18T12:00:00Z"
-        with patch.dict(os.environ, AGY_HOME=str(agy_home), AGY_CONVERSATION_ID=PARENT):
+        with patch.dict(os.environ, AGY_HOME=str(agy_home), AGY_CONVERSATION_ID=PARENT, ANTIGRAVITY_APP_DATA_DIR="", ANTIGRAVITY_CONVERSATION_ID=""):
             self._agy_transcript(PARENT, [
                 {"step_index": 0, "source": "MODEL", "type": "PLANNER_RESPONSE", "created_at": AT,
                  "tool_calls": [{"name": "invoke_subagent", "args": {}}]},
@@ -519,9 +519,58 @@ class NativeProjectTest(unittest.TestCase):
         _agy_log(c_ok, [
             {"type": "PLANNER_RESPONSE", "created_at": "2099-01-01T00:00:10Z", "step_index": 0, "content": "Child analysis done"},
         ])
-        with patch.dict(os.environ, AGY_HOME=str(agy_home)):
+        with patch.dict(os.environ, AGY_HOME=str(agy_home), ANTIGRAVITY_APP_DATA_DIR="", ANTIGRAVITY_CONVERSATION_ID=""):
             self.call("capture", "ag0", "--host", "agy", "--thread", p_id, "--all-tasks", "--auto-children")
         m = json.loads(self.call("show", "ag0"))
         self.assertEqual([c["session"] for c in m["children"]], [c_ok])
         self.assertEqual([u["session"] for u in m["unresolved_children"]], [c_miss])
+
+    def test_agy_env_precedence_agent_message_in_and_link_warning(self):
+        agy_app = self.root / "agy_app"
+        wrong_home = self.root / "wrong_agy_home"
+        coord = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+        worker = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+        f = agy_app / "brain" / worker / ".system_generated/logs/transcript.jsonl"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        dump(f, [
+            {
+                "type": "SYSTEM_MESSAGE", "source": "SYSTEM", "created_at": "2099-01-01T00:00:00Z", "step_index": 0,
+                "content": f"The following is a <SYSTEM_MESSAGE>\n\n<SYSTEM_MESSAGE>\n[Message] timestamp=2099-01-01T00:00:00Z sender={coord} priority=MESSAGE_PRIORITY_HIGH content=Start task batch 1\n</SYSTEM_MESSAGE>",
+            },
+            {
+                "type": "SYSTEM_MESSAGE", "source": "SYSTEM", "created_at": "2099-01-01T00:00:05Z", "step_index": 1,
+                "content": f"<SYSTEM_MESSAGE>\n[Message] timestamp=2099-01-01T00:00:05Z sender={worker}/task-99 priority=MESSAGE_PRIORITY_HIGH content=TASK_NOISE_MARKER\n</SYSTEM_MESSAGE>",
+            },
+            {
+                "type": "SYSTEM_MESSAGE", "source": "SYSTEM", "created_at": "2099-01-01T00:00:06Z", "step_index": 2,
+                "content": "<SYSTEM_MESSAGE>\nPlan mode is off. INTERNAL_HARNESS_MARKER\n</SYSTEM_MESSAGE>",
+            },
+            {"type": "PLANNER_RESPONSE", "created_at": "2099-01-01T00:00:10Z", "step_index": 3, "content": "Batch 1 complete"},
+        ])
+        with patch.dict(
+            os.environ,
+            ANTIGRAVITY_APP_DATA_DIR=str(agy_app),
+            ANTIGRAVITY_CONVERSATION_ID=worker,
+            AGY_HOME=str(wrong_home),
+            AGY_CONVERSATION_ID=coord,
+        ):
+            self.call("capture", "ag_env", "--host", "agy", "--all-tasks")
+            m = json.loads(self.call("show", "ag_env"))
+            self.assertEqual(m["session"], worker)
+            self.assertEqual(m["coverage"], "visible-events")
+            evs = [json.loads(line) for line in (self.p / "trajectory/ag_env/events.jsonl").read_text().splitlines()]
+            self.assertEqual([e["event"] for e in evs], ["agent_message_in", "assistant"])
+            self.assertEqual(evs[0]["sender"], coord)
+            self.assertEqual(evs[0]["text"], "Start task batch 1")
+            joined = json.dumps(evs, ensure_ascii=False)
+            self.assertNotIn("TASK_NOISE_MARKER", joined)
+            self.assertNotIn("INTERNAL_HARNESS_MARKER", joined)
+            self.assertNotIn("<SYSTEM_MESSAGE>", joined)
+
+            # --link warns to stderr when native AGY transcript exists on disk
+            err = io.StringIO()
+            with patch("sys.argv", ["trace.py", "capture", self.p.name, "ag_link", "--host", "agy", "--link", worker, "--task", "a"]), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                trace_module.main()
+            self.assertIn("use --thread instead of --link", err.getvalue())
 

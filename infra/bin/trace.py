@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 from check_skill_lock import sha256_file
-from native_events import agy, agy_children, codex, codex_children, exported, SECRET, timestamp
+from native_events import _agy_transcript_path, agy, agy_children, codex, codex_children, exported, SECRET, timestamp
 from project import child, project, now, read, write
 
 PRIVATE = {"auth.json", "cookies.json", "credentials.json", "tokens.json", "token.json",
@@ -154,6 +154,17 @@ def capture(p, args):
     if args.stream:
         meta, events = exported(args.stream, args.host, args.prompt)
     elif args.link:
+        if args.host == "agy":
+            try:
+                local_path = _agy_transcript_path(args.link)
+            except ValueError:
+                local_path = None
+            if local_path is not None:
+                print(
+                    f"warning: native agy transcript exists for {args.link} ({local_path}); "
+                    "use --thread instead of --link to preserve sanitized visible events",
+                    file=sys.stderr,
+                )
         meta, events = {"session": args.link, "sources": []}, []
     elif args.host == "codex":
         thread = args.thread or os.environ.get("CODEX_THREAD_ID")
@@ -161,7 +172,11 @@ def capture(p, args):
             raise ValueError("Provide --thread, --stream or --link")
         meta, events = codex(thread, since)
     else:
-        thread = args.thread or os.environ.get("AGY_CONVERSATION_ID")
+        thread = (
+            args.thread
+            or os.environ.get("ANTIGRAVITY_CONVERSATION_ID")
+            or os.environ.get("AGY_CONVERSATION_ID")
+        )
         if not thread:
             raise ValueError("Provide --thread, --stream or --link")
         meta, events = agy(thread, since)
@@ -299,9 +314,22 @@ def main():
         s.add_argument("--note", default="")
         s.add_argument("--since", help="ISO timestamp, default project creation")
         source = s.add_mutually_exclusive_group()
-        source.add_argument("--thread", help="native Codex thread or agy conversation UUID (CODEX_THREAD_ID / AGY_CONVERSATION_ID)")
+        source.add_argument(
+            "--thread",
+            help=(
+                "native Codex thread or agy conversation UUID "
+                "(CODEX_THREAD_ID / ANTIGRAVITY_CONVERSATION_ID, fallback AGY_CONVERSATION_ID); "
+                "extracts visible events and redacted summaries only, safe for export-pkg"
+            ),
+        )
         source.add_argument("--stream", type=Path, help="one native JSONL export")
-        source.add_argument("--link", help="native ID when no event export is available")
+        source.add_argument(
+            "--link",
+            help=(
+                "native ID ONLY when native logs do not exist on disk "
+                "(records 0 events / coverage=handoff-only; do NOT use --link to avoid privacy leaks)"
+            ),
+        )
         s.add_argument("--prompt", type=Path, help="public prompt accompanying an export")
     a = parser.parse_args()
     try:

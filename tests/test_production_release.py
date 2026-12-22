@@ -13,15 +13,19 @@ class Release(unittest.TestCase):
         self.p = p = Path(tmp.name)
         for d in ("runs/x/work", "trajectory/a", "trajectory/_files"):
             (p / d).mkdir(parents=True)
+        ev_line = json.dumps(
+            {"at": "2026-12-21T00:00:00Z", "event": "user", "text": "Synthetic task"}
+        ).encode("utf-8") + b"\n"
         m = {
             "label": "a",
-            "count": 0,
+            "coverage": "visible-events",
+            "count": 1,
             "tasks": ["x"],
-            "events_sha256": hashlib.sha256(b"").hexdigest(),
+            "events_sha256": hashlib.sha256(ev_line).hexdigest(),
             "children": [],
             "files": {},
         }
-        (p / "trajectory/a/events.jsonl").write_bytes(b"")
+        (p / "trajectory/a/events.jsonl").write_bytes(ev_line)
         for k in ("prepared", "result", "lcia_25"):
             path = "runs/x/work/" + k + ".json"
             raw = json.dumps([k]).encode()
@@ -755,3 +759,109 @@ class Release(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "symlink"):
             rel._collect_restricted_registry(sym_reg_proj, {"files": {}})
+
+    def test_empty_handoff_only_timeline_requires_limitation_and_coordinator_actor(self):
+        proj = self.p / "projects/empty_tl"
+        for d in ("runs/t1/work/m1", "trajectory/h0", "trajectory/c0", "trajectory/_files"):
+            (proj / d).mkdir(parents=True)
+        m_files = {}
+        ref = {"id": "p1", "version": "1"}
+        port = {"instanceId": "1", "exchangeId": "1"}
+        axis = {"id": "m", "version": "1", "unit": "u"}
+        prep_bytes = json.dumps({
+            "modelHash": "mh",
+            "model": {
+                "reference": port,
+                "instances": [{"id": "1", "process": ref, "exchanges": [{"id": "1", "unit": "kg", "flow": ref, "direction": "Output"}]}],
+                "connections": [],
+                "cutoffs": [],
+            },
+            "numeric": {
+                "a": [[0]], "b": [[1]], "c": [[2]],
+                "views": [{"port": port}],
+                "reference": {"unit": "kg", "flow": ref},
+                "inventoryAxes": ["air"],
+                "methodAxes": [axis],
+                "y": [1],
+            },
+        }).encode("utf-8")
+        res_bytes = json.dumps({
+            "modelHash": "mh",
+            "preparedArtifactSha256": hashlib.sha256(prep_bytes).hexdigest(),
+            "completeLciaScores": True,
+            "x": [1], "g": [1], "h": [2],
+        }).encode("utf-8")
+        lcia_bytes = json.dumps([{**axis, "amount": 2}]).encode("utf-8")
+        for name, data in (
+            ("prepared.json", prep_bytes),
+            ("result.json", res_bytes),
+            ("lcia_25.json", lcia_bytes),
+        ):
+            relp = f"runs/t1/work/m1/{name}"
+            (proj / relp).write_bytes(data)
+            h = hashlib.sha256(data).hexdigest()
+            (proj / "trajectory/_files" / h).write_bytes(data)
+            m_files[relp] = h
+
+        # handoff-only (0 events) snapshot
+        (proj / "trajectory/h0/events.jsonl").write_bytes(b"")
+        (proj / "trajectory/h0/manifest.json").write_text(
+            json.dumps({
+                "label": "h0", "created": "2026-12-21T00:00:00Z", "coverage": "handoff-only",
+                "count": 0, "tasks": ["t1"], "events_sha256": hashlib.sha256(b"").hexdigest(),
+                "children": [], "files": m_files,
+            }),
+            encoding="utf-8",
+        )
+        base_plan = {
+            "release": {"project": "empty_tl", "version": "v1", "owner": "lead", "limitations": "syn"},
+            "scope": "syn", "products": [{"id": "P1"}],
+            "tasks": {"t1": {"role": "active", "label": "h0", "products": ["P1"], "depends_on": [], "reason": "r"}},
+            "expected_models": [{"label": "h0", "directory": "runs/t1/work/m1", "product": "P1", "stage": "A1-A3", "scenario": "base", "role": "baseline"}],
+            "timeline": ["h0"],
+        }
+        # Rejected when timeline_limitation is absent
+        with self.assertRaisesRegex(ValueError, "timeline_limitation"):
+            rel.freeze(proj, "v1", base_plan)
+
+        # Succeeds with explicit timeline_limitation and records coverage + event_count
+        lim_plan = {**base_plan, "timeline_limitation": "no raw log available"}
+        rel.freeze(proj, "v1", lim_plan)
+        out_lim = self.p / "exp_lim"
+        rel.export_package(proj, "v1", out_lim)
+        mf_lim = json.loads((out_lim / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(mf_lim["history"]["coverage"], "handoff-only")
+        self.assertEqual(mf_lim["history"]["event_count"], 0)
+        self.assertEqual(mf_lim["history"]["limitation"], "no raw log available")
+
+        # Coordinator agent_message_in normalizes to actor="coordinator" and passes hygiene_scan
+        ev = json.dumps({
+            "at": "2026-12-21T00:01:00Z", "event": "agent_message_in",
+            "sender": "5fb8b5fe-1638-4841-9cce-d4619ab08d7b",
+            "text": "Proceed to batch 1", "session": "b21ea100-6508-4eac-825e-0e1eca924c28", "step": 0,
+        }).encode("utf-8") + b"\n"
+        (proj / "trajectory/c0/events.jsonl").write_bytes(ev)
+        (proj / "trajectory/c0/manifest.json").write_text(
+            json.dumps({
+                "label": "c0", "created": "2026-12-21T00:01:00Z", "coverage": "visible-events",
+                "count": 1, "tasks": ["t1"], "events_sha256": hashlib.sha256(ev).hexdigest(),
+                "children": [], "files": m_files,
+            }),
+            encoding="utf-8",
+        )
+        coord_plan = {
+            **base_plan,
+            "release": {"project": "empty_tl", "version": "v2", "owner": "lead", "limitations": "syn"},
+            "tasks": {"t1": {"role": "active", "label": "c0", "products": ["P1"], "depends_on": [], "reason": "r"}},
+            "expected_models": [{"label": "c0", "directory": "runs/t1/work/m1", "product": "P1", "stage": "A1-A3", "scenario": "base", "role": "baseline"}],
+            "timeline": ["c0"],
+        }
+        rel.freeze(proj, "v2", coord_plan)
+        out_c = self.p / "exp_coord"
+        rel.export_package(proj, "v2", out_c)
+        mf_c = json.loads((out_c / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(mf_c["history"]["coverage"], "visible-events")
+        self.assertEqual(mf_c["history"]["event_count"], 1)
+        row = json.loads((out_c / "history/events.jsonl").read_text(encoding="utf-8").strip())
+        self.assertEqual(row["actor"], "coordinator")
+        self.assertEqual(row["kind"], "agent_message_in")

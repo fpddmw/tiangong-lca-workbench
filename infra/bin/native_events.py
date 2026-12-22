@@ -11,6 +11,10 @@ from tool_evidence import summary
 SECRET = re.compile(r"(?i)\b(?:sk-[\w-]{12,}|gh[pousr]_[\w-]{12,}|bearer\s+\S+|"
                     r"(?:[\w-]*(?:token|password|secret|api_?key))[\"']?\s*[:=]\s*[\"']?[^\s,;\"']+)")
 USER_REQUEST_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.DOTALL)
+AGY_AGENT_MSG_RE = re.compile(
+    r"(?:^|<SYSTEM_MESSAGE>\s*)\[Message\]\s+timestamp=[^\s]+\s+sender=([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\s+priority=[^\s]+\s+content=(.*)",
+    re.DOTALL,
+)
 UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 
 
@@ -168,7 +172,11 @@ def exported(path, host, prompt=None):
 def _agy_transcript_path(conversation_id, *, home=None):
     if not re.fullmatch(r"[0-9a-fA-F-]{32,36}", conversation_id):
         raise ValueError("Use the native agy conversation UUID")
-    base = Path(home) if home is not None else Path(os.environ.get("AGY_HOME", Path.home() / ".gemini" / "antigravity"))
+    if home is not None:
+        base = Path(home)
+    else:
+        env_base = os.environ.get("ANTIGRAVITY_APP_DATA_DIR") or os.environ.get("AGY_HOME")
+        base = Path(env_base) if env_base else (Path.home() / ".gemini" / "antigravity")
     cur = base
     for part in ("brain", conversation_id, ".system_generated", "logs", "transcript.jsonl"):
         cur = cur / part
@@ -230,6 +238,27 @@ def agy(conversation_id, since, *, home=None):
                             "source": source_name,
                             "line": n,
                         })
+            elif kind == "SYSTEM_MESSAGE":
+                # Strict whitelist: inter-agent messages from a pure 36-char UUID sender only.
+                # Excludes background task completions (<uuid>/task-*), plan-mode, and harness blocks.
+                raw = row.get("content")
+                if isinstance(raw, str):
+                    match = AGY_AGENT_MSG_RE.search(raw)
+                    if match:
+                        sender_id, body = match.group(1), match.group(2)
+                        if sender_id.lower() != conversation_id.lower():
+                            body = body.split("</SYSTEM_MESSAGE>", 1)[0].strip()
+                            if body and not body.startswith("<SYSTEM_MESSAGE>"):
+                                events.append({
+                                    "event": "agent_message_in",
+                                    "sender": sender_id,
+                                    "text": SECRET.sub("[redacted]", body),
+                                    "session": conversation_id,
+                                    "at": created_at,
+                                    "step": row.get("step_index"),
+                                    "source": source_name,
+                                    "line": n,
+                                })
             elif kind == "PLANNER_RESPONSE":
                 content = row.get("content")
                 if isinstance(content, str) and content.strip():

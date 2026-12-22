@@ -205,7 +205,10 @@ class ProductionCheck(unittest.TestCase):
         arc = self.root / "trajectory"
         (arc / "_files").mkdir(parents=True)
         (arc / "s").mkdir()
-        (arc / "s/events.jsonl").write_bytes(b"")
+        ev_line = json.dumps(
+            {"at": "2026-12-21T00:00:00Z", "event": "user", "text": "fixture"}
+        ).encode("utf-8") + b"\n"
+        (arc / "s/events.jsonl").write_bytes(ev_line)
 
         def snapshot():
             files = {}
@@ -217,11 +220,12 @@ class ProductionCheck(unittest.TestCase):
                 raw(
                     dict(
                         label="s",
-                        count=0,
+                        coverage="visible-events",
+                        count=1,
                         tasks=["one"],
                         files=files,
                         children=[],
-                        events_sha256=hashlib.sha256(b"").hexdigest(),
+                        events_sha256=hashlib.sha256(ev_line).hexdigest(),
                     )
                 )
             )
@@ -405,13 +409,16 @@ class ProductionCheck(unittest.TestCase):
             capture_output=True,
             text=True,
         )
-        self.assertEqual(p_fail.returncode, 1)
+        # Advisory --materiality never blocks exit code (overall_ok stays True)
+        self.assertEqual(p_fail.returncode, 0)
         # Verify self_eval isolation auto-placed file inside self_eval/ with 0700 dir
         isolated = self.root / "self_eval" / "audit_out.json"
         self.assertTrue(isolated.is_file())
         self.assertEqual((self.root / "self_eval").stat().st_mode & 0o777, 0o700)
         self.assertFalse(out_hint.exists())
         saved = json.loads(isolated.read_text(encoding="utf-8"))
+        self.assertTrue(saved["ok"])
+        self.assertTrue(saved["materiality"]["advisory"])
         self.assertFalse(saved["materiality"]["ok"])
 
         meta_file.write_bytes(raw(meta_ok))
@@ -534,3 +541,175 @@ class ProductionCheck(unittest.TestCase):
         (hist_dir / "events.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
         scan = hygiene_scan(self.root / "sanitized_pkg")
         self.assertTrue(scan["ok"], scan["violations"])
+
+    def test_method_name_binding_manifest_alias_and_require_methods(self):
+        from production_audit import _load_manifest_methods, portfolio
+
+        # Build synthetic staticCache with an aliased method ID (mirrors EF3.1 cache)
+        sc = self.root / "static_cache"
+        (sc / "lciamethods").mkdir(parents=True)
+        (sc / "lciamethods/cache_manifest.json").write_bytes(
+            raw(
+                {
+                    "release_ready": True,
+                    "methods": [
+                        {
+                            "method_id": "alias-id",
+                            "method_version": "01.01.000",
+                            "artifact_locator_id": "loc-id",
+                            "artifact_filename": "loc-id_01.01.000.json.gz",
+                        }
+                    ],
+                }
+            )
+        )
+        (sc / "lciamethods/list.json").write_bytes(
+            raw(
+                {
+                    "files": [
+                        {
+                            "filename": "loc-id_01.01.000.json.gz",
+                            "id": "loc-id",
+                            "version": "01.01.000",
+                            "description": [
+                                {"@xml:lang": "en", "#text": "Human toxicity, cancer_organics"},
+                                {"@xml:lang": "zh", "#text": "人体毒性-致癌有机物"},
+                            ],
+                            "referenceQuantity": {
+                                "common:shortDescription": {"@xml:lang": "en", "#text": "CTUh"}
+                            },
+                        }
+                    ]
+                }
+            )
+        )
+        methods, _ = _load_manifest_methods(sc)
+        self.assertEqual(methods[0]["id"], "alias-id")
+        self.assertEqual(methods[0]["name"], "Human toxicity, cancer_organics")
+        self.assertEqual(methods[0]["name_zh"], "人体毒性-致癌有机物")
+        self.assertEqual(methods[0]["unit"], "CTUh")
+
+        # Explicit axis name propagates into inspect() and zero_axes_summary
+        self.prepared["numeric"]["methodAxes"][0]["name"] = "Climate change"
+        self.prepared["numeric"]["methodAxes"][1]["name"] = "Human toxicity, cancer"
+        self.result["preparedArtifactSha256"] = hashlib.sha256(raw(self.prepared)).hexdigest()
+        for path, value in self.files().items():
+            (self.run_dir / path).write_bytes(value)
+        reviewed = self.review()
+        self.assertEqual(reviewed["axes"]["m"]["name"], "Climate change")
+        self.assertEqual(reviewed["axes"]["n"]["name"], "Human toxicity, cancer")
+
+        # Build a second case with same process_id@version but DIFFERENT exchange amount -> identity collision
+        run2 = self.root / "runs/two/work/alt"
+        run2.mkdir(parents=True)
+        p2 = json.loads(json.dumps(self.prepared))
+        p2["model"]["instances"][0]["exchanges"][0]["amount"] = 999.0
+        p2["numeric"]["c"] = [[0], [0]]  # both axes no_factor or no_active_inventory
+        p2_raw = raw(p2)
+        r2 = dict(
+            modelHash="abc",
+            preparedArtifactSha256=hashlib.sha256(p2_raw).hexdigest(),
+            completeLciaScores=True,
+            x=[1],
+            g=[1],
+            h=[0, 0],
+        )
+        it2 = [dict(**ax, amount=v) for ax, v in zip(p2["numeric"]["methodAxes"], r2["h"])]
+        (run2 / "prepared.json").write_bytes(p2_raw)
+        (run2 / "result.json").write_bytes(raw(r2))
+        (run2 / "lcia_25.json").write_bytes(raw(it2))
+        reviewed2 = inspect(lambda name: (run2 / name).read_bytes(), "flat")
+
+        pf = portfolio({"c1": reviewed, "c2": reviewed2})
+        self.assertTrue(pf["zero_axes_summary"]["n"]["all_zero"])
+        self.assertEqual(pf["zero_axes_summary"]["n"]["by_reason"]["no_factor"], ["c1", "c2"])
+        self.assertFalse(pf["zero_axes_summary"]["m"]["all_zero"])
+        self.assertEqual(pf["zero_axes_summary"]["m"]["zero_cases"], 1)
+        self.assertEqual(len(pf["identity_collisions"]), 1)
+        self.assertEqual(pf["identity_collisions"][0]["process"], "mass@1")
+        self.assertEqual(pf["identity_collisions"][0]["variant_count"], 2)
+
+        # Identical exchanges across two cases must NOT produce identity_collisions
+        pf_same = portfolio({"c1": reviewed, "c1_copy": reviewed})
+        self.assertEqual(pf_same["identity_collisions"], [])
+
+        # CLI --require-methods fails when requested axis is missing, passes when present
+        p_miss = subprocess.run(
+            [sys.executable, BIN / "production_audit.py", str(self.run_dir), "--require-methods", "m", "missing-axis"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(p_miss.returncode, 1)
+        miss_json = json.loads(p_miss.stdout)
+        self.assertFalse(miss_json["ok"])
+        self.assertEqual(miss_json["missing_requested_axes"][str(self.run_dir)], ["missing-axis"])
+
+        p_hit = subprocess.run(
+            [sys.executable, BIN / "production_audit.py", str(self.run_dir), "--require-methods", "m", "n@1"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(p_hit.returncode, 0)
+        hit_json = json.loads(p_hit.stdout)
+        self.assertTrue(hit_json["ok"])
+        self.assertEqual(hit_json["missing_requested_axes"], {})
+
+    def test_resolve_method_names_reads_installed_methods_dict(self):
+        import os
+        from unittest import mock
+        import production_audit as pa
+
+        fake_uuid = "6209b35f-9447-40b5-b68c-a1099e3674a0"
+        with mock.patch.dict(os.environ, {"TIANGONG_LCA_STATIC_CACHE": ""}, clear=False):
+            with mock.patch.dict(pa._METHOD_META_CACHE, {}, clear=True):
+                with mock.patch.object(
+                    pa,
+                    "installed_methods",
+                    return_value={
+                        "engine": "0.1.0",
+                        "bundle": "1.2.4",
+                        "methods": [{"id": fake_uuid, "version": "01.00.000", "name": "Climate change"}],
+                        "aliases": [],
+                    },
+                ):
+                    resolved = pa._resolve_method_names([fake_uuid])
+                    self.assertEqual(resolved.get(fake_uuid), "Climate change")
+
+    def test_canonical_name_conflict_detection_in_inspect_portfolio_and_background(self):
+        from production_audit import background, portfolio
+
+        acid_id = "b5c611c6-def3-11e6-bf01-fe55135034f3"
+        self.prepared["numeric"]["methodAxes"][0]["id"] = acid_id
+        self.prepared["numeric"]["methodAxes"][0]["name"] = "Resource use, fossils"  # forged!
+        self.prepared["numeric"]["methodAxes"][0]["unit"] = "mol H+ eq"
+        self.items[0]["id"] = acid_id
+        self.items[0]["name"] = "Resource use, fossils"
+        self.items[0]["unit"] = "mol H+ eq"
+        self.result["preparedArtifactSha256"] = hashlib.sha256(raw(self.prepared)).hexdigest()
+        canon = {acid_id: "Acidification"}
+        rev = inspect(self.files().__getitem__, "flat", method_names=canon)
+        self.assertEqual(rev["axes"][acid_id]["reported_name"], "Resource use, fossils")
+        self.assertEqual(rev["axes"][acid_id]["canonical_name"], "Acidification")
+        self.assertEqual(rev["axes"][acid_id]["name"], "Acidification")
+        self.assertEqual(len(rev["review"]["name_mismatches"]), 1)
+        self.assertEqual(rev["review"]["name_mismatches"][0]["reported_name"], "Resource use, fossils")
+        pf = portfolio({"c1": rev})
+        self.assertEqual(len(pf["name_mismatches"]), 1)
+        self.assertEqual(pf["name_mismatches"][0]["case"], "c1")
+
+        # Background comparison also catches forged reported name
+        bg_path = self.root / "bg_bad_name.json"
+        bg_path.write_bytes(
+            raw({
+                "complete": True,
+                "source": {"id": "p1", "version": "1"},
+                "publication": "v1",
+                "data": {
+                    "result": {"quantitativeReference": {"direction": "Output", "value": 1, "unit": {"name": "kg"}}},
+                    "impacts": [{"method": {"id": acid_id, "version": "1", "unit": "mol H+ eq", "name": "Resource use, fossils"}, "amount": 2.0}],
+                },
+            })
+        )
+        bg = background([bg_path], method_names=canon)
+        self.assertEqual(len(bg["name_mismatches"]), 1)
+        self.assertEqual(bg["name_mismatches"][0]["canonical_name"], "Acidification")
