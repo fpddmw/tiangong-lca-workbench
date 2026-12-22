@@ -713,3 +713,316 @@ class ProductionCheck(unittest.TestCase):
         bg = background([bg_path], method_names=canon)
         self.assertEqual(len(bg["name_mismatches"]), 1)
         self.assertEqual(bg["name_mismatches"][0]["canonical_name"], "Acidification")
+
+    def test_materiality_driving_flows_coverage_scope_unannotated_and_grouping(self):
+        from production_audit import check_materiality
+
+        # Two processes:
+        #   inst 1: bms@1 -> drives 3 axes via 3 distinct elementary flows (CO2, Cu, Ni)
+        #   inst 2: grid@1 -> drives 1 axis via 5 elementary flows (top1=30%, top3=66%, residual=34%)
+        #   inst 3: fg@1   -> unannotated foreground process contributing 90% on eutroph axis
+        p_bms = dict(id="bms", version="1")
+        p_grid = dict(id="grid", version="1")
+        p_fg = dict(id="fg", version="1")
+        f_prod = dict(id="prod", version="1")
+        inv_axes = [
+            dict(flow=dict(id="co2", version="01.00.000"), direction="Output", unit="kg"),
+            dict(flow=dict(id="cu-res", version="03.00.004"), direction="Input", unit="kg"),
+            dict(flow=dict(id="ni-air", version="03.00.004"), direction="Output", unit="kg"),
+            dict(flow=dict(id="eco-1", version="03.00.004"), direction="Output", unit="kg"),
+            dict(flow=dict(id="eco-2", version="03.00.004"), direction="Output", unit="kg"),
+            dict(flow=dict(id="eco-3", version="03.00.004"), direction="Output", unit="kg"),
+            dict(flow=dict(id="eco-4", version="03.00.004"), direction="Output", unit="kg"),
+            dict(flow=dict(id="eco-5", version="03.00.004"), direction="Output", unit="kg"),
+            dict(flow=dict(id="p-water", version="03.00.004"), direction="Output", unit="kg"),
+        ]
+        # Views order: 0=fg (ref), 1=bms, 2=grid -> x=[1, 1, 1]
+        a_mat = [
+            [0, 0, 0],
+            [1, 0, 0],
+            [1, 0, 0],
+        ]
+        b_mat = [
+            [0, 35.0, 0],     # co2
+            [0, 0.22, 0],     # cu-res
+            [0, 0.000035, 0], # ni-air
+            [0, 0, 30.0],     # eco-1 (30%)
+            [0, 0, 20.0],     # eco-2 (20%)
+            [0, 0, 16.0],     # eco-3 (16%)
+            [0, 0, 17.0],     # eco-4 (17%) -> sorted top3 = 30 + 20 + 17 = 67%, residual = 33%
+            [0, 0, 17.0],     # eco-5 (17%)
+            [9.0, 1.0, 0],    # p-water: fg=90%, bms=10%
+        ]
+        c_mat = [
+            [1.0, 0, 0, 0, 0, 0, 0, 0, 0],      # ax_gwp: Climate change
+            [0, 0.00137, 0, 0, 0, 0, 0, 0, 0],  # ax_adpm: Mineral resource use
+            [0, 0, 100.0, 0, 0, 0, 0, 0, 0],    # ax_tox: Cancer inorganics
+            [0, 0, 0, 1, 1, 1, 1, 1, 0],        # ax_eco: Ecotoxicity, freshwater
+            [0, 0, 0, 0, 0, 0, 0, 0, 1.0],      # ax_eut: Eutrophication, freshwater
+        ]
+        method_axes = [
+            dict(id="ax_gwp", name="Climate change", unit="kg CO2e", version="1"),
+            dict(id="ax_adpm", name="Resource use, minerals and metals", unit="kg Sb eq", version="1"),
+            dict(id="ax_tox", name="Human toxicity, cancer_inorganics", unit="CTUh", version="1"),
+            dict(id="ax_eco", name="Ecotoxicity, freshwater", unit="CTUe", version="1"),
+            dict(id="ax_eut", name="Eutrophication, freshwater", unit="kg P eq", version="1"),
+        ]
+        g_vec = [sum(row) for row in b_mat]
+        h_vec = [sum(c * g for c, g in zip(cr, g_vec)) for cr in c_mat]
+        prep = dict(
+            modelHash="multi",
+            model=dict(
+                reference=dict(instanceId="1", exchangeId="1"),
+                instances=[
+                    dict(id="1", process=p_fg, exchanges=[
+                        dict(id="1", unit="kg", flow=f_prod, direction="Output"),
+                        dict(id="2", unit="kg", flow=dict(id="sub1", version="1"), direction="Input"),
+                        dict(id="3", unit="kg", flow=dict(id="sub2", version="1"), direction="Input"),
+                    ]),
+                    dict(id="2", process=p_bms, exchanges=[
+                        dict(id="1", unit="kg", flow=dict(id="sub1", version="1"), direction="Output"),
+                    ]),
+                    dict(id="3", process=p_grid, exchanges=[
+                        dict(id="1", unit="kg", flow=dict(id="sub2", version="1"), direction="Output"),
+                    ]),
+                ],
+                connections=[
+                    dict(supplier=dict(instanceId="2", exchangeId="1"), consumer=dict(instanceId="1", exchangeId="2")),
+                    dict(supplier=dict(instanceId="3", exchangeId="1"), consumer=dict(instanceId="1", exchangeId="3")),
+                ],
+                cutoffs=[],
+            ),
+            numeric=dict(
+                a=a_mat,
+                b=b_mat,
+                c=c_mat,
+                views=[
+                    dict(port=dict(instanceId="1", exchangeId="1")),
+                    dict(port=dict(instanceId="2", exchangeId="1")),
+                    dict(port=dict(instanceId="3", exchangeId="1")),
+                ],
+                reference=dict(unit="kg", flow=f_prod),
+                inventoryAxes=inv_axes,
+                methodAxes=method_axes,
+                y=[1, 0, 0],
+            ),
+        )
+        prep_raw = raw(prep)
+        res = dict(
+            modelHash="multi",
+            preparedArtifactSha256=hashlib.sha256(prep_raw).hexdigest(),
+            completeLciaScores=True,
+            x=[1, 1, 1],
+            g=g_vec,
+            h=h_vec,
+        )
+        items = [dict(**ax, amount=val) for ax, val in zip(method_axes, h_vec)]
+        mrun = self.root / "multi_run"
+        mrun.mkdir()
+        (mrun / "prepared.json").write_bytes(prep_raw)
+        (mrun / "result.json").write_bytes(raw(res))
+        (mrun / "lcia_25.json").write_bytes(raw(items))
+
+        # Default top_flows_limit=3 truncates 5-flow grid to 3 and reports exact coverage/residual
+        rev = inspect(lambda name: (mrun / name).read_bytes(), "flat")
+        eco_drv = rev["axes"]["ax_eco"]["process_driving_flows"]["grid@1"]
+        self.assertEqual(eco_drv["flow_count"], 5)
+        self.assertEqual(len(eco_drv["flows"]), 3)
+        self.assertEqual(eco_drv["truncated_flow_count"], 2)
+        self.assertAlmostEqual(eco_drv["top1_share"], 0.30, places=6)
+        self.assertAlmostEqual(eco_drv["top3_coverage"], 0.67, places=6)
+        self.assertAlmostEqual(eco_drv["residual_share"], 0.33, places=6)
+        self.assertAlmostEqual(eco_drv["net_to_gross_ratio"], 1.0, places=6)
+
+        # CLI --top-flows 0 expands all 5 driving flows
+        meta = {
+            "schema": "lca-evidence-meta/1",
+            "processes": {
+                "bms@1": {
+                    "name": "UP_BMS",
+                    "evidence_level": "E4",
+                    "round2_checked": True,
+                    "note": "Carbon range checked: 15-40 kg CO2e/kg",
+                },
+                "grid@1": {
+                    "name": "UP_GRID",
+                    "evidence_level": "E3",
+                    "round2_checked": True,
+                    "covered_axes": ["Ecotoxicity, freshwater"],
+                    "covered_flows": ["eco-2@03.00.004"],
+                    "note": "Checked secondary flow only",
+                },
+            },
+        }
+        meta_file = self.root / "multi-meta.json"
+        meta_file.write_bytes(raw(meta))
+        proc_exp = subprocess.run(
+            [
+                sys.executable,
+                BIN / "production_audit.py",
+                str(mrun),
+                "--materiality",
+                "--evidence-meta",
+                str(meta_file),
+                "--top-flows",
+                "0",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(proc_exp.returncode, 0, proc_exp.stderr)
+        exp_payload = json.loads(proc_exp.stdout)
+        exp_eco = exp_payload["cases"][str(mrun)]["axes"]["ax_eco"]["process_driving_flows"]["grid@1"]
+        self.assertEqual(len(exp_eco["flows"]), 5)
+        self.assertEqual(exp_eco["truncated_flow_count"], 0)
+
+        # Materiality observer checks
+        mat = check_materiality({"p8": rev}, evidence_meta=meta, threshold=0.05)
+        self.assertTrue(mat["ok"])
+        self.assertTrue(mat["advisory"])
+        self.assertEqual(mat["gaps"], [])
+        self.assertEqual(mat["summary"]["total_material_rows"], 6)
+        self.assertEqual(mat["summary"]["annotated_rows"], 5)
+        self.assertEqual(mat["summary"]["unannotated_rows"], 1)
+        self.assertEqual(mat["summary"]["checked_rows"], 5)
+        self.assertEqual(mat["summary"]["unique_processes"], 3)
+        self.assertEqual(mat["summary"]["group_count"], 6)
+        self.assertEqual(mat["summary"]["top1_below_half_rows"], 1)
+        self.assertEqual(mat["summary"]["top3_below_80pct_rows"], 1)
+
+        # Unannotated 90% foreground process is surfaced explicitly
+        self.assertEqual(len(mat["unannotated_contributors"]), 1)
+        un = mat["unannotated_contributors"][0]
+        self.assertEqual(un["process"], "fg@1")
+        self.assertEqual(un["axis"], "ax_eut")
+        self.assertAlmostEqual(un["share"], 0.90, places=6)
+
+        # BMS passthrough note + process_level_unscoped across all 4 axes it drives
+        by_key = {(r["axis"], r["process"]): r for r in mat["material_contributors"]}
+        for ax_id, exp_flow in (
+            ("ax_gwp", "co2@01.00.000|Output|kg"),
+            ("ax_adpm", "cu-res@03.00.004|Input|kg"),
+            ("ax_tox", "ni-air@03.00.004|Output|kg"),
+        ):
+            row = by_key[(ax_id, "bms@1")]
+            self.assertEqual(row["coverage_scope"], "process_level_unscoped")
+            self.assertEqual(row["note"], "Carbon range checked: 15-40 kg CO2e/kg")
+            self.assertEqual(row["process_name"], "UP_BMS")
+            self.assertEqual(row["driving_flows"][0]["key"], exp_flow)
+
+        # Grid matched axis + secondary (non-primary) flow -> scoped_partial
+        self.assertEqual(by_key[("ax_eco", "grid@1")]["coverage_scope"], "scoped_partial")
+        # Navigation summaries carry navigation_only=True
+        self.assertTrue(all(g["navigation_only"] for g in mat["grouped_summary"]))
+        self.assertTrue(all(p["navigation_only"] for p in mat["process_summary"]))
+
+        # Verify scoped_match vs scoped_other when BMS declares covered_axes=["Climate change"]
+        meta_scoped = {
+            "bms@1": {
+                "evidence_level": "E4",
+                "round2_checked": True,
+                "covered_axes": ["Climate change"],
+                "note": "Carbon only",
+            }
+        }
+        mat_scoped = check_materiality({"p8": rev}, evidence_meta=meta_scoped, threshold=0.05)
+        sc_by_key = {(r["axis"], r["process"]): r for r in mat_scoped["material_contributors"]}
+        self.assertEqual(sc_by_key[("ax_gwp", "bms@1")]["coverage_scope"], "scoped_match")
+        self.assertEqual(sc_by_key[("ax_adpm", "bms@1")]["coverage_scope"], "scoped_other")
+        self.assertEqual(sc_by_key[("ax_tox", "bms@1")]["coverage_scope"], "scoped_other")
+
+    def test_materiality_multirow_grouping_canceling_flows_legacy_and_bad_meta(self):
+        from production_audit import check_materiality
+
+        # 1. Falsy non-dict evidence_meta must be rejected (never silently coerced to {})
+        reviewed = self.review()
+        for bad_meta in ([], "", 0, False):
+            with self.subTest(bad_meta=bad_meta), self.assertRaisesRegex(
+                ValueError, "invalid evidence_meta"
+            ):
+                check_materiality({"base": reviewed}, evidence_meta=bad_meta)
+
+        # 2. Canceling/negative flows: +10, -9, +1, -0.5 -> net=1.5, gross=20.5, top3=20/20.5
+        ref = dict(id="mix", version="1")
+        port = dict(instanceId="1", exchangeId="1")
+        inv_axes = [
+            dict(flow=dict(id=f"f{i}", version="1"), direction="Output", unit="kg")
+            for i in range(1, 5)
+        ]
+        prep = dict(
+            modelHash="cancel",
+            model=dict(
+                reference=port,
+                instances=[
+                    dict(
+                        id="1",
+                        process=ref,
+                        exchanges=[dict(id="1", unit="kg", flow=ref, direction="Output")],
+                    )
+                ],
+                connections=[],
+                cutoffs=[],
+            ),
+            numeric=dict(
+                a=[[0]],
+                b=[[10.0], [-9.0], [1.0], [-0.5]],
+                c=[[1.0, 1.0, 1.0, 1.0]],
+                views=[dict(port=port)],
+                reference=dict(unit="kg", flow=ref),
+                inventoryAxes=inv_axes,
+                methodAxes=[dict(id="ax1", name="Climate change", unit="kg CO2e", version="1")],
+                y=[1],
+            ),
+        )
+        prep_raw = raw(prep)
+        calc = dict(
+            modelHash="cancel",
+            preparedArtifactSha256=hashlib.sha256(prep_raw).hexdigest(),
+            completeLciaScores=True,
+            x=[1],
+            g=[10.0, -9.0, 1.0, -0.5],
+            h=[1.5],
+        )
+        items = [dict(id="ax1", name="Climate change", unit="kg CO2e", version="1", amount=1.5)]
+        c_files = {
+            "prepared.json": prep_raw,
+            "result.json": raw(calc),
+            "lcia_25.json": raw(items),
+        }
+        c_rev = inspect(c_files.__getitem__, "flat")
+        drv = c_rev["axes"]["ax1"]["process_driving_flows"]["mix@1"]
+        self.assertEqual(drv["flow_count"], 4)
+        self.assertAlmostEqual(drv["top1_share"], 10.0 / 20.5, places=6)
+        self.assertAlmostEqual(drv["top3_coverage"], 20.0 / 20.5, places=6)
+        self.assertAlmostEqual(drv["residual_share"], 0.5 / 20.5, places=6)
+        self.assertAlmostEqual(drv["net_to_gross_ratio"], 1.5 / 20.5, places=6)
+
+        # 3. Multi-row grouping across 2 cases merges cleanly & omits per-row contribution/share
+        c_rev2 = json.loads(json.dumps(c_rev))
+        c_rev2["axes"]["ax1"]["process_driving_flows"]["mix@1"]["top1_share"] = 0.85
+        c_rev2["axes"]["ax1"]["process_driving_flows"]["mix@1"]["top3_coverage"] = 1.0
+        c_rev2["axes"]["ax1"]["process_driving_flows"]["mix@1"]["residual_share"] = 0.0
+        c_rev2["axes"]["ax1"]["process_driving_flows"]["mix@1"]["flows"][0]["contribution"] = 99.0
+        c_rev2["axes"]["ax1"]["process_driving_flows"]["mix@1"]["flows"][0]["share_in_process_abs"] = 0.85
+        mat_multi = check_materiality(
+            {"case_a": c_rev, "case_b": c_rev2},
+            evidence_meta={"mix@1": {"evidence_level": "E3", "round2_checked": True, "note": "Shared mix"}},
+        )
+        self.assertEqual(mat_multi["summary"]["total_material_rows"], 2)
+        self.assertEqual(mat_multi["summary"]["group_count"], 1)
+        grp = mat_multi["grouped_summary"][0]
+        self.assertEqual(grp["row_count"], 2)
+        self.assertEqual(grp["case_count"], 2)
+        self.assertAlmostEqual(grp["min_primary_share"], 10.0 / 20.5, places=6)
+        self.assertAlmostEqual(grp["max_residual_share"], 0.5 / 20.5, places=6)
+        self.assertEqual(set(grp["primary_driving_flow"].keys()), {"axis", "key"})
+        self.assertNotIn("contribution", grp["primary_driving_flow"])
+        self.assertNotIn("share_in_process_abs", grp["primary_driving_flow"])
+
+        # 4. Legacy case dict without process_driving_flows does not crash
+        legacy = json.loads(json.dumps(c_rev))
+        del legacy["axes"]["ax1"]["process_driving_flows"]
+        mat_leg = check_materiality({"old": legacy})
+        self.assertEqual(mat_leg["material_contributors"][0]["driving_flows"], [])
+        self.assertEqual(mat_leg["material_contributors"][0]["driving_flow_count"], 0)
+        self.assertIsNone(mat_leg["grouped_summary"][0]["primary_driving_flow"])

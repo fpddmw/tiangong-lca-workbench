@@ -503,6 +503,29 @@ class M1AnalysisToolsTest(unittest.TestCase):
         self.assertAlmostEqual(by_net["f-coal@01.00.000"]["amount_per_demand"][str(r_dir)], 0.6, places=9)
         self.assertIn("p-1@01.00.000", data["shared_facts_crosswalk"]["unregistered_shared_processes"])
         self.assertNotIn("p-10@01.00.000", data["shared_facts_crosswalk"]["unregistered_shared_processes"])
+        sp_by_id = {sp["process"]: sp for sp in data["shared_processes"]}
+        self.assertEqual(sp_by_id["p-10@01.00.000"]["case_count"], 2)
+        self.assertEqual(sp_by_id["p-10@01.00.000"]["products"], [])
+        self.assertEqual(sp_by_id["p-10@01.00.000"]["product_count"], 0)
+        plan_sp = self.root / "plan_sp.json"
+        _write_json(
+            plan_sp,
+            {
+                "expected_models": [
+                    {"directory": "real_scale", "product": "P1", "stage": "A1-A3"},
+                    {"directory": "real_scale_2", "product": "P2", "stage": "A1-A3"},
+                ]
+            },
+        )
+        res_plan = self._run("cross_product.py", ["--root", str(self.root), "--plan", str(plan_sp)])
+        self.assertEqual(res_plan.returncode, 0, res_plan.stderr)
+        sp_plan = {sp["process"]: sp for sp in json.loads(res_plan.stdout)["shared_processes"]}
+        self.assertEqual(sp_plan["p-10@01.00.000"]["products"], ["P1", "P2"])
+        self.assertEqual(sp_plan["p-10@01.00.000"]["product_count"], 2)
+        md_plan = self._run("cross_product.py", ["--root", str(self.root), "--plan", str(plan_sp), "--markdown"])
+        self.assertEqual(md_plan.returncode, 0, md_plan.stderr)
+        self.assertIn("## Shared Processes", md_plan.stdout)
+        self.assertIn("| `p-10@01.00.000` | 2 | 2 |", md_plan.stdout)
 
         # Mixed reference units (m2 vs MJ) omit ratios in BOTH cross_product.py and diff_models.py runs
         m2_dir = _make_run(self.root / "unit_m2", ref_unit="m2", elec_amount=10.0, waste_amount=2.0)

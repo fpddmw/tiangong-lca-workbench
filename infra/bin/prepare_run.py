@@ -33,8 +33,8 @@ RAW_SESSION_RE = re.compile(r"(?i)(?:rollout|transcript).*\.jsonl$")
 HUMAN_LOG_KINDS = ("goal_setting", "decision_gate", "critique_redirect", "ops_fix", "fallback_rescue")
 MOUNTABLE_OPERATOR_BINS = (
     "check_skill_lock.py", "project.py", "trace.py", "native_events.py", "tool_evidence.py",
-    "lca-check", "lca_checks.py", "production_audit.py",
-    "lca-release", "production_release.py",
+    "lca-check", "lca_checks.py", "audit_core.py", "audit_hygiene.py", "audit_materiality.py",
+    "production_audit.py", "lca-release", "production_release.py",
 )
 
 

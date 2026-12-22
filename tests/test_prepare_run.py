@@ -458,6 +458,95 @@ class PrepareRunTests(unittest.TestCase):
         for secret_marker in ("HUMAN_LOG_SECRET_MARKER", "INTERNAL_SELF_EVAL", "shared = 1", "line_a = 1"):
             self.assertNotIn(secret_marker, pkg_text)
 
+    def test_isolated_work_bin_executes_without_repo_pythonpath(self):
+        r1 = self.root / "R_ISOLATED_BIN"
+        pr.prepare_run(
+            method_id="tiangong-multiproduct",
+            run_id="R_ISOLATED_BIN",
+            task_file=self.task,
+            materials_dir=self.pub,
+            out_dir=r1,
+            probe_env=False,
+        )
+        wbin = r1 / "work/bin"
+        for mod in (
+            "lca-check",
+            "lca-release",
+            "audit_core.py",
+            "audit_hygiene.py",
+            "audit_materiality.py",
+            "production_audit.py",
+            "production_release.py",
+            "diff_models.py",
+            "cross_product.py",
+        ):
+            self.assertTrue((wbin / mod).is_file(), f"missing mounted tool: {mod}")
+
+        # Build a minimal valid flat run inside isolated workspace
+        ref = {"id": "p1", "version": "1"}
+        port = {"instanceId": "1", "exchangeId": "1"}
+        prep = {
+            "modelHash": "iso",
+            "model": {
+                "reference": port,
+                "instances": [{"id": "1", "process": ref, "exchanges": [{"id": "1", "unit": "kg", "flow": ref, "direction": "Output"}]}],
+                "connections": [],
+                "cutoffs": [],
+            },
+            "numeric": {
+                "a": [[0]],
+                "b": [[2.0]],
+                "c": [[3.0]],
+                "views": [{"port": port}],
+                "reference": {"unit": "kg", "flow": ref},
+                "inventoryAxes": [{"flow": {"id": "co2", "version": "1"}, "direction": "Output", "unit": "kg"}],
+                "methodAxes": [{"id": "gwp", "name": "Climate change", "unit": "kg CO2e", "version": "1"}],
+                "y": [1],
+            },
+        }
+        prep_raw = json.dumps(prep).encode("utf-8")
+        import hashlib as _hl
+        calc = {
+            "modelHash": "iso",
+            "preparedArtifactSha256": _hl.sha256(prep_raw).hexdigest(),
+            "completeLciaScores": True,
+            "x": [1],
+            "g": [2.0],
+            "h": [6.0],
+        }
+        lcia = [{"id": "gwp", "name": "Climate change", "unit": "kg CO2e", "version": "1", "amount": 6.0}]
+        run_dir = r1 / "work/sample_run"
+        run_dir.mkdir(parents=True)
+        (run_dir / "prepared.json").write_bytes(prep_raw)
+        (run_dir / "result.json").write_text(json.dumps(calc), encoding="utf-8")
+        (run_dir / "lcia_25.json").write_text(json.dumps(lcia), encoding="utf-8")
+
+        # Strip PYTHONPATH completely and set PYTHON to current interpreter to prove zero main-repo dependency
+        clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        clean_env["PYTHON"] = sys.executable
+        chk = subprocess.run(
+            [str(wbin / "lca-check"), str(run_dir), "--materiality"],
+            cwd=r1 / "work",
+            env=clean_env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(chk.returncode, 0, chk.stderr)
+        payload = json.loads(chk.stdout)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["materiality"]["summary"]["unannotated_rows"], 1)
+        self.assertEqual(
+            payload["materiality"]["material_contributors"][0]["driving_flows"][0]["key"],
+            "co2@1|Output|kg",
+        )
+        for cmd in (
+            [str(wbin / "lca-release"), "--help"],
+            [sys.executable, str(wbin / "diff_models.py"), "--help"],
+            [sys.executable, str(wbin / "cross_product.py"), "--help"],
+        ):
+            proc = subprocess.run(cmd, cwd=r1 / "work", env=clean_env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, f"{cmd}: {proc.stderr}")
+
 
 if __name__ == "__main__":
     unittest.main()

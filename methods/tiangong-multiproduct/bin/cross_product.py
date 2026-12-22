@@ -363,9 +363,17 @@ def analyze_cross_product(
         apd = {ck: users[ck]["activity_per_demand"] for ck in ukeys}
         aps = {ck: users[ck]["activity_per_scale"] for ck in ukeys}
         has_scale = any(v is not None for v in aps.values())
+        prods = sorted({
+            str(case_metas[ck]["product"])
+            for ck in ukeys
+            if case_metas[ck].get("product")
+        })
         shared_processes.append({
             "process": pid,
             "cases": ukeys,
+            "case_count": len(ukeys),
+            "products": prods,
+            "product_count": len(prods),
             "activity_per_demand": apd,
             "activity_per_scale": aps if has_scale else None,
             "min_max_ratio_per_demand": _min_max_ratio(apd) if comp["comparable_per_demand"] else None,
@@ -454,6 +462,19 @@ def _render_md(data: dict[str, Any]) -> str:
             f"- Shared facts pending recheck: `{cw['pending_recheck_count']}`; "
             f"unregistered shared processes: `{len(cw['unregistered_shared_processes'])}`"
         )
+    if data["shared_processes"]:
+        lines.extend([
+            "",
+            "## Shared Processes",
+            "",
+            "| Process | Cases | Products | Ratio (demand) | Ratio (scale) |",
+            "|---|---:|---:|---:|---:|",
+        ])
+        for sp in data["shared_processes"]:
+            rd = f"{sp['min_max_ratio_per_demand']:.4g}" if sp["min_max_ratio_per_demand"] is not None else "—"
+            rs = f"{sp['min_max_ratio_per_scale']:.4g}" if sp["min_max_ratio_per_scale"] is not None else "—"
+            pcount = sp["product_count"] if sp.get("product_count") else "—"
+            lines.append(f"| `{sp['process']}` | {sp['case_count']} | {pcount} | {rd} | {rs} |")
     for title, rows in (
         ("Direct Reference-Process Shared Flows", data["shared_direct_flows"]),
         ("Network-Wide Cumulative Shared Flows", data["shared_network_flows"]),
