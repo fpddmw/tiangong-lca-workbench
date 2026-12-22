@@ -39,6 +39,13 @@ def _solver_ready():
         return False
 
 
+def _require_solver(tc):
+    if os.environ.get("SKIP_SOLVER_TESTS") == "1":
+        tc.skipTest("skipped in fast make test (run make test-full or make test-e2e)")
+    if not _solver_ready():
+        tc.skipTest("Local tiangong-lca solver not ready")
+
+
 def _tidas_doc(kind, uid, name, info, rest, ver="01.00.000"):
     info["dataSetInformation"] = {
         "common:UUID": uid,
@@ -239,8 +246,7 @@ class ExternalMethodsTests(unittest.TestCase):
                 self.assertNotIn("process-automated-builder", rj["visibility"]["work_skills"])
 
     def test_sdai_workspace_bridge_25_axis_and_neutral_export(self):
-        if not _solver_ready():
-            self.skipTest("Local tiangong-lca solver not ready")
+        _require_solver(self)
         out = self.root / "R_SDAI"
         pr.prepare_run(method_id="sdai-lca-skills", run_id="R_SDAI", task_file=self.task, materials_dir=self.mat, out_dir=out, probe_env=True)
         work = out / "work"
@@ -261,8 +267,7 @@ class ExternalMethodsTests(unittest.TestCase):
         _freeze_export_and_check_hygiene(self.root, out, "sdai-lca-skills", case_dir, "SDAI_A")
 
     def test_parakeet_bom_prompts_aggregation_and_neutral_export(self):
-        if not _solver_ready():
-            self.skipTest("Local tiangong-lca solver not ready")
+        _require_solver(self)
         out = self.root / "R_PK"
         pr.prepare_run(method_id="parakeet-bom", run_id="R_PK", task_file=self.task, materials_dir=self.mat, out_dir=out, probe_env=True)
         work = out / "work"
@@ -311,8 +316,7 @@ class ExternalMethodsTests(unittest.TestCase):
         _freeze_export_and_check_hygiene(self.root, out, "parakeet-bom", case_dir, "PK_A")
 
     def test_ai_agents_selfplay_compile_25_axis_and_neutral_export(self):
-        if not _solver_ready():
-            self.skipTest("Local tiangong-lca solver not ready")
+        _require_solver(self)
         out = self.root / "R_AIA"
         pr.prepare_run(method_id="ai-agents-for-lca", run_id="R_AIA", task_file=self.task, materials_dir=self.mat, out_dir=out, probe_env=True)
         work = out / "work"
@@ -355,8 +359,7 @@ class ExternalMethodsTests(unittest.TestCase):
         _freeze_export_and_check_hygiene(self.root, out, "ai-agents-for-lca", case_dir, "AIA_A")
 
     def test_lciminer_pdf_helper_reflection_gate_and_neutral_export(self):
-        if not _solver_ready():
-            self.skipTest("Local tiangong-lca solver not ready")
+        _require_solver(self)
         out = self.root / "R_LCI"
         pr.prepare_run(method_id="lciminer", run_id="R_LCI", task_file=self.task, materials_dir=self.mat, out_dir=out, probe_env=True)
         work = out / "work"

@@ -67,6 +67,13 @@ def _solver_ready():
         return False
 
 
+def _require_solver(tc):
+    if os.environ.get("SKIP_SOLVER_TESTS") == "1":
+        tc.skipTest("skipped in fast make test (run make test-full or make test-e2e)")
+    if not _solver_ready():
+        tc.skipTest("Local tiangong-lca solver not ready")
+
+
 class PrepareRunTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -227,8 +234,7 @@ class PrepareRunTests(unittest.TestCase):
         self.assertFalse(any("defect_b" in k for k in m1["files"]))
 
     def test_real_local_calc_neutral_export_and_gap(self):
-        if not _solver_ready():
-            self.skipTest("Local tiangong-lca solver not ready")
+        _require_solver(self)
         hs = {}
         for mid, rid in (("generic-native", "R017"), ("tiangong-multiproduct", "R042")):
             out = self.root / rid
