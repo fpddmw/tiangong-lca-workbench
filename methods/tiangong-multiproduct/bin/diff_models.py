@@ -99,7 +99,8 @@ def _load_run(run_dir: Path) -> dict[str, Any]:
         prepared_raw = _reject_symlink(run_dir / "prepared.json").read_bytes()
         prepared = json.loads(prepared_raw, object_pairs_hook=_unique_pairs)
         result = _read_json(run_dir / "result.json")
-        lcia_raw = _read_json(run_dir / "lcia_25.json")
+        lcia_file = run_dir / "calc_lcia.json" if (run_dir / "calc_lcia.json").is_file() else run_dir / "lcia_25.json"
+        lcia_raw = _read_json(lcia_file)
     _require(
         result["preparedArtifactSha256"] == sha256(prepared_raw).hexdigest()
         and result["modelHash"] == prepared["modelHash"],
@@ -168,6 +169,103 @@ def _extract_elementary_map(prepared: dict[str, Any]) -> dict[tuple[str, str], f
             if fval != 0.0:
                 bmap[(ax_key, pid)] = bmap.get((ax_key, pid), 0.0) + fval
     return bmap
+
+
+def _extract_unit_pass_through_edges(prepared: dict[str, Any]) -> list[dict[str, Any]]:
+    n = prepared["numeric"]
+    a = n.get("a") or []
+    views = n.get("views") or []
+    procs = {inst["id"]: _ref(inst["process"]) for inst in prepared["model"]["instances"]}
+    col_procs = [procs[v["port"]["instanceId"]] for v in views]
+    if len(a) != len(col_procs):
+        return []
+    seen: set[tuple[str, str]] = set()
+    edges: list[dict[str, Any]] = []
+    for i, row in enumerate(a):
+        if len(row) != len(col_procs):
+            continue
+        for j, val in enumerate(row):
+            if i == j:
+                continue
+            fval = float(val)
+            if math.isclose(fval, 1.0, rel_tol=1e-9, abs_tol=1e-12):
+                pair = (col_procs[i], col_procs[j])
+                if pair not in seen:
+                    seen.add(pair)
+                    edges.append({"supplier": pair[0], "consumer": pair[1], "coefficient": fval})
+    edges.sort(key=lambda r: (r["supplier"], r["consumer"]))
+    return edges
+
+
+def _root_alignment(base_prepared: dict[str, Any], other_prepared: dict[str, Any]) -> dict[str, Any] | None:
+    def _single_root(prepared: dict[str, Any]):
+        n = prepared["numeric"]
+        views = n.get("views") or []
+        roots = [i for i, v in enumerate(n.get("y") or []) if float(v) != 0.0]
+        if len(roots) != 1 or roots[0] >= len(views):
+            return None
+        inst_id = views[roots[0]]["port"]["instanceId"]
+        by_id = {inst["id"]: inst for inst in prepared["model"]["instances"]}
+        inst = by_id.get(inst_id)
+        return (_ref(inst["process"]), inst["process"]["id"], inst) if inst is not None else None
+
+    b_root = _single_root(base_prepared)
+    o_root = _single_root(other_prepared)
+    if b_root is None or o_root is None:
+        return None
+    b_proc, b_uuid, b_inst = b_root
+    o_proc, o_uuid, o_inst = o_root
+    if b_proc == o_proc:
+        return {
+            "root_process_identity_changed": False,
+            "root_uuid_changed": False,
+            "base_root_process": b_proc,
+            "other_root_process": o_proc,
+        }
+
+    def _agg(inst: dict[str, Any]) -> dict[tuple[str, str, str, str], list[float | None]]:
+        out: dict[tuple[str, str, str, str], list[float | None]] = defaultdict(list)
+        for ex in inst.get("exchanges", []):
+            key = (_ref(ex["flow"]), str(ex["direction"]), str(ex["unit"]), str(ex.get("kind") or ""))
+            out[key].append(_num_or_none(ex.get("amount")))
+        return {k: sorted(vals, key=lambda v: (v is None, v if v is not None else 0.0)) for k, vals in out.items()}
+
+    def _same_multiset(bvals: list[float | None], ovals: list[float | None]) -> bool:
+        return len(bvals) == len(ovals) and all(_is_close(a, b) for a, b in zip(bvals, ovals))
+
+    def _summary_amt(vals: list[float | None]) -> float | list[float | None] | None:
+        return vals[0] if len(vals) == 1 else vals
+
+    b_map = _agg(b_inst)
+    o_map = _agg(o_inst)
+    retained = 0
+    added: list[dict[str, Any]] = []
+    removed: list[dict[str, Any]] = []
+    changed: list[dict[str, Any]] = []
+    for k in sorted(set(b_map) | set(o_map)):
+        bv, ov = b_map.get(k), o_map.get(k)
+        flow, direction, unit, kind = k
+        if bv is None:
+            added.append({"flow": flow, "direction": direction, "unit": unit, "kind": kind, "amount": _summary_amt(ov)})
+        elif ov is None:
+            removed.append({"flow": flow, "direction": direction, "unit": unit, "kind": kind, "amount": _summary_amt(bv)})
+        elif not _same_multiset(bv, ov):
+            changed.append({"flow": flow, "direction": direction, "unit": unit, "kind": kind, "base_amount": _summary_amt(bv), "other_amount": _summary_amt(ov)})
+        else:
+            retained += len(bv)
+    return {
+        "root_process_identity_changed": True,
+        "root_uuid_changed": b_uuid != o_uuid,
+        "base_root_process": b_proc,
+        "other_root_process": o_proc,
+        "retained_unchanged_count": retained,
+        "amount_changed_count": len(changed),
+        "added_count": len(added),
+        "removed_count": len(removed),
+        "added": added,
+        "removed": removed,
+        "amount_changed": changed,
+    }
 
 
 def _axis_process_contributions(prepared: dict[str, Any], result: dict[str, Any]) -> dict[str, dict[str, float]]:
@@ -267,6 +365,10 @@ def diff_runs(base_dir: Path, other_dir: Path, *, force_delta: bool = False) -> 
             changed_b_entries += 1
             changed_b_flows.add(bk[0])
 
+    root_align = _root_alignment(base["prepared"], other["prepared"])
+    b_unit_edges = _extract_unit_pass_through_edges(base["prepared"])
+    o_unit_edges = _extract_unit_pass_through_edges(other["prepared"])
+
     b_axes = {a["id"]: (a, h, crow) for a, h, crow in zip(base["prepared"]["numeric"]["methodAxes"], base["result"]["h"], base["prepared"]["numeric"]["c"])}
     o_axes = {a["id"]: (a, h, crow) for a, h, crow in zip(other["prepared"]["numeric"]["methodAxes"], other["result"]["h"], other["prepared"]["numeric"]["c"])}
     b_contrib = _axis_process_contributions(base["prepared"], base["result"])
@@ -351,6 +453,9 @@ def diff_runs(base_dir: Path, other_dir: Path, *, force_delta: bool = False) -> 
             "changed_elementary_flows": len(changed_b_flows),
             "changed_axes": changed_axes if compute_deltas else None,
             "unchanged_axes": unchanged_axes if compute_deltas else None,
+            "root_process_identity_changed": bool(root_align and root_align.get("root_process_identity_changed")),
+            "base_unit_pass_through_edges": len(b_unit_edges),
+            "other_unit_pass_through_edges": len(o_unit_edges),
         },
         "model_diff": {
             "processes_added": sorted(o_pset - b_pset),
@@ -364,6 +469,11 @@ def diff_runs(base_dir: Path, other_dir: Path, *, force_delta: bool = False) -> 
                 "changed_flows": len(changed_b_flows),
                 "base_flow_count": len(base["prepared"]["numeric"]["inventoryAxes"]),
                 "other_flow_count": len(other["prepared"]["numeric"]["inventoryAxes"]),
+            },
+            "root_alignment": root_align,
+            "unit_pass_through_edges": {
+                "base": b_unit_edges,
+                "other": o_unit_edges,
             },
         },
         "lcia_diff": {
@@ -530,8 +640,10 @@ def diff_processes(
     unchanged_count = 0
     version_changes: list[dict[str, Any]] = []
     in_place_same_version_edits: list[dict[str, Any]] = []
+    uuid_changed_pairs: list[dict[str, Any]] = []
     match_mode_counts: dict[str, int] = defaultdict(int)
     src_no_amt_comment_by_mode: dict[str, int] = defaultdict(int)
+    unc_without_amt_count = 0
 
     def _effective_sources(proc: dict[str, Any], ex: dict[str, Any], anchors: dict[tuple[str, str], list[str]]) -> list[str]:
         combined = set(ex["sources"]) | set(proc["process_sources"])
@@ -544,9 +656,27 @@ def diff_processes(
             return "None"
         return "0" if val == 0.0 else f"{val:.12g}"
 
-    for uuid in sorted(set(bp) & set(op)):
-        bproc, oproc = bp[uuid], op[uuid]
-        if bproc["version"] != oproc["version"]:
+    pairs: list[tuple[str, str, dict[str, Any], dict[str, Any], bool]] = [
+        (u, u, bp[u], op[u], False) for u in sorted(set(bp) & set(op))
+    ]
+    only_in_base = sorted(set(bp) - set(op))
+    only_in_other = sorted(set(op) - set(bp))
+    if base_path.is_file() and other_path.is_file() and len(bp) == 1 and len(op) == 1 and set(bp) != set(op):
+        b_u, b_p = next(iter(bp.items()))
+        o_u, o_p = next(iter(op.items()))
+        pairs.append((b_u, o_u, b_p, o_p, True))
+        uuid_changed_pairs.append({
+            "base_uuid": b_u,
+            "other_uuid": o_u,
+            "base_version": b_p["version"],
+            "other_version": o_p["version"],
+        })
+        only_in_base = []
+        only_in_other = []
+
+    for b_uuid, o_uuid, bproc, oproc, uuid_changed in pairs:
+        uuid = o_uuid
+        if not uuid_changed and bproc["version"] != oproc["version"]:
             version_changes.append({"uuid": uuid, "base_version": bproc["version"], "other_version": oproc["version"]})
 
         # Stage 1: match by @dataSetInternalID ONLY when ID is unique on each side and (flow, direction) matches
@@ -622,7 +752,7 @@ def diff_processes(
                     used_b_obj.add(id(e))
                 for e in ol_left:
                     used_o_obj.add(id(e))
-                ambiguous_matches.append({
+                amb_rec = {
                     "process_uuid": uuid,
                     "flow": fk[0],
                     "direction": fk[1],
@@ -634,7 +764,10 @@ def diff_processes(
                         {"exchange_id": e["exchange_id"], "resulting_amount": e["resulting_amount"]}
                         for e in ol_left
                     ],
-                })
+                }
+                if uuid_changed:
+                    amb_rec["base_process_uuid"] = b_uuid
+                ambiguous_matches.append(amb_rec)
 
         proc_changed = False
         for be, oe, match_mode in paired:
@@ -654,6 +787,8 @@ def diff_processes(
                 unchanged_count += 1
                 continue
             proc_changed = True
+            if not amt_changed and unc_changed:
+                unc_without_amt_count += 1
             rec = {
                 "process_uuid": uuid,
                 "base_version": bproc["version"],
@@ -672,6 +807,11 @@ def diff_processes(
                 "comment_changed": comment_changed,
                 "uncertainty_changed": unc_changed,
             }
+            if uuid_changed:
+                rec["base_process_uuid"] = b_uuid
+            if unc_changed:
+                rec["base_uncertainty"] = be["uncertainty"]
+                rec["other_uncertainty"] = oe["uncertainty"]
             if amt_changed and src_changed:
                 buckets["amount_and_source_changes"].append(rec)
             elif amt_changed:
@@ -690,14 +830,17 @@ def diff_processes(
         for be in bproc["exchanges"]:
             if id(be) not in used_b_obj:
                 proc_changed = True
-                buckets["removed_exchanges"].append({
-                    "process_uuid": uuid,
+                rem_rec = {
+                    "process_uuid": b_uuid,
                     "version": bproc["version"],
                     "exchange_id": be["exchange_id"],
                     "flow": be["flow"],
                     "direction": be["direction"],
                     "resulting_amount": be["resulting_amount"],
-                })
+                }
+                if uuid_changed:
+                    rem_rec["other_process_uuid"] = o_uuid
+                buckets["removed_exchanges"].append(rem_rec)
         for oe in oproc["exchanges"]:
             if id(oe) not in used_o_obj:
                 proc_changed = True
@@ -709,7 +852,7 @@ def diff_processes(
                     "direction": oe["direction"],
                     "resulting_amount": oe["resulting_amount"],
                 })
-        if proc_changed and bproc["version"] == oproc["version"]:
+        if proc_changed and not uuid_changed and bproc["version"] == oproc["version"]:
             in_place_same_version_edits.append({"uuid": uuid, "version": bproc["version"]})
 
     src_no_amt_comment_total = (
@@ -720,8 +863,9 @@ def diff_processes(
         "schema": "lca-process-diff/2",
         "base": str(base_path),
         "other": str(other_path),
-        "processes_only_in_base": sorted(set(bp) - set(op)),
-        "processes_only_in_other": sorted(set(op) - set(bp)),
+        "processes_only_in_base": only_in_base,
+        "processes_only_in_other": only_in_other,
+        "uuid_changed_pairs": uuid_changed_pairs,
         "version_changes": version_changes,
         "in_place_same_version_edits": in_place_same_version_edits,
         "ambiguous_matches": ambiguous_matches,
@@ -732,6 +876,8 @@ def diff_processes(
                 "unchanged_count": unchanged_count,
                 "source_changed_without_amount_or_comment_change": src_no_amt_comment_total,
                 "source_changed_without_amount_or_comment_by_match_mode": dict(sorted(src_no_amt_comment_by_mode.items())),
+                "uncertainty_changed_without_amount_change": unc_without_amt_count,
+                "uuid_changed_pairs": len(uuid_changed_pairs),
                 "match_mode_counts": dict(sorted(match_mode_counts.items())),
             }
         ),
@@ -761,6 +907,24 @@ def _render_runs_md(diff: dict[str, Any]) -> str:
         lines.append(f"- **Not directly comparable**: `{ld['incomparable_reason']}`" + (" (deltas forced)" if ld["deltas_forced"] else " (deltas omitted)"))
     elif ld["comparability_notes"]:
         lines.append(f"- Comparability notes: `{'; '.join(ld['comparability_notes'])}`")
+    ra = (diff.get("model_diff") or {}).get("root_alignment")
+    if ra and ra.get("root_process_identity_changed"):
+        pair_note = (
+            "UUID-keyed paired MC will unpair retained root exchanges unless aligned"
+            if ra.get("root_uuid_changed")
+            else "version-keyed paired MC should verify root version alignment"
+        )
+        lines.append(
+            f"- **Root process identity changed**: `{ra['base_root_process']}` -> `{ra['other_root_process']}` "
+            f"(root-aligned exchanges: retained={ra['retained_unchanged_count']}, changed={ra['amount_changed_count']}, "
+            f"added={ra['added_count']}, removed={ra['removed_count']}; {pair_note})"
+        )
+    upt = ((diff.get("model_diff") or {}).get("unit_pass_through_edges") or {})
+    if upt.get("base") or upt.get("other"):
+        lines.append(
+            f"- 1:1 unit pass-through edges (`A[i,j]==1`): base=`{len(upt.get('base') or [])}`, other=`{len(upt.get('other') or [])}` "
+            "(inspect before perturbing stage handoff links in MC)"
+        )
     if ld["only_in_base"]:
         lines.append(f"- Axes only in base: {', '.join(f'`{x}`' for x in ld['only_in_base'])}")
     if ld["only_in_other"]:
@@ -795,9 +959,15 @@ def _render_processes_md(diff: dict[str, Any]) -> str:
         f"- Amount + source changes: `{s['amount_and_source_changes']}`",
         f"- Amount-only changes: `{s['amount_only_changes']}`",
         f"- Comment/uncertainty-only changes: `{s['comment_or_uncertainty_only_changes']}`",
+        f"- Uncertainty changed without amount change: `{s['uncertainty_changed_without_amount_change']}`",
         f"- Ambiguous / added / removed / unchanged exchanges: `{s['ambiguous_matches']}` / `{s['added_exchanges']}` / `{s['removed_exchanges']}` / `{s['unchanged_count']}`",
         f"- In-place same-version edits: `{len(diff['in_place_same_version_edits'])}`",
     ]
+    if diff.get("uuid_changed_pairs"):
+        lines.append(
+            f"- **UUID-changed single-file pair**: "
+            + ", ".join(f"`{p['base_uuid']}` -> `{p['other_uuid']}`" for p in diff["uuid_changed_pairs"])
+        )
     return "\n".join(lines) + "\n"
 
 

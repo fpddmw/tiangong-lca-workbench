@@ -11,9 +11,9 @@ description: 组织一家企业多产品生命周期清单、过程、模型与�
 
 1. **科学问题优先，保持问题连续性**：每次调研、建模、派工或修订先定清“它要回答什么疑问、改变交付中的哪句话”。报错清零、字段填满或过程级自检通过，都不等于原科学问题已解决。
 2. **实物对象与计算结果双向核验**：既从结果追查高贡献与异常，也从真实工艺、物质守恒与完整流定义反查“本来该出现但尚未入模的关键投入或排放”。
-3. **证据粒度配断言强度，决策边界定调查深度**：一条证据只约束它实际测到或推导出的那个量；调查前先问“支撑或推翻准备写进结论里的那句话，这个未知量需要被约束到什么范围？”有据区间落在边界同侧即可收束；跨过边界且短期无新料时，下调断言强度，不硬凑精确数。
+3. **证据粒度配断言强度，决策边界定调查深度**：一条证据只约束它实际测到或推导出的那个量，随机模拟也只覆盖实际进入抽样的不确定维度；调查前先问“支撑或推翻准备写进结论里的那句话，这个未知量需要被约束到什么范围？”有据区间落在边界同侧即可收束；跨过边界且短期无新料时，下调断言强度，不硬凑精确数。
 4. **用企业关联做交叉证伪，而非循环自洽**：多产品共厂、共集团的价值在于用独立物理量暴露单品看不见的矛盾；从总账反推分配再加总只证明算术相容，多个产品共用同一背景只算一次独立来源证据。
-5. **可辨认、保真知的迭代**：能隔离假设时保留有据基线另设情景；改共享结构时核对功能等价与受影响面；每次修订看清目标收益、伴随变化以及哪些旧结论需要重算。
+5. **可辨认、保真知的迭代**：能隔离假设时保留有据基线另设情景；改共享结构时核对功能等价与受影响面；每次修订看清目标收益、伴随变化、随机建模结构对结论的影响以及哪些旧结论需要重算。
 
 ## 五阶段供参考工作流（非强制流水线）
 
@@ -24,7 +24,7 @@ description: 组织一家企业多产品生命周期清单、过程、模型与�
 | **1. 企业摸底与边界定锚** | 法人主体与制造基地边界（区分集团合并与非目标业务）；主营产品谱系与共享结构；本轮主张要解释**单品水平、绝对差额、排序方向还是相对降幅**。 | `brief.md`、`enterprise/products.csv`、`enterprise/evidence-registry.json`、`enterprise/shared-facts.json` 初稿 | `lca-sci-search`、`web-resource-acquire`、论文/专利/文档解析工具；组织边界取舍见 [lca-modeling-decisions](../lca-modeling-decisions/SKILL.md) |
 | **2. 清单建模与背景衔接** | 各产品前景实物清单、共享工艺单元与背景候选的功能等价性；首版 25 轴原生计算能否跑通。 | `runs/<任务>/work/`、TIDAS 过程与模型、首版 `prepared.json`/`result.json`/`calc_lcia.json` | 17 个天工建模 Skill、`bin/gate.py`；遇参数口径、背景缺段、总账分配或回收信用岔路口，转 [lca-modeling-decisions](../lca-modeling-decisions/SKILL.md) |
 | **3. 横向收敛与结果诊断** | 各指标峰值分别由哪个产品、过程与驱动基本流触发；单品热点与跨产品差额主导项是否一致；是否存在未标注高贡献项、零贡献缺项或总账张力。 | `self_eval/` 自检输出、`enterprise/shared-facts.json` 跨产品核验 | `bin/lca-check`（含 `--materiality`）、`bin/cross_product.py`；按 [lca-production-review](../lca-production-review/SKILL.md) 分流诊断并按决策边界排优先级 |
-| **4. 有目的的修订与情景验证** | 哪些未知量足以改变结论、应改主模型还是另设情景；修订是否在目标指标之外引入了未经解释的伴随变化。 | 更新后的模型与情景算例、`diff_models.py` 差异记录 | [lca-modeling-decisions](../lca-modeling-decisions/SKILL.md)（修订分流）+ `bin/diff_models.py` + [lca-production-review](../lca-production-review/SKILL.md)（伴随变化检查） |
+| **4. 有目的的修订与情景验证** | 哪些未知量足以改变结论、应改主模型还是另设情景；修订是否在目标指标之外引入了伴随变化；单因素情景与随机抽样设定是否保持了物理配对与守恒。 | 更新后的模型与情景算例、`diff_models.py` 差异记录、随机敏感性反审 | [lca-modeling-decisions](../lca-modeling-decisions/SKILL.md)（修订分流与随机建模）+ `bin/diff_models.py` + [lca-production-review](../lca-production-review/SKILL.md)（伴随变化与随机反审） |
 | **5. 实质验收与冻结交接** | 背景接入、现行算例归属、文字限定语与跨版声明是否经得起外部接收方视角核验；原生轨迹与零泄露是否达标。 | `trajectory/`、`releases/<版本>/delivery.json`、最小稳定交付包 | [lca-production-release](../lca-production-release/SKILL.md)（`bin/trace.py`、`bin/lca-check --hygiene`、`bin/lca-release`） |
 
 ## 任务拆分、问题保持与实质验收

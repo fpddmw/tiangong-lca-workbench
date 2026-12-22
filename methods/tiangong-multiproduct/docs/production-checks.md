@@ -48,10 +48,10 @@ bin/lca-check --hygiene /path/to/export-pkg --registry projects/firm/enterprise/
 以下两个独立标准库工具只输出客观事实与描述性比值，不设异常比值硬阈值、不替研究者作科学裁决：
 
 ```sh
-# 比较两个原生/flat 计算运行目录（参考单位不同时标注 comparable=false 并省略 delta，除非 --force-delta）
+# 比较两个原生/flat 计算运行目录（同时观测根过程换号对齐 root_alignment 与 1∶1 传递边 unit_pass_through_edges；参考单位不同时省略 delta，除非 --force-delta）
 python3 bin/diff_models.py runs RUN_BASE RUN_OTHER --markdown
 
-# 比较 TIDAS 过程 JSON 文件或目录（两阶段身份匹配 + 拆分纯换引与不确定性变更，保留 ambiguous_matches）
+# 比较 TIDAS 过程 JSON 文件或目录（支持两单文件跨 UUID 派生对比、两阶段身份匹配、拆分纯换引与无量变动的不确定度改写，保留 ambiguous_matches）
 python3 bin/diff_models.py processes DIR_OLD DIR_NEW --base-anchors OLD_ANCHORS --other-anchors NEW_ANCHORS
 
 # 跨多产品反抽共享过程/直接交换/供应网络累计交换（单位或阶段不一致时省略比值并说明原因）

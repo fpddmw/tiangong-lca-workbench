@@ -928,3 +928,36 @@ class Release(unittest.TestCase):
         row = json.loads((out_c / "history/events.jsonl").read_text(encoding="utf-8").strip())
         self.assertEqual(row["actor"], "coordinator")
         self.assertEqual(row["kind"], "agent_message_in")
+
+        # Verify CLI check returns advisories & export-pkg warns on background_db divergence
+        import os, subprocess, sys
+        (proj / "project.json").write_text(json.dumps({"project": "empty_tl", "title": "syn"}), encoding="utf-8")
+        (proj / "brief.md").write_text("syn\n", encoding="utf-8")
+        plan_path = proj / "coord_plan.json"
+        plan_path.write_text(json.dumps(coord_plan), encoding="utf-8")
+        env = {**os.environ, "TIANGONG_LCA_PROJECTS_DIR": str(self.p / "projects")}
+        chk = subprocess.run(
+            [sys.executable, str(Path(rel.__file__).resolve()), "check", "empty_tl", str(plan_path)],
+            capture_output=True, text=True, env=env,
+        )
+        self.assertEqual(chk.returncode, 0, chk.stderr)
+        self.assertTrue(json.loads(chk.stdout)["advisories"])
+        self.assertIn("plan.background_db is not declared", chk.stderr)
+        exp = subprocess.run(
+            [
+                sys.executable, str(Path(rel.__file__).resolve()),
+                "export-pkg", "empty_tl", "v2", "--out", str(self.p / "exp_bg_adv"),
+                "--background-db-name", "tiangong-2026.11",
+            ],
+            capture_output=True, text=True, env=env,
+        )
+        self.assertEqual(exp.returncode, 0, exp.stderr)
+        self.assertIn("differs from frozen plan.background_db", exp.stderr)
+
+    def test_plan_advisories_background_db_alignment(self):
+        self.assertTrue(rel._plan_advisories({}))
+        self.assertTrue(rel._plan_advisories({"background_db": {}}))
+        self.assertEqual(
+            rel._plan_advisories({"background_db": {"name": "tiangong-2026.11", "snapshot": "2026-12"}}),
+            [],
+        )

@@ -572,3 +572,114 @@ class M1AnalysisToolsTest(unittest.TestCase):
         (sym_run / "output").symlink_to(r_dir / "output")
         self.assertNotEqual(self._run("cross_product.py", [str(sym_run), str(r_dir)]).returncode, 0)
         self.assertNotEqual(self._run("diff_models.py", ["runs", str(sym_run), str(r_dir)]).returncode, 0)
+
+    def test_diff_models_root_alignment_unit_passthrough_and_cross_uuid_process(self):
+        # 1. Single-factor scenario cloning root with a new UUID + 1:1 stage pass-through edge (A[i,j]==1.0)
+        base = _make_run(self.root / "sf_base", ref_proc_id="p-root-base", elec_amount=1.0, waste_amount=10.0)
+        ex_other = [
+            {"id": "1", "flow": {"id": "f-ref", "version": "01.00.000"}, "direction": "Output", "unit": "unit", "kind": "Product flow", "amount": 1.0},
+            {"id": "2", "flow": {"id": "f-elec", "version": "01.00.000"}, "direction": "Input", "unit": "MJ", "kind": "Product flow", "amount": 1.0},
+            {"id": "3", "flow": {"id": "f-waste", "version": "01.00.000"}, "direction": "Output", "unit": "kg", "kind": "Waste flow", "amount": 10.0},
+            {"id": "4", "flow": {"id": "f-crate", "version": "01.00.000"}, "direction": "Input", "unit": "kg", "kind": "Product flow", "amount": 3095.0},
+        ]
+        other = _make_run(self.root / "sf_other", ref_proc_id="p-root-cloned", exchanges=ex_other, elec_amount=1.0, waste_amount=10.0)
+        res = self._run("diff_models.py", ["runs", str(base), str(other)])
+        self.assertEqual(res.returncode, 0, res.stderr)
+        data = json.loads(res.stdout)
+        self.assertTrue(data["summary"]["root_process_identity_changed"])
+        ra = data["model_diff"]["root_alignment"]
+        self.assertTrue(ra["root_process_identity_changed"])
+        self.assertEqual(ra["retained_unchanged_count"], 3)
+        self.assertEqual(ra["added_count"], 1)
+        self.assertEqual(ra["added"][0]["flow"], "f-crate@01.00.000")
+        self.assertEqual(data["summary"]["other_unit_pass_through_edges"], 1)
+        self.assertEqual(data["model_diff"]["unit_pass_through_edges"]["other"][0]["supplier"], "p-sup@01.00.000")
+        md = self._run("diff_models.py", ["runs", str(base), str(other), "--markdown"])
+        self.assertIn("Root process identity changed", md.stdout)
+        self.assertIn("1:1 unit pass-through edges", md.stdout)
+
+        # 2. Cross-UUID single-file process diff catches RSD95 bump on retained exchanges
+        p_base = self.root / "proc_base.json"
+        p_scen = self.root / "proc_scen.json"
+        _write_json(
+            p_base,
+            _make_tidas_process(
+                "aaaa1111-1111-4111-8111-111111111111",
+                "01.00.000",
+                [
+                    _ex("1", "f-steel", "Input", "1000", "Steel", rsd="29.12"),
+                    _ex("2", "f-cu", "Input", "500", "Copper", rsd="29.12"),
+                ],
+            ),
+        )
+        _write_json(
+            p_scen,
+            _make_tidas_process(
+                "bbbb2222-2222-4222-8222-222222222222",
+                "01.00.000",
+                [
+                    _ex("1", "f-steel", "Input", "1000", "Steel", rsd="34.98"),
+                    _ex("2", "f-cu", "Input", "500", "Copper", rsd="34.98"),
+                    _ex("3", "f-crate", "Input", "3095", "Wood crate", rsd="34.98"),
+                ],
+            ),
+        )
+        pres = self._run("diff_models.py", ["processes", str(p_base), str(p_scen)])
+        self.assertEqual(pres.returncode, 0, pres.stderr)
+        pdata = json.loads(pres.stdout)
+        self.assertEqual(pdata["summary"]["uuid_changed_pairs"], 1)
+        self.assertEqual(pdata["summary"]["uncertainty_changed_without_amount_change"], 2)
+        self.assertEqual(pdata["summary"]["added_exchanges"], 1)
+        self.assertEqual(pdata["version_changes"], [])
+        self.assertEqual(pdata["in_place_same_version_edits"], [])
+        self.assertEqual(pdata["comment_or_uncertainty_only_changes"][0]["base_uncertainty"]["relativeStandardDeviation95In"], 29.12)
+        self.assertEqual(pdata["comment_or_uncertainty_only_changes"][0]["other_uncertainty"]["relativeStandardDeviation95In"], 34.98)
+        pmd = self._run("diff_models.py", ["processes", str(p_base), str(p_scen), "--markdown"])
+        self.assertIn("UUID-changed single-file pair", pmd.stdout)
+        self.assertIn("Uncertainty changed without amount change: `2`", pmd.stdout)
+
+        # 3. Cross-UUID different version does not fabricate version_changes, and removed_exchanges preserves base_uuid
+        p_scen_v2 = self.root / "proc_scen_v2.json"
+        _write_json(
+            p_scen_v2,
+            _make_tidas_process(
+                "cccc3333-3333-4333-8333-333333333333",
+                "01.01.000",
+                [_ex("1", "f-steel", "Input", "1000", "Steel", rsd="29.12")],
+            ),
+        )
+        pres2 = self._run("diff_models.py", ["processes", str(p_base), str(p_scen_v2)])
+        self.assertEqual(pres2.returncode, 0, pres2.stderr)
+        pdata2 = json.loads(pres2.stdout)
+        self.assertEqual(pdata2["version_changes"], [])
+        self.assertEqual(pdata2["removed_exchanges"][0]["process_uuid"], "aaaa1111-1111-4111-8111-111111111111")
+
+        # 4. Flat layout with calc_lcia.json (lca-delivery-pkg/1) & duplicate-exchange redistribution detection
+        dup_a = _make_run(
+            self.root / "dup_a",
+            ref_proc_id="p-dup-a",
+            exchanges=[
+                {"id": "1", "flow": {"id": "f-ref", "version": "01.00.000"}, "direction": "Output", "unit": "unit", "kind": "Product flow", "amount": 1.0},
+                {"id": "2", "flow": {"id": "f-elec", "version": "01.00.000"}, "direction": "Input", "unit": "MJ", "kind": "Product flow", "amount": 10.0},
+                {"id": "3", "flow": {"id": "f-elec", "version": "01.00.000"}, "direction": "Input", "unit": "MJ", "kind": "Product flow", "amount": 5.0},
+            ],
+            elec_amount=15.0,
+        )
+        dup_b = _make_run(
+            self.root / "dup_b",
+            ref_proc_id="p-dup-b",
+            exchanges=[
+                {"id": "1", "flow": {"id": "f-ref", "version": "01.00.000"}, "direction": "Output", "unit": "unit", "kind": "Product flow", "amount": 1.0},
+                {"id": "2", "flow": {"id": "f-elec", "version": "01.00.000"}, "direction": "Input", "unit": "MJ", "kind": "Product flow", "amount": 7.0},
+                {"id": "3", "flow": {"id": "f-elec", "version": "01.00.000"}, "direction": "Input", "unit": "MJ", "kind": "Product flow", "amount": 8.0},
+            ],
+            elec_amount=15.0,
+        )
+        # Convert flat lcia_25.json to calc_lcia.json to verify delivery-pkg flat layout fallback
+        (dup_b / "lcia_25.json").rename(dup_b / "calc_lcia.json")
+        rdup = self._run("diff_models.py", ["runs", str(dup_a), str(dup_b)])
+        self.assertEqual(rdup.returncode, 0, rdup.stderr)
+        ra_dup = json.loads(rdup.stdout)["model_diff"]["root_alignment"]
+        self.assertTrue(ra_dup["root_uuid_changed"])
+        self.assertEqual(ra_dup["amount_changed_count"], 1)
+        self.assertEqual(ra_dup["retained_unchanged_count"], 1)

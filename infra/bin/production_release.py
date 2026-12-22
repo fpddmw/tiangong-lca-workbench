@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+import sys
 import tempfile
 from pathlib import Path
 
@@ -443,6 +444,16 @@ def assemble(p, plan, *, live=True):
         sessions=sessions,
         warnings=warnings,
     )
+
+
+def _plan_advisories(plan):
+    advisories = []
+    bg = plan.get("background_db")
+    if not (isinstance(bg, dict) and isinstance(bg.get("name"), str) and bg["name"].strip()):
+        advisories.append(
+            "plan.background_db is not declared (set {'name': ..., 'snapshot': ...} in plan before freeze so delivery.json and export-pkg manifest.json stay aligned)"
+        )
+    return advisories
 
 
 def freeze(p, version, plan):
@@ -1360,14 +1371,25 @@ def main():
         if a.verb == "inventory":
             result = inventory(p)
         elif a.verb == "check":
-            r = assemble(p, read(a.plan))
-            result = dict(lock=r["lock"], models=r["models"], warnings=r["warnings"])
+            plan = read(a.plan)
+            r = assemble(p, plan)
+            advisories = _plan_advisories(plan)
+            for note in advisories:
+                sys.stderr.write(f"[lca-release advisory] {note}\n")
+            result = dict(
+                lock=r["lock"],
+                models=r["models"],
+                warnings=r["warnings"],
+                advisories=advisories,
+            )
         elif a.verb == "freeze":
             plan = read(a.plan)
             check(
                 plan.get("release", {}).get("owner") == a.owner,
                 "plan.release.owner mismatch",
             )
+            for note in _plan_advisories(plan):
+                sys.stderr.write(f"[lca-release advisory] {note}\n")
             result = freeze(p, a.version, plan)
         elif a.verb == "export-pkg":
             bg_db = None
@@ -1377,6 +1399,16 @@ def main():
                     bg_db["name"] = a.background_db_name
                 if a.background_db_snapshot:
                     bg_db["snapshot"] = a.background_db_snapshot
+            if bg_db is not None:
+                entry_path = safe(child(child(p, "releases"), a.version), "delivery.json")
+                if entry_path.is_file():
+                    raw_plan = read(entry_path).get("plan")
+                    frozen_bg = raw_plan.get("background_db") if isinstance(raw_plan, dict) else None
+                    if bg_db != (frozen_bg if isinstance(frozen_bg, dict) else {}):
+                        sys.stderr.write(
+                            "[lca-release advisory] export-pkg --background-db-* differs from frozen plan.background_db; "
+                            "declare background_db in plan before freeze so release and directory intake stay aligned.\n"
+                        )
             result = export_package(
                 p,
                 a.version,
