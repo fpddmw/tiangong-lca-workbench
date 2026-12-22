@@ -1,6 +1,6 @@
 # 企业多产品 LCA 默认生产契约
 
-本文件定义 M1（`tiangong-multiproduct`）的默认生产契约与结构约定。工作区中 `task.md` 或显式委托书的范围、产品、边界与指标要求高于本文件默认值。自治推进、停机点与固定边界见 [AGENTS.md](../AGENTS.md)，日常动作提问与多代理协作见 [lca-production](../skills/lca-production/SKILL.md)。
+本文件定义 M1（`tiangong-multiproduct`）的默认生产契约与结构约定。工作区中 `task.md` 或显式委托书的范围、产品、边界与指标要求高于本文件默认值。自治推进、停机点与固定边界见 [AGENTS.md](../AGENTS.md)，五阶段参考工作流与问题保持协作见 [lca-production](../skills/lca-production/SKILL.md)，建模决策与结果收束方案见 [lca-modeling-decisions](../skills/lca-modeling-decisions/SKILL.md) 与 [lca-production-review](../skills/lca-production-review/SKILL.md)。
 
 ---
 
@@ -134,6 +134,7 @@
     README.md                           # 脱敏后的版本发布说明
     supplements/                        # 封存交接附件
     [excluded_restricted_sources.json]  # 标为 external_upload_allowed=false 被剔除文件的审计清单
+    [excluded_unassigned_models.json]   # 当计划声明 expected_models 时，活跃任务下未归属旧快照目录的排除清单
   history/events.jsonl                  # 脱敏生产事件流（原始哈希锚定在 manifest.json）
   [self_eval/]                          # 仅显式传入 --include-self-eval 时包含
 ```

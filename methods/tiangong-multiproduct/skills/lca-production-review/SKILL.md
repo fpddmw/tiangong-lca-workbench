@@ -1,36 +1,55 @@
 ---
 name: lca-production-review
-description: 生产会话对在制 LCA 数据、计算程序和报告开展科学自检，定位异常、隐性缺项、代理假设、跨产品差异、版本变化与泄露风险。适用于复算、修订及交付前核查，不替代外部独立评价。
+description: 对在制 LCA 计算结果、多产品横向对比与版本修订开展结果诊断、比较优先级分解、伴随变化核查与收束判断。结合 lca-check、diff_models 与 cross_product 输出使用，不替代外部独立评价。
 ---
 
-# 根据异常与科学问题决定调查方式
+# 结果诊断、比较分解与收束决策方案
 
-命令与参数见[本地检查说明](../../docs/production-checks.md)，收束判据与断言强度原则见[默认生产契约](../../docs/production-defaults.md)。机器检查通过说明所列核验已完成，不构成外部正式评价（六大评价方面 × 国际/国家标准）结论。
+工具参数见[机器检查说明](../../docs/production-checks.md)，契约与收束原则见[默认生产契约](../../docs/production-defaults.md)。机器检查通过仅说明所列核验完成，不构成外部正式评价（六大评价方面 × 国际/国家标准）结论。建模与替换取舍见 [lca-modeling-decisions](../lca-modeling-decisions/SKILL.md)。
 
-| 线索 | 进一步核实 |
-|---|---|
-| 指标为零、极端、疑似丢列或错列 | 用 `bin/lca-check --methods` 与 `--require-methods` 核对 `(method_id, version, name, unit)` 与 `name_mismatches`；看 `zero_axes_summary` 区分 `no_factor`（失辨别力，非真实为零）、`no_active_inventory` 与 `cancellation`。 |
-| 贡献排序未报警，但工艺上应存在某资源、物料或排放 | 从研究对象反向核对完整流定义、排除条款与元素去向，不依赖已计算占比。 |
-| 过程级复核被跨指标沿用，或高贡献项缺少复核记录 | 运行 `bin/lca-check --materiality --evidence-meta <meta.json>`，查看 `driving_flows`、`top3_coverage`/`residual_share`、`coverage_scope`、`note` 透传与 `unannotated_contributors`；多流分散时加 `--top-flows 0` 展开全流。分组摘要只用于定位，不自动继承证据充分性。 |
-| 版本或情景变化与预期不符 | 运行 `bin/diff_models.py runs <基线> <情景>` 检查交换、连接、基本流与各轴过程贡献差；对 TIDAS 过程用 `diff_models.py processes` 区分 `source_only_changes`、`source_and_uncertainty_only_changes`、`amount_and_source_changes` 与 `in_place_same_version_edits`。 |
-| 同一过程标识在不同算例结果不一 | 查看 `bin/lca-check` 输出的 `identity_collisions`（同 `process_id@version` 对应不同交换签名），核实是否覆写或未升版。 |
-| 过程聚合或质量评分差距悬殊 | 核对合并列内隐藏的高贡献上游及其来源代表性，确认评级未错误继承或因默认同质打分失去分辨力。 |
-| 同厂或同系列产品差异难以解释 | 运行 `bin/cross_product.py`（可带 `--scale` 与 `--shared-facts`）分别观察共享过程、直接交换与供应网络累计交换、供应者差异及未登记共享过程；结合独立产量核查边界。 |
-| 导出前路径、密钥或受限源泄露风险 | 运行 `bin/lca-check --hygiene <目标目录> --registry enterprise/evidence-registry.json`。 |
+---
 
-## 按需专题参考（正反案例与适用边界）
+## 1. 按研究主张确定调查优先级
 
-仅在遇到对应问题时按需查阅，不作为固定检查表：
+同一套模型下，不同科学主张决定完全不同的最关键未知量。排定补证队列前先明确准备支持哪一类陈述：
 
-| 专题 | 参考文件 |
-|---|---|
-| 原生资源、炉渣浮选与建材/加工身份 | [resources-and-material-identity.md](references/resources-and-material-identity.md) |
-| 资料独立性、参数推导与决策边界反算 | [evidence-and-derivation.md](references/evidence-and-derivation.md) |
-| 过程聚合与证据/评级归属 | [aggregation-and-dqi.md](references/aggregation-and-dqi.md) |
-| 敏感性设计、比较条件与结论保持 | [scenarios-and-comparability.md](references/scenarios-and-comparability.md) |
-| 企业总账与多产品联合约束 | [enterprise-joint-constraints.md](references/enterprise-joint-constraints.md) |
+| 准备支持的主张类型 | 真正决定结论的量 | 对应的诊断与调查选择 |
+|---|---|---|
+| **单品水平 / 热点识别** | 该产品在目标指标上的最高贡献过程及其驱动基本流 | 查看 `lca-check --materiality` 的 `process_summary`（直接保留 `peak_case`、`peak_axis_name`、`peak_share`、`peak_driving_flow`），避免自写汇总丢掉触发指标。 |
+| **两产品绝对差额或排序方向** | 两组产品之间的**净差异项**（同数量、同版本的共同过程在绝对差额中完全抵消） | 用 `diff_models.py runs` 或 `cross_product.py` 做过程差额分解，优先核查主导绝对差额的独有材料、工艺或供应者差异，不把精力耗在相互抵消的共同项上。 |
+| **相对降幅（百分比）** | 既取决于分子的差异项，也取决于**分母中的共同项** | 同时评估差异项与主要共同项对分母的影响，必要时给出共同项在不同合理取值下的降幅区间。 |
 
-## 自检隔离
+---
 
-- 生产自检 JSON 用 `bin/lca-check ... --self-eval-out <路径>` 原子写入 `self_eval/`（权限 `0700`）；排查笔记和敏感性草稿同样留在 `self_eval/`，不混入 `models/`、`evidence/` 或数值声明表。
-- 报告数字应可回到同一机器数据源（如 `--table`），对未覆盖项、异常与局限如实陈述。
+## 2. 驱动基本流分流诊断（少数流主导 vs 多流高度分散）
+
+运行 `bin/lca-check --materiality --evidence-meta <meta.json>` 后，根据驱动流集中度采取不同决策路径：
+
+1. **少数基本流主导（`top3_coverage` 高）**：
+   - 核对 `driving_flows[0]`（具体基本流 ID、方向与单位）是否与透传的 `note` / `coverage_scope` 实际约束的对象一致；过程级记录标为 `process_level_unscoped` 时，不把针对某一指标的核验外推到其他指标。
+   - 若核心指标缺少针对该驱动流的证据，先做一次**条件分界反算**：保持其他输入不变，算出刚好翻转当前主张（如“是否主导”或“排序反转”）的参数临界值。
+     - 有据的合理上下界完全落在临界值同一侧 → **对该具体判断即可收束**，无需追求精确点值；
+     - 区间跨过临界值且短期无新资料 → **分指标拆开声明用途**（保留已约束指标结论，将受该流控制的指标标为受代理限制的开放项）。
+2. **多流高度分散（`top3_coverage` 低、数十上百条流分摊，可加 `--top-flows 0` 查看全流）**：
+   - **不要逐条死磕单个基本流**；退回上一层审查整个背景过程的技术路线、地域、年份代表性，以及**对比双侧的清单覆盖是否对称**（防止一侧补全了毒性/特征流而另一侧为空，造出虚假数量级差距），按整套背景边界解释结果。
+3. **导航分组边界**：`process_summary` 与 `grouped_summary`（`navigation_only: true`）仅用于定位共同驱动源，**绝不代表组内跨指标、跨算例或跨交换自动继承证据充分性**。
+
+---
+
+## 3. 盲区反查（零贡献、零轴、未标注项与身份碰撞）
+
+仅看已算出的高贡献排序会系统性漏掉四类风险，需按以下路径反向排查：
+
+- **零贡献隐性缺项**：脱离占比排序，从真实工艺和元素守恒反问“产出 1 单位该产品，关键金属、能源、用水与特征排放从哪一层进入？改变工艺路线后新增了哪些必须解释的负担？”并读完目标流的完整定义与排除条款。
+- **零值与错轴核查**：用 `lca-check --methods`、`--require-methods` 核对 `name_mismatches`；看 `zero_axes_summary` 区分 `no_factor`（缺少表征因子、失辨别力，非真实为零）、`no_active_inventory` 与 `cancellation`。
+- **未标注高贡献项**：优先检查 `--materiality` 输出的 **`unannotated_contributors`**——高贡献前景或背景过程若未匹配到任何复核元数据，不会触发旧版 `gaps` 报警，必须人工或按证据登记补核其依据。
+- **版本与身份碰撞**：核对 `lca-check` 的 `identity_collisions`（同 `process_id@version` 在不同算例出现不同交换签名），排查原地覆写或未升版串数。
+
+---
+
+## 4. 伴随变化、跨产品一致与实质验收核查
+
+- **伴随变化检查**：每次校准或批量替换后运行 `bin/diff_models.py runs <旧算例> <新算例>`，同步扫一遍**全部影响轴**，区分“目标预期变化”与“缺少定量依据的伴随跳变”；对 TIDAS 过程用 `diff_models.py processes` 拆清 `source_only_changes`、`source_and_uncertainty_only_changes`、`amount_and_source_changes` 与 `in_place_same_version_edits`。
+- **跨产品一致性与共同源核查**：运行 `bin/cross_product.py`（可带 `--scale` 与 `--shared-facts`），分开观察直接参考过程与供应网络累计交换、共享过程覆盖的产品数（`product_count`）、供应者差异与未登记共享过程；单位或阶段不一致时不强行算比值。
+- **实质验收高于形式命中**：确认真实背景或关键修订落地时，核查冻结矩阵中的非零活动量与清单列投影，不以目录文本搜索到 UUID 或单份过程非零轴数替代实算核验。
+- **卫生检查与自检隔离**：导出前运行 `bin/lca-check --hygiene <目标目录> --registry enterprise/evidence-registry.json`。自检 JSON（`--self-eval-out`）、排查笔记与只读自质疑草稿统一保存在 `self_eval/`（权限 `0700`），不混入 `models/`、`evidence/` 或数值声明表。

@@ -44,5 +44,6 @@ bin/lca-release export-pkg 企业代号 v1 --out /path/to/pkg-v1 \
 - **权利过滤与审计留痕**：凡在 `enterprise/evidence-registry.json` 中标为 `external_upload_allowed: false` 的文件自动剔除，并记录至 `notes/excluded_restricted_sources.json`；默认排除 `self_eval/`（仅在显式指定 `--include-self-eval` 时收入 `self_eval/` 子目录）。
 - **脱敏轨迹导出**：读取冻结时间线快照的 `events.jsonl`，剥离本地绝对路径、凭据密钥与系统提示，输出标准化 `history/events.jsonl`，并在 `manifest.json["history"]["raw_session_sha256"]` 锚定原始快照事件哈希。
 - **原子卫生门禁**：导出前在同父级 `0700` 临时目录组装，并在原子重命名前强制执行 `hygiene_scan` 零泄露校验；存在任何泄露项立即中止且不写出目标目录。
+- **未归属模型隔离与接收方视角抽验**：当计划声明了 `expected_models` 时，`export-pkg` 默认只导出已声明的现行模型，将活跃任务下未声明的历史快照目录记录至 `notes/excluded_unassigned_models.json` 而不混标为当版基线。导出完成后，站在**只拿到交付包的外部接收方视角**抽检三项：① `manifest.json["models"]` 的算例总数与每行 `product`/`stage`/`scenario`/`revision` 标签是否准确；② `notes/excluded_unassigned_models.json` 与 `notes/excluded_restricted_sources.json` 是否符合预期；③ `declared_claims` 与 `notes/README.md` 是否完整保留了假设限定语（未把多因素联合差异缩写成单因素结论，也未把已失效的旧版概率或排序带入当前版本）。
 
 依据 [轨迹说明](../../docs/trajectory.md) 在修改前后用不同标签采集，同一任务继续列入，两次之间用 --related-to 建立关联。工具调用若只有指针，保留关键命令的脱敏参数、选择依据和可核输出文件。禁止用事后推测填补宿主缺失的记录。

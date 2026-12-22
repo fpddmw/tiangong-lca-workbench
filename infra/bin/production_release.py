@@ -775,6 +775,7 @@ def export_package(
     branch=None,
     include_self_eval=False,
     allow_empty_history=False,
+    include_unassigned=False,
 ):
     """Export a Minimal Stable Delivery Package from a verified frozen release."""
     from production_audit import hygiene_scan, sanitize_text
@@ -868,16 +869,91 @@ def export_package(
             (row["label"], row["directory"]): row
             for row in plan.get("expected_models", [])
         }
+        has_explicit_expected = bool(expected_map)
+        expected_dirs_by_label = {}
+        expected_claimed_files = set()
+        for row in plan.get("expected_models", []):
+            rlbl = row["label"]
+            expected_dirs_by_label.setdefault(rlbl, set()).add(row["directory"].rstrip("/"))
+            if row.get("values"):
+                expected_claimed_files.add((rlbl, row["values"]))
+            for dep in row.get("dependencies", []):
+                if isinstance(dep, dict) and dep.get("label") and dep.get("path"):
+                    expected_claimed_files.add((dep["label"], dep["path"]))
+
+        _BARE_WORK_MODEL_FILES = {
+            "prepared.json",
+            "result.json",
+            "calc_lcia.json",
+            "lcia_25.json",
+            "lcia.json",
+            "values.json",
+            "contributions.json",
+            "prepare_request.json",
+        }
         used_case_ids = set()
         exported_model_files = set()
         manifest_models = []
+        excluded_unassigned = []
+
+        def _suppress_unassigned_files(ulabel, udir):
+            dir_norm = udir.rstrip("/")
+            prefix = dir_norm + "/"
+            parts = Path(dir_norm).parts
+            exp_dirs = expected_dirs_by_label.get(ulabel, set())
+            is_ancestor = any(
+                ed == dir_norm or ed.startswith(prefix) for ed in exp_dirs
+            )
+            label_files = obj.get("files", {}).get(ulabel, {})
+            if len(parts) >= 4 and not is_ancestor:
+                for rel in label_files:
+                    if rel.startswith(prefix) and (ulabel, rel) not in expected_claimed_files:
+                        exported_model_files.add((ulabel, rel))
+            else:
+                out_prefix = prefix + "output/"
+                for rel in label_files:
+                    if (ulabel, rel) in expected_claimed_files:
+                        continue
+                    if rel.startswith(out_prefix):
+                        exported_model_files.add((ulabel, rel))
+                    elif rel.startswith(prefix):
+                        tail = rel[len(prefix):]
+                        if "/" not in tail and tail in _BARE_WORK_MODEL_FILES:
+                            exported_model_files.add((ulabel, rel))
+
         for m in obj.get("models", []):
-            if m.get("missing"):
-                continue
             label = m["label"]
             directory = m["directory"]
             layout = m["layout"]
             row = expected_map.get((label, directory))
+            if has_explicit_expected and row is None and not include_unassigned:
+                _suppress_unassigned_files(label, directory)
+                entry_ex = dict(
+                    label=label,
+                    directory=directory,
+                    task=m.get("task"),
+                    layout=layout,
+                    products=list(m.get("products") or []),
+                    reason="not_in_expected_models",
+                )
+                if m.get("missing"):
+                    entry_ex["missing"] = list(m["missing"])
+                excluded_unassigned.append(entry_ex)
+                continue
+            if m.get("missing"):
+                continue
+            if layout == "native":
+                triplets = (
+                    (directory + "/output/prepared.json", "prepared.json"),
+                    (directory + "/output/result.json", "result.json"),
+                    (directory + "/calc_lcia.json", "calc_lcia.json"),
+                )
+            else:
+                triplets = (
+                    (directory + "/prepared.json", "prepared.json"),
+                    (directory + "/result.json", "result.json"),
+                    (directory + "/lcia_25.json", "calc_lcia.json"),
+                )
             if row:
                 parts = [
                     str(row.get(k) or "").strip()
@@ -905,18 +981,6 @@ def export_package(
                 suffix_idx += 1
             used_case_ids.add(case_id)
 
-            if layout == "native":
-                triplets = (
-                    (directory + "/output/prepared.json", "prepared.json"),
-                    (directory + "/output/result.json", "result.json"),
-                    (directory + "/calc_lcia.json", "calc_lcia.json"),
-                )
-            else:
-                triplets = (
-                    (directory + "/prepared.json", "prepared.json"),
-                    (directory + "/result.json", "result.json"),
-                    (directory + "/lcia_25.json", "calc_lcia.json"),
-                )
             model_dir = staged / "models" / case_id
             model_dir.mkdir(parents=True, exist_ok=True)
             for src_rel, dst_name in triplets:
@@ -954,24 +1018,41 @@ def export_package(
                 (model_dir / "values.json").write_bytes(val_blob.read_bytes())
                 exported_model_files.add((label, val_rel))
                 has_values = True
-            if row and row.get("product"):
-                prod_val = str(row["product"]).strip()
-            elif m.get("products"):
-                prod_val = str(m["products"][0]).strip()
+            if row is not None:
+                if row.get("product"):
+                    prod_val = str(row["product"]).strip()
+                elif m.get("products"):
+                    prod_val = str(m["products"][0]).strip()
+                else:
+                    prod_val = str(plan["products"][0]["id"]).strip()
+                model_entry = dict(
+                    case=case_id,
+                    product=prod_val,
+                    directory=f"models/{case_id}",
+                    stage=(row.get("stage") or "").strip() or resolved_boundary,
+                    scenario=(row.get("scenario") or "").strip() or "baseline",
+                    role=(row.get("role") or "").strip() or "baseline",
+                    revision=(row.get("revision") or "").strip() or version,
+                )
             else:
-                prod_val = str(plan["products"][0]["id"]).strip()
-            model_entry = dict(
-                case=case_id,
-                product=prod_val,
-                directory=f"models/{case_id}",
-                stage=((row.get("stage") if row else "") or "").strip()
-                or resolved_boundary,
-                scenario=((row.get("scenario") if row else "") or "").strip()
-                or "baseline",
-                role=((row.get("role") if row else "") or "").strip() or "baseline",
-                revision=((row.get("revision") if row else "") or "").strip()
-                or version,
-            )
+                cand_prods = [str(x).strip() for x in (m.get("products") or []) if str(x).strip()]
+                prod_val = (
+                    cand_prods[0]
+                    if cand_prods
+                    else str(plan["products"][0]["id"]).strip()
+                )
+                model_entry = dict(
+                    case=case_id,
+                    product=prod_val,
+                    directory=f"models/{case_id}",
+                    stage="unassigned",
+                    scenario="unassigned",
+                    role="unassigned",
+                    revision="unassigned",
+                    unassigned=True,
+                )
+                if len(cand_prods) > 1:
+                    model_entry["candidate_products"] = cand_prods
             if has_values:
                 model_entry["values"] = f"models/{case_id}/values.json"
             manifest_models.append(model_entry)
@@ -1052,6 +1133,14 @@ def export_package(
                 dict(
                     schema="lca-excluded-sources/1",
                     excluded=excluded_restricted,
+                ),
+            )
+        if excluded_unassigned:
+            write(
+                staged / "notes" / "excluded_unassigned_models.json",
+                dict(
+                    schema="lca-excluded-unassigned-models/1",
+                    excluded=excluded_unassigned,
                 ),
             )
 
@@ -1191,6 +1280,7 @@ def export_package(
         release_sha256=release_sha,
         models=len(manifest_models),
         excluded_restricted=len(excluded_restricted),
+        excluded_unassigned=len(excluded_unassigned),
         events=len(sanitized_events),
         hygiene=scan,
     )
@@ -1254,6 +1344,11 @@ def main():
         action="store_true",
         help="allow exporting a timeline whose normalized events.jsonl is empty",
     )
+    exp.add_argument(
+        "--include-unassigned-models",
+        action="store_true",
+        help="export unassigned model directories not listed in expected_models (labeled unassigned)",
+    )
     a = parser.parse_args()
     try:
         if a.verb in ("freeze", "verify", "export-pkg"):
@@ -1292,6 +1387,7 @@ def main():
                 branch=a.branch,
                 include_self_eval=a.include_self_eval,
                 allow_empty_history=a.allow_empty_history,
+                include_unassigned=a.include_unassigned_models,
             )
         else:
             result = verify_and_register(p, a.version, a.sha256, a.alias)

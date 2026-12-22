@@ -4,15 +4,15 @@
 
 > **委托范围优先**：若当前工作区存在 `task.md` 与 `inputs/`，其目标、产品、边界、指标与预算高于 `docs/production-defaults.md` 的可选默认值。在隔离运行区操作 `bin/project.py`、`bin/trace.py`、`bin/lca-release` 时显式设置 `TIANGONG_LCA_PROJECTS_DIR="$PWD/projects"`，不读写外部仓的 `projects/`、`runs/`、`.env` 或历史会话。
 
-## 入口与开工
+## 入口与问题连续性
 
-只做讨论、读代码或整理文档时无需启动生产流程。开展生产、续做或委派子任务前，先说清这次工作要回答什么科学疑问、结果会改变交付中的哪句话；工具调试或格式修订完成后，回到原疑问核对哪些已回答、哪些仍开放。按需读取：
+只做讨论、读代码或整理文档时无需启动生产流程。开展生产、续做、汇总或派发子任务时，保持问题连续性：写清**当初为什么选中该对象（产品/比较与具体指标或物理疑问）、本次证据约束了哪部分、哪些判断仍保留为未知**。按需读取四个专职 Skill 与契约：
 
-- 主工作法、动作提问与多代理组织：[lca-production](skills/lca-production/SKILL.md)
-- 默认契约、证据权利与收束判据：[默认生产契约](docs/production-defaults.md)
-- 自检线索、观察工具与按需案例：[lca-production-review](skills/lca-production-review/SKILL.md) · [机器检查说明](docs/production-checks.md)
-- 项目目录与原生工具接手：[生产说明](docs/production.md) · [对齐协议](docs/alignment-protocol.md) · [科学数据规则](docs/data-rules.md) · [轨迹说明](docs/trajectory.md)
-- 本地正式冻结与交付包导出：[lca-production-release](skills/lca-production-release/SKILL.md)（`bin/lca-release`）
+- 主工作法、五原则与五阶段参考工作流：[lca-production](skills/lca-production/SKILL.md)
+- 建模与取证岔路口的专业决策方案：[lca-modeling-decisions](skills/lca-modeling-decisions/SKILL.md)
+- 结果诊断、比较分解与收束方案：[lca-production-review](skills/lca-production-review/SKILL.md) · [机器检查说明](docs/production-checks.md)
+- 本地正式冻结、接收方抽验与交付包导出：[lca-production-release](skills/lca-production-release/SKILL.md)（`bin/lca-release`）
+- 默认契约与操作手册：[默认生产契约](docs/production-defaults.md) · [生产说明](docs/production.md) · [对齐协议](docs/alignment-protocol.md) · [科学数据规则](docs/data-rules.md) · [轨迹说明](docs/trajectory.md)
 
 ## 自治推进与停机点
 

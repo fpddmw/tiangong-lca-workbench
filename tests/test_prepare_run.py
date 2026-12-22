@@ -98,8 +98,9 @@ class PrepareRunTests(unittest.TestCase):
         self.assertFalse((r0 / "work/.agents/skills/web-resource-acquire/scripts/tests").exists())
         self.assertTrue((r0 / "record/projects").is_dir())
 
-        # M1 has all 25 skills (5 default acquisition + 17 tiangong-lca + 3 local), self-contained bin/ & .control/
-        self.assertEqual(len(j1["visibility"]["work_skills"]), 25)
+        # M1 has all 26 skills (5 default acquisition + 17 tiangong-lca + 4 local), self-contained bin/ & .control/
+        self.assertEqual(len(j1["visibility"]["work_skills"]), 26)
+        self.assertIn("lca-modeling-decisions", j1["visibility"]["work_skills"])
         self.assertTrue((r1 / "work/AGENTS.md").is_file())
         self.assertTrue((r1 / "work/.control/flow-guardrails.json").is_file())
         self.assertTrue((r1 / "work/bin/gate.py").is_file())

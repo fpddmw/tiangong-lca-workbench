@@ -912,9 +912,20 @@ class ProductionCheck(unittest.TestCase):
 
         # Grid matched axis + secondary (non-primary) flow -> scoped_partial
         self.assertEqual(by_key[("ax_eco", "grid@1")]["coverage_scope"], "scoped_partial")
-        # Navigation summaries carry navigation_only=True
+        # Navigation summaries carry navigation_only=True and explicit peak trigger anchors
         self.assertTrue(all(g["navigation_only"] for g in mat["grouped_summary"]))
         self.assertTrue(all(p["navigation_only"] for p in mat["process_summary"]))
+        ps_by_proc = {p["process"]: p for p in mat["process_summary"]}
+        self.assertEqual(ps_by_proc["fg@1"]["peak_case"], "p8")
+        self.assertEqual(ps_by_proc["fg@1"]["peak_axis"], "ax_eut")
+        self.assertEqual(ps_by_proc["fg@1"]["peak_axis_name"], "Eutrophication, freshwater")
+        self.assertAlmostEqual(ps_by_proc["fg@1"]["peak_share"], 0.90, places=6)
+        self.assertEqual(ps_by_proc["fg@1"]["peak_driving_flow"]["key"], "p-water@03.00.004|Output|kg")
+        self.assertEqual(ps_by_proc["grid@1"]["peak_axis_name"], "Ecotoxicity, freshwater")
+        self.assertEqual(set(ps_by_proc["grid@1"]["peak_driving_flow"].keys()), {"axis", "key"})
+        # Deterministic tie-breaking: bms@1 has share=1.0 on ax_adpm, ax_gwp, ax_tox -> earliest sorted axis wins
+        self.assertEqual(ps_by_proc["bms@1"]["peak_axis"], "ax_adpm")
+        self.assertEqual(ps_by_proc["bms@1"]["peak_axis_name"], "Resource use, minerals and metals")
 
         # Verify scoped_match vs scoped_other when BMS declares covered_axes=["Climate change"]
         meta_scoped = {

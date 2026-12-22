@@ -221,7 +221,7 @@ class ExternalMethodsTests(unittest.TestCase):
         expected_ids = ["ai-agents-for-lca", "generic-native", "lciminer", "parakeet-bom", "sdai-lca-skills", "tiangong-multiproduct"]
         self.assertEqual(sorted(p.parent.name for p in (REPO_ROOT / "methods").glob("*/method.json")), expected_ids)
         expected_counts = {
-            "generic-native": 5, "tiangong-multiproduct": 25, "sdai-lca-skills": 33,
+            "generic-native": 5, "tiangong-multiproduct": 26, "sdai-lca-skills": 33,
             "parakeet-bom": 6, "ai-agents-for-lca": 6, "lciminer": 6,
         }
         for mid in expected_ids:
@@ -235,6 +235,7 @@ class ExternalMethodsTests(unittest.TestCase):
             self.assertTrue(res["method"]["content_sha256"])
             if mid != "tiangong-multiproduct":
                 self.assertNotIn("lca-production", rj["visibility"]["work_skills"])
+                self.assertNotIn("lca-modeling-decisions", rj["visibility"]["work_skills"])
                 self.assertNotIn("process-automated-builder", rj["visibility"]["work_skills"])
 
     def test_sdai_workspace_bridge_25_axis_and_neutral_export(self):

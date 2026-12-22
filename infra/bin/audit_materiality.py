@@ -337,6 +337,11 @@ def check_materiality(cases, *, evidence_meta=None, threshold=0.05):
                         axes={},
                         primary_flows=set(),
                         max_share=0.0,
+                        peak_share=-1.0,
+                        peak_case=None,
+                        peak_axis=None,
+                        peak_axis_name=None,
+                        peak_driving_flow=None,
                         min_top3_coverage=None,
                         max_residual_share=None,
                         evidence_levels=set(),
@@ -349,6 +354,12 @@ def check_materiality(cases, *, evidence_meta=None, threshold=0.05):
                 pb["cases"].add(case_key)
                 pb["primary_flows"].add(primary_key)
                 pb["max_share"] = max(pb["max_share"], share)
+                if share > pb["peak_share"]:
+                    pb["peak_share"] = share
+                    pb["peak_case"] = case_key
+                    pb["peak_axis"] = mid
+                    pb["peak_axis_name"] = axis_name
+                    pb["peak_driving_flow"] = primary_flow_identity
                 pax = pb["axes"].get(mid)
                 if pax is None:
                     pb["axes"][mid] = dict(axis=mid, name=axis_name, max_share=share, row_count=1)
@@ -444,6 +455,11 @@ def check_materiality(cases, *, evidence_meta=None, threshold=0.05):
                 axes=axes_list,
                 distinct_primary_flows=len(pb["primary_flows"]),
                 max_share=pb["max_share"],
+                peak_case=pb["peak_case"],
+                peak_axis=pb["peak_axis"],
+                peak_axis_name=pb["peak_axis_name"],
+                peak_share=pb["peak_share"] if pb["peak_share"] >= 0 else None,
+                peak_driving_flow=pb["peak_driving_flow"],
                 min_top3_coverage=pb["min_top3_coverage"],
                 max_residual_share=pb["max_residual_share"],
                 evidence_level=_single_or_sorted(pb["evidence_levels"]),

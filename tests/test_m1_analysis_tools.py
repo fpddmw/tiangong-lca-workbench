@@ -405,10 +405,19 @@ class M1AnalysisToolsTest(unittest.TestCase):
         )
         self.assertTrue((out / "work/bin/diff_models.py").is_file())
         self.assertTrue((out / "work/bin/cross_product.py").is_file())
-        refs_dir = out / "work/skills/lca-production-review/references"
-        self.assertTrue(refs_dir.is_dir())
-        self.assertEqual(len(list(refs_dir.glob("*.md"))), 5)
-        # Ensure generic-native does NOT receive M1 tools
+        for skill_name in (
+            "lca-production",
+            "lca-modeling-decisions",
+            "lca-production-review",
+            "lca-production-release",
+        ):
+            self.assertTrue(
+                (out / "work/skills" / skill_name / "SKILL.md").is_file(),
+                f"missing M1 skill: {skill_name}",
+            )
+        # Enterprise case library has been removed from M1 production repo
+        self.assertFalse((out / "work/skills/lca-production-review/references").exists())
+        # Ensure generic-native does NOT receive M1 tools or M1 decision skills
         out_m0 = self.root / "ws_m0"
         pr.prepare_run(
             method_id="generic-native",
@@ -420,6 +429,7 @@ class M1AnalysisToolsTest(unittest.TestCase):
         )
         self.assertFalse((out_m0 / "work/bin/diff_models.py").exists())
         self.assertFalse((out_m0 / "work/bin/cross_product.py").exists())
+        self.assertFalse((out_m0 / "work/skills/lca-modeling-decisions").exists())
 
     def test_cross_product_normalizes_by_reference_exchange_amount_and_guards(self):
         # Reference exchange amount (1000 MJ) != demand (3.6 MJ); non-ref supplier ref amount (10 MJ) != 1.0

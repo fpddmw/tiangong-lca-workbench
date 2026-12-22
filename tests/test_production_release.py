@@ -516,6 +516,7 @@ class Release(unittest.TestCase):
             "runs/t_long/work/m_a",
             "runs/t_long/work/m_b",
             "runs/t_multi/work/m_shared",
+            "runs/t_multi/work/m_aborted/output",
             "trajectory/t0",
             "trajectory/_files",
         ):
@@ -537,6 +538,10 @@ class Release(unittest.TestCase):
             "runs/t_multi/work/m_shared/prepared.json": prep_b,
             "runs/t_multi/work/m_shared/result.json": res_b,
             "runs/t_multi/work/m_shared/lcia_25.json": lcia_b,
+            "runs/t_multi/work/m_shared/values.json": values_b,
+            "runs/t_multi/work/m_shared/contributions.json": b'{"items": []}\n',
+            "runs/t_multi/work/m_aborted/output/prepared.json": prep_b,
+            "runs/t_multi/work/m_aborted/output/result.json": res_b,
         }
         manifest_files = {}
         for rel_path, content in archived_files.items():
@@ -659,8 +664,9 @@ class Release(unittest.TestCase):
         self.assertFalse((out_plan / "history").exists())
 
         # M2.3: case_id truncated to <= 80 base and <= 90 total (including _2 suffix)
+        # Default export with non-empty expected_models excludes unassigned t_multi/m_shared (no fake P2/baseline/v1)
         ident_re = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,89}")
-        self.assertEqual(len(mf["models"]), 3)
+        self.assertEqual(len(mf["models"]), 2)
         for m_row in mf["models"]:
             self.assertLessEqual(len(m_row["case"]), 90)
             self.assertRegex(m_row["case"], ident_re)
@@ -669,6 +675,25 @@ class Release(unittest.TestCase):
         self.assertLessEqual(len(long_rows[0]["case"]), 80)
         self.assertTrue(long_rows[1]["case"].endswith("_2"))
         self.assertLessEqual(len(long_rows[1]["case"]), 82)
+        excl_un = json.loads((out_plan / "notes/excluded_unassigned_models.json").read_text(encoding="utf-8"))
+        self.assertEqual(excl_un["schema"], "lca-excluded-unassigned-models/1")
+        excl_by_dir = {e["directory"]: e for e in excl_un["excluded"]}
+        self.assertEqual(
+            set(excl_by_dir.keys()),
+            {"runs/t_multi/work/m_shared", "runs/t_multi/work/m_aborted"},
+        )
+        self.assertIn(
+            "runs/t_multi/work/m_aborted/calc_lcia.json",
+            excl_by_dir["runs/t_multi/work/m_aborted"].get("missing", []),
+        )
+        for leaked in (
+            "evidence/runs/t_multi/work/m_shared/prepared.json",
+            "evidence/runs/t_multi/work/m_shared/values.json",
+            "evidence/runs/t_multi/work/m_shared/contributions.json",
+            "evidence/runs/t_multi/work/m_aborted/output/prepared.json",
+            "evidence/runs/t_multi/work/m_aborted/output/result.json",
+        ):
+            self.assertFalse((out_plan / leaked).exists(), f"leaked into evidence: {leaked}")
 
         # H3: values path included when values.json written, omitted otherwise
         with_vals = [r for r in long_rows if r["role"] == "baseline"][0]
@@ -677,11 +702,49 @@ class Release(unittest.TestCase):
         self.assertTrue((out_plan / with_vals["values"]).is_file())
         self.assertNotIn("values", without_vals)
 
-        # M2.4: unmapped multi-product model gets single valid product & stage=resolved_boundary
-        multi_row = [r for r in mf["models"] if r["product"] != long_prod][0]
+        # Opt-in --include-unassigned-models exports m_shared honestly labeled unassigned (never fake baseline/v1)
+        out_inc = self.p / "exported_beta_with_unassigned"
+        proc_inc = subprocess.run(
+            [
+                sys.executable,
+                str(bin_dir / "production_release.py"),
+                "export-pkg",
+                "beta",
+                "v1",
+                "--out",
+                str(out_inc),
+                "--include-unassigned-models",
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        self.assertEqual(proc_inc.returncode, 0, proc_inc.stderr)
+        mf_inc = json.loads((out_inc / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(mf_inc["models"]), 3)
+        multi_row = [r for r in mf_inc["models"] if r["product"] != long_prod][0]
         self.assertEqual(multi_row["product"], "P2")
         self.assertNotIn(",", multi_row["product"])
-        self.assertEqual(multi_row["stage"], "cradle-to-gate")
+        self.assertEqual(multi_row["candidate_products"], ["P2", "P3"])
+        self.assertEqual(multi_row["stage"], "unassigned")
+        self.assertEqual(multi_row["scenario"], "unassigned")
+        self.assertEqual(multi_row["role"], "unassigned")
+        self.assertEqual(multi_row["revision"], "unassigned")
+        self.assertTrue(multi_row["unassigned"])
+
+        # Legacy plan with empty expected_models=[] exports available complete models honestly as unassigned
+        plan_empty_exp = json.loads(json.dumps(plan))
+        plan_empty_exp["release"]["version"] = "v3"
+        plan_empty_exp["expected_models"] = []
+        rel.freeze(proj, "v3", plan_empty_exp)
+        out_legacy = self.p / "exported_beta_legacy_v3"
+        res_leg = rel.export_package(proj, "v3", out_legacy)
+        self.assertEqual(res_leg["models"], 3)
+        self.assertEqual(res_leg["excluded_unassigned"], 0)
+        mf_leg = json.loads((out_legacy / "manifest.json").read_text(encoding="utf-8"))
+        self.assertTrue(all(r.get("unassigned") is True and r["role"] == "unassigned" for r in mf_leg["models"]))
+        valid_prods = {long_prod, "P2", "P3"}
+        self.assertTrue(all(r["product"] in valid_prods for r in mf_leg["models"]))
 
         # M2.5: declared_claims normalized cleanly
         self.assertEqual(

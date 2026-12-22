@@ -2,7 +2,7 @@
 
 主会话贯穿企业项目。第一件事是把最终想回答的问题写清楚，例如哪些产品能做厂门核算，哪些差异可以解释。把任务原话留在 `brief.md`，另列对象、参考期、厂址、单位、系统边界、可用资料、交付上限和未决项。补记实际模型、天工 CLI、工具版本及可用资料。
 
-生产与复查可按问题选用 [默认生产契约](production-defaults.md)、[生产 Skill](../skills/lca-production/SKILL.md)、[复核 Skill](../skills/lca-production-review/SKILL.md) 及[机器检查和数值交付](production-checks.md)。后文的步骤是工作示例。产品选择、工具组合、任务拆分和代码组织依委托与证据确定。
+生产与复查可按问题选用 [默认生产契约](production-defaults.md)、[生产 Skill](../skills/lca-production/SKILL.md)、[建模决策 Skill](../skills/lca-modeling-decisions/SKILL.md)、[复核 Skill](../skills/lca-production-review/SKILL.md) 及[机器检查和数值交付](production-checks.md)。后文的步骤是工作示例。产品选择、工具组合、任务拆分和代码组织依委托与证据确定。
 
 ## 1　先查企业再拆工作
 

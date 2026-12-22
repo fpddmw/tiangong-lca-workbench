@@ -13,10 +13,11 @@
 | 想解决的问题 | 从这里开始 |
 | --- | --- |
 | 一句话启动默认契约、溯源权利与科研收束判据 | [默认生产契约](docs/production-defaults.md) |
-| 调查、选品、建模、复算与交付工作法 | [lca-production](skills/lca-production/SKILL.md) · [生产说明](docs/production.md) · [科学数据规则](docs/data-rules.md) |
-| 生产期科学自检、重要性/卫生检查与数值交付 | [lca-production-review](skills/lca-production-review/SKILL.md) · [数值交付与检查约定](docs/production-checks.md) |
+| 原则、五阶段参考工作流、任务拆分与问题保持 | [lca-production](skills/lca-production/SKILL.md) · [生产说明](docs/production.md) · [科学数据规则](docs/data-rules.md) |
+| 参数取证、背景替换、企业总账、回收与情景决策方案 | [lca-modeling-decisions](skills/lca-modeling-decisions/SKILL.md) |
+| 结果诊断、比较分解、伴随变化核查与数值交付 | [lca-production-review](skills/lca-production-review/SKILL.md) · [数值交付与检查约定](docs/production-checks.md) |
 | 交接、续做、轨迹采集与回查 | [原生会话与轨迹](docs/trajectory.md) |
-| 多轮版本整理、冻结交付、交付包导出与索引登记 | [lca-production-release](skills/lca-production-release/SKILL.md)（`bin/lca-release`） |
+| 多轮版本整理、接收方抽验、冻结交付与交付包导出 | [lca-production-release](skills/lca-production-release/SKILL.md)（`bin/lca-release`） |
 | 公共 CLI、数据库与求解器操作说明 | `common-capabilities.md`（运行工作区内） |
 
 ## 文件放在哪里
