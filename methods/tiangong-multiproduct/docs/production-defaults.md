@@ -35,17 +35,21 @@
    ```json
    {
      "schema": "lca-remediation-backlog/1",
+     "study_id": "demo-v1",
      "company": "示例企业",
-     "version": "v1",
+     "production_version": "v1",
+     "evaluator_version": "7.1.0",
      "items": [
        {
          "id": "REM-001",
-         "aspect_id": "A2",
+         "aspect_id": "II_completeness",
          "standard_refs": ["ISO14044-4.2.3.6", "PEF-4.6"],
          "products": ["P1"],
          "severity": "S3",
          "impact_share_est": 0.24,
-         "root_cause": "材料上游使用全球均值的背景代理且未做进一步核查",
+         "root_cause": "background_db_gap",
+         "issue_type": "finding:incomplete",
+         "summary": "材料上游使用全球均值的背景代理且未做进一步核查",
          "remediation_action": "检索本土工艺/环评披露或通过 --background 比选替换更匹配过程",
          "refs": ["models/P1__A1-C4__baseline/prepared.json"]
        }
@@ -53,8 +57,15 @@
    }
    ```
 
-   `severity` 取值 `S3|SU|S2|S1|S0`（依次为阻断/关键缺口、不确定性待核、重要缺陷、一般改进、提示性记录）。
-2. **排序与实质修订**：按 `severity` 与对核心结论的影响排序，开展补证、前景修订、背景重选或结构修复；保留仍然成立的旧认识，不把无关修改混入同一版本。
+   `severity` 取值 `S3|SU|S2|S1|S0`（依次为阻断/关键缺口、不确定性待核、重要缺陷、一般改进、提示性记录）；`aspect_id` 取 6 个规范键（`I_significance` / `II_completeness` / `III_data_quality` / `IV_modelling` / `V_uncertainty` / `VI_enterprise_consistency`）；`root_cause` 取 4 个规范枚举（`foreground_evidence_gap` / `foreground_modeling_error` / `background_db_gap` / `unspecified`）。
+2. **按 `root_cause × aspect_id` 分流与实质修订**（按 `severity` 与 `impact_share_est` 排序，保留仍然成立的旧认识，不把无关修改混入同一版本）：
+
+   | `root_cause` / 触发方面 | 优先分流至 M1 决策方案与工具 | 避免的误区 |
+   |---|---|---|
+   | `foreground_evidence_gap`（常涉 `II`/`III`/`VI`） | [lca-modeling-decisions](../skills/lca-modeling-decisions/SKILL.md) 第 1、3 节（原件四要素拆解、物理夹逼）+ [lca-production-review](../skills/lca-production-review/SKILL.md) 第 1–2 节（按主张形式与物理临界量定调查深度） | 切忌无视原件口径硬凑点值；若确属 `not_disclosed`/`access_restricted`，诚实收窄断言 |
+   | `foreground_modeling_error`（常涉 `II`/`IV`/`V`） | [lca-modeling-decisions](../skills/lca-modeling-decisions/SKILL.md) 第 4–6 节（多功能/回收分离、修订分流、随机配对与 1:1 过桥边）+ `bin/diff_models.py` 全轴反查 | 切忌原地覆写未升版或换 UUID 破坏配对；修改后必查伴随偏移与旧真知保持 |
+   | `background_db_gap`（常涉 `I`/`II`/`III`） | [lca-modeling-decisions](../skills/lca-modeling-decisions/SKILL.md) 第 2 节（分层替换 / 补工序拼接 / 保主基线设情景 / 收窄边界）+ `lca-check --background` | **绝不因背景缺口编造基本流或展平隐匿边界**，优先分层替代、设情景或收窄声明 |
+   | `VI_enterprise_consistency` / 共享参数 | `bin/project.py shared-fact set/ack` + `bin/cross_product.py` 跨产品联合校验 | 避免总账反推循环自洽或漏登共享事实受影响产品 |
 3. **共享事实联动**：凡涉及企业共用参数变更，通过 `bin/project.py shared-fact set` 更新 `enterprise/shared-facts.json`（核心值/单位/来源变更自动标记新旧 `products` 并集 `needs_recheck`，仅改覆盖产品自动标记增删差集），复算后 `shared-fact ack` 销号。
 4. **自检与升版冻结**：运行 `bin/lca-check`（含 `--hygiene`，按需配合 `--materiality`）、`bin/diff_models.py` 与 `bin/gate.py --strict`，用新标签 `bin/trace.py capture --related-to <旧标签>` 留痕，再用 `bin/lca-release` 冻结 `vN+1` 并按需 `export-pkg`。
 

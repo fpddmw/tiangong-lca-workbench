@@ -961,3 +961,24 @@ class Release(unittest.TestCase):
             rel._plan_advisories({"background_db": {"name": "tiangong-2026.11", "snapshot": "2026-12"}}),
             [],
         )
+
+    def test_normalize_declared_claims_mirrors_claim_type_and_evidence_refs(self):
+        norm = rel._normalize_declared_claims(
+            [
+                {
+                    "id": "CLM-1",
+                    "claim_text": "Comparison claim",
+                    "products": ["p"],
+                    "claim_type": "conditional_internal_comparison",
+                    "evidence_refs": ["enterprise/sources/table.json"],
+                }
+            ],
+            ["p"],
+        )
+        self.assertEqual(norm[0]["kind"], "conditional_internal_comparison")
+        self.assertEqual(norm[0]["evidence_refs"], ["enterprise/sources/table.json"])
+        with self.assertRaises(ValueError):
+            rel._normalize_declared_claims(
+                [{"id": "CLM-2", "claim_text": "bad", "products": ["p"], "evidence_refs": [""]}],
+                ["p"],
+            )

@@ -1,6 +1,6 @@
 # 企业多产品 LCA 生产方法（`tiangong-multiproduct`）
 
-本目录为 M1 主线生产方法本体（原地演进）。三仓分工：本仓负责数据生产、工程自检与本地冻结交接，独立科学评价交由外部评价仓 `tiangong-lca-evaluation` 只读接收，跨轮复盘与方法研究归独立研究仓。
+本目录为 M1 主线生产方法本体（原地演进）。双仓分工：本仓负责数据生产、工程自检与本地冻结交接；外部只读评测与基准仓 `tiangong-lca-evaluation`（v7.1 / v8，已合入原归档研究仓 `tiangong-lca-research`）负责 Layer 2 独立科学盲评与 Layer 3 B³AE 跨方法基准研究。
 
 > **委托范围优先**：若当前工作区存在 `task.md` 与 `inputs/`，其目标、产品、边界、指标与预算高于 `docs/production-defaults.md` 的可选默认值。在隔离运行区操作 `bin/project.py`、`bin/trace.py`、`bin/lca-release` 时显式设置 `TIANGONG_LCA_PROJECTS_DIR="$PWD/projects"`，不读写外部仓的 `projects/`、`runs/`、`.env` 或历史会话。
 

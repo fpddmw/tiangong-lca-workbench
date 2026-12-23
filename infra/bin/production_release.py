@@ -771,6 +771,16 @@ def _normalize_declared_claims(raw_claims, valid_products):
             if p_clean not in clean_prods:
                 clean_prods.append(p_clean)
         entry["products"] = clean_prods
+        if not entry.get("kind") and isinstance(entry.get("claim_type"), str) and entry["claim_type"].strip():
+            entry["kind"] = entry["claim_type"].strip()
+        if "evidence_refs" in entry and entry["evidence_refs"] is not None:
+            raw_erefs = entry["evidence_refs"]
+            check(
+                isinstance(raw_erefs, list)
+                and all(isinstance(r, str) and bool(r.strip()) for r in raw_erefs),
+                f"declared_claims entry {claim_id!r} has invalid evidence_refs",
+            )
+            entry["evidence_refs"] = [r.strip() for r in raw_erefs]
         normalized.append(entry)
     return normalized
 

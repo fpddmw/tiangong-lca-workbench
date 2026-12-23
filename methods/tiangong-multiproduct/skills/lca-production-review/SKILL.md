@@ -54,3 +54,4 @@ description: 对在制 LCA 计算结果、多产品横向对比与版本修订�
 - **跨产品一致性与共同源核查**：运行 `bin/cross_product.py`（可带 `--scale` 与 `--shared-facts`），分开观察直接参考过程与供应网络累计交换、共享过程覆盖的产品数（`product_count`）、供应者差异与未登记共享过程；单位或阶段不一致时不强行算比值。
 - **实质验收高于形式命中**：确认真实背景或关键修订落地时，核查冻结矩阵中的非零活动量与清单列投影，不以目录文本搜索到 UUID 或单份过程非零轴数替代实算核验。
 - **卫生检查与自检隔离**：导出前运行 `bin/lca-check --hygiene <目标目录> --registry enterprise/evidence-registry.json`。自检 JSON（`--self-eval-out`）、排查笔记与只读自质疑草稿统一保存在 `self_eval/`（权限 `0700`），不混入 `models/`、`evidence/` 或数值声明表。
+- **外部盲评整改清单分流（Round 2 / `vN → vN+1`）**：只读摄取外部 `remediation_backlog.json`（`lca-remediation-backlog/1`）时，先按 `severity` 与 `impact_share_est` 排序，再按 `root_cause`（`foreground_evidence_gap` / `foreground_modeling_error` / `background_db_gap`）与 `aspect_id`（`I_significance`–`VI_enterprise_consistency`）路由至 [默认生产契约](../../docs/production-defaults.md) 第 2 节对照表与 [lca-modeling-decisions](../lca-modeling-decisions/SKILL.md) 对应岔路口；`background_db_gap` 优先走分层替换、设边界情景或收窄断言，绝不硬凑数据。

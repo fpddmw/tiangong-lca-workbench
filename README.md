@@ -14,7 +14,7 @@
 
 ## 本仓职责
 
-本仓承载真实生产、不同方法和原始工作记录。公共底座在 `infra/`，各方法在 [methods/](methods/README.md)。独立评价仓 `tiangong-lca-evaluation` 只读接收 `lca-delivery-pkg/1`，对照国际和国家标准，从六个方面评价数据质量及适用范围。研究仓结合评价、交付版本与轨迹复盘决策、比较方法、研究 B³AE。早期[研究蓝图](docs/research-plan.md)保留为历史讨论稿。
+本仓承载真实生产、不同方法和原始工作记录。公共底座在 `infra/`，各方法在 [methods/](methods/README.md)。外部只读评测与基准仓 `tiangong-lca-evaluation`（v7.1 / v8，已合入原归档研究仓 `tiangong-lca-research`）只读接收 `lca-delivery-pkg/1`（或 `lca-handoff/1` + `lca-release/1`），在 Layer 2 对照国际和国家标准从六大方面盲评数据质量及适用范围，在 Layer 3 结合交付版本、脱敏轨迹与 `record/run.json` 开展 B³AE 跨方法科学基准评测、决策复盘与动态 BAE 沉淀。早期[研究蓝图](docs/research-plan.md)保留为历史讨论稿。
 
 ## 目录结构
 

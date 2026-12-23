@@ -4,7 +4,7 @@
 
 ## 职责与红线
 
-1. **三仓职责分离**：本仓仅负责 LCA 数据生产、工程自检、轨迹留存与本地冻结交接（`lca-delivery-pkg/1`）；**禁止在本仓启动或委派正式独立科学评价（六大评价方面 × 国际/国家标准）、LLM Judge 或 B³AE 基准裁决**，这些由外部只读评价仓 `tiangong-lca-evaluation` 与研究仓负责。
+1. **双仓职责分离**：本仓仅负责 LCA 数据生产、工程自检、轨迹留存与本地冻结交接（`lca-handoff/1` + `lca-release/1` 与 `lca-delivery-pkg/1`）；**禁止在本仓启动或委派正式独立科学评价（Layer 2 六大评价方面 × 国际/国家标准）、LLM Judge 或 Layer 3 B³AE 基准裁决**，这些统一由外部只读评测与基准仓 `tiangong-lca-evaluation`（v7.1 / v8，已承接原归档研究仓 `tiangong-lca-research`）负责。
 2. **底座与 Method 物理分离**：公共操作说明、默认信息获取工具与归档/导出底座归 `infra/`；每个生产方法完整自包含在 `methods/<id>/`（如 [methods/tiangong-multiproduct/AGENTS.md](methods/tiangong-multiproduct/AGENTS.md)）。不得把某个 Method 的领域规则写进 `infra/`，也不得把 Agent 运行中自建的脚本自动提升为公共能力。
 3. **锁定与隔离边界**：禁止篡改 `skills-lock.json` 锁定的 253 个上游 Skill 内容；禁止提交 `projects/`、`workspace/`、`runs/`、`.env`、`.secrets/` 或任何 `*.local.json`；未经明确授权不执行远端写入、共享流创建、对外发布或 `git push`。
 4. **验证纪律**：改动底座或测试后运行 `make check && make test`。

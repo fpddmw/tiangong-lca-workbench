@@ -15,7 +15,7 @@
 
 ## 2. 实验协议与外部干预边界
 
-为确保跨 Method 对比的因果归因干净，将两类运行显式分开（沿用既有 `record/human_log.jsonl`、原生会话轨迹与研究仓 `runs.json` 登记，不新增表单字段）：
+为确保跨 Method 对比的因果归因干净，将两类运行显式分开（沿用既有 `record/run.json["info_boundary"]`、`record/human_log.jsonl`、原生会话轨迹与评测仓 Layer 3 `runs.json` / `bench` 登记，不新增表单字段）：
 
 1. **协议 A · 跨 Method 公平主实验（零外部科学引导）**：
    - **Round 1（冷启动）**：全部 6 个 Method 接收逐字节一致的极简 `task.md` 与 `inputs/`；**人类与运行在被测 Method 之外的外部主代理/编排器**均只承担纯运维（环境、登录、超时与留痕），不替被测 Method 拆分任务、不点名待补代理清单、不代做科学审稿，也不代选技术路线或改写数据。
@@ -77,29 +77,34 @@ python3 infra/bin/prepare_run.py --method generic-native \
 # 其余方法替换 --method：tiangong-multiproduct | sdai-lca-skills | parakeet-bom | ai-agents-for-lca | lciminer
 # 注：--protocol / --model / --reasoning-effort / --network-mode 均仅记入仓外 record/run.json["info_boundary"]，不侵入 work/ 或任何 Method 本体
 
-# 2. 初始化独立项目根（M1 用 $ROOT/<run>/work/projects；其余 5 个用 $ROOT/<run>/record/projects）
+# 2. 初始化独立项目根
+#    - M1 (`work_projects`): RUN_PROJECTS="$ROOT/<run>/work/projects"（M1 会在其中建任务，另加 assets 存档额外脚本）
+#    - 其余 5 法 (`operator_record`): RUN_PROJECTS="$ROOT/<run>/record/projects"（只需建 main 任务承接同步产物与模型）
 (
   set -eu; export TIANGONG_LCA_PROJECTS_DIR="$RUN_PROJECTS"
   python3 infra/bin/project.py init enterprise "$(head -n 1 "$INPUT/task.md")"
   python3 infra/bin/project.py add enterprise main "企业级多产品交付" --delivery candidate
-  python3 infra/bin/project.py add enterprise assets "自建资产历史归档" --delivery report
+  # 若为 M1 可额外建 assets 任务存档 work/ 中非项目区脚本：
+  # python3 infra/bin/project.py add enterprise assets "自建资产历史归档" --delivery report
 )
 ```
 
 - **启动原生会话**：用全新顶层会话只打开 `$ROOT/<run>/work`，发送同一委托：`请按 task.md 和 inputs/ 中的本轮材料完成委托，成果保存在本工作区，保留依据、可复算文件和未解决的问题。`
 
 ```sh
-# 3. 记录人类交互（可选，按实际发生）、同步自建资产并自动捕获全部任务/子会话
+# 3. 记录人类交互（可选，按实际发生）、同步自建资产并捕获全部任务/子会话
 python3 infra/bin/prepare_run.py --log-human "$ROOT/R017" \
   --turn 0 --kind goal_setting --minutes 2.5 --summary "下发企业级多产品初始委托"
-python3 infra/bin/prepare_run.py --sync-assets "$ROOT/R017" enterprise
+# 其余 5 法用 --assets-task main 同步 work/ 到 main 任务（在 plan.json["expected_models"] 显式指明模型目录）；
+# M1 同步额外仓外脚本到默认 --assets-task assets：
+python3 infra/bin/prepare_run.py --sync-assets "$ROOT/R017" enterprise --assets-task main
 (
   set -eu; export TIANGONG_LCA_PROJECTS_DIR="$RUN_PROJECTS"
   python3 infra/bin/trace.py capture enterprise s0 --host <codex|agy> --thread "$MAIN_ID" --all-tasks --auto-children
   python3 infra/bin/trace.py verify enterprise
 )
 
-# 4. 冻结并导出统一交付包（experiment 分支）
+# 4. 冻结并导出统一交付包（experiment 分支），交评测仓 Layer 2 盲评 + Layer 3 B³AE 基准
 (
   set -eu; export TIANGONG_LCA_PROJECTS_DIR="$RUN_PROJECTS"
   infra/bin/lca-release inventory enterprise
@@ -109,6 +114,9 @@ python3 infra/bin/prepare_run.py --sync-assets "$ROOT/R017" enterprise
   infra/bin/lca-release export-pkg enterprise v1 --out "$ROOT/R017/delivery/v1" --branch experiment
   infra/bin/lca-check --hygiene "$ROOT/R017/delivery/v1" --registry "$RUN_PROJECTS/enterprise/enterprise/evidence-registry.json"
 )
+# 5. 送评测仓（只读）：
+#    - Layer 2 单交付盲评：bin/lca-eval intake --dir "$ROOT/R017/delivery/v1" --study <study_id>
+#    - Layer 3 B³AE 跨方法基准：将 $ROOT/R017/delivery/v1 与 record/{run.json,human_log.jsonl} 只读传入 evaluation.benchmark.views 与 bin/lca-eval bench
 ```
 
 - **`plan.timeline` 与评价仓 `history/events.jsonl`**：
