@@ -403,8 +403,13 @@ class M1AnalysisToolsTest(unittest.TestCase):
             out_dir=out,
             probe_env=False,
         )
-        self.assertTrue((out / "work/bin/diff_models.py").is_file())
-        self.assertTrue((out / "work/bin/cross_product.py").is_file())
+        self.assertEqual(sorted(p.name for p in (out / "work/bin").iterdir()), ["_lib", "lca-work"])
+        self.assertTrue((out / "work/bin/_lib/diff_models.py").is_file())
+        self.assertTrue((out / "work/bin/_lib/cross_product.py").is_file())
+        self.assertTrue((out / "work/bin/_lib/gate.py").is_file())
+        self.assertTrue((out / "work/bin/_lib/persist.py").is_file())
+        self.assertFalse((out / "work/skills").exists())
+        self.assertTrue((out / "work/.agents/skills/lca-production-review/references/checks-cli.md").is_file())
         for skill_name in (
             "lca-production",
             "lca-modeling-decisions",
@@ -412,11 +417,11 @@ class M1AnalysisToolsTest(unittest.TestCase):
             "lca-production-release",
         ):
             self.assertTrue(
-                (out / "work/skills" / skill_name / "SKILL.md").is_file(),
+                (out / "work/.agents/skills" / skill_name / "SKILL.md").is_file(),
                 f"missing M1 skill: {skill_name}",
             )
         # Enterprise case library has been removed from M1 production repo
-        self.assertFalse((out / "work/skills/lca-production-review/references").exists())
+        self.assertFalse((out / "work/.agents/skills/lca-production-review/references/chint-case.md").exists())
         # Ensure generic-native does NOT receive M1 tools or M1 decision skills
         out_m0 = self.root / "ws_m0"
         pr.prepare_run(
@@ -427,9 +432,91 @@ class M1AnalysisToolsTest(unittest.TestCase):
             out_dir=out_m0,
             probe_env=False,
         )
-        self.assertFalse((out_m0 / "work/bin/diff_models.py").exists())
-        self.assertFalse((out_m0 / "work/bin/cross_product.py").exists())
-        self.assertFalse((out_m0 / "work/skills/lca-modeling-decisions").exists())
+        self.assertFalse((out_m0 / "work/bin").exists())
+        self.assertFalse((out_m0 / "work/.agents/skills/lca-modeling-decisions").exists())
+        self.assertFalse((out_m0 / "work/skills").exists())
+
+    def test_lca_work_unified_cli_subcommands(self):
+        import os
+
+        lca_work = M1_BIN / "lca-work"
+        clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        clean_env["PYTHON"] = sys.executable
+
+        # Top-level and compare help
+        top = subprocess.run([str(lca_work), "--help"], env=clean_env, capture_output=True, text=True)
+        self.assertEqual(top.returncode, 0, top.stderr)
+        for sub in ("project", "inspect", "compare", "gate", "release", "persist"):
+            self.assertIn(sub, top.stdout)
+
+        # Unknown command returns exit code 2
+        bad = subprocess.run([str(lca_work), "no-such-cmd"], env=clean_env, capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 2)
+        bad_cmp = subprocess.run([str(lca_work), "compare", "bogus"], env=clean_env, capture_output=True, text=True)
+        self.assertEqual(bad_cmp.returncode, 2)
+        pers_help = subprocess.run([str(lca_work), "persist", "--help"], env=clean_env, capture_output=True, text=True)
+        self.assertEqual(pers_help.returncode, 0, pers_help.stderr)
+        runs_help = subprocess.run([str(lca_work), "compare", "runs", "--help"], env=clean_env, capture_output=True, text=True)
+        self.assertEqual(runs_help.returncode, 0, runs_help.stderr)
+        self.assertNotIn("runs runs", runs_help.stdout)
+
+        # Compare runs / processes / cross via unified CLI
+        base = _make_run(self.root / "lw_base", elec_amount=10.0)
+        other = _make_run(self.root / "lw_other", elec_amount=12.0)
+        r_diff = subprocess.run(
+            [str(lca_work), "compare", "runs", str(base), str(other)],
+            env=clean_env, capture_output=True, text=True,
+        )
+        self.assertEqual(r_diff.returncode, 0, r_diff.stderr)
+        self.assertEqual(json.loads(r_diff.stdout)["schema"], "lca-run-diff/2")
+
+        p1 = self.root / "lw_p1.json"
+        p2 = self.root / "lw_p2.json"
+        _write_json(p1, _make_tidas_process("11111111-1111-4111-8111-111111111111", "01.00.000", [_ex("1", "f-steel", "Input", "10", "Steel")]))
+        _write_json(p2, _make_tidas_process("11111111-1111-4111-8111-111111111111", "01.01.000", [_ex("1", "f-steel", "Input", "12", "Steel")]))
+        r_proc = subprocess.run(
+            [str(lca_work), "compare", "processes", str(p1), str(p2)],
+            env=clean_env, capture_output=True, text=True,
+        )
+        self.assertEqual(r_proc.returncode, 0, r_proc.stderr)
+        self.assertEqual(json.loads(r_proc.stdout)["summary"]["amount_only_changes"], 1)
+
+        r_cross = subprocess.run(
+            [str(lca_work), "compare", "cross", str(base), str(other)],
+            env=clean_env, capture_output=True, text=True,
+        )
+        self.assertEqual(r_cross.returncode, 0, r_cross.stderr)
+        self.assertEqual(json.loads(r_cross.stdout)["schema"], "lca-cross-product/2")
+
+        # Inspect / project / gate / release dispatch cleanly
+        r_insp = subprocess.run(
+            [str(lca_work), "inspect", str(base)],
+            env=clean_env, capture_output=True, text=True,
+        )
+        self.assertEqual(r_insp.returncode, 0, r_insp.stderr)
+        self.assertTrue(json.loads(r_insp.stdout)["ok"])
+
+        proj_root = self.root / "lw_projects"
+        proj_env = {**clean_env, "TIANGONG_LCA_PROJECTS_DIR": str(proj_root)}
+        r_init = subprocess.run(
+            [str(lca_work), "project", "init", "demo", "Demo brief"],
+            env=proj_env, capture_output=True, text=True,
+        )
+        self.assertEqual(r_init.returncode, 0, r_init.stderr)
+        r_inv = subprocess.run(
+            [str(lca_work), "release", "inventory", "demo"],
+            env=proj_env, capture_output=True, text=True,
+        )
+        self.assertEqual(r_inv.returncode, 0, r_inv.stderr)
+        # gate on empty run dir fails with exit code 1 (propagated intact)
+        empty_run = proj_root / "demo/runs/empty"
+        empty_run.mkdir(parents=True)
+        r_gate = subprocess.run(
+            [str(lca_work), "gate", str(empty_run), "--offline", "--json"],
+            env=proj_env, capture_output=True, text=True,
+        )
+        self.assertEqual(r_gate.returncode, 1)
+        self.assertFalse(json.loads(r_gate.stdout)["ok"])
 
     def test_cross_product_normalizes_by_reference_exchange_amount_and_guards(self):
         # Reference exchange amount (1000 MJ) != demand (3.6 MJ); non-ref supplier ref amount (10 MJ) != 1.0

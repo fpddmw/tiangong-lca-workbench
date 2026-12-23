@@ -111,24 +111,63 @@ class PrepareRunTests(unittest.TestCase):
         self.assertFalse((r0 / "work/.agents/skills/web-resource-acquire/scripts/tests").exists())
         self.assertTrue((r0 / "record/projects").is_dir())
 
-        # M1 has all 26 skills (5 default acquisition + 17 tiangong-lca + 4 local), self-contained bin/ & .control/
-        self.assertEqual(len(j1["visibility"]["work_skills"]), 26)
+        # M1 has 19 visible skills (5 default acquisition + 10 retained tiangong-lca + 4 local), self-contained bin/ & .control/
+        self.assertEqual(len(j1["visibility"]["work_skills"]), 19)
         self.assertIn("lca-modeling-decisions", j1["visibility"]["work_skills"])
+        self.assertFalse((r1 / "work/.agents/skills/scripts").exists())
+        for excluded_skill in (
+            "current-account-dataset-review",
+            "flow-governance-review",
+            "process-dedup-review",
+            "process-scope-statistics",
+            "tiangong-lca-remote-ops",
+            "tidas-data-import",
+            "source-evidence-dataset-development",
+        ):
+            self.assertNotIn(excluded_skill, j1["visibility"]["work_skills"])
+            self.assertFalse((r1 / "work/.agents/skills" / excluded_skill).exists())
+        for kept_skill in ("lca-sci-search", "process-hybrid-search", "process-automated-builder"):
+            self.assertIn(kept_skill, j1["visibility"]["work_skills"])
+        self.assertTrue((r1 / "work/.agents/skills/process-hybrid-search/scripts").is_dir())
         self.assertTrue((r1 / "work/AGENTS.md").is_file())
         self.assertTrue((r1 / "work/.control/flow-guardrails.json").is_file())
-        self.assertTrue((r1 / "work/bin/gate.py").is_file())
-        self.assertTrue((r1 / "work/bin/lca-check").is_file())
-        self.assertTrue((r1 / "work/bin/lca-release").is_file())
-        self.assertFalse((r1 / "work/bin/env_run.py").exists())
+        self.assertFalse((r1 / "work/docs/friction-to-issue.md").exists())
+        self.assertFalse((r1 / "work/skills").exists())
+        for m1_skill, ref_file in (
+            ("lca-production", "production-defaults.md"),
+            ("lca-modeling-decisions", "data-rules.md"),
+            ("lca-production-review", "checks-cli.md"),
+            ("lca-production-release", "trajectory.md"),
+        ):
+            self.assertIn(m1_skill, j1["visibility"]["work_skills"])
+            self.assertTrue((r1 / "work/.agents/skills" / m1_skill / "SKILL.md").is_file())
+            self.assertTrue((r1 / "work/.agents/skills" / m1_skill / "references" / ref_file).is_file())
+        # Unified thin CLI entry: work/bin/ exposes only lca-work and _lib/
+        self.assertEqual(sorted(p.name for p in (r1 / "work/bin").iterdir()), ["_lib", "lca-work"])
+        self.assertTrue((r1 / "work/bin/lca-work").is_file())
+        for lib_mod in (
+            "lca_work.py", "gate.py", "persist.py", "diff_models.py", "cross_product.py",
+            "project.py", "lca_checks.py", "audit_core.py", "audit_hygiene.py",
+            "audit_materiality.py", "production_audit.py", "production_release.py",
+        ):
+            self.assertTrue((r1 / "work/bin/_lib" / lib_mod).is_file(), lib_mod)
+        for op_only in ("env_run.py", "check_skill_lock.py", "trace.py", "native_events.py", "tool_evidence.py"):
+            self.assertFalse((r1 / "work/bin/_lib" / op_only).exists(), op_only)
         self.assertFalse((r1 / "work/method.json").exists())
         self.assertTrue((r1 / "work/projects").is_dir())
 
-        # Mounted M1 tools work directly inside work/ (standalone gate.py, lca-check, project.py)
-        self.assertEqual(subprocess.run([sys.executable, "bin/gate.py", "--help"], cwd=r1 / "work", capture_output=True).returncode, 0)
-        self.assertEqual(subprocess.run([str(r1 / "work/bin/lca-check"), "--methods"], cwd=r1 / "work", capture_output=True).returncode, 0)
-        proj_rc = subprocess.run([sys.executable, "bin/project.py", "init", "smoke", "Test"], cwd=r1 / "work", env={"PATH": os.environ["PATH"]}, capture_output=True)
+        # Mounted M1 unified CLI works directly inside work/ (with no repo PYTHONPATH)
+        iso_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        iso_env["PYTHON"] = sys.executable
+        self.assertEqual(subprocess.run(["bin/lca-work", "--help"], cwd=r1 / "work", env=iso_env, capture_output=True).returncode, 0)
+        self.assertEqual(subprocess.run(["bin/lca-work", "gate", "--help"], cwd=r1 / "work", env=iso_env, capture_output=True).returncode, 0)
+        self.assertEqual(subprocess.run(["bin/lca-work", "inspect", "--methods"], cwd=r1 / "work", env=iso_env, capture_output=True).returncode, 0)
+        proj_rc = subprocess.run(["bin/lca-work", "project", "init", "smoke", "Test"], cwd=r1 / "work", env=iso_env, capture_output=True)
         self.assertEqual(proj_rc.returncode, 0, proj_rc.stderr)
         self.assertTrue((r1 / "work/projects/smoke/project.json").is_file())
+        self.assertTrue((r1 / "work/projects/smoke/enterprise/questions.md").is_file())
+        st_rc = subprocess.run(["bin/lca-work", "project", "status", "smoke"], cwd=r1 / "work", env=iso_env, capture_output=True, text=True)
+        self.assertEqual(st_rc.returncode, 0, st_rc.stderr)
         shutil.rmtree(r1 / "work/projects/smoke")
 
         # Runner-perspective warning if global CODEX_HOME leaks M1 skills (both local and .agents) into M0
@@ -424,12 +463,38 @@ class PrepareRunTests(unittest.TestCase):
         self.assertEqual(target.read_text(encoding="utf-8"), "")
 
     def test_m1_docs_autonomous_and_timeline_export_isolation(self):
-        # Verify M1 docs contain no contradictory mandatory Gate 1-3 / 1-page Decision Card rules
+        # Verify M1 docs contain no contradictory mandatory Gate 1-3 / 1-page Decision Card / [ALIGNMENT ECHO] rules
         import re
         m1 = REPO_ROOT / "methods/tiangong-multiproduct"
-        for rel_p in ("AGENTS.md", "docs/production-defaults.md", "skills/lca-production/SKILL.md"):
+        for rel_p in (
+            "AGENTS.md",
+            ".agents/skills/lca-production/SKILL.md",
+            ".agents/skills/lca-modeling-decisions/SKILL.md",
+            ".agents/skills/lca-production-review/SKILL.md",
+            ".agents/skills/lca-production-release/SKILL.md",
+            ".agents/skills/lca-production/references/production-defaults.md",
+            "docs/alignment-protocol.md",
+        ):
             txt = (m1 / rel_p).read_text(encoding="utf-8")
-            self.assertIsNone(re.search(r"Gate\s*[123]|一页纸决策卡", txt), rel_p)
+            checked = txt.split("## 修订记录", 1)[0] if rel_p == "docs/alignment-protocol.md" else txt
+            self.assertIsNone(re.search(r"Gate\s*[123]|一页纸决策卡|\[ALIGNMENT ECHO\]", checked), rel_p)
+        boot_lines = len((m1 / "AGENTS.md").read_text(encoding="utf-8").splitlines()) + len(
+            (m1 / ".agents/skills/lca-production/SKILL.md").read_text(encoding="utf-8").splitlines()
+        )
+        self.assertLessEqual(boot_lines, 105, f"Boot docs too long: {boot_lines} lines")
+        pd_txt = (m1 / ".agents/skills/lca-production/references/production-defaults.md").read_text(encoding="utf-8")
+        self.assertIn("分级交付", pd_txt)
+        self.assertIn("family,role,depth", pd_txt)
+        self.assertIn("questions.md", pd_txt)
+        md_txt = (m1 / ".agents/skills/lca-modeling-decisions/SKILL.md").read_text(encoding="utf-8")
+        for key in ("同源循环辨识", "反演参数双向耦合", "同族多维物理缩放律"):
+            self.assertIn(key, md_txt)
+        rv_txt = (m1 / ".agents/skills/lca-production-review/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("干净上下文挑刺", rv_txt)
+        self.assertIn("20 行临时 Python 脚本", rv_txt)
+        ap_txt = (m1 / "docs/alignment-protocol.md").read_text(encoding="utf-8")
+        rev_rows = [ln for ln in ap_txt.split("## 修订记录", 1)[1].splitlines() if ln.startswith("| v")]
+        self.assertTrue(rev_rows and rev_rows[0].startswith("| v1.14 |"), rev_rows[:1])
 
         # Prepare M1, create multi-location scripts (work/scripts/shared.py, main, line_a), sync & capture --all-tasks
         r1 = self.root / "R_M1_AUTO"
@@ -494,6 +559,71 @@ class PrepareRunTests(unittest.TestCase):
         for secret_marker in ("HUMAN_LOG_SECRET_MARKER", "INTERNAL_SELF_EVAL", "shared = 1", "line_a = 1"):
             self.assertNotIn(secret_marker, pkg_text)
 
+    def test_m1_markdown_links_and_no_stale_paths(self):
+        import re
+
+        m1 = REPO_ROOT / "methods/tiangong-multiproduct"
+        md_files = [
+            REPO_ROOT / "README.md",
+            REPO_ROOT / "methods/README.md",
+            m1 / "AGENTS.md",
+            m1 / "README.md",
+            *sorted((m1 / "docs").glob("*.md")),
+        ]
+        for sname in ("lca-production", "lca-modeling-decisions", "lca-production-review", "lca-production-release"):
+            sdir = m1 / ".agents/skills" / sname
+            md_files.extend(sorted(sdir.rglob("*.md")))
+
+        def _slugs(text):
+            out = set()
+            for line in text.splitlines():
+                hm = re.match(r"^#{1,6}\s+(.+?)\s*$", line)
+                if not hm:
+                    continue
+                s = hm.group(1).strip().lower()
+                s = re.sub(r"[^\w\s-]", "", s)
+                s = re.sub(r"\s+", "-", s).strip("-")
+                if s:
+                    out.add(s)
+            return out
+
+        link_re = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+        stale_re = re.compile(
+            r"(?:(?<!\.agents/)skills/lca-|docs/production\.md|docs/production-defaults\.md|"
+            r"docs/data-rules\.md|docs/production-checks\.md|docs/trajectory\.md)"
+        )
+        old_cmd_re = re.compile(
+            r"(?:(?<!infra/)bin/(?:lca-check|lca-release|project\.py|trace\.py|gate\.py|persist\.py|diff_models\.py|cross_product\.py))"
+            r"|(?<![/\w{,-])(?:lca-check|diff_models|cross_product)(?![\w.-])"
+        )
+        for path in md_files:
+            txt = path.read_text(encoding="utf-8")
+            inside_m1 = path.resolve().is_relative_to(m1.resolve())
+            for m in link_re.finditer(txt):
+                raw = m.group(1).strip().split()[0]
+                if raw.startswith(("http://", "https://", "mailto:")):
+                    continue
+                if raw.startswith("#"):
+                    self.assertIn(raw[1:].lower(), _slugs(txt), f"Broken anchor in {path}: {raw}")
+                    continue
+                parts = raw.split("#", 1)
+                rel = parts[0]
+                anchor = parts[1].lower() if len(parts) > 1 else ""
+                target = (path.parent / rel).resolve()
+                self.assertTrue(target.exists(), f"Broken link in {path}: {raw} -> {target}")
+                if inside_m1:
+                    self.assertTrue(
+                        target.is_relative_to(m1.resolve()),
+                        f"M1 link escapes method dir: {path}: {raw} -> {target}",
+                    )
+                if anchor and target.is_file() and target.suffix == ".md":
+                    self.assertIn(anchor, _slugs(target.read_text(encoding="utf-8")), f"Broken anchor in {path}: {raw}")
+            # Exclude only the historical "## 修订记录" section in alignment-protocol.md
+            checked_txt = txt.split("## 修订记录", 1)[0] if path.name == "alignment-protocol.md" else txt
+            self.assertEqual(stale_re.findall(checked_txt), [], f"Stale path ref in {path}")
+            if inside_m1:
+                self.assertEqual(old_cmd_re.findall(checked_txt), [], f"Stale command ref in {path}")
+
     def test_isolated_work_bin_executes_without_repo_pythonpath(self):
         r1 = self.root / "R_ISOLATED_BIN"
         pr.prepare_run(
@@ -505,18 +635,22 @@ class PrepareRunTests(unittest.TestCase):
             probe_env=False,
         )
         wbin = r1 / "work/bin"
+        self.assertEqual(sorted(p.name for p in wbin.iterdir()), ["_lib", "lca-work"])
         for mod in (
-            "lca-check",
-            "lca-release",
+            "lca_work.py",
+            "project.py",
+            "lca_checks.py",
             "audit_core.py",
             "audit_hygiene.py",
             "audit_materiality.py",
             "production_audit.py",
             "production_release.py",
+            "gate.py",
+            "persist.py",
             "diff_models.py",
             "cross_product.py",
         ):
-            self.assertTrue((wbin / mod).is_file(), f"missing mounted tool: {mod}")
+            self.assertTrue((wbin / "_lib" / mod).is_file(), f"missing mounted tool: {mod}")
 
         # Build a minimal valid flat run inside isolated workspace
         ref = {"id": "p1", "version": "1"}
@@ -525,7 +659,7 @@ class PrepareRunTests(unittest.TestCase):
             "modelHash": "iso",
             "model": {
                 "reference": port,
-                "instances": [{"id": "1", "process": ref, "exchanges": [{"id": "1", "unit": "kg", "flow": ref, "direction": "Output"}]}],
+                "instances": [{"id": "1", "process": ref, "exchanges": [{"id": "1", "unit": "kg", "flow": ref, "direction": "Output", "amount": 1.0}]}],
                 "connections": [],
                 "cutoffs": [],
             },
@@ -561,7 +695,7 @@ class PrepareRunTests(unittest.TestCase):
         clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         clean_env["PYTHON"] = sys.executable
         chk = subprocess.run(
-            [str(wbin / "lca-check"), str(run_dir), "--materiality"],
+            [str(wbin / "lca-work"), "inspect", str(run_dir), "--materiality"],
             cwd=r1 / "work",
             env=clean_env,
             capture_output=True,
@@ -576,9 +710,17 @@ class PrepareRunTests(unittest.TestCase):
             "co2@1|Output|kg",
         )
         for cmd in (
-            [str(wbin / "lca-release"), "--help"],
-            [sys.executable, str(wbin / "diff_models.py"), "--help"],
-            [sys.executable, str(wbin / "cross_product.py"), "--help"],
+            [str(wbin / "lca-work"), "--help"],
+            [str(wbin / "lca-work"), "project", "--help"],
+            [str(wbin / "lca-work"), "inspect", "--help"],
+            [str(wbin / "lca-work"), "compare", "--help"],
+            [str(wbin / "lca-work"), "compare", "runs", "--help"],
+            [str(wbin / "lca-work"), "compare", "processes", "--help"],
+            [str(wbin / "lca-work"), "compare", "cross", "--help"],
+            [str(wbin / "lca-work"), "gate", "--help"],
+            [str(wbin / "lca-work"), "release", "--help"],
+            [str(wbin / "lca-work"), "compare", "runs", str(run_dir), str(run_dir)],
+            [str(wbin / "lca-work"), "compare", "cross", str(run_dir)],
         ):
             proc = subprocess.run(cmd, cwd=r1 / "work", env=clean_env, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, f"{cmd}: {proc.stderr}")

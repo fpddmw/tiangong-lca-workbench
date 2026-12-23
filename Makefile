@@ -8,14 +8,14 @@ check:
 
 # Fast unit/contract suite (~15-20s): skips live 25-axis tiangong-lca solver E2E tests
 test:
-	SKIP_SOLVER_TESTS=1 PYTHONPATH=infra/bin:methods/tiangong-multiproduct/bin:tests $(PYTHON) -m unittest discover -s tests -p "test_*.py" -v
+	SKIP_SOLVER_TESTS=1 PYTHONPATH=infra/bin:methods/tiangong-multiproduct/bin/_lib:methods/tiangong-multiproduct/bin:tests $(PYTHON) -m unittest discover -s tests -p "test_*.py" -v
 	node --test tests/test_skill_output.mjs
 
 # Live 25-axis solver integration tests only (~2m)
 test-e2e:
-	SKIP_SOLVER_TESTS= PYTHONPATH=infra/bin:methods/tiangong-multiproduct/bin:tests $(PYTHON) -m unittest tests.test_external_methods tests.test_prepare_run.PrepareRunTests.test_real_local_calc_neutral_export_and_gap -v
+	SKIP_SOLVER_TESTS= PYTHONPATH=infra/bin:methods/tiangong-multiproduct/bin/_lib:methods/tiangong-multiproduct/bin:tests $(PYTHON) -m unittest tests.test_external_methods tests.test_prepare_run.PrepareRunTests.test_real_local_calc_neutral_export_and_gap -v
 
 # Complete regression suite including live solver E2E tests (~2m)
 test-full:
-	SKIP_SOLVER_TESTS= PYTHONPATH=infra/bin:methods/tiangong-multiproduct/bin:tests $(PYTHON) -m unittest discover -s tests -p "test_*.py" -v
+	SKIP_SOLVER_TESTS= PYTHONPATH=infra/bin:methods/tiangong-multiproduct/bin/_lib:methods/tiangong-multiproduct/bin:tests $(PYTHON) -m unittest discover -s tests -p "test_*.py" -v
 	node --test tests/test_skill_output.mjs

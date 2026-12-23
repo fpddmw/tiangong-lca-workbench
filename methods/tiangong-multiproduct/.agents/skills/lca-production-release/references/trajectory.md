@@ -1,14 +1,15 @@
 # 续做和回查
 
-**日常操作只在交接时做一次归档。** 主会话按实际工作派发和追问。原生宿主负责上下文、并发和续接。项目文件负责回答当前成果在哪、谁做过、证据变更后应重看什么。
+**日常操作只在交接时由操作者或实验外围脚本执行 `infra/bin/trace.py` 归档（隔离 `work/` 内不挂载 `trace.py`）。** 主会话按实际工作派发和追问。原生宿主负责上下文、并发和续接。项目文件（含活白板 `enterprise/questions.md`）负责回答当前成果在哪、谁做过、证据变更后应重看什么。
 
 ## Codex 主会话与子代理
 
 子代理在交接里记自己的 `thread_id` 和派发时告知的 `parent_thread_id`。主会话在根目录执行：
 
 ```sh
-python3 bin/trace.py capture firm t0 --task a --task b --note '按初始边界合并'
-python3 bin/project.py status firm
+# 仓根操作者侧执行（隔离运行区查状态直接用 bin/lca-work project status firm）
+python3 infra/bin/trace.py capture firm t0 --task a --task b --note '按初始边界合并'
+python3 infra/bin/project.py status firm
 ```
 
 默认用当前 `CODEX_THREAD_ID`，从项目创建时间起读取选中线程的本机记录。交接里的父线程与当前线程匹配时，继续核对原生记录中的父子关系。也可显式指定 `--thread "$MAIN_ID" --agent "a=$A_ID" --agent "b=$B_ID"` 代替上面的任务选择。子线程独立的 ID 对应原生记录的 `id`，根会话的 `session_id` 可能被多个子线程共享。
@@ -18,11 +19,11 @@ python3 bin/project.py status firm
 ```sh
 since=$(date -u +%FT%TZ)
 # 通过原生宿主请 A 的原作者续做并核实交付，之后执行
-python3 bin/trace.py capture firm t1 --agent "a=$A_ID" --task b \
+python3 infra/bin/trace.py capture firm t1 --agent "a=$A_ID" --task b \
   --since "$since" --related-to t0 --note '新证据改变共用范围'
-python3 bin/trace.py verify firm
-python3 bin/trace.py show firm t0 runs/a/report.md
-python3 bin/trace.py show firm t1 runs/a/report.md
+python3 infra/bin/trace.py verify firm
+python3 infra/bin/trace.py show firm t0 runs/a/report.md
+python3 infra/bin/trace.py show firm t1 runs/a/report.md
 ```
 
 若 B 的交接早于时间窗口，归档仍会保留它的文件，不会自动把 B 的旧线程算作本轮工作。一个项目有多个工作项时，按当前交付选择，未列的其他工作项不取快照。重开主会话可以直接读已有材料。若旧作者已不可唤回，就把原任务、交接和补件交给新的原生子代理。
@@ -42,9 +43,9 @@ agy --output-format stream-json --print "$(cat "$d/question.txt")" > "$d/g0.json
 # GID 取自 init 的 conversation_id
 agy --conversation "$GID" --output-format stream-json --print "$(cat "$d/followup.txt")" > "$d/g1.jsonl"
 
-python3 bin/trace.py capture firm review-c0 --task a --related-to t0 --role review \
+python3 infra/bin/trace.py capture firm review-c0 --task a --related-to t0 --role review \
   --stream "$d/c0.jsonl" --prompt "$d/question.txt"
-python3 bin/trace.py capture firm review-g0 --task a --related-to t0 --role review \
+python3 infra/bin/trace.py capture firm review-g0 --task a --related-to t0 --role review \
   --host agy --stream "$d/g0.jsonl" --prompt "$d/question.txt"
 ```
 
@@ -55,19 +56,19 @@ python3 bin/trace.py capture firm review-g0 --task a --related-to t0 --role revi
 在 Antigravity（`agy`）交互会话中为主生产或子代理归档时，可直接指定 `--host agy --thread "$CONV_ID"`（未传 `--thread` 时优先读取 `ANTIGRAVITY_CONVERSATION_ID`，兼容回退 `AGY_CONVERSATION_ID`）：
 
 ```sh
-python3 bin/trace.py capture firm t0 --host agy --thread "$CONV_ID" --task a --task b --note '按初始边界合并'
+python3 infra/bin/trace.py capture firm t0 --host agy --thread "$CONV_ID" --task a --task b --note '按初始边界合并'
 ```
 
 工具从 `<ANTIGRAVITY_APP_DATA_DIR 或 AGY_HOME>/brain/<id>/.system_generated/logs/transcript.jsonl`（默认 `~/.gemini/antigravity`）读取可见对话、父/平级纯 UUID 代理发来的派工消息（记为 `agent_message_in`，导出为 `actor: "coordinator"`，不冒充 `user`）、调用指针与脱敏摘要，根据父会话的 `invoke_subagent` 记录核验子代理 `conversationId` 的归属关系，记录 `coverage: visible-events`，并排除 `thinking`、隐藏系统输入、后台任务通知（`<uuid>/task-*`）、完整工具参数与原始 `GENERIC` 输出。
 
-> **不要为了防隐私泄露改用 `--link`**：`--thread` 配合 `export-pkg` 已内置脱敏与 `hygiene_scan` 零泄露校验；`--link` **仅用于本机确无原生日志时**，会产生 `0` 事件与 `coverage: "handoff-only"`，且 `lca-release` 强制要求填写 `timeline_limitation`。
+> **不要为了防隐私泄露改用 `--link`**：`--thread` 配合 `export-pkg` 已内置脱敏与 `hygiene_scan` 零泄露校验；`--link` **仅用于本机确无原生日志时**，会产生 `0` 事件与 `coverage: "handoff-only"`，且 `bin/lca-work release` / `infra/bin/lca-release` 强制要求填写 `timeline_limitation`。
 
 ## 自动发现全任务与原生子代理（`--all-tasks` / `--auto-children`）
 
 对于动态增减子任务或多代理协作的企业项目，可在 `capture` 时直接启用自动发现选项（可同时使用或单独使用）：
 
 ```sh
-python3 bin/trace.py capture firm t1 --all-tasks --auto-children --related-to t0 --note '全量归档含动态子任务与子线程'
+python3 infra/bin/trace.py capture firm t1 --all-tasks --auto-children --related-to t0 --note '全量归档含动态子任务与子线程'
 ```
 
 - `--all-tasks`：自动发现项目下全部 `runs/<task>/task.json`（包括运行过程中动态创建的子任务），并一并快照非私有的额外项目文件与目录；自动排除 `trajectory/`、`releases/`、`self_eval/`、点文件/隐藏目录（dotfiles）以及凭据/缓存目录。
@@ -98,4 +99,4 @@ python3 bin/trace.py capture firm t1 --all-tasks --auto-children --related-to t0
 
 在基线、数据修订和交付时分别 capture。后一次使用 `--related-to 上次标签`，同一工作项在两次采集都列入 `--task`。清单的 changes 保存共同工作项与企业资料变更前后的 SHA-256，新增及删除有一侧为空。predecessor_sha256 固定前序清单。仅有相邻版本不能推出哪个工具引起了变更。
 
-工具事件的 evidence 按可用字段保留参数与返回值的字节数和 SHA-256、行数或结果数、已提供的状态或退出码。可读参数限短检索词、文件名、行号和已知程序名等白名单。不会复制完整命令、调用参数、返回正文和子代理提示。AGY 只有明确对应的调用 ID 才挂接单独的返回记录。旧归档保持原状。敏感项目先限定导出范围，避免在检索框输入隐私内容。实际采用记录与重要回执放入归档工作目录以便核对。
+工具事件的 evidence 按可用字段保留参数与返回值的字节数和 SHA-256、行数或结果数、已提供的状态或退出码。可读参数限短检索词、文件名、行号和已知程序名（含 `lca-work`）等白名单。不会复制完整命令、调用参数、返回正文和子代理提示；因此父会话的委派指令全文依赖**子会话**的 `agent_message_in`（`SYSTEM_MESSAGE`）留存。AGY 只有明确对应的调用 ID 才挂接单独的返回记录。旧归档保持原状。敏感项目先限定导出范围，避免在检索框输入隐私内容。实际采用记录与重要回执放入归档工作目录以便核对。

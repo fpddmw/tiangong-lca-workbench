@@ -22,6 +22,7 @@ SAFE_PROGRAMS = {
     "git",
     "tiangong-lca",
     "tiangong-ai",
+    "lca-work",
     "uv",
     "jq",
     "pdftotext",

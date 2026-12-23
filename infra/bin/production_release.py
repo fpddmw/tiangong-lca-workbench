@@ -1,6 +1,7 @@
 """Seal a selection of native checkpoints without changing any production task."""
 
 import argparse
+from hashlib import sha256
 import json
 import os
 import re
@@ -8,8 +9,15 @@ import sys
 import tempfile
 from pathlib import Path
 
-from check_skill_lock import sha256_file
 from project import child, project, read, write
+
+
+def sha256_file(path):
+    digest_obj = sha256()
+    with Path(path).open("rb") as handle:
+        while chunk := handle.read(65536):
+            digest_obj.update(chunk)
+    return digest_obj.hexdigest()
 
 
 def check(value, msg):

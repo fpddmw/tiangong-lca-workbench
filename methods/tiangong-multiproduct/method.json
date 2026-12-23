@@ -2,8 +2,17 @@
   "schema": "lca-method/1",
   "id": "tiangong-multiproduct",
   "name": "M1 天工企业多产品生产方法",
-  "version": "1.0.0",
+  "version": "1.14.0",
   "project_root_mode": "work_projects",
   "use_default_acquisition_skills": true,
-  "mount_operator_bin": true
+  "mount_operator_bin": true,
+  "exclude_upstream_skills": [
+    "current-account-dataset-review",
+    "flow-governance-review",
+    "process-dedup-review",
+    "process-scope-statistics",
+    "tiangong-lca-remote-ops",
+    "tidas-data-import",
+    "source-evidence-dataset-development"
+  ]
 }

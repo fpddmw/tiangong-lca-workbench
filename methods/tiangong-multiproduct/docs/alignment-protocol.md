@@ -1,58 +1,21 @@
-# Workbench 执行对齐协议
+# 规则变更、断点核对与交接连续性
 
-本协议用于在任务启动、交接和规则变化时，让主 Agent、执行者和用户对本轮工作有一致的理解。适用于单项或批量研制、模型构建、返修和独立科学审查，无需依赖特定输入格式、外部仓库或执行引擎。
-
-## 何时回显
-
-主 Agent 在下列节点向用户输出一次完整回显，再开始相应的远程操作或任务派发。可以先只读检查本地规范、任务说明和已有回执。
-
-- 首次启动正式工作，或在新会话中接手未完成的任务。
-- 从断点恢复，或从只读调查转入草稿写入等改变权限、职责或验收条件的阶段。
-- 执行中调整适用规则、任务范围、共享引用或执行方式，准备恢复受影响工作时。
-
-同一轮已声明的常规步骤、同条件重试和新增同职责 Worker 继承现有回显。一般问答、代码阅读、纯文档整理和本地离线预览免回显。回显不授予权限，也不增加审批步骤。超出既有授权的操作须先取得授权。
-
-## 五行模板
-
-保留标题和五行顺序，用本轮事实填写。尚未核实的内容写 `PENDING`，无关项写“不适用”。允许继续完成核验所需的只读步骤，依赖未决事项的派发或写入须等核实后再进行。不得输出凭据。
-
-```text
-[ALIGNMENT ECHO]
-1. 规则与版本 | <当前修订号> | <适用规范及任务依据>
-2. 有效范围 | <对象、地域、版本或修改边界> | <允许及禁止的操作>
-3. 执行方式 | <分工、并发及账号角色> | <共享引用或冻结目录状态>
-4. 阶段与验收 | <当前阶段> | <本轮门禁和交付终点>
-5. 本次变化 | <与上次的差异、未决操作和恢复点，首次启动注明首次>
-```
-
-例如，接手一项只读复核时可以这样填写。
-
-```text
-[ALIGNMENT ECHO]
-1. 规则与版本 | v1.0 | AGENTS.md、docs/data-rules.md、当前复核委托
-2. 有效范围 | 指定的 CN 单元过程及所引证据 | 仅读取，禁止保存、送审和发布
-3. 执行方式 | 单人复核，readonly | 核对现有引用，不建共享 Flow
-4. 阶段与验收 | 科学审查 | 交付证据缺口、守恒核算和逐项结论
-5. 本次变化 | 断点恢复，已核对原文，继续复算物料平衡
-```
+本文件记录 M1 的长期规则修订与断点核对常识。换会话、改范围或交接时，**无需输出任何固定格式的回显模板**——先读当前 `brief.md`、`enterprise/questions.md` 与 `enterprise/overview.md`，核实磁盘现状再动手即可。
 
 ## 规则与变更
 
-[仓库约定](../AGENTS.md)规定执行路径与权限边界，[科学数据规则](data-rules.md)规定建模和准入条件。具体任务按当前授权和任务说明限定。主 Agent 应读取实际生效的文件，不能仅凭上次对话或分支名判断版本。长期规则变更应更新对应文件和下方修订记录。单次任务调整只需更新本轮范围及变化说明。
+[AGENTS.md](../AGENTS.md) 规定停机点与红线，[科学数据规则](../.agents/skills/lca-modeling-decisions/references/data-rules.md)规定建模与远端入库底线，具体委托优先级以 `task.md` 为准。长期规则变更更新对应文件及下方修订记录；单次任务调整直接记在 `enterprise/questions.md` 或交接说明里。
 
 | 变更 | 处理方式 |
 |---|---|
-| 局部调整，如补充检索渠道或调整并发数 | 暂停受影响部分的新派发和写入，核清在途操作，更新依据并回显。未受影响的任务可继续。持久规则变更递增次版本。 |
-| 原则调整，如分配方法、证据准入、共享 Flow 身份或写权限变化 | 暂停本轮新派发与新写入，核清在途结果。重新确认适用范围和共享引用，回显后逐项复核旧成果，失效的部分重新执行。持久规则变更递增主版本。 |
+| 局部调整，如补充检索渠道或调整并发数 | 暂停受影响部分的新派发或写入，核清在途操作后继续。未受影响的工作照常推进；持久规则变更递增次版本。 |
+| 原则调整，如分配方法、证据准入、共享 Flow 身份或写权限变化 | 暂停新派发与新写入，核清在途结果，重审受影响的旧成果；失效部分重做。持久规则变更递增主版本。 |
 
 ## 派发、写入与恢复
 
-1. 主 Agent 将适用修订号、对象边界、共享引用和交付条件随任务说明传给执行者。独立审查仅使用只读角色。涉及共享 Flow 的并发研制先按仓库约定完成冻结。
-2. 执行者在接手和每次写入前核对任务依据、当前规则、目标身份及适用的冻结目录。若依据缺失或已变化，停止受影响的写入并向主 Agent 报告差异。重新对齐并复核通过后才能沿用原成果。
-3. 恢复时先比对已有结果、门禁报告和写入日志。对已发出但未确认的请求，先按原请求和目标版本查证，禁止盲目重放。跨版接手时在原任务旁注明修订号与变化，保留旧回执，先核清未决写入再继续。不得将进程正常退出视为草稿成功，也不得将技术阻塞登记为缺少公开数据。
-4. 草稿交付须通过门禁，核实写入账号，读回并核对目标身份、版本、内容及 `state_code=0`，再核查记账结果。只读审查以审查结论为终点。对齐记录不得写入 TIDAS 数据集正文。
-
-以上由主 Agent 与执行者负责核对。主会话把适用版本随任务传给原生子代理，并核对在途工作。发生变更时应先核实各执行者已暂停，不能仅凭回显推定已停写。
+1. **派发与隔离**：主会话将目标范围、共享引用与相关原件传给子代理；独立挑刺子代理保持干净只读上下文（不传建造长聊天记录，意见隔离至 `self_eval/`）。
+2. **断点恢复**：先比对已有产物、门禁报告与写入日志；已发出但未确认的远端请求先按原请求与目标版本查证，不盲目重放。不把进程正常退出视为草稿成功，也不把技术阻塞登记为缺少公开数据。
+3. **远端写入**：仅在获明确授权后执行，须通过 `bin/lca-work gate`、核实写入账号、精确读回并确认 `state_code=0`。
 
 ## 修订记录
 
@@ -60,6 +23,7 @@
 
 | 修订号 | 日期 | 变更 |
 |---|---|---|
+| v1.14 | 2026-12-23 | 完成 M1 与基础设施层一体化瘦身改造（4 批次）：① `infra/bin/prepare_run.py` 跳过 `.agents/skills/scripts/` 与 `tests/`，支持 `method.json["exclude_upstream_skills"]` 隐藏 7 个远端/平台噪音上游 Skill（运行区可见 19 个，源码仓与 `skills-lock.json` 原封不动），收窄运行区挂载脚本并修复 `trace.py`/`native_events.py` 告警与截断细节；② `project.py` 新增纯文本活白板 `enterprise/questions.md`、`products.csv` 可选列 `family,role,depth`、`shared-fact ack --note`（仅 `cleared=True` 回显）与 `status` 未结问题回显；③ 运行区工具统一收口为唯一薄入口 `bin/lca-work` + `bin/_lib/`（双端保留 `bin/lca-work release` 与 `infra/bin/lca-release`），新增与原生 `tiangong-lca` 零重叠的 `checks-cli.md`；④ 4 个 M1 Skill 统一迁入 `.agents/skills/`，5 份旧 `docs/` 文档迁入各 Skill `references/` 或合并移除（删除旧 `skills/`、`docs/production.md`、`docs/production-checks.md` 与五行 `[ALIGNMENT ECHO]` 强制模板）；⑤ `AGENTS.md` + `lca-production/SKILL.md` 压至 **74 行**，改掉全目录一刀切 `c2g + EF3.1-25` 死默认，补入两个干净上下文只读挑刺拐点、鼓励挑刺者自写 20 行临时脚本验算，并在 `lca-modeling-decisions` 补入同源循环辨识、反演参数双向耦合与同族多维物理缩放律。 |
 | v1.13 | 2026-12-22 | 完成 M1 知识结构收口与导出缺陷修复：废除生产仓企业案例库（移除 `lca-production-review/references/`，历史实证归独立研究仓）；重构 M1 为 4 个职责正交的去企业化专业 Skill（`lca-production` 五原则+五阶段供参考工作流+问题保持交接与实质验收、新增 `lca-modeling-decisions` 五组建模/取证/总账/回收/情景专业决策方案、重构 `lca-production-review` 四组基于观测工具的结果诊断与比较分解方案、`lca-production-release` 增接收方视角抽验）；修复 `infra/bin/production_release.py` 导出未归属旧快照目录并编造默认标签的缺陷（默认排除并记入 `notes/excluded_unassigned_models.json` 且不向 `evidence/` 泄漏同目录产物，未归属行诚实标为 `unassigned`）；`audit_materiality.py` 的 `process_summary` 补充 `peak_case`/`peak_axis_name`/`peak_share`/`peak_driving_flow` 触发峰值锚点。 |
 | v1.12 | 2026-12-22 | 基于正泰 v9、天合 v7 与宁德时代 v3 三企业实证复盘，完成语气提纯、动作节点前移与审计模块解耦：将 `infra/bin/production_audit.py` 拆分为 `audit_core.py`、`audit_hygiene.py`、`audit_materiality.py` 与兼容门面；`--materiality` 新增每 `(axis, process)` 驱动基本流（含 `top3_coverage`/`residual_share`/`--top-flows 0` 全展）、`coverage_scope`、元数据说明透传、`unannotated_contributors` 与仅作定位导航的 `process_summary`/`grouped_summary`；`AGENTS.md` 与 3 个 `SKILL.md` 统一为“冷静红线 + 同行决策提问”两套语域，在日常动作节点嵌入关键问句与「决策边界倒推」收束判据，瘦身 `docs/production-defaults.md` 并更新 5 份按需专题案例；`methods/README.md` 显式区分协议 A（零外部科学引导公平对照）与协议 B（定向联合研制）。 |
 | v1.11 | 2026-12-21 | 基于正泰 v1–v6、天合 v1–v5 与晶澳实证复盘完成 M1 原地迭代与文档减法：瘦身 `AGENTS.md` / `docs/production.md` 去重；松绑 `docs/production-defaults.md` 第 5 节为「断言强度与证据相称 + 科研收束判据」（保留 `>=5%` 为高优先级信号与底线，明确 `round2_checked` 仅作调查记录）；`skills/lca-production/SKILL.md` 收口为 5 条高层研究原则；`skills/lca-production-review/references/` 新增 5 份正反例与边界参考卡；新增只读 `bin/diff_models.py` 与 `bin/cross_product.py`；公共 `infra/bin/production_audit.py` 补齐规范方法名、`--require-methods`、`zero_axes_summary` 与 `identity_collisions`。 |
@@ -68,7 +32,7 @@
 | v1.8 | 2026-12-21 | 固化「一句话启动」默认生产契约（`docs/production-defaults.md`）、输入证据溯源阶梯（`E1–E5`）与 7 项布尔数据权利登记（`enterprise/evidence-registry.json`）、共享事实变更传播（`enterprise/shared-facts.json` 与 `needs_recheck`）、重要性两轮补救与零泄露卫生检查（`bin/lca-check --materiality` / `--hygiene` / `--self-eval-out`）及最小稳定交付包导出（`bin/lca-release export-pkg`），统一以「六大评价方面 × 国际/国家标准」表述外部独立评价范围。 |
 | v1.7 | 2026-12-20 | 明确三仓协作架构（本生产仓 / 外部独立评价仓 `tiangong-lca-evaluation` / 独立研究仓），清理本仓残留评测脚本与目录模板，所有跨仓/本机路径统一经环境变量或 `.env`（`TIANGONG_LCA_PROJECTS_DIR`、`TIANGONG_LCA_BIN` 等）配置，禁止硬编码仓名。 |
 | v1.6 | 2026-12-17 | 明确生产侧与独立评价/研究侧职责边界：生产主会话及所有子会话（含只读/换模型）无权启动或委派正式评测与独立多标准裁决（六大评价方面 × 国际/国家标准），撤销「累计截断 `<5%` 即直接达标」的捷径要求，生产停在交接点并隔离评价/研究侧产物。原有凭据、科学准入与写入限制不变。 |
-| v1.5 | 2026-12-14 | 细化独立研制的[年度量](data-rules.md#process-年度量)判断顺序和假设用途限制。实绩要求、原生校验和写入权限不变。 |
+| v1.5 | 2026-12-14 | 细化独立研制的[年度量](../.agents/skills/lca-modeling-decisions/references/data-rules.md#process-年度量)判断顺序和假设用途限制。实绩要求、原生校验和写入权限不变。 |
 | v1.4 | 2026-12-14 | 研制受阻时先排查自选假设与可补依赖，主 Agent 核对恢复条件并协调原作者续做。交付状态、科学准入和写权限不变。 |
 | v1.3 | 2026-12-14 | 明确选定任务与项目资料的传递，允许作者在委托内校准范围，分别说明原目标完成度和局部用途。交付上限、科学准入和写入权限保持不变。 |
 | v1.2 | 2026-12-13 | 区分任务地域与共用双语，明确查库去重、共享 Flow 和冲突处理。执行时只记录摩擦，公共需求另行复盘。 |

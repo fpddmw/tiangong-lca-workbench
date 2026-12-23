@@ -11,7 +11,7 @@
 | **Method 本体** | `methods/<id>/`（仅含该方法自身规则、领域 Skill、护栏与脚本） | 准备时整目录拷至仓外 `$ROOT/<run>/work/`；运行中自建脚本仅归该运行 |
 | **操作者出口** | `infra/bin/{prepare_run.py,project.py,trace.py,lca-release,lca-check,env_run.py}` | 仅操作者执行；统一导出 `lca-delivery-pkg/1`（`--branch experiment`）交评价仓 |
 
-注：`infra/bin/env_run.py` 的 `research` 与 `readonly` 为独立配置，绝不将 `.env`、会话或密钥拷入 `work/`；线上库无全局时间快照，须记录访问时间、UUID 与精确版本。当前仅 M1（`tiangong-multiproduct`）开启 `mount_operator_bin: true`（在 `work/bin/` 挂载工作台自检/项目/观察工具）；其余 5 个 Method 工作区内仅提供 `common-capabilities.md` 与 `tiangong-lca` CLI，操作者在运行外统一调用 `infra/bin/` 归档与导出。
+注：`infra/bin/env_run.py` 的 `research` 与 `readonly` 为独立配置，绝不将 `.env`、会话或密钥拷入 `work/`；线上库无全局时间快照，须记录访问时间、UUID 与精确版本。当前仅 M1（`tiangong-multiproduct`）开启 `mount_operator_bin: true`（在 `work/bin/` 下提供唯一薄入口 `lca-work`，内部模块隔离在 `work/bin/_lib/`，不包含外部运维脚本 `trace.py` / `check_skill_lock.py`）；其余 5 个 Method 工作区内仅提供 `common-capabilities.md` 与 `tiangong-lca` CLI，操作者在运行外统一调用 `infra/bin/` 归档与导出。
 
 ## 2. 实验协议与外部干预边界
 
@@ -33,7 +33,7 @@
 | Method ID | 来源 / 许可 | 方法定位与自带能力 | 中性 `infra/` 支撑（补缺能力） | 可从产物与工作记录核查的问题 |
 |---|---|---|---|---|
 | `generic-native` | 本仓原生基线（M0） | 公共基础设施条件下通用 Agent 自主开展研究的能力（已配齐 5 个获取工具与天工操作说明；非脱离公共条件的裸模型上限） | 5 个默认获取工具 + `common-capabilities.md` + `tiangong-lca` | 无额外领域脚手架时的自发建模结构、查库深度与缺口处理 |
-| `tiangong-multiproduct` | 主线多产品方法（M1） | 17 个天工领域 Skill + 4 个本地多产品决策/工作流 Skill、`gate.py`/`persist.py`/`diff_models.py`/`cross_product.py` | 5 个默认获取工具 + 统一 `tiangong-lca` 离线求解 | 企业多产品工作流、建模/收束决策方案、共享事实与跨轮版本演化 |
+| `tiangong-multiproduct` | 主线多产品方法（M1） | 运行区可见 19 个 Skill（10 个精选天工上游 + 4 个本地多产品决策/工作流 + 5 个默认获取）及唯一薄入口 `bin/lca-work` + `_lib/`（源码仓与 `skills-lock.json` 原样保留全部 17 个上游 Skill） | 5 个默认获取工具 + 统一 `tiangong-lca` 离线求解 | 企业多产品工作流、分层交付、干净上下文挑刺、共享事实与跨轮版本演化 |
 | `sdai-lca-skills` | `SDAI-institute/LCA-Skills@f2ee22a9`（MIT） | 28 个原版 `lca-*` 规范 Skill + 9 个只读审查员 + 原生工作流脚本 | 5 个默认获取工具 + `tiangong_bridge.py` 25 轴实算与模板回填 | 多阶段文档契约与 9 角色只读审查对结论稳健性的影响 |
 | `parakeet-bom` | `amazon-science/carbon-assessment-with-ml@45b912a9`（Apache-2.0） | 原版 3 段提示词（清洗 / 参考品 / 最优因子）与扁平 BOM 语义链接 | 5 个默认获取工具 + `bom_linker.py` / `bom_to_tidas.py` 25 轴求解 | 扁平 BOM 召回-重排精度、共享上游聚合与建模边界偏差 |
 | `ai-agents-for-lca` | `iamZhihanZhang/AI-Agents-for-LCA@c14e3a69`（BSD-3-Clause + 非商用研究 SPDX） | 双代理对抗自博弈（`LCAAgent` 规划/只读评审 vs 隔离 `StakeholderAgent` 填数） | 5 个默认获取工具 + 原生多模态读写 + `inventory_to_tidas.py` 求解 | 跨轮 `schema`/`critique` 收敛曲线、信息隔离与对抗纠错效果 |
@@ -57,11 +57,11 @@
 
 - **公共默认信息获取层（`infra/acquisition-skills/`，5 个，`tiangong-ai/agent-skills@bb83ba5b`）**：
   `academic-paper-download`、`document-granular-decompose`（MinerU，受 `UNSTRUCTURED_*` 与外传权利门控）、`figshare-data-download`、`google-patents-fetch`、`web-resource-acquire`。6 个 Method 均默认共享（`use_default_acquisition_skills: true`）。
-- **M1 领域方法层（`methods/tiangong-multiproduct/.agents/skills/`，17 个 + `scripts/` 15 文件，`tiangong-lca/agent-skills@a0537460`）**：
-  - 检索与契约：`lca-sci-search`、`flow-hybrid-search`、`process-hybrid-search`、`lifecyclemodel-hybrid-search`、`tidas-contract-context`、`process-scope-statistics`、`tiangong-lca-remote-ops`、`tidas-data-import`、`tidas-bilingual-transcreation`。
-  - 建模与审查：`process-automated-builder`、`lifecyclemodel-automated-builder`、`lifecyclemodel-resulting-process-builder`、`source-evidence-dataset-development`、`flow-governance-review`、`lifecycleinventory-review`、`process-dedup-review`、`current-account-dataset-review`。
-- **M1 本仓多产品方法（`methods/tiangong-multiproduct/skills/`，4 个）**：
-  `lca-production`（原则与五阶段参考工作流）、`lca-modeling-decisions`（建模与取证专业决策方案）、`lca-production-review`（结果诊断与收束方案）、`lca-production-release`（交付抽验与冻结导出），配合同目录 `AGENTS.md`、`docs/`、`.control/`、`bin/{gate,persist,diff_models,cross_product}.py`。
+- **M1 领域方法与多产品层（`methods/tiangong-multiproduct/.agents/skills/`）**：
+  - 17 个锁定上游 Skill + `scripts/` 15 文件（`tiangong-lca/agent-skills@a0537460`）：
+    - 默认挂载至 `work/.agents/skills/`（10 个本地检索/建模/验证）：`lca-sci-search`、`flow-hybrid-search`、`process-hybrid-search`、`lifecyclemodel-hybrid-search`、`tidas-contract-context`、`process-automated-builder`、`lifecyclemodel-automated-builder`、`lifecyclemodel-resulting-process-builder`、`lifecycleinventory-review`、`tidas-bilingual-transcreation`。
+    - 仅留源码仓（通过 `method.json["exclude_upstream_skills"]` 在 `work/` 隐藏 7 个平台审稿/远端入库/Foundry 编排类噪音 Skill，源码仓与 `skills-lock.json` 原封不动）：`current-account-dataset-review`、`flow-governance-review`、`process-dedup-review`、`process-scope-statistics`、`tiangong-lca-remote-ops`、`tidas-data-import`、`source-evidence-dataset-development`。
+  - 4 个本仓 M1 核心 Skill（已统一迁入 `.agents/skills/`，宿主原生自动发现，各自 `references/` 自包含）：`lca-production`、`lca-modeling-decisions`、`lca-production-review`、`lca-production-release`；配合同目录 `AGENTS.md`、`.control/` 与统一薄入口 `bin/lca-work`（内部模块位于 `bin/_lib/`）。
 
 注：各外部 Method 自带技能独立存放于对应 `methods/<id>/.agents/skills/`，不计入上述 22 个锁定上游 Skill 与 4 个本仓 M1 Skill。
 

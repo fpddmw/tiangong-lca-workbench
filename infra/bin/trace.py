@@ -154,6 +154,7 @@ def capture(p, args):
     if args.stream:
         meta, events = exported(args.stream, args.host, args.prompt)
     elif args.link:
+        warned = False
         if args.host == "agy":
             try:
                 local_path = _agy_transcript_path(args.link)
@@ -161,10 +162,17 @@ def capture(p, args):
                 local_path = None
             if local_path is not None:
                 print(
-                    f"warning: native agy transcript exists for {args.link} ({local_path}); "
+                    f"warning: --link records 0 events (coverage=handoff-only); native agy transcript exists for {args.link} ({local_path}); "
                     "use --thread instead of --link to preserve sanitized visible events",
                     file=sys.stderr,
                 )
+                warned = True
+        if not warned:
+            print(
+                f"warning: --link records 0 events (coverage=handoff-only) for {args.host}:{args.link}; "
+                "use --thread or --stream when native logs are available",
+                file=sys.stderr,
+            )
         meta, events = {"session": args.link, "sources": []}, []
     elif args.host == "codex":
         thread = args.thread or os.environ.get("CODEX_THREAD_ID")
@@ -174,8 +182,8 @@ def capture(p, args):
     else:
         thread = (
             args.thread
-            or os.environ.get("ANTIGRAVITY_CONVERSATION_ID")
-            or os.environ.get("AGY_CONVERSATION_ID")
+            or (os.environ.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip()
+            or (os.environ.get("AGY_CONVERSATION_ID") or "").strip()
         )
         if not thread:
             raise ValueError("Provide --thread, --stream or --link")

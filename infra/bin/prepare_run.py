@@ -33,10 +33,19 @@ RAW_SESSION_RE = re.compile(r"(?i)(?:rollout|transcript).*\.jsonl$")
 HUMAN_LOG_KINDS = ("goal_setting", "decision_gate", "critique_redirect", "ops_fix", "fallback_rescue")
 NETWORK_MODES = ("open-web", "restricted", "offline")
 PROTOCOLS = ("protocol-a", "protocol-b")
+MOUNTABLE_OPERATOR_LIB_MODULES = (
+    "project.py",
+    "lca_checks.py",
+    "audit_core.py",
+    "audit_hygiene.py",
+    "audit_materiality.py",
+    "production_audit.py",
+    "production_release.py",
+)
 MOUNTABLE_OPERATOR_BINS = (
-    "check_skill_lock.py", "project.py", "trace.py", "native_events.py", "tool_evidence.py",
-    "lca-check", "lca_checks.py", "audit_core.py", "audit_hygiene.py", "audit_materiality.py",
-    "production_audit.py", "lca-release", "production_release.py",
+    *MOUNTABLE_OPERATOR_LIB_MODULES,
+    "lca-check",
+    "lca-release",
 )
 
 
@@ -68,10 +77,12 @@ def copy_file(src, dst):
     return sha256_file(dst), st.st_size
 
 
-def copy_tree(src_root, dst_root, work_root, *, allow_dot=False, skip_names=(), skip_top_files=()):
+def copy_tree(src_root, dst_root, work_root, *, allow_dot=False, skip_names=(), skip_top_files=(), skip_relpaths=(), skip_file_relpaths=()):
     src_root = Path(src_root)
     require(not src_root.is_symlink() and src_root.is_dir(), f"Expected directory: {src_root}")
     skip_set = SKIP_DIRS | set(skip_names)
+    skip_rel_set = {Path(p).as_posix().strip("/") for p in skip_relpaths if str(p).strip()}
+    skip_file_set = {Path(p).as_posix().strip("/") for p in skip_file_relpaths if str(p).strip()}
     copied, stack = [], [src_root]
     while stack:
         cur = stack.pop()
@@ -82,12 +93,19 @@ def copy_tree(src_root, dst_root, work_root, *, allow_dot=False, skip_names=(), 
             if cur == src_root and entry.name in skip_top_files:
                 continue
             if entry.is_dir():
-                if entry.name in skip_set or (not allow_dot and entry.name.startswith(".")):
+                if (
+                    entry.name in skip_set
+                    or rel.as_posix() in skip_rel_set
+                    or (rel.parts[:2] == (".agents", "skills") and entry.name == "tests")
+                    or (not allow_dot and entry.name.startswith("."))
+                ):
                     continue
                 stack.append(entry)
             elif entry.is_file():
                 require(not is_private(entry.name), f"Forbidden private file: {rel.as_posix()}")
                 if not allow_dot and entry.name.startswith("."):
+                    continue
+                if rel.as_posix() in skip_file_set:
                     continue
                 digest, size = copy_file(entry, dst_root / rel)
                 copied.append({"path": (dst_root / rel).relative_to(work_root).as_posix(), "sha256": digest, "bytes": size})
@@ -109,6 +127,11 @@ def load_method(method_id, root=ROOT):
     spec = json.loads(mpath.read_text(encoding="utf-8"))
     require(spec.get("schema") == "lca-method/1" and spec.get("id") == method_id, "Invalid method.json")
     require(spec.get("project_root_mode") in ("operator_record", "work_projects"), "Invalid project_root_mode")
+    if "exclude_upstream_skills" in spec:
+        excl = spec["exclude_upstream_skills"]
+        require(isinstance(excl, list), "Invalid exclude_upstream_skills (expected list)")
+        for item in excl:
+            require(isinstance(item, str) and bool(IDENT_RE.fullmatch(item)), f"Invalid exclude_upstream_skills entry: {item!r}")
     return mdir, spec, sha256_file(mpath)
 
 
@@ -233,7 +256,27 @@ def prepare_run(
         # 2. Copy shared common-capabilities.md + self-contained methods/<id>/ body
         cap_sha, cap_bytes = copy_file(root / "infra/common-capabilities.md", work / "common-capabilities.md")
         assets = [{"path": "common-capabilities.md", "sha256": cap_sha, "bytes": cap_bytes}]
-        assets.extend(copy_tree(mdir, work, work, allow_dot=True, skip_top_files=("method.json",)))
+        skip_relpaths = [".agents/skills/scripts"]
+        skip_relpaths.extend(f".agents/skills/{name}" for name in spec.get("exclude_upstream_skills", ()))
+        use_lca_work = (mdir / "bin/lca-work").is_file()
+        skip_files = ["docs/friction-to-issue.md"]
+        if use_lca_work and (mdir / "bin/_lib").is_dir():
+            skip_files.extend(
+                f"bin/{p.name}"
+                for p in sorted((mdir / "bin/_lib").glob("*.py"))
+                if p.name != "__init__.py" and (mdir / "bin" / p.name).is_file()
+            )
+        assets.extend(
+            copy_tree(
+                mdir,
+                work,
+                work,
+                allow_dot=True,
+                skip_top_files=("method.json",),
+                skip_relpaths=skip_relpaths,
+                skip_file_relpaths=tuple(skip_files),
+            )
+        )
 
         # 3. Attach default acquisition skills if method does not ship its own
         if spec.get("use_default_acquisition_skills", True):
@@ -241,13 +284,21 @@ def prepare_run(
             acq_dst.mkdir(parents=True, exist_ok=True)
             assets.extend(copy_tree(root / "infra/acquisition-skills", acq_dst, work, allow_dot=True, skip_names=("tests",)))
 
-        # 4. Optionally mount non-secret local operator helpers into work/bin/ (e.g. M1)
+        # 4. Optionally mount non-secret local operator helpers (unified lca-work/_lib/ when shipped by method)
         if spec.get("mount_operator_bin"):
-            for name in MOUNTABLE_OPERATOR_BINS:
-                src = root / "infra/bin" / name
-                if src.is_file() and not (work / "bin" / name).exists():
-                    dig, sz = copy_file(src, work / "bin" / name)
-                    assets.append({"path": f"bin/{name}", "sha256": dig, "bytes": sz})
+            if use_lca_work:
+                for name in MOUNTABLE_OPERATOR_LIB_MODULES:
+                    src = root / "infra/bin" / name
+                    dst = work / "bin/_lib" / name
+                    if src.is_file() and not dst.exists():
+                        dig, sz = copy_file(src, dst)
+                        assets.append({"path": f"bin/_lib/{name}", "sha256": dig, "bytes": sz})
+            else:
+                for name in MOUNTABLE_OPERATOR_BINS:
+                    src = root / "infra/bin" / name
+                    if src.is_file() and not (work / "bin" / name).exists():
+                        dig, sz = copy_file(src, work / "bin" / name)
+                        assets.append({"path": f"bin/{name}", "sha256": dig, "bytes": sz})
 
         assets.sort(key=lambda r: r["path"])
         method_sha = content_digest(assets)

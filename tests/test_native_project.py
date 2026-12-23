@@ -329,8 +329,14 @@ class NativeProjectTest(unittest.TestCase):
     def test_init_creates_evidence_registry_and_shared_facts(self):
         ev_reg = self.p / "enterprise/evidence-registry.json"
         sf_path = self.p / "enterprise/shared-facts.json"
+        q_path = self.p / "enterprise/questions.md"
+        prod_csv = self.p / "enterprise/products.csv"
         self.assertTrue(ev_reg.is_file())
         self.assertTrue(sf_path.is_file())
+        self.assertTrue(q_path.is_file())
+        self.assertIn("family,role,depth", prod_csv.read_text(encoding="utf-8").splitlines()[0])
+        # Initial template questions.md produces no OPEN_QUESTIONS noise in status
+        self.assertNotIn("OPEN_QUESTIONS", self._call_project("status", "company"))
         self.assertEqual(
             project.read(ev_reg),
             {"schema": "lca-evidence-registry/1", "sources": []},
@@ -387,18 +393,33 @@ class NativeProjectTest(unittest.TestCase):
         listed = json.loads(self._call_project("shared-fact", "list", "company"))
         self.assertEqual(len(listed["pending_rechecks"]), 3)
 
-        # 5. ack clears products one by one
+        # 5. ack clears products one by one (optional --note preserved in result and history)
         ack1 = json.loads(
-            self._call_project("shared-fact", "ack", "company", "grid_ef", "--product", "P1")
+            self._call_project(
+                "shared-fact", "ack", "company", "grid_ef",
+                "--product", "P1", "--note", "核对后确属不同批次，合理保留原值",
+            )
         )
         self.assertTrue(ack1["cleared"])
+        self.assertEqual(ack1["note"], "核对后确属不同批次，合理保留原值")
         self.assertEqual(ack1["remaining_rechecks"], ["P2", "P3"])
+        sf_doc = project.read(self.p / "enterprise/shared-facts.json")
+        self.assertEqual(sf_doc["facts"][0]["history"][-1]["note"], "核对后确属不同批次，合理保留原值")
         st2 = self._call_project("status", "company")
         self.assertNotIn("NEEDS_RECHECK grid_ef P1", st2)
         self.assertIn("NEEDS_RECHECK grid_ef P2", st2)
 
         for prod in ("P2", "P3"):
             self._call_project("shared-fact", "ack", "company", "grid_ef", "--product", prod)
+        # Re-acking an already cleared associated product (P2) does not echo unpersisted --note
+        ack_noop = json.loads(
+            self._call_project(
+                "shared-fact", "ack", "company", "grid_ef",
+                "--product", "P2", "--note", "不应伪称已落盘",
+            )
+        )
+        self.assertFalse(ack_noop["cleared"])
+        self.assertNotIn("note", ack_noop)
         listed_done = json.loads(self._call_project("shared-fact", "list", "company"))
         self.assertEqual(listed_done["pending_rechecks"], [])
         self.assertNotIn("NEEDS_RECHECK", self._call_project("status", "company"))
@@ -525,6 +546,39 @@ class NativeProjectTest(unittest.TestCase):
         self.assertEqual([c["session"] for c in m["children"]], [c_ok])
         self.assertEqual([u["session"] for u in m["unresolved_children"]], [c_miss])
 
+    def test_questions_status_and_codex_link_warning(self):
+        # Add live open questions, resolved item, Chinese resolved heading, and a subsequent open section
+        (self.p / "enterprise/questions.md").write_text(
+            "# 当前关键问题（活白板）\n\n"
+            "> 自由读写\n\n"
+            "---\n\n"
+            "- [P1/电力] 厂级绿电比例是否影响排序？\n"
+            "- [x] [P2] 已核实旧批次\n\n"
+            "## 已解决问题\n"
+            "- [P3] 不应再回显\n\n"
+            "### 子小节\n"
+            "- [P3b] 仍属已解决段\n\n"
+            "## 待核实\n"
+            "- [P4] 仍需核查\n",
+            encoding="utf-8",
+        )
+        st_q = self._call_project("status", "company")
+        self.assertIn("OPEN_QUESTIONS (enterprise/questions.md):", st_q)
+        self.assertIn("- [P1/电力] 厂级绿电比例是否影响排序？", st_q)
+        self.assertIn("- [P4] 仍需核查", st_q)
+        self.assertNotIn("已核实旧批次", st_q)
+        self.assertNotIn("不应再回显", st_q)
+        self.assertNotIn("仍属已解决段", st_q)
+        self.assertNotIn("---", st_q)
+
+        # --link warns explicitly on stderr even when host is codex (0 events / handoff-only)
+        err_codex = io.StringIO()
+        with patch("sys.argv", ["trace.py", "capture", self.p.name, "cx_link", "--host", "codex", "--link", PARENT, "--task", "a"]), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err_codex):
+            trace_module.main()
+        self.assertIn("handoff-only", err_codex.getvalue())
+        self.assertIn("0 events", err_codex.getvalue())
+
     def test_agy_env_precedence_agent_message_in_and_link_warning(self):
         agy_app = self.root / "agy_app"
         wrong_home = self.root / "wrong_agy_home"
@@ -535,7 +589,7 @@ class NativeProjectTest(unittest.TestCase):
         dump(f, [
             {
                 "type": "SYSTEM_MESSAGE", "source": "SYSTEM", "created_at": "2099-01-01T00:00:00Z", "step_index": 0,
-                "content": f"The following is a <SYSTEM_MESSAGE>\n\n<SYSTEM_MESSAGE>\n[Message] timestamp=2099-01-01T00:00:00Z sender={coord} priority=MESSAGE_PRIORITY_HIGH content=Start task batch 1\n</SYSTEM_MESSAGE>",
+                "content": f"The following is a <SYSTEM_MESSAGE>\n\n<SYSTEM_MESSAGE>\n[Message] timestamp=2099-01-01T00:00:00Z sender={coord} priority=MESSAGE_PRIORITY_HIGH content=Start task batch 1 (do not break on </SYSTEM_MESSAGE> text)\n</SYSTEM_MESSAGE>",
             },
             {
                 "type": "SYSTEM_MESSAGE", "source": "SYSTEM", "created_at": "2099-01-01T00:00:05Z", "step_index": 1,
@@ -561,7 +615,7 @@ class NativeProjectTest(unittest.TestCase):
             evs = [json.loads(line) for line in (self.p / "trajectory/ag_env/events.jsonl").read_text().splitlines()]
             self.assertEqual([e["event"] for e in evs], ["agent_message_in", "assistant"])
             self.assertEqual(evs[0]["sender"], coord)
-            self.assertEqual(evs[0]["text"], "Start task batch 1")
+            self.assertEqual(evs[0]["text"], "Start task batch 1 (do not break on </SYSTEM_MESSAGE> text)")
             joined = json.dumps(evs, ensure_ascii=False)
             self.assertNotIn("TASK_NOISE_MARKER", joined)
             self.assertNotIn("INTERNAL_HARNESS_MARKER", joined)
@@ -573,4 +627,6 @@ class NativeProjectTest(unittest.TestCase):
                     contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
                 trace_module.main()
             self.assertIn("use --thread instead of --link", err.getvalue())
+            self.assertIn("handoff-only", err.getvalue())
+            self.assertIn("0 events", err.getvalue())
 

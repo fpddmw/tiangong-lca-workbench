@@ -228,7 +228,7 @@ class ExternalMethodsTests(unittest.TestCase):
         expected_ids = ["ai-agents-for-lca", "generic-native", "lciminer", "parakeet-bom", "sdai-lca-skills", "tiangong-multiproduct"]
         self.assertEqual(sorted(p.parent.name for p in (REPO_ROOT / "methods").glob("*/method.json")), expected_ids)
         expected_counts = {
-            "generic-native": 5, "tiangong-multiproduct": 26, "sdai-lca-skills": 33,
+            "generic-native": 5, "tiangong-multiproduct": 19, "sdai-lca-skills": 33,
             "parakeet-bom": 6, "ai-agents-for-lca": 6, "lciminer": 6,
         }
         for mid in expected_ids:

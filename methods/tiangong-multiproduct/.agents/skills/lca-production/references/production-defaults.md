@@ -1,28 +1,28 @@
 # 企业多产品 LCA 默认生产契约
 
-本文件定义 M1（`tiangong-multiproduct`）的默认生产契约与结构约定。工作区中 `task.md` 或显式委托书的范围、产品、边界与指标要求高于本文件默认值。自治推进、停机点与固定边界见 [AGENTS.md](../AGENTS.md)，五阶段参考工作流与问题保持协作见 [lca-production](../skills/lca-production/SKILL.md)，建模决策与结果收束方案见 [lca-modeling-decisions](../skills/lca-modeling-decisions/SKILL.md) 与 [lca-production-review](../skills/lca-production-review/SKILL.md)。
+本文件定义 M1（`tiangong-multiproduct`）的默认生产契约与结构约定。工作区中 `task.md` 或显式委托书的范围、产品、边界与指标要求高于本文件默认值。自治推进、停机点与固定边界见 [AGENTS.md](../../../../AGENTS.md)，实战脉络与问题保持协作见 [lca-production](../SKILL.md)，建模决策与结果收束方案见 [lca-modeling-decisions](../../lca-modeling-decisions/SKILL.md) 与 [lca-production-review](../../lca-production-review/SKILL.md)。
 
 ---
 
-## 1. 新企业首版（v1）默认取值
+## 1. 新企业首版（v1）默认取值与深度分层
 
-当委托未显式指定下述参数时，按默认取值对齐并开工：
+当委托未显式指定时，**按核心工艺与证据可得性分级交付，不再对全目录一刀切写死全生命周期 25 轴**：
 
-| 维度 | 默认取值 | 说明 |
+| 维度 | 默认策略 | 说明 |
 | --- | --- | --- |
-| 系统边界 `boundary` | `"cradle-to-grave"` | 覆盖全生命周期（原材料获取、制造、运输分销、适用使用阶段、生命末期）；若部分产品仅支撑厂门（`cradle-to-gate`），单列缺口与限制，不静默降级默认边界。 |
-| 影响指标 `indicators` | `["EF3.1-25"]` | 覆盖本机天工引擎已核验的 EF 3.1 完整影响类别集（含 `GWP100` / Climate change），不只报告单一碳足迹。 |
-| 产品与工厂覆盖 | 主营产品族 + 共享工厂总账 | 通过年报、ESG、环评、排污许可与规格书识别主营产品族，登记于 `enterprise/products.csv` 与 `enterprise/shared-facts.json`。 |
-| 交付上限 | 仅本地草稿与候选 | 产出保留在本地 `projects/<企业>/`（`runs/`、`trajectory/`、`releases/v1/` 及可选最小稳定交付包），不自动执行平台远程写入。 |
+| 核心代表产品与主工艺链 | 优先做深（完整物理 TIDAS + `EF3.1-25`） | `task.md` 无显式边界要求时，尽量覆盖原材料至生命末期（`cradle-to-grave`）；仅具厂门证据的诚实界定为 `cradle-to-gate` 并单列缺口。 |
+| 衍生型号与边缘产品 | 按真实证据可得性分级交付 | 可基于已打透代表件做参数化同族扩展、边界界定或诚实列明证据缺口；**绝不为凑满全目录 25 轴强行嫁接假代理**。 |
+| 谱系与认知接力 | `products.csv` + `questions.md` | `enterprise/products.csv` 末尾提供可选自由列 `family,role,depth`（无强制枚举），方便标明代表件/衍生件与交付深度；`enterprise/questions.md` 为纯文本活白板，供人机、新会话与挑刺子代理共用。 |
+| 交付上限 | 仅本地草稿与候选 | 产出保留在本地 `projects/<企业>/`（`runs/`、`trajectory/`、`releases/vN/` 及可选交付包），按成熟度增量冻结，不自动执行远端写入。 |
 
 ### 多产品推进与回溯
 
-多产品项目常见工作脉络（可依工艺耦合与资料条件灵活调整顺序、并发或回溯）：
+常用实战脉络（非强制流水线，顺序、并发度与 `runs/` 粒度完全由模型决定）：
 
-`企业整体调查 → 识别产品谱系、工厂关系与共享生产结构 → 深入研制代表产品或共享单元 → 核验哪些事实、模型与脚本可复用、哪些假设仍开放 → 扩展其他产品并反向修订共享模型与既有产品 → 跨产品联合检查与企业总账核验 → 冻结交付`
+`摸清全局与证据分层 → 打透 2–4 个代表件与共享底座 → 干净上下文只读挑刺 → 自主并行扩展同族 → 横看同族与企业总账 → 按成熟度增量冻结`
 
-- 首件通过自检不代表其共享分配、代理选择或建模假设自动适用于全部产品；扩展其他产品中发现的新共享结构应经 `enterprise/shared-facts.json` 触发 `needs_recheck` 并回算。
-- 检索、脚本编写调试、单位换算、校验排错、代理比选与自检均由 Agent 内部完成，不交由人类代做科学选择或代修数据；若实际发生科学层面外部介入，保留原生对话并在既有 `record/human_log.jsonl` 如实登记。
+- 首件通过自检不代表其共享分配、代理选择或缩放律自动适用于全部产品；扩展中发现的新共享结构经 `enterprise/shared-facts.json` 触发 `needs_recheck`，核实后用 `ack --note` 记录结论（允许确认属合理差异后保留原值）。
+- 检索、脚本编写调试、单位换算、校验排错、代理比选与自检均由 Agent 内部完成；若实际发生科学层面外部介入，保留原生对话并在 `record/human_log.jsonl` 如实登记。
 
 ---
 
@@ -62,12 +62,12 @@
 
    | `root_cause` / 触发方面 | 优先分流至 M1 决策方案与工具 | 避免的误区 |
    |---|---|---|
-   | `foreground_evidence_gap`（常涉 `II`/`III`/`VI`） | [lca-modeling-decisions](../skills/lca-modeling-decisions/SKILL.md) 第 1、3 节（原件四要素拆解、物理夹逼）+ [lca-production-review](../skills/lca-production-review/SKILL.md) 第 1–2 节（按主张形式与物理临界量定调查深度） | 切忌无视原件口径硬凑点值；若确属 `not_disclosed`/`access_restricted`，诚实收窄断言 |
-   | `foreground_modeling_error`（常涉 `II`/`IV`/`V`） | [lca-modeling-decisions](../skills/lca-modeling-decisions/SKILL.md) 第 4–6 节（多功能/回收分离、修订分流、随机配对与 1:1 过桥边）+ `bin/diff_models.py` 全轴反查 | 切忌原地覆写未升版或换 UUID 破坏配对；修改后必查伴随偏移与旧真知保持 |
-   | `background_db_gap`（常涉 `I`/`II`/`III`） | [lca-modeling-decisions](../skills/lca-modeling-decisions/SKILL.md) 第 2 节（分层替换 / 补工序拼接 / 保主基线设情景 / 收窄边界）+ `lca-check --background` | **绝不因背景缺口编造基本流或展平隐匿边界**，优先分层替代、设情景或收窄声明 |
-   | `VI_enterprise_consistency` / 共享参数 | `bin/project.py shared-fact set/ack` + `bin/cross_product.py` 跨产品联合校验 | 避免总账反推循环自洽或漏登共享事实受影响产品 |
-3. **共享事实联动**：凡涉及企业共用参数变更，通过 `bin/project.py shared-fact set` 更新 `enterprise/shared-facts.json`（核心值/单位/来源变更自动标记新旧 `products` 并集 `needs_recheck`，仅改覆盖产品自动标记增删差集），复算后 `shared-fact ack` 销号。
-4. **自检与升版冻结**：运行 `bin/lca-check`（含 `--hygiene`，按需配合 `--materiality`）、`bin/diff_models.py` 与 `bin/gate.py --strict`，用新标签 `bin/trace.py capture --related-to <旧标签>` 留痕，再用 `bin/lca-release` 冻结 `vN+1` 并按需 `export-pkg`。
+   | `foreground_evidence_gap`（常涉 `II`/`III`/`VI`） | [lca-modeling-decisions](../../lca-modeling-decisions/SKILL.md) 第 1、3 节（原件四要素拆解、物理夹逼）+ [lca-production-review](../../lca-production-review/SKILL.md) 第 1–2 节（按主张形式与物理临界量定调查深度） | 切忌无视原件口径硬凑点值；若确属 `not_disclosed`/`access_restricted`，诚实收窄断言 |
+   | `foreground_modeling_error`（常涉 `II`/`IV`/`V`） | [lca-modeling-decisions](../../lca-modeling-decisions/SKILL.md) 第 4–6 节（多功能/回收分离、修订分流、随机配对与 1:1 过桥边）+ `bin/lca-work compare` 全轴反查 | 切忌原地覆写未升版或换 UUID 破坏配对；修改后必查伴随偏移与旧真知保持 |
+   | `background_db_gap`（常涉 `I`/`II`/`III`） | [lca-modeling-decisions](../../lca-modeling-decisions/SKILL.md) 第 2 节（分层替换 / 补工序拼接 / 保主基线设情景 / 收窄边界）+ `bin/lca-work inspect --background` | **绝不因背景缺口编造基本流或展平隐匿边界**，优先分层替代、设情景或收窄声明 |
+   | `VI_enterprise_consistency` / 共享参数 | `bin/lca-work project shared-fact set/ack` + `bin/lca-work compare cross` 跨产品联合校验 | 避免总账反推循环自洽或漏登共享事实受影响产品 |
+3. **共享事实联动**：凡涉及企业共用参数变更，通过 `bin/lca-work project shared-fact set` 更新 `enterprise/shared-facts.json`（核心值/单位/来源变更自动标记新旧 `products` 并集 `needs_recheck`，仅改覆盖产品自动标记增删差集），复算后 `shared-fact ack --note` 销号。
+4. **自检与升版冻结**：运行 `bin/lca-work inspect`（含 `--hygiene`，按需配合 `--materiality`）、`bin/lca-work compare` 与 `bin/lca-work gate --strict`，操作者侧用新标签 `infra/bin/trace.py capture --related-to <旧标签>` 留痕，再用 `bin/lca-work release` 冻结 `vN+1` 并按需 `export-pkg`。
 
 ---
 
@@ -94,9 +94,9 @@
 | 权利字段 | 含义与机器行为 |
 | --- | --- |
 | `redistribution_allowed` | 是否允许对外再分发原始文件 |
-| `external_upload_allowed` | 是否允许随交付包导出；为 `false` 时 `lca-check --hygiene` 拦阻且 `export-pkg` 自动剔除并在 `notes/excluded_restricted_sources.json` 留痕 |
+| `external_upload_allowed` | 是否允许随交付包导出；为 `false` 时 `bin/lca-work inspect --hygiene` 拦阻且 `export-pkg` 自动剔除并在 `notes/excluded_restricted_sources.json` 留痕 |
 | `derived_metrics_allowed` | 是否允许保留与引用由此来源推导的汇总指标或参数 |
-| `commercial_db_restricted` | 是否源自受限商业库（遵循 [data-rules.md](data-rules.md) 禁抄录约定） |
+| `commercial_db_restricted` | 是否源自受限商业库（遵循 [data-rules.md](../../lca-modeling-decisions/references/data-rules.md) 禁抄录约定） |
 | `confidential_nda` | 是否受企业保密协议或内部受限约束 |
 | `personal_data_present` | 是否包含个人身份信息或联系方式 |
 | `third_party_copyright` | 是否存在第三方版权全文分发限制 |
@@ -124,16 +124,16 @@
 
 1. **区间落在决策边界同一侧 → 可以收束**：即使参数仍有不确定性，只要有据的合理上下界不改变当前具体判断（例如“是否主导”或某条件下的排序方向），对该判断即可收束。
 2. **区间跨过决策边界且短期无新资料 → 下调结论强度并收束**：查清缺失的具体资料及原因（`access_restricted` / `not_disclosed`）后，直接把主张收缩到证据支持的范围（如退回条件性判断、区间结论或开放不确定性），不为追求形式精确而强凑代理。
-3. **未解释问题足以推翻主要主张且仍有线索 → 继续深挖**：先核查驱动该指标的具体交换，再经更细披露（环评、排污许可、专利实施例、供应链公告）、`lca-check --background` 横向比选或细化关键单元过程补强。
+3. **未解释问题足以推翻主要主张且仍有线索 → 继续深挖**：先核查驱动该指标的具体交换，再经更细披露（环评、排污许可、专利实施例、供应链公告）、`bin/lca-work inspect --background` 横向比选或细化关键单元过程补强。
 
-说明：`bin/lca-check --materiality` 为纯提示诊断（不影响退出码），`round2_checked` 仅记录曾开展过过程级核查，不自动证明所有受影响指标或交换均已有充分证据。
+说明：`bin/lca-work inspect --materiality` 为纯提示诊断（不影响退出码），`round2_checked` 仅记录曾开展过过程级核查，不自动证明所有受影响指标或交换均已有充分证据。
 
 ---
 
 ## 6. `self_eval/` 隔离与最小稳定交付包布局
 
-- **自检隔离**：`bin/lca-check --self-eval-out` 产物、根因排查笔记与内部反方自质疑草稿统一保存在 `self_eval/`（权限 `0700`），不混入 `models/`、`evidence/` 或数值声明表。
-- **最小稳定交付包**（`bin/lca-release export-pkg <企业> <版本> --out <目录>`，对接外部评价仓 `intake --dir`）：
+- **自检隔离**：`bin/lca-work inspect --self-eval-out` 产物、根因排查笔记与内部反方自质疑草稿统一保存在 `self_eval/`（权限 `0700`），不混入 `models/`、`evidence/` 或数值声明表。
+- **最小稳定交付包**（`bin/lca-work release export-pkg <企业> <版本> --out <目录>`，对接外部评价仓 `intake --dir`）：
 
 ```text
 <out_dir>/
@@ -150,4 +150,4 @@
   [self_eval/]                          # 仅显式传入 --include-self-eval 时包含
 ```
 
-导出先在同父级 `0700` 临时目录组装，并在原子重命名前执行 `lca-check --hygiene` 零泄露校验；存在泄露项时中止且不写出目标目录。
+导出先在同父级 `0700` 临时目录组装，并在原子重命名前执行 `bin/lca-work inspect --hygiene` 零泄露校验；存在泄露项时中止且不写出目标目录。

@@ -9,6 +9,8 @@ import tempfile
 from datetime import datetime, timezone
 
 _BIN = Path(__file__).resolve().parent
+if _BIN.name == "_lib":
+    _BIN = _BIN.parent
 ROOT = _BIN.parent.parent if _BIN.parent.name == "infra" else _BIN.parent
 DEFAULT_BASE = ROOT / "projects"
 BASE = DEFAULT_BASE
@@ -113,7 +115,13 @@ def init(name, brief):
     write(p / "project.json", {"project": name, "created": now()})
     (p / "brief.md").write_text(brief + "\n", encoding="utf-8")
     (p / "enterprise/products.csv").write_text(
-        "product,site,line,period,unit,scope,source,shared_with,limitations\n", encoding="utf-8")
+        "product,site,line,period,unit,scope,source,shared_with,limitations,family,role,depth\n", encoding="utf-8")
+    (p / "enterprise/questions.md").write_text(
+        "# 当前关键问题（活白板）\n\n"
+        "> 自由读写，无固定格式。记录当前尚未解开、但会左右结论或交付边界的真问题（对象、疑问、临界条件与线索）；人类、主会话与子代理共用此页。\n\n"
+        "<!-- 示例：- [产品/工艺] 疑问与临界条件（已查线索 / 下一步） -->\n",
+        encoding="utf-8",
+    )
     write(p / "enterprise/evidence-registry.json", {"schema": "lca-evidence-registry/1", "sources": []})
     write(p / "enterprise/shared-facts.json", {"schema": "lca-shared-facts/1", "facts": []})
     write(p / "frozen-flow-catalog.json", {"flows": []})
@@ -250,7 +258,7 @@ def shared_fact_set(p, fact_id, *, value, unit, products, source, note=""):
     return fact
 
 
-def shared_fact_ack(p, fact_id, product):
+def shared_fact_ack(p, fact_id, product, *, note=""):
     doc = _load_shared_facts(p)
     fact = next((f for f in doc["facts"] if f.get("id") == fact_id), None)
     if fact is None:
@@ -258,6 +266,7 @@ def shared_fact_ack(p, fact_id, product):
     prod = str(product).strip()
     if not prod:
         raise ValueError("Product must be non-empty")
+    note_clean = (note or "").strip()
     needs = dict(fact.get("needs_recheck") or {})
     if prod not in needs and prod not in fact.get("products", []):
         raise ValueError(f"Product {prod!r} is not associated with shared fact {fact_id!r}")
@@ -267,15 +276,21 @@ def shared_fact_ack(p, fact_id, product):
         fact["needs_recheck"] = needs
         fact["updated_at"] = ts
         history = list(fact.get("history") or [])
-        history.append({"at": ts, "action": "ack", "product": prod})
+        hist_entry = {"at": ts, "action": "ack", "product": prod}
+        if note_clean:
+            hist_entry["note"] = note_clean
+        history.append(hist_entry)
         fact["history"] = history
         _write_atomic(_shared_facts_path(p), doc)
-    return {
+    result = {
         "fact_id": fact_id,
         "product": prod,
         "cleared": cleared,
         "remaining_rechecks": sorted(needs.keys()),
     }
+    if cleared and note_clean:
+        result["note"] = note_clean
+    return result
 
 
 def shared_fact_list(p):
@@ -308,6 +323,46 @@ def add(p, name, request, delivery="report"):
     return run
 
 
+def _open_questions_lines(p):
+    ent = p / "enterprise"
+    if ent.is_symlink() or not ent.is_dir():
+        return []
+    qpath = ent / "questions.md"
+    if not qpath.is_file() or qpath.is_symlink():
+        return []
+    try:
+        text = qpath.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    lines = []
+    resolved_level = None
+    for raw in text.splitlines():
+        s = raw.strip()
+        if not s:
+            continue
+        heading = re.match(r"^(#{1,6})\s+(.+)$", s)
+        if heading:
+            level = len(heading.group(1))
+            title = heading.group(2).strip()
+            if level == 1:
+                resolved_level = None
+                continue
+            if re.match(r"^(?:已解决|已结|resolved|archive|archived)(?:$|\s|问题|事项|清单|[（(：:\-])", title, flags=re.IGNORECASE):
+                resolved_level = level
+                continue
+            if resolved_level is not None and level <= resolved_level:
+                resolved_level = None
+        if resolved_level is not None:
+            continue
+        if s.startswith(">") or re.fullmatch(r"[-*_]{3,}", s):
+            continue
+        if re.match(r"^[-*]\s*\[[xX]\]", s):
+            continue
+        lines.append(raw.rstrip())
+    return lines
+
+
 def status(p):
     print((p / "brief.md").read_text(encoding="utf-8").strip())
     for path in sorted((p / "runs").glob("*/task.json")):
@@ -321,14 +376,20 @@ def status(p):
               r["role"], r["coverage"], r["note"])
         for participant in r.get("children", []):
             print("  ", participant["task"], participant["session"])
-    sf_path = p / "enterprise" / "shared-facts.json"
-    if sf_path.is_file() and not sf_path.is_symlink():
+    ent_dir = p / "enterprise"
+    sf_path = ent_dir / "shared-facts.json"
+    if ent_dir.is_dir() and not ent_dir.is_symlink() and sf_path.is_file() and not sf_path.is_symlink():
         summary = shared_fact_list(p)
         for item in summary["pending_rechecks"]:
             print("NEEDS_RECHECK", item["fact_id"], item["product"], item["reason"], item["at"])
+    open_q = _open_questions_lines(p)
+    if open_q:
+        print("OPEN_QUESTIONS (enterprise/questions.md):")
+        for line in open_q:
+            print(line)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="op", required=True)
     for cmd in ("init", "add", "status"):
@@ -354,9 +415,10 @@ def main():
     sf_ack.add_argument("project")
     sf_ack.add_argument("fact_id")
     sf_ack.add_argument("--product", required=True)
+    sf_ack.add_argument("--note", default="", help="Optional verification conclusion for this ack")
     sf_list = sf_sub.add_parser("list")
     sf_list.add_argument("project")
-    a = parser.parse_args()
+    a = parser.parse_args(argv)
     try:
         if a.op == "init":
             print(init(a.project, a.brief))
@@ -377,7 +439,7 @@ def main():
                     note=a.note,
                 )
             elif a.sf_op == "ack":
-                out = shared_fact_ack(p, a.fact_id, a.product)
+                out = shared_fact_ack(p, a.fact_id, a.product, note=a.note)
             else:
                 out = shared_fact_list(p)
             print(json.dumps(out, ensure_ascii=False, indent=2))

@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+BIN="$(cd "$(dirname "$0")" && pwd)"
+LIB="${BIN}/_lib"
+if [ -f "${LIB}/project.py" ]; then
+  # Isolated work/ mode: strict PYTHONPATH boundary, never probe outside work/.
+  export PYTHONPATH="${LIB}"
+  if [ -n "${PYTHON:-}" ]; then
+    exec "${PYTHON}" -m lca_work "$@"
+  elif [ -x "${BIN}/../.venv/bin/python" ]; then
+    exec "${BIN}/../.venv/bin/python" -m lca_work "$@"
+  else
+    exec python3 -m lca_work "$@"
+  fi
+elif [ -f "${BIN}/../../../infra/bin/project.py" ]; then
+  # Source repo mode: include infra/bin and allow repo .venv.
+  export PYTHONPATH="${LIB}:${BIN}/../../../infra/bin${PYTHONPATH:+:$PYTHONPATH}"
+  if [ -n "${PYTHON:-}" ]; then
+    exec "${PYTHON}" -m lca_work "$@"
+  elif [ -x "${BIN}/../../../.venv/bin/python" ]; then
+    exec "${BIN}/../../../.venv/bin/python" -m lca_work "$@"
+  else
+    exec python3 -m lca_work "$@"
+  fi
+else
+  export PYTHONPATH="${LIB}"
+  if [ -n "${PYTHON:-}" ]; then
+    exec "${PYTHON}" -m lca_work "$@"
+  else
+    exec python3 -m lca_work "$@"
+  fi
+fi

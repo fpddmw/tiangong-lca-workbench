@@ -175,7 +175,7 @@ def _agy_transcript_path(conversation_id, *, home=None):
     if home is not None:
         base = Path(home)
     else:
-        env_base = os.environ.get("ANTIGRAVITY_APP_DATA_DIR") or os.environ.get("AGY_HOME")
+        env_base = (os.environ.get("ANTIGRAVITY_APP_DATA_DIR") or "").strip() or (os.environ.get("AGY_HOME") or "").strip()
         base = Path(env_base) if env_base else (Path.home() / ".gemini" / "antigravity")
     cur = base
     for part in ("brain", conversation_id, ".system_generated", "logs", "transcript.jsonl"):
@@ -247,7 +247,7 @@ def agy(conversation_id, since, *, home=None):
                     if match:
                         sender_id, body = match.group(1), match.group(2)
                         if sender_id.lower() != conversation_id.lower():
-                            body = body.split("</SYSTEM_MESSAGE>", 1)[0].strip()
+                            body = body.rsplit("</SYSTEM_MESSAGE>", 1)[0].strip()
                             if body and not body.startswith("<SYSTEM_MESSAGE>"):
                                 events.append({
                                     "event": "agent_message_in",
