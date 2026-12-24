@@ -54,6 +54,7 @@ description: 对在制 LCA 计算结果、多产品横向对比与版本修订�
 - **零值与错轴核查**：用 `bin/lca-work inspect --methods`、`--require-methods` 核对 `name_mismatches`；看 `zero_axes_summary` 区分 `no_factor`（缺少表征因子、失辨别力，非真实为零）、`no_active_inventory` 与 `cancellation`。
 - **未标注高贡献项**：优先检查 `--materiality` 输出的 **`unannotated_contributors`**——高贡献前景或背景过程若未匹配到任何复核元数据，不会触发旧版 `gaps` 报警，必须人工或按证据登记补核其依据。
 - **版本与身份碰撞**：核对 `bin/lca-work inspect` 的 `identity_collisions`（同 `process_id@version` 在不同算例出现不同交换签名），排查原地覆写或未升版串数。
+- **破除 `1e-14` 绿灯幻觉（前景静默核查）**：求解残差为 0 只证明线性代数没错，完全证明不了前景质量/元素/水平衡闭合、产品差异化未被 `cutoff` 吞掉或自建前景元数据完整。挑刺时别只扑在背景代理和文案上，按当前工艺自写十几行脚本核对前景分单位进出与物理守恒（注意区分 `kg` 与液态水 `m³` 等参考单位属性）、检查根部 `cutoff` 占比与多产品全轴同值撞车、核对自建前景 DQI 与不确定度；本地单份自建前景 TIDAS 体检直接用原生 `tiangong-lca dataset process validate --input <file>`（`bin/lca-work gate` 面向远端入库，不扫本地求解缓存目录）。
 
 ---
 

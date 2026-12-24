@@ -487,7 +487,7 @@ class PrepareRunTests(unittest.TestCase):
         self.assertLessEqual(boot_lines, 105, f"Boot docs too long: {boot_lines} lines")
         lp_txt = (m1 / ".agents/skills/lca-production/SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("5–15", lp_txt)
-        for key in ("非阻塞", "实质方向选择", "公开资料难辨的专业判断", "企业整体认识突变", "值得研究的共性机会", "该重构就重构", "负面调查"):
+        for key in ("非阻塞", "实质方向选择", "公开资料难辨的专业判断", "企业整体认识突变", "值得研究的共性机会", "该重构就重构", "负面调查", "前景质量/元素/水平衡", "同族同值撞车"):
             self.assertIn(key, lp_txt)
         pd_txt = (m1 / ".agents/skills/lca-production/references/production-defaults.md").read_text(encoding="utf-8")
         self.assertIn("分级交付", pd_txt)
@@ -497,18 +497,21 @@ class PrepareRunTests(unittest.TestCase):
         self.assertIn("局部验证与根错重构", pd_txt)
         self.assertIn("负面调查", pd_txt)
         md_txt = (m1 / ".agents/skills/lca-modeling-decisions/SKILL.md").read_text(encoding="utf-8")
-        for key in ("同源循环辨识", "反演参数双向耦合", "部分抵消", "复核必要性而非机械强改", "同族多维物理缩放律"):
+        for key in ("同源循环辨识", "反演参数双向耦合", "部分抵消", "复核必要性而非机械强改", "同族多维物理缩放律", "前景模板继承与叠加闭合"):
             self.assertIn(key, md_txt)
         self.assertNotIn("敏感性方向相反", md_txt)
         rv_txt = (m1 / ".agents/skills/lca-production-review/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("干净上下文挑刺", rv_txt)
         self.assertIn("20 行临时 Python 脚本", rv_txt)
         self.assertIn("coverage_gaps", rv_txt)
+        self.assertIn("1e-14", rv_txt)
+        self.assertIn("process validate", rv_txt)
         rl_txt = (m1 / ".agents/skills/lca-production-release/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("分层交付真实声明", rl_txt)
+        self.assertIn("self_eval/", rl_txt)
         ap_txt = (m1 / "docs/alignment-protocol.md").read_text(encoding="utf-8")
         rev_rows = [ln for ln in ap_txt.split("## 修订记录", 1)[1].splitlines() if ln.startswith("| v")]
-        self.assertTrue(rev_rows and rev_rows[0].startswith("| v1.14 |"), rev_rows[:1])
+        self.assertTrue(rev_rows and rev_rows[0].startswith("| v1.15 |"), rev_rows[:1])
 
         # Prepare M1, create multi-location scripts (work/scripts/shared.py, main, line_a), sync & capture --all-tasks
         r1 = self.root / "R_M1_AUTO"
