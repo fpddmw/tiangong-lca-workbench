@@ -224,6 +224,49 @@ class ExternalMethodsTests(unittest.TestCase):
         self.mat.mkdir()
         (self.mat / "spec.csv").write_text("item,qty,unit\nPart,1,kg\n", encoding="utf-8")
 
+    def test_batch_and_single_results_for_the_same_inputs(self):
+        _require_solver(self)
+        solver = pr.probe_tools(self.root)["solver"]
+        if not (solver["batch"] and solver["kind_all"] and solver["threads"]):
+            self.skipTest("This local toolchain only supports single calculation")
+        self.assertTrue(solver["engine_sha256"] and solver["cache_manifest_sha256"])
+
+        def cli(*args, fail=False):
+            binary = os.environ.get("TIANGONG_LCA_BIN", "").strip() or "tiangong-lca"
+            p = subprocess.run([binary, *args, "--json"], cwd=self.root,
+                               capture_output=True, text=True, timeout=75)
+            self.assertEqual(p.returncode != 0, fail, p.stdout[:600] + p.stderr[:200])
+            return json.loads(p.stdout)
+
+        cache = Path(cli("setup", "model-calculation", "--check")["data"]["staticCache"])
+        cached = json.loads((cache / "lciamethods/cache_manifest.json").read_text())
+        methods = [{"id": m["method_id"], "version": m["method_version"]} for m in cached["methods"]]
+        items = []
+        for key, amount in (("a", 1.0), ("b", 2.0)):
+            request = _write_two_process_request(self.root / key, amount, methods)
+            cli("dataset", "model", "prepare", "--input", str(request), "--output", key + ".json")
+            cli("dataset", "model", "calculate", "--file", key + ".json", "--output-dir", key + "-single")
+            items.append(dict(id=key, file=key + ".json", outputDir=key + "-batch"))
+        manifest = self.root / "batch.json"
+        manifest.write_text(json.dumps(dict(schemaVersion="lca.model-batch-input.v1", items=items)))
+        cli("dataset", "model", "calculate", "--batch", str(manifest), "--jobs", "2", "--threads", "1")
+        for key in ("a", "b"):
+            results = []
+            for mode in ("single", "batch"):
+                name = key + "-" + mode
+                cli("calculation", "result", "--dir", name, "--kind", "all", "--output-dir", name + "-out")
+                result = {}
+                for kind in ("lcia", "activities", "lci", "contributions"):
+                    obj = json.loads((self.root / (name + "-out") / (kind + ".json")).read_text())
+                    obj.pop("outputDirectory", None)
+                    result[kind] = obj
+                self.assertEqual(result["lcia"]["count"], len(methods))
+                results.append(result)
+            self.assertEqual(*results)
+        bad = [dict(items[0], outputDir="x"), dict(items[1], file="missing.json", outputDir="y")]
+        manifest.write_text(json.dumps(dict(schemaVersion="lca.model-batch-input.v1", items=bad)))
+        self.assertEqual(cli("dataset", "model", "calculate", "--batch", str(manifest), fail=True)["status"], "failed")
+
     def test_all_six_methods_present_and_isolated(self):
         expected_ids = ["ai-agents-for-lca", "generic-native", "lciminer", "parakeet-bom", "sdai-lca-skills", "tiangong-multiproduct"]
         self.assertEqual(sorted(p.parent.name for p in (REPO_ROOT / "methods").glob("*/method.json")), expected_ids)

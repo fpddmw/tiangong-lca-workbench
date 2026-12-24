@@ -2,12 +2,12 @@
   "schema": "data-workspace.skills-lock.v1",
   "source": {
     "repository": "tiangong-lca/agent-skills",
-    "commit": "a05374601996eba738e6c69b3128920b3f03a82c"
+    "commit": "743b4d0d6a9f4e26de70f33c857647354fdef9df"
   },
   "additional_sources": [
     {
       "repository": "tiangong-ai/agent-skills",
-      "commit": "bb83ba5b6a43f195e8be0bef502ecd996b07558b"
+      "commit": "50468ea400aff80b3dc2ef6d862be207c990b8e0"
     }
   ],
   "scope": "project",
@@ -1325,8 +1325,8 @@
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 7955,
-          "sha256": "dee64cbb72c4c2f0ded21f892b8337896560b3f584ee2c70d1ad95554354091d",
+          "bytes": 8741,
+          "sha256": "d26b4e8f411739a26d4fa1b1c4032765dfe18e37cd3f8d70c6b5e946052eb5be",
           "mode": "0o600"
         },
         {
@@ -1682,8 +1682,8 @@
     },
     {
       "path": "methods/tiangong-multiproduct/.agents/skills/scripts/validate-skills.mjs",
-      "bytes": 24582,
-      "sha256": "d9dc7014970a1b23f508b71b6e14d85761e84f1ecdc8a528bc26096037e5d280",
+      "bytes": 24608,
+      "sha256": "b78f7f481667b6614825f0e2149dec7eeb01a544ddacba20bd89c14b415a0dde",
       "mode": "0o644"
     }
   ]

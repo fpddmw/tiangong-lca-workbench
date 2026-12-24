@@ -9,6 +9,7 @@ import shutil
 import sys
 import tempfile
 
+import dsh_trace
 from check_skill_lock import sha256_file
 from native_events import _agy_transcript_path, agy, agy_children, codex, codex_children, exported, SECRET, timestamp
 from project import child, project, now, read, write
@@ -151,7 +152,17 @@ def capture(p, args):
         raise ValueError("Map native children on the parent thread")
     if args.auto_children and (args.link or args.stream):
         raise ValueError("Auto-discover native children on the parent thread")
-    if args.stream:
+    if args.dsh_stream and (args.stream or args.link):
+        raise ValueError("Attach DSH traces to a native Codex or AGY parent")
+    if args.host == "dsh":
+        if not args.stream or args.prompt:
+            raise ValueError("Use --host dsh --stream FILE filtered by dsh_trace.py")
+        meta, events = dsh_trace.load(args.stream)
+        meta.pop("host")
+        for event in events:
+            if event["event"] == "agent_message_in":
+                event["event"] = "user"
+    elif args.stream:
         meta, events = exported(args.stream, args.host, args.prompt)
     elif args.link:
         warned = False
@@ -250,6 +261,22 @@ def capture(p, args):
             if key not in seen:
                 events.extend(extra)
                 seen.add(key)
+    # DSH is a separate CLI. Link only the invocations explicitly supplied by
+    # the operator, never infer parentage from local folder names or timestamps.
+    linked = {}
+    imported = set()
+    for path in args.dsh_stream:
+        sub, extra = dsh_trace.load(path)
+        digest = sub["sources"][0]["sha256"]
+        if digest in imported:
+            raise ValueError("Duplicate DSH trace")
+        imported.add(digest)
+        thread = sub["session"]
+        if thread not in linked:
+            linked[thread] = dict(session=thread, host="dsh", task="explicit", sources=[])
+            children.append(linked[thread])
+        linked[thread]["sources"].append(dict(sub["sources"][0], status=sub["status"]))
+        events.extend(extra)
     if children:
         events.sort(key=lambda e: timestamp(e["at"]))
     files = archive(p, tasks, include_project_extras=args.all_tasks)
@@ -316,7 +343,9 @@ def main():
         s.add_argument("--agent", action="append", default=[], metavar="TASK=CHILD_UUID")
         s.add_argument("--auto-children", action="store_true",
                        help="discover direct native child sessions automatically")
-        s.add_argument("--host", choices=("codex", "agy"), default="codex")
+        s.add_argument("--dsh-stream", action="append", type=Path, default=[],
+                       help="Attach a filtered DSH invocation to this native session (repeatable)")
+        s.add_argument("--host", choices=("codex", "agy", "dsh"), default="codex")
         s.add_argument("--role", default="main")
         s.add_argument("--related-to", help="project checkpoint for this side conversation")
         s.add_argument("--note", default="")

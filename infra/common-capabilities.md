@@ -43,6 +43,17 @@ tiangong-lca calculation result --dir run --kind lcia --output run/lcia_25.json 
 # 也可按需读取 --kind lci | activities | contributions，或用 calculation get / compare
 ```
 
+**可选的本地批算。** `tiangong-lca 0.4.7` 提供以下命令。先确认 calculate 帮助包含 `--batch` 且上方检查返回 `data.capabilities.batch=true`。任一条件不满足时用单算。合并导出可单独用，四类结果文件与影响指标数量无关。
+
+```sh
+# 已有两个独立准备好的输入文件，输出目录均须全新。清单路径相对于清单文件。
+printf '%s\n' '{"schemaVersion":"lca.model-batch-input.v1","items":[{"id":"a","file":"a.json","outputDir":"run-a"},{"id":"b","file":"b.json","outputDir":"run-b"}]}' > batch.json
+tiangong-lca dataset model calculate --batch batch.json --jobs 1 --threads 1 --json
+tiangong-lca calculation result --dir run-a --kind all --output-dir export-a --json
+```
+
+按返回状态核对实际完成项。失败时检查各项诊断，重跑使用新目录。需要原有扁平交付时使用各自的结果文件名映射（例如 `export-a/lcia.json` 对应 `lcia_25.json`）。`jobs` 限定单批并行数，`threads` 限定本地数值线程，均不决定研究会话数量。不同会话可以独立使用单算或批算。
+
 - **读取全部 25 项已安装 EF3.1 LCIA 方法**：从 `setup model-calculation --check --json` 取 `data.staticCache`，读取 `<data.staticCache>/lciamethods/cache_manifest.json` 即可精确获得 `[{"id": m["method_id"], "version": m["method_version"]} for m in manifest["methods"]]`。
 - **指标核对防丢列/错列**：读取 LCIA 或制作同行对照表时，按 `artifact_filename` 将 `cache_manifest.json` 与同目录 `list.json` 对照，始终同时绑定并核对 `(method_id, version, name, unit)`；明确检查请求指标无缺失，并区分零值原因是 `no_factor`（无可用表征因子）、`no_active_inventory`（无活动基本流）还是正负抵消。
 - **常见引擎诊断**：`study_exchange_limit`（超默认 4096 交换上限，在 `request.json` 调高 `limits.maxExchanges`）、`study_consumed_reference_unsupported`（下游参考交换方向不兼容）、`PROCESS_RESULT_UNAVAILABLE`（远端无已发布 LCI）、`nonzeroCount == 0`（空 LCI）。

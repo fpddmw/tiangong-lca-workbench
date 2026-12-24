@@ -256,9 +256,9 @@ def shared_fact_set(p, fact_id, *, value, unit, products, source, note=""):
                 )
                 if old_v != new_v
             ]
-            new_ver = cur_ver + 1 if changed_core else cur_ver
             changed_all = list(changed_core)
             products_changed = set(old_products) != set(prod_list)
+            new_ver = cur_ver + 1 if changed_core or products_changed else cur_ver
             if products_changed:
                 changed_all.append("products")
             if existing.get("note", "") != note_clean:
@@ -331,6 +331,11 @@ def shared_fact_ack(p, fact_id, product, *, note="", version=None):
                 f"Shared fact {fact_id!r} version mismatch: current version is {cur_ver}, got {version}"
             )
         needs = dict(fact.get("needs_recheck") or {})
+        if prod in needs and version is None:
+            raise ValueError(
+                f"Review the current shared fact {fact_id!r} (v{cur_ver}) before confirming "
+                f"{prod!r}. Pass the reviewed --version explicitly."
+            )
         if prod not in needs and prod not in fact.get("products", []):
             raise ValueError(f"Product {prod!r} is not associated with shared fact {fact_id!r}")
         cleared = needs.pop(prod, None) is not None
@@ -369,7 +374,9 @@ def shared_fact_list(p):
                 {
                     "fact_id": fact["id"],
                     "product": prod,
-                    "version": info.get("version", cur_ver),
+                    # A previous alert can survive a later change affecting other products.
+                    "version": cur_ver,
+                    "trigger_version": info.get("version", cur_ver),
                     "at": info.get("at"),
                     "reason": info.get("reason"),
                 }
@@ -483,7 +490,7 @@ def main(argv=None):
     sf_ack.add_argument("project")
     sf_ack.add_argument("fact_id")
     sf_ack.add_argument("--product", required=True)
-    sf_ack.add_argument("--version", type=int, default=None, help="Optional expected fact version; rejects ack if stale")
+    sf_ack.add_argument("--version", type=int, default=None, help="Reviewed current version, required to clear a pending recheck")
     sf_ack.add_argument("--note", default="", help="Optional verification conclusion for this ack")
     sf_list = sf_sub.add_parser("list")
     sf_list.add_argument("project")

@@ -55,10 +55,10 @@
 
 ## 4. 全部 22 个锁定上游 Skill 与 4 个本仓 M1 Skill 物理位置（`skills-lock.json` 锁定 253 文件）
 
-- **公共默认信息获取层（`infra/acquisition-skills/`，5 个，`tiangong-ai/agent-skills@bb83ba5b`）**：
+- **公共默认信息获取层（`infra/acquisition-skills/`，5 个，`tiangong-ai/agent-skills@50468ea4`）**：
   `academic-paper-download`、`document-granular-decompose`（MinerU，受 `UNSTRUCTURED_*` 与外传权利门控）、`figshare-data-download`、`google-patents-fetch`、`web-resource-acquire`。6 个 Method 均默认共享（`use_default_acquisition_skills: true`）。
 - **M1 领域方法与多产品层（`methods/tiangong-multiproduct/.agents/skills/`）**：
-  - 17 个锁定上游 Skill + `scripts/` 15 文件（`tiangong-lca/agent-skills@a0537460`）：
+  - 17 个锁定上游 Skill + `scripts/` 15 文件（`tiangong-lca/agent-skills@743b4d0d`）：
     - 默认挂载至 `work/.agents/skills/`（10 个本地检索/建模/验证）：`lca-sci-search`、`flow-hybrid-search`、`process-hybrid-search`、`lifecyclemodel-hybrid-search`、`tidas-contract-context`、`process-automated-builder`、`lifecyclemodel-automated-builder`、`lifecyclemodel-resulting-process-builder`、`lifecycleinventory-review`、`tidas-bilingual-transcreation`。
     - 仅留源码仓（通过 `method.json["exclude_upstream_skills"]` 在 `work/` 隐藏 7 个平台审稿/远端入库/Foundry 编排类噪音 Skill，源码仓与 `skills-lock.json` 原封不动）：`current-account-dataset-review`、`flow-governance-review`、`process-dedup-review`、`process-scope-statistics`、`tiangong-lca-remote-ops`、`tidas-data-import`、`source-evidence-dataset-development`。
   - 4 个本仓 M1 核心 Skill（已统一迁入 `.agents/skills/`，宿主原生自动发现，各自 `references/` 自包含）：`lca-production`、`lca-modeling-decisions`、`lca-production-review`、`lca-production-release`；配合同目录 `AGENTS.md`、`.control/` 与统一薄入口 `bin/lca-work`（内部模块位于 `bin/_lib/`）。

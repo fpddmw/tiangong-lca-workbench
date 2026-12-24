@@ -143,6 +143,15 @@ def _probe(cmd, cwd):
         return None, ""
 
 
+def _fingerprint(path):
+    if not path:
+        return None
+    try:
+        return sha256_file(path) if Path(path).is_file() else None
+    except OSError:
+        return None
+
+
 def probe_tools(cwd):
     lca_bin = os.environ.get("TIANGONG_LCA_BIN", "").strip() or "tiangong-lca"
     rc, out = _probe([lca_bin, "--version"], cwd)
@@ -153,7 +162,21 @@ def probe_tools(cwd):
     if cli:
         rc_s, out_s = _probe([lca_bin, "setup", "model-calculation", "--check", "--json"], cwd)
         data = (json.loads(out_s).get("data") or {}) if rc_s == 0 and out_s else {}
-        solver = {"ready": data.get("status") == "ready", "engine_version": data.get("engineVersion"), "method_count": data.get("methodCount")}
+        rc_calc, calc = _probe([lca_bin, "dataset", "model", "calculate", "--help"], cwd)
+        rc_res, result = _probe([lca_bin, "calculation", "result", "--help"], cwd)
+        cache = data.get("staticCache")
+        solver = {
+            "ready": data.get("status") == "ready",
+            "engine_version": data.get("engineVersion"),
+            "method_count": data.get("methodCount"),
+            "engine_sha256": _fingerprint(data.get("engine")),
+            "cache_manifest_sha256": _fingerprint(
+                Path(cache) / "lciamethods/cache_manifest.json" if cache else None),
+            "batch": (rc_calc == 0 and "--batch" in calc
+                      and (data.get("capabilities") or {}).get("batch") is True),
+            "threads": rc_calc == 0 and "--threads" in calc,
+            "kind_all": rc_res == 0 and "--kind all" in result and "--output-dir" in result,
+        }
     return {
         "cli": cli,
         "tiangong_ai": out_ai.splitlines()[0].strip() if rc_ai == 0 and out_ai else None,
@@ -334,6 +357,7 @@ def prepare_run(
         }
         run_json = {
             "schema": "lca-method-run/1",
+            "skills_lock_sha256": _fingerprint(root / "skills-lock.json"),
             "run_id": run_id,
             "created_at": created_at,
             "method": {"id": method_id, "version": spec["version"], "effective_version": f"{spec['version']}+{method_sha[:12]}", "manifest_sha256": manifest_sha, "content_sha256": method_sha},

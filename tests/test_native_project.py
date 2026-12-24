@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import dsh_trace
 import native_events
 import project
 import trace as trace_module
@@ -63,6 +64,56 @@ class NativeProjectTest(unittest.TestCase):
             event("function_call", name="get", call_id="c1", arguments="excluded"),
             event("function_call_output", call_id="c1", output="excluded")])
         return path
+
+    def test_dsh_explicit_parallel_and_resume(self):
+        self.native(PARENT)
+        args = []
+        for label, thread in (("a1", CHILD), ("b1", PARENT), ("a2", CHILD)):
+            log = self.root / (label + ".jsonl")
+            sid = "session-" + thread
+            raw = [
+                {"type": "session", "sessionId": sid, "cwd": "/Users/excluded"},
+                {"type": "status", "phase": "turn_start", "turn": 2 if label == "a2" else 1},
+                {"type": "thinking", "text": "excluded"},
+                {"type": "tool_call", "tool": "bash", "callId": "call_0|item_1",
+                 "input": {"command": "cat excluded"}},
+                {"type": "tool_result", "callId": "call_0|item_1", "result": "excluded"},
+                {"type": "text", "text": "excluded"},
+                {"type": "final", "sessionId": sid, "reason": {"kind": "completed"},
+                 "text": "done " + label + " API_KEY=excluded"},
+            ]
+            with log.open("w") as out:
+                dsh_trace.record(map(json.dumps, raw), out, "check " + label)
+            self.assertNotIn("excluded", log.read_text())
+            args.extend(("--dsh-stream", str(log)))
+        self.call("capture", "mix", "--since", AT, *args)
+        m = trace_module.verify(self.p, "mix")
+        self.assertEqual([len(c["sources"]) for c in m["children"]], [2, 1])
+        data = (self.p / "trajectory/mix/events.jsonl").read_text()
+        events = [e for e in map(json.loads, data.splitlines()) if e["session"].startswith("session-")]
+        self.assertNotIn("excluded", json.dumps(events))
+        self.assertEqual(sum(e["event"] == "result" for e in events), 3)
+        self.assertEqual(len({e["evidence"]["session_ref"] for e in events}), 2)
+        self.assertEqual(len({e["evidence"]["invocation_ref"] for e in events}), 3)
+        calls = [e["call"] for e in events if e["event"].startswith("tool_")]
+        self.assertTrue(all(calls))
+        self.assertEqual(calls[0], calls[1])
+        self.call("capture", "standalone", "--host", "dsh", "--stream", str(log))
+        self.assertEqual(trace_module.verify(self.p, "standalone")["session"], sid)
+        with self.assertRaises(SystemExit):
+            self.call("capture", "dup", "--since", AT, *args, *args[:2])
+
+    def test_dsh_reject_mixed_partial_and_raw(self):
+        header = {"type": "session", "sessionId": "session-" + PARENT}
+        output = io.StringIO()
+        with self.assertRaises(ValueError):
+            dsh_trace.record([json.dumps(header)], output)
+        with self.assertRaises(ValueError):
+            dsh_trace.record([json.dumps(header)] * 2, output)
+        path = self.root / "raw.jsonl"
+        dump(path, [header, {"type": "thinking", "text": "excluded"}])
+        with self.assertRaises(ValueError):
+            dsh_trace.load(path)
 
     def test_handoff_scope_and_automatic_child(self):
         self.native(PARENT, suffix="_segment")
@@ -428,7 +479,7 @@ class NativeProjectTest(unittest.TestCase):
         self.assertIn("NEEDS_RECHECK grid_ef P2", st2)
 
         for prod in ("P2", "P3"):
-            self._call_project("shared-fact", "ack", "company", "grid_ef", "--product", prod)
+            self._call_project("shared-fact", "ack", "company", "grid_ef", "--product", prod, "--version", "2")
         # Re-acking an already cleared associated product (P2) does not echo unpersisted --note
         ack_noop = json.loads(
             self._call_project(
@@ -442,7 +493,7 @@ class NativeProjectTest(unittest.TestCase):
         self.assertEqual(listed_done["pending_rechecks"], [])
         self.assertNotIn("NEEDS_RECHECK", self._call_project("status", "company"))
 
-        # 6. Updating products ONLY (same value/unit/source) keeps version=2 and flags symmetric difference
+        # 6. A change in applicability bumps the version and flags the symmetric difference.
         out_prods = json.loads(
             self._call_project(
                 "shared-fact", "set", "company", "grid_ef",
@@ -450,7 +501,7 @@ class NativeProjectTest(unittest.TestCase):
                 "--products", "P3,P4", "--source", "esg-2025-revised",
             )
         )
-        self.assertEqual(out_prods["version"], 2)
+        self.assertEqual(out_prods["version"], 3)
         # Old was [P2, P3], new is [P3, P4] -> symmetric difference is {P2, P4}
         self.assertEqual(sorted(out_prods["needs_recheck"].keys()), ["P2", "P4"])
         for prod in ("P2", "P4"):
@@ -465,13 +516,35 @@ class NativeProjectTest(unittest.TestCase):
         self.assertNotIn("NEEDS_RECHECK grid_ef P3", st3)
         for prod in ("P2", "P4"):
             ack = json.loads(
-                self._call_project("shared-fact", "ack", "company", "grid_ef", "--product", prod)
+                self._call_project("shared-fact", "ack", "company", "grid_ef", "--product", prod, "--version", "3")
             )
             self.assertTrue(ack["cleared"])
         self.assertEqual(
             json.loads(self._call_project("shared-fact", "list", "company"))["pending_rechecks"],
             [],
         )
+
+    def test_scope_revision_preserves_unrelated_pending_checks(self):
+        def revise(value, products, note=""):
+            return project.shared_fact_set(self.p, "fuel", value=value, products=products,
+                                           source="report", unit="kg", note=note)
+
+        revise("1", "A,B")
+        revise("2", "A,B")
+        self.assertEqual(revise("2", "B,A", "note")["version"], 2)
+        updated = revise("2", "B,C")
+        self.assertEqual(updated["version"], 3)
+        before = project.shared_fact_list(self.p)
+        items = {item["product"]: item for item in before["pending_rechecks"]}
+        self.assertEqual(set(items), {"A", "B", "C"})
+        self.assertEqual(items["B"]["trigger_version"], 2)
+        self.assertTrue(all(x["version"] == 3 for x in items.values()))
+        for version in (None, 2):
+            with self.assertRaisesRegex(ValueError, "version"):
+                project.shared_fact_ack(self.p, "fuel", "A", version=version)
+        self.assertEqual(project.shared_fact_list(self.p), before)
+        ack = project.shared_fact_ack(self.p, "fuel", "A", version=3)
+        self.assertEqual(ack["remaining_rechecks"], ["B", "C"])
 
     def test_all_tasks_extras_history_and_auto_children_codex(self):
         # Create main, assets, line_a, line_b, shared_util, plus unregistered extra script & project-level script

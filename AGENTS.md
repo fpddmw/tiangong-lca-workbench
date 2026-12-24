@@ -2,6 +2,8 @@
 
 本仓定位为**纯数据生产与 Method 承载仓**。完整结构见 [README.md](README.md)，方法分界与运行命令见 [methods/README.md](methods/README.md)。
 
+可选的 [GPT 与 DSH 协作、续接和留痕说明](docs/m1-upgrade.md) 供操作者按需使用。单会话也能完成生产与交付。
+
 ## 职责与红线
 
 1. **双仓职责分离**：本仓仅负责 LCA 数据生产、工程自检、轨迹留存与本地冻结交接（`lca-handoff/1` + `lca-release/1` 与 `lca-delivery-pkg/1`）；**禁止在本仓启动或委派正式独立科学评价（Layer 2 六大评价方面 × 国际/国家标准）、LLM Judge 或 Layer 3 B³AE 基准裁决**，这些统一由外部只读评测与基准仓 `tiangong-lca-evaluation`（v7.1 / v8，已承接原归档研究仓 `tiangong-lca-research`）负责。

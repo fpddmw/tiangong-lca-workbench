@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 import check_skill_lock
+import dsh_trace
 import prepare_run as pr
 import probe_tiangong
 import production_audit
@@ -536,12 +538,22 @@ class PrepareRunTests(unittest.TestCase):
             {"type": "session_meta", "payload": {"id": cid, "parent_thread_id": pid}},
             {"type": "response_item", "timestamp": "2099-01-01T00:01:00Z", "payload": {"type": "message", "role": "assistant", "phase": "final_answer", "content": [{"type": "output_text", "text": "Subagent finished"}]}},
         ]) + "\n")
-        cap = self._sh("trace.py", ["capture", "ent", "s0", "--host", "codex", "--thread", pid, "--all-tasks", "--auto-children"], {**env, "CODEX_HOME": str(codex_home)})
+        sid = "session-" + cid
+        filtered = io.StringIO()
+        dsh_trace.record(map(json.dumps, [
+            dict(type="session", sessionId=sid),
+            dict(type="thinking", text="PRIVATE_MARKER"),
+            dict(type="final", sessionId=sid, reason={"kind": "completed"}, text="DSH answer"),
+        ]), filtered, "Delegated question")
+        stream = _write(r1 / "record/single.jsonl", filtered.getvalue())
+        cap = self._sh("trace.py", ["capture", "ent", "s0", "--host", "codex", "--thread", pid,
+                                  "--all-tasks", "--auto-children", "--dsh-stream", str(stream)],
+                       {**env, "CODEX_HOME": str(codex_home)})
         self.assertEqual(cap.returncode, 0, cap.stderr)
         m0 = json.loads((pdir / "ent/trajectory/s0/manifest.json").read_text(encoding="utf-8"))
         for f in ("runs/assets/work/scripts/shared.py", "runs/main/main.py", "runs/line_a/product.py"):
             self.assertIn(f, m0["files"], f)
-        self.assertEqual([c["session"] for c in m0["children"]], [cid])
+        self.assertEqual([c["session"] for c in m0["children"]], [cid, sid])
 
         # Freeze & export with timeline=["s0"] produces sanitized history/events.jsonl with child events & excludes human_log/self_eval/assets
         plan = {
@@ -567,6 +579,10 @@ class PrepareRunTests(unittest.TestCase):
         ev_rows = [json.loads(line) for line in (pkg / "history/events.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertTrue(any(e.get("actor") == "user" for e in ev_rows))
         self.assertTrue(any(e.get("actor") == "subagent" for e in ev_rows))
+        self.assertTrue(any(e["actor"] == "coordinator" and e["text"] == "Delegated question" for e in ev_rows))
+        self.assertTrue(any(e["actor"] == "subagent" and e["text"] == "DSH answer" for e in ev_rows))
+        self.assertNotIn("PRIVATE_MARKER", json.dumps(ev_rows))
+        self.assertNotIn(sid, json.dumps(ev_rows))
         pkg_text = "\n".join(f.read_text(encoding="utf-8", errors="ignore") for f in pkg.rglob("*") if f.is_file())
         for secret_marker in ("HUMAN_LOG_SECRET_MARKER", "INTERNAL_SELF_EVAL", "shared = 1", "line_a = 1"):
             self.assertNotIn(secret_marker, pkg_text)
