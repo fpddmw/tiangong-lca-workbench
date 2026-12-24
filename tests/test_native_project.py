@@ -357,12 +357,14 @@ class NativeProjectTest(unittest.TestCase):
             )
         )
         self.assertEqual(out1["id"], "grid_ef")
+        self.assertEqual(out1["version"], 1)
         self.assertEqual(out1["products"], ["P1", "P2"])
         self.assertEqual(out1["needs_recheck"], {})
         self.assertEqual(len(out1["history"]), 1)
+        self.assertEqual(out1["history"][0]["version"], 1)
         self.assertNotIn("NEEDS_RECHECK", self._call_project("status", "company"))
 
-        # 2. Updating note only does NOT trigger needs_recheck
+        # 2. Updating note only does NOT trigger needs_recheck or bump version
         out_note = json.loads(
             self._call_project(
                 "shared-fact", "set", "company", "grid_ef",
@@ -371,9 +373,10 @@ class NativeProjectTest(unittest.TestCase):
                 "--note", "clarified page ref",
             )
         )
+        self.assertEqual(out_note["version"], 1)
         self.assertEqual(out_note["needs_recheck"], {})
 
-        # 3. Updating value and products flags union(old, new) = {P1, P2, P3}
+        # 3. Updating value and products bumps version to 2 and flags union(old, new) = {P1, P2, P3}
         out2 = json.loads(
             self._call_project(
                 "shared-fact", "set", "company", "grid_ef",
@@ -381,30 +384,45 @@ class NativeProjectTest(unittest.TestCase):
                 "--products", "P2,P3", "--source", "esg-2025-revised",
             )
         )
+        self.assertEqual(out2["version"], 2)
         self.assertEqual(sorted(out2["needs_recheck"].keys()), ["P1", "P2", "P3"])
         for prod in ("P1", "P2", "P3"):
             self.assertEqual(out2["needs_recheck"][prod]["reason"], "shared_fact_updated")
+            self.assertEqual(out2["needs_recheck"][prod]["version"], 2)
         self.assertEqual(len(out2["history"]), 3)
+        self.assertEqual(out2["history"][-1]["version"], 2)
 
-        # 4. status prints NEEDS_RECHECK alerts and list summarizes pending
+        # 4. status prints NEEDS_RECHECK alerts and list summarizes pending (with version)
         st = self._call_project("status", "company")
         for prod in ("P1", "P2", "P3"):
             self.assertIn(f"NEEDS_RECHECK grid_ef {prod} shared_fact_updated", st)
         listed = json.loads(self._call_project("shared-fact", "list", "company"))
         self.assertEqual(len(listed["pending_rechecks"]), 3)
+        self.assertTrue(all(item["version"] == 2 for item in listed["pending_rechecks"]))
 
-        # 5. ack clears products one by one (optional --note preserved in result and history)
+        # 5. Stale --version ack is rejected without clearing needs_recheck
+        with self.assertRaises(SystemExit):
+            self._call_project(
+                "shared-fact", "ack", "company", "grid_ef",
+                "--product", "P1", "--version", "1", "--note", "stale ack",
+            )
+        still_pending = json.loads(self._call_project("shared-fact", "list", "company"))["pending_rechecks"]
+        self.assertEqual(len(still_pending), 3)
+
+        # Matching --version ack clears P1 and persists version/note
         ack1 = json.loads(
             self._call_project(
                 "shared-fact", "ack", "company", "grid_ef",
-                "--product", "P1", "--note", "核对后确属不同批次，合理保留原值",
+                "--product", "P1", "--version", "2", "--note", "核对后确属不同批次，合理保留原值",
             )
         )
         self.assertTrue(ack1["cleared"])
+        self.assertEqual(ack1["version"], 2)
         self.assertEqual(ack1["note"], "核对后确属不同批次，合理保留原值")
         self.assertEqual(ack1["remaining_rechecks"], ["P2", "P3"])
         sf_doc = project.read(self.p / "enterprise/shared-facts.json")
         self.assertEqual(sf_doc["facts"][0]["history"][-1]["note"], "核对后确属不同批次，合理保留原值")
+        self.assertEqual(sf_doc["facts"][0]["history"][-1]["version"], 2)
         st2 = self._call_project("status", "company")
         self.assertNotIn("NEEDS_RECHECK grid_ef P1", st2)
         self.assertIn("NEEDS_RECHECK grid_ef P2", st2)
@@ -424,7 +442,7 @@ class NativeProjectTest(unittest.TestCase):
         self.assertEqual(listed_done["pending_rechecks"], [])
         self.assertNotIn("NEEDS_RECHECK", self._call_project("status", "company"))
 
-        # 6. Updating products ONLY (same value/unit/source) flags symmetric difference
+        # 6. Updating products ONLY (same value/unit/source) keeps version=2 and flags symmetric difference
         out_prods = json.loads(
             self._call_project(
                 "shared-fact", "set", "company", "grid_ef",
@@ -432,6 +450,7 @@ class NativeProjectTest(unittest.TestCase):
                 "--products", "P3,P4", "--source", "esg-2025-revised",
             )
         )
+        self.assertEqual(out_prods["version"], 2)
         # Old was [P2, P3], new is [P3, P4] -> symmetric difference is {P2, P4}
         self.assertEqual(sorted(out_prods["needs_recheck"].keys()), ["P2", "P4"])
         for prod in ("P2", "P4"):
@@ -629,4 +648,93 @@ class NativeProjectTest(unittest.TestCase):
             self.assertIn("use --thread instead of --link", err.getvalue())
             self.assertIn("handoff-only", err.getvalue())
             self.assertIn("0 events", err.getvalue())
+
+    def test_shared_fact_legacy_version_and_concurrent_flock(self):
+        import concurrent.futures
+
+        # Legacy shared-facts.json lacking version defaults to 1
+        sf_path = self.p / "enterprise/shared-facts.json"
+        sf_path.write_text(
+            json.dumps({
+                "schema": "lca-shared-facts/1",
+                "facts": [{
+                    "id": "legacy_ef",
+                    "value": "0.80",
+                    "unit": "kg CO2e/kWh",
+                    "products": ["P1", "P2"],
+                    "source": "old-doc",
+                    "note": "",
+                    "needs_recheck": {"P1": {"at": "2026-12-01T00:00:00Z", "reason": "shared_fact_updated"}},
+                    "history": [],
+                }],
+            }),
+            encoding="utf-8",
+        )
+        listed = project.shared_fact_list(self.p)
+        self.assertEqual(listed["pending_rechecks"][0]["version"], 1)
+        updated = project.shared_fact_set(
+            self.p, "legacy_ef", value="0.75", unit="kg CO2e/kWh", products=["P1", "P2"], source="new-doc"
+        )
+        self.assertEqual(updated["version"], 2)
+        with self.assertRaisesRegex(ValueError, "version mismatch"):
+            project.shared_fact_ack(self.p, "legacy_ef", "P1", version=1)
+        acked = project.shared_fact_ack(self.p, "legacy_ef", "P1", version=2)
+        self.assertTrue(acked["cleared"])
+
+        # Concurrent multi-threaded writes protected by flock must lose zero facts
+        def _writer(idx):
+            for j in range(2):
+                fid = f"fact_{idx}_{j}"
+                project.shared_fact_set(
+                    self.p, fid, value=f"{idx}.{j}", unit="kg", products=["P1"], source="concurrent-test"
+                )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+            futs = [pool.submit(_writer, i) for i in range(12)]
+            for f in futs:
+                f.result()
+
+        final_doc = project.read(sf_path)
+        ids = {f["id"] for f in final_doc["facts"]}
+        expected = {f"fact_{i}_{j}" for i in range(12) for j in range(2)}
+        self.assertTrue(expected.issubset(ids), f"Missing facts: {expected - ids}")
+        lock_file = self.p / "enterprise/.shared-facts.lock"
+        self.assertTrue(lock_file.is_file() and not lock_file.is_symlink())
+
+    def test_agy_concatenated_system_message_blocks(self):
+        agy_home = self.root / "agy_concat"
+        coord = "11111111-1111-4111-8111-111111111111"
+        peer = "22222222-2222-4222-8222-222222222222"
+        worker = "33333333-3333-4333-8333-333333333333"
+        combined = (
+            f"<SYSTEM_MESSAGE>\n[Message] timestamp={AT} sender={coord} "
+            f"priority=MESSAGE_PRIORITY_HIGH content=First block (literal </SYSTEM_MESSAGE> inside)\n</SYSTEM_MESSAGE>\n"
+            f"<SYSTEM_MESSAGE>\n[Message] timestamp={AT} sender={worker}/task-7 "
+            f"priority=MESSAGE_PRIORITY_HIGH content=TASK_NOISE_DO_NOT_KEEP\n</SYSTEM_MESSAGE>\n"
+            f"<SYSTEM_MESSAGE>\n[Message] timestamp={AT} sender={peer} "
+            f"priority=MESSAGE_PRIORITY_HIGH content=Second peer message\n</SYSTEM_MESSAGE>"
+        )
+        self._agy_transcript(worker, [
+            {"type": "SYSTEM_MESSAGE", "source": "SYSTEM", "created_at": AT,
+             "step_index": 0, "content": combined},
+        ], agy_home=agy_home)
+        _, evs = native_events.agy(worker, AT, home=agy_home)
+        self.assertEqual(len(evs), 2)
+        self.assertEqual([e["sender"] for e in evs], [coord, peer])
+        self.assertEqual(evs[0]["text"], "First block (literal </SYSTEM_MESSAGE> inside)")
+        self.assertEqual(evs[1]["text"], "Second peer message")
+        self.assertNotIn("TASK_NOISE_DO_NOT_KEEP", json.dumps(evs))
+
+        # Trailing text after </SYSTEM_MESSAGE> still parses, and unclosed tag with long whitespace avoids ReDoS
+        import time
+        self._agy_transcript(worker, [
+            {"type": "SYSTEM_MESSAGE", "source": "SYSTEM", "created_at": AT,
+             "step_index": 0, "content": f"<SYSTEM_MESSAGE>\n[Message] timestamp={AT} sender={coord} priority=MESSAGE_PRIORITY_HIGH content=Footer safe\n</SYSTEM_MESSAGE>\ntrailing footer"},
+            {"type": "SYSTEM_MESSAGE", "source": "SYSTEM", "created_at": AT,
+             "step_index": 1, "content": "<SYSTEM_MESSAGE>" + (" " * 5000) + "x"},
+        ], agy_home=agy_home)
+        t0 = time.monotonic()
+        _, evs_re = native_events.agy(worker, AT, home=agy_home)
+        self.assertLess(time.monotonic() - t0, 0.5)
+        self.assertEqual([e["text"] for e in evs_re], ["Footer safe"])
 

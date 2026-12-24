@@ -432,18 +432,18 @@ class Release(unittest.TestCase):
 
         # Refuses overwrite
         with self.assertRaisesRegex(ValueError, "already exists"):
-            rel.export_package(proj, "v1", out_dir)
+            rel.export_package(proj, "v1", out_dir, boundary="cradle-to-grave", indicators=["EF3.1-25"])
 
         # include_self_eval=True includes self_eval cleanly
         out_se = self.p / "exported_v1_se"
-        rel.export_package(proj, "v1", out_se, include_self_eval=True)
+        rel.export_package(proj, "v1", out_se, boundary="cradle-to-grave", indicators=["EF3.1-25"], include_self_eval=True)
         self.assertTrue((out_se / "self_eval/project/check.json").is_file())
 
         # Leaky self_eval aborts export atomically before rename!
         (proj / "self_eval/leak.txt").write_text("Leaked /Users/alice/secret.txt\n", encoding="utf-8")
         out_bad = self.p / "exported_v1_bad"
         with self.assertRaisesRegex(ValueError, "hygiene scan failed"):
-            rel.export_package(proj, "v1", out_bad, include_self_eval=True)
+            rel.export_package(proj, "v1", out_bad, boundary="cradle-to-grave", indicators=["EF3.1-25"], include_self_eval=True)
         self.assertFalse(out_bad.exists())
 
         # Verify CLI export-pkg end-to-end
@@ -738,7 +738,7 @@ class Release(unittest.TestCase):
         plan_empty_exp["expected_models"] = []
         rel.freeze(proj, "v3", plan_empty_exp)
         out_legacy = self.p / "exported_beta_legacy_v3"
-        res_leg = rel.export_package(proj, "v3", out_legacy)
+        res_leg = rel.export_package(proj, "v3", out_legacy, boundary="cradle-to-grave", indicators=["EF3.1-25"])
         self.assertEqual(res_leg["models"], 3)
         self.assertEqual(res_leg["excluded_unassigned"], 0)
         mf_leg = json.loads((out_legacy / "manifest.json").read_text(encoding="utf-8"))
@@ -776,7 +776,7 @@ class Release(unittest.TestCase):
         self.assertEqual(mf_ov["background_db"], {"name": "override-db"})
         self.assertEqual(mf_ov["branch"], "override-branch")
 
-        # M2.1: default fallbacks when neither explicit nor plan sets them
+        # No silent defaults for boundary/indicators; background_db and branch still default safely
         plan_defaults = {
             k: v
             for k, v in plan.items()
@@ -785,9 +785,16 @@ class Release(unittest.TestCase):
         plan_defaults["release"] = {**plan["release"], "version": "v2"}
         rel.freeze(proj, "v2", plan_defaults)
         out_def = self.p / "exported_beta_defaults"
-        rel.export_package(proj, "v2", out_def)
+        with self.assertRaisesRegex(ValueError, "boundary is required"):
+            rel.export_package(proj, "v2", out_def)
+        with self.assertRaisesRegex(ValueError, "boundary is required"):
+            rel.export_package(proj, "v2", out_def, indicators=["EF3.1-25"])
+        with self.assertRaisesRegex(ValueError, "indicators are required"):
+            rel.export_package(proj, "v2", out_def, boundary="cradle-to-gate")
+        self.assertFalse(out_def.exists())
+        rel.export_package(proj, "v2", out_def, boundary="cradle-to-gate", indicators=["EF3.1-25"])
         mf_def = json.loads((out_def / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(mf_def["boundary"], "cradle-to-grave")
+        self.assertEqual(mf_def["boundary"], "cradle-to-gate")
         self.assertEqual(mf_def["indicators"], ["EF3.1-25"])
         self.assertEqual(mf_def["background_db"], {})
         self.assertEqual(mf_def["branch"], "workbench-icml")
@@ -878,7 +885,8 @@ class Release(unittest.TestCase):
         )
         base_plan = {
             "release": {"project": "empty_tl", "version": "v1", "owner": "lead", "limitations": "syn"},
-            "scope": "syn", "products": [{"id": "P1"}],
+            "scope": "syn", "boundary": "cradle-to-gate", "indicators": ["EF3.1-25"],
+            "products": [{"id": "P1"}],
             "tasks": {"t1": {"role": "active", "label": "h0", "products": ["P1"], "depends_on": [], "reason": "r"}},
             "expected_models": [{"label": "h0", "directory": "runs/t1/work/m1", "product": "P1", "stage": "A1-A3", "scenario": "base", "role": "baseline"}],
             "timeline": ["h0"],
@@ -961,6 +969,137 @@ class Release(unittest.TestCase):
             rel._plan_advisories({"background_db": {"name": "tiangong-2026.11", "snapshot": "2026-12"}}),
             [],
         )
+
+    def test_check_and_freeze_emit_non_blocking_advisories_for_rechecks_and_questions(self):
+        import hashlib, os, subprocess, sys
+
+        proj = self.p / "projects/adv_proj"
+        proj.mkdir(parents=True)
+        for sub in ("runs/t1/work/m1", "trajectory/h0", "trajectory/_files", "releases"):
+            (proj / sub).mkdir(parents=True)
+        (proj / "project.json").write_text(json.dumps({"project": "adv_proj", "title": "adv"}), encoding="utf-8")
+        (proj / "brief.md").write_text("adv\n", encoding="utf-8")
+        (proj / "runs/t1/task.json").write_text(json.dumps({"task_id": "t1", "request": "adv", "delivery": "candidate"}), encoding="utf-8")
+        ref = {"id": "p", "version": "01.00.000"}
+        axis = {"id": "climate", "version": "01.00.000", "unit": "kg CO2e"}
+        prep_bytes = json.dumps({
+            "modelHash": "mh",
+            "model": {
+                "reference": {"instanceId": "1", "exchangeId": "1"},
+                "instances": [{"id": "1", "process": ref, "exchanges": [{"id": "1", "unit": "kg", "flow": ref, "direction": "Output"}]}],
+                "connections": [],
+                "cutoffs": [],
+            },
+            "numeric": {
+                "a": [[0]], "b": [[1]], "c": [[2]],
+                "views": [{"port": {"instanceId": "1", "exchangeId": "1"}}],
+                "reference": {"unit": "kg", "flow": ref},
+                "inventoryAxes": ["air"],
+                "methodAxes": [axis],
+                "y": [1],
+            },
+        }).encode("utf-8")
+        res_bytes = json.dumps({
+            "modelHash": "mh",
+            "preparedArtifactSha256": hashlib.sha256(prep_bytes).hexdigest(),
+            "completeLciaScores": True,
+            "x": [1], "g": [1], "h": [2],
+        }).encode("utf-8")
+        lcia_bytes = json.dumps([{**axis, "amount": 2}]).encode("utf-8")
+        vals_bytes = json.dumps({"climate": {"version": "01.00.000", "unit": "kg CO2e", "amount": 2, "terms": []}}).encode("utf-8")
+        m_files = {}
+        for name, data in (
+            ("prepared.json", prep_bytes),
+            ("result.json", res_bytes),
+            ("lcia_25.json", lcia_bytes),
+            ("values.json", vals_bytes),
+        ):
+            relp = f"runs/t1/work/m1/{name}"
+            (proj / relp).write_bytes(data)
+            h = hashlib.sha256(data).hexdigest()
+            (proj / "trajectory/_files" / h).write_bytes(data)
+            m_files[relp] = h
+        (proj / "trajectory/h0/events.jsonl").write_bytes(b"")
+        (proj / "trajectory/h0/manifest.json").write_text(
+            json.dumps({
+                "label": "h0", "created": "2026-12-23T00:00:00Z", "coverage": "handoff-only",
+                "count": 0, "tasks": ["t1"], "events_sha256": hashlib.sha256(b"").hexdigest(),
+                "children": [], "files": m_files,
+            }),
+            encoding="utf-8",
+        )
+        ent = proj / "enterprise"
+        ent.mkdir()
+        (ent / "shared-facts.json").write_text(
+            json.dumps({
+                "schema": "lca-shared-facts/1",
+                "facts": [{
+                    "id": "grid_ef",
+                    "version": 2,
+                    "value": "0.55",
+                    "unit": "kg CO2e/kWh",
+                    "products": ["P1", "P2"],
+                    "source": "esg-2025",
+                    "needs_recheck": {"P1": {"at": "2026-12-23T00:00:00Z", "reason": "shared_fact_updated", "version": 2}},
+                }],
+            }),
+            encoding="utf-8",
+        )
+        (ent / "questions.md").write_text(
+            "# 问题\n- [P1] 回收率假设尚未获得厂级数据\n## 已解决\n- [x] 已结事项\n",
+            encoding="utf-8",
+        )
+        plan = {
+            "release": {"project": "adv_proj", "version": "v1", "owner": "lead", "limitations": ""},
+            "scope": "adv",
+            "boundary": "cradle-to-gate",
+            "indicators": ["EF3.1-25"],
+            "background_db": {"name": "tiangong-ef31", "snapshot": "2026-12"},
+            "products": [{"id": "P1"}],
+            "tasks": {"t1": {"role": "active", "label": "h0", "products": ["P1"], "depends_on": [], "reason": "adv"}},
+            "expected_models": [{
+                "label": "h0", "directory": "runs/t1/work/m1", "product": "P1",
+                "stage": "A1-A3", "scenario": "base", "role": "baseline",
+                "values": "runs/t1/work/m1/values.json",
+            }],
+            "materials": [],
+            "timeline": [],
+            "timeline_limitation": "synthetic",
+        }
+        plan_path = proj / "plan.json"
+        plan_path.write_text(json.dumps(plan), encoding="utf-8")
+        env = {**os.environ, "TIANGONG_LCA_PROJECTS_DIR": str(self.p / "projects")}
+        chk = subprocess.run(
+            [sys.executable, str(Path(rel.__file__).resolve()), "check", "adv_proj", str(plan_path)],
+            capture_output=True, text=True, env=env,
+        )
+        self.assertEqual(chk.returncode, 0, chk.stderr)
+        chk_out = json.loads(chk.stdout)
+        self.assertEqual(chk_out["warnings"], [])
+        self.assertEqual(len(chk_out["advisories"]), 2)
+        self.assertIn("grid_ef:P1@v2", chk.stderr)
+        self.assertIn("enterprise/questions.md", chk.stderr)
+
+        # freeze MUST still succeed with blank limitations (advisories never become a new gate)
+        fz = subprocess.run(
+            [sys.executable, str(Path(rel.__file__).resolve()), "freeze", "adv_proj", "v1", str(plan_path), "--owner", "lead"],
+            capture_output=True, text=True, env=env,
+        )
+        self.assertEqual(fz.returncode, 0, fz.stderr)
+        self.assertIn("grid_ef:P1@v2", fz.stderr)
+        self.assertIn("enterprise/questions.md", fz.stderr)
+        self.assertTrue((proj / "releases/v1/delivery.json").is_file())
+
+        # Structurally malformed shared-facts.json emits non-blocking advisory instead of raising
+        mal_proj = self.p / "projects/mal_adv_proj"
+        (mal_proj / "enterprise").mkdir(parents=True)
+        (mal_proj / "enterprise/shared-facts.json").write_text(
+            json.dumps({"schema": "lca-shared-facts/1", "facts": ["not-a-dict"]}),
+            encoding="utf-8",
+        )
+        mal_adv = rel._plan_advisories({"background_db": {"name": "db"}}, mal_proj)
+        self.assertEqual(len(mal_adv), 1)
+        self.assertIn("could not inspect enterprise/shared-facts.json", mal_adv[0])
 
     def test_normalize_declared_claims_mirrors_claim_type_and_evidence_refs(self):
         norm = rel._normalize_declared_claims(

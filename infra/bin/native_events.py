@@ -11,8 +11,12 @@ from tool_evidence import summary
 SECRET = re.compile(r"(?i)\b(?:sk-[\w-]{12,}|gh[pousr]_[\w-]{12,}|bearer\s+\S+|"
                     r"(?:[\w-]*(?:token|password|secret|api_?key))[\"']?\s*[:=]\s*[\"']?[^\s,;\"']+)")
 USER_REQUEST_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.DOTALL)
+AGY_SYS_BLOCK_RE = re.compile(
+    r"<SYSTEM_MESSAGE>((?:(?!<SYSTEM_MESSAGE>).)*)</SYSTEM_MESSAGE>",
+    re.DOTALL,
+)
 AGY_AGENT_MSG_RE = re.compile(
-    r"(?:^|<SYSTEM_MESSAGE>\s*)\[Message\]\s+timestamp=[^\s]+\s+sender=([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\s+priority=[^\s]+\s+content=(.*)",
+    r"^\[Message\]\s+timestamp=[^\s]+\s+sender=([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\s+priority=[^\s]+\s+content=(.*)",
     re.DOTALL,
 )
 UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
@@ -240,25 +244,29 @@ def agy(conversation_id, since, *, home=None):
                         })
             elif kind == "SYSTEM_MESSAGE":
                 # Strict whitelist: inter-agent messages from a pure 36-char UUID sender only.
-                # Excludes background task completions (<uuid>/task-*), plan-mode, and harness blocks.
+                # Parse each <SYSTEM_MESSAGE>...</SYSTEM_MESSAGE> block independently so concatenated
+                # blocks (e.g. coordinator + task noise + peer) never swallow each other.
                 raw = row.get("content")
                 if isinstance(raw, str):
-                    match = AGY_AGENT_MSG_RE.search(raw)
-                    if match:
-                        sender_id, body = match.group(1), match.group(2)
-                        if sender_id.lower() != conversation_id.lower():
-                            body = body.rsplit("</SYSTEM_MESSAGE>", 1)[0].strip()
-                            if body and not body.startswith("<SYSTEM_MESSAGE>"):
-                                events.append({
-                                    "event": "agent_message_in",
-                                    "sender": sender_id,
-                                    "text": SECRET.sub("[redacted]", body),
-                                    "session": conversation_id,
-                                    "at": created_at,
-                                    "step": row.get("step_index"),
-                                    "source": source_name,
-                                    "line": n,
-                                })
+                    blocks = AGY_SYS_BLOCK_RE.findall(raw)
+                    if not blocks and "<SYSTEM_MESSAGE>" not in raw:
+                        blocks = [raw]
+                    for block in blocks:
+                        match = AGY_AGENT_MSG_RE.match(block.strip())
+                        if not match:
+                            continue
+                        sender_id, body = match.group(1), match.group(2).strip()
+                        if sender_id.lower() != conversation_id.lower() and body:
+                            events.append({
+                                "event": "agent_message_in",
+                                "sender": sender_id,
+                                "text": SECRET.sub("[redacted]", body),
+                                "session": conversation_id,
+                                "at": created_at,
+                                "step": row.get("step_index"),
+                                "source": source_name,
+                                "line": n,
+                            })
             elif kind == "PLANNER_RESPONSE":
                 content = row.get("content")
                 if isinstance(content, str) and content.strip():

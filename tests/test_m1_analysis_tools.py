@@ -389,6 +389,98 @@ class M1AnalysisToolsTest(unittest.TestCase):
         self.assertEqual(md.returncode, 0, md.stderr)
         self.assertIn("# Cross-Product Input & Shared-Basis Summary", md.stdout)
 
+    def test_cross_product_coverage_gaps_and_evidence_registry(self):
+        root = self.root / "cg_proj"
+        _make_run(root / "runs/p1", elec_amount=10.0, sup_proc_id="p-grid-cn")
+        _make_run(root / "runs/p2", elec_amount=12.0, sup_proc_id="p-grid-cn")
+        # p3 uses a distinct process UUID only in p3 (single-case process)
+        _make_run(root / "runs/p3", elec_amount=8.0, ref_proc_id="p-p3-only", sup_proc_id="p-grid-cn")
+        plan = root / "plan.json"
+        _write_json(
+            plan,
+            {
+                "expected_models": [
+                    {"directory": "runs/p1", "product": "P1", "stage": "A1-A3", "scenario": "base"},
+                    {"directory": "runs/p2", "product": "P2", "stage": "A1-A3", "scenario": "base"},
+                    {"directory": "runs/p3", "product": "P3", "stage": "A1-A3", "scenario": "base"},
+                ]
+            },
+        )
+        ev_reg = root / "enterprise/evidence-registry.json"
+        _write_json(
+            ev_reg,
+            {
+                "schema": "lca-evidence-registry/1",
+                "sources": [
+                    {
+                        "id": "src-grid-2025",
+                        "sha256": "deadbeef" * 8,
+                        "path": "enterprise/sources/grid.pdf",
+                        "note": "covers p-grid-cn process",
+                    }
+                ],
+            },
+        )
+        sf = root / "enterprise/shared-facts.json"
+        _write_json(
+            sf,
+            {
+                "schema": "lca-shared-facts/1",
+                "facts": [
+                    {
+                        # Matched via evidence-registry source_id (NOT direct process UUID in fact note!)
+                        "id": "grid_ef",
+                        "version": 2,
+                        "value": "0.55",
+                        "unit": "kg CO2e/kWh",
+                        "products": ["P1", "P_OLD"],
+                        "source": "src-grid-2025",
+                        "note": "regional factor",
+                        "needs_recheck": {},
+                    },
+                    {
+                        # Matched via text_token on single-case process p-p3-only
+                        "id": "p3_spec",
+                        "value": "1.2",
+                        "unit": "kg",
+                        "products": ["P2"],
+                        "source": "spec-p3",
+                        "note": "ref p-p3-only",
+                        "needs_recheck": {},
+                    },
+                ],
+            },
+        )
+        res = self._run(
+            "cross_product.py",
+            ["--root", str(root), "--plan", str(plan), "--shared-facts", str(sf), "--evidence-registry", str(ev_reg)],
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
+        data = json.loads(res.stdout)
+        cw = data["shared_facts_crosswalk"]
+        gaps = {g["fact_id"]: g for g in cw["coverage_gaps"]}
+        self.assertIn("grid_ef", gaps)
+        self.assertEqual(gaps["grid_ef"]["fact_version"], 2)
+        self.assertEqual(gaps["grid_ef"]["match_basis"], "evidence_registry")
+        self.assertEqual(gaps["grid_ef"]["in_matrix_not_registered"], ["P2", "P3"])
+        self.assertEqual(gaps["grid_ef"]["registered_not_in_matrix"], ["P_OLD"])
+        # Single-case process matched via text_token also surfaced objectively
+        self.assertIn("p3_spec", gaps)
+        self.assertEqual(gaps["p3_spec"]["match_basis"], "text_token")
+        self.assertEqual(gaps["p3_spec"]["in_matrix_not_registered"], ["P3"])
+        self.assertEqual(gaps["p3_spec"]["registered_not_in_matrix"], ["P2"])
+        # p-grid-cn matched via evidence-registry so NOT listed as unregistered
+        self.assertNotIn("p-grid-cn@01.00.000", cw["unregistered_shared_processes"])
+
+        # Markdown renders coverage gaps table cleanly with exit 0
+        md = self._run(
+            "cross_product.py",
+            ["--root", str(root), "--plan", str(plan), "--shared-facts", str(sf), "--evidence-registry", str(ev_reg), "--markdown"],
+        )
+        self.assertEqual(md.returncode, 0, md.stderr)
+        self.assertIn("Shared-Fact Coverage Gaps (advisory)", md.stdout)
+        self.assertIn("`grid_ef`", md.stdout)
+
     def test_prepare_run_mounts_m1_observers_and_references(self):
         task = self.root / "task.md"
         task.write_text("# Task\n", encoding="utf-8")

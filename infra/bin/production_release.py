@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from project import child, project, read, write
+from project import _open_questions_lines, child, project, read, shared_fact_list, write
 
 
 def sha256_file(path):
@@ -454,13 +454,41 @@ def assemble(p, plan, *, live=True):
     )
 
 
-def _plan_advisories(plan):
+def _plan_advisories(plan, p=None):
     advisories = []
     bg = plan.get("background_db")
     if not (isinstance(bg, dict) and isinstance(bg.get("name"), str) and bg["name"].strip()):
         advisories.append(
             "plan.background_db is not declared (set {'name': ..., 'snapshot': ...} in plan before freeze so delivery.json and export-pkg manifest.json stay aligned)"
         )
+    if p is not None:
+        proj_path = Path(p)
+        ent = proj_path / "enterprise"
+        sf_path = ent / "shared-facts.json"
+        if ent.is_dir() and not ent.is_symlink() and sf_path.is_file() and not sf_path.is_symlink():
+            try:
+                pending = shared_fact_list(proj_path).get("pending_rechecks", [])
+            except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+                advisories.append(
+                    f"could not inspect enterprise/shared-facts.json for pending needs_recheck (non-blocking): {exc}"
+                )
+            else:
+                if pending:
+                    preview = ", ".join(
+                        f"{item['fact_id']}:{item['product']}@v{item.get('version', 1)}"
+                        for item in pending[:5]
+                    )
+                    suffix = f" (+{len(pending) - 5} more)" if len(pending) > 5 else ""
+                    advisories.append(
+                        f"{len(pending)} pending shared-fact needs_recheck item(s): {preview}{suffix} "
+                        "(non-blocking; conditional delivery is allowed if disclosed honestly in release.limitations)"
+                    )
+        open_q = _open_questions_lines(proj_path)
+        if open_q:
+            advisories.append(
+                f"{len(open_q)} open line(s) in enterprise/questions.md "
+                "(non-blocking; disclose unresolved items in release.limitations / README if still open at delivery)"
+            )
     return advisories
 
 
@@ -831,26 +859,20 @@ def export_package(
     plan = obj["plan"]
 
     raw_boundary = boundary if boundary is not None else plan.get("boundary")
-    if raw_boundary is None:
-        resolved_boundary = "cradle-to-grave"
-    else:
-        check(
-            isinstance(raw_boundary, str) and raw_boundary.strip(),
-            "boundary is required",
-        )
-        resolved_boundary = raw_boundary.strip()
+    check(
+        isinstance(raw_boundary, str) and raw_boundary.strip(),
+        "boundary is required (declare plan.boundary or pass --boundary; no silent default)",
+    )
+    resolved_boundary = raw_boundary.strip()
 
     raw_indicators = indicators if indicators is not None else plan.get("indicators")
-    if raw_indicators is None:
-        ind_list = ["EF3.1-25"]
-    else:
-        check(
-            isinstance(raw_indicators, (list, tuple))
-            and bool(raw_indicators)
-            and all(isinstance(i, str) and i.strip() for i in raw_indicators),
-            "indicators must be non-empty strings",
-        )
-        ind_list = [i.strip() for i in raw_indicators]
+    check(
+        isinstance(raw_indicators, (list, tuple))
+        and bool(raw_indicators)
+        and all(isinstance(i, str) and i.strip() for i in raw_indicators),
+        "indicators are required and must be non-empty strings (declare plan.indicators or pass --indicator; no silent default)",
+    )
+    ind_list = [i.strip() for i in raw_indicators]
 
     raw_bg_db = (
         background_db if background_db is not None else plan.get("background_db")
@@ -1348,13 +1370,13 @@ def main():
     exp.add_argument(
         "--boundary",
         default=None,
-        help="system boundary declaration (default: plan.boundary or cradle-to-grave)",
+        help="system boundary declaration (required unless plan.boundary is declared; no silent default)",
     )
     exp.add_argument(
         "--indicator",
         action="append",
         default=None,
-        help="indicator set ID (repeatable; default: plan.indicators or EF3.1-25)",
+        help="indicator set ID (repeatable; required unless plan.indicators is declared; no silent default)",
     )
     exp.add_argument("--background-db-name", help="background database name")
     exp.add_argument("--background-db-snapshot", help="background database snapshot")
@@ -1391,7 +1413,7 @@ def main():
         elif a.verb == "check":
             plan = read(a.plan)
             r = assemble(p, plan)
-            advisories = _plan_advisories(plan)
+            advisories = _plan_advisories(plan, p)
             for note in advisories:
                 sys.stderr.write(f"[lca-release advisory] {note}\n")
             result = dict(
@@ -1406,7 +1428,7 @@ def main():
                 plan.get("release", {}).get("owner") == a.owner,
                 "plan.release.owner mismatch",
             )
-            for note in _plan_advisories(plan):
+            for note in _plan_advisories(plan, p):
                 sys.stderr.write(f"[lca-release advisory] {note}\n")
             result = freeze(p, a.version, plan)
         elif a.verb == "export-pkg":

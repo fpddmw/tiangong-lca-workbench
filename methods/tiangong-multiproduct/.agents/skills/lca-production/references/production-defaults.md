@@ -21,7 +21,9 @@
 
 `摸清全局与证据分层 → 打透 2–4 个代表件与共享底座 → 干净上下文只读挑刺 → 自主并行扩展同族 → 横看同族与企业总账 → 按成熟度增量冻结`
 
-- 首件通过自检不代表其共享分配、代理选择或缩放律自动适用于全部产品；扩展中发现的新共享结构经 `enterprise/shared-facts.json` 触发 `needs_recheck`，核实后用 `ack --note` 记录结论（允许确认属合理差异后保留原值）。
+- 首件通过自检不代表其共享分配、代理选择或缩放律自动适用于全部产品；扩展中发现的新共享结构经 `enterprise/shared-facts.json` 触发 `needs_recheck`，核实后用 `ack --version <N> --note` 记录结论（优先共享认识再判是否共享数值，允许确认属合理差异后保留原值）。
+- **局部验证与根错重构**：日常修订优先局部验证与增量修正；一旦发现功能单位、组织边界或核心工艺路线存在根性错误，该重构就重构，不靠外围补丁掩盖结构失配。
+- **非阻塞式科学讨论（HITL）**：硬停机仍仅限 [AGENTS.md](../../../../AGENTS.md) 中的 3 类。其余四类高价值科学议题——**实质方向选择、公开资料难辨的专业判断、企业整体认识突变、值得研究的共性机会**——默认边推进边按需写入 `enterprise/questions.md` 同步给用户（无数量配额）；人在场随时拍板，人不在场或协议 A 下绝不阻塞，且不得把 AI 自身的检索与核验责任转嫁给人。
 - 检索、脚本编写调试、单位换算、校验排错、代理比选与自检均由 Agent 内部完成；若实际发生科学层面外部介入，保留原生对话并在 `record/human_log.jsonl` 如实登记。
 
 ---
@@ -66,7 +68,7 @@
    | `foreground_modeling_error`（常涉 `II`/`IV`/`V`） | [lca-modeling-decisions](../../lca-modeling-decisions/SKILL.md) 第 4–6 节（多功能/回收分离、修订分流、随机配对与 1:1 过桥边）+ `bin/lca-work compare` 全轴反查 | 切忌原地覆写未升版或换 UUID 破坏配对；修改后必查伴随偏移与旧真知保持 |
    | `background_db_gap`（常涉 `I`/`II`/`III`） | [lca-modeling-decisions](../../lca-modeling-decisions/SKILL.md) 第 2 节（分层替换 / 补工序拼接 / 保主基线设情景 / 收窄边界）+ `bin/lca-work inspect --background` | **绝不因背景缺口编造基本流或展平隐匿边界**，优先分层替代、设情景或收窄声明 |
    | `VI_enterprise_consistency` / 共享参数 | `bin/lca-work project shared-fact set/ack` + `bin/lca-work compare cross` 跨产品联合校验 | 避免总账反推循环自洽或漏登共享事实受影响产品 |
-3. **共享事实联动**：凡涉及企业共用参数变更，通过 `bin/lca-work project shared-fact set` 更新 `enterprise/shared-facts.json`（核心值/单位/来源变更自动标记新旧 `products` 并集 `needs_recheck`，仅改覆盖产品自动标记增删差集），复算后 `shared-fact ack --note` 销号。
+3. **共享事实联动**：凡涉及企业共用参数变更，通过 `bin/lca-work project shared-fact set` 更新 `enterprise/shared-facts.json`（核心值/单位/来源变更自动递增 `version` 并标记新旧 `products` 并集 `needs_recheck`，仅改覆盖产品自动标记增删差集），传播的是复核必要性而非机械强改；复算或确认差异合理后用 `shared-fact ack --version <N> --note` 销号，防止旧版复核误消新版红点。
 4. **自检与升版冻结**：运行 `bin/lca-work inspect`（含 `--hygiene`，按需配合 `--materiality`）、`bin/lca-work compare` 与 `bin/lca-work gate --strict`，操作者侧用新标签 `infra/bin/trace.py capture --related-to <旧标签>` 留痕，再用 `bin/lca-work release` 冻结 `vN+1` 并按需 `export-pkg`。
 
 ---
@@ -101,7 +103,7 @@
 | `personal_data_present` | 是否包含个人身份信息或联系方式 |
 | `third_party_copyright` | 是否存在第三方版权全文分发限制 |
 
-分开记录两种不可得状态：
+分开记录两种不可得状态，并复用负面调查结果（把已查渠道、检索范围与时间顺手记入 `enterprise/overview.md` 或 `evidence-registry.json`，候选缺段同样留痕，避免重复空搜）：
 - `access_restricted`：来源客观存在，但因登录墙、付费墙、反爬/CAPTCHA 或权限受阻无法抓取（保留 URL/DOI 与出处）。
 - `not_disclosed`：经多渠道公开检索核实，企业与法定平台确未披露该项信息（记录已查渠道与范围）。
 
@@ -150,4 +152,4 @@
   [self_eval/]                          # 仅显式传入 --include-self-eval 时包含
 ```
 
-导出先在同父级 `0700` 临时目录组装，并在原子重命名前执行 `bin/lca-work inspect --hygiene` 零泄露校验；存在泄露项时中止且不写出目标目录。
+导出先在同父级 `0700` 临时目录组装，并在原子重命名前执行 `bin/lca-work inspect --hygiene` 零泄露校验；存在泄露项时中止且不写出目标目录。`export-pkg` 要求在 `plan` 或命令行显式声明 `boundary` 与 `indicators`，不做静默默认回填；`check`/`freeze` 会对未消号的 `needs_recheck` 与 `questions.md` 未决项给出非阻断提醒（允许有条件交付并如实披露）。

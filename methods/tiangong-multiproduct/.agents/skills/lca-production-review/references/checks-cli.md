@@ -59,9 +59,11 @@ bin/lca-work compare runs RUN_BASE RUN_OTHER --markdown
 # TIDAS 过程 JSON 差异（支持单文件跨 UUID 派生对比，拆分纯换引、源+不确定度、无量变动的不确定度改写及同版原地编辑）
 bin/lca-work compare processes DIR_OLD DIR_NEW --base-anchors OLD_ANCHORS --other-anchors NEW_ANCHORS
 
-# 跨多产品观察共享过程、直接参考交换、供应网络累计交换与供应商分歧（单位或阶段不一致时不强算比值）
+# 跨多产品观察共享过程、直接参考交换、供应网络累计交换与供应商分歧（单位或阶段不一致时不强算比值；加 --evidence-registry 可基于现有证据登记反查并输出 coverage_gaps）
 bin/lca-work compare cross --root projects/firm --plan projects/firm/plan.json \
-  --shared-facts projects/firm/enterprise/shared-facts.json --scale scale.json --markdown
+  --shared-facts projects/firm/enterprise/shared-facts.json \
+  --evidence-registry projects/firm/enterprise/evidence-registry.json \
+  --scale scale.json --markdown
 ```
 
 ## 项目、门禁与冻结（`project` / `gate` / `release`）
@@ -71,7 +73,7 @@ bin/lca-work project init firm "企业委托简述"
 bin/lca-work project add firm sample "代表件建模" --delivery candidate
 bin/lca-work project status firm   # 回显待复查共享事实与 enterprise/questions.md 未结问题
 bin/lca-work project shared-fact set firm grid_ef --value 0.57 --unit "kg CO2e/kWh" --products P1,P2 --source "esg-2025-p42"
-bin/lca-work project shared-fact ack firm grid_ef --product P1 --note "核对后确属不同批次，合理保留原值"
+bin/lca-work project shared-fact ack firm grid_ef --product P1 --version 1 --note "核对后确属不同批次，合理保留原值"
 
 bin/lca-work gate projects/firm/runs/sample --strict \
   --flow-catalog projects/firm/frozen-flow-catalog.json \

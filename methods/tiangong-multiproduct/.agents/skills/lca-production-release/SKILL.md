@@ -3,7 +3,7 @@ name: lca-production-release
 description: 整理企业多产品 AGY 或 Codex 多轮生产交付，核档、选择版本、冻结只读成果并交接给独立研究侧。仅用于本地工程交付。
 ---
 
-在运行工作区使用 `bin/lca-work release`（仓内外部实验操作者另保留 `infra/bin/lca-release`）。遵循 [AGENTS.md](../../../AGENTS.md)。用户要求盘点时仅 inventory 和 check；明确交付或阶段收口时才冻结。支持**按成熟度增量冻结**——代表件与核心工艺站稳即可冻结当前版本，衍生或边缘产品在 `limitations` 中诚实写明分层与缺口，不必硬等全目录凑齐。不要开展独立评议、修改模型、清理历史或写远端。
+在运行工作区使用 `bin/lca-work release`（仓内外部实验操作者另保留 `infra/bin/lca-release`）。遵循 [AGENTS.md](../../../AGENTS.md)。用户要求盘点时仅 inventory 和 check；明确交付或阶段收口时才冻结。支持**按成熟度增量冻结与分层交付真实声明**——代表件与核心工艺站稳即可冻结当前版本，衍生或边缘产品的深度分层与缺口在 `limitations` 中诚实写明，不必硬等全目录凑齐。`check`/`freeze` 会以非阻断提醒列出未消号的 `needs_recheck` 与 `enterprise/questions.md` 未决事项，允许有条件交付，但须在交付说明中如实披露。不要开展独立评议、修改模型、清理历史或写远端。
 
 仅本企业的主会话可以正式冻结和登记。读[命令参考](../lca-production-review/references/checks-cli.md)。新计划显式写 release.project、release.version、release.owner 和 expected_models。owner 填本次负责的主会话标识，核实项目和目标版本与委托一致。只读核验旧包不改变旧版本。不得轮询到第一个版本就代另一会话收件。
 
@@ -37,7 +37,7 @@ description: 整理企业多产品 AGY 或 Codex 多轮生产交付，核档、�
 冻结并核验 `releases/<版本>/delivery.json` 后，按需执行以下命令生成可直接对接外部评价仓 `intake --dir` 的最小稳定交付包（结构见 [默认生产契约](../lca-production/references/production-defaults.md)）：
 
 ```sh
-# 按本版实际冻结边界与指标集填写（分层或厂门交付勿照抄示例参数）
+# 按本版实际冻结边界与指标集显式填写（plan 或 CLI 均未声明时 export-pkg 会报错，不做静默默认回填；分层或厂门交付勿照抄示例参数）
 bin/lca-work release export-pkg 企业代号 v1 --out /path/to/pkg-v1 \
   --boundary cradle-to-grave --indicator EF3.1-25 \
   --background-db-name tiangong-ef31 --background-db-snapshot 2026-12

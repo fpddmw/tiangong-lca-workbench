@@ -19,23 +19,23 @@ description: 组织企业多产品 LCA 的调研、建模、验证、独立挑�
 
 怎么拆 `runs/`、开几个并发子代理、何时挑刺、何时冻结，**全部由你结合现场材料自主决定**：
 
-1. **先摸全局，按证据定深度**
-   摸清法人主体、制造基地、总账口径、产品谱系与共享工艺地图（记入 `enterprise/overview.md` 与 `products.csv`，可选填 `family,role,depth`）。把核心工艺链和代表产品做深（完整物理 TIDAS + 多指标），衍生型号与资料稀缺的边缘产品按真实证据可得性分级交付，**绝不为了凑全目录 25 轴强行嫁接假代理**。
+1. **先摸全局，按证据定深度（含负面调查复用）**
+   摸清法人主体、制造基地、总账口径、产品谱系与共享工艺地图（记入 `enterprise/overview.md` 与 `products.csv`，可选填 `family,role,depth`）。把核心工艺链和代表产品做深（完整物理 TIDAS + 多指标），衍生型号与资料稀缺的边缘产品按真实证据可得性分级交付，**绝不为了凑全目录 25 轴强行嫁接假代理**。查过哪些渠道与时间确认 `not_disclosed`、`access_restricted` 或候选缺段，顺手记入 `overview.md` / `evidence-registry.json`，避免后续会话或子代理重复空搜。
 
 2. **先打透代表件与共享底座**
-   挑 2–4 个最有信息量的代表型号和共用工艺先打穿，核清原件分母与边界、共享过程功能等价性以及缩放规律。遇取证、背景替换、总账分配、回收或随机建模岔路口，打开 [lca-modeling-decisions](../lca-modeling-decisions/SKILL.md)。
+   挑 2–4 个最有信息量的代表型号和共用工艺先打穿，核清原件分母与边界、共享过程功能等价性以及缩放规律。优先局部验证与增量修正，**但发现功能单位或工艺路线根错时该重构就重构**，不打补丁硬扛。遇取证、背景替换、总账分配、回收或随机建模岔路口，打开 [lca-modeling-decisions](../lca-modeling-decisions/SKILL.md)。
 
 3. **拐点一 · 放大前换个干净脑子挑刺**
    建造长上下文天生带确认偏误。往整个产品族复制之前，最划算的动作是用原生 `subagent` 起一个**完全干净、只读的独立上下文**：**不传建造聊天记录**，只给代表件产物、建模脚本、关键原 PDF、`enterprise/questions.md` 与 [lca-production-review](../lca-production-review/SKILL.md)，让它自己决定怎么挑刺、自己写临时 Python 脚本重算分母与临界翻转点（意见隔离放在 `self_eval/`）。
 
 4. **自主并行扩展同族**
-   底座站稳后，由你自主决定粒度与并发度展开剩余产品，专攻特异配置、多维物理缩放与边界差异。共享事实变动用 `bin/lca-work project shared-fact set/ack --note` 联动标记与记录核实结论。
+   底座站稳后，由你自主决定粒度与并发度展开剩余产品，专攻特异配置、多维物理缩放与边界差异。共享事实变动用 `bin/lca-work project shared-fact set/ack --version <N> --note` 联动标记与记录核实结论。
 
 5. **拐点二 · 收口前横看同族与企业总账**
    全族跑完后，同样建议起一个干净只读上下文，把同族结果、引用原件与企业总账摆在一张桌上横看——专查同源新旧版本混用、边界不对称、代理分裂与物理缩放失配——再按成熟度经 [lca-production-release](../lca-production-release/SKILL.md) 增量冻结交付（不强等边缘产品凑齐）。
 
-6. **用 `enterprise/questions.md` 接力认知**
-   把当下还没解开、但会改变结论或交付边界的 5–15 条真疑问与临界条件，用两三句大白话留在 `enterprise/questions.md`（无固定 Schema；`bin/lca-work project status` 会自动回显）。新会话、挑刺 subagent 和人类共看同一张活白板无缝协作——人在场顺页拍板，无人在场自主跑通。
+6. **用 `enterprise/questions.md` 接力认知与非阻塞科学讨论**
+   把当下还没解开、但会改变结论或交付边界的真疑问与临界条件，按需用两三句大白话留在 `enterprise/questions.md`（无固定 Schema；`bin/lca-work project status` 会自动回显）。遇到四类高价值科学议题——**实质方向选择、公开资料难辨的专业判断、企业整体认识突变、值得研究的共性机会**——默认边推边写入 `questions.md` 同步给用户：人在场随时拍板，人不在场或协议 A 绝不阻塞，且不把 AI 自身查证责任甩锅给人（硬停机仍仅限 `AGENTS.md` 中的 3 类）。
 
 ## 实质验收辨析
 

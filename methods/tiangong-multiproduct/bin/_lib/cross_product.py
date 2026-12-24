@@ -230,48 +230,139 @@ def _analyze_case(
     }
 
 
+def _load_evidence_registry_index(evidence_registry_path: Path | None) -> dict[str, list[str]]:
+    if evidence_registry_path is None:
+        return {}
+    _require(
+        not evidence_registry_path.is_symlink() and not evidence_registry_path.parent.is_symlink(),
+        f"Unexpected symlink: {evidence_registry_path}",
+    )
+    doc = _read_json(evidence_registry_path)
+    sources = doc.get("sources", []) if isinstance(doc, dict) else []
+    _require(isinstance(sources, list), f"Invalid evidence-registry sources list: {evidence_registry_path}")
+    index: dict[str, list[str]] = defaultdict(list)
+    for src in sources:
+        if not isinstance(src, dict):
+            continue
+        blob = json.dumps(src, ensure_ascii=False).lower()
+        for key_field in ("id", "source_id", "sha256", "path", "relpath"):
+            raw = src.get(key_field)
+            if isinstance(raw, str) and raw.strip():
+                norm = raw.strip().lower()
+                index[norm].append(blob)
+                if key_field in ("path", "relpath"):
+                    stripped = norm.lstrip("./")
+                    if stripped and stripped != norm:
+                        index[stripped].append(blob)
+    return index
+
+
 def _shared_facts_crosswalk(
     shared_facts_path: Path,
     shared_processes: list[dict[str, Any]],
+    *,
+    all_proc_products: dict[str, list[str]] | None = None,
+    evidence_registry_path: Path | None = None,
 ) -> dict[str, Any]:
+    _require(
+        not shared_facts_path.is_symlink() and not shared_facts_path.parent.is_symlink(),
+        f"Unexpected symlink: {shared_facts_path}",
+    )
     doc = _read_json(shared_facts_path)
     facts = doc.get("facts", []) if isinstance(doc, dict) else []
+    ev_index = _load_evidence_registry_index(evidence_registry_path)
+
+    proc_products_map: dict[str, list[str]] = (
+        {pid: sorted(set(prods)) for pid, prods in all_proc_products.items()}
+        if all_proc_products is not None
+        else {sp["process"]: sorted(set(sp.get("products", []))) for sp in shared_processes}
+    )
+
+    def _token_hit(token: str, text: str) -> bool:
+        if token not in text:
+            return False
+        return bool(re.search(rf"(?<![A-Za-z0-9_-]){re.escape(token)}(?![A-Za-z0-9_-])", text))
+
     registered = []
-    haystacks = []
+    all_fact_blobs: list[str] = []
+    coverage_gaps: list[dict[str, Any]] = []
     pending_recheck = 0
     for f in facts:
         if not isinstance(f, dict):
             continue
         needs = f.get("needs_recheck") or {}
         pending_recheck += len(needs)
-        registered.append({
-            "id": f.get("id"),
-            "value": f.get("value"),
-            "unit": f.get("unit"),
-            "products": f.get("products", []),
-            "source": f.get("source"),
-            "needs_recheck": needs,
-        })
+        raw_ver = f.get("version")
+        fact_ver = raw_ver if isinstance(raw_ver, int) and not isinstance(raw_ver, bool) and raw_ver >= 1 else 1
         blob = json.dumps(
             {k: f.get(k) for k in ("id", "value", "unit", "source", "note")},
             ensure_ascii=False,
         ).lower()
-        haystacks.append(blob)
-    def _token_hit(token: str, text: str) -> bool:
-        return bool(re.search(rf"(?<![A-Za-z0-9_-]){re.escape(token)}(?![A-Za-z0-9_-])", text))
+        ev_blobs: list[str] = []
+        src_val = f.get("source")
+        if isinstance(src_val, str) and src_val.strip():
+            ev_blobs = list(ev_index.get(src_val.strip().lower(), []))
+        all_fact_blobs.append(blob)
+        all_fact_blobs.extend(ev_blobs)
+
+        matched_procs: list[str] = []
+        basis_set: set[str] = set()
+        for pid in sorted(proc_products_map):
+            pid_base = pid.split("@", 1)[0].lower()
+            pid_full = pid.lower()
+            if _token_hit(pid_full, blob) or _token_hit(pid_base, blob):
+                matched_procs.append(pid)
+                basis_set.add("text_token")
+            elif ev_blobs and any(_token_hit(pid_full, eb) or _token_hit(pid_base, eb) for eb in ev_blobs):
+                matched_procs.append(pid)
+                basis_set.add("evidence_registry")
+
+        reg_prods = sorted({str(p).strip() for p in (f.get("products") or []) if str(p).strip()})
+        registered.append({
+            "id": f.get("id"),
+            "version": fact_ver,
+            "value": f.get("value"),
+            "unit": f.get("unit"),
+            "products": reg_prods,
+            "source": f.get("source"),
+            "needs_recheck": needs,
+            "matched_processes": matched_procs,
+        })
+        if matched_procs:
+            actual_prods = sorted({prod for pid in matched_procs for prod in proc_products_map.get(pid, [])})
+            if actual_prods:
+                in_matrix_not_reg = sorted(set(actual_prods) - set(reg_prods))
+                reg_not_in_matrix = sorted(set(reg_prods) - set(actual_prods))
+                if in_matrix_not_reg or reg_not_in_matrix:
+                    coverage_gaps.append({
+                        "fact_id": f.get("id"),
+                        "fact_version": fact_ver,
+                        "matched_processes": matched_procs,
+                        "match_basis": (
+                            "evidence_registry"
+                            if basis_set == {"evidence_registry"}
+                            else ("text_token+evidence_registry" if len(basis_set) > 1 else "text_token")
+                        ),
+                        "registered_products": reg_prods,
+                        "actual_products": actual_prods,
+                        "in_matrix_not_registered": in_matrix_not_reg,
+                        "registered_not_in_matrix": reg_not_in_matrix,
+                    })
 
     unregistered = []
     for sp in shared_processes:
         pid = sp["process"]
         pid_base = pid.split("@", 1)[0].lower()
         pid_full = pid.lower()
-        if not any(_token_hit(pid_full, h) or _token_hit(pid_base, h) for h in haystacks):
+        if not any(_token_hit(pid_full, h) or _token_hit(pid_base, h) for h in all_fact_blobs):
             unregistered.append(pid)
     return {
         "path": str(shared_facts_path),
+        "evidence_registry_path": str(evidence_registry_path) if evidence_registry_path is not None else None,
         "registered_facts": registered,
         "pending_recheck_count": pending_recheck,
         "unregistered_shared_processes": sorted(unregistered),
+        "coverage_gaps": coverage_gaps,
     }
 
 
@@ -315,6 +406,7 @@ def analyze_cross_product(
     *,
     root: Path | None = None,
     shared_facts_path: Path | None = None,
+    evidence_registry_path: Path | None = None,
     scale_map: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Compare solved inputs, activities, and supplier links across multiple product runs."""
@@ -353,6 +445,14 @@ def analyze_cross_product(
         for fk, fdata in item["network_flows"].items():
             network_users[fk][ck] = fdata
 
+    all_proc_products = {
+        pid: sorted({
+            str(case_metas[ck]["product"])
+            for ck in users
+            if case_metas[ck].get("product")
+        })
+        for pid, users in proc_users.items()
+    }
     shared_processes = []
     for pid in sorted(proc_users):
         users = proc_users[pid]
@@ -437,7 +537,12 @@ def analyze_cross_product(
         "supplier_divergences": supplier_divergences,
     }
     if shared_facts_path is not None:
-        out["shared_facts_crosswalk"] = _shared_facts_crosswalk(shared_facts_path, shared_processes)
+        out["shared_facts_crosswalk"] = _shared_facts_crosswalk(
+            shared_facts_path,
+            shared_processes,
+            all_proc_products=all_proc_products,
+            evidence_registry_path=evidence_registry_path,
+        )
     return out
 
 
@@ -460,8 +565,25 @@ def _render_md(data: dict[str, Any]) -> str:
     if cw:
         lines.append(
             f"- Shared facts pending recheck: `{cw['pending_recheck_count']}`; "
-            f"unregistered shared processes: `{len(cw['unregistered_shared_processes'])}`"
+            f"unregistered shared processes: `{len(cw['unregistered_shared_processes'])}`; "
+            f"coverage gaps: `{len(cw.get('coverage_gaps', []))}`"
         )
+        if cw.get("coverage_gaps"):
+            lines.extend([
+                "",
+                "## Shared-Fact Coverage Gaps (advisory)",
+                "",
+                "| Fact | Ver | Basis | Registered | Actual (matrix) | Missing in reg | Not in matrix |",
+                "|---|---:|---|---|---|---|---|",
+            ])
+            for g in cw["coverage_gaps"]:
+                lines.append(
+                    f"| `{g['fact_id']}` | v{g['fact_version']} | `{g['match_basis']}` | "
+                    f"{', '.join(g['registered_products']) or '—'} | "
+                    f"{', '.join(g['actual_products']) or '—'} | "
+                    f"{', '.join(g['in_matrix_not_registered']) or '—'} | "
+                    f"{', '.join(g['registered_not_in_matrix']) or '—'} |"
+                )
     if data["shared_processes"]:
         lines.extend([
             "",
@@ -500,6 +622,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--root", type=Path)
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--shared-facts", type=Path)
+    parser.add_argument("--evidence-registry", type=Path, help="Optional enterprise/evidence-registry.json for deterministic source_id/sha256 lookup")
     parser.add_argument("--scale", type=Path, help="Optional JSON mapping case/product to scale value or {value, unit}")
     parser.add_argument("--markdown", action="store_true")
     args = parser.parse_args(argv)
@@ -525,6 +648,7 @@ def main(argv: list[str] | None = None) -> None:
             entries,
             root=root,
             shared_facts_path=args.shared_facts,
+            evidence_registry_path=args.evidence_registry,
             scale_map=scale_map,
         )
         if args.markdown:

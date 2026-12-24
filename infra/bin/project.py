@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Local company folders and a read-only view of native handoffs."""
 import argparse
+from contextlib import contextmanager
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -132,6 +134,51 @@ def _shared_facts_path(p):
     return child(child(p, "enterprise"), "shared-facts.json")
 
 
+def _shared_facts_lock_path(p):
+    ent = child(p, "enterprise")
+    lock_path = ent / ".shared-facts.lock"
+    if lock_path.is_symlink() or ent.is_symlink():
+        raise ValueError(f"Unexpected symlink: {lock_path}")
+    return lock_path
+
+
+@contextmanager
+def _shared_facts_lock(p, *, shared=False):
+    ent = child(p, "enterprise")
+    if shared:
+        if not ent.exists():
+            yield
+            return
+        lock_path = _shared_facts_lock_path(p)
+        if not lock_path.exists():
+            yield
+            return
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(lock_path, flags)
+    else:
+        ent.mkdir(exist_ok=True)
+        lock_path = _shared_facts_lock_path(p)
+        flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(lock_path, flags, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_SH if shared else fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
+def _fact_version(fact):
+    raw = fact.get("version")
+    if raw is None:
+        return 1
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
+        raise ValueError(f"Invalid shared fact version for {fact.get('id')!r}: {raw!r}")
+    return raw
+
+
 def _load_shared_facts(p):
     path = _shared_facts_path(p)
     if not path.exists():
@@ -167,124 +214,142 @@ def shared_fact_set(p, fact_id, *, value, unit, products, source, note=""):
     source_clean = source.strip()
     note_clean = (note or "").strip()
     ts = now()
-    doc = _load_shared_facts(p)
-    doc.setdefault("schema", "lca-shared-facts/1")
-    existing = next((f for f in doc["facts"] if f.get("id") == fact_id), None)
-    if existing is None:
-        fact = {
-            "id": fact_id,
-            "value": value,
-            "unit": unit_clean,
-            "products": prod_list,
-            "source": source_clean,
-            "note": note_clean,
-            "created_at": ts,
-            "updated_at": ts,
-            "needs_recheck": {},
-            "history": [
-                {
-                    "at": ts,
-                    "action": "created",
-                    "value": value,
-                    "unit": unit_clean,
-                    "products": prod_list,
-                    "source": source_clean,
-                    "note": note_clean,
-                }
-            ],
-        }
-        doc["facts"].append(fact)
-    else:
-        old_products = list(existing.get("products", []))
-        changed_core = [
-            field
-            for field, old_v, new_v in (
-                ("value", existing.get("value"), value),
-                ("unit", existing.get("unit"), unit_clean),
-                ("source", existing.get("source"), source_clean),
-            )
-            if old_v != new_v
-        ]
-        changed_all = list(changed_core)
-        products_changed = set(old_products) != set(prod_list)
-        if products_changed:
-            changed_all.append("products")
-        if existing.get("note", "") != note_clean:
-            changed_all.append("note")
-        needs = dict(existing.get("needs_recheck") or {})
-        if changed_core:
-            for prod in sorted(set(old_products) | set(prod_list)):
-                needs[prod] = {"at": ts, "reason": "shared_fact_updated"}
-        elif products_changed:
-            for prod in sorted(set(old_products) ^ set(prod_list)):
-                needs[prod] = {"at": ts, "reason": "shared_fact_products_changed"}
-        history = list(existing.get("history") or [])
-        if changed_all:
-            history.append(
-                {
-                    "at": ts,
-                    "action": "updated",
-                    "changed_fields": changed_all,
-                    "previous": {
-                        "value": existing.get("value"),
-                        "unit": existing.get("unit"),
-                        "products": old_products,
-                        "source": existing.get("source"),
-                        "note": existing.get("note", ""),
-                    },
-                    "value": value,
-                    "unit": unit_clean,
-                    "products": prod_list,
-                    "source": source_clean,
-                    "note": note_clean,
-                }
-            )
-        existing.update(
-            {
+    with _shared_facts_lock(p, shared=False):
+        doc = _load_shared_facts(p)
+        doc.setdefault("schema", "lca-shared-facts/1")
+        existing = next((f for f in doc["facts"] if f.get("id") == fact_id), None)
+        if existing is None:
+            fact = {
+                "id": fact_id,
+                "version": 1,
                 "value": value,
                 "unit": unit_clean,
                 "products": prod_list,
                 "source": source_clean,
                 "note": note_clean,
+                "created_at": ts,
                 "updated_at": ts,
-                "needs_recheck": needs,
-                "history": history,
+                "needs_recheck": {},
+                "history": [
+                    {
+                        "at": ts,
+                        "action": "created",
+                        "version": 1,
+                        "value": value,
+                        "unit": unit_clean,
+                        "products": prod_list,
+                        "source": source_clean,
+                        "note": note_clean,
+                    }
+                ],
             }
-        )
-        fact = existing
-    ent = child(p, "enterprise")
-    ent.mkdir(exist_ok=True)
-    _write_atomic(_shared_facts_path(p), doc)
+            doc["facts"].append(fact)
+        else:
+            cur_ver = _fact_version(existing)
+            old_products = list(existing.get("products", []))
+            changed_core = [
+                field
+                for field, old_v, new_v in (
+                    ("value", existing.get("value"), value),
+                    ("unit", existing.get("unit"), unit_clean),
+                    ("source", existing.get("source"), source_clean),
+                )
+                if old_v != new_v
+            ]
+            new_ver = cur_ver + 1 if changed_core else cur_ver
+            changed_all = list(changed_core)
+            products_changed = set(old_products) != set(prod_list)
+            if products_changed:
+                changed_all.append("products")
+            if existing.get("note", "") != note_clean:
+                changed_all.append("note")
+            needs = dict(existing.get("needs_recheck") or {})
+            if changed_core:
+                for prod in sorted(set(old_products) | set(prod_list)):
+                    needs[prod] = {"at": ts, "reason": "shared_fact_updated", "version": new_ver}
+            elif products_changed:
+                for prod in sorted(set(old_products) ^ set(prod_list)):
+                    needs[prod] = {"at": ts, "reason": "shared_fact_products_changed", "version": new_ver}
+            history = list(existing.get("history") or [])
+            if changed_all:
+                history.append(
+                    {
+                        "at": ts,
+                        "action": "updated",
+                        "version": new_ver,
+                        "changed_fields": changed_all,
+                        "previous": {
+                            "version": cur_ver,
+                            "value": existing.get("value"),
+                            "unit": existing.get("unit"),
+                            "products": old_products,
+                            "source": existing.get("source"),
+                            "note": existing.get("note", ""),
+                        },
+                        "value": value,
+                        "unit": unit_clean,
+                        "products": prod_list,
+                        "source": source_clean,
+                        "note": note_clean,
+                    }
+                )
+            existing.update(
+                {
+                    "version": new_ver,
+                    "value": value,
+                    "unit": unit_clean,
+                    "products": prod_list,
+                    "source": source_clean,
+                    "note": note_clean,
+                    "updated_at": ts,
+                    "needs_recheck": needs,
+                    "history": history,
+                }
+            )
+            fact = existing
+        ent = child(p, "enterprise")
+        ent.mkdir(exist_ok=True)
+        _write_atomic(_shared_facts_path(p), doc)
     return fact
 
 
-def shared_fact_ack(p, fact_id, product, *, note=""):
-    doc = _load_shared_facts(p)
-    fact = next((f for f in doc["facts"] if f.get("id") == fact_id), None)
-    if fact is None:
-        raise ValueError(f"Unknown shared fact: {fact_id}")
+def shared_fact_ack(p, fact_id, product, *, note="", version=None):
+    if version is not None and (isinstance(version, bool) or not isinstance(version, int) or version < 1):
+        raise ValueError(f"Expected version must be a positive integer, got {version!r}")
     prod = str(product).strip()
     if not prod:
         raise ValueError("Product must be non-empty")
     note_clean = (note or "").strip()
-    needs = dict(fact.get("needs_recheck") or {})
-    if prod not in needs and prod not in fact.get("products", []):
-        raise ValueError(f"Product {prod!r} is not associated with shared fact {fact_id!r}")
-    cleared = needs.pop(prod, None) is not None
-    if cleared:
-        ts = now()
-        fact["needs_recheck"] = needs
-        fact["updated_at"] = ts
-        history = list(fact.get("history") or [])
-        hist_entry = {"at": ts, "action": "ack", "product": prod}
-        if note_clean:
-            hist_entry["note"] = note_clean
-        history.append(hist_entry)
-        fact["history"] = history
-        _write_atomic(_shared_facts_path(p), doc)
+    with _shared_facts_lock(p, shared=False):
+        doc = _load_shared_facts(p)
+        fact = next((f for f in doc["facts"] if f.get("id") == fact_id), None)
+        if fact is None:
+            raise ValueError(f"Unknown shared fact: {fact_id}")
+        cur_ver = _fact_version(fact)
+        if version is not None and version != cur_ver:
+            raise ValueError(
+                f"Shared fact {fact_id!r} version mismatch: current version is {cur_ver}, got {version}"
+            )
+        needs = dict(fact.get("needs_recheck") or {})
+        if prod not in needs and prod not in fact.get("products", []):
+            raise ValueError(f"Product {prod!r} is not associated with shared fact {fact_id!r}")
+        cleared = needs.pop(prod, None) is not None
+        if cleared:
+            ts = now()
+            fact["version"] = cur_ver
+            fact["needs_recheck"] = needs
+            fact["updated_at"] = ts
+            history = list(fact.get("history") or [])
+            hist_entry = {"at": ts, "action": "ack", "product": prod, "version": cur_ver}
+            if note_clean:
+                hist_entry["note"] = note_clean
+            history.append(hist_entry)
+            fact["history"] = history
+            _write_atomic(_shared_facts_path(p), doc)
     result = {
         "fact_id": fact_id,
         "product": prod,
+        "version": cur_ver,
         "cleared": cleared,
         "remaining_rechecks": sorted(needs.keys()),
     }
@@ -294,14 +359,17 @@ def shared_fact_ack(p, fact_id, product, *, note=""):
 
 
 def shared_fact_list(p):
-    doc = _load_shared_facts(p)
+    with _shared_facts_lock(p, shared=True):
+        doc = _load_shared_facts(p)
     pending = []
     for fact in doc["facts"]:
+        cur_ver = _fact_version(fact)
         for prod, info in sorted((fact.get("needs_recheck") or {}).items()):
             pending.append(
                 {
                     "fact_id": fact["id"],
                     "product": prod,
+                    "version": info.get("version", cur_ver),
                     "at": info.get("at"),
                     "reason": info.get("reason"),
                 }
@@ -381,7 +449,7 @@ def status(p):
     if ent_dir.is_dir() and not ent_dir.is_symlink() and sf_path.is_file() and not sf_path.is_symlink():
         summary = shared_fact_list(p)
         for item in summary["pending_rechecks"]:
-            print("NEEDS_RECHECK", item["fact_id"], item["product"], item["reason"], item["at"])
+            print("NEEDS_RECHECK", item["fact_id"], item["product"], item["reason"], item["at"], f"v{item.get('version', 1)}")
     open_q = _open_questions_lines(p)
     if open_q:
         print("OPEN_QUESTIONS (enterprise/questions.md):")
@@ -415,6 +483,7 @@ def main(argv=None):
     sf_ack.add_argument("project")
     sf_ack.add_argument("fact_id")
     sf_ack.add_argument("--product", required=True)
+    sf_ack.add_argument("--version", type=int, default=None, help="Optional expected fact version; rejects ack if stale")
     sf_ack.add_argument("--note", default="", help="Optional verification conclusion for this ack")
     sf_list = sf_sub.add_parser("list")
     sf_list.add_argument("project")
@@ -439,7 +508,7 @@ def main(argv=None):
                     note=a.note,
                 )
             elif a.sf_op == "ack":
-                out = shared_fact_ack(p, a.fact_id, a.product, note=a.note)
+                out = shared_fact_ack(p, a.fact_id, a.product, note=a.note, version=a.version)
             else:
                 out = shared_fact_list(p)
             print(json.dumps(out, ensure_ascii=False, indent=2))
