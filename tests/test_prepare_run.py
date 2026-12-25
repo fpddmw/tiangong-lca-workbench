@@ -473,6 +473,7 @@ class PrepareRunTests(unittest.TestCase):
             "AGENTS.md",
             ".agents/skills/lca-production/SKILL.md",
             ".agents/skills/lca-modeling-decisions/SKILL.md",
+            ".agents/skills/lca-modeling-decisions/references/data-rules.md",
             ".agents/skills/lca-production-review/SKILL.md",
             ".agents/skills/lca-production-release/SKILL.md",
             ".agents/skills/lca-production/references/production-defaults.md",
@@ -485,33 +486,120 @@ class PrepareRunTests(unittest.TestCase):
             (m1 / ".agents/skills/lca-production/SKILL.md").read_text(encoding="utf-8").splitlines()
         )
         self.assertLessEqual(boot_lines, 105, f"Boot docs too long: {boot_lines} lines")
+
+        # Production Control charter & top-level entrypoints
+        pc_path = REPO_ROOT / "docs/production-control.md"
+        self.assertTrue(pc_path.is_file(), "Missing docs/production-control.md")
+        pc_txt = pc_path.read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"Gate\s*[123]|一页纸决策卡|\[ALIGNMENT ECHO\]", pc_txt))
+        for key in (
+            "Protocol-B",
+            "Protocol-A",
+            "new_info_provided: false",
+            "products.csv",
+            "fg_elem=0",
+            "db-candidates.md",
+            "delivery/vN/evidence/",
+            "tiangong-lca-evaluation",
+            "必须做的 5 件事",
+            "严禁做的 5 件事",
+            "5 问",
+            "仅适用于 Protocol-B",
+            "delivery=draft",
+            "supplements",
+        ):
+            self.assertIn(key, pc_txt)
+        for top_doc in ("AGENTS.md", "README.md", "methods/README.md", "docs/m1-upgrade.md"):
+            self.assertIn("production-control.md", (REPO_ROOT / top_doc).read_text(encoding="utf-8"), top_doc)
+
+        # M1 AGENTS.md v2.0: 2 remote/ambiguity stop points + positive authorization for local self-build
+        ag_txt = (m1 / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("2 个硬停机点", ag_txt)
+        self.assertNotIn("3 个硬停机点", ag_txt)
+        for key in ("persist", "state_code=0", "本地离线自建完全放开", "无需停机", "01.01.000", "db-candidates.md", "跨物质按 GWP 线性缩放"):
+            self.assertIn(key, ag_txt)
+
         lp_txt = (m1 / ".agents/skills/lca-production/SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("5–15", lp_txt)
-        for key in ("非阻塞", "实质方向选择", "公开资料难辨的专业判断", "企业整体认识突变", "值得研究的共性机会", "该重构就重构", "负面调查", "前景质量/元素/水平衡", "同族同值撞车"):
+        self.assertNotIn("3 类", lp_txt)
+        for key in (
+            "非阻塞",
+            "实质方向选择",
+            "公开资料难辨的专业判断",
+            "企业整体认识突变",
+            "值得研究的共性机会",
+            "该重构就重构",
+            "负面调查",
+            "前景质量/元素/水平衡",
+            "同族同值撞车",
+            "fg_elem=0",
+            "dataQualityIndicators",
+            "db-candidates.md",
+            "拐点一",
+            "拐点二",
+            "2 类",
+        ):
             self.assertIn(key, lp_txt)
+
         pd_txt = (m1 / ".agents/skills/lca-production/references/production-defaults.md").read_text(encoding="utf-8")
-        self.assertIn("分级交付", pd_txt)
-        self.assertIn("family,role,depth", pd_txt)
-        self.assertIn("questions.md", pd_txt)
-        self.assertIn("非阻塞式科学讨论", pd_txt)
-        self.assertIn("局部验证与根错重构", pd_txt)
-        self.assertIn("负面调查", pd_txt)
+        self.assertNotIn("3 类", pd_txt)
+        for key in ("分级交付", "family,role,depth", "questions.md", "非阻塞式科学讨论", "局部验证与根错重构", "负面调查", "db-candidates.md", "fg_elem=0", "2 类"):
+            self.assertIn(key, pd_txt)
+
         md_txt = (m1 / ".agents/skills/lca-modeling-decisions/SKILL.md").read_text(encoding="utf-8")
-        for key in ("同源循环辨识", "反演参数双向耦合", "部分抵消", "复核必要性而非机械强改", "同族多维物理缩放律", "前景模板继承与叠加闭合"):
+        for key in (
+            "同源循环辨识",
+            "反演参数双向耦合",
+            "部分抵消",
+            "复核必要性而非机械强改",
+            "同族多维物理缩放律",
+            "前景模板继承与叠加闭合",
+            "断链四级处理梯队",
+            "db-candidates.md",
+            "跨物质按 GWP 线性缩放",
+            "fg_elem=0",
+            "dataQualityIndicators",
+        ):
             self.assertIn(key, md_txt)
         self.assertNotIn("敏感性方向相反", md_txt)
+
+        dr_txt = (m1 / ".agents/skills/lca-modeling-decisions/references/data-rules.md").read_text(encoding="utf-8")
+        self.assertNotIn("查无公开数据即停机", dr_txt)
+        for key in ("本地候选", "db-candidates.md", "state_code=0", "跨物质按 GWP 线性缩放", "不停机", "本地候选 Flow 无需停机"):
+            self.assertIn(key, dr_txt)
+
         rv_txt = (m1 / ".agents/skills/lca-production-review/SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("干净上下文挑刺", rv_txt)
-        self.assertIn("20 行临时 Python 脚本", rv_txt)
-        self.assertIn("coverage_gaps", rv_txt)
-        self.assertIn("1e-14", rv_txt)
-        self.assertIn("process validate", rv_txt)
+        self.assertNotIn("background_db_gap 优先走分层替换", rv_txt)
+        for key in (
+            "干净上下文挑刺",
+            "20 行临时 Python 脚本",
+            "coverage_gaps",
+            "1e-14",
+            "process validate",
+            "拐点一",
+            "拐点二",
+            "fg_elem=0",
+            "跨物质按 GWP 线性缩放",
+            "同族同值撞车",
+            "dataQualityIndicators",
+            "断链四级处理梯队",
+        ):
+            self.assertIn(key, rv_txt)
+
         rl_txt = (m1 / ".agents/skills/lca-production-release/SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("分层交付真实声明", rl_txt)
-        self.assertIn("self_eval/", rl_txt)
+        for key in ("分层交付真实声明", "self_eval/", "delivery/vN/evidence/", "db-candidates.md", "runs/<工作项>/work/processes/", "declared_claims", "顶层文件名", "freeze"):
+            self.assertIn(key, rl_txt)
+
+        m1_readme = (m1 / "README.md").read_text(encoding="utf-8")
+        self.assertIn("db-candidates.md", m1_readme)
+        self.assertIn("docs/production-control.md", m1_readme)
+
+        method_meta = json.loads((m1 / "method.json").read_text(encoding="utf-8"))
+        self.assertEqual(method_meta["version"], "2.0.0")
+
         ap_txt = (m1 / "docs/alignment-protocol.md").read_text(encoding="utf-8")
         rev_rows = [ln for ln in ap_txt.split("## 修订记录", 1)[1].splitlines() if ln.startswith("| v")]
-        self.assertTrue(rev_rows and rev_rows[0].startswith("| v1.15 |"), rev_rows[:1])
+        self.assertTrue(rev_rows and rev_rows[0].startswith("| v2.0 |"), rev_rows[:1])
 
         # Prepare M1, create multi-location scripts (work/scripts/shared.py, main, line_a), sync & capture --all-tasks
         r1 = self.root / "R_M1_AUTO"
@@ -522,6 +610,9 @@ class PrepareRunTests(unittest.TestCase):
             self.assertEqual(self._sh("project.py", cmd, env).returncode, 0)
         _write(work / "scripts/shared.py", "shared = 1\n")
         _write(pdir / "ent/runs/main/main.py", "main = 1\n")
+        _write(pdir / "ent/runs/main/refs/self_built_process.json", json.dumps({"processDataSet": {"version": "01.01.000"}}))
+        _write(pdir / "ent/enterprise/db-candidates.md", "# DB Candidates\n- runs/main/refs/self_built_process.json\n")
+        _write(pdir / "ent/db-candidates.md", "# DB Candidates\n- runs/main/refs/self_built_process.json\n")
         _write(pdir / "ent/runs/line_a/product.py", "line_a = 1\n")
         _write(pdir / "ent/self_eval/note.md", "INTERNAL_SELF_EVAL\n")
         pr.log_human(r1, turn=0, kind="goal_setting", minutes=1.0, summary="HUMAN_LOG_SECRET_MARKER")
@@ -568,7 +659,7 @@ class PrepareRunTests(unittest.TestCase):
                 "line_a": {"role": "history", "label": "s0", "reason": "Product line A"},
                 "assets": {"role": "history", "label": "s0", "reason": "Assets history"},
             },
-            "expected_models": [], "materials": ["s0"], "timeline": ["s0"],
+            "expected_models": [], "materials": ["s0"], "timeline": ["s0"], "supplements": ["db-candidates.md"],
         }
         pp = _write(r1 / "record/plan.json", json.dumps(plan))
         fz = self._sh("production_release.py", ["freeze", "ent", "v1", str(pp), "--owner", "lead"], env)
@@ -578,6 +669,8 @@ class PrepareRunTests(unittest.TestCase):
         pkg = r1 / "delivery/v1"
         self.assertEqual(self._sh("production_release.py", ["export-pkg", "ent", "v1", "--out", str(pkg), "--branch", "experiment"], env).returncode, 0)
         self.assertTrue(production_audit.hygiene_scan(pkg)["ok"])
+        self.assertTrue((pkg / "evidence/runs/main/refs/self_built_process.json").is_file())
+        self.assertTrue((pkg / "notes/supplements/db-candidates.md").is_file())
         self.assertTrue((pkg / "history/events.jsonl").is_file())
         ev_rows = [json.loads(line) for line in (pkg / "history/events.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertTrue(any(e.get("actor") == "user" for e in ev_rows))
@@ -595,7 +688,10 @@ class PrepareRunTests(unittest.TestCase):
 
         m1 = REPO_ROOT / "methods/tiangong-multiproduct"
         md_files = [
+            REPO_ROOT / "AGENTS.md",
             REPO_ROOT / "README.md",
+            REPO_ROOT / "docs/production-control.md",
+            REPO_ROOT / "docs/m1-upgrade.md",
             REPO_ROOT / "methods/README.md",
             m1 / "AGENTS.md",
             m1 / "README.md",

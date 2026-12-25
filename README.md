@@ -1,6 +1,6 @@
 # 企业多产品 LCA 生产与跨 Method 实验仓库
 
-[工作台升级与 GPT / DSH 协作说明](docs/m1-upgrade.md) · 支持单会话作业和随需委托。并行度、任务粒度和研究顺序由当前方法决定。
+[常驻主管理宪章](docs/production-control.md) · [工作台升级与 GPT / DSH 协作记录](docs/m1-upgrade.md) · 支持单会话作业与常驻主管理 / DSH 协作。并行度、任务粒度和研究顺序由当前方法决定。
 
 ## 研究立意
 
@@ -16,7 +16,7 @@
 
 ## 本仓职责
 
-本仓承载真实生产、不同方法和原始工作记录。公共底座在 `infra/`，各方法在 [methods/](methods/README.md)。外部只读评测与基准仓 `tiangong-lca-evaluation`（v7.1 / v8，已合入原归档研究仓 `tiangong-lca-research`）只读接收 `lca-delivery-pkg/1`（或 `lca-handoff/1` + `lca-release/1`），在 Layer 2 对照国际和国家标准从六大方面盲评数据质量及适用范围，在 Layer 3 结合交付版本、脱敏轨迹与 `record/run.json` 开展 B³AE 跨方法科学基准评测、决策复盘与动态 BAE 沉淀。早期[研究蓝图](docs/research-plan.md)保留为历史讨论稿。
+本仓承载真实生产、不同方法和原始工作记录，形成**企业研究交付 + 天工公共库候选反哺**双产出：一方面将规范化的企业多产品数据集导出为 `lca-delivery-pkg/1`（或 `lca-handoff/1` + `lca-release/1`），交由外部只读评测与基准仓 `tiangong-lca-evaluation`（v7.1 / v8，已合入原归档研究仓 `tiangong-lca-research`）在 Layer 2 对照国际和国家标准从六大方面盲评数据质量及适用范围，在 Layer 3 结合交付版本、脱敏轨迹与 `record/run.json` 开展 B³AE 跨方法科学基准评测、决策复盘与动态 BAE 沉淀；另一方面将生产中本地有据物理自建、通过校验的缺失原子单元过程沉淀至 `enterprise/db-candidates.md`，供人类审定授权后反哺天工公共库。公共底座在 `infra/`，各方法在 [methods/](methods/README.md)，常驻主管理与双轨口径见 [docs/production-control.md](docs/production-control.md)。早期[研究蓝图](docs/research-plan.md)保留为历史讨论稿。
 
 ## 目录结构
 
@@ -33,7 +33,7 @@
 │   ├── parakeet-bom/               BOM 映射
 │   ├── ai-agents-for-lca/          双代理交互
 │   └── lciminer/                   LCIMiner 洁净室重实现
-├── docs/                           仓级历史归档备忘（不进入实验工作区）
+├── docs/                           常驻主管理宪章（production-control.md）、工具链升级与历史备忘（不进入实验工作区）
 ├── skills-lock.json                全部 253 个锁定上游 Skill 文件的 SHA-256 清单
 └── tests/                          全仓回归测试
 ```
@@ -50,4 +50,4 @@ python3 infra/bin/prepare_run.py --method tiangong-multiproduct \
   --run-id R042 --task "$INPUT/task.md" --materials "$INPUT/public" --out "$ROOT/R042"
 ```
 
-- **日常 M1 生产**：进入 [methods/tiangong-multiproduct/](methods/tiangong-multiproduct/README.md)，操作者归档与冻结使用 `infra/bin/{project.py,trace.py,lca-release,lca-check}`。详见 [methods/README.md](methods/README.md)。
+- **日常 M1 生产与常驻主管理**：常驻主管理流程与双出口分发见 [docs/production-control.md](docs/production-control.md)，方法本体见 [methods/tiangong-multiproduct/](methods/tiangong-multiproduct/README.md)，操作者归档与冻结使用 `infra/bin/{project.py,trace.py,lca-release,lca-check}`。详见 [methods/README.md](methods/README.md)。

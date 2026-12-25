@@ -10,21 +10,21 @@
 
 | 维度 | 默认策略 | 说明 |
 | --- | --- | --- |
-| 核心代表产品与主工艺链 | 优先做深（完整物理 TIDAS + `EF3.1-25`） | `task.md` 无显式边界要求时，尽量覆盖原材料至生命末期（`cradle-to-grave`）；仅具厂门证据的诚实界定为 `cradle-to-gate` 并单列缺口。 |
-| 衍生型号与边缘产品 | 按真实证据可得性分级交付 | 可基于已打透代表件做参数化同族扩展、边界界定或诚实列明证据缺口；**绝不为凑满全目录 25 轴强行嫁接假代理**。 |
-| 谱系与认知接力 | `products.csv` + `questions.md` | `enterprise/products.csv` 末尾提供可选自由列 `family,role,depth`（无强制枚举），方便标明代表件/衍生件与交付深度；`enterprise/questions.md` 为纯文本活白板，供人机、新会话与挑刺子代理共用。 |
-| 交付上限 | 仅本地草稿与候选 | 产出保留在本地 `projects/<企业>/`（`runs/`、`trajectory/`、`releases/vN/` 及可选交付包），按成熟度增量冻结，不自动执行远端写入。 |
+| 核心代表产品与主工艺链（厚前景） | 优先做深（真实物理工序 TIDAS + `EF3.1-25`） | 2–4 个代表件不得退化为 `fg_elem=0` 单层 BOM 薄壳，已公开厂内直接能源/良率/三废须显式入模，初版即带 `dataQualityIndicators`、不确定度与 `Source`。`task.md` 无显式边界要求时尽量覆盖 `cradle-to-grave`；仅具厂门证据的诚实界定为 `cradle-to-gate` 并单列缺口。 |
+| 衍生型号与边缘产品（分层口径） | 按真实证据可得性分级交付 | 可基于已打透代表件做参数化同族扩展，资料稀缺的长尾若仅能支撑单碳或单层 BOM 筛查则诚实分层披露；**绝不为凑满全目录 25 轴强行嫁接假代理或跨物质 GWP 缩放毒代理**。 |
+| 谱系、活白板与公共库候选 | `products.csv` + `questions.md` + `db-candidates.md` | 未外给固定目录时先调研起草 `enterprise/products.csv`（可选自由列 `family,role,depth`）并经 `enterprise/questions.md` 与主管理/人类共议定案；库缺中间品在本地有据物理自建并通过 `process validate` 后登记至 `enterprise/db-candidates.md` 供后续回灌天工公共库。 |
+| 交付上限与本地自建授权 | 本地自建完全放开；远端写入单独授权 | 远端停机点仅卡 `bin/lca-work persist` / 远端共享 Flow 创建（`state_code=0`），**绝不束缚本地工作区有据自建过程、本地候选 Flow 与 `Source`（`01.01.000`）**；自建原件存入活跃任务 `runs/<工作项>/work/` 或 `refs/`，随增量冻结交付包落入 `evidence/`。 |
 
-### 多产品推进与回溯
+### 多产品推进与三段自然节奏
 
 常用实战脉络（非强制流水线，顺序、并发度与 `runs/` 粒度完全由模型决定）：
 
-`摸清全局与证据分层 → 打透 2–4 个代表件与共享底座 → 干净上下文只读挑刺 → 自主并行扩展同族 → 横看同族与企业总账 → 按成熟度增量冻结`
+`段 1 · 摸全局定谱系（起草并共议 products.csv） → 段 2 · 2–4 个代表件厚前景 + 有据本地自建补缺 + 拐点一前景专审 → 段 3 · 全族批扩 + 拐点二横比收口与双出口交付`
 
 - 首件通过自检不代表其共享分配、代理选择或缩放律自动适用于全部产品；扩展中发现的新共享结构经 `enterprise/shared-facts.json` 触发 `needs_recheck`，核实后用 `ack --version <N> --note` 记录结论（优先共享认识再判是否共享数值，允许确认属合理差异后保留原值）。
 - **局部验证与根错重构**：日常修订优先局部验证与增量修正；一旦发现功能单位、组织边界或核心工艺路线存在根性错误，该重构就重构，不靠外围补丁掩盖结构失配。
-- **非阻塞式科学讨论（HITL）**：硬停机仍仅限 [AGENTS.md](../../../../AGENTS.md) 中的 3 类。其余四类高价值科学议题——**实质方向选择、公开资料难辨的专业判断、企业整体认识突变、值得研究的共性机会**——默认边推进边按需写入 `enterprise/questions.md` 同步给用户（无数量配额）；人在场随时拍板，人不在场或协议 A 下绝不阻塞，且不得把 AI 自身的检索与核验责任转嫁给人。
-- 检索、脚本编写调试、单位换算、校验排错、代理比选与自检均由 Agent 内部完成；若实际发生科学层面外部介入，保留原生对话并在 `record/human_log.jsonl` 如实登记。
+- **非阻塞式科学讨论（HITL）**：硬停机仍仅限 [AGENTS.md](../../../../AGENTS.md) 中的 2 类（远端平台写入/远端共享 Flow 创建、法人或边界根本歧义）。其余四类高价值科学议题——**实质方向选择、公开资料难辨的专业判断、企业整体认识突变、值得研究的共性机会**——默认边推进边按需写入 `enterprise/questions.md` 同步给用户（无数量配额）；人在场随时拍板，人不在场或协议 A 下绝不阻塞，且不得把 AI 自身的检索与核验责任转嫁给人。
+- 检索、脚本编写调试、本地有据自建过程与验证、单位换算、校验排错、代理比选与自检均由 Agent 内部完成；若实际发生科学层面外部介入，保留原生对话并在 `record/human_log.jsonl` 如实登记。
 
 ---
 
@@ -66,10 +66,10 @@
    |---|---|---|
    | `foreground_evidence_gap`（常涉 `II`/`III`/`VI`） | [lca-modeling-decisions](../../lca-modeling-decisions/SKILL.md) 第 1、3 节（原件四要素拆解、物理夹逼）+ [lca-production-review](../../lca-production-review/SKILL.md) 第 1–2 节（按主张形式与物理临界量定调查深度） | 切忌无视原件口径硬凑点值；若确属 `not_disclosed`/`access_restricted`，诚实收窄断言 |
    | `foreground_modeling_error`（常涉 `II`/`IV`/`V`） | [lca-modeling-decisions](../../lca-modeling-decisions/SKILL.md) 第 4–6 节（多功能/回收分离、修订分流、随机配对与 1:1 过桥边）+ `bin/lca-work compare` 全轴反查 | 切忌原地覆写未升版或换 UUID 破坏配对；修改后必查伴随偏移与旧真知保持 |
-   | `background_db_gap`（常涉 `I`/`II`/`III`） | [lca-modeling-decisions](../../lca-modeling-decisions/SKILL.md) 第 2 节（分层替换 / 补工序拼接 / 保主基线设情景 / 收窄边界）+ `bin/lca-work inspect --background` | **绝不因背景缺口编造基本流或展平隐匿边界**，优先分层替代、设情景或收窄声明 |
+   | `background_db_gap`（常涉 `I`/`II`/`III`） | [lca-modeling-decisions](../../lca-modeling-decisions/SKILL.md) 第 2 节断链四级处理梯队（首选本地有据物理自建原子单元过程并登记 `enterprise/db-candidates.md` / 分层替换与补工序拼接 / 诚实截断 + 单碳分层）+ `bin/lca-work inspect --background` | **严禁跨物质按 GWP 线性缩放全部基本流造毒代理，绝不编造基本流或展平隐匿边界**；有据优先本地自建，无据则诚实截断或收窄声明 |
    | `VI_enterprise_consistency` / 共享参数 | `bin/lca-work project shared-fact set/ack` + `bin/lca-work compare cross` 跨产品联合校验 | 避免总账反推循环自洽或漏登共享事实受影响产品 |
 3. **共享事实联动**：凡涉及企业共用参数变更，通过 `bin/lca-work project shared-fact set` 更新 `enterprise/shared-facts.json`（核心值/单位/来源变更自动递增 `version` 并标记新旧 `products` 并集 `needs_recheck`，仅改覆盖产品自动标记增删差集），传播的是复核必要性而非机械强改；复算或确认差异合理后用 `shared-fact ack --version <N> --note` 销号，防止旧版复核误消新版红点。
-4. **自检与升版冻结**：运行 `bin/lca-work inspect`（含 `--hygiene`，按需配合 `--materiality`）、`bin/lca-work compare` 与 `bin/lca-work gate --strict`，操作者侧用新标签 `infra/bin/trace.py capture --related-to <旧标签>` 留痕，再用 `bin/lca-work release` 冻结 `vN+1` 并按需 `export-pkg`。
+4. **自检与升版冻结**：运行 `bin/lca-work inspect`（含 `--hygiene`，按需配合 `--materiality`）与 `bin/lca-work compare`，本地自建过程用原生 `tiangong-lca dataset process validate --input <file>` 体检（`bin/lca-work gate --strict` 仅用于获批远端入库），操作者侧用新标签 `infra/bin/trace.py capture --related-to <旧标签>` 留痕，再用 `bin/lca-work release` 冻结 `vN+1` 并按需 `export-pkg`。
 
 ---
 

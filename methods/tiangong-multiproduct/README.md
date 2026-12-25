@@ -19,6 +19,7 @@
 | 交接、续做、轨迹采集与回查 | [原生会话与轨迹](.agents/skills/lca-production-release/references/trajectory.md) |
 | 多轮版本整理、接收方抽验、冻结交付与交付包导出 | [lca-production-release](.agents/skills/lca-production-release/SKILL.md)（`bin/lca-work release`） |
 | 公共 CLI、数据库与求解器操作说明 | `common-capabilities.md`（运行工作区内） |
+| 常驻主管理宪章、双轨协议与双出口分发 | 生产仓根目录 `docs/production-control.md`（不进入隔离工作区） |
 
 ## 文件放在哪里
 
@@ -27,10 +28,11 @@ projects/<企业>/                       本地工作材料，Git 忽略
   brief.md                            目标、范围、使用者与授权
   enterprise/                         企业底稿、共享资料、证据权利与共享事实台账
     questions.md                      纯文本活白板：当前左右结论的未结真问题（人与 AI 共用）
-    overview.md  products.csv  sources/
+    overview.md  products.csv  sources/  # 常态生产由调研起草 products.csv 并经 questions.md 共议定案
+    db-candidates.md                  本地有据物理自建、过 process validate 的可回灌天工公共库候选过程清单
     evidence-registry.json            输入证据溯源（E1–E5）与 7 项布尔数据权利登记
     shared-facts.json                 企业共用事实与受影响产品 needs_recheck 传播状态
-  runs/<工作项>/                       可交接的产品、共用过程或专题
+  runs/<工作项>/                       可交接的产品、共用过程或专题（自建 TIDAS 原件须存于 work/ 或 refs/ 以随交付入 evidence/）
     task.json  report.md  handoff.json
     sources/  refs/  work/
   self_eval/                          隔离存放的生产自检输出（绝不混入交付数值或外部评议）
@@ -45,7 +47,7 @@ projects/.release-index/<企业>/        供外部评价仓只读接收的冻结
 
 ## 工程自查
 
-用 Python 3.12、Node 24 和天工 CLI 0.4.6 验证。项目、自检和归档工具只用 Python 标准库。工作树已有运行环境时可直接执行：
+用 Python 3.12、Node 24 和天工 CLI 0.4.7 验证。项目、自检和归档工具只用 Python 标准库。工作树已有运行环境时可直接执行：
 
 ```sh
 tiangong-lca dataset process contract --json

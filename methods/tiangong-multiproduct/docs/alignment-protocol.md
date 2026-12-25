@@ -15,7 +15,7 @@
 
 1. **派发与隔离**：主会话将目标范围、共享引用与相关原件传给子代理；独立挑刺子代理保持干净只读上下文（不传建造长聊天记录，意见隔离至 `self_eval/`）。
 2. **断点恢复**：先比对已有产物、门禁报告与写入日志；已发出但未确认的远端请求先按原请求与目标版本查证，不盲目重放。不把进程正常退出视为草稿成功，也不把技术阻塞登记为缺少公开数据。
-3. **远端写入**：仅在获明确授权后执行，须通过 `bin/lca-work gate`、核实写入账号、精确读回并确认 `state_code=0`。
+3. **远端写入**：仅在获明确授权后执行，须通过 `bin/lca-work gate`、核实写入账号、精确读回并确认 `state_code=0`（本地离线工作区内按 `data-rules.md` 自建前景与补缺过程及本地候选 Flow 不受远端写入门禁限制）。
 
 ## 修订记录
 
@@ -23,6 +23,7 @@
 
 | 修订号 | 日期 | 变更 |
 |---|---|---|
+| v2.0 | 2026-12-24 | 完成 M1 v2.0 原则升级与常驻主管理 Session 体系落地（0 行生产运行期 Python 代码改动、0 新增 Skill，19 个可见 Skill 与 253 个锁定上游文件零变动）：① 仓级新建常驻主管理宪章（`docs/production-control.md`）明确三方权责、5 必做/5 严禁、双轨口径（Protocol-B 常态生产不预塞 `products.csv` 由执行会话调研起草共议 vs Protocol-A 跨 Method 公平主实验严守 `new_info_provided: false`）、三段自然节奏、切会话 5 问磁盘核对与双出口分发；② `AGENTS.md` 硬停机点收口为 2 类（仅卡远端平台写入/远端共享 Flow 创建与法人/边界根本歧义），正向授权本地工作区完全放开有据自建前景过程、缺失中间品/上游原子单元过程、本地候选 Flow 与 `Source`（`01.01.000`），鼓励过 `process validate` 后归集至 `enterprise/db-candidates.md` 反哺天工公共库；③ `lca-modeling-decisions` 与 `data-rules.md` 重写断链四级处理梯队，严禁跨物质按 GWP 线性缩放全部基本流造毒代理，明确代表件物理工序厚前景标尺（非 `fg_elem=0` 单层 BOM 壳）与初版模板自带 `dataQualityIndicators`/不确定度/`Source`；④ `lca-production` 与 `lca-production-review` 彻底错位分工拐点一（扩全族前只审 2–4 个代表件与本地自建底座）与拐点二（全族横比、多维缩放律、同族同值撞车、EPD/总账证伪、深度分层与声明卫生）；⑤ `lca-production-release` 补齐自建 TIDAS 原件必入活跃归档路径并核查进入 `delivery/vN/evidence/`、深度分层透明进 `manifest`/`declared_claims` 与随交付附 `enterprise/db-candidates.md`。 |
 | v1.15 | 2026-12-24 | 基于福莱特 M1 对照复盘完成纯 Method / Skill 极简修订（0 行生产代码改动，不新增 Skill、环节或门禁）：在既有 4 份 Skill 与两处挑刺拐点补入前景质量/元素/水平衡与 DQI/不确定度检查、模板叠加闭合、破除 `1e-14` 绿灯幻觉（本地单份自建前景体检直接路由至原生 `tiangong-lca dataset process validate`，`gate` 专用于远端入库）、差异化材料落入 cutoff 导致的同族同值撞车，以及 `declared_claims` 禁引 `self_eval/` 与全称陈述逐产品核清覆盖数。 |
 | v1.14 | 2026-12-23 | 完成 M1 与基础设施层一体化瘦身改造（4 批次）：① `infra/bin/prepare_run.py` 跳过 `.agents/skills/scripts/` 与 `tests/`，支持 `method.json["exclude_upstream_skills"]` 隐藏 7 个远端/平台噪音上游 Skill（运行区可见 19 个，源码仓与 `skills-lock.json` 原封不动），收窄运行区挂载脚本并修复 `trace.py`/`native_events.py` 告警与截断细节；② `project.py` 新增纯文本活白板 `enterprise/questions.md`、`products.csv` 可选列 `family,role,depth`、`shared-fact ack --note`（仅 `cleared=True` 回显）与 `status` 未结问题回显；③ 运行区工具统一收口为唯一薄入口 `bin/lca-work` + `bin/_lib/`（双端保留 `bin/lca-work release` 与 `infra/bin/lca-release`），新增与原生 `tiangong-lca` 零重叠的 `checks-cli.md`；④ 4 个 M1 Skill 统一迁入 `.agents/skills/`，5 份旧 `docs/` 文档迁入各 Skill `references/` 或合并移除（删除旧 `skills/`、`docs/production.md`、`docs/production-checks.md` 与五行 `[ALIGNMENT ECHO]` 强制模板）；⑤ `AGENTS.md` + `lca-production/SKILL.md` 压至 **74 行**，改掉全目录一刀切 `c2g + EF3.1-25` 死默认，补入两个干净上下文只读挑刺拐点、鼓励挑刺者自写 20 行临时脚本验算，并在 `lca-modeling-decisions` 补入同源循环辨识、反演参数双向耦合与同族多维物理缩放律。 |
 | v1.13 | 2026-12-22 | 完成 M1 知识结构收口与导出缺陷修复：废除生产仓企业案例库（移除 `lca-production-review/references/`，历史实证归独立研究仓）；重构 M1 为 4 个职责正交的去企业化专业 Skill（`lca-production` 五原则+五阶段供参考工作流+问题保持交接与实质验收、新增 `lca-modeling-decisions` 五组建模/取证/总账/回收/情景专业决策方案、重构 `lca-production-review` 四组基于观测工具的结果诊断与比较分解方案、`lca-production-release` 增接收方视角抽验）；修复 `infra/bin/production_release.py` 导出未归属旧快照目录并编造默认标签的缺陷（默认排除并记入 `notes/excluded_unassigned_models.json` 且不向 `evidence/` 泄漏同目录产物，未归属行诚实标为 `unassigned`）；`audit_materiality.py` 的 `process_summary` 补充 `peak_case`/`peak_axis_name`/`peak_share`/`peak_driving_flow` 触发峰值锚点。 |

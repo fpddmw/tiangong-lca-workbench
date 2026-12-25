@@ -15,15 +15,16 @@
 
 ## 2. 实验协议与外部干预边界
 
-为确保跨 Method 对比的因果归因干净，将两类运行显式分开（沿用既有 `record/run.json["info_boundary"]`、`record/human_log.jsonl`、原生会话轨迹与评测仓 Layer 3 `runs.json` / `bench` 登记，不新增表单字段）：
+为确保跨 Method 对比的因果归因干净，将两类运行显式分开（沿用既有 `record/run.json["info_boundary"]`、`record/human_log.jsonl`、原生会话轨迹与评测仓 Layer 3 `runs.json` / `bench` 登记，不新增表单字段；常驻主管理细则见 [常驻主管理宪章](../docs/production-control.md)）：
 
 1. **协议 A · 跨 Method 公平主实验（零外部科学引导）**：
-   - **Round 1（冷启动）**：全部 6 个 Method 接收逐字节一致的极简 `task.md` 与 `inputs/`；**人类与运行在被测 Method 之外的外部主代理/编排器**均只承担纯运维（环境、登录、超时与留痕），不替被测 Method 拆分任务、不点名待补代理清单、不代做科学审稿，也不代选技术路线或改写数据。
+   - **Round 1（冷启动）**：全部 6 个 Method 接收逐字节一致的极简 `task.md` 与 `inputs/`；**`products.csv` 仅在跨 Method 公平主实验需要同口径对齐题面时作为中立公开产品目录外给**（不附分层或建模提示）。人类与外部常驻主管理严守 `new_info_provided: false`（不注入外部科学线索、不替被测 Method 拆分任务、不点名代理清单、不代做科学审稿或代改数据），但仍核查运维环境、被测 Method 自身阶段规划/自检与归档交付是否落地。
    - **Round 2（可选，标准化外部盲评反馈）**：将 `tiangong-lca-evaluation` 产出的独立盲评报告与 `remediation_backlog.json` 原样递回给各 Method，仅附中立指令由各 Method 自主决定修订。
    - 凡发生在被测 Method 会话内部的任务拆分、子代理协作与自质疑，其成本、轨迹与成败全部归属该 Method 自身。
-2. **协议 B · 定向联合研制（含专家 HITL 或外部主代理定向引导）**：
-   - 允许人类或外部主代理提出具体整改批次、阶段检查与定向引导，专门用于高质量企业数据集打磨、动态最佳可得证据（BAE）建设以及“外部介入在哪些节点产生认识增量”的专项研究。
-   - 实验记录中须与协议 A 显式分列，不混充零外部引导的 Method 自主表现；实际发生的科学层面介入保留原始对话并在 `human_log.jsonl` 如实记账。
+2. **协议 B · 常态生产 / 定向联合研制（默认常驻 HITL）**：
+   - **不从外部预塞死表 `products.csv`**；先由执行会话调研企业公开资料起草产品谱系、代表件与分层建议，再经 `enterprise/questions.md` 与常驻主管理及人类共议定案。
+   - 允许人类与常驻主管理按三段自然节奏实质核查底座、提出具体整改批次、阶段检查与定向引导，用于高质量企业数据集打磨、动态最佳可得证据（BAE）与天工公共库候选建设，以及“外部介入在哪些节点产生认识增量”的专项研究。
+   - 实验记录中须与协议 A 显式分列，不混充零外部引导的 Method 自主表现；实际发生的科学层面介入保留原始对话并在 `record/human_log.jsonl` 如实记账。
 3. **适配公平性与不兜底原则**：全部 6 个已就绪方法须在正式企业外跑通适配与合成冒烟，避免冤枉工具门槛；正式运行中不预设失败，也不由外部兜底代工。
 
 ## 3. 已就绪 Method 矩阵（全部 6 个）
@@ -65,9 +66,9 @@
 
 注：各外部 Method 自带技能独立存放于对应 `methods/<id>/.agents/skills/`，不计入上述 22 个锁定上游 Skill 与 4 个本仓 M1 Skill。
 
-## 5. 正式实验操作者说明
+## 5. 正式实验与常驻主管理操作者说明
 
-按“准备 → 初始化 → 原生会话（按需记 `human_log`）→ 自动归档捕获 → 冻结导出”执行（不手动罗列运行中动态创建的子任务）：
+按“准备 → 初始化 → 原生会话（按需记 `human_log`）→ 自动归档捕获 → 冻结导出”执行（不手动罗列运行中动态创建的子任务）。常态生产（`--protocol protocol-b`）的常驻主管理三段节奏、切会话 5 问核对与双出口分发详见 [常驻主管理宪章](../docs/production-control.md)；跨 Method 公平主实验（`--protocol protocol-a`）仅在需要同口径对齐产品目录时外给中立 `products.csv`，并严守 `new_info_provided: false`：
 
 ```sh
 # 1. 准备工作区（自动初始化 mode 0600 的 record/human_log.jsonl 与 record/run.json["info_boundary"]）

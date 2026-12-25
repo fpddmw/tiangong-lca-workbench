@@ -47,12 +47,14 @@ bin/lca-work release export-pkg 企业代号 v1 --out /path/to/pkg-v1 \
 - **权利过滤与审计留痕**：凡在 `enterprise/evidence-registry.json` 中标为 `external_upload_allowed: false` 的文件自动剔除，并记录至 `notes/excluded_restricted_sources.json`；默认排除 `self_eval/`（仅在显式指定 `--include-self-eval` 时收入 `self_eval/` 子目录）。
 - **脱敏轨迹导出**：读取冻结时间线快照的 `events.jsonl`，剥离本地绝对路径、凭据密钥与系统提示，输出标准化 `history/events.jsonl`，并在 `manifest.json["history"]["raw_session_sha256"]` 锚定原始快照事件哈希。
 - **原子卫生门禁**：导出前在同父级 `0700` 临时目录组装，并在原子重命名前强制执行零泄露校验（等同 `bin/lca-work inspect --hygiene`）；存在任何泄露项立即中止且不写出目标目录。
-- **未归属模型隔离与接收方视角抽验**：当计划声明了 `expected_models` 时，`export-pkg` 默认只导出已声明的现行模型，将活跃任务下未声明的历史快照目录记录至 `notes/excluded_unassigned_models.json` 而不混标为当版基线。导出完成后，站在**只拿到交付包的外部接收方视角**抽检五项：
+- **未归属模型隔离与接收方视角抽验**：当计划声明了 `expected_models` 时，`export-pkg` 默认只导出已声明的现行模型，将活跃任务下未声明的历史快照目录记录至 `notes/excluded_unassigned_models.json` 而不混标为当版基线。导出完成后，站在**只拿到交付包的外部接收方视角**抽检八项：
   1. `manifest.json["models"]` 的算例总数与每行 `product`/`stage`/`scenario`/`revision` 标签及 `background_db` 是否准确；
-  2. `notes/excluded_unassigned_models.json` 与 `notes/excluded_restricted_sources.json` 是否符合预期；
-  3. `declared_claims` 与 `notes/README.md` 是否完整保留了假设限定语（未把多因素联合差异缩写成单因素结论，也未把已失效的旧版概率或排序带入当前版本）；
-  4. 拆包或派生过程（如厂界模型、情景副本）的元数据文本（如功能单位描述、地域代码、参考年份）是否残留旧对象文案；
-  5. 若修订中改写了 `declared_claims` 措辞，确认其声称的覆盖范围与实际验证的产品/情景集合严格一致，不靠改写文案掩盖未扩展的代理缺口。
-  6. `declared_claims` 仅引用核准交付区（`models/`、`notes/`、`evidence/`）内可独立复核的依据，**绝不引用导出时会被隔离的 `self_eval/` 内部文件**；全称陈述（如“全部产品 Top-1 均为前景”）按实际矩阵逐产品核清覆盖数，不凭代表件外推全族。
+  2. **自建 TIDAS 原件归档与入包核查**：确认所有自建前景过程与本地自建补缺原子单元过程 JSON 原件均存放在受归档的活跃任务独立子目录（如 `runs/<工作项>/work/processes/` 或 `runs/<工作项>/refs/`，避免混放在未列入 `expected_models` 的废弃计算目录内被抑制，也不要散落在未归档根目录或 `history`/`excluded` 任务），且实查 `delivery/vN/evidence/` 确已收录对应自建原件；
+  3. **深度分层透明进 `manifest` / `declared_claims` 与 `plan`**：核查完整物理工序 25 轴代表件与单碳/单层 BOM 筛查长尾的分层口径、覆盖范围与适用边界是否通过 `plan.scope`、`release.limitations`、`declared_claims` 或顶层 `supplements` 清晰落地（注：`delivery/vN/notes/README.md` 由 `freeze` 从 `plan` 自动生成，勿手工篡改冻结后文件），不靠改写文案掩盖未扩展的代理缺口；
+  4. **随交付附 `enterprise/db-candidates.md` 回灌候选清单**：核查 `projects/<企业>/enterprise/db-candidates.md` 已汇总本轮本地有据自建且通过 `process validate` 的原子单元过程候选（原件路径、物理依据、适用边界与本地候选 Flow）；因 `export-pkg` 默认仅从 `materials` 收录 `enterprise/sources/*`，若需随 `delivery/vN/` 导出，须将脱敏副本放入活跃任务 `runs/<工作项>/refs/`（随 `delivery/vN/evidence/` 导出）或复制到项目根 `projects/<企业>/db-candidates.md` 并在 `plan["supplements"]` 填入无路径分隔符的顶层文件名 `"db-candidates.md"`（随 `delivery/vN/notes/supplements/` 导出），同时在 `plan.scope` / `release.limitations` 索引，供后续人工审定授权后另立 `delivery=draft` 任务经 `gate --strict` 与 `persist` 反哺天工公共库；
+  5. `notes/excluded_unassigned_models.json` 与 `notes/excluded_restricted_sources.json` 是否符合预期；
+  6. `declared_claims` 与 `notes/README.md` 是否完整保留了假设限定语（未把多因素联合差异缩写成单因素结论，也未把已失效的旧版概率或排序带入当前版本）；
+  7. 拆包或派生过程（如厂界模型、情景副本）的元数据文本（如功能单位描述、地域代码、参考年份）是否残留旧对象文案；
+  8. `declared_claims` 仅引用核准交付区（`models/`、`notes/`、`evidence/`）内可独立复核的依据，**绝不引用导出时会被隔离的 `self_eval/` 内部文件**；全称陈述（如“全部产品 Top-1 均为前景”）按实际矩阵逐产品核清覆盖数，不凭代表件外推全族。
 
 依据 [轨迹说明](references/trajectory.md) 在修改前后用不同标签采集，同一任务继续列入，两次之间用 --related-to 建立关联。工具调用若只有指针，保留关键命令的脱敏参数、选择依据和可核输出文件。禁止用事后推测填补宿主缺失的记录。

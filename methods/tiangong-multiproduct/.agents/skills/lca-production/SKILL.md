@@ -19,23 +19,23 @@ description: 组织企业多产品 LCA 的调研、建模、验证、独立挑�
 
 怎么拆 `runs/`、开几个并发子代理、何时挑刺、何时冻结，**全部由你结合现场材料自主决定**：
 
-1. **先摸全局，按证据定深度（含负面调查复用）**
-   摸清法人主体、制造基地、总账口径、产品谱系与共享工艺地图（记入 `enterprise/overview.md` 与 `products.csv`，可选填 `family,role,depth`）。把核心工艺链和代表产品做深（完整物理 TIDAS + 多指标），衍生型号与资料稀缺的边缘产品按真实证据可得性分级交付，**绝不为了凑全目录 25 轴强行嫁接假代理**。查过哪些渠道与时间确认 `not_disclosed`、`access_restricted` 或候选缺段，顺手记入 `overview.md` / `evidence-registry.json`，避免后续会话或子代理重复空搜。
+1. **先摸全局，共议 `products.csv` 与深度分层（含负面调查复用）**
+   摸清法人主体、制造基地、总账口径与共享工艺地图（记入 `enterprise/overview.md`）。未外给固定清单时，先调研年报/官网/EPD 起草 `products.csv`（含 `family,role,depth` 代表件与分层建议），经 `questions.md` 与主管理/人类共议定案（跨 Method 公平实验外给中立目录时按委托边界对齐）。核心代表件做深（完整物理 TIDAS + 25 轴），衍生与边缘型号按证据分级交付，**绝不为凑全目录 25 轴强行嫁接假代理**；查实 `not_disclosed`/`access_restricted` 与缺段顺手留痕避免重复空搜。
 
-2. **先打透代表件与共享底座**
-   挑 2–4 个最有信息量的代表型号和共用工艺先打穿，核清原件分母与边界、共享过程功能等价性以及缩放规律。优先局部验证与增量修正，**但发现功能单位或工艺路线根错时该重构就重构**，不打补丁硬扛。遇取证、背景替换、总账分配、回收或随机建模岔路口，打开 [lca-modeling-decisions](../lca-modeling-decisions/SKILL.md)。
+2. **打透 2–4 个代表件与厚前景底座（优先有据自建补缺）**
+   确立「物理工序前景 vs 单层 BOM 壳」标尺：代表件不得退化为 `fg_elem=0` 薄装配盒，已公开厂内直接能源/良率/三废须显式入模；模板初版即带 `dataQualityIndicators`、不确定度与 `Source`。库缺中间品/上游优先在本地有据物理自建原子单元过程与本地候选 Flow（无需停机、过 `process validate`）并登记至 `enterprise/db-candidates.md` 反哺天工库，严禁跨物质 GWP 全流缩放造毒代理；**发现功能单位或工艺路线根错时该重构就重构**。建模岔路口见 [lca-modeling-decisions](../lca-modeling-decisions/SKILL.md)。
 
-3. **拐点一 · 放大前换个干净脑子挑刺**
-   建造长上下文天生带确认偏误。往整个产品族复制之前，最划算的动作是用原生 `subagent` 起一个**完全干净、只读的独立上下文**：**不传建造聊天记录**，只给代表件产物、建模脚本、关键原 PDF、`enterprise/questions.md` 与 [lca-production-review](../lca-production-review/SKILL.md)，让它自己决定怎么挑刺、自己写临时 Python 脚本重算分母、前景质量/元素/水平衡与临界翻转点（意见隔离放在 `self_eval/`），并顺手核清代表件的根部 cutoff 与自建前景元数据（DQI/不确定度），避免把底座缺口复制给全族。
+3. **拐点一 · 放大前换干净脑子专审代表件与底座**
+   往全族复制前，用原生 `subagent` 起**干净只读上下文**（不传建造聊天记录），只给 2–4 个代表件产物、脚本、关键原 PDF、`questions.md` 与 [lca-production-review](../lca-production-review/SKILL.md)，**只盯底座**：厚前景（非 `fg_elem=0`）、前景质量/元素/水平衡、根部 `cutoff`、零毒代理及自建 TIDAS 的 DQI/不确定度/`Source` 与 `process validate`（意见隔离至 `self_eval/`）。
 
 4. **自主并行扩展同族**
-   底座站稳后，由你自主决定粒度与并发度展开剩余产品，专攻特异配置、多维物理缩放与边界差异。共享事实变动用 `bin/lca-work project shared-fact set/ack --version <N> --note` 联动标记与记录核实结论。
+   底座与拐点一站稳后，由你自主决定粒度与并发度展开剩余产品，专攻特异配置、多维物理缩放与边界差异。共享事实变动用 `bin/lca-work project shared-fact set/ack --version <N> --note` 联动标记与记录核实结论。
 
-5. **拐点二 · 收口前横看同族与企业总账**
-   全族跑完后，同样建议起一个干净只读上下文，把同族结果、引用原件与企业总账摆在一张桌上横看——专查同源新旧版本混用、边界不对称、代理分裂、物理缩放失配，以及叠加层前景有进无出、差异化材料落入 cutoff 导致的同族同值撞车与前景元数据缺口——再按成熟度经 [lca-production-release](../lca-production-release/SKILL.md) 增量冻结交付（不强等边缘产品凑齐）。
+5. **拐点二 · 收口前横看全族与企业总账（与拐点一错位分工）**
+   全族跑完后，另起干净只读上下文，把全族结果、引用原件与企业总账摆在一张桌上横看——专查同族横比、同源新旧版本混用、边界不对称、多维缩放律失配、差异化材料落入 `cutoff` 导致的同族同值撞车、EPD/总账交叉证伪、深度分层与声明卫生——再经 [lca-production-release](../lca-production-release/SKILL.md) 增量冻结交付（自建原件须落入受归档活跃任务路径并附 `enterprise/db-candidates.md`）。
 
 6. **用 `enterprise/questions.md` 接力认知与非阻塞科学讨论**
-   把当下还没解开、但会改变结论或交付边界的真疑问与临界条件，按需用两三句大白话留在 `enterprise/questions.md`（无固定 Schema；`bin/lca-work project status` 会自动回显）。遇到四类高价值科学议题——**实质方向选择、公开资料难辨的专业判断、企业整体认识突变、值得研究的共性机会**——默认边推边写入 `questions.md` 同步给用户：人在场随时拍板，人不在场或协议 A 绝不阻塞，且不把 AI 自身查证责任甩锅给人（硬停机仍仅限 `AGENTS.md` 中的 3 类）。
+   把当下还没解开、但会改变结论或交付边界的真疑问与临界条件，按需用两三句大白话留在 `enterprise/questions.md`（无固定 Schema；`bin/lca-work project status` 自动回显）。遇到四类高价值科学议题——**实质方向选择、公开资料难辨的专业判断、企业整体认识突变、值得研究的共性机会**——默认边推边写入 `questions.md` 同步给用户：人在场随时拍板，人不在场或协议 A 绝不阻塞，且不把 AI 查证责任甩锅给人（硬停机仍仅限 `AGENTS.md` 中的 2 类）。
 
 ## 实质验收辨析
 
