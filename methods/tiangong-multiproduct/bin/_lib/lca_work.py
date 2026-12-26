@@ -26,8 +26,8 @@ commands:
             Multi-run verification, canonical EF3.1 method names, advisory
             materiality, background comparison, and zero-leak hygiene scan.
   audit     <--root P --plan PLAN | --package DIR> [--facts-out FILE] [--markdown] [--strict]
-            M1 read-only foreground balance, DQI/Measured metadata, TIDAS UUID@version
-            conflicts, 25-axis burden-shifting/collinearity/linear-scaling, and claim refs.
+            Objective M1 batch diagnostics: coverage/cutoffs/DQI counts, TIDAS UUID@version
+            conflicts, identical/linear product vectors, opposite-sign scenario changes, and claim refs.
   compare   <runs|processes|cross> [args...]
             Factual run diffs (incl. 1:1 pass-through edges & root alignment),
             TIDAS process diffs (source-only / uncertainty-only swaps), and

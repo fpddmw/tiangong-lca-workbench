@@ -1278,26 +1278,110 @@ class Release(unittest.TestCase):
             rel.export_package(proj, "v2", out_bad_ref)
         self.assertFalse(out_bad_ref.exists())
 
-        # Restricted source cited in evidence_refs aborts export atomically
+        # Restricted source cited in evidence_refs triggers check advisory AND aborts export atomically
         bad_res_plan = {
             **base_plan,
             "release": {**base_plan["release"], "version": "v3"},
             "declared_claims": [{"id": "C3", "claim_text": "restricted", "products": ["P1"], "evidence_refs": ["enterprise/sources/nda.pdf"]}],
         }
+        asm_res = rel.assemble(proj, bad_res_plan)
+        adv_res = rel._plan_advisories(bad_res_plan, proj, assembled=asm_res)
+        self.assertTrue(any("excluded restricted source(s)" in a for a in adv_res), adv_res)
         rel.freeze(proj, "v3", bad_res_plan)
         out_bad_res = self.p / "gamma_v3"
         with self.assertRaisesRegex(ValueError, "excluded restricted"):
             rel.export_package(proj, "v3", out_bad_res)
         self.assertFalse(out_bad_res.exists())
 
-        # Conflicting TIDAS UUID@version triggers check advisory and aborts export atomically
+        # Conflicting TIDAS inside a SUPPRESSED unassigned model dir must NOT false-alarm in check or block export
+        _stage_snapshot({
+            "runs/t1/work/old_unassigned/prepared.json": prep_b,
+            "runs/t1/work/old_unassigned/result.json": res_b,
+            "runs/t1/work/old_unassigned/lcia_25.json": lcia_b,
+            "runs/t1/work/old_unassigned/p1_conflict.json": proc_v1_conflict,
+        })
+        suppressed_plan = {**base_plan, "release": {**base_plan["release"], "version": "v4"}}
+        asm_sup = rel.assemble(proj, suppressed_plan)
+        adv_sup = rel._plan_advisories(suppressed_plan, proj, assembled=asm_sup)
+        self.assertFalse(any("conflicting TIDAS UUID@version" in a for a in adv_sup), adv_sup)
+        rel.freeze(proj, "v4", suppressed_plan)
+        out_sup = self.p / "gamma_v4"
+        self.assertTrue(rel.export_package(proj, "v4", out_sup)["ok"])
+
+        # Conflicting TIDAS UUID@version in active exportable scope triggers check advisory AND aborts export atomically
+        import shutil
+        shutil.rmtree(proj / "runs/t1/work/old_unassigned")
         _stage_snapshot({"runs/t1/refs/p1_conflict.json": proc_v1_conflict})
-        conflict_plan = {**base_plan, "release": {**base_plan["release"], "version": "v4"}}
+        conflict_plan = {**base_plan, "release": {**base_plan["release"], "version": "v5"}}
         asm = rel.assemble(proj, conflict_plan)
         advs = rel._plan_advisories(conflict_plan, proj, assembled=asm)
         self.assertTrue(any("conflicting TIDAS UUID@version" in a for a in advs), advs)
-        rel.freeze(proj, "v4", conflict_plan)
-        out_conflict = self.p / "gamma_v4"
+        rel.freeze(proj, "v5", conflict_plan)
+        out_conflict = self.p / "gamma_v5"
         with self.assertRaisesRegex(ValueError, "conflicting TIDAS dataset"):
-            rel.export_package(proj, "v4", out_conflict)
+            rel.export_package(proj, "v5", out_conflict)
         self.assertFalse(out_conflict.exists())
+
+    def test_multi_capture_timeline_deduplicates_overlapping_native_events_and_keeps_repeated_replies(self):
+        proj = self.p / "delta"
+        (proj / "trajectory/_files").mkdir(parents=True)
+        (proj / "trajectory/s0").mkdir(parents=True)
+        (proj / "trajectory/s1").mkdir(parents=True)
+        (proj / "runs/t1").mkdir(parents=True)
+        (proj / "project.json").write_text(json.dumps({"project": "delta", "created": "2026-12-26T00:00:00Z"}), encoding="utf-8")
+        tid = "11111111-1111-4111-8111-111111111111"
+        src_name = f"rollout-2026-{tid}.jsonl"
+        ev_turn1 = [
+            {"session": tid, "source": src_name, "line": 2, "at": "2026-12-26T00:00:01Z", "event": "user", "text": "Start task"},
+            {"session": tid, "source": src_name, "line": 3, "at": "2026-12-26T00:00:02Z", "event": "assistant", "text": "Step 1 done, continue?"},
+            {"session": tid, "source": src_name, "line": 3, "at": "2026-12-26T00:00:02Z", "event": "tool_call", "name": "read", "call": "c1"},
+            {"session": tid, "source": src_name, "line": 4, "at": "2026-12-26T00:00:03Z", "event": "user", "text": "同意，按你的建议继续。"},
+        ]
+        ev_turn2 = ev_turn1 + [
+            {"session": tid, "source": src_name, "line": 5, "at": "2026-12-26T00:01:00Z", "event": "assistant", "text": "Step 2 done, continue?"},
+            {"session": tid, "source": src_name, "line": 6, "at": "2026-12-26T00:01:05Z", "event": "user", "text": "同意，按你的建议继续。"},
+            {"session": tid, "source": src_name, "line": 7, "at": "2026-12-26T00:02:00Z", "event": "assistant", "text": "All finished."},
+        ]
+        note_b = b"# Note\n"
+        (proj / "runs/t1/report.md").write_bytes(note_b)
+        note_h = hashlib.sha256(note_b).hexdigest()
+        (proj / "trajectory/_files" / note_h).write_bytes(note_b)
+        for lbl, evs in (("s0", ev_turn1), ("s1", ev_turn2)):
+            raw_ev = ("\n".join(json.dumps(e, ensure_ascii=False) for e in evs) + "\n").encode("utf-8")
+            (proj / "trajectory" / lbl / "events.jsonl").write_bytes(raw_ev)
+            (proj / "trajectory" / lbl / "manifest.json").write_text(
+                json.dumps({
+                    "label": lbl,
+                    "created": "2026-12-26T00:02:00Z",
+                    "count": len(evs),
+                    "tasks": ["t1"],
+                    "coverage": "visible-events",
+                    "events_sha256": hashlib.sha256(raw_ev).hexdigest(),
+                    "children": [],
+                    "files": {"runs/t1/report.md": note_h},
+                }),
+                encoding="utf-8",
+            )
+        plan = {
+            "release": {"project": "delta", "version": "v1", "owner": "lead", "limitations": "synthetic"},
+            "scope": "timeline dedup check",
+            "boundary": "cradle-to-gate",
+            "indicators": ["EF3.1-25"],
+            "background_db": {"name": "tiangong-ef31", "snapshot": "2026-12"},
+            "products": [{"id": "P1", "unit": "kg"}],
+            "tasks": {"t1": {"role": "active", "label": "s1", "products": ["P1"], "depends_on": [], "reason": "main"}},
+            "expected_models": [],
+            "materials": ["s1"],
+            "timeline": ["s0", "s1"],
+        }
+        rel.freeze(proj, "v1", plan)
+        out = self.p / "delta_v1"
+        res = rel.export_package(proj, "v1", out)
+        self.assertTrue(res["ok"])
+        exported = [json.loads(ln) for ln in (out / "history/events.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(exported), 7)
+        continue_msgs = [e for e in exported if e["actor"] == "user" and e["text"] == "同意，按你的建议继续。"]
+        self.assertEqual(len(continue_msgs), 2)
+        mf = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(mf["history"]["raw_session_sha256"].keys()), ["s0", "s1"])
+        self.assertEqual(mf["history"]["event_count"], 7)

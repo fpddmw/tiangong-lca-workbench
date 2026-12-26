@@ -13,18 +13,18 @@
 
 注：`infra/bin/env_run.py` 的 `research` 与 `readonly` 为独立配置，绝不将 `.env`、会话或密钥拷入 `work/`；线上库无全局时间快照，须记录访问时间、UUID 与精确版本。当前仅 M1（`tiangong-multiproduct`）开启 `mount_operator_bin: true`（在 `work/bin/` 下提供唯一薄入口 `lca-work`，内部模块隔离在 `work/bin/_lib/`，不包含外部运维脚本 `trace.py` / `check_skill_lock.py`）；其余 5 个 Method 工作区内仅提供 `common-capabilities.md` 与 `tiangong-lca` CLI，操作者在运行外统一调用 `infra/bin/` 归档与导出。
 
-## 2. 多轮 HITL 推进与跨方法公平边界
+## 2. 持久持续对话与跨方法公平边界
 
-日常大规模生产与跨 Method 对比实验统一遵循 [高并发 HITL 常驻主管理规范](../docs/production-control.md)，不拆分两套生产制度，所有投入与交互均沿用既有 `record/run.json["info_boundary"]`、`record/human_log.jsonl`、原生会话轨迹与评测仓 Layer 3 `runs.json` / `bench` 透明留痕：
+日常多企业并发生产与跨 Method 对比实验统一遵循 [外层并发对话代理规范](../docs/production-control.md)，不拆分两套生产制度，所有投入与交互均沿用既有 `record/run.json["info_boundary"]`、`record/human_log.jsonl`、原生会话轨迹与评测仓 Layer 3 `runs.json` / `bench` 透明留痕：
 
-1. **统一的多轮推进与零兜底红线**：
+1. **同等初始条件与外层零介入红线**：
    - 全部 6 个 Method 接收逐字节一致的初始委托 `task.md` 与允许材料 `inputs/`；开放委托不从外部预塞死表 `products.csv`（由被测 Method 自行调研起草；仅当委托给定产品目录或跨 Method 同题面对齐需要中立公开目录时原样提供，不附分层或建模暗示）。
-   - 常驻主管理 Session 代理人类执行多轮高并发推进：可依据共同委托、当前被测 Method 自身规则及执行会话汇报的进展与下一步建议，决定续跑、拆路并发、指出缺漏/矛盾要求返工或工程排障；**但绝不替任何执行会话做科学决策（不代选代理、不定参数、不直接改模型），也绝不把某一 Method 的独有方法论或检查清单偷灌给其他 Method**。
-   - **可选 Round 2（标准化外部盲评反馈）**：将 `tiangong-lca-evaluation` 产出的独立盲评报告与 `remediation_backlog.json` 原样递回给各 Method，仅附中立指令由各 Method 自主决定修订。
-2. **因果归属与透明留痕**：
-   - 凡发生在被测 Method 会话内部的任务拆分、子代理协作与自质疑（含事前明确定义为某 Method 组成部分的内部主会话），其模型、会话、并发、耗时与成败全部归属该 Method 本体，与外层统一 HITL 监督层分开记账。
-   - 每一轮推进均保留提示词原文与流式轨迹，如实标明发起角色（人类 vs 代理主管理）与是否提供新外部资料（`--new-info`）；**即使未提供新资料，定向科学提示仍可能构成科学引导**，故全部原文留档供外部审计。`prepare_run.py --protocol` 仅作为可选实验批次记录标签（如在需要区分纯内部人类定向联合打磨与标准无兜底多轮批次时按需标注），不再决定主管理职责分裂。
-3. **适配公平性与不兜底原则**：全部 6 个已就绪方法须在正式企业外跑通适配与合成冒烟，避免冤枉工具门槛；正式运行中给所有 Method 同等的多轮推进与预算机会，不预设失败，也不由外部兜底代工。
+   - 每家企业一个独立隔离工作区、始终续接它自己的持久化主对话；外层用户代理仅在原委托与预算内做常规批复（如“同意，按你的建议继续”）与滚动补位，**不读 Method、不替企业拆研究专题、不查或改模型、不越过企业对话另派子代理，也绝不跨 Method 泄露方法知识**。
+   - **可选 Round 2（标准化外部盲评反馈）**：将 `tiangong-lca-evaluation` 产出的独立盲评报告与 `remediation_backlog.json` 原样递回给各 Method 自己的主对话，仅附中立指令由其自主决定修订。
+2. **方法内部自治与因果归属**：
+   - 凡发生在企业主对话内部的研究规划、并发探索、子代理协作、脚本核查与自质疑，全部归属当前被测 Method 本体，按实留痕。
+   - 仅真实人类介入、拍板或提供新外部资料通过 `prepare_run.py --log-human` 记入 `record/human_log.jsonl`（带新资料须加 `--new-info`），不把外层代理常规续跑冒充成人类科学干预；`prepare_run.py --protocol` 仅作为可选实验批次记录标签按需选填。
+3. **适配公平性与不兜底原则**：全部 6 个已就绪方法须在正式企业外跑通适配与合成冒烟，避免冤枉工具门槛；正式运行中给所有 Method 同等的持续对话与预算机会，不预设失败，也不由外部兜底代工。
 
 ## 3. 已就绪 Method 矩阵（全部 6 个）
 
@@ -65,9 +65,9 @@
 
 注：各外部 Method 自带技能独立存放于对应 `methods/<id>/.agents/skills/`，不计入上述 22 个锁定上游 Skill 与 4 个本仓 M1 Skill。
 
-## 5. 正式运行与常驻主管理操作说明
+## 5. 正式运行与操作者归档导出命令
 
-按“准备 → 初始化 → 多轮推进会话（按需记 `human_log`）→ 自动归档捕获 → 冻结导出”执行（不手动罗列运行中动态创建的子任务）。高并发 HITL 主管理职责、单写权原则、可观测投入记账与双出口分发详见 [高并发 HITL 常驻主管理规范](../docs/production-control.md)：
+按“准备 → 初始化 → 企业持久化主对话研究 → 同步归档捕获 → 冻结导出”执行（不手动罗列运行中动态创建的子任务）。多企业并发代管边界见 [外层并发对话代理规范](../docs/production-control.md)：
 
 ```sh
 # 1. 准备工作区（自动初始化 mode 0600 的 record/human_log.jsonl 与 record/run.json["info_boundary"]）
@@ -89,10 +89,10 @@ python3 infra/bin/prepare_run.py --method generic-native \
 )
 ```
 
-- **启动原生会话**：用全新顶层会话只打开 `$ROOT/<run>/work`，发送同一委托：`请按 task.md 和 inputs/ 中的本轮材料完成委托，成果保存在本工作区，保留依据、可复算文件和未解决的问题。`
+- **启动持久化企业主对话**：用全新顶层会话只打开 `$ROOT/<run>/work`，发送同一委托：`请按 task.md 和 inputs/ 中的本轮材料完成委托，成果保存在本工作区，保留依据、可复算文件和未解决的问题。` 后续续接始终发往同一个企业主对话 ID（`$MAIN_ID`）。
 
 ```sh
-# 3. 记录人类交互（可选，按实际发生）、同步自建资产并捕获全部任务/子会话
+# 3. 记录真实人类交互（仅在真人介入/拍板时）、同步自建资产并捕获该企业主对话与原生子会话
 python3 infra/bin/prepare_run.py --log-human "$ROOT/R017" \
   --turn 0 --kind goal_setting --minutes 2.5 --summary "下发企业级多产品初始委托"
 # 其余 5 法用 --assets-task main 同步 work/ 到 main 任务（在 plan.json["expected_models"] 显式指明模型目录）；
@@ -100,6 +100,7 @@ python3 infra/bin/prepare_run.py --log-human "$ROOT/R017" \
 python3 infra/bin/prepare_run.py --sync-assets "$ROOT/R017" enterprise --assets-task main
 (
   set -eu; export TIANGONG_LCA_PROJECTS_DIR="$RUN_PROJECTS"
+  # 务必显式传入该企业自己的 $MAIN_ID（绝不省略以免误用外层代理线程 ID）
   python3 infra/bin/trace.py capture enterprise s0 --host <codex|agy> --thread "$MAIN_ID" --all-tasks --auto-children
   python3 infra/bin/trace.py verify enterprise
 )
@@ -120,7 +121,7 @@ python3 infra/bin/prepare_run.py --sync-assets "$ROOT/R017" enterprise --assets-
 ```
 
 - **`plan.timeline` 与评价仓 `history/events.jsonl`**：
-  - 填真实快照标签（如 `"timeline": ["s0"]`）→ `export-pkg` 自动产出脱敏 `history/events.jsonl` 与 `raw_session_sha256`，可直接送 `tiangong-lca-evaluation` 供第 3 册 `decisions.json` 与 `--human` 回溯（评价仓内部已将 `history` 与六大方面初评隔离）；
+  - 填真实快照标签（如 `"timeline": ["s0"]` 或多检查点 `["s0", "s1"]`）→ `export-pkg` 自动产出脱敏 `history/events.jsonl`（同一原生主线程跨检查点重叠捕获时按原生来源坐标自动去重，同时保留不同行号上内容相同的多次续跑回复）与 `raw_session_sha256`，可直接送 `tiangong-lca-evaluation` 供第 3 册 `decisions.json` 与 `--human` 回溯（评价仓内部已将 `history` 与六大方面初评隔离）；
   - 仅做纯盲数据初评不需要会话时，可填 `"timeline": []`（或在评价仓传 `--no-history`）。
 
 ### 当前留存边界说明

@@ -495,12 +495,12 @@ class PrepareRunTests(unittest.TestCase):
             checked = txt.split("## 修订记录", 1)[0] if rel_p == "docs/alignment-protocol.md" else txt
             self.assertIsNone(re.search(r"Gate\s*[123]|一页纸决策卡|\[ALIGNMENT ECHO\]", checked), rel_p)
 
-        # Production Control charter & top-level entrypoints (structural & hard-boundary checks, no brittle slogan counts)
+        # Outer proxy spec & top-level entrypoints (structural & isolation checks; do not force domain delivery terms into outer proxy spec)
         pc_path = REPO_ROOT / "docs/production-control.md"
         self.assertTrue(pc_path.is_file(), "Missing docs/production-control.md")
         pc_txt = pc_path.read_text(encoding="utf-8")
         self.assertIsNone(re.search(r"Gate\s*[123]|一页纸决策卡|\[ALIGNMENT ECHO\]", pc_txt))
-        for key in ("HITL", "tiangong-lca-evaluation", "db-candidates.md", "delivery/vN/evidence/", "--delivery draft", "supplements"):
+        for key in ("tiangong-lca-evaluation", "methods/README.md", "trace.py"):
             self.assertIn(key, pc_txt)
         for top_doc in ("AGENTS.md", "README.md", "methods/README.md", "docs/m1-upgrade.md"):
             self.assertIn("production-control.md", (REPO_ROOT / top_doc).read_text(encoding="utf-8"), top_doc)
@@ -526,16 +526,17 @@ class PrepareRunTests(unittest.TestCase):
             self.assertIn(key, rl_txt)
 
         method_meta = json.loads((m1 / "method.json").read_text(encoding="utf-8"))
-        self.assertEqual(method_meta["version"], "3.1.0")
+        self.assertEqual(method_meta["version"], "3.2.0")
 
         ap_txt = (m1 / "docs/alignment-protocol.md").read_text(encoding="utf-8")
         rev_rows = [ln for ln in ap_txt.split("## 修订记录", 1)[1].splitlines() if ln.startswith("| v")]
-        self.assertTrue(rev_rows and rev_rows[0].startswith("| v3.1 |"), rev_rows[:1])
+        self.assertTrue(rev_rows and rev_rows[0].startswith("| v3.2 |"), rev_rows[:1])
 
         # Prepare M1, create multi-location scripts (work/scripts/shared.py, main, line_a), sync & capture --all-tasks
         r1 = self.root / "R_M1_AUTO"
         res = pr.prepare_run(method_id="tiangong-multiproduct", run_id="R_M1_AUTO", task_file=self.task, materials_dir=self.pub, out_dir=r1, probe_env=False)
         work, pdir = r1 / "work", Path(res["projects_dir"])
+        self.assertFalse((work / "docs/production-control.md").exists())
         env = {"TIANGONG_LCA_PROJECTS_DIR": str(pdir)}
         for cmd in (["init", "ent", "Enterprise"], ["add", "ent", "main", "Main"], ["add", "ent", "assets", "Assets"], ["add", "ent", "line_a", "Line A"]):
             self.assertEqual(self._sh("project.py", cmd, env).returncode, 0)
@@ -771,6 +772,7 @@ class PrepareRunTests(unittest.TestCase):
             [str(wbin / "lca-work"), "--help"],
             [str(wbin / "lca-work"), "project", "--help"],
             [str(wbin / "lca-work"), "inspect", "--help"],
+            [str(wbin / "lca-work"), "audit", "--help"],
             [str(wbin / "lca-work"), "compare", "--help"],
             [str(wbin / "lca-work"), "compare", "runs", "--help"],
             [str(wbin / "lca-work"), "compare", "processes", "--help"],

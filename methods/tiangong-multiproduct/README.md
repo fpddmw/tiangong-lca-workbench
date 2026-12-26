@@ -10,7 +10,7 @@
 - **单项修订或专题补证**：直接进入对应工艺、模型与未决问题，无需强行重做全企业调研。
 - **专业难点按需调阅**：遇到工艺清单反推、背景库缺口自建、总账分配、外部参照差距拆解或结构不确定性，调用 [lca-modeling-decisions](.agents/skills/lca-modeling-decisions/SKILL.md) 及其三份参考资料；遇到高风险假设或结果异常，调用 [lca-production-review](.agents/skills/lca-production-review/SKILL.md)；准备阶段或最终交付时，调用 [lca-production-release](.agents/skills/lca-production-release/SKILL.md)。
 
-单会话可以独立完成从研究规划到冻结交付的全过程；存在独立专题或需要干净视角反证时，按需委托原生子代理。
+单会话可以独立完成从研究规划到冻结交付的全过程；鼓励按现场需要自主充分利用并发、原生子代理、检索与核查脚本推进工作。
 
 | 研究场景 | 入口文档 |
 | --- | --- |
@@ -19,7 +19,6 @@
 | 科学反证、驱动流/差异诊断与独立复核委托 | [lca-production-review](.agents/skills/lca-production-review/SKILL.md) · [命令参考](.agents/skills/lca-production-review/references/checks-cli.md) |
 | 交付一致性核验、冻结登记与交付包导出 | [lca-production-release](.agents/skills/lca-production-release/SKILL.md) · [轨迹说明](.agents/skills/lca-production-release/references/trajectory.md) |
 | 公共只读 CLI、本地求解器与采集工具 | `common-capabilities.md`（隔离运行工作区内） |
-| 仓级高并发 HITL 主管理规范与双出口分发 | 生产仓根目录 `docs/production-control.md`（不进入隔离工作区） |
 
 ## 工作材料与目录用途
 

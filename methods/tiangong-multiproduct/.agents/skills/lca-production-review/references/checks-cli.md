@@ -6,7 +6,7 @@
 - **`bin/lca-work` 只处理原生 CLI 不覆盖的多算例与工作区任务**：
   - `project`：企业项目目录、活白板 `enterprise/questions.md` 回显、共享事实 `shared-fact set|ack|list`；
   - `inspect`：多算例一致性校验、规范 EF3.1 方法名与别名核对、背景候选横比、非强制 `--materiality` 驱动流诊断、零泄露 `--hygiene` 扫描；
-  - `audit`：M1 专属只读体检——核查活跃自建过程质量/水量平衡与单位属性错配、DQI/`Measured` 元数据、TIDAS 同 `UUID@version` 内容冲突、配对情景 25 轴负荷转移、跨基线单轴共线伪影与线性缩放、边界运输覆盖，以及 `declared_claims` 引用/UUID/截断区间一致性，并可选导出单一事实源 `--facts-out`；
+  - `audit`：只读核对声明算例、清单内产品 ID、截断、结构化 DQI、TIDAS 身份冲突、产品向量、情景变化和声明引用。可用 `--facts-out` 导出统计；
   - `compare`：双算例事实 diff（含根过程换号对齐与 1∶1 传递边）、TIDAS 过程纯换引/不确定度 diff、跨产品共享过程/流对照；
   - `gate`：**面向获批远端入库**的 TIDAS 底线与 `tiangong-lca validate` 门禁封装（仅扫描 `runs/<draft_task>/work/**/*.json`；本地单份自建过程体检一律直接用原生 `tiangong-lca dataset process validate --input <file>`）；
   - `release`：本地不可变冻结、校验与 `lca-delivery-pkg/1` 导出（仓内操作者侧另保留 `infra/bin/lca-release`）；
@@ -17,9 +17,15 @@
 ### 各诊断命令能证明什么、查不出什么
 
 - `inspect` 能证明：求解产物与矩阵结构自洽、方法 ID 与规范名称无冲突、零轴原因分流（`no_factor` / `no_active_inventory` / `cancellation`）、同版过程身份碰撞与零泄露卫生；**查不出**：真实工艺中本该存在却根本未建入前景的工序、物料/能量不守恒或物理代理错配。
-- `audit` 能证明：已建模自建过程的质量/水量失衡与 `m³`/`kg` 等单位错配、同 `UUID@version` 文本冲突、`0` DQI 与二次来源误标 `Measured`、配对情景反向负荷转移、单轴共线伪影、精确线性缩放、边界零运输及 `declared_claims` 悬空/漂移；**查不出**：外部背景库本身的物理完整性或现场未公开的真实工厂工艺，也不替代外部评价仓打分裁决。
+- `audit` 报告同 `UUID@version` 内容冲突、声明引用悬空或误指 `self_eval/`、根过程和疑似自建过程的 DQI 计数与 `Measured`/`Secondary` 矛盾。工艺平衡、功能等价和背景过程投影差异仍须结合实际模型判断。
 - `compare runs / processes / cross` 能证明：双算例客观差值、伴随变化、根过程换号、1∶1 传递边与跨产品共享过程覆盖差异；**查不出**：差值背后的真实物理因果归属（多因素同时改动时不能据此归因于单因素）。
 - `tiangong-lca dataset process validate` 与 `bin/lca-work gate --strict` 能证明：单份或待入库 TIDAS 数据满足字段结构、双语、版本与引用契约；**查不出**：过程是否已实际连入某产品模型并在求解矩阵中具有非零活动量。
+
+### 如何读 `audit` 的结果
+
+- `models_count / models_declared` 对照成功读取和声明的算例。声明算例缺件或绑定错误会列入 `errors`，`--strict` 退出 1。产品未声明数值算例本身不报错。`products_scope` 指向计划或交付清单，统计其中有模型的不同 ID，可能含辅助项。企业产品谱系覆盖率需另按实际映射核对。
+- `scenario_pairs_compared` 只计入与唯一显式基线同产品、同阶段、同参考单位和同需求量的 `alternative` 或 `sensitivity`。指标按 ID、版本、单位对齐，总气候采用 EF 3.1 的 `6209b35f-9447-40b5-b68c-a1099e3674a0@01.00.000`。无法配对时在 `scenarios_skipped` 列出原因和算例，不推断趋势。其他有依据的比较可直接用 `compare runs`。
+- 跨产品基线向量仅在阶段、单位、需求量及指标集合一致时对照。至少两项非零且零值位置相同才判断同值或成比例，后者使用相对容差 `1e-12`。这些观察不影响退出码。
 
 ## 常用诊断命令（`inspect`）
 
@@ -27,10 +33,10 @@
 # 读取本机已核对的规范 EF3.1 方法 ID 与版本（勿拿 list.json 文件名代替方法 ID）
 bin/lca-work inspect --methods
 
-# 核对单算例或多算例（支持平铺 prepared/result/lcia_25.json 或 native output/ + calc_lcia.json）
+# 核对单算例或多算例（传入具体算例目录路径，勿只传企业代号；支持平铺 prepared/result/lcia_25.json 或 native output/ + calc_lcia.json）
 bin/lca-work inspect RUN_A RUN_B
 
-# 比较背景过程导出的完整 LCIA（可选同次发布 LCI）
+# 比较显式选定的背景过程导出发布 LCIA（可选同次发布 LCI；本地矩阵投影差异需结合具体产品矩阵另行核对）
 bin/lca-work inspect --background one-lcia.json two-lcia.json --inventory one-lci.json two-lci.json
 
 # 项目级核对 + 数值表 + 非强制 materiality 诊断（输出隔离至 self_eval/）
@@ -42,7 +48,7 @@ bin/lca-work inspect --root projects/firm --plan projects/firm/plan.json \
 # 零泄露卫生扫描（拒绝符号链接、本机绝对路径、密钥令牌、禁传原件与未脱敏会话）
 bin/lca-work inspect --hygiene /path/to/export-pkg --registry projects/firm/enterprise/evidence-registry.json
 
-# M1 终版前/导出后前景、元数据、25 轴负荷转移与声明一致性体检（可选导出单一事实源）
+# M1 终版前/导出后纯客观批量诊断与声明引用核验（可选原子导出单一事实源）
 bin/lca-work audit --root projects/firm --plan projects/firm/plan.json \
   --facts-out projects/firm/self_eval/release-facts.json --markdown
 bin/lca-work audit --package /path/to/export-pkg --markdown --strict

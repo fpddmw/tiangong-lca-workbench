@@ -1,493 +1,492 @@
-"""Unit tests for M1 self-contained read-only foreground & release audit."""
 import hashlib
+import io
 import json
-from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-M1_LIB = REPO_ROOT / "methods/tiangong-multiproduct/bin/_lib"
-INFRA_BIN = REPO_ROOT / "infra/bin"
-for p in (str(M1_LIB), str(INFRA_BIN)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+sys.path.insert(0, str(REPO_ROOT / "infra/bin"))
+sys.path.insert(0, str(REPO_ROOT / "methods/tiangong-multiproduct/bin/_lib"))
 
-import foreground_audit as fa  # noqa: E402
+import foreground_audit as fa
 
 
-def _make_flow(uid: str, ver: str, fp_uuid: str, fp_desc: str) -> dict:
-    return {
-        "flowDataSet": {
-            "flowInformation": {
-                "dataSetInformation": {"common:UUID": uid},
-                "quantitativeReference": {"referenceToReferenceFlowProperty": "0"},
-            },
-            "administrativeInformation": {
-                "publicationAndOwnership": {"common:dataSetVersion": ver}
-            },
-            "flowProperties": {
-                "flowProperty": [
-                    {
-                        "@dataSetInternalID": "0",
-                        "meanValue": "1.0",
-                        "referenceToFlowPropertyDataSet": {
-                            "@refObjectId": fp_uuid,
-                            "@version": "03.00.003",
-                            "common:shortDescription": {"@xml:lang": "en", "#text": fp_desc},
-                        },
-                    }
-                ]
-            },
-        }
-    }
+def _write_json(path: Path, obj) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return path
 
 
 def _make_process(
     uid: str,
     ver: str,
-    name: str,
-    exchanges: list[dict],
     *,
-    with_dqi: bool = True,
-    general_comment: str = "",
+    name: str = "Demo process",
+    exchanges: list | None = None,
+    has_dqi: bool = True,
 ) -> dict:
-    review: dict = {"@type": "Not reviewed"}
-    if with_dqi:
-        review["common:dataQualityIndicators"] = {
-            "common:dataQualityIndicator": [
-                {"@name": "Technological representativeness", "@value": "Good"},
-                {"@name": "Time representativeness", "@value": "Fair"},
-            ]
-        }
+    review = (
+        [
+            {
+                "@type": "Dependent internal review",
+                "common:dataQualityIndicators": {
+                    "common:dataQualityIndicator": [
+                        {"@name": "Technological representativeness", "@value": "Good"},
+                        {"@name": "Time representativeness", "@value": "Fair"},
+                    ]
+                },
+            }
+        ]
+        if has_dqi
+        else []
+    )
     return {
         "processDataSet": {
             "processInformation": {
                 "dataSetInformation": {
                     "common:UUID": uid,
                     "name": {"baseName": [{"@xml:lang": "en", "#text": name}]},
-                    "common:generalComment": [{"@xml:lang": "en", "#text": general_comment}],
                 },
-                "quantitativeReference": {"referenceToReferenceFlow": "1"},
+                "quantitativeReference": {"referenceToReferenceFlow": "0"},
             },
             "modellingAndValidation": {"validation": {"review": review}},
             "administrativeInformation": {
                 "publicationAndOwnership": {"common:dataSetVersion": ver}
             },
-            "exchanges": {"exchange": exchanges},
+            "exchanges": {"exchange": exchanges or []},
         }
     }
 
 
-def _write_model(
-    mdir: Path,
+def _make_model_dir(
+    model_dir: Path,
     *,
     proc_uid: str,
-    proc_ver: str,
-    ref_unit: str,
-    scores: list[tuple[str, str, str, float]],
+    proc_ver: str = "01.01.000",
+    scores: list[float] | None = None,
     cutoffs: int = 0,
-    with_transport: bool = True,
+    no_factor_last: bool = False,
+    unit: str = "kg",
+    demand: float = 1.0,
+    climate_version: str = "01.00.000",
+    subcategory_first: bool = False,
 ) -> None:
-    mdir.mkdir(parents=True, exist_ok=True)
-    ref_flow = {"id": "aaaa0000-0000-4000-8000-000000000001", "version": "01.01.000"}
-    port = {"instanceId": "1", "exchangeId": "1"}
-    exchanges = [{"id": "1", "unit": ref_unit, "flow": ref_flow, "direction": "Output", "amount": 1.0}]
-    if with_transport:
-        exchanges.append(
-            {
-                "id": "2",
-                "unit": "t*km",
-                "flow": {"id": "bbbb0000-0000-4000-8000-000000000002", "version": "01.00.000"},
-                "direction": "Input",
-                "amount": 0.5,
-            }
-        )
-    cut_list = [{"port": {"instanceId": "1", "exchangeId": str(100 + i)}} for i in range(cutoffs)]
-    axes = [{"id": mid, "version": "01.00.000", "unit": unit, "name": [{"@xml:lang": "en", "#text": nm}]} for mid, nm, unit, _ in scores]
-    c_mat = [[1.0 if val != 0 else 0.0] for _, _, _, val in scores]
-    h_vec = [val for _, _, _, val in scores]
+    model_dir.mkdir(parents=True, exist_ok=True)
+    names = [
+        ("6209b35f-9447-40b5-b68c-a1099e3674a0", "Climate change", "kg CO2 eq"),
+        ("m-acid", "Acidification", "mol H+ eq"),
+        ("m-htc", "Human toxicity: carcinogenic", "CTUh"),
+        ("m-land", "Land use", "Pt"),
+        ("m-res", "Resource use, minerals and metals", "kg Sb eq"),
+        ("m-wat", "Water use", "m3 world eq"),
+    ]
+    vals = scores if scores is not None else [10.0, 0.2, 1e-6, 5.0, 1e-4, 2.0]
+    if subcategory_first:
+        names.insert(0, ("14af9ca7-aa1d-4832-b1d9-ab05a06dcb12", "", "kg CO2 eq"))
+        vals = [1.0 / vals[0], *vals]
+    method_axes = [
+        {"id": mid, "version": climate_version if nm == "Climate change" else "01.00.000", "name": nm, "unit": u}
+        for mid, nm, u in names
+    ]
+    c_mat = [[1.0] for _ in names]
+    if no_factor_last:
+        c_mat[-1] = [0.0]
+        vals = list(vals)
+        vals[-1] = 0.0
     prep = {
-        "modelHash": f"mh-{proc_uid}-{mdir.name}",
+        "modelHash": "h1",
         "model": {
-            "reference": port,
-            "instances": [{"id": "1", "process": {"id": proc_uid, "version": proc_ver}, "exchanges": exchanges}],
+            "reference": {"instanceId": "1", "exchangeId": "0"},
+            "instances": [
+                {
+                    "id": "1",
+                    "process": {"id": proc_uid, "version": proc_ver},
+                    "exchanges": [
+                        {
+                            "id": "0",
+                            "flow": {"id": "f-out", "version": "01.01.000"},
+                            "direction": "Output",
+                            "unit": unit,
+                            "amount": 1.0,
+                        }
+                    ],
+                }
+            ],
             "connections": [],
-            "cutoffs": cut_list,
+            "cutoffs": [{"port": {"instanceId": "1", "exchangeId": str(i + 1)}} for i in range(cutoffs)],
         },
         "numeric": {
-            "a": [[0]],
-            "b": [[1]],
+            "a": [[0.0]],
+            "b": [[1.0]],
             "c": c_mat,
-            "views": [{"port": port}],
-            "reference": {"unit": ref_unit, "flow": ref_flow},
-            "inventoryAxes": ["air"],
-            "methodAxes": axes,
-            "y": [1.0],
+            "views": [{"port": {"instanceId": "1", "exchangeId": "0"}}],
+            "reference": {"unit": unit, "flow": {"id": "f-out", "version": "01.01.000"}},
+            "inventoryAxes": [{"id": "co2"}],
+            "methodAxes": method_axes,
+            "y": [demand],
         },
     }
     prep_bytes = json.dumps(prep).encode("utf-8")
-    res = {
-        "modelHash": prep["modelHash"],
-        "preparedArtifactSha256": hashlib.sha256(prep_bytes).hexdigest(),
-        "completeLciaScores": True,
-        "x": [1.0],
-        "g": [1.0],
-        "h": h_vec,
-    }
-    lcia = {
-        "count": len(scores),
-        "items": [
-            {"id": mid, "version": "01.00.000", "name_en": nm, "unit": unit, "amount": val}
-            for mid, nm, unit, val in scores
-        ],
-    }
-    (mdir / "prepared.json").write_bytes(prep_bytes)
-    (mdir / "result.json").write_text(json.dumps(res), encoding="utf-8")
-    (mdir / "calc_lcia.json").write_text(json.dumps(lcia), encoding="utf-8")
+    (model_dir / "prepared.json").write_bytes(prep_bytes)
+    _write_json(
+        model_dir / "result.json",
+        {
+            "modelHash": "h1",
+            "preparedArtifactSha256": hashlib.sha256(prep_bytes).hexdigest(),
+            "completeLciaScores": True,
+            "x": [1.0],
+            "g": [1.0],
+            "h": vals,
+        },
+    )
+    _write_json(
+        model_dir / "lcia_25.json",
+        [dict(axis, amount=v) for axis, v in zip(method_axes, vals)],
+    )
 
 
-class ForegroundAuditTests(unittest.TestCase):
-    def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self._tmp.cleanup)
-        self.root = Path(self._tmp.name)
-
-    def test_clean_package_has_zero_errors_and_zero_warnings(self):
-        pkg = self.root / "clean_pkg"
-        ev = pkg / "evidence/runs/main/work/processes"
-        ev.mkdir(parents=True)
-        (pkg / "evidence/enterprise").mkdir(parents=True)
-        f_prod = "10000000-0000-4000-8000-000000000001"
-        f_mat = "10000000-0000-4000-8000-000000000002"
-        f_wat = "10000000-0000-4000-8000-000000000003"
-        f_ww = "10000000-0000-4000-8000-000000000004"
-        for uid in (f_prod, f_mat, f_wat, f_ww):
-            (ev / f"flow_{uid}.json").write_text(
-                json.dumps(_make_flow(uid, "01.01.000", fa.MASS_FP_UUID, "Mass")),
-                encoding="utf-8",
-            )
-        p_uid = "20000000-0000-4000-8000-000000000001"
-        proc = _make_process(
-            p_uid,
-            "01.01.000",
-            "Clean process",
-            [
-                {"@dataSetInternalID": "1", "exchangeDirection": "Output", "resultingAmount": "1.0", "dataDerivationTypeStatus": "Calculated", "referenceToFlowDataSet": {"@refObjectId": f_prod, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Clean widget"}}},
-                {"@dataSetInternalID": "2", "exchangeDirection": "Input", "resultingAmount": "1.0", "dataDerivationTypeStatus": "Calculated", "referenceToFlowDataSet": {"@refObjectId": f_mat, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Feedstock"}}},
-                {"@dataSetInternalID": "3", "exchangeDirection": "Input", "resultingAmount": "2.0", "dataDerivationTypeStatus": "Calculated", "referenceToFlowDataSet": {"@refObjectId": f_wat, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Tap water"}}},
-                {"@dataSetInternalID": "4", "exchangeDirection": "Output", "resultingAmount": "2.0", "dataDerivationTypeStatus": "Calculated", "referenceToFlowDataSet": {"@refObjectId": f_ww, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Wastewater"}}},
-            ],
-            with_dqi=True,
-        )
-        (ev / "proc_clean.json").write_text(json.dumps(proc), encoding="utf-8")
-        (pkg / "evidence/enterprise/evidence-registry.json").write_text(
-            json.dumps({"schema": "lca-evidence-registry/1", "sources": [{"id": "s1", "evidence_level": "E1", "title": "Plant meter log"}]}),
-            encoding="utf-8",
-        )
-        scores = [
-            ("m-cc", "Climate change", "kg CO2 eq", 10.0),
-            ("m-ht", "Human toxicity, cancer", "CTUh", 1e-8),
-            ("m-adp", "Resource use, minerals and metals", "kg Sb eq", 2e-5),
-            ("m-lu", "Land use", "Pt", 50.0),
-            ("m-wt", "Water use", "m3", 3.0),
-        ]
-        _write_model(pkg / "models/p1_base", proc_uid=p_uid, proc_ver="01.01.000", ref_unit="kg", scores=scores, cutoffs=2, with_transport=True)
-        (pkg / "manifest.json").write_text(
-            json.dumps(
-                {
-                    "schema": "lca-delivery-pkg/1",
-                    "boundary": "cradle-to-gate",
-                    "products": [{"id": "P1", "unit": "1 kg"}],
-                    "models": [{"case": "p1_base", "product": "P1", "directory": "models/p1_base", "role": "baseline", "scenario": "base"}],
-                    "declared_claims": [
-                        {
-                            "id": "C1",
-                            "claim_text": f"Active process {p_uid}@01.01.000 verified.",
-                            "products": ["P1"],
-                            "evidence_refs": ["enterprise/evidence-registry.json"],
-                        }
-                    ],
-                }
-            ),
-            encoding="utf-8",
-        )
-        rep = fa.run_audit(package=pkg)
-        self.assertTrue(rep["ok"], rep)
-        self.assertEqual(rep["errors"], [])
-        self.assertEqual(rep["warnings"], [])
-        self.assertEqual(rep["summary"]["authored_with_dqi"], 1)
-
-    def test_detects_all_foreground_metadata_portfolio_boundary_and_claim_defects(self):
-        pkg = self.root / "bad_pkg"
-        ev = pkg / "evidence/runs/w3/work/processes"
-        ev.mkdir(parents=True)
-        (pkg / "evidence/enterprise").mkdir(parents=True)
-
-        f_mass = "30000000-0000-4000-8000-000000000001"
-        f_vol = "30000000-0000-4000-8000-000000000002"
-        f_wat_in = "30000000-0000-4000-8000-000000000003"
-        f_wat_out = "30000000-0000-4000-8000-000000000004"
-        for uid in (f_mass, f_wat_in, f_wat_out):
-            (ev / f"flow_{uid}.json").write_text(
-                json.dumps(_make_flow(uid, "01.01.000", fa.MASS_FP_UUID, "Mass")),
-                encoding="utf-8",
-            )
-        (ev / f"flow_{f_vol}.json").write_text(
-            json.dumps(_make_flow(f_vol, "01.01.000", fa.VOLUME_FP_UUID, "Volume")),
-            encoding="utf-8",
-        )
-
-        p1 = "40000000-0000-4000-8000-000000000001"
-        # Imbalanced mass (2.5 in vs 1.0 out), imbalanced water (10 in vs 2 out), volume m3 vs kg comment, 0 DQI, Measured with template/estimate cue
-        proc_bad = _make_process(
-            p1,
-            "01.01.000",
-            "Bad foreground",
-            [
-                {"@dataSetInternalID": "1", "exchangeDirection": "Output", "resultingAmount": "1.0", "dataDerivationTypeStatus": "Measured", "generalComment": [{"@xml:lang": "en", "#text": "scaled from template"}], "referenceToFlowDataSet": {"@refObjectId": f_mass, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Output product"}}},
-                {"@dataSetInternalID": "2", "exchangeDirection": "Input", "resultingAmount": "2.5", "dataDerivationTypeStatus": "Calculated", "referenceToFlowDataSet": {"@refObjectId": f_mass, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Raw feedstock"}}},
-                {"@dataSetInternalID": "3", "exchangeDirection": "Input", "resultingAmount": "10.0", "dataDerivationTypeStatus": "Calculated", "referenceToFlowDataSet": {"@refObjectId": f_wat_in, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Tap water"}}},
-                {"@dataSetInternalID": "4", "exchangeDirection": "Output", "resultingAmount": "2.0", "dataDerivationTypeStatus": "Calculated", "referenceToFlowDataSet": {"@refObjectId": f_wat_out, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Wastewater"}}},
-                {"@dataSetInternalID": "5", "exchangeDirection": "Output", "resultingAmount": "0.337", "dataDerivationTypeStatus": "Calculated", "generalComment": [{"@xml:lang": "en", "#text": "reaction water 0.337 kg per unit"}], "referenceToFlowDataSet": {"@refObjectId": f_vol, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Water liquid"}}},
-            ],
-            with_dqi=False,
-        )
-        (ev / "p1_a.json").write_text(json.dumps(proc_bad), encoding="utf-8")
-        # Conflicting same UUID@version file
-        proc_conflict = _make_process(p1, "01.01.000", "Refonly conflict", [], with_dqi=False)
-        (ev / "p1_refonly.json").write_text(json.dumps(proc_conflict), encoding="utf-8")
-        # Unused road transport process
-        p_tr = "40000000-0000-4000-8000-000000000099"
-        (ev / "road_transport.json").write_text(
-            json.dumps(_make_process(p_tr, "01.00.000", "Freight road transport lorry", [], with_dqi=True)),
-            encoding="utf-8",
-        )
-        # Registry with E1 inflation
-        (pkg / "evidence/enterprise/evidence-registry.json").write_text(
-            json.dumps({"schema": "lca-evidence-registry/1", "sources": [{"id": "s-epd", "evidence_level": "E1", "title": "Public EPD aggregator proxy"}]}),
-            encoding="utf-8",
-        )
-
-        # 4 baselines with collinear minerals/biogenic ratio (0.00025), 1 exact linear-scaled pair (P3 = 2 * P2), 1 burden-shifting scenario on P1
-        def _scores(cc, bio, ht, lu, wt, adp_mult=0.00025):
-            return [
-                ("m-cc", "Climate change", "kg CO2 eq", cc),
-                ("m-bio", "Climate change - biogenic", "kg CO2 eq", bio),
-                ("m-ht", "Human toxicity, cancer", "CTUh", ht),
-                ("m-adp", "Resource use, minerals and metals", "kg Sb eq", bio * adp_mult),
-                ("m-lu", "Land use", "Pt", lu),
-                ("m-wt", "Water use", "m3", wt),
-            ]
-
-        _write_model(pkg / "models/p1_base", proc_uid=p1, proc_ver="01.01.000", ref_unit="Item(s)", scores=_scores(100, 10, 1e-8, 20, 5), cutoffs=0, with_transport=False)
-        _write_model(pkg / "models/p1_alt", proc_uid=p1, proc_ver="01.01.000", ref_unit="Item(s)", scores=_scores(84, 10, 2.7e-8, 52, 4.5), cutoffs=5, with_transport=False)
-        _write_model(pkg / "models/p2_base", proc_uid=p1, proc_ver="01.01.000", ref_unit="kg", scores=_scores(50, 4, 3e-9, 12, 2), cutoffs=10, with_transport=False)
-        _write_model(pkg / "models/p3_base", proc_uid=p1, proc_ver="01.01.000", ref_unit="kg", scores=_scores(100, 8, 6e-9, 24, 4), cutoffs=20, with_transport=False)
-        _write_model(pkg / "models/p4_base", proc_uid=p1, proc_ver="01.01.000", ref_unit="kg", scores=_scores(77, 7, 5e-9, 19, 3.1), cutoffs=63, with_transport=False)
-
-        stale_uuid = "99999999-9999-4999-8999-999999999999"
-        (pkg / "manifest.json").write_text(
-            json.dumps(
-                {
-                    "schema": "lca-delivery-pkg/1",
-                    "boundary": "cradle-to-gate",
-                    "products": [
-                        {"id": "P1", "unit": "1 m2 area"},
-                        {"id": "P2", "unit": "kg"},
-                        {"id": "P3", "unit": "kg"},
-                        {"id": "P4", "unit": "kg"},
-                    ],
-                    "models": [
-                        {"case": "p1_base", "product": "P1", "directory": "models/p1_base", "role": "baseline", "scenario": "base"},
-                        {"case": "p1_alt", "product": "P1", "directory": "models/p1_alt", "role": "sensitivity", "scenario": "alt"},
-                        {"case": "p2_base", "product": "P2", "directory": "models/p2_base", "role": "baseline", "scenario": "base"},
-                        {"case": "p3_base", "product": "P3", "directory": "models/p3_base", "role": "baseline", "scenario": "base"},
-                        {"case": "p4_base", "product": "P4", "directory": "models/p4_base", "role": "baseline", "scenario": "base"},
-                    ],
-                    "declared_claims": [
-                        {
-                            "id": "C-DRIFT",
-                            "claim_text": f"Uses {p1}@01.02.000 and driver {stale_uuid} with 28–61 cutoffs.",
-                            "products": ["P1"],
-                            "evidence_refs": ["runs/missing.md", "self_eval/check.md"],
-                        }
-                    ],
-                }
-            ),
-            encoding="utf-8",
-        )
-
-        facts_out = self.root / "facts.json"
-        proc = subprocess.run(
-            [str(REPO_ROOT / "methods/tiangong-multiproduct/bin/lca-work"), "audit", "--package", str(pkg), "--facts-out", str(facts_out), "--strict"],
-            capture_output=True,
-            text=True,
-        )
-        self.assertEqual(proc.returncode, 1)
-        rep = json.loads(proc.stdout)
-        err_codes = {e["code"] for e in rep["errors"]}
-        warn_codes = {w["code"] for w in rep["warnings"]}
-        self.assertEqual(err_codes, {"tidas_uuid_version_conflict", "claim_ref_missing", "claim_ref_forbidden"})
-        for expected in (
-            "reference_unit_mismatch",
-            "process_mass_imbalance",
-            "process_water_imbalance",
-            "unit_property_mismatch",
-            "zero_dqi_coverage",
-            "measured_label_conflict",
-            "evidence_level_inflation",
-            "scenario_burden_shifting",
-            "collinear_axis_artifact",
-            "exact_linear_scaling",
-            "boundary_transport_omitted",
-            "claim_uuid_version_drift",
-            "claim_uuid_not_active",
-            "claim_cutoff_range_mismatch",
-        ):
-            self.assertIn(expected, warn_codes, f"Missing {expected} in {warn_codes}")
-        self.assertTrue(facts_out.is_file())
-        facts = json.loads(facts_out.read_text(encoding="utf-8"))
-        self.assertEqual(facts["cutoffs_range"], [0, 63])
-        self.assertEqual(facts["models_without_transport"], 5)
-
-    def test_workspace_mode_with_root_and_plan(self):
-        proj = self.root / "projects/demo"
-        proc_dir = proj / "runs/main/work/processes"
-        proc_dir.mkdir(parents=True)
-        (proj / "enterprise").mkdir(parents=True)
-        f_uid = "50000000-0000-4000-8000-000000000001"
-        p_uid = "60000000-0000-4000-8000-000000000001"
-        (proc_dir / "f1.json").write_text(
-            json.dumps(_make_flow(f_uid, "01.01.000", fa.MASS_FP_UUID, "Mass")),
-            encoding="utf-8",
-        )
-        (proc_dir / "p1.json").write_text(
-            json.dumps(
+class TestObjectiveAudit(unittest.TestCase):
+    def test_clean_package_has_zero_errors_and_zero_heuristic_noise(self):
+        with tempfile.TemporaryDirectory() as td:
+            pkg = Path(td) / "pkg"
+            p1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+            p2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+            _make_model_dir(pkg / "models/p1", proc_uid=p1, scores=[10.0, 0.2, 1e-6, 5.0, 1e-4, 2.0])
+            _make_model_dir(pkg / "models/p2", proc_uid=p2, scores=[14.0, 0.5, 2.5e-6, 3.0, 4e-4, 1.5])
+            # Even with complex water/mass exchanges (e.g. tap water -> demin water + brine), zero false alarms
+            _write_json(
+                pkg / "evidence/runs/main/work/processes/demin.json",
                 _make_process(
-                    p_uid,
+                    p1,
                     "01.01.000",
-                    "Workspace process",
-                    [
-                        {"@dataSetInternalID": "1", "exchangeDirection": "Output", "resultingAmount": "1.0", "dataDerivationTypeStatus": "Calculated", "referenceToFlowDataSet": {"@refObjectId": f_uid, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Out"}}},
-                        {"@dataSetInternalID": "2", "exchangeDirection": "Input", "resultingAmount": "1.0", "dataDerivationTypeStatus": "Calculated", "referenceToFlowDataSet": {"@refObjectId": f_uid, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "In"}}},
+                    name="Demineralized water supply",
+                    has_dqi=True,
+                    exchanges=[
+                        {
+                            "@dataSetInternalID": "0",
+                            "exchangeDirection": "Output",
+                            "meanAmount": "1000",
+                            "resultingAmount": "1000",
+                            "dataDerivationTypeStatus": "Calculated",
+                            "dataSourceType": "Secondary",
+                            "referenceToFlowDataSet": {
+                                "@refObjectId": "f-demin",
+                                "@version": "01.01.000",
+                                "common:shortDescription": [{"@xml:lang": "en", "#text": "Demineralized feedwater"}],
+                            },
+                        },
+                        {
+                            "@dataSetInternalID": "1",
+                            "exchangeDirection": "Input",
+                            "meanAmount": "1352",
+                            "resultingAmount": "1352",
+                            "dataDerivationTypeStatus": "Measured",
+                            "dataSourceType": "Primary",
+                            "referenceToFlowDataSet": {
+                                "@refObjectId": "f-tap",
+                                "@version": "01.01.000",
+                                "common:shortDescription": [{"@xml:lang": "en", "#text": "Tap water"}],
+                            },
+                        },
                     ],
-                    with_dqi=True,
-                )
-            ),
-            encoding="utf-8",
-        )
-        (proj / "enterprise/evidence-registry.json").write_text(
-            json.dumps({"schema": "lca-evidence-registry/1", "sources": []}),
-            encoding="utf-8",
-        )
-        scores = [("m-cc", "Climate change", "kg CO2 eq", 4.2)]
-        _write_model(proj / "runs/main/work/m1", proc_uid=p_uid, proc_ver="01.01.000", ref_unit="kg", scores=scores, cutoffs=1, with_transport=True)
-        plan_path = proj / "plan.json"
-        plan_path.write_text(
-            json.dumps(
-                {
-                    "boundary": "cradle-to-gate",
-                    "products": [{"id": "P1", "unit": "kg"}],
-                    "tasks": {"main": {"role": "active", "label": "t0", "products": ["P1"], "depends_on": [], "reason": "m"}},
-                    "expected_models": [{"label": "t0", "directory": "runs/main/work/m1", "product": "P1", "stage": "A1-A3", "scenario": "base", "role": "baseline"}],
-                    "declared_claims": [{"id": "C1", "claim_text": "ok", "products": ["P1"], "evidence_refs": ["enterprise/evidence-registry.json"]}],
-                }
-            ),
-            encoding="utf-8",
-        )
-        rep = fa.run_audit(root=proj, plan_path=plan_path)
-        self.assertEqual(rep["mode"], "workspace")
-        self.assertTrue(rep["ok"], rep)
-        self.assertEqual(rep["errors"], [])
-        self.assertEqual(rep["warnings"], [])
-
-    def test_clean_ecoinvent_conventions_and_external_refs_zero_false_positives(self):
-        pkg = self.root / "clean_eco"
-        ev = pkg / "evidence/runs/main/work/processes"
-        ev.mkdir(parents=True)
-        (pkg / "evidence/enterprise").mkdir(parents=True)
-        f_prod = "70000000-0000-4000-8000-000000000001"
-        f_chem = "70000000-0000-4000-8000-000000000002"
-        f_wat = "70000000-0000-4000-8000-000000000003"
-        f_ww_m3 = "70000000-0000-4000-8000-000000000004"
-        for uid in (f_prod, f_chem, f_wat):
-            (ev / f"f_{uid}.json").write_text(
-                json.dumps(_make_flow(uid, "01.01.000", fa.MASS_FP_UUID, "Mass")),
-                encoding="utf-8",
+                ),
             )
-        (ev / f"f_{f_ww_m3}.json").write_text(
-            json.dumps(_make_flow(f_ww_m3, "01.01.000", fa.VOLUME_FP_UUID, "Volume")),
-            encoding="utf-8",
-        )
-        p_uid = "80000000-0000-4000-8000-000000000001"
-        # Clean industrial process: NaOH without water (not water!), tap water in kg + wastewater in m3 (balances!),
-        # hybrid process comment mentioning estimated auxiliary, measured primary exchange, metric ton*km transport,
-        # E2 peer-reviewed measurement literature, URL/standard/threshold% in claims!
-        proc = _make_process(
-            p_uid,
-            "01.01.000",
-            "Hybrid clean industrial process",
-            [
-                {"@dataSetInternalID": "1", "exchangeDirection": "Output", "resultingAmount": "1.0", "dataDerivationTypeStatus": "Measured", "referenceToFlowDataSet": {"@refObjectId": f_prod, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Product"}}},
-                {"@dataSetInternalID": "2", "exchangeDirection": "Input", "resultingAmount": "1.0", "dataDerivationTypeStatus": "Measured", "referenceToFlowDataSet": {"@refObjectId": f_chem, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "sodium hydroxide, without water, in 50% solution state"}}},
-                {"@dataSetInternalID": "3", "exchangeDirection": "Input", "resultingAmount": "5.0", "dataDerivationTypeStatus": "Calculated", "referenceToFlowDataSet": {"@refObjectId": f_wat, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Tap water"}}},
-                {"@dataSetInternalID": "4", "exchangeDirection": "Output", "resultingAmount": "0.005", "dataDerivationTypeStatus": "Calculated", "generalComment": [{"@xml:lang": "en", "#text": "0.005 m3 per 1.0 kg output"}], "referenceToFlowDataSet": {"@refObjectId": f_ww_m3, "@version": "01.01.000", "common:shortDescription": {"@xml:lang": "en", "#text": "Wastewater, average"}}},
-            ],
-            with_dqi=True,
-            general_comment="Hybrid dataset: primary output measured; wastewater calculated from literature yield.",
-        )
-        (ev / "proc.json").write_text(json.dumps(proc), encoding="utf-8")
-        (pkg / "evidence/enterprise/evidence-registry.json").write_text(
-            json.dumps({"schema": "lca-evidence-registry/1", "sources": [{"id": "s-lit", "evidence_level": "E2", "title": "Peer-reviewed literature direct measurement"}]}),
-            encoding="utf-8",
-        )
-        mdir = pkg / "models/m1"
-        _write_model(mdir, proc_uid=p_uid, proc_ver="01.01.000", ref_unit="kg", scores=[("m-cc", "Climate change", "kg CO2 eq", 5.0)], cutoffs=1, with_transport=False)
-        # Replace exchange 2 unit with standard ecoinvent "metric ton*km"
-        prep = json.loads((mdir / "prepared.json").read_text(encoding="utf-8"))
-        prep["model"]["instances"][0]["exchanges"].append(
-            {"id": "9", "unit": "metric ton*km", "flow": {"id": "bbbb0000-0000-4000-8000-000000000009", "version": "01.00.000"}, "direction": "Input", "amount": 0.2}
-        )
-        (mdir / "prepared.json").write_text(json.dumps(prep), encoding="utf-8")
-        (pkg / "manifest.json").write_text(
-            json.dumps(
+            _write_json(
+                pkg / "evidence/enterprise/evidence-registry.json",
+                {"schema": "lca-evidence-registry/1", "sources": [{"id": "S1", "evidence_level": "E1"}]},
+            )
+            _write_json(
+                pkg / "manifest.json",
                 {
                     "schema": "lca-delivery-pkg/1",
                     "boundary": "cradle-to-gate",
-                    "products": [{"id": "P1", "unit": "1 kg"}],
-                    "models": [{"case": "m1", "product": "P1", "directory": "models/m1", "role": "baseline", "scenario": "base"}],
+                    "products": [{"id": "P1", "unit": "kg"}, {"id": "P2", "unit": "kg"}],
+                    "models": [
+                        {"case": "p1", "product": "P1", "directory": "models/p1", "role": "baseline", "stage": "plant", "scenario": "base"},
+                        {"case": "p2", "product": "P2", "directory": "models/p2", "role": "baseline", "stage": "plant", "scenario": "base"},
+                    ],
                     "declared_claims": [
                         {
                             "id": "C1",
-                            "claim_text": "Cutoff 1–3% threshold checked against GB/T 24040.",
-                            "products": ["P1"],
-                            "evidence_refs": ["https://example.org/spec.pdf", "doi:10.1000/xyz", "GB/T 24040", "enterprise/evidence-registry.json"],
+                            "claim_text": "Verified clean delivery",
+                            "products": ["P1", "P2"],
+                            "evidence_refs": [
+                                "evidence/enterprise/evidence-registry.json",
+                                "https://example.org/spec.pdf",
+                                "GB/T 24040",
+                            ],
                         }
                     ],
-                }
-            ),
-            encoding="utf-8",
-        )
-        rep = fa.run_audit(package=pkg)
-        self.assertTrue(rep["ok"], rep)
-        self.assertEqual(rep["errors"], [])
-        self.assertEqual(rep["warnings"], [])
+                },
+            )
+            rep = fa.run_audit(package=pkg)
+            self.assertTrue(rep["ok"])
+            self.assertEqual(rep["errors"], [])
+            self.assertEqual(rep["warnings"], [])
+            self.assertEqual(rep["facts"]["products_modeled"], 2)
+            self.assertEqual(rep["facts"]["authored_with_dqi"], 1)
 
-        # Symlink escape in package directory must raise ValueError cleanly (CLI exits 2)
-        sym_pkg = self.root / "sym_pkg"
-        sym_pkg.mkdir()
-        (sym_pkg / "manifest.json").write_text(
-            json.dumps({"models": [{"directory": "../clean_eco/models/m1"}]}),
-            encoding="utf-8",
-        )
-        cli = subprocess.run(
-            [str(REPO_ROOT / "methods/tiangong-multiproduct/bin/lca-work"), "audit", "--package", str(sym_pkg)],
-            capture_output=True,
-            text=True,
-        )
-        self.assertEqual(cli.returncode, 2)
+    def test_detects_objective_conflicts_vectors_dqi_and_threshold_free_opposite_shifts(self):
+        with tempfile.TemporaryDirectory() as td:
+            pkg = Path(td) / "pkg"
+            p1 = "11111111-1111-4111-8111-111111111111"
+            p2 = "22222222-2222-4222-8222-222222222222"
+            p3 = "33333333-3333-4333-8333-333333333333"
+            # P1 == P2 (identical), P3 == 2.5 * P1 (exact linear scaling), P1 alt has small 1% GWP drop & 3% opposite shift
+            base_vec = [10.0, 0.2, 1e-6, 5.0, 1e-4, 2.0]
+            _make_model_dir(pkg / "models/p1_base", proc_uid=p1, scores=base_vec, cutoffs=2, no_factor_last=True)
+            _make_model_dir(pkg / "models/p1_alt", proc_uid=p1, scores=[9.9, 0.206, 1e-6, 5.0, 1e-4, 0.0], cutoffs=2, no_factor_last=True)
+            _make_model_dir(pkg / "models/p2_base", proc_uid=p2, scores=base_vec, cutoffs=1, no_factor_last=True)
+            _make_model_dir(pkg / "models/p3_base", proc_uid=p3, scores=[v * 2.5 for v in base_vec], cutoffs=1, no_factor_last=True)
+
+            # Same UUID@version with differing content + 0 DQI + Measured+Secondary enum contradiction
+            bad_ex = [
+                {
+                    "@dataSetInternalID": "1",
+                    "exchangeDirection": "Input",
+                    "meanAmount": "1.0",
+                    "resultingAmount": "1.0",
+                    "dataDerivationTypeStatus": "Measured",
+                    "dataSourceType": "Secondary",
+                    "referenceToFlowDataSet": {"@refObjectId": "f1", "@version": "01.01.000"},
+                }
+            ]
+            _write_json(pkg / "evidence/runs/a/proc.json", _make_process(p1, "01.01.000", name="V1", has_dqi=False, exchanges=bad_ex))
+            _write_json(pkg / "evidence/runs/b/proc.json", _make_process(p1, "01.01.000", name="V2 conflict", has_dqi=False))
+            _write_json(
+                pkg / "manifest.json",
+                {
+                    "schema": "lca-delivery-pkg/1",
+                    "products": [{"id": "P1"}, {"id": "P2"}, {"id": "P3"}, {"id": "P4"}],
+                    "models": [
+                        {"case": "p1_base", "product": "P1", "directory": "models/p1_base", "role": "baseline", "stage": "plant", "scenario": "base"},
+                        {"case": "p1_alt", "product": "P1", "directory": "models/p1_alt", "role": "alternative", "stage": "plant", "scenario": "low_carbon"},
+                        {"case": "p2_base", "product": "P2", "directory": "models/p2_base", "role": "baseline", "stage": "plant", "scenario": "base"},
+                        {"case": "p3_base", "product": "P3", "directory": "models/p3_base", "role": "baseline", "stage": "plant", "scenario": "base"},
+                    ],
+                    "declared_claims": [
+                        {
+                            "id": "C1",
+                            "claim_text": "Claim with forbidden and missing refs",
+                            "products": ["P1"],
+                            "evidence_refs": ["self_eval/draft.md", "evidence/missing.pdf"],
+                        }
+                    ],
+                },
+            )
+            rep = fa.run_audit(package=pkg)
+            self.assertFalse(rep["ok"])
+            ecodes = {e["code"] for e in rep["errors"]}
+            wcodes = {w["code"] for w in rep["warnings"]}
+            self.assertEqual(ecodes, {"tidas_uuid_version_conflict", "claim_ref_forbidden", "claim_ref_missing"})
+            self.assertEqual(
+                wcodes,
+                {
+                    "zero_dqi_coverage",
+                    "measured_secondary_conflict",
+                    "identical_product_vectors",
+                    "exact_linear_scaling",
+                    "scenario_opposite_axis_changes",
+                },
+            )
+            self.assertEqual(rep["facts"]["products_undelivered"], ["P4"])
+            self.assertEqual(rep["facts"]["cutoffs_range"], [1, 2])
+            self.assertEqual(rep["facts"]["zero_axes"].get("Water use"), ["no_factor"])
+            self.assertEqual(rep["facts"]["scenario_opposite_axis_changes"][0]["climate_delta_pct"], -1.0)
+            self.assertEqual(rep["facts"]["scenario_opposite_axis_changes"][0]["opposite_axes"][0]["delta_pct"], 3.0)
+
+            facts_out = Path(td) / "self_eval/facts.json"
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = fa.main(["--package", str(pkg), "--facts-out", str(facts_out), "--markdown", "--strict"])
+            self.assertEqual(rc, 1)
+            self.assertIn("Observations", buf.getvalue())
+            self.assertTrue(facts_out.is_file())
+            self.assertEqual(facts_out.stat().st_mode & 0o777, 0o600)
+
+    @patch.object(fa, "_resolve_method_names_best_effort", return_value={})
+    def test_offline_climate_identity_and_comparable_scenarios(self, _names):
+        with tempfile.TemporaryDirectory() as td:
+            pkg = Path(td)
+            base = dict(product="P", stage="plant", role="baseline", directory="base", scenario="base")
+            alt = dict(base, role="alternative", directory="alt", scenario="alt")
+            _make_model_dir(pkg / "base", proc_uid="p", subcategory_first=True)
+
+            def audit(rows):
+                _write_json(pkg / "manifest.json", {"models": rows, "products": [{"id": "P"}]})
+                report = fa.run_audit(package=pkg)
+                self.assertTrue(report["ok"], report["errors"])
+                return report["facts"]
+
+            def write_alt(**kwargs):
+                _make_model_dir(pkg / "alt", proc_uid="q", scores=[9, .3, 1e-6, 5, 1e-4, 2],
+                                subcategory_first=True, **kwargs)
+
+            write_alt()
+            result = audit([alt, base])
+            self.assertEqual(result["scenario_pairs_compared"], 1)
+            self.assertEqual(result["scenario_opposite_axis_changes"][0]["climate_delta_pct"], -10)
+            self.assertEqual(audit([base, dict(alt, role="component")])["scenario_pairs_compared"], 0)
+            for rows, reason in [
+                ([dict(base, role="proxy"), alt], "no_baseline"),
+                ([dict(base, role=""), alt], "no_baseline"),
+                ([base, dict(alt, stage="intermediate")], "incompatible_basis"),
+                ([base, dict(alt, stage="")], "incomplete_basis"),
+            ]:
+                self.assertEqual(audit(rows)["scenarios_skipped"], {reason: ["alt"]})
+            _make_model_dir(pkg / "second", proc_uid="r", subcategory_first=True)
+            self.assertEqual(audit([base, alt, dict(base, directory="second")])["scenarios_skipped"],
+                             {"ambiguous_baseline": ["alt"]})
+            for change in ({"unit": "t"}, {"demand": 1000}):
+                write_alt(**change)
+                self.assertEqual(audit([base, alt])["scenarios_skipped"], {"incompatible_basis": ["alt"]})
+            write_alt(climate_version="02.00.000")
+            self.assertEqual(audit([base, alt])["scenarios_skipped"], {"unverified_climate_total": ["alt"]})
+            _make_model_dir(pkg / "base", proc_uid="p", subcategory_first=True, climate_version="02.00.000")
+            self.assertEqual(audit([base, alt])["scenarios_skipped"], {"unverified_climate_total": ["alt"]})
+
+    def test_declared_missing_case_not_masked_by_same_product_or_auxiliary(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for name in ("base", "alt", "aux"):
+                _make_model_dir(root / name, proc_uid=name)
+            (root / "base/result.json").unlink()
+            products = [{"id": "P"}, {"id": "unmodeled"}]
+            models = [dict(directory="base", product="P", role="baseline"),
+                      dict(directory="alt", product="P", role="alternative"),
+                      dict(directory="aux", product="AUX", role="component")]
+            _write_json(root / "manifest.json", dict(products=products, models=models))
+            plan = _write_json(root / "plan.json", dict(products=products, expected_models=models))
+            for args, scope in [(["--package", str(root)], "manifest.products"),
+                                (["--root", str(root), "--plan", str(plan)], "plan.products")]:
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(fa.main([*args, "--strict"]), 1)
+                report = json.loads(out.getvalue())
+                self.assertFalse(report["ok"])
+                self.assertEqual(len(report["errors"]), 1)
+                self.assertIn("result.json", report["errors"][0]["detail"])
+                facts = report["facts"]
+                self.assertEqual((facts["models_count"], facts["models_declared"]), (2, 3))
+                self.assertEqual(facts["products_scope"], scope)
+                self.assertEqual(facts["products_modeled"], 1)
+                self.assertEqual(facts["products_outside_scope"], ["AUX"])
+                self.assertEqual(facts["products_undelivered"], ["unmodeled"])
+                self.assertIn(scope, fa._render_markdown(report))
+            _write_json(plan, dict(products=products, expected_models=[]))
+            self.assertTrue(fa.run_audit(root=root, plan_path=plan)["ok"])
+
+    def test_near_scaling_and_different_method_versions_are_not_exact(self):
+        with tempfile.TemporaryDirectory() as td:
+            pkg = Path(td)
+            _make_model_dir(pkg / "a", proc_uid="a")
+            models = [dict(directory=x, product=x, role="baseline", stage="plant") for x in ("a", "b")]
+            _write_json(pkg / "manifest.json", dict(models=models))
+            for change in ({"scores": [10, .20001, 1e-6, 5, 1e-4, 2]}, {"climate_version": "02.00.000"}):
+                _make_model_dir(pkg / "b", proc_uid="b", **change)
+                report = fa.run_audit(package=pkg)
+                self.assertTrue(report["ok"])
+                self.assertFalse(report["facts"]["identical_product_vectors"])
+                self.assertFalse(report["facts"]["exact_linear_scaling"])
+            # 1e-15 floating-point roundoff must classify as identical, not linear scaling with ratio 1
+            _make_model_dir(pkg / "b", proc_uid="b", scores=[10.0 + 1e-14, 0.2, 1e-6, 5.0, 1e-4, 2.0])
+            rep_fp = fa.run_audit(package=pkg)
+            self.assertTrue(rep_fp["ok"])
+            self.assertEqual(rep_fp["facts"]["identical_product_vectors"], ["a == b"])
+            self.assertEqual(rep_fp["facts"]["exact_linear_scaling"], [])
+
+    def test_workspace_mode_and_safety_guards(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            proj = root / "firm"
+            p1 = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+            _make_model_dir(proj / "runs/t1/work/m1", proc_uid=p1)
+            _write_json(proj / "runs/t1/refs/p1.json", _make_process(p1, "01.01.000", has_dqi=True))
+            plan = _write_json(
+                proj / "plan.json",
+                {
+                    "products": [{"id": "P1", "unit": "kg"}],
+                    "tasks": {"t1": {"role": "active", "label": "s0"}},
+                    "expected_models": [{"directory": "runs/t1/work/m1", "product": "P1", "role": "baseline", "stage": "plant", "scenario": "base"}],
+                    "supplements": ["summary.md"],
+                    "declared_claims": [
+                        {
+                            "id": "C1",
+                            "claim_text": "Valid workspace refs",
+                            "products": ["P1"],
+                            "evidence_refs": ["runs/t1/refs/p1.json", "notes/supplements/summary.md", "runs/t1/work/m1"],
+                        }
+                    ],
+                },
+            )
+            rep = fa.run_audit(root=proj, plan_path=plan)
+            self.assertTrue(rep["ok"], rep)
+            self.assertEqual(rep["warnings"], [])
+
+            # Symlinked --facts-out target AND intermediate symlink ancestor both rejected cleanly
+            outside_dir = root / "outside_dir"
+            (outside_dir / "sub").mkdir(parents=True)
+            outside = outside_dir / "outside.json"
+            outside.write_text("{}", encoding="utf-8")
+            link = root / "facts-link.json"
+            link.symlink_to(outside)
+            dir_link = root / "linked_out"
+            dir_link.symlink_to(outside_dir)
+            for bad_out in (link, dir_link / "sub/facts.json"):
+                err = io.StringIO()
+                with redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+                    fa.main(["--root", str(proj), "--plan", str(plan), "--facts-out", str(bad_out)])
+                self.assertEqual(cm.exception.code, 2)
+
+            # Nonexistent file under a valid model dir must NOT be masked as valid
+            bad_plan = _write_json(
+                proj / "bad_plan.json",
+                {
+                    "products": [{"id": "P1", "unit": "kg"}],
+                    "tasks": {"t1": {"role": "active", "label": "s0"}},
+                    "expected_models": [{"directory": "runs/t1/work/m1", "product": "P1", "role": "baseline", "stage": "plant", "scenario": "base"}],
+                    "declared_claims": [
+                        {"id": "C_BAD", "claim_text": "ghost file", "products": ["P1"], "evidence_refs": ["runs/t1/work/m1/ghost.pdf"]}
+                    ],
+                },
+            )
+            bad_rep = fa.run_audit(root=proj, plan_path=bad_plan)
+            self.assertFalse(bad_rep["ok"])
+            self.assertEqual({e["code"] for e in bad_rep["errors"]}, {"claim_ref_missing"})
+
+            # Intermediate symlink on enterprise/ directory rejected during registry discovery
+            (proj / "enterprise").symlink_to(outside_dir)
+            with self.assertRaisesRegex(ValueError, "Symlink rejected"):
+                fa.run_audit(root=proj, plan_path=plan)
+
+    def test_asymmetric_zero_axis_not_flagged_as_identical_or_linear(self):
+        with tempfile.TemporaryDirectory() as td:
+            pkg = Path(td) / "pkg"
+            p1 = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+            p2 = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+            # Identical on first 5 axes, but 6th axis is 0.0 vs 100.0 -> must NOT be flagged identical/linear
+            _make_model_dir(pkg / "models/p1", proc_uid=p1, scores=[10.0, 0.2, 1e-6, 5.0, 1e-4, 0.0])
+            _make_model_dir(pkg / "models/p2", proc_uid=p2, scores=[10.0, 0.2, 1e-6, 5.0, 1e-4, 100.0])
+            _write_json(
+                pkg / "manifest.json",
+                {
+                    "schema": "lca-delivery-pkg/1",
+                    "products": [{"id": "P1"}, {"id": "P2"}],
+                    "models": [
+                        {"case": "p1", "product": "P1", "directory": "models/p1", "role": "baseline", "stage": "plant", "scenario": "base"},
+                        {"case": "p2", "product": "P2", "directory": "models/p2", "role": "baseline", "stage": "plant", "scenario": "base"},
+                    ],
+                    "declared_claims": [],
+                },
+            )
+            rep = fa.run_audit(package=pkg)
+            self.assertTrue(rep["ok"])
+            self.assertEqual(rep["facts"]["identical_product_vectors"], [])
+            self.assertEqual(rep["facts"]["exact_linear_scaling"], [])
 
 
 if __name__ == "__main__":

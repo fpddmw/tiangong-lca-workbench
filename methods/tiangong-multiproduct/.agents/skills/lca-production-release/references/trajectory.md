@@ -4,15 +4,15 @@
 
 ## Codex 主会话与子代理
 
-子代理在交接里记自己的 `thread_id` 和派发时告知的 `parent_thread_id`。主会话在根目录执行：
+子代理在交接里记自己的 `thread_id` 和派发时告知的 `parent_thread_id`。企业主对话留在 `work/` 内完成研究与交付计划，归档快照由仓根操作者侧显式传入该企业主对话 ID 与对应 `TIANGONG_LCA_PROJECTS_DIR` 执行：
 
 ```sh
 # 仓根操作者侧执行（隔离运行区查状态直接用 bin/lca-work project status firm）
-python3 infra/bin/trace.py capture firm t0 --task a --task b --note '按初始边界合并'
+python3 infra/bin/trace.py capture firm t0 --thread "$MAIN_ID" --task a --task b --note '按初始边界合并'
 python3 infra/bin/project.py status firm
 ```
 
-默认用当前 `CODEX_THREAD_ID`，从项目创建时间起读取选中线程的本机记录。交接里的父线程与当前线程匹配时，继续核对原生记录中的父子关系。也可显式指定 `--thread "$MAIN_ID" --agent "a=$A_ID" --agent "b=$B_ID"` 代替上面的任务选择。子线程独立的 ID 对应原生记录的 `id`，根会话的 `session_id` 可能被多个子线程共享。
+未传 `--thread` 时工具才会回退读取当前终端的 `CODEX_THREAD_ID`，因此多企业并发或由外层代理触发归档时**必须显式传入 `--thread "$MAIN_ID"`**，避免误采外层线程。从项目创建时间起读取选中线程的本机记录。交接里的父线程与该主线程匹配时，继续核对原生记录中的父子关系。也可显式指定 `--thread "$MAIN_ID" --agent "a=$A_ID" --agent "b=$B_ID"` 代替上面的任务选择。子线程独立的 ID 对应原生记录的 `id`，根会话的 `session_id` 可能被多个子线程共享。
 
 旧会话续做时，先把 t0 归档。新证据放新文件，给原作者明确的修订范围。用新标签保留 t1。下例只让 A 续做，B 只提供原有依据，时间应在追加工作前取得。
 

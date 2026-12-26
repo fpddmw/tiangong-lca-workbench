@@ -502,21 +502,14 @@ def _tidas_identity_and_digest(raw_bytes):
     return None
 
 
-def _find_tidas_conflicts_in_dir(root_dir):
+def _collect_tidas_conflicts(entries):
     seen = {}
-    root = Path(root_dir)
-    if not root.is_dir():
-        return []
-    for path in sorted(root.rglob("*.json")):
-        if path.is_symlink() or not path.is_file():
-            continue
-        ident = _tidas_identity_and_digest(path.read_bytes())
+    for rel, raw_bytes in entries:
+        ident = _tidas_identity_and_digest(raw_bytes)
         if ident is None:
             continue
         key, canon_sha = ident
-        seen.setdefault(key, {}).setdefault(canon_sha, []).append(
-            path.relative_to(root).as_posix()
-        )
+        seen.setdefault(key, {}).setdefault(canon_sha, []).append(rel)
     conflicts = []
     for (kind, uid, ver), variants in sorted(seen.items()):
         if len(variants) > 1:
@@ -528,6 +521,104 @@ def _find_tidas_conflicts_in_dir(root_dir):
                 )
             )
     return conflicts
+
+
+def _find_tidas_conflicts_in_dir(root_dir):
+    root = Path(root_dir)
+    if not root.is_dir():
+        return []
+    entries = (
+        (path.relative_to(root).as_posix(), path.read_bytes())
+        for path in sorted(root.rglob("*.json"))
+        if not path.is_symlink() and path.is_file()
+    )
+    return _collect_tidas_conflicts(entries)
+
+
+_BARE_WORK_MODEL_FILES = {
+    "prepared.json",
+    "result.json",
+    "calc_lcia.json",
+    "lcia_25.json",
+    "lcia.json",
+    "values.json",
+    "contributions.json",
+    "prepare_request.json",
+}
+
+
+def _collect_model_file_sets(obj, plan, *, include_unassigned=False):
+    """Partition archived model files into active exported triplets vs suppressed unassigned dirs."""
+    expected_map = {
+        (row["label"], row["directory"]): row
+        for row in plan.get("expected_models", [])
+        if isinstance(row, dict) and row.get("label") and row.get("directory")
+    }
+    has_explicit_expected = bool(expected_map)
+    expected_dirs_by_label = {}
+    expected_claimed_files = set()
+    for row in plan.get("expected_models", []):
+        if not isinstance(row, dict) or not row.get("label") or not row.get("directory"):
+            continue
+        rlbl = row["label"]
+        expected_dirs_by_label.setdefault(rlbl, set()).add(row["directory"].rstrip("/"))
+        if row.get("values"):
+            expected_claimed_files.add((rlbl, row["values"]))
+        for dep in row.get("dependencies", []):
+            if isinstance(dep, dict) and dep.get("label") and dep.get("path"):
+                expected_claimed_files.add((dep["label"], dep["path"]))
+
+    suppressed_files = set()
+    exported_triplets = set()
+    exported_model_dirs = set()
+    for m in obj.get("models", []):
+        label = m["label"]
+        directory = m["directory"]
+        layout = m["layout"]
+        row = expected_map.get((label, directory))
+        if has_explicit_expected and row is None and not include_unassigned:
+            dir_norm = directory.rstrip("/")
+            prefix = dir_norm + "/"
+            parts = Path(dir_norm).parts
+            exp_dirs = expected_dirs_by_label.get(label, set())
+            is_ancestor = any(ed == dir_norm or ed.startswith(prefix) for ed in exp_dirs)
+            label_files = obj.get("files", {}).get(label, {})
+            if len(parts) >= 4 and not is_ancestor:
+                for rel in label_files:
+                    if rel.startswith(prefix) and (label, rel) not in expected_claimed_files:
+                        suppressed_files.add((label, rel))
+            else:
+                out_prefix = prefix + "output/"
+                for rel in label_files:
+                    if (label, rel) in expected_claimed_files:
+                        continue
+                    if rel.startswith(out_prefix):
+                        suppressed_files.add((label, rel))
+                    elif rel.startswith(prefix):
+                        tail = rel[len(prefix):]
+                        if "/" not in tail and tail in _BARE_WORK_MODEL_FILES:
+                            suppressed_files.add((label, rel))
+            continue
+        if m.get("missing"):
+            continue
+        exported_model_dirs.add(_strip_dot_slash(directory))
+        if layout == "native":
+            triplets = (
+                directory + "/output/prepared.json",
+                directory + "/output/result.json",
+                directory + "/calc_lcia.json",
+            )
+        else:
+            triplets = (
+                directory + "/prepared.json",
+                directory + "/result.json",
+                directory + "/lcia_25.json",
+            )
+        for rel in triplets:
+            exported_triplets.add((label, rel))
+        if row and row.get("values"):
+            exported_triplets.add((label, row["values"]))
+    return expected_map, suppressed_files, exported_triplets, exported_model_dirs
 
 
 def _strip_dot_slash(raw):
@@ -569,44 +660,73 @@ def _is_path_like_ref(ref):
     return "/" in base or bool(_CLAIM_PATH_SUFFIX_RE.search(base))
 
 
-def _check_claim_refs_in_staged(
-    claims, staged, exported_model_dirs, exported_model_relpaths, excluded_paths
+def _evaluate_claim_refs(
+    claims,
+    *,
+    exported_model_dirs,
+    exported_model_relpaths,
+    excluded_paths,
+    exists_fn,
 ):
     missing = []
     restricted_hits = []
-    staged_resolved = staged.resolve()
+    forbidden_hits = []
     for claim in claims:
-        cid = claim["id"]
-        for raw_ref in claim.get("evidence_refs", []):
-            if not _is_path_like_ref(raw_ref):
+        if not isinstance(claim, dict):
+            continue
+        cid = str(claim.get("id") or "?")
+        for raw_ref in claim.get("evidence_refs") or []:
+            if not isinstance(raw_ref, str) or not _is_path_like_ref(raw_ref):
                 continue
             raw_path = raw_ref.split("#", 1)[0].strip()
+            if _is_self_eval_or_opinion(raw_path):
+                forbidden_hits.append(f"{cid}:{raw_ref}")
+                continue
             if Path(raw_path).is_absolute() or ".." in Path(raw_path).parts:
                 missing.append(f"{cid}:{raw_ref}")
                 continue
             norm = _strip_dot_slash(raw_path)
-            if norm in excluded_paths or norm.removeprefix("evidence/") in excluded_paths:
+            if (
+                norm in excluded_paths
+                or norm.removeprefix("evidence/") in excluded_paths
+                or norm.removeprefix("notes/supplements/") in excluded_paths
+            ):
                 restricted_hits.append(f"{cid}:{raw_ref}")
                 continue
             if norm in exported_model_dirs or norm in exported_model_relpaths:
                 continue
-            candidates = (
-                staged / norm,
-                staged / "evidence" / norm,
-                staged / "notes" / "supplements" / norm,
-            )
-            matched = False
-            for c in candidates:
-                try:
-                    c.resolve().relative_to(staged_resolved)
-                except ValueError:
-                    continue
-                if not c.is_symlink() and c.exists():
-                    matched = True
-                    break
-            if matched:
+            if exists_fn(norm):
                 continue
             missing.append(f"{cid}:{raw_ref}")
+    return missing, restricted_hits, forbidden_hits
+
+
+def _check_claim_refs_in_staged(
+    claims, staged, exported_model_dirs, exported_model_relpaths, excluded_paths
+):
+    staged_resolved = staged.resolve()
+
+    def _exists_in_staged(norm):
+        for c in (
+            staged / norm,
+            staged / "evidence" / norm,
+            staged / "notes" / "supplements" / norm,
+        ):
+            try:
+                c.resolve().relative_to(staged_resolved)
+            except ValueError:
+                continue
+            if not c.is_symlink() and c.exists():
+                return True
+        return False
+
+    missing, restricted_hits, _ = _evaluate_claim_refs(
+        claims,
+        exported_model_dirs=exported_model_dirs,
+        exported_model_relpaths=exported_model_relpaths,
+        excluded_paths=excluded_paths,
+        exists_fn=_exists_in_staged,
+    )
     return missing, restricted_hits
 
 
@@ -646,73 +766,106 @@ def _plan_advisories(plan, p=None, assembled=None):
                 "(non-blocking; disclose unresolved items in release.limitations / README if still open at delivery)"
             )
         if isinstance(assembled, dict):
-            seen_tidas = {}
-            all_archived = set()
+            restricted_by_path, restricted_by_sha, _ = _collect_restricted_registry(
+                proj_path, assembled
+            )
+
+            def _is_restricted(rel, file_sha):
+                norm = Path(rel).as_posix().lstrip("./")
+                return norm in restricted_by_path or file_sha.lower() in restricted_by_sha
+
+            _, suppressed_files, exported_triplets, exported_model_dirs = (
+                _collect_model_file_sets(assembled, plan, include_unassigned=False)
+            )
+            skip_evidence = suppressed_files | exported_triplets
+            exported_model_relpaths = {_strip_dot_slash(rel) for _, rel in exported_triplets}
+            excluded_paths = set()
+            exportable_evidence = {}
+            tidas_entries = []
             for lbl, fmap in sorted(assembled.get("files", {}).items()):
                 for rel, digest_hex in sorted(fmap.items()):
-                    all_archived.add(rel)
-                    if not rel.lower().endswith(".json") or _is_self_eval_or_opinion(rel):
+                    if (lbl, rel) in skip_evidence:
                         continue
-                    blob = proj_path / "trajectory/_files" / digest_hex
-                    if not blob.is_file():
+                    if _is_self_eval_or_opinion(rel) or rel.lower().endswith(".jsonl"):
                         continue
-                    ident = _tidas_identity_and_digest(blob.read_bytes())
-                    if ident is not None:
-                        key, csha = ident
-                        seen_tidas.setdefault(key, {}).setdefault(csha, []).append(rel)
-            tidas_conflicts = [
-                f"{kind}:{uid}@{ver}"
-                for (kind, uid, ver), variants in sorted(seen_tidas.items())
-                if len(variants) > 1
-            ]
-            if tidas_conflicts:
-                preview = ", ".join(tidas_conflicts[:5])
-                suffix = f" (+{len(tidas_conflicts) - 5} more)" if len(tidas_conflicts) > 5 else ""
-                advisories.append(
-                    f"{len(tidas_conflicts)} conflicting TIDAS UUID@version dataset(s) across archived files: {preview}{suffix} "
-                    "(export-pkg will reject duplicate UUID@version with differing content)"
-                )
-            for lbl in plan.get("materials", []):
+                    if _is_restricted(rel, digest_hex):
+                        excluded_paths.add(_strip_dot_slash(rel))
+                        continue
+                    if rel in exportable_evidence:
+                        if exportable_evidence[rel] == digest_hex:
+                            continue
+                        eff_rel = f"{lbl}/{rel}"
+                    else:
+                        exportable_evidence[rel] = digest_hex
+                        eff_rel = rel
+                    if rel.lower().endswith(".json"):
+                        blob = proj_path / "trajectory/_files" / digest_hex
+                        if blob.is_file() and not blob.is_symlink():
+                            tidas_entries.append((eff_rel, blob.read_bytes()))
+            for lbl in reversed(plan.get("materials", [])):
                 m_path = proj_path / "trajectory" / lbl / "manifest.json"
                 if m_path.is_file() and not m_path.is_symlink():
                     m_files = read(m_path).get("files", {})
                     for ef in ENTERPRISE_EXPORT_FILES:
-                        if ef in m_files:
-                            all_archived.add(ef)
-            exp_dirs = {
-                row["directory"].rstrip("/")
-                for row in plan.get("expected_models", [])
-                if isinstance(row, dict) and row.get("directory")
-            }
-            sup_names = set(plan.get("supplements", []))
-            missing_refs = []
-            for claim in plan.get("declared_claims", []):
-                if not isinstance(claim, dict):
+                        if ef not in m_files or ef in exportable_evidence:
+                            continue
+                        ef_sha = m_files[ef]
+                        if _is_restricted(ef, ef_sha):
+                            excluded_paths.add(_strip_dot_slash(ef))
+                            continue
+                        exportable_evidence[ef] = ef_sha
+            tidas_conflicts = _collect_tidas_conflicts(tidas_entries)
+            if tidas_conflicts:
+                preview = ", ".join(f"{c['kind']}:{c['id']}" for c in tidas_conflicts[:5])
+                suffix = f" (+{len(tidas_conflicts) - 5} more)" if len(tidas_conflicts) > 5 else ""
+                advisories.append(
+                    f"{len(tidas_conflicts)} conflicting TIDAS UUID@version dataset(s) in exportable package scope: {preview}{suffix} "
+                    "(export-pkg will reject duplicate UUID@version with differing content)"
+                )
+            allowed_supplements = set()
+            for sup_name in plan.get("supplements", []):
+                if not isinstance(sup_name, str) or _is_self_eval_or_opinion(sup_name):
                     continue
-                cid = str(claim.get("id") or "?")
-                for raw_ref in claim.get("evidence_refs") or []:
-                    if not isinstance(raw_ref, str) or not _is_path_like_ref(raw_ref):
-                        continue
-                    raw_path = raw_ref.split("#", 1)[0].strip()
-                    if _is_self_eval_or_opinion(raw_path):
-                        missing_refs.append(f"{cid}:{raw_ref} (self_eval forbidden)")
-                        continue
-                    if Path(raw_path).is_absolute() or ".." in Path(raw_path).parts:
-                        missing_refs.append(f"{cid}:{raw_ref}")
-                        continue
-                    norm = _strip_dot_slash(raw_path)
-                    stripped = norm.removeprefix("evidence/")
-                    if (
-                        norm in ("models", "evidence", "notes", "notes/README.md")
-                        or norm in all_archived
-                        or stripped in all_archived
-                        or norm in exp_dirs
-                        or stripped in exp_dirs
-                        or norm.removeprefix("notes/supplements/") in sup_names
-                        or any(a.startswith(stripped + "/") for a in all_archived)
-                    ):
-                        continue
-                    missing_refs.append(f"{cid}:{raw_ref}")
+                sup_sha = (plan.get("sealed_supplements") or {}).get(sup_name, "")
+                if not sup_sha:
+                    sup_path = proj_path / sup_name
+                    if sup_path.is_file() and not sup_path.is_symlink():
+                        sup_sha = digest(sup_path)
+                if _is_restricted(sup_name, sup_sha):
+                    excluded_paths.add(_strip_dot_slash(sup_name))
+                else:
+                    allowed_supplements.add(sup_name)
+            evidence_set = set(exportable_evidence)
+
+            def _exists_in_plan(norm):
+                stripped = norm.removeprefix("evidence/")
+                return (
+                    norm in ("models", "evidence", "notes", "notes/README.md")
+                    or norm in evidence_set
+                    or stripped in evidence_set
+                    or norm.removeprefix("notes/supplements/") in allowed_supplements
+                    or any(a.startswith(stripped + "/") for a in evidence_set)
+                )
+
+            missing_refs, restricted_refs, forbidden_refs = _evaluate_claim_refs(
+                plan.get("declared_claims", []),
+                exported_model_dirs=exported_model_dirs,
+                exported_model_relpaths=exported_model_relpaths,
+                excluded_paths=excluded_paths,
+                exists_fn=_exists_in_plan,
+            )
+            if forbidden_refs:
+                preview = ", ".join(forbidden_refs[:5])
+                suffix = f" (+{len(forbidden_refs) - 5} more)" if len(forbidden_refs) > 5 else ""
+                advisories.append(
+                    f"{len(forbidden_refs)} declared_claims evidence_refs point to forbidden self_eval/opinion artifact(s): {preview}{suffix}"
+                )
+            if restricted_refs:
+                preview = ", ".join(restricted_refs[:5])
+                suffix = f" (+{len(restricted_refs) - 5} more)" if len(restricted_refs) > 5 else ""
+                advisories.append(
+                    f"{len(restricted_refs)} declared_claims evidence_refs point to excluded restricted source(s): {preview}{suffix}"
+                )
             if missing_refs:
                 preview = ", ".join(missing_refs[:5])
                 suffix = f" (+{len(missing_refs) - 5} more)" if len(missing_refs) > 5 else ""
@@ -1175,61 +1328,14 @@ def export_package(
         (staged / "notes").mkdir(exist_ok=True)
 
         # 1. Models (handle both native and flat layouts)
-        expected_map = {
-            (row["label"], row["directory"]): row
-            for row in plan.get("expected_models", [])
-        }
+        expected_map, suppressed_model_files, _, exported_model_dirs = (
+            _collect_model_file_sets(obj, plan, include_unassigned=include_unassigned)
+        )
         has_explicit_expected = bool(expected_map)
-        expected_dirs_by_label = {}
-        expected_claimed_files = set()
-        for row in plan.get("expected_models", []):
-            rlbl = row["label"]
-            expected_dirs_by_label.setdefault(rlbl, set()).add(row["directory"].rstrip("/"))
-            if row.get("values"):
-                expected_claimed_files.add((rlbl, row["values"]))
-            for dep in row.get("dependencies", []):
-                if isinstance(dep, dict) and dep.get("label") and dep.get("path"):
-                    expected_claimed_files.add((dep["label"], dep["path"]))
-
-        _BARE_WORK_MODEL_FILES = {
-            "prepared.json",
-            "result.json",
-            "calc_lcia.json",
-            "lcia_25.json",
-            "lcia.json",
-            "values.json",
-            "contributions.json",
-            "prepare_request.json",
-        }
         used_case_ids = set()
         exported_model_files = set()
         manifest_models = []
         excluded_unassigned = []
-
-        def _suppress_unassigned_files(ulabel, udir):
-            dir_norm = udir.rstrip("/")
-            prefix = dir_norm + "/"
-            parts = Path(dir_norm).parts
-            exp_dirs = expected_dirs_by_label.get(ulabel, set())
-            is_ancestor = any(
-                ed == dir_norm or ed.startswith(prefix) for ed in exp_dirs
-            )
-            label_files = obj.get("files", {}).get(ulabel, {})
-            if len(parts) >= 4 and not is_ancestor:
-                for rel in label_files:
-                    if rel.startswith(prefix) and (ulabel, rel) not in expected_claimed_files:
-                        exported_model_files.add((ulabel, rel))
-            else:
-                out_prefix = prefix + "output/"
-                for rel in label_files:
-                    if (ulabel, rel) in expected_claimed_files:
-                        continue
-                    if rel.startswith(out_prefix):
-                        exported_model_files.add((ulabel, rel))
-                    elif rel.startswith(prefix):
-                        tail = rel[len(prefix):]
-                        if "/" not in tail and tail in _BARE_WORK_MODEL_FILES:
-                            exported_model_files.add((ulabel, rel))
 
         for m in obj.get("models", []):
             label = m["label"]
@@ -1237,7 +1343,6 @@ def export_package(
             layout = m["layout"]
             row = expected_map.get((label, directory))
             if has_explicit_expected and row is None and not include_unassigned:
-                _suppress_unassigned_files(label, directory)
                 entry_ex = dict(
                     label=label,
                     directory=directory,
@@ -1368,12 +1473,13 @@ def export_package(
             manifest_models.append(model_entry)
 
         # 2. Evidence (admitted non-model frozen files, excluding restricted & self_eval)
+        skip_evidence_files = exported_model_files | suppressed_model_files
         excluded_restricted = []
         seen_excluded = set()
         written_evidence = {}
         for label in sorted(obj.get("files", {})):
             for rel, expected_sha in sorted(obj["files"][label].items()):
-                if (label, rel) in exported_model_files:
+                if (label, rel) in skip_evidence_files:
                     continue
                 if _is_self_eval_or_opinion(rel):
                     continue
@@ -1511,6 +1617,7 @@ def export_package(
         raw_session_sha256 = {}
         sanitized_events = []
         timeline_coverages = set()
+        seen_event_coords = set()
         for label in plan.get("timeline", []):
             m_path, m = snapshot(p, label)
             ev_path = safe(m_path.parent, "events.jsonl")
@@ -1525,10 +1632,36 @@ def export_package(
                 if isinstance(c, dict) and c.get("session")
             }
             fallback_at = m.get("created", "")
+            snap_coord_counts = {}
             for line in ev_path.read_text(encoding="utf-8").splitlines():
                 if not line.strip():
                     continue
                 row = json.loads(line)
+                if isinstance(row, dict):
+                    sess = row.get("session")
+                    src = row.get("source")
+                    ln = row.get("line")
+                    if (
+                        isinstance(sess, str)
+                        and sess
+                        and isinstance(src, str)
+                        and src
+                        and type(ln) is int
+                    ):
+                        ev_meta = row.get("evidence")
+                        raw_inv = (
+                            ev_meta.get("invocation_ref")
+                            if isinstance(ev_meta, dict)
+                            else None
+                        )
+                        inv_ref = raw_inv if isinstance(raw_inv, str) and raw_inv else None
+                        base_coord = (sess, src, ln, inv_ref)
+                        occ = snap_coord_counts.get(base_coord, 0)
+                        snap_coord_counts[base_coord] = occ + 1
+                        coord = (*base_coord, occ)
+                        if coord in seen_event_coords:
+                            continue
+                        seen_event_coords.add(coord)
                 norm = _normalize_history_event(
                     row,
                     version_str=version,
@@ -1578,16 +1711,6 @@ def export_package(
             plan.get("declared_claims", []), valid_product_ids
         )
         exported_model_relpaths = {_strip_dot_slash(rel) for _, rel in exported_model_files}
-        exported_model_dirs = {
-            _strip_dot_slash(m["directory"])
-            for m in obj.get("models", [])
-            if not m.get("missing")
-            and (
-                not has_explicit_expected
-                or include_unassigned
-                or (m["label"], m["directory"]) in expected_map
-            )
-        }
         excluded_rel_paths = {_strip_dot_slash(item["path"]) for item in excluded_restricted}
         missing_claim_refs, restricted_claim_refs = _check_claim_refs_in_staged(
             normalized_claims,
