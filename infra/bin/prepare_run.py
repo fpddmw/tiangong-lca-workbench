@@ -407,6 +407,11 @@ def sync_assets(run_dir, project_name, *, task_name="assets"):
     require((task_dir / "task.json").is_file(), f"Register task first: project.py add {project_name} {task_name} ...")
 
     skip_proj = pdir.resolve().relative_to(work.resolve()).as_posix() if is_within(pdir, work) else None
+    if skip_proj is not None:
+        require(
+            task_name == "assets",
+            "work_projects runs must use --assets-task assets so active task work/ directories cannot be overwritten",
+        )
     init_map = {r["path"]: r["sha256"] for r in run_data.get("initial_files", [])}
     mirror, skipped_links, stack = [], [], [work]
     while stack:

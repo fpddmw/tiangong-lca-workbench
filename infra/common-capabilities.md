@@ -28,7 +28,7 @@ tiangong-lca dataset model validate --input model.json --json
 ```
 
 - **单位解析链**：`flow get` → `flowProperties`（`referenceToFlowPropertyDataSet`）→ `flowproperty get` → `unitgroup get`（`units.unit[]`），不可仅凭字段名猜测。
-- **接入前检查**：链接背景过程前先跑 `process get-result --kind lci` 确认 `nonzeroCount > 0` 且无 `PROCESS_RESULT_UNAVAILABLE`；`validate` 校验完整 TIDAS 发布编目 schema，`prepare` 校验本地求解最小字段。
+- **接入前检查**：直接引用已发布背景累计清单前，先跑 `process get-result --kind lci` 确认 `nonzeroCount > 0` 且无 `PROCESS_RESULT_UNAVAILABLE`（无已发布 LCI 仅表示不能直接当作聚合背景列接入，不代表该过程缺少原始单元交换依据）；`validate` 校验完整 TIDAS 发布编目 schema，`prepare` 校验本地求解最小字段。
 - **完整性记录**：检查 `completeness` 与 `error`（有限条数或报错不等于库内无记录）；记下公开数据集的访问时间、UUID 与精确版本。
 
 ## 2. 本地模型准备、求解与结果读取

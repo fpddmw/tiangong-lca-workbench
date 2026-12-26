@@ -1,5 +1,7 @@
 # 原生会话验收
 
+> 历史合成验收记录。接手本仓先通读[研究总纲与设计决策记录](methodology.md)。下方命令保留当时的单仓路径，当前运行与归档入口见[方法运行说明](../methods/README.md)。
+
 本地合成测试取自[研究纲领第 5.1 节](research-plan.md)，新增一条 120 MWh 的支路以验证修订。全程只读写本地工程材料。没有企业实测、TIDAS 入库或足迹计算。
 
 ## 实际经过
@@ -31,7 +33,7 @@ python3 bin/trace.py show native-smoke final distillation/b3ae-case/shared-meter
 
 ## 重做一次
 
-在一个新项目里使用[生产说明](production.md)和[原生会话命令](trajectory.md)。用新项目代号防止覆盖。
+重做时请查阅现行[生产说明](../methods/README.md)和[原生会话命令](../methods/tiangong-multiproduct/.agents/skills/lca-production-release/references/trajectory.md)。用新项目代号防止覆盖。
 
 1. 主会话准备 M1 总表 1000 MWh，仅含 A 和 B。A、B 均运行 5000 小时，停机用电为零。A 平均功率 80–130 kW，B 为 90–110 kW。三项分别保存。
 2. A 作者只读 A 工况和总表。B 作者只读 B 工况。各自给出年度范围、可否排序、来源和交接。主会话合并后保存 t0。

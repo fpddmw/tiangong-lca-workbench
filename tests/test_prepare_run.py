@@ -492,8 +492,7 @@ class PrepareRunTests(unittest.TestCase):
             "docs/alignment-protocol.md",
         ):
             txt = (m1 / rel_p).read_text(encoding="utf-8")
-            checked = txt.split("## 修订记录", 1)[0] if rel_p == "docs/alignment-protocol.md" else txt
-            self.assertIsNone(re.search(r"Gate\s*[123]|一页纸决策卡|\[ALIGNMENT ECHO\]", checked), rel_p)
+            self.assertIsNone(re.search(r"Gate\s*[123]|一页纸决策卡|\[ALIGNMENT ECHO\]", txt), rel_p)
 
         # Outer proxy spec & top-level entrypoints (structural & isolation checks; do not force domain delivery terms into outer proxy spec)
         pc_path = REPO_ROOT / "docs/production-control.md"
@@ -526,28 +525,33 @@ class PrepareRunTests(unittest.TestCase):
             self.assertIn(key, rl_txt)
 
         method_meta = json.loads((m1 / "method.json").read_text(encoding="utf-8"))
-        self.assertEqual(method_meta["version"], "3.2.0")
+        self.assertEqual(method_meta["version"], "3.2.1")
 
-        ap_txt = (m1 / "docs/alignment-protocol.md").read_text(encoding="utf-8")
-        rev_rows = [ln for ln in ap_txt.split("## 修订记录", 1)[1].splitlines() if ln.startswith("| v")]
-        self.assertTrue(rev_rows and rev_rows[0].startswith("| v3.2 |"), rev_rows[:1])
+        meth_doc = (REPO_ROOT / "docs/methodology.md").read_text(encoding="utf-8")
+        self.assertIn("| v3.2", meth_doc)
 
         # Prepare M1, create multi-location scripts (work/scripts/shared.py, main, line_a), sync & capture --all-tasks
         r1 = self.root / "R_M1_AUTO"
         res = pr.prepare_run(method_id="tiangong-multiproduct", run_id="R_M1_AUTO", task_file=self.task, materials_dir=self.pub, out_dir=r1, probe_env=False)
         work, pdir = r1 / "work", Path(res["projects_dir"])
         self.assertFalse((work / "docs/production-control.md").exists())
+        self.assertFalse((work / "docs/methodology.md").exists())
         env = {"TIANGONG_LCA_PROJECTS_DIR": str(pdir)}
         for cmd in (["init", "ent", "Enterprise"], ["add", "ent", "main", "Main"], ["add", "ent", "assets", "Assets"], ["add", "ent", "line_a", "Line A"]):
             self.assertEqual(self._sh("project.py", cmd, env).returncode, 0)
         _write(work / "scripts/shared.py", "shared = 1\n")
         _write(pdir / "ent/runs/main/main.py", "main = 1\n")
+        _write(pdir / "ent/runs/main/work/in_progress.json", '{"keep": true}\n')
         _write(pdir / "ent/runs/main/refs/self_built_process.json", json.dumps({"processDataSet": {"version": "01.01.000"}}))
         _write(pdir / "ent/enterprise/db-candidates.md", "# DB Candidates\n- runs/main/refs/self_built_process.json\n")
         _write(pdir / "ent/db-candidates.md", "# DB Candidates\n- runs/main/refs/self_built_process.json\n")
         _write(pdir / "ent/runs/line_a/product.py", "line_a = 1\n")
         _write(pdir / "ent/self_eval/note.md", "INTERNAL_SELF_EVAL\n")
         pr.log_human(r1, turn=0, kind="goal_setting", minutes=1.0, summary="HUMAN_LOG_SECRET_MARKER")
+        # M1 (work_projects) must refuse --assets-task main so active task work/ cannot be wiped
+        with self.assertRaisesRegex(ValueError, "--assets-task assets"):
+            pr.sync_assets(r1, "ent", task_name="main")
+        self.assertTrue((pdir / "ent/runs/main/work/in_progress.json").is_file())
         pr.sync_assets(r1, "ent")
 
         # Synthetic Codex parent + child thread for timeline=["s0"] export check
@@ -623,6 +627,7 @@ class PrepareRunTests(unittest.TestCase):
             REPO_ROOT / "AGENTS.md",
             REPO_ROOT / "README.md",
             REPO_ROOT / "docs/production-control.md",
+            REPO_ROOT / "docs/methodology.md",
             REPO_ROOT / "docs/m1-upgrade.md",
             REPO_ROOT / "methods/README.md",
             m1 / "AGENTS.md",
@@ -677,8 +682,7 @@ class PrepareRunTests(unittest.TestCase):
                     )
                 if anchor and target.is_file() and target.suffix == ".md":
                     self.assertIn(anchor, _slugs(target.read_text(encoding="utf-8")), f"Broken anchor in {path}: {raw}")
-            # Exclude only the historical "## 修订记录" section in alignment-protocol.md
-            checked_txt = txt.split("## 修订记录", 1)[0] if path.name == "alignment-protocol.md" else txt
+            checked_txt = txt.split("#### M1 的二十条规则修订", 1)[0] if path.name == "methodology.md" else txt
             self.assertEqual(stale_re.findall(checked_txt), [], f"Stale path ref in {path}")
             if inside_m1:
                 self.assertEqual(old_cmd_re.findall(checked_txt), [], f"Stale command ref in {path}")

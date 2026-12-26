@@ -1,5 +1,7 @@
 # Method 承载与跨方法运行说明
 
+**接手本仓的方法设计、生产组织或实验主持，必须先通读[研究总纲与设计决策记录](../docs/methodology.md)。** 本页供仓库维护者和操作者查阅。准备工作区时保持各方法的信息边界。
+
 本仓将**公共技术设施与数据前景出口（`infra/`）**与**各生产方法本体（`methods/<id>/`）**物理拆开。隔离由目录结构本身保证，不造通用 Harness，不改评价仓（`tiangong-lca-evaluation`）。
 
 ## 1. 四层分工与信息获取配给原则
@@ -17,9 +19,9 @@
 
 日常多企业并发生产与跨 Method 对比实验统一遵循 [外层并发对话代理规范](../docs/production-control.md)，不拆分两套生产制度，所有投入与交互均沿用既有 `record/run.json["info_boundary"]`、`record/human_log.jsonl`、原生会话轨迹与评测仓 Layer 3 `runs.json` / `bench` 透明留痕：
 
-1. **同等初始条件与外层零介入红线**：
+1. **同等初始条件与外层代管红线**：
    - 全部 6 个 Method 接收逐字节一致的初始委托 `task.md` 与允许材料 `inputs/`；开放委托不从外部预塞死表 `products.csv`（由被测 Method 自行调研起草；仅当委托给定产品目录或跨 Method 同题面对齐需要中立公开目录时原样提供，不附分层或建模暗示）。
-   - 每家企业一个独立隔离工作区、始终续接它自己的持久化主对话；外层用户代理仅在原委托与预算内做常规批复（如“同意，按你的建议继续”）与滚动补位，**不读 Method、不替企业拆研究专题、不查或改模型、不越过企业对话另派子代理，也绝不跨 Method 泄露方法知识**。
+   - 每家企业一个独立隔离工作区、始终续接它自己的持久化主对话；外层并发代理可对照原始委托、**当前所测 Method 自身规范**与该企业自己制定的计划维护进度、提醒防遗忘、在注意力退化时触发企业自主整理与阶段归档并滚动补位，对所有被测 Method 一视同仁以消除长会话上下文噪声；**严禁跨 Method 串台泄露规则、严禁替企业做科学解答或直接改写 `work/` 内模型/报告、严禁越过企业主对话另派科研子代理**。
    - **可选 Round 2（标准化外部盲评反馈）**：将 `tiangong-lca-evaluation` 产出的独立盲评报告与 `remediation_backlog.json` 原样递回给各 Method 自己的主对话，仅附中立指令由其自主决定修订。
 2. **方法内部自治与因果归属**：
    - 凡发生在企业主对话内部的研究规划、并发探索、子代理协作、脚本核查与自质疑，全部归属当前被测 Method 本体，按实留痕。
@@ -95,8 +97,10 @@ python3 infra/bin/prepare_run.py --method generic-native \
 # 3. 记录真实人类交互（仅在真人介入/拍板时）、同步自建资产并捕获该企业主对话与原生子会话
 python3 infra/bin/prepare_run.py --log-human "$ROOT/R017" \
   --turn 0 --kind goal_setting --minutes 2.5 --summary "下发企业级多产品初始委托"
-# 其余 5 法用 --assets-task main 同步 work/ 到 main 任务（在 plan.json["expected_models"] 显式指明模型目录）；
-# M1 同步额外仓外脚本到默认 --assets-task assets：
+# 同步工作区额外资产（两类方法分开写明，禁止对 M1 传 --assets-task main 以免覆盖 runs/main/work/）：
+#   - M1 (`work_projects`)：只同步到专用可替换的 assets 任务（默认即 assets，传非 assets 会被拒绝）
+python3 infra/bin/prepare_run.py --sync-assets "$ROOT/R042" enterprise --assets-task assets
+#   - 其余 5 法 (`operator_record`)：将 work/ 镜像同步到 main 任务（并在 plan.json["expected_models"] 指明模型目录）
 python3 infra/bin/prepare_run.py --sync-assets "$ROOT/R017" enterprise --assets-task main
 (
   set -eu; export TIANGONG_LCA_PROJECTS_DIR="$RUN_PROJECTS"

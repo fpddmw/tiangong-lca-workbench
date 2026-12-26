@@ -18,8 +18,8 @@ python3 infra/bin/project.py status firm
 
 ```sh
 since=$(date -u +%FT%TZ)
-# 通过原生宿主请 A 的原作者续做并核实交付，之后执行
-python3 infra/bin/trace.py capture firm t1 --agent "a=$A_ID" --task b \
+# 通过原生宿主请 A 的原作者续做并核实交付，之后执行（并发/外层操作务必显式传 --thread "$MAIN_ID"）
+python3 infra/bin/trace.py capture firm t1 --thread "$MAIN_ID" --agent "a=$A_ID" --task b \
   --since "$since" --related-to t0 --note '新证据改变共用范围'
 python3 infra/bin/trace.py verify firm
 python3 infra/bin/trace.py show firm t0 runs/a/report.md
