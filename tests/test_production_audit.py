@@ -250,6 +250,141 @@ class ProductionCheck(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexplained"):
             rel.freeze(self.root, "v1", plan)
 
+    def test_freeze_integrity_preserves_method_name_in_table(self):
+        from production_audit import table
+
+        proj = self.root / "named_proj"
+        d = proj / "runs/one/work/base"
+        d.mkdir(parents=True)
+        ref = dict(id="mass", version="1")
+        port = dict(instanceId="1", exchangeId="1")
+        named_axis = dict(
+            id="climate_named",
+            unit="kg CO2e",
+            version="1",
+            name=[{"@xml:lang": "en", "#text": "Climate change"}],
+        )
+        prepared = dict(
+            modelHash="named_abc",
+            model=dict(
+                reference=port,
+                instances=[
+                    dict(
+                        id="1",
+                        process=ref,
+                        exchanges=[
+                            dict(id="1", unit="kg", flow=ref, direction="Output"),
+                        ],
+                    )
+                ],
+                connections=[],
+                cutoffs=[],
+            ),
+            numeric=dict(
+                a=[[0]],
+                b=[[1]],
+                c=[[2.5]],
+                views=[dict(port=port)],
+                reference=dict(unit="kg", flow=ref),
+                inventoryAxes=["air"],
+                methodAxes=[named_axis],
+                y=[1],
+            ),
+        )
+        prep_bytes = raw(prepared)
+        result = dict(
+            modelHash="named_abc",
+            preparedArtifactSha256=hashlib.sha256(prep_bytes).hexdigest(),
+            completeLciaScores=True,
+            x=[1],
+            g=[1],
+            h=[2.5],
+        )
+        items = [dict(**named_axis, amount=2.5)]
+        ledger = dict(climate_named=dict(unit="kg CO2e", version="1", amount=2.5))
+        file_map = {
+            "prepared.json": prep_bytes,
+            "result.json": raw(result),
+            "lcia_25.json": raw(items),
+            "values.json": raw(ledger),
+        }
+        for fname, content in file_map.items():
+            (d / fname).write_bytes(content)
+
+        key = d.relative_to(proj).as_posix()
+        row = dict(
+            label="s",
+            product="A",
+            directory=key,
+            stage="plant",
+            role="baseline",
+            scenario="main",
+            values=key + "/values.json",
+        )
+        plan = dict(
+            release=dict(
+                project=proj.name,
+                version="v1",
+                owner="lead",
+                table=dict(path=key + "/table.md", label="s"),
+            ),
+            timeline=["s"],
+            scope="fixture",
+            products=[{"id": "A"}],
+            tasks=dict(
+                one=dict(
+                    role="active", label="s", reason="x", products=["A"], depends_on=[]
+                )
+            ),
+            expected_models=[row],
+        )
+        inspected = inspect(file_map.__getitem__, "flat", ledger, method_names={})
+        table_text = table({key: {**inspected, **row}})
+        self.assertIn("Climate change", table_text)
+        (d / "table.md").write_text(table_text, encoding="utf-8")
+
+        arc = proj / "trajectory"
+        (arc / "_files").mkdir(parents=True)
+        (arc / "s").mkdir()
+        ev_line = json.dumps(
+            {"at": "2026-12-21T00:00:00Z", "event": "user", "text": "fixture"}
+        ).encode("utf-8") + b"\n"
+        (arc / "s/events.jsonl").write_bytes(ev_line)
+
+        def snapshot():
+            files = {}
+            for f in d.iterdir():
+                h = hashlib.sha256(f.read_bytes()).hexdigest()
+                files[key + "/" + f.name] = h
+                (arc / "_files" / h).write_bytes(f.read_bytes())
+            (arc / "s/manifest.json").write_bytes(
+                raw(
+                    dict(
+                        label="s",
+                        coverage="visible-events",
+                        count=1,
+                        tasks=["one"],
+                        files=files,
+                        children=[],
+                        events_sha256=hashlib.sha256(ev_line).hexdigest(),
+                    )
+                )
+            )
+
+        snapshot()
+        self.assertFalse(rel.assemble(proj, plan)["warnings"])
+        sha = rel.freeze(proj, "v1", plan)
+        self.assertEqual(rel.verify(proj, "v1", sha), sha)
+
+        # Tampering ONLY the method Name column (numbers untouched) must be rejected.
+        (d / "table.md").write_text(
+            table_text.replace("Climate change", "Tampered method name"),
+            encoding="utf-8",
+        )
+        snapshot()
+        with self.assertRaisesRegex(ValueError, "table differs"):
+            rel.freeze(proj, "v2", {**plan, "release": {**plan["release"], "version": "v2"}})
+
     def test_hygiene_scan_catches_leaks_and_passes_clean_dir(self):
         from production_audit import hygiene_scan
 

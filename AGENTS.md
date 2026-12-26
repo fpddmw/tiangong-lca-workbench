@@ -2,7 +2,7 @@
 
 本仓定位为**纯数据生产与 Method 承载仓**。完整结构见 [README.md](README.md)，方法分界与运行命令见 [methods/README.md](methods/README.md)。
 
-常驻主管理 Session 的三方权责、双轨口径（Protocol-B 常态生产 / Protocol-A 跨 Method 公平主实验）、切会话 5 问核对与双出口分发见 [常驻主管理宪章](docs/production-control.md)；工具链升级与 DSH 流式留痕细则见 [GPT / DSH 协作与工具链升级记录](docs/m1-upgrade.md)。单会话也能完成生产与交付。
+高并发 HITL 常驻主管理职责、单写权原则、零兜底/零泄题多轮推进边界与双出口分发见 [高并发 HITL 常驻主管理规范](docs/production-control.md)；工具链升级与 DSH 流式留痕细则见 [GPT / DSH 协作与工具链升级记录](docs/m1-upgrade.md)。单会话同样可独立完成企业研究规划、生产与交付。
 
 ## 职责与红线
 

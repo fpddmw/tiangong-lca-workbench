@@ -240,7 +240,7 @@ def check_delivery(p, plan, models, files, manifests, warnings, live):
             k: {
                 key: value
                 for key, value in v.items()
-                if key in ("version", "unit", "native", "terms", "declared")
+                if key in ("name", "version", "unit", "native", "terms", "declared")
             }
             for k, v in out["axes"].items()
         }

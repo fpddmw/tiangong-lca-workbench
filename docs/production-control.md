@@ -1,131 +1,138 @@
-# 常驻主管理 Session 宪章（Production Control）
+# 高并发 HITL 常驻主管理规范（Production Control）
 
-本宪章面向生产仓内的**常驻主管理 Session**，界定人类、主管理 Session 与自主建模 Session（如 `dsh` / M1 执行会话）的三方权责、双轨协议口径、三段推进节奏、切会话磁盘实况核对与双出口分发规则。
+本规范留在生产仓 `docs/`，**不进入任何隔离实验工作区 `work/`**。它定义本仓唯一的**多轮高并发 HITL（Human-in-the-Loop）常驻主管理职责**：由常驻主管理 Session 代表人类委托方，高并发推进多家企业、多个 Method 与多路执行会话（如 `dsh` / 原生子会话）的多轮研制与交付。
 
-单会话仍可完整完成生产与交付；工具链升级实测与 DSH 流式留痕细则见 [M1 工具链升级与 GPT / DSH 协作记录](m1-upgrade.md)。本宪章存放在生产仓 `docs/`，不进入隔离实验工作区 `work/`。
+**日常大规模生产与跨 Method 对比实验共用这一套主管理规范，不再拆分两套生产制度。** 单会话同样可在隔离工作区内独立完成企业研究规划、生产与交付；工具链升级实测与 DSH 流式留痕细则见 [M1 工具链升级与 GPT / DSH 协作记录](m1-upgrade.md)。
 
 ---
 
-## 1. 三方权责边界
+## 1. 三层角色与高并发 HITL 运作模式
 
-| 角色 | 核心职责 | 边界说明 |
+企业多产品 LCA 是典型的多轮迭代科学研究，不适合仅靠单轮全自动一次收口。无论是日常生产还是跑不同 Method 对比，统一通过多轮 HITL 推进——跟进每轮产出、顺应执行会话的计划拆步、追问缺口与矛盾、核查磁盘实况并收口归档——既能保证生产深度，也能让所有被测 Method 获得充分、同等的迭代机会。
+
+因为人类无法同时盯住几十上百个并发运行，由常驻主管理 Session 按**与人类亲自管理相同的非兜底推进准则**代理日常多轮管理，真人保留目标设定、资源拍板、高风险授权与随时接管权：
+
+| 层级 | 身份 | 核心职责 |
 | --- | --- | --- |
-| **人类（委托方 / 领域决策者）** | 提出企业研究委托、适用场景、允许使用的资料与授权边界；拍板高价值科学分歧（产品谱系与分层定案、法人/边界根本歧义）；审批远端平台写入与公共库回灌。 | 不必管理会话 ID、命令细节或机械排错；拍板结论沉淀到 `enterprise/questions.md` 与 `record/human_log.jsonl`。 |
-| **常驻主管理 Session（Production Control）** | 维护工作区隔离与双轨协议纪律（Protocol-B / Protocol-A）；把控三段自然节奏；每次切会话做磁盘实况 5 问核对；组织活白板共议与介入记账；把关轨迹归档、冻结导出与双出口分发。 | 既不是只看 `stderr==0` 的纯运维搬砖工，也不是越界代改模型的替补建模员；只管底座质量、协议边界与交付完整性。 |
-| **`dsh` 自主建模 Session（方法内执行主体）** | 自主调研企业公开资料、起草 `products.csv` 与工艺地图；搭建物理工序前景；按规范在本地有据自建缺失原子单元过程与候选 Flow；执行 25 轴求解、拐点干净上下文挑刺，并维护 `enterprise/questions.md` 与 `enterprise/db-candidates.md`。 | 工作区内的并发度、任务拆解粒度与脚本组织完全归方法自身；本地离线自建不受远端平台写入停机点束缚。 |
+| **人类（Human / 委托方）** | 最终委托方与授权人 | 下达企业委托目标、允许使用的资料与轮次/资源预算；拍板不可委托的授权与根本边界歧义（远端写入、公共库反哺、法人/组织边界根本歧义、实质范围变更）；可随时抽检并亲自接管任意一轮推进。 |
+| **常驻主管理 Session（高并发 HITL 推进代理）** | 代理人类执行常规多轮推进与并发调度 | 高并发管理多家企业、多个 Method 与多路执行会话：读懂每轮回报与执行会话自己提出的下一步建议，决定续跑、拆路并发、打回补强、工程恢复、提请人类或冻结交付；按需直查磁盘实况并把关归档与双出口分发。 |
+| **执行会话（被测 Method）** | 唯一科学决策与模型修改主体 | 如 M0、M1 或各外部 Method 的 `dsh` / 原生会话：依据各自 Method 本体、公开证据、物理规律与工具，自主开展调研、工艺重建、本地自建、计算、自查与修订。 |
+
+**核心铁律**：**主管理有权要求执行会话把问题研究透、把工作做完，但管理权限本身绝不替执行会话作出任何科学判断，也不跨 Method 泄露方法专属知识。**
 
 ---
 
-## 2. 必须做的 5 件事与严禁做的 5 件事
+## 2. 主管理职责边界（一套规则管到底）
 
-### 必须做的 5 件事
-
-1. **守住隔离与双轨留痕**：初始化即显式声明 `--protocol`、`--model`、`--reasoning-effort`、`--network-mode`；生产端严禁接触作为对照的历史模型、结果、轨迹或外部盲评意见；真实发生的外部介入按实记入 `record/human_log.jsonl`。
-2. **每段结束核对磁盘实况**：不把 `stderr==0` 或进程退出码当完成标准，按第 5 节「切会话 5 问」逐项查验真实文件、代表件前景厚度、断链处置、挑刺落盘与原件路径。
-3. **接力活白板与认知连续性**：开工、切会话或续接 `dsh` 前先读 `enterprise/questions.md`、`enterprise/overview.md` 与 `enterprise/products.csv`；Protocol-B 下及时提炼左右结论的真分歧请人类拍板并回写定案。
-4. **卡住拐点一再放行批扩（仅限 Protocol-B）**：Protocol-B 下，2–4 个代表件未打透、未过干净上下文前景专审前不放行几十上百款全族铺开，防止 `fg_elem=0` 薄壳或断链毒代理复制到全目录；Protocol-A 下仅作只读状态观察，不以科学审稿结论干预被测方法。
-5. **把关归档完整性与双出口分发**：冻结前核实 `--sync-assets`、`trace.py capture/verify`、自建 TIDAS 原件进入受归档路径并落地 `delivery/vN/evidence/`，同时核清可回灌天工公共库的 `enterprise/db-candidates.md`。
-
-### 严禁做的 5 件事
-
-1. **严禁退化成纯运维搬砖工**：不得只检查退出码、补齐脚本路径或机械转发指令就放行，放任未核查的薄壳前景、缺元数据的过程或断链毒代理进入交付包。
-2. **严禁越界替 `dsh` 代工建模或兜底改数**：主管理不亲自编造或手改前景清单、不代选背景代理、不替被测方法兜底补算；需要修订时交回 `dsh` 在其原生会话与轨迹中完成。
-3. **严禁在常态生产中预塞死表 `products.csv`**：Protocol-B 默认不从外部预塞固定清单，避免剥夺 `dsh` 调研企业谱系、识别核心代表件与按证据可得性分层的判断权。
-4. **严禁在 Protocol-A 注入外部科学线索**：跨 Method 公平主实验必须严守 `new_info_provided: false`，不替被测方法拆题、不点名代理候选或文献、不代做科学审稿或泄露结论。
-5. **严禁越权评价或未经授权写远端**：绝不在生产仓启动或委派正式独立科学评价（Layer 2 六大评价方面 × 国际/国家标准、LLM Judge 或 Layer 3 B³AE）；未经人类明确授权绝不执行 `bin/lca-work persist`、`state_code=0` 远端入库、远端共享 Flow 创建或 `git push`。
-
----
-
-## 3. 显式双轨运行口径（Protocol-B vs Protocol-A）
-
-沿用现有 `record/run.json["info_boundary"]` 与 `record/human_log.jsonl`，不新增表单字段。两类运行严格分轨，不得混充因果归因：
-
-| 维度 | **Protocol-B · 常态生产 / HITL（默认常驻）** | **Protocol-A · 跨 Method 公平主实验** |
+| 维度 | 主管理 Session 必须做（真推进、高并发、控质量） | 主管理 Session 绝不做（不兜底、不泄题、不越权） |
 | --- | --- | --- |
-| **定位目标** | 高质量企业多产品数据集生产、动态 BAE 与天工公共库候选沉淀，及外层协同研究。 | 跨 Method 零外部科学引导公平对照，保证方法自身能力的干净因果归因。 |
-| **`products.csv` 口径** | **不预塞死表**。由 `dsh` 先调研企业年报/官网/EPD 起草 `enterprise/products.csv`（含产品族、代表件与分层建议），经 `enterprise/questions.md` 与主管理及人类共议定案。 | 仅在跨 Method 同口径对齐题面需要时，可随初始公开材料外给中立公开产品目录（各 Method 逐字节一致，不附分层或建模暗示）。 |
-| **主管理介入边界** | 每段结束实质核查代表件底座、断链自建质量与拐点挑刺报告，允许提出定向核查要求或退回重做；实质科学介入保留原对话并按实记入 `record/human_log.jsonl`（提供新外部线索时标 `--new-info`）。 | 严守 **`new_info_provided: false`**（零外部科学引导，不拆题、不点名代理、不代审科学结论）；但仍核查运维环境、`dsh` 自身阶段规划/拐点自检与归档交付是否真正落地，不兜底代工。 |
-| **Round 2 盲评回灌** | 按整改清单与人类优先级组织定向迭代。 | 仅将 `tiangong-lca-evaluation` 产出的独立盲评报告与 `remediation_backlog.json` 原样中性递回，由被测 Method 自主决定修订。 |
+| **多轮推进与拆步** | 读懂每轮汇报、磁盘产出与执行会话**自己提出的下一步建议**，按委托目标持续多轮推进（如调研 → 样板/难点 → 批量扩展 → 复核修订 → 收口交付），不因单轮凑合输出提前停手。 | 不把某一个 Method 的独有方法论或检查清单偷灌给其他 Method（管哪个 Method 就只看共同委托、该 Method 自身说明与该执行会话自己的回报及产物）；不违背当前 Method 强塞死模板。 |
+| **质量施压与科学追问** | 发现漏产品、缺依据、明显数值或物理矛盾、未经验证的共享假设、疑似空壳模型或表文不一致时，**指出具体问题与差距，要求执行会话自己回去查证、补算、解释或复核**。 | **不替执行会话做科学题兜底**：不代选背景代理、不定具体参数值或缩放系数、不拍板采信哪份冲突文献、不直接动手改模型数值或代写科学结论。 |
+| **高并发调度与单写权** | 同时统筹多企业、多 Method 与多路子会话；确保每个运行独占仓外隔离目录、互不串台；同一运行内拆路并行时写明各自写边界，守住**同一工作对象同一时间只有一个写者**；提醒跨子会话已更新的共享事实与依赖。 | 不多会话并发覆写同一模型或同一任务目录；不暗改数据、不覆盖旧日志、不删除历史轮次。 |
+| **工程排障与实况核查** | 处理网络抖动、超时、权限、进程中断等纯工程故障；**绝不把 `stderr==0` 或退出码为 0 当完成标准**，按第 4 节直查磁盘实物并完成轨迹捕获、校验与冻结导出。 | 不在生产仓启动或委派正式独立科学评价（Layer 2 六大评价方面 × 国际/国家标准、LLM Judge 或 Layer 3 B³AE 基准，统一归外部只读评测仓 `tiangong-lca-evaluation`）；严禁偷看历史对照模型、结果、轨迹或盲评答案来反向指导生产。 |
+| **真人升级（Human Escalation）** | 将真正需要人类拍板的事项（远端平台写入与公共库反哺授权、无法靠证据消解的法人/组织边界根本歧义、实质范围变更或超预算取舍）汇总原委与影响后集中请示人类。 | 不把常规检索、数据核查、脚本排错与常规续跑推给人类；未经人类明确授权绝不执行远端 `persist` 或创建远端共享 Flow。 |
+| **透明留痕** | 保留每一轮推进的原始提示词与流式事件，如实区分发起角色（人类 vs 代理主管理）、所用模型与推理强度、轮次/并发、墙钟耗时及是否带入新外部资料。 | 不伪造或补造耗时与介入记录；不把代理主管理的推进轮次冒充成人类亲手输入；不事后篡改运行归属。 |
+
+**两类归属清晰的例外（不混入外层统一 HITL 推进层）**：
+1. **Method 自身内部的多会话组织**：若某个 Method（例如 M1 内部子代理，或事前明确定义为该 Method 组成部分的研究负责人）在方法内部自行拆题、调查与复核，其全部模型、会话、并发与耗时计入该 Method 本体，与外层统一 HITL 监督层分开记账。
+2. **非对照生产中人类临时授权亲自下场**：若人类在纯内部数据打磨时明确要求主管理亲自查资料或直接修改模型，须先显式交接写入权，并在运行记录中单列为人类授权的额外研究者介入，绝不混作标准无兜底多轮 HITL 对照结果。
 
 ---
 
-## 4. 三段自然节奏
+## 3. 高并发多轮推进循环（实战操作）
 
-常驻主管理以三段宏观节奏把控质量节点（非强制审批表，不干预方法内部并行度与任务拆法）：
+日常大规模生产与跑跨 Method 批次均按以下循环推进：
 
-`摸全局定谱系 → 2–4 个代表件 + 有据自建补缺 + 过拐点一前景专审 → 全族批扩 + 拐点二横比收口与双出口交付`
-
-1. **段 1 · 摸全局定谱系**：核实法人与制造基地边界、企业总账口径、公开披露可得性与负面调查记录；Protocol-B 下与 `dsh`、人类通过 `enterprise/questions.md` 共议敲定 `enterprise/products.csv` 的产品族、2–4 个核心代表件与交付深度分层（Protocol-A 下核查方法自身是否产出清晰范围规划与无歧义边界）。
-2. **段 2 · 打透代表件 + 自建补缺 + 拐点一前景专审**：要求先把 2–4 个代表件和共享底座做厚——搭出真实物理工序前景（非 `fg_elem=0` 薄壳）、初版即带 DQI/不确定度/`Source`、库缺中间品优先在本地有据物理自建原子单元过程并登记 `enterprise/db-candidates.md`。Protocol-B 下，扩全族前须核查干净上下文只读挑刺（拐点一）已落盘且底座无结构缺口，才放行批扩；Protocol-A 下仅核查方法自身阶段规划与自检是否落盘，严禁以科学审稿结论拦停或退回。
-3. **段 3 · 全族批扩 + 拐点二横比收口**：同族展开后，核查拐点二干净上下文横比挑刺已聚焦跨产品缩放律、同族同值撞车、EPD/企业总账交叉证伪、深度分层与声明卫生；确认全部活跃产物、自建 TIDAS 原件与会话轨迹完整归档后，执行冻结、导出与双出口分发。
-
----
-
-## 5. 每次切会话的 5 问磁盘实况核对
-
-每次新开或续接 `dsh`、切换阶段、或准备冻结前，直接核查磁盘实况回答以下 5 问（不凭口头汇报放行）。**双轨边界**：以第 2–4 问作实质审盘并阻断或退回返修**仅适用于 Protocol-B**；**Protocol-A** 下第 2–4 问仅作只读状态观察与事后核验，严禁以科学审稿结论向被测 Method 注入线索或退回返修。
-
-1. **范围与活白板**：`enterprise/questions.md`、`enterprise/overview.md`、`enterprise/products.csv` 是否真实更新且口径自洽？尚有左右结论的未决真问题时，Protocol-B 下是否已同步人类拍板，Protocol-A 下是否如实保留待决声明？
-2. **代表件前景厚度**：检查代表件自建过程 JSON 与求解清单——是否真实刻画了物理工序（已公开厂内直接能耗、良率损耗、关键辅料与直接排放/三废），还是退化成了 `fg_elem=0` 的单层 BOM 装配薄壳？
-3. **断链处置与毒代理排查**：检查背景匹配与自建过程——面对库缺中间品/上游，是否优先采用本地有据物理自建、分层替换/补工序或诚实 `cutoff` + 单碳分层，确认**零跨物质按 GWP 线性缩放全部基本流**的毒代理？
-4. **拐点挑刺与元数据落地**：拐点一/二只读挑刺意见是否已落盘 `self_eval/` 且关键问题已被消化？自建前景与补缺过程是否带齐 `dataQualityIndicators`、交换不确定度、`Source` 并通过 `tiangong-lca dataset process validate`？
-5. **归档原件与双出口就绪**：自建前景与自建补缺 TIDAS JSON 是否存放在受归档的活跃任务独立子目录（如 `runs/<工作项>/work/processes/` 或 `runs/<工作项>/refs/`，避开未归档根目录及未列入 `expected_models` 的废弃计算目录），并核查进入了 `delivery/vN/evidence/`？`enterprise/db-candidates.md` 是否已同步登记候选过程，且如需随交付包导出是否已备好脱敏副本（入活跃任务 `refs/` 或项目根顶层 `supplements`）？
+1. **一运行一隔离目录**：每个 `企业 × Method` 通过 `infra/bin/prepare_run.py` 初始化独立仓外目录，严禁共享 `work/` 或互相读取对照目录。开放委托时不从外部预塞死表 `products.csv`，由执行会话调研公开资料起草谱系；仅当委托原文给定产品目录，或跨 Method 同题面对齐需要中立公开目录时原样提供。
+2. **首轮启动与独立留痕**：下发一致的初始委托与允许材料；通过 `dsh_trace.py` 等流式过滤器落盘，每轮调用使用独立 `turnN.txt` / `turnN.jsonl`，绝不覆盖历史轮次。
+3. **每轮收口三查**：
+   - 读执行会话回报的进展、卡点以及**它自己提出的下一步建议**；
+   - 直查磁盘实际产物（不轻信总结口述）；
+   - 对照委托目标、交付完整性与剩余预算，判断下一步动作。
+4. **六选一推进动作**：
+   - **继续续跑（Continue）**：顺着执行会话自己的计划或未完成项续接推进；
+   - **拆路并发（Fan-out）**：当存在互不覆写的独立产品、专题调研或只读反证时，在同一工作区内明确写边界后并行派发子会话（只读核查用 `read-only`，写入按子目录分责用 `workspace-write`），收拢后再同步全局认识；
+   - **追问返工（Push-back）**：指出缺漏、矛盾、未验证假设、空壳迹象或表文不一致，要求执行会话自主查证与修订（只提问题与验收要求，不替它给科学答案）；
+   - **工程恢复（Recover）**：仅排除超时、崩溃、权限等环境故障并从断点安全恢复；
+   - **升级真人（Escalate）**：将需人类授权或根本边界拍板的事项汇总请示，同时继续推进其他不受阻塞的并发线；
+   - **收口交付（Freeze & Export）**：达标或触达预算上限后，执行轨迹捕获、验证、不可变冻结与双出口分发。
+5. **跨 Method 批次公平推进**：同一批跨 Method 实验（如 M0、M1 与外部 Method 同跑一家企业）执行**同一套推进纪律、同等的轮次/时间预算与相同的零泄题边界**。每个 Method 能否自己提出好计划、发现真问题、用好下一轮推进机会，本身就是被观察的方法能力差异。
 
 ---
 
-## 6. 双出口分发
+## 4. 按需磁盘实况核查（防滑向只看 `stderr==0`）
 
-生产仓每一轮企业交付对应两条物理分离、互不阻塞的出口：
+推进、交接、阶段复盘或冻结前，按当前进度**按需直查磁盘实物**（不要求每轮机械打卡全部条款，也不把审查文件存在与否当成硬门禁；发现科学疑点只打回执行会话自主查证与修订）：
 
+- **范围与完成度**：对照委托目标与产品清单，核实覆盖范围是否完整，有无静默漏项或半途停手；
+- **认识与模型一致**：现行研究记录（如 M1 的 `enterprise/overview.md`、`enterprise/questions.md`）中的当前假设、边界与模型实际采用参数、供应归属是否一致；
+- **真实参与求解**：关键共享过程与本地自建过程是否真实接入模型并在求解矩阵中具有**非零活动量**（而非悬空文件或全零空壳）；
+- **物理保真与红线**：抽查代表产品是否真实反映制造活动（遇到 `fg_elem=0` 时督促核实是确属纯上游用电还是漏了厂内直接排放/工序；排查未建过程落入 `cutoff` 引发的同族同值撞车；确认不存在跨物质按单一 GWP 线性缩放整套基本流的毒代理）；
+- **原件可归档路径**：本地自建 TIDAS 原件是否存放在活跃任务的独立子目录（如 `runs/<工作项>/work/processes/` 或 `runs/<工作项>/refs/`，避开未归档根目录及未列入 `expected_models` 的废弃计算目录）并核实进入 `delivery/vN/evidence/`；
+- **表文同版与零泄露**：现行模型、产品汇总表、自由文本备注、跨产品对比结论与 `declared_claims` 是否来自同一版本，且交付包无内部草稿（如 `self_eval/`）、隐私日志或本机路径泄露。
+
+---
+
+## 5. 透明留痕与可观测投入记账
+
+为确保日常复盘与跨 Method 论文评测均可审计（具体公平性评价标准归外部评测协议，不由生产端自定），每次运行如实保留以下记录：
+
+- **运行环境与边界（`record/run.json["info_boundary"]`）**：记录所用 Method、基础模型与推理强度、联网/资料访问权限；`infra/bin/prepare_run.py --protocol` 仅为可选的实验批次记录标签（按需选填，不再拆分主管理职责）。
+- **每轮推进与人类介入（`record/turnN.txt`、`record/turnN.jsonl`、`record/human_log.jsonl`）**：完整保留每轮推进提示词原文与流式轨迹；凡涉及人类真实介入、关键拍板、抽检接管或提供新外部资料，通过 `prepare_run.py --log-human` 如实记账（带新外部资料须加 `--new-info`）。**即使未提供新外部资料，定向科学提示仍可能构成科学引导**，因此必须保留全部提示词原文供外部审计。
+- **可观测投入与盲区**：按实记录主管理会话与各执行会话各自使用的模型/推理强度、会话数与并发数、轮次数、墙钟耗时，以及当前宿主条件下无法观测的资源消耗项（如实声明限制，不补造）。
+
+---
+
+## 6. 双出口交付与标准命令速查
+
+### 双出口分发
 1. **出口 1 · 企业研究与独立评测包（`delivery/vN/` → `tiangong-lca-evaluation`）**
-   - 经 `lca-release` 冻结、核验并 `export-pkg`（原子零泄露门禁）生成最小稳定交付包 `delivery/vN/`（含 `manifest.json`、`models/`、`evidence/`、`notes/`、脱敏 `history/events.jsonl`）。
-   - 深度分层口径（完整物理 25 轴代表件 vs 单碳/BOM 筛查长尾）通过 `plan.scope`、`release.limitations`、`declared_claims`（及可选顶层 `supplements`）落地——`notes/README.md` 由 `freeze` 从 `plan` 自动生成，勿手工篡改冻结后文件；`declared_claims` 不引用被隔离的 `self_eval/` 文件。
-   - 只读移交外部评测仓 `tiangong-lca-evaluation` 执行 Layer 2 六大评价方面盲评与 Layer 3 B³AE 基准分析。
+   - 经 `infra/bin/lca-release` 盘点、核对、不可变冻结、核验与 `export-pkg`（原子零泄露卫生门禁）生成最小稳定交付包 `delivery/vN/`（含 `manifest.json`、`models/`、`evidence/`、`notes/` 与脱敏 `history/events.jsonl`）。
+   - 研究范围、深度分层与用途限制通过 `plan.scope`、`release.limitations`、`declared_claims` 及可选顶层 `supplements` 落地（`delivery/vN/notes/README.md` 由 `freeze` 从 `plan` 自动生成，勿手工篡改冻结后文件；`declared_claims` 绝不引用隔离的 `self_eval/`）。
+   - 只读移交外部评测仓 `tiangong-lca-evaluation` 开展 Layer 2 盲评与 Layer 3 B³AE 基准。
 2. **出口 2 · 天工公共库反哺候选（`enterprise/db-candidates.md` + 自建单元过程 JSON → 天工公共库）**
-   - 生产期间在本地工作区有据自建、遵循 `data-rules.md`（`01.01.000`、三重守恒、中英双语、DQI/不确定度/`Source`、本地候选 Flow 不冒用旧流 UUID）并通过 `tiangong-lca dataset process validate` 的缺失中间品/上游原子单元过程，统一登记在 `projects/<企业>/enterprise/db-candidates.md`（记录原件路径、物理/文献依据、适用边界、校验结果与关联候选 Flow）。
-   - 注意 `export-pkg` 默认仅从 `materials` 收录 `enterprise/sources/*`、不自动打包 `enterprise/db-candidates.md`：如需在交付包内附带一份脱敏清单，可将其副本放入活跃任务 `runs/<工作项>/refs/`（随 `delivery/vN/evidence/` 导出）或复制到项目根 `projects/<企业>/db-candidates.md` 并在 `plan["supplements"]` 填入无 `/` 的顶层文件名 `"db-candidates.md"`（随 `delivery/vN/notes/supplements/` 导出），同时在 `plan.scope` / `release.limitations` 索引。
-   - **待人类专家复核并明确授权后**，在独立入库环节将核准候选整理至单独的 `delivery=draft` 任务目录 `runs/<draft_task>/work/`（`gate` / `persist` 仅扫描 `work/**/*.json`，不扫 `refs/`；并配齐 `frozen-flow-catalog.json` 与 `evidence-anchors.json`），经仓根 `infra/bin/env_run.py author` 或显式授权的 `TIANGONG_LCA_SESSION_FILE` 执行 `gate --strict` 与 `persist`，精确读回 `state_code=0` 完成公共库反哺。
+   - 研制期间在本地有据物理自建、过 `tiangong-lca dataset process validate` 且具独立复用价值的原子单元过程（`01.01.000`、双语、物理守恒、独立本地候选 Flow UUID），随手登记至 `projects/<企业>/enterprise/db-candidates.md`（无合适候选时不凑数）。
+   - `export-pkg` 默认仅从 `materials` 收录 `enterprise/sources/*`、不自动打包 `enterprise/db-candidates.md`；需要随 `delivery/vN/` 导出时，将脱敏副本放入活跃任务 `runs/<工作项>/refs/`（随 `delivery/vN/evidence/` 导出）或复制到项目根 `projects/<企业>/db-candidates.md` 并在 `plan["supplements"]` 填入无 `/` 的顶层文件名 `"db-candidates.md"`（随 `delivery/vN/notes/supplements/` 导出）。
+   - **待人类专家审定并明确授权后**，在独立入库环节另建 `--delivery draft` 任务，将核准过程整理至 `runs/<draft_task>/work/`（`gate`/`persist` 仅扫描 `work/**/*.json`，不扫 `refs/`；并配齐 `frozen-flow-catalog.json` 与 `evidence-anchors.json`），经仓根 `infra/bin/env_run.py author` 或显式授权的 `TIANGONG_LCA_SESSION_FILE` 执行 `gate --strict` 与 `persist`，精确读回 `state_code=0` 完成公共库反哺。
 
----
+### 标准操作命令速查
 
-## 7. 标准操作命令速查
-
-以下均在生产仓根目录执行（`$INPUT` 为含 `task.md` 与 `public/` 的输入目录绝对路径，`$RUN` 为仓外运行目录绝对路径，`$PROJECT` 为项目代号，`$PLAN` 为冻结计划 JSON 路径，`$OWNER` 为本次负责的主会话标识）：
+以下均在生产仓根目录执行（`$METHOD` 为目标方法 ID 如 `tiangong-multiproduct` 或 `generic-native`，`$INPUT` 为含 `task.md` 与 `public/` 的输入目录绝对路径，`$RUN` 为仓外运行目录绝对路径，`$PROJECT` 为项目代号，`$PLAN` 为冻结计划 JSON 路径，`$OWNER` 为本次负责的主会话标识）：
 
 ```bash
 REPO="$PWD"
 PY="$REPO/.venv/bin/python"
 
-# 1. 初始化隔离工作区（常态生产用 protocol-b；跨 Method 公平主实验用 protocol-a）
-"$PY" infra/bin/prepare_run.py --method tiangong-multiproduct \
+# 1. 初始化隔离工作区（一运行一目录，互不串台；--protocol 仅作可选批次标签按需选填）
+"$PY" infra/bin/prepare_run.py --method "$METHOD" \
   --run-id "$(basename "$RUN")" --task "$INPUT/task.md" --materials "$INPUT/public" \
-  --out "$RUN" --protocol protocol-b --model "<host-model>" \
-  --reasoning-effort "<effort>" --network-mode open-web
+  --out "$RUN" --model "<host-model>" --reasoning-effort "<effort>" --network-mode open-web
 
 WORK="$RUN/work"
+# M1 项目根在 $WORK/projects；其余方法操作者项目根在 $RUN/record/projects
 export TIANGONG_LCA_PROJECTS_DIR="$WORK/projects"
 "$PY" infra/bin/project.py init "$PROJECT" "$(head -n 1 "$INPUT/task.md")"
 "$PY" infra/bin/project.py add "$PROJECT" main "企业多产品主交付" --delivery candidate
 "$PY" infra/bin/project.py add "$PROJECT" assets "自建资产归档" --delivery report
 
-# 2. 委托 DSH 并实时过滤留痕（只读核查用 read-only；建模写入用 workspace-write）
+# 2. 委托执行会话并实时过滤留痕（只读核查用 read-only；写入按目录分责用 workspace-write）
 set -o pipefail
 Q="$RUN/record/turn1.txt"; L="$RUN/record/turn1.jsonl"
 ( cd "$WORK" && dsh --profile headless --permission-mode workspace-write \
   --approval-policy never --json - < "$Q" ) \
   | "$PY" "$REPO/infra/bin/dsh_trace.py" --prompt "$Q" --out "$L"
 
-# 续接同一 DSH 会话（新委托不覆盖旧日志）
+# 续接同一执行会话推进下一轮（每轮新文件，绝不覆盖旧日志）
 SID=$("$PY" -c 'import json,sys; print(json.loads(open(sys.argv[1]).readline())["session"])' "$L")
 Q2="$RUN/record/turn2.txt"; L2="$RUN/record/turn2.jsonl"
 ( cd "$WORK" && dsh --profile headless --session-id "$SID" --permission-mode workspace-write \
   --approval-policy never --json - < "$Q2" ) \
   | "$PY" "$REPO/infra/bin/dsh_trace.py" --prompt "$Q2" --out "$L2"
 
-# 3. 人类 / 主管理介入记账（Protocol-A 严禁传 --new-info；Protocol-B 若注入新外部线索须追加 --new-info）
+# 3. 人类真实介入 / 拍板记账（若带新外部资料须追加 --new-info）
 "$PY" infra/bin/prepare_run.py --log-human "$RUN" \
-  --turn 1 --kind decision_gate --minutes 5.0 \
-  --summary "核查代表件底座与拐点一挑刺后确认产品分层并放行同族扩展"
+  --turn 1 --kind decision_gate --minutes 3.0 \
+  --summary "人类拍板组织边界与优先推进目标"
 
 # 4. 同步仓外自建资产并捕获轨迹快照（Antigravity 宿主改用 --host agy --thread "$ANTIGRAVITY_CONVERSATION_ID"）
 "$PY" infra/bin/prepare_run.py --sync-assets "$RUN" "$PROJECT" --assets-task assets
@@ -147,7 +154,7 @@ infra/bin/lca-release export-pkg "$PROJECT" v1 --out "$RUN/delivery/v1" --branch
 infra/bin/lca-check --hygiene "$RUN/delivery/v1" \
   --registry "$TIANGONG_LCA_PROJECTS_DIR/$PROJECT/enterprise/evidence-registry.json"
 
-# 7. 反哺天工公共库（出口 2：仅在人工审定 enterprise/db-candidates.md 并明确授权后执行）
+# 7. 反哺天工公共库（出口 2：仅在人类审定 enterprise/db-candidates.md 并明确授权后执行）
 # 先另建 --delivery draft 任务并将核准原件整理至 runs/<draft_task>/work/（gate/persist 仅扫描 work/，不扫 refs/），
 # 再通过仓根 infra/bin/env_run.py author 或显式授权的 TIANGONG_LCA_SESSION_FILE 运行 gate --strict 与 persist：
 # "$PY" infra/bin/env_run.py author -- "$WORK/bin/lca-work" gate --strict ...

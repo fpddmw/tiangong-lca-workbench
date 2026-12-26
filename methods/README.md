@@ -13,19 +13,18 @@
 
 注：`infra/bin/env_run.py` 的 `research` 与 `readonly` 为独立配置，绝不将 `.env`、会话或密钥拷入 `work/`；线上库无全局时间快照，须记录访问时间、UUID 与精确版本。当前仅 M1（`tiangong-multiproduct`）开启 `mount_operator_bin: true`（在 `work/bin/` 下提供唯一薄入口 `lca-work`，内部模块隔离在 `work/bin/_lib/`，不包含外部运维脚本 `trace.py` / `check_skill_lock.py`）；其余 5 个 Method 工作区内仅提供 `common-capabilities.md` 与 `tiangong-lca` CLI，操作者在运行外统一调用 `infra/bin/` 归档与导出。
 
-## 2. 实验协议与外部干预边界
+## 2. 多轮 HITL 推进与跨方法公平边界
 
-为确保跨 Method 对比的因果归因干净，将两类运行显式分开（沿用既有 `record/run.json["info_boundary"]`、`record/human_log.jsonl`、原生会话轨迹与评测仓 Layer 3 `runs.json` / `bench` 登记，不新增表单字段；常驻主管理细则见 [常驻主管理宪章](../docs/production-control.md)）：
+日常大规模生产与跨 Method 对比实验统一遵循 [高并发 HITL 常驻主管理规范](../docs/production-control.md)，不拆分两套生产制度，所有投入与交互均沿用既有 `record/run.json["info_boundary"]`、`record/human_log.jsonl`、原生会话轨迹与评测仓 Layer 3 `runs.json` / `bench` 透明留痕：
 
-1. **协议 A · 跨 Method 公平主实验（零外部科学引导）**：
-   - **Round 1（冷启动）**：全部 6 个 Method 接收逐字节一致的极简 `task.md` 与 `inputs/`；**`products.csv` 仅在跨 Method 公平主实验需要同口径对齐题面时作为中立公开产品目录外给**（不附分层或建模提示）。人类与外部常驻主管理严守 `new_info_provided: false`（不注入外部科学线索、不替被测 Method 拆分任务、不点名代理清单、不代做科学审稿或代改数据），但仍核查运维环境、被测 Method 自身阶段规划/自检与归档交付是否落地。
-   - **Round 2（可选，标准化外部盲评反馈）**：将 `tiangong-lca-evaluation` 产出的独立盲评报告与 `remediation_backlog.json` 原样递回给各 Method，仅附中立指令由各 Method 自主决定修订。
-   - 凡发生在被测 Method 会话内部的任务拆分、子代理协作与自质疑，其成本、轨迹与成败全部归属该 Method 自身。
-2. **协议 B · 常态生产 / 定向联合研制（默认常驻 HITL）**：
-   - **不从外部预塞死表 `products.csv`**；先由执行会话调研企业公开资料起草产品谱系、代表件与分层建议，再经 `enterprise/questions.md` 与常驻主管理及人类共议定案。
-   - 允许人类与常驻主管理按三段自然节奏实质核查底座、提出具体整改批次、阶段检查与定向引导，用于高质量企业数据集打磨、动态最佳可得证据（BAE）与天工公共库候选建设，以及“外部介入在哪些节点产生认识增量”的专项研究。
-   - 实验记录中须与协议 A 显式分列，不混充零外部引导的 Method 自主表现；实际发生的科学层面介入保留原始对话并在 `record/human_log.jsonl` 如实记账。
-3. **适配公平性与不兜底原则**：全部 6 个已就绪方法须在正式企业外跑通适配与合成冒烟，避免冤枉工具门槛；正式运行中不预设失败，也不由外部兜底代工。
+1. **统一的多轮推进与零兜底红线**：
+   - 全部 6 个 Method 接收逐字节一致的初始委托 `task.md` 与允许材料 `inputs/`；开放委托不从外部预塞死表 `products.csv`（由被测 Method 自行调研起草；仅当委托给定产品目录或跨 Method 同题面对齐需要中立公开目录时原样提供，不附分层或建模暗示）。
+   - 常驻主管理 Session 代理人类执行多轮高并发推进：可依据共同委托、当前被测 Method 自身规则及执行会话汇报的进展与下一步建议，决定续跑、拆路并发、指出缺漏/矛盾要求返工或工程排障；**但绝不替任何执行会话做科学决策（不代选代理、不定参数、不直接改模型），也绝不把某一 Method 的独有方法论或检查清单偷灌给其他 Method**。
+   - **可选 Round 2（标准化外部盲评反馈）**：将 `tiangong-lca-evaluation` 产出的独立盲评报告与 `remediation_backlog.json` 原样递回给各 Method，仅附中立指令由各 Method 自主决定修订。
+2. **因果归属与透明留痕**：
+   - 凡发生在被测 Method 会话内部的任务拆分、子代理协作与自质疑（含事前明确定义为某 Method 组成部分的内部主会话），其模型、会话、并发、耗时与成败全部归属该 Method 本体，与外层统一 HITL 监督层分开记账。
+   - 每一轮推进均保留提示词原文与流式轨迹，如实标明发起角色（人类 vs 代理主管理）与是否提供新外部资料（`--new-info`）；**即使未提供新资料，定向科学提示仍可能构成科学引导**，故全部原文留档供外部审计。`prepare_run.py --protocol` 仅作为可选实验批次记录标签（如在需要区分纯内部人类定向联合打磨与标准无兜底多轮批次时按需标注），不再决定主管理职责分裂。
+3. **适配公平性与不兜底原则**：全部 6 个已就绪方法须在正式企业外跑通适配与合成冒烟，避免冤枉工具门槛；正式运行中给所有 Method 同等的多轮推进与预算机会，不预设失败，也不由外部兜底代工。
 
 ## 3. 已就绪 Method 矩阵（全部 6 个）
 
@@ -66,17 +65,17 @@
 
 注：各外部 Method 自带技能独立存放于对应 `methods/<id>/.agents/skills/`，不计入上述 22 个锁定上游 Skill 与 4 个本仓 M1 Skill。
 
-## 5. 正式实验与常驻主管理操作者说明
+## 5. 正式运行与常驻主管理操作说明
 
-按“准备 → 初始化 → 原生会话（按需记 `human_log`）→ 自动归档捕获 → 冻结导出”执行（不手动罗列运行中动态创建的子任务）。常态生产（`--protocol protocol-b`）的常驻主管理三段节奏、切会话 5 问核对与双出口分发详见 [常驻主管理宪章](../docs/production-control.md)；跨 Method 公平主实验（`--protocol protocol-a`）仅在需要同口径对齐产品目录时外给中立 `products.csv`，并严守 `new_info_provided: false`：
+按“准备 → 初始化 → 多轮推进会话（按需记 `human_log`）→ 自动归档捕获 → 冻结导出”执行（不手动罗列运行中动态创建的子任务）。高并发 HITL 主管理职责、单写权原则、可观测投入记账与双出口分发详见 [高并发 HITL 常驻主管理规范](../docs/production-control.md)：
 
 ```sh
 # 1. 准备工作区（自动初始化 mode 0600 的 record/human_log.jsonl 与 record/run.json["info_boundary"]）
 python3 infra/bin/prepare_run.py --method generic-native \
   --run-id R017 --task "$INPUT/task.md" --materials "$INPUT/public" --out "$ROOT/R017" \
-  --protocol protocol-a --model "<host-model>" --reasoning-effort "<effort>" --network-mode open-web
+  --model "<host-model>" --reasoning-effort "<effort>" --network-mode open-web
 # 其余方法替换 --method：tiangong-multiproduct | sdai-lca-skills | parakeet-bom | ai-agents-for-lca | lciminer
-# 注：--protocol / --model / --reasoning-effort / --network-mode 均仅记入仓外 record/run.json["info_boundary"]，不侵入 work/ 或任何 Method 本体
+# 注：--model / --reasoning-effort / --network-mode 及可选 --protocol 均仅记入仓外 record/run.json["info_boundary"]，不侵入 work/ 或任何 Method 本体
 
 # 2. 初始化独立项目根
 #    - M1 (`work_projects`): RUN_PROJECTS="$ROOT/<run>/work/projects"（M1 会在其中建任务，另加 assets 存档额外脚本）

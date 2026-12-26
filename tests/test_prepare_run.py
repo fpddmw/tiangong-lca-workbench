@@ -135,15 +135,20 @@ class PrepareRunTests(unittest.TestCase):
         self.assertTrue((r1 / "work/.control/flow-guardrails.json").is_file())
         self.assertFalse((r1 / "work/docs/friction-to-issue.md").exists())
         self.assertFalse((r1 / "work/skills").exists())
-        for m1_skill, ref_file in (
-            ("lca-production", "production-defaults.md"),
-            ("lca-modeling-decisions", "data-rules.md"),
-            ("lca-production-review", "checks-cli.md"),
-            ("lca-production-release", "trajectory.md"),
+        for m1_skill, ref_files in (
+            ("lca-production", ("production-defaults.md",)),
+            ("lca-modeling-decisions", ("data-rules.md", "process-reconstruction.md", "comparison-and-inference.md")),
+            ("lca-production-review", ("checks-cli.md",)),
+            ("lca-production-release", ("trajectory.md",)),
         ):
             self.assertIn(m1_skill, j1["visibility"]["work_skills"])
             self.assertTrue((r1 / "work/.agents/skills" / m1_skill / "SKILL.md").is_file())
-            self.assertTrue((r1 / "work/.agents/skills" / m1_skill / "references" / ref_file).is_file())
+            for ref_file in ref_files:
+                self.assertTrue((r1 / "work/.agents/skills" / m1_skill / "references" / ref_file).is_file())
+        # Repo-level production-control charter never leaks into isolated work/ (neither M0 nor M1)
+        self.assertFalse((r0 / "work/docs/production-control.md").exists())
+        self.assertFalse((r1 / "work/docs/production-control.md").exists())
+        self.assertFalse((r0 / "work/.agents/skills/lca-modeling-decisions").exists())
         # Unified thin CLI entry: work/bin/ exposes only lca-work and _lib/
         self.assertEqual(sorted(p.name for p in (r1 / "work/bin").iterdir()), ["_lib", "lca-work"])
         self.assertTrue((r1 / "work/bin/lca-work").is_file())
@@ -466,7 +471,7 @@ class PrepareRunTests(unittest.TestCase):
         self.assertEqual(target.read_text(encoding="utf-8"), "")
 
     def test_m1_docs_autonomous_and_timeline_export_isolation(self):
-        # Verify M1 docs contain no contradictory mandatory Gate 1-3 / 1-page Decision Card / [ALIGNMENT ECHO] rules
+        # Verify M1 docs and production-control charter contain no legacy mandatory gate templates
         import re
         m1 = REPO_ROOT / "methods/tiangong-multiproduct"
         for rel_p in (
@@ -474,7 +479,10 @@ class PrepareRunTests(unittest.TestCase):
             ".agents/skills/lca-production/SKILL.md",
             ".agents/skills/lca-modeling-decisions/SKILL.md",
             ".agents/skills/lca-modeling-decisions/references/data-rules.md",
+            ".agents/skills/lca-modeling-decisions/references/process-reconstruction.md",
+            ".agents/skills/lca-modeling-decisions/references/comparison-and-inference.md",
             ".agents/skills/lca-production-review/SKILL.md",
+            ".agents/skills/lca-production-review/references/checks-cli.md",
             ".agents/skills/lca-production-release/SKILL.md",
             ".agents/skills/lca-production/references/production-defaults.md",
             "docs/alignment-protocol.md",
@@ -482,124 +490,43 @@ class PrepareRunTests(unittest.TestCase):
             txt = (m1 / rel_p).read_text(encoding="utf-8")
             checked = txt.split("## 修订记录", 1)[0] if rel_p == "docs/alignment-protocol.md" else txt
             self.assertIsNone(re.search(r"Gate\s*[123]|一页纸决策卡|\[ALIGNMENT ECHO\]", checked), rel_p)
-        boot_lines = len((m1 / "AGENTS.md").read_text(encoding="utf-8").splitlines()) + len(
-            (m1 / ".agents/skills/lca-production/SKILL.md").read_text(encoding="utf-8").splitlines()
-        )
-        self.assertLessEqual(boot_lines, 105, f"Boot docs too long: {boot_lines} lines")
 
-        # Production Control charter & top-level entrypoints
+        # Production Control charter & top-level entrypoints (structural & hard-boundary checks, no brittle slogan counts)
         pc_path = REPO_ROOT / "docs/production-control.md"
         self.assertTrue(pc_path.is_file(), "Missing docs/production-control.md")
         pc_txt = pc_path.read_text(encoding="utf-8")
         self.assertIsNone(re.search(r"Gate\s*[123]|一页纸决策卡|\[ALIGNMENT ECHO\]", pc_txt))
-        for key in (
-            "Protocol-B",
-            "Protocol-A",
-            "new_info_provided: false",
-            "products.csv",
-            "fg_elem=0",
-            "db-candidates.md",
-            "delivery/vN/evidence/",
-            "tiangong-lca-evaluation",
-            "必须做的 5 件事",
-            "严禁做的 5 件事",
-            "5 问",
-            "仅适用于 Protocol-B",
-            "delivery=draft",
-            "supplements",
-        ):
+        for key in ("HITL", "tiangong-lca-evaluation", "db-candidates.md", "delivery/vN/evidence/", "--delivery draft", "supplements"):
             self.assertIn(key, pc_txt)
         for top_doc in ("AGENTS.md", "README.md", "methods/README.md", "docs/m1-upgrade.md"):
             self.assertIn("production-control.md", (REPO_ROOT / top_doc).read_text(encoding="utf-8"), top_doc)
 
-        # M1 AGENTS.md v2.0: 2 remote/ambiguity stop points + positive authorization for local self-build
+        # Core authorization & scientific safety invariants (without locking prose length or fixed workflow slogans)
         ag_txt = (m1 / "AGENTS.md").read_text(encoding="utf-8")
-        self.assertIn("2 个硬停机点", ag_txt)
-        self.assertNotIn("3 个硬停机点", ag_txt)
-        for key in ("persist", "state_code=0", "本地离线自建完全放开", "无需停机", "01.01.000", "db-candidates.md", "跨物质按 GWP 线性缩放"):
+        for key in ("tiangong-lca-evaluation", "persist", "state_code=0", "01.01.000", "GWP"):
             self.assertIn(key, ag_txt)
 
         lp_txt = (m1 / ".agents/skills/lca-production/SKILL.md").read_text(encoding="utf-8")
-        self.assertNotIn("5–15", lp_txt)
-        self.assertNotIn("3 类", lp_txt)
-        for key in (
-            "非阻塞",
-            "实质方向选择",
-            "公开资料难辨的专业判断",
-            "企业整体认识突变",
-            "值得研究的共性机会",
-            "该重构就重构",
-            "负面调查",
-            "前景质量/元素/水平衡",
-            "同族同值撞车",
-            "fg_elem=0",
-            "dataQualityIndicators",
-            "db-candidates.md",
-            "拐点一",
-            "拐点二",
-            "2 类",
-        ):
-            self.assertIn(key, lp_txt)
+        self.assertIn("db-candidates.md", lp_txt)
+        self.assertIn("overview.md", lp_txt)
 
         pd_txt = (m1 / ".agents/skills/lca-production/references/production-defaults.md").read_text(encoding="utf-8")
-        self.assertNotIn("3 类", pd_txt)
-        for key in ("分级交付", "family,role,depth", "questions.md", "非阻塞式科学讨论", "局部验证与根错重构", "负面调查", "db-candidates.md", "fg_elem=0", "2 类"):
-            self.assertIn(key, pd_txt)
-
-        md_txt = (m1 / ".agents/skills/lca-modeling-decisions/SKILL.md").read_text(encoding="utf-8")
-        for key in (
-            "同源循环辨识",
-            "反演参数双向耦合",
-            "部分抵消",
-            "复核必要性而非机械强改",
-            "同族多维物理缩放律",
-            "前景模板继承与叠加闭合",
-            "断链四级处理梯队",
-            "db-candidates.md",
-            "跨物质按 GWP 线性缩放",
-            "fg_elem=0",
-            "dataQualityIndicators",
-        ):
-            self.assertIn(key, md_txt)
-        self.assertNotIn("敏感性方向相反", md_txt)
+        self.assertIn("process validate", pd_txt)
 
         dr_txt = (m1 / ".agents/skills/lca-modeling-decisions/references/data-rules.md").read_text(encoding="utf-8")
-        self.assertNotIn("查无公开数据即停机", dr_txt)
-        for key in ("本地候选", "db-candidates.md", "state_code=0", "跨物质按 GWP 线性缩放", "不停机", "本地候选 Flow 无需停机"):
+        for key in ("db-candidates.md", "state_code=0", "GWP"):
             self.assertIn(key, dr_txt)
 
-        rv_txt = (m1 / ".agents/skills/lca-production-review/SKILL.md").read_text(encoding="utf-8")
-        self.assertNotIn("background_db_gap 优先走分层替换", rv_txt)
-        for key in (
-            "干净上下文挑刺",
-            "20 行临时 Python 脚本",
-            "coverage_gaps",
-            "1e-14",
-            "process validate",
-            "拐点一",
-            "拐点二",
-            "fg_elem=0",
-            "跨物质按 GWP 线性缩放",
-            "同族同值撞车",
-            "dataQualityIndicators",
-            "断链四级处理梯队",
-        ):
-            self.assertIn(key, rv_txt)
-
         rl_txt = (m1 / ".agents/skills/lca-production-release/SKILL.md").read_text(encoding="utf-8")
-        for key in ("分层交付真实声明", "self_eval/", "delivery/vN/evidence/", "db-candidates.md", "runs/<工作项>/work/processes/", "declared_claims", "顶层文件名", "freeze"):
+        for key in ("self_eval/", "delivery/vN/evidence/", "db-candidates.md", "declared_claims", "supplements"):
             self.assertIn(key, rl_txt)
 
-        m1_readme = (m1 / "README.md").read_text(encoding="utf-8")
-        self.assertIn("db-candidates.md", m1_readme)
-        self.assertIn("docs/production-control.md", m1_readme)
-
         method_meta = json.loads((m1 / "method.json").read_text(encoding="utf-8"))
-        self.assertEqual(method_meta["version"], "2.0.0")
+        self.assertEqual(method_meta["version"], "3.0.0")
 
         ap_txt = (m1 / "docs/alignment-protocol.md").read_text(encoding="utf-8")
         rev_rows = [ln for ln in ap_txt.split("## 修订记录", 1)[1].splitlines() if ln.startswith("| v")]
-        self.assertTrue(rev_rows and rev_rows[0].startswith("| v2.0 |"), rev_rows[:1])
+        self.assertTrue(rev_rows and rev_rows[0].startswith("| v3.0 |"), rev_rows[:1])
 
         # Prepare M1, create multi-location scripts (work/scripts/shared.py, main, line_a), sync & capture --all-tasks
         r1 = self.root / "R_M1_AUTO"

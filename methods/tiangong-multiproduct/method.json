@@ -2,7 +2,7 @@
   "schema": "lca-method/1",
   "id": "tiangong-multiproduct",
   "name": "M1 天工企业多产品生产方法",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "project_root_mode": "work_projects",
   "use_default_acquisition_skills": true,
   "mount_operator_bin": true,
