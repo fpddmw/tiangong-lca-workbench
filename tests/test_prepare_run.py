@@ -145,6 +145,10 @@ class PrepareRunTests(unittest.TestCase):
             self.assertTrue((r1 / "work/.agents/skills" / m1_skill / "SKILL.md").is_file())
             for ref_file in ref_files:
                 self.assertTrue((r1 / "work/.agents/skills" / m1_skill / "references" / ref_file).is_file())
+        # M1 mounts its self-contained foreground_audit helper; M0 stays completely isolated
+        self.assertTrue((r1 / "work/bin/_lib/foreground_audit.py").is_file())
+        self.assertFalse((r0 / "work/bin/_lib/foreground_audit.py").exists())
+        self.assertFalse((r0 / "work/bin/lca-work").exists())
         # Repo-level production-control charter never leaks into isolated work/ (neither M0 nor M1)
         self.assertFalse((r0 / "work/docs/production-control.md").exists())
         self.assertFalse((r1 / "work/docs/production-control.md").exists())
@@ -522,11 +526,11 @@ class PrepareRunTests(unittest.TestCase):
             self.assertIn(key, rl_txt)
 
         method_meta = json.loads((m1 / "method.json").read_text(encoding="utf-8"))
-        self.assertEqual(method_meta["version"], "3.0.0")
+        self.assertEqual(method_meta["version"], "3.1.0")
 
         ap_txt = (m1 / "docs/alignment-protocol.md").read_text(encoding="utf-8")
         rev_rows = [ln for ln in ap_txt.split("## 修订记录", 1)[1].splitlines() if ln.startswith("| v")]
-        self.assertTrue(rev_rows and rev_rows[0].startswith("| v3.0 |"), rev_rows[:1])
+        self.assertTrue(rev_rows and rev_rows[0].startswith("| v3.1 |"), rev_rows[:1])
 
         # Prepare M1, create multi-location scripts (work/scripts/shared.py, main, line_a), sync & capture --all-tasks
         r1 = self.root / "R_M1_AUTO"

@@ -6,6 +6,7 @@
 - **`bin/lca-work` 只处理原生 CLI 不覆盖的多算例与工作区任务**：
   - `project`：企业项目目录、活白板 `enterprise/questions.md` 回显、共享事实 `shared-fact set|ack|list`；
   - `inspect`：多算例一致性校验、规范 EF3.1 方法名与别名核对、背景候选横比、非强制 `--materiality` 驱动流诊断、零泄露 `--hygiene` 扫描；
+  - `audit`：M1 专属只读体检——核查活跃自建过程质量/水量平衡与单位属性错配、DQI/`Measured` 元数据、TIDAS 同 `UUID@version` 内容冲突、配对情景 25 轴负荷转移、跨基线单轴共线伪影与线性缩放、边界运输覆盖，以及 `declared_claims` 引用/UUID/截断区间一致性，并可选导出单一事实源 `--facts-out`；
   - `compare`：双算例事实 diff（含根过程换号对齐与 1∶1 传递边）、TIDAS 过程纯换引/不确定度 diff、跨产品共享过程/流对照；
   - `gate`：**面向获批远端入库**的 TIDAS 底线与 `tiangong-lca validate` 门禁封装（仅扫描 `runs/<draft_task>/work/**/*.json`；本地单份自建过程体检一律直接用原生 `tiangong-lca dataset process validate --input <file>`）；
   - `release`：本地不可变冻结、校验与 `lca-delivery-pkg/1` 导出（仓内操作者侧另保留 `infra/bin/lca-release`）；
@@ -16,6 +17,7 @@
 ### 各诊断命令能证明什么、查不出什么
 
 - `inspect` 能证明：求解产物与矩阵结构自洽、方法 ID 与规范名称无冲突、零轴原因分流（`no_factor` / `no_active_inventory` / `cancellation`）、同版过程身份碰撞与零泄露卫生；**查不出**：真实工艺中本该存在却根本未建入前景的工序、物料/能量不守恒或物理代理错配。
+- `audit` 能证明：已建模自建过程的质量/水量失衡与 `m³`/`kg` 等单位错配、同 `UUID@version` 文本冲突、`0` DQI 与二次来源误标 `Measured`、配对情景反向负荷转移、单轴共线伪影、精确线性缩放、边界零运输及 `declared_claims` 悬空/漂移；**查不出**：外部背景库本身的物理完整性或现场未公开的真实工厂工艺，也不替代外部评价仓打分裁决。
 - `compare runs / processes / cross` 能证明：双算例客观差值、伴随变化、根过程换号、1∶1 传递边与跨产品共享过程覆盖差异；**查不出**：差值背后的真实物理因果归属（多因素同时改动时不能据此归因于单因素）。
 - `tiangong-lca dataset process validate` 与 `bin/lca-work gate --strict` 能证明：单份或待入库 TIDAS 数据满足字段结构、双语、版本与引用契约；**查不出**：过程是否已实际连入某产品模型并在求解矩阵中具有非零活动量。
 
@@ -39,6 +41,11 @@ bin/lca-work inspect --root projects/firm --plan projects/firm/plan.json \
 
 # 零泄露卫生扫描（拒绝符号链接、本机绝对路径、密钥令牌、禁传原件与未脱敏会话）
 bin/lca-work inspect --hygiene /path/to/export-pkg --registry projects/firm/enterprise/evidence-registry.json
+
+# M1 终版前/导出后前景、元数据、25 轴负荷转移与声明一致性体检（可选导出单一事实源）
+bin/lca-work audit --root projects/firm --plan projects/firm/plan.json \
+  --facts-out projects/firm/self_eval/release-facts.json --markdown
+bin/lca-work audit --package /path/to/export-pkg --markdown --strict
 ```
 
 ### 关键输出与选项说明

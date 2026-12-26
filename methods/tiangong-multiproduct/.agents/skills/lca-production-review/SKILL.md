@@ -64,7 +64,7 @@ description: 围绕可能改变交付结论的风险假设开展科学反证、�
 - **零贡献隐性缺项**：脱离占比排序，从真实工艺和元素守恒反问“产出 1 单位该产品，关键原料、能源、用水与特征排放从哪一层进入？改变工艺路线后新增了哪些负担？”并读完目标流的完整定义与排除条款。
 - **零值与错轴核查**：用 `bin/lca-work inspect --methods`、`--require-methods` 核对 `name_mismatches`；看 `zero_axes_summary` 区分 `no_factor`（缺表征因子、失辨别力，非真实为零）、`no_active_inventory` 与 `cancellation`。
 - **未标注高贡献项与身份碰撞**：优先核查 `--materiality` 输出的 `unannotated_contributors`（未匹配任何复核元数据的高贡献过程）与 `inspect` 的 `identity_collisions`（同 `process_id@version` 在不同算例出现不同交换签名，排查原地覆写或未升版串数）。
-- **破除 `1e-14` 绿灯幻觉**：求解残差为 0 只证明线性代数没错，完全证明不了前景质量/元素/水平衡闭合、不存在跨物质 GWP 缩放代理、产品差异化未被 `cutoff` 吞掉或自建过程格式合规。结合风险直接写短脚本核查前景进出平衡（区分 `kg` 与液态水 `m³` 等单位属性）、根部 `cutoff`、同族同值撞车与元数据依据；本地单份自建过程体检使用原生 `tiangong-lca dataset process validate --input <file>`（`bin/lca-work gate --strict` 专用于获批远端入库，不扫本地求解缓存）。
+- **破除 `1e-14` 绿灯幻觉**：求解残差为 0 只证明线性代数没错，完全证明不了前景质量/元素/水平衡闭合、不存在跨物质 GWP 缩放代理、产品差异化未被 `cutoff` 吞掉或自建过程格式合规。在多支路合并后与冻结前，先跑 `bin/lca-work audit --root projects/<企业> --plan <plan.json>` 扫一遍自建过程质量/水量守恒、单位属性错配、DQI/`Measured` 标签、同 `UUID@version` 冲突、25 轴情景负荷转移、单轴共线背景伪影、精确线性缩放、`cradle-to-gate` 运输缺失及 `declared_claims` 引用漂移，再针对高风险项补短脚本深挖；本地单份自建过程体检使用原生 `tiangong-lca dataset process validate --input <file>`（`bin/lca-work gate --strict` 专用于获批远端入库，不扫本地求解缓存）。
 
 ---
 

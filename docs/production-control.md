@@ -69,7 +69,7 @@
 - **真实参与求解**：关键共享过程与本地自建过程是否真实接入模型并在求解矩阵中具有**非零活动量**（而非悬空文件或全零空壳）；
 - **物理保真与红线**：抽查代表产品是否真实反映制造活动（遇到 `fg_elem=0` 时督促核实是确属纯上游用电还是漏了厂内直接排放/工序；排查未建过程落入 `cutoff` 引发的同族同值撞车；确认不存在跨物质按单一 GWP 线性缩放整套基本流的毒代理）；
 - **原件可归档路径**：本地自建 TIDAS 原件是否存放在活跃任务的独立子目录（如 `runs/<工作项>/work/processes/` 或 `runs/<工作项>/refs/`，避开未归档根目录及未列入 `expected_models` 的废弃计算目录）并核实进入 `delivery/vN/evidence/`；
-- **表文同版与零泄露**：现行模型、产品汇总表、自由文本备注、跨产品对比结论与 `declared_claims` 是否来自同一版本，且交付包无内部草稿（如 `self_eval/`）、隐私日志或本机路径泄露。
+- **并网后终验与表文同版**：多支路合并重构完成、冻结之前，切勿直接沿用合并前的旧审查结果跳过终验（M1 必跑 `bin/lca-work audit --root ... --plan ... --facts-out ...` 核对过程守恒、DQI/`Measured`、同 `UUID@version` 冲突、25 轴负荷转移、边界运输与 `declared_claims` 漂移）；核实模型、产品汇总表、自由文本备注、跨产品对比结论与 `declared_claims` 来自同一版本，且交付包无内部草稿（如 `self_eval/`）、隐私日志或本机路径泄露。
 
 ---
 
@@ -92,7 +92,7 @@
    - 只读移交外部评测仓 `tiangong-lca-evaluation` 开展 Layer 2 盲评与 Layer 3 B³AE 基准。
 2. **出口 2 · 天工公共库反哺候选（`enterprise/db-candidates.md` + 自建单元过程 JSON → 天工公共库）**
    - 研制期间在本地有据物理自建、过 `tiangong-lca dataset process validate` 且具独立复用价值的原子单元过程（`01.01.000`、双语、物理守恒、独立本地候选 Flow UUID），随手登记至 `projects/<企业>/enterprise/db-candidates.md`（无合适候选时不凑数）。
-   - `export-pkg` 默认仅从 `materials` 收录 `enterprise/sources/*`、不自动打包 `enterprise/db-candidates.md`；需要随 `delivery/vN/` 导出时，将脱敏副本放入活跃任务 `runs/<工作项>/refs/`（随 `delivery/vN/evidence/` 导出）或复制到项目根 `projects/<企业>/db-candidates.md` 并在 `plan["supplements"]` 填入无 `/` 的顶层文件名 `"db-candidates.md"`（随 `delivery/vN/notes/supplements/` 导出）。
+   - `export-pkg` 会自动从 `materials` 快照收录允许外传的 `enterprise/{products.csv,overview.md,db-candidates.md,shared-facts.json}` 及脱敏 `enterprise/evidence-registry.json` 至 `delivery/vN/evidence/enterprise/`（亦可按需将无 `/` 顶层文件名加入 `plan["supplements"]` 导出至 `notes/supplements/`），并硬拦截包内 TIDAS 同 `UUID@version` 内容冲突及悬空/`self_eval` 声明引用。
    - **待人类专家审定并明确授权后**，在独立入库环节另建 `--delivery draft` 任务，将核准过程整理至 `runs/<draft_task>/work/`（`gate`/`persist` 仅扫描 `work/**/*.json`，不扫 `refs/`；并配齐 `frozen-flow-catalog.json` 与 `evidence-anchors.json`），经仓根 `infra/bin/env_run.py author` 或显式授权的 `TIANGONG_LCA_SESSION_FILE` 执行 `gate --strict` 与 `persist`，精确读回 `state_code=0` 完成公共库反哺。
 
 ### 标准操作命令速查

@@ -454,7 +454,163 @@ def assemble(p, plan, *, live=True):
     )
 
 
-def _plan_advisories(plan, p=None):
+ENTERPRISE_EXPORT_FILES = (
+    "enterprise/products.csv",
+    "enterprise/overview.md",
+    "enterprise/db-candidates.md",
+    "enterprise/shared-facts.json",
+    "enterprise/evidence-registry.json",
+)
+_TIDAS_ROOT_INFO = {
+    "processDataSet": ("process", "processInformation"),
+    "flowDataSet": ("flow", "flowInformation"),
+    "sourceDataSet": ("source", "sourceInformation"),
+    "contactDataSet": ("contact", "contactInformation"),
+    "lifeCycleModelDataSet": ("model", "lifeCycleModelInformation"),
+}
+_CLAIM_PATH_SUFFIX_RE = re.compile(
+    r"(?i)\.(?:json|md|csv|tsv|pdf|xlsx|xls|txt|html|htm|py|xml|yaml|yml)$"
+)
+
+
+def _tidas_identity_and_digest(raw_bytes):
+    try:
+        doc = json.loads(raw_bytes)
+    except (ValueError, UnicodeDecodeError):
+        return None
+    if not isinstance(doc, dict):
+        return None
+    for root_key, (kind, info_key) in _TIDAS_ROOT_INFO.items():
+        body = doc.get(root_key)
+        if not isinstance(body, dict):
+            continue
+        info = body.get(info_key)
+        admin = body.get("administrativeInformation")
+        if not isinstance(info, dict) or not isinstance(admin, dict):
+            continue
+        dsi = info.get("dataSetInformation")
+        pub = admin.get("publicationAndOwnership")
+        if not isinstance(dsi, dict) or not isinstance(pub, dict):
+            continue
+        uid = dsi.get("common:UUID")
+        ver = pub.get("common:dataSetVersion")
+        if isinstance(uid, str) and uid.strip() and isinstance(ver, str) and ver.strip():
+            canon = json.dumps(
+                body, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            ).encode("utf-8")
+            return (kind, uid.strip().lower(), ver.strip()), sha256(canon).hexdigest()
+    return None
+
+
+def _find_tidas_conflicts_in_dir(root_dir):
+    seen = {}
+    root = Path(root_dir)
+    if not root.is_dir():
+        return []
+    for path in sorted(root.rglob("*.json")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        ident = _tidas_identity_and_digest(path.read_bytes())
+        if ident is None:
+            continue
+        key, canon_sha = ident
+        seen.setdefault(key, {}).setdefault(canon_sha, []).append(
+            path.relative_to(root).as_posix()
+        )
+    conflicts = []
+    for (kind, uid, ver), variants in sorted(seen.items()):
+        if len(variants) > 1:
+            conflicts.append(
+                dict(
+                    kind=kind,
+                    id=f"{uid}@{ver}",
+                    variants=[paths[0] for paths in variants.values()],
+                )
+            )
+    return conflicts
+
+
+def _strip_dot_slash(raw):
+    s = str(raw).strip()
+    while s.startswith("./"):
+        s = s[2:]
+    return s.rstrip("/")
+
+
+def _sanitize_json_strings(value, sanitize_fn):
+    if isinstance(value, str):
+        return sanitize_fn(value)
+    if isinstance(value, list):
+        return [_sanitize_json_strings(v, sanitize_fn) for v in value]
+    if isinstance(value, dict):
+        return {
+            (sanitize_fn(k) if isinstance(k, str) else k): _sanitize_json_strings(v, sanitize_fn)
+            for k, v in value.items()
+        }
+    return value
+
+
+_EXTERNAL_REF_RE = re.compile(
+    r"(?i)^(?:https?://|mailto:|doi:|10\.\d{4,9}/|(?:gb/t|gb|iso|iec|en|astm|pef|ilcd)\b)"
+)
+
+
+def _is_path_like_ref(ref):
+    raw = ref.split("#", 1)[0].strip()
+    if not raw or _EXTERNAL_REF_RE.match(raw):
+        return False
+    base = _strip_dot_slash(raw)
+    if not base:
+        return False
+    if base in ("models", "evidence", "notes"):
+        return True
+    if " " in base and not _CLAIM_PATH_SUFFIX_RE.search(base):
+        return False
+    return "/" in base or bool(_CLAIM_PATH_SUFFIX_RE.search(base))
+
+
+def _check_claim_refs_in_staged(
+    claims, staged, exported_model_dirs, exported_model_relpaths, excluded_paths
+):
+    missing = []
+    restricted_hits = []
+    staged_resolved = staged.resolve()
+    for claim in claims:
+        cid = claim["id"]
+        for raw_ref in claim.get("evidence_refs", []):
+            if not _is_path_like_ref(raw_ref):
+                continue
+            raw_path = raw_ref.split("#", 1)[0].strip()
+            if Path(raw_path).is_absolute() or ".." in Path(raw_path).parts:
+                missing.append(f"{cid}:{raw_ref}")
+                continue
+            norm = _strip_dot_slash(raw_path)
+            if norm in excluded_paths or norm.removeprefix("evidence/") in excluded_paths:
+                restricted_hits.append(f"{cid}:{raw_ref}")
+                continue
+            if norm in exported_model_dirs or norm in exported_model_relpaths:
+                continue
+            candidates = (
+                staged / norm,
+                staged / "evidence" / norm,
+                staged / "notes" / "supplements" / norm,
+            )
+            matched = False
+            for c in candidates:
+                try:
+                    c.resolve().relative_to(staged_resolved)
+                except ValueError:
+                    continue
+                if not c.is_symlink() and c.exists():
+                    matched = True
+                    break
+            if matched:
+                continue
+            missing.append(f"{cid}:{raw_ref}")
+    return missing, restricted_hits
+
+
+def _plan_advisories(plan, p=None, assembled=None):
     advisories = []
     bg = plan.get("background_db")
     if not (isinstance(bg, dict) and isinstance(bg.get("name"), str) and bg["name"].strip()):
@@ -489,6 +645,80 @@ def _plan_advisories(plan, p=None):
                 f"{len(open_q)} open line(s) in enterprise/questions.md "
                 "(non-blocking; disclose unresolved items in release.limitations / README if still open at delivery)"
             )
+        if isinstance(assembled, dict):
+            seen_tidas = {}
+            all_archived = set()
+            for lbl, fmap in sorted(assembled.get("files", {}).items()):
+                for rel, digest_hex in sorted(fmap.items()):
+                    all_archived.add(rel)
+                    if not rel.lower().endswith(".json") or _is_self_eval_or_opinion(rel):
+                        continue
+                    blob = proj_path / "trajectory/_files" / digest_hex
+                    if not blob.is_file():
+                        continue
+                    ident = _tidas_identity_and_digest(blob.read_bytes())
+                    if ident is not None:
+                        key, csha = ident
+                        seen_tidas.setdefault(key, {}).setdefault(csha, []).append(rel)
+            tidas_conflicts = [
+                f"{kind}:{uid}@{ver}"
+                for (kind, uid, ver), variants in sorted(seen_tidas.items())
+                if len(variants) > 1
+            ]
+            if tidas_conflicts:
+                preview = ", ".join(tidas_conflicts[:5])
+                suffix = f" (+{len(tidas_conflicts) - 5} more)" if len(tidas_conflicts) > 5 else ""
+                advisories.append(
+                    f"{len(tidas_conflicts)} conflicting TIDAS UUID@version dataset(s) across archived files: {preview}{suffix} "
+                    "(export-pkg will reject duplicate UUID@version with differing content)"
+                )
+            for lbl in plan.get("materials", []):
+                m_path = proj_path / "trajectory" / lbl / "manifest.json"
+                if m_path.is_file() and not m_path.is_symlink():
+                    m_files = read(m_path).get("files", {})
+                    for ef in ENTERPRISE_EXPORT_FILES:
+                        if ef in m_files:
+                            all_archived.add(ef)
+            exp_dirs = {
+                row["directory"].rstrip("/")
+                for row in plan.get("expected_models", [])
+                if isinstance(row, dict) and row.get("directory")
+            }
+            sup_names = set(plan.get("supplements", []))
+            missing_refs = []
+            for claim in plan.get("declared_claims", []):
+                if not isinstance(claim, dict):
+                    continue
+                cid = str(claim.get("id") or "?")
+                for raw_ref in claim.get("evidence_refs") or []:
+                    if not isinstance(raw_ref, str) or not _is_path_like_ref(raw_ref):
+                        continue
+                    raw_path = raw_ref.split("#", 1)[0].strip()
+                    if _is_self_eval_or_opinion(raw_path):
+                        missing_refs.append(f"{cid}:{raw_ref} (self_eval forbidden)")
+                        continue
+                    if Path(raw_path).is_absolute() or ".." in Path(raw_path).parts:
+                        missing_refs.append(f"{cid}:{raw_ref}")
+                        continue
+                    norm = _strip_dot_slash(raw_path)
+                    stripped = norm.removeprefix("evidence/")
+                    if (
+                        norm in ("models", "evidence", "notes", "notes/README.md")
+                        or norm in all_archived
+                        or stripped in all_archived
+                        or norm in exp_dirs
+                        or stripped in exp_dirs
+                        or norm.removeprefix("notes/supplements/") in sup_names
+                        or any(a.startswith(stripped + "/") for a in all_archived)
+                    ):
+                        continue
+                    missing_refs.append(f"{cid}:{raw_ref}")
+            if missing_refs:
+                preview = ", ".join(missing_refs[:5])
+                suffix = f" (+{len(missing_refs) - 5} more)" if len(missing_refs) > 5 else ""
+                advisories.append(
+                    f"{len(missing_refs)} declared_claims evidence_refs not found in archived package scope: {preview}{suffix}"
+                )
     return advisories
 
 
@@ -629,9 +859,32 @@ def _collect_restricted_registry(p, obj):
         rel = "enterprise/evidence-registry.json"
         if rel in obj["files"][label]:
             expected_sha = obj["files"][label][rel]
+            check(
+                isinstance(expected_sha, str) and bool(re.fullmatch(r"[0-9a-f]{64}", expected_sha)),
+                "invalid evidence-registry digest",
+            )
             blob = safe(p, "trajectory/_files/" + expected_sha)
             check(digest(blob) == expected_sha, "evidence-registry blob mismatch")
             _ingest(json.loads(blob.read_bytes()))
+    plan_obj = obj.get("plan") if isinstance(obj, dict) else None
+    if isinstance(plan_obj, dict):
+        for label in plan_obj.get("materials") or []:
+            if not isinstance(label, str) or not label:
+                continue
+            m_path = p / "trajectory" / label / "manifest.json"
+            if not m_path.is_file() or m_path.is_symlink():
+                continue
+            _, m_snap = snapshot(p, label)
+            rel = "enterprise/evidence-registry.json"
+            if rel in m_snap.get("files", {}):
+                expected_sha = m_snap["files"][rel]
+                check(
+                    isinstance(expected_sha, str) and bool(re.fullmatch(r"[0-9a-f]{64}", expected_sha)),
+                    "invalid evidence-registry digest",
+                )
+                blob = safe(p, "trajectory/_files/" + expected_sha)
+                check(digest(blob) == expected_sha, "evidence-registry blob mismatch")
+                _ingest(json.loads(blob.read_bytes()))
     ent_dir = p / "enterprise"
     if ent_dir.exists() or ent_dir.is_symlink():
         safe(p, "enterprise")
@@ -816,7 +1069,13 @@ def _normalize_declared_claims(raw_claims, valid_products):
                 and all(isinstance(r, str) and bool(r.strip()) for r in raw_erefs),
                 f"declared_claims entry {claim_id!r} has invalid evidence_refs",
             )
-            entry["evidence_refs"] = [r.strip() for r in raw_erefs]
+            clean_erefs = [r.strip() for r in raw_erefs]
+            for r in clean_erefs:
+                check(
+                    not _is_self_eval_or_opinion(r.split("#", 1)[0].strip()),
+                    f"declared_claims entry {claim_id!r} must not reference isolated self_eval/opinion artifact: {r!r}",
+                )
+            entry["evidence_refs"] = clean_erefs
         normalized.append(entry)
     return normalized
 
@@ -1148,6 +1407,59 @@ def export_package(
                 dst_path.parent.mkdir(parents=True, exist_ok=True)
                 dst_path.write_bytes(blob.read_bytes())
 
+        # Include archived non-source enterprise governance files from materials snapshots
+        # (reverse order so the latest snapshot wins; delivery.json stays untouched for verify compatibility).
+        for label in reversed(plan.get("materials", [])):
+            _, m_snap = snapshot(p, label)
+            m_files = m_snap.get("files", {})
+            for rel in ENTERPRISE_EXPORT_FILES:
+                if rel not in m_files or rel in written_evidence:
+                    continue
+                expected_sha = m_files[rel]
+                check(
+                    isinstance(expected_sha, str) and bool(re.fullmatch(r"[0-9a-f]{64}", expected_sha)),
+                    f"invalid enterprise digest: {rel}",
+                )
+                restricted = _find_restriction(rel, expected_sha)
+                if restricted is not None:
+                    key = (rel, expected_sha)
+                    if key not in seen_excluded:
+                        seen_excluded.add(key)
+                        excluded_restricted.append(
+                            dict(
+                                path=rel,
+                                label=label,
+                                sha256=expected_sha,
+                                reason="external_upload_allowed=false",
+                                source_id=restricted.get("id"),
+                            )
+                        )
+                    continue
+                blob = safe(p, "trajectory/_files/" + expected_sha)
+                check(digest(blob) == expected_sha, f"enterprise blob mismatch: {rel}")
+                raw_bytes = blob.read_bytes()
+                if rel == "enterprise/evidence-registry.json":
+                    try:
+                        reg_doc = json.loads(raw_bytes)
+                    except (ValueError, UnicodeDecodeError):
+                        reg_doc = None
+                    if isinstance(reg_doc, dict):
+                        reg_clean = _sanitize_json_strings(reg_doc, sanitize_text)
+                        raw_bytes = (
+                            json.dumps(reg_clean, ensure_ascii=False, indent=2) + "\n"
+                        ).encode("utf-8")
+                dst_path = safe(staged / "evidence", rel)
+                dst_path.parent.mkdir(parents=True, exist_ok=True)
+                dst_path.write_bytes(raw_bytes)
+                written_evidence[rel] = expected_sha
+
+        tidas_conflicts = _find_tidas_conflicts_in_dir(staged / "evidence")
+        check(
+            not tidas_conflicts,
+            "conflicting TIDAS dataset(s) with same UUID@version in package: "
+            + json.dumps(tidas_conflicts, ensure_ascii=False),
+        )
+
         # 3. Notes (sanitized README.md + sealed supplements + excluded restricted audit)
         readme_src = safe(folder, "README.md")
         if readme_src.is_file():
@@ -1264,6 +1576,35 @@ def export_package(
         valid_product_ids = [r["id"] for r in plan["products"]]
         normalized_claims = _normalize_declared_claims(
             plan.get("declared_claims", []), valid_product_ids
+        )
+        exported_model_relpaths = {_strip_dot_slash(rel) for _, rel in exported_model_files}
+        exported_model_dirs = {
+            _strip_dot_slash(m["directory"])
+            for m in obj.get("models", [])
+            if not m.get("missing")
+            and (
+                not has_explicit_expected
+                or include_unassigned
+                or (m["label"], m["directory"]) in expected_map
+            )
+        }
+        excluded_rel_paths = {_strip_dot_slash(item["path"]) for item in excluded_restricted}
+        missing_claim_refs, restricted_claim_refs = _check_claim_refs_in_staged(
+            normalized_claims,
+            staged,
+            exported_model_dirs,
+            exported_model_relpaths,
+            excluded_rel_paths,
+        )
+        check(
+            not restricted_claim_refs,
+            "declared_claims evidence_refs point to excluded restricted source(s): "
+            + ", ".join(restricted_claim_refs),
+        )
+        check(
+            not missing_claim_refs,
+            "declared_claims evidence_refs missing from exported package: "
+            + ", ".join(missing_claim_refs),
         )
         manifest_obj = dict(
             schema="lca-delivery-pkg/1",
@@ -1413,7 +1754,7 @@ def main():
         elif a.verb == "check":
             plan = read(a.plan)
             r = assemble(p, plan)
-            advisories = _plan_advisories(plan, p)
+            advisories = _plan_advisories(plan, p, assembled=r)
             for note in advisories:
                 sys.stderr.write(f"[lca-release advisory] {note}\n")
             result = dict(

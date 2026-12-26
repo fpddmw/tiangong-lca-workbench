@@ -1121,3 +1121,183 @@ class Release(unittest.TestCase):
                 [{"id": "CLM-2", "claim_text": "bad", "products": ["p"], "evidence_refs": [""]}],
                 ["p"],
             )
+        with self.assertRaisesRegex(ValueError, "self_eval"):
+            rel._normalize_declared_claims(
+                [{"id": "CLM-3", "claim_text": "bad", "products": ["p"], "evidence_refs": ["self_eval/note.md"]}],
+                ["p"],
+            )
+
+    def test_export_package_enterprise_files_tidas_conflicts_and_claim_refs(self):
+        from production_audit import hygiene_scan
+
+        proj = self.p / "projects" / "gamma"
+        for d in (
+            "enterprise/sources",
+            "runs/t1/work/m1",
+            "runs/t1/work/processes",
+            "runs/t1/refs",
+            "trajectory/t0",
+            "trajectory/_files",
+        ):
+            (proj / d).mkdir(parents=True)
+        prep_b, res_b, lcia_b = self._make_model_triplet()
+        proc_v1 = json.dumps(
+            {
+                "processDataSet": {
+                    "processInformation": {
+                        "dataSetInformation": {"common:UUID": "11111111-1111-4111-8111-111111111111"}
+                    },
+                    "administrativeInformation": {
+                        "publicationAndOwnership": {"common:dataSetVersion": "01.01.000"}
+                    },
+                    "exchanges": {"exchange": [{"@dataSetInternalID": "1", "meanAmount": "1.0"}]},
+                }
+            }
+        ).encode("utf-8")
+        proc_v1_conflict = json.dumps(
+            {
+                "processDataSet": {
+                    "processInformation": {
+                        "dataSetInformation": {"common:UUID": "11111111-1111-4111-8111-111111111111"}
+                    },
+                    "administrativeInformation": {
+                        "publicationAndOwnership": {"common:dataSetVersion": "01.01.000"}
+                    },
+                    "exchanges": {"exchange": [{"@dataSetInternalID": "1", "meanAmount": "9.9"}]},
+                }
+            }
+        ).encode("utf-8")
+        reg_with_local_path = json.dumps(
+            {
+                "schema": "lca-evidence-registry/1",
+                "sources": [
+                    {
+                        "id": "s1",
+                        "path": "enterprise/sources/pub.md",
+                        "notes": "copied from /Users/alice/private/raw.pdf",
+                        "external_upload_allowed": True,
+                    },
+                    {
+                        "id": "s2",
+                        "path": "enterprise/sources/nda.pdf",
+                        "external_upload_allowed": False,
+                    },
+                ],
+            }
+        ).encode("utf-8")
+
+        def _stage_snapshot(extra_files):
+            m_files = {}
+            base_files = {
+                "runs/t1/work/m1/prepared.json": prep_b,
+                "runs/t1/work/m1/result.json": res_b,
+                "runs/t1/work/m1/lcia_25.json": lcia_b,
+                "runs/t1/work/processes/p1.json": proc_v1,
+                "runs/t1/refs/p1_dup.json": proc_v1,  # identical copy is NOT a conflict
+                "enterprise/sources/pub.md": b"public note\n",
+                "enterprise/sources/nda.pdf": b"secret pdf\n",
+                "enterprise/products.csv": b"id,unit\nP1,kg\n",
+                "enterprise/db-candidates.md": b"# DB Candidates\n- p1\n",
+                "enterprise/evidence-registry.json": reg_with_local_path,
+                **extra_files,
+            }
+            for rp, content in base_files.items():
+                fp = proj / rp
+                fp.parent.mkdir(parents=True, exist_ok=True)
+                fp.write_bytes(content)
+                h = hashlib.sha256(content).hexdigest()
+                (proj / "trajectory/_files" / h).write_bytes(content)
+                m_files[rp] = h
+            ev_b = json.dumps({"at": "2026-12-26T00:00:00Z", "event": "user", "text": "go"}).encode() + b"\n"
+            (proj / "trajectory/t0/events.jsonl").write_bytes(ev_b)
+            (proj / "trajectory/t0/manifest.json").write_text(
+                json.dumps(
+                    {
+                        "label": "t0",
+                        "created": "2026-12-26T00:00:00Z",
+                        "count": 1,
+                        "tasks": ["t1"],
+                        "events_sha256": hashlib.sha256(ev_b).hexdigest(),
+                        "children": [],
+                        "files": m_files,
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+        _stage_snapshot({})
+        base_plan = {
+            "release": {"project": "gamma", "version": "v1", "owner": "lead", "limitations": "synthetic"},
+            "scope": "gamma test",
+            "boundary": "cradle-to-gate",
+            "indicators": ["EF3.1-25"],
+            "background_db": {"name": "tiangong-ef31", "snapshot": "2026-12"},
+            "products": [{"id": "P1", "unit": "kg"}],
+            "tasks": {"t1": {"role": "active", "label": "t0", "products": ["P1"], "depends_on": [], "reason": "main"}},
+            "expected_models": [
+                {"label": "t0", "directory": "runs/t1/work/m1", "product": "P1", "stage": "A1-A3", "scenario": "base", "role": "baseline"}
+            ],
+            "materials": ["t0"],
+            "timeline": ["t0"],
+            "declared_claims": [
+                {
+                    "id": "C1",
+                    "claim_text": "P1 verified with registry and db-candidates",
+                    "products": ["P1"],
+                    "evidence_refs": [
+                        "enterprise/evidence-registry.json",
+                        "enterprise/db-candidates.md",
+                        "enterprise/products.csv",
+                        "runs/t1/work/m1",
+                        "runs/t1/work/m1/prepared.json",
+                        "https://example.org/public-report.pdf",
+                        "GB/T 24040",
+                    ],
+                }
+            ],
+        }
+        rel.freeze(proj, "v1", base_plan)
+        out_ok = self.p / "gamma_v1"
+        res_ok = rel.export_package(proj, "v1", out_ok)
+        self.assertTrue(res_ok["ok"])
+        self.assertTrue((out_ok / "evidence/enterprise/evidence-registry.json").is_file())
+        self.assertTrue((out_ok / "evidence/enterprise/db-candidates.md").is_file())
+        self.assertTrue((out_ok / "evidence/enterprise/products.csv").is_file())
+        self.assertNotIn("/Users/alice/", (out_ok / "evidence/enterprise/evidence-registry.json").read_text(encoding="utf-8"))
+        self.assertTrue(hygiene_scan(out_ok, registry_path=proj / "enterprise/evidence-registry.json")["ok"])
+
+        # Missing evidence_refs aborts export atomically
+        bad_ref_plan = {
+            **base_plan,
+            "release": {**base_plan["release"], "version": "v2"},
+            "declared_claims": [{"id": "C2", "claim_text": "missing", "products": ["P1"], "evidence_refs": ["runs/missing/file.md"]}],
+        }
+        rel.freeze(proj, "v2", bad_ref_plan)
+        out_bad_ref = self.p / "gamma_v2"
+        with self.assertRaisesRegex(ValueError, "missing from exported package"):
+            rel.export_package(proj, "v2", out_bad_ref)
+        self.assertFalse(out_bad_ref.exists())
+
+        # Restricted source cited in evidence_refs aborts export atomically
+        bad_res_plan = {
+            **base_plan,
+            "release": {**base_plan["release"], "version": "v3"},
+            "declared_claims": [{"id": "C3", "claim_text": "restricted", "products": ["P1"], "evidence_refs": ["enterprise/sources/nda.pdf"]}],
+        }
+        rel.freeze(proj, "v3", bad_res_plan)
+        out_bad_res = self.p / "gamma_v3"
+        with self.assertRaisesRegex(ValueError, "excluded restricted"):
+            rel.export_package(proj, "v3", out_bad_res)
+        self.assertFalse(out_bad_res.exists())
+
+        # Conflicting TIDAS UUID@version triggers check advisory and aborts export atomically
+        _stage_snapshot({"runs/t1/refs/p1_conflict.json": proc_v1_conflict})
+        conflict_plan = {**base_plan, "release": {**base_plan["release"], "version": "v4"}}
+        asm = rel.assemble(proj, conflict_plan)
+        advs = rel._plan_advisories(conflict_plan, proj, assembled=asm)
+        self.assertTrue(any("conflicting TIDAS UUID@version" in a for a in advs), advs)
+        rel.freeze(proj, "v4", conflict_plan)
+        out_conflict = self.p / "gamma_v4"
+        with self.assertRaisesRegex(ValueError, "conflicting TIDAS dataset"):
+            rel.export_package(proj, "v4", out_conflict)
+        self.assertFalse(out_conflict.exists())

@@ -25,6 +25,9 @@ commands:
   inspect   <RUN... | --methods | --background ... | --root P --plan PLAN ... | --hygiene DIR ...>
             Multi-run verification, canonical EF3.1 method names, advisory
             materiality, background comparison, and zero-leak hygiene scan.
+  audit     <--root P --plan PLAN | --package DIR> [--facts-out FILE] [--markdown] [--strict]
+            M1 read-only foreground balance, DQI/Measured metadata, TIDAS UUID@version
+            conflicts, 25-axis burden-shifting/collinearity/linear-scaling, and claim refs.
   compare   <runs|processes|cross> [args...]
             Factual run diffs (incl. 1:1 pass-through edges & root alignment),
             TIDAS process diffs (source-only / uncertainty-only swaps), and
@@ -78,6 +81,11 @@ def main(argv: list[str] | None = None) -> int:
 
             sys.argv = ["lca-work inspect", *rest]
             return _dispatch_exit(production_audit.main())
+
+        if cmd == "audit":
+            import foreground_audit
+
+            return _dispatch_exit(foreground_audit.main(rest))
 
         if cmd == "compare":
             if not rest or rest[0] in ("-h", "--help", "help"):

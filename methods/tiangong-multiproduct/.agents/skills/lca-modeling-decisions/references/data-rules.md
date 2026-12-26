@@ -42,7 +42,7 @@
   - `@xml:lang="en"` 字段严禁出现中文汉字或中文全角标点；`@xml:lang="zh"` 字段禁止夹带未翻译英文模板词（如 `Production mix`、`at plant`）；
   - 四段名称（`baseName`、`treatmentStandardsRoutes`、`mixAndLocationTypes`、`functionalUnitFlowProperties` / `flowProperties`）已填段须保持 `en`/`zh` 双语对称；
   - 单条 `exchange.generalComment` 不超过 `500` 字符；`common:permanentDataSetURI` 必填；严禁残留内部流水线占位标记。
-- **逐条证据锚点与质量据实填报**：每条交换与不确定性声明须挂接有效 `Source`；有据时填写对应的 `dataQualityIndicators` 与交换不确定度，缺依据时不捏造分布；提供 `evidence-anchors.json` 时每条需包含任务目录内的 `source_relpath` 与精确 64 位 `source_sha256`。
+- **逐条证据锚点与质量据实填报**：每条交换须挂接有效 `Source` 并按实际获取方式标注 `dataDerivationTypeStatus`（推算、缩放、文献或复制公共模板改写项须标 `Calculated`/`Estimated`，绝不保留 `Measured`）；自建过程按来源年份、地域与技术代表性据实填写定量 `dataQualityIndicators`（二次代理如实标低质量分，不留全空），缺少方差依据时不捏造概率分布；提供 `evidence-anchors.json` 时每条需包含任务目录内的 `source_relpath` 与精确 64 位 `source_sha256`。
 
 ## 4. 查库、去重与引用
 

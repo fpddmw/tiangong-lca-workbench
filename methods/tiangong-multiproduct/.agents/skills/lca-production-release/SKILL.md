@@ -12,7 +12,7 @@ description: 核验企业多产品研究认识、模型、数值、证据与最�
 从原始委托逐项看本次交付究竟回答了什么。对每一项关键结论，接收方能否从声明直达适用产品、单位、边界、模型版本、原件来源与关键推导？对发生修订的共用量，旧数字是否仍残留在备注、对比表、摘要或后续模型？如果只能复算而无法独立核查其中一部分，准确写清这层限制。
 
 - **范围与用途**：依据原委托维护完整产品分母，分产品、工艺、指标与具体主张说明使用条件（同一模型可能支持总量估计但不支持内部归因或排序）。探索性情景不静默替代原基线；支持按成熟度阶段增量冻结与**分层交付真实声明**，但不得以当前工作区目录反推已完成全部委托。
-- **值与解释同版**：直接从同一版计算结果生成可自动生成的表格，并重点复查无法自动同步的自由文本——尤其是备注、旧结论、绝对差、百分比、功率与面积换算。按实际指标清单区分缺表征因子、无活动清单、正负抵消与真实零值；声明冲突时先查清对应版本再修订或撤回。
+- **值与解释同版（单一事实源与并网后终验）**：多支路合并重构完成后、正式 `freeze` 之前，必须先运行 `bin/lca-work audit --root projects/<企业> --plan <计划路径> --facts-out projects/<企业>/self_eval/release-facts.json`（不能仅靠整合前的旧审查直接冻结）。直接从同一版计算结果与 `release-facts.json` 生成/核对产品汇总表、`declared_claims` 及自由文本——逐项核实产品计数、截断区间、活跃 UUID 版本、配对情景非 GWP 负荷转移与绝对/百分比差值；按实际指标清单区分缺表征因子、无活动清单、正负抵消与真实零值；声明冲突时先查清对应版本再修订或撤回。
 - **可核查性**：将自建前景与补缺 TIDAS 原件存入受归档的活跃任务独立子目录（如 `runs/<工作项>/work/processes/` 或 `runs/<工作项>/refs/`），从实际导出包 `delivery/vN/evidence/` 查回。受限资料按 `evidence-registry.json` 权利处理并披露可核查范围。**工作区有文件、矩阵已非零使用、接收方在包内读得到**三件事分别核对。
 - **既有交付字段**：沿用 `expected_models`、`declared_claims`、`scope`、`limitations`、`background_db` 与现有附件入口，不引入新的质量总分或强制枚举。`check`/`freeze` 对未销号 `needs_recheck` 与 `enterprise/questions.md` 未决项给出非阻断提醒，允许有条件交付，但不得掩盖原委托必答项缺失。
 - **公共库候选（宁缺毋滥）**：有据、可独立描述且具复用价值的本地自建原子单元过程登记到 `enterprise/db-candidates.md`；**候选登记、格式校验通过、公共库人工审定与授权远端写入**四件事严格区分，没有合适候选时无需为凑数量造过程。
@@ -62,12 +62,12 @@ bin/lca-work release export-pkg 企业代号 v1 --out /path/to/pkg-v1 \
   --background-db-name tiangong-ef31 --background-db-snapshot 2026-12
 ```
 
-- **完整性、权利过滤与原子零泄露门禁**：从已冻结 `delivery.json` 复验指纹与 `assemble(..., live=False)`，逐文件核验 SHA-256 并规范化输出 `models/<case_id>/{prepared.json,result.json,calc_lcia.json}`；自动剔除 `external_upload_allowed: false` 文件并记入 `notes/excluded_restricted_sources.json`；默认排除 `self_eval/`（仅显式 `--include-self-eval` 包含）；导出脱敏 `history/events.jsonl` 并在 `manifest.json` 锚定原始哈希；原子重命名前在 `0700` 临时目录执行零泄露校验，存在泄露立即中止且不写出目标目录。
-- **未归属模型隔离与外部接收方视角 8 项抽验**：计划声明 `expected_models` 时，`export-pkg` 默认只导出已声明的现行模型，将活跃任务下未声明历史快照目录记入 `notes/excluded_unassigned_models.json`。导出完成后站在**只拿到交付包的接收方视角**抽检：
+- **完整性、权利过滤与原子零泄露门禁**：从已冻结 `delivery.json` 复验指纹与 `assemble(..., live=False)`，逐文件核验 SHA-256 并规范化输出 `models/<case_id>/{prepared.json,result.json,calc_lcia.json}`；自动收录 `materials` 快照中允许外传的 `enterprise/{products.csv,overview.md,db-candidates.md,shared-facts.json}` 及脱敏 `enterprise/evidence-registry.json` 至 `evidence/enterprise/`；自动剔除 `external_upload_allowed: false` 文件并记入 `notes/excluded_restricted_sources.json`；默认排除 `self_eval/`（仅显式 `--include-self-eval` 包含）；硬拦截包内 TIDAS 同 `UUID@version` 内容冲突及 `declared_claims.evidence_refs` 悬空/受限/`self_eval` 引用；导出脱敏 `history/events.jsonl` 并在 `manifest.json` 锚定原始哈希；原子重命名前在 `0700` 临时目录执行零泄露校验，存在泄露立即中止且不写出目标目录。
+- **未归属模型隔离与外部接收方视角 8 项抽验**：计划声明 `expected_models` 时，`export-pkg` 默认只导出已声明的现行模型，将活跃任务下未声明历史快照目录记入 `notes/excluded_unassigned_models.json`。导出完成后可运行 `bin/lca-work audit --package <pkg> --strict`，并站在**只拿到交付包的接收方视角**抽检：
   1. `manifest.json["models"]` 的算例总数、每行 `product`/`stage`/`scenario`/`revision` 标签及 `background_db` 是否准确；
   2. **自建 TIDAS 原件归档与入包核查**：确认所有自建前景与补缺原子单元过程 JSON 均存于受归档活跃任务独立子目录（如 `runs/<工作项>/work/processes/` 或 `runs/<工作项>/refs/`，避免混放在未列入 `expected_models` 的废弃计算目录内被抑制，也不要散落在未归档根目录或 `history`/`excluded` 任务），且实查 `delivery/vN/evidence/` 确已收录对应原件；
   3. **深度分层与说明同版落地**：核查不同交付深度与适用边界是否通过 `plan.scope`、`release.limitations`、`declared_claims` 或顶层 `supplements` 落地（注：`delivery/vN/notes/README.md` 由 `freeze` 从 `plan` 自动生成，勿手工篡改冻结后文件），不靠改写文案掩盖未扩展的代理缺口；
-  4. **公共库候选清单（若有）导出路径正确**：核查 `enterprise/db-candidates.md` 已汇总本轮具复用价值且过 `process validate` 的自建过程；因 `export-pkg` 默认仅从 `materials` 收录 `enterprise/sources/*`，若需随 `delivery/vN/` 导出，须把脱敏副本放入活跃任务 `runs/<工作项>/refs/`（随 `evidence/` 导出）或复制到项目根 `projects/<企业>/db-candidates.md` 并在 `plan["supplements"]` 填入无 `/` 的顶层文件名 `"db-candidates.md"`（随 `notes/supplements/` 导出）；
+  4. **公共库候选清单与证据台账导出路径正确**：核查 `enterprise/db-candidates.md` 与 `enterprise/evidence-registry.json` 已随 `materials` 快照自动进入 `delivery/vN/evidence/enterprise/`（如需同时作为顶层交接附件，仍可复制到项目根 `projects/<企业>/db-candidates.md` 并在 `plan["supplements"]` 填入无 `/` 的顶层文件名 `"db-candidates.md"` 导出至 `notes/supplements/`）；
   5. `notes/excluded_unassigned_models.json` 与 `notes/excluded_restricted_sources.json` 是否符合预期；
   6. `declared_claims`、产品汇总表与自由文本备注是否来自同一版结果、完整保留假设限定语（未把多因素联合差异缩写成单因素结论，也未残留已更新参数的旧数字）；
   7. 拆包或派生过程（如厂界模型、情景副本）的元数据文本（功能单位描述、地域代码、参考年份）是否残留旧对象文案；
