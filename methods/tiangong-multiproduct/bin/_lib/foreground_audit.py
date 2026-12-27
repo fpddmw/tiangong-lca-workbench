@@ -45,6 +45,7 @@ CLAIM_PATH_SUFFIX_RE = re.compile(
     r"(?i)\.(?:json|md|csv|tsv|pdf|xlsx|xls|txt|html|htm|py|xml|yaml|yml)$"
 )
 CACHED_BG_PARTS = {"public", "backgrounds", "bg_cache", "cache"}
+TEMP_PATH_REF_RE = re.compile(r"""['"](?:/tmp/|/private/tmp/|/var/folders/)[^'"\n]{1,200}['"]""")
 
 
 def _as_list(val: Any) -> list[Any]:
@@ -480,6 +481,91 @@ def run_audit(
         if isinstance(reg_doc, dict) and isinstance(reg_doc.get("sources"), list):
             reg_count = len(reg_doc["sources"])
 
+    # --- 2b. Pre-aggregation & reconstructability facts (non-blocking observations) ---
+    external_temp_scripts: list[dict[str, Any]] = []
+    pre_agg_unresolved: list[dict[str, Any]] = []
+    proc_versions_by_uid: dict[str, set[str]] = defaultdict(set)
+    for tkind, uid, ver in tidas_seen:
+        if tkind == "process":
+            proc_versions_by_uid[uid].add(ver)
+    active_by_uid: dict[str, set[str]] = defaultdict(set)
+    for pid in active_proc_ids:
+        if "@" in pid:
+            u, v = pid.split("@", 1)
+            active_by_uid[u].add(v)
+    same_uuid_multi_version: list[dict[str, Any]] = []
+    for uid, vers in sorted(proc_versions_by_uid.items()):
+        if len(vers) > 1:
+            same_uuid_multi_version.append({
+                "process_id": uid,
+                "files_versions": sorted(vers),
+                "active_in_models": sorted(active_by_uid.get(uid, set())),
+            })
+    for troot in ctx["tidas_roots"]:
+        for pyf in sorted(troot.rglob("*.py")):
+            if pyf.is_symlink() or not pyf.is_file():
+                continue
+            rel = pyf.relative_to(ctx["base_dir"]).as_posix()
+            if _is_self_eval_or_opinion(rel):
+                continue
+            try:
+                txt = pyf.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            hits = sorted(set(TEMP_PATH_REF_RE.findall(txt)))
+            if hits:
+                external_temp_scripts.append({"script": rel, "refs": hits[:5]})
+        for jf in sorted(troot.rglob("*provenance*.json")):
+            if jf.is_symlink() or not jf.is_file():
+                continue
+            rel = jf.relative_to(ctx["base_dir"]).as_posix()
+            if _is_self_eval_or_opinion(rel):
+                continue
+            try:
+                jdoc = json.loads(jf.read_bytes())
+            except (ValueError, UnicodeDecodeError, OSError):
+                continue
+            if not isinstance(jdoc, dict):
+                continue
+            unresolved_cnt = 0
+            list_bases: set[str] = set()
+            for k, v in jdoc.items():
+                kl = str(k).lower()
+                if any(tok in kl for tok in ("unresolved", "unlinked", "missing_provider")):
+                    if isinstance(v, list):
+                        unresolved_cnt += len(v)
+                        list_bases.add(kl)
+            for k, v in jdoc.items():
+                kl = str(k).lower()
+                if any(tok in kl for tok in ("unresolved", "unlinked", "missing_provider")):
+                    if isinstance(v, int) and not isinstance(v, bool) and v > 0:
+                        base = kl.removesuffix("_count")
+                        if base not in list_bases and kl not in list_bases:
+                            unresolved_cnt += v
+            if unresolved_cnt > 0:
+                pre_agg_unresolved.append({"file": rel, "unresolved_count": unresolved_cnt})
+    if external_temp_scripts:
+        warnings.append({
+            "code": "external_temp_script_dependency",
+            "target": "reconstructability",
+            "detail": f"{len(external_temp_scripts)} script(s) reference ephemeral /tmp or /var/folders paths "
+            f"(e.g. {external_temp_scripts[0]['script']}); distinguish matrix re-solving from full raw rebuild",
+        })
+    if pre_agg_unresolved:
+        warnings.append({
+            "code": "pre_aggregation_unresolved_records",
+            "target": "reconstructability",
+            "detail": ", ".join(f"{x['file']} ({x['unresolved_count']} unresolved)" for x in pre_agg_unresolved[:5]),
+        })
+    if same_uuid_multi_version:
+        warnings.append({
+            "code": "same_uuid_multi_version_present",
+            "target": "processes",
+            "detail": f"{len(same_uuid_multi_version)} process UUID(s) have multiple versions present on disk "
+            f"(e.g. {same_uuid_multi_version[0]['process_id']} versions={same_uuid_multi_version[0]['files_versions']} "
+            f"active={same_uuid_multi_version[0]['active_in_models']}); verify actual version chain used in solving",
+        })
+
     # --- 3. Objective multi-indicator portfolio observations (zero fixed thresholds) ---
     scenario_opposite_changes: list[dict[str, Any]] = []
     by_prod: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -706,6 +792,11 @@ def run_audit(
         "identical_product_vectors": identical_pairs,
         "exact_linear_scaling": linear_pairs,
         "scenario_opposite_axis_changes": scenario_opposite_changes,
+        "reconstructability": {
+            "external_temp_scripts": external_temp_scripts,
+            "pre_aggregation_unresolved": pre_agg_unresolved,
+            "same_uuid_multi_version": same_uuid_multi_version,
+        },
     }
     return {
         "ok": len(errors) == 0,

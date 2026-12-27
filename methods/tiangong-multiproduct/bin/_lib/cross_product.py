@@ -152,7 +152,12 @@ def _analyze_case(
         ck = _port_key(c["consumer"])
         sup_pid = procs[c["supplier"]["instanceId"]]
         conn_by_consumer[ck].append(sup_pid)
-    cutoffs = {_port_key(item["port"]) for item in m.get("cutoffs", [])}
+    cutoff_reasons = {
+        _port_key(item["port"]): str(item.get("reason") or "")
+        for item in m.get("cutoffs", [])
+        if isinstance(item, dict) and isinstance(item.get("port"), dict)
+    }
+    cutoffs = set(cutoff_reasons)
 
     # Build per-instance activity-per-unit-reference-exchange scaling factor:
     # In TianGong prepared.json, matrix columns and result["x"] are normalized per
@@ -174,9 +179,13 @@ def _analyze_case(
     # Keep direct reference-process exchanges and network-wide cumulative exchanges strictly separate.
     direct_acc: dict[tuple[str, str, str], dict[str, Any]] = {}
     network_acc: dict[tuple[str, str, str], dict[str, Any]] = {}
+    # Also track unlinked/cutoff physical quantities (root vs full network kept strictly separate).
+    direct_unlinked: list[dict[str, Any]] = []
+    network_unlinked: list[dict[str, Any]] = []
     for inst_id, inst in inst_by_id.items():
         is_ref = inst_id == ref_inst_id
         factor = inst_factor.get(inst_id, 0.0)
+        pid = procs[inst_id]
         for ex in inst["exchanges"]:
             pk = _port_key({"instanceId": inst_id, "exchangeId": ex["id"]})
             if pk == ref_port_k:
@@ -186,6 +195,37 @@ def _analyze_case(
             amt_f = float(amt) if (type(amt) in (int, float) and math.isfinite(amt)) else None
             sup = _supplier_label(pk, ex, ref_port_k, conn_by_consumer, cutoffs)
             scaled = (amt_f * factor) if amt_f is not None else None
+            if sup in ("cutoff", "unlinked") or (
+                pk not in conn_by_consumer
+                and "elementary" not in str(ex.get("kind") or "").lower()
+                and pk in cutoffs
+            ):
+                dir_low = str(ex["direction"]).lower()
+                if abs(factor) <= 1e-18:
+                    status = "zero_activity_cutoff" if pk in cutoffs else "zero_activity_unlinked"
+                elif pk in cutoffs:
+                    status = "missing_supplier_cutoff" if dir_low == "input" else "unlinked_output_cutoff"
+                else:
+                    status = "unlinked_input" if dir_low == "input" else "unlinked_output"
+                u_row = {
+                    "scope": "direct" if is_ref else "network",
+                    "process": pid,
+                    "instance_id": inst_id,
+                    "exchange_id": str(ex["id"]),
+                    "flow": fk[0],
+                    "direction": fk[1],
+                    "unit": fk[2],
+                    "kind": str(ex.get("kind") or ""),
+                    "status": status,
+                    "active": abs(factor) > 1e-18,
+                    "raw_exchange_amount": amt_f,
+                    "amount_per_demand": scaled,
+                    "per_scale": (scaled / scale["value"]) if (scaled is not None and scale) else None,
+                    "reason": cutoff_reasons.get(pk) or None,
+                }
+                network_unlinked.append(u_row)
+                if is_ref:
+                    direct_unlinked.append(u_row)
             targets = (network_acc, direct_acc) if is_ref else (network_acc,)
             for tmap in targets:
                 entry = tmap.get(fk)
@@ -227,6 +267,8 @@ def _analyze_case(
         "activity_per_demand": dict(activity_per_demand),
         "direct_flows": _finalize_flows(direct_acc),
         "network_flows": _finalize_flows(network_acc),
+        "unlinked_direct": direct_unlinked,
+        "unlinked_network": network_unlinked,
     }
 
 
@@ -527,6 +569,90 @@ def analyze_cross_product(
     shared_direct_flows = _build_shared_flows("direct", direct_users)
     shared_network_flows = _build_shared_flows("network", network_users)
 
+    # Aggregate unlinked/cutoff physical quantities by (flow, direction, unit) keeping root vs full network separate.
+    def _build_unlinked_summary(field: str, scope: str) -> list[dict[str, Any]]:
+        grouped: dict[tuple[str, str, str], dict[str, Any]] = {}
+        for item in analyzed:
+            ck = item["case"]
+            prod = item["meta"].get("product")
+            per_case: dict[tuple[str, str, str], dict[str, Any]] = {}
+            for row in item.get(field, []):
+                fk = (row["flow"], row["direction"], row["unit"])
+                ce = per_case.get(fk)
+                amt = row["amount_per_demand"]
+                if ce is None:
+                    per_case[fk] = {
+                        "amount_per_demand": amt if amt is not None else 0.0,
+                        "has_amount": amt is not None,
+                        "processes": {row["process"]},
+                        "statuses": {row["status"]},
+                        "active": row["active"],
+                    }
+                else:
+                    if amt is not None:
+                        ce["amount_per_demand"] += amt
+                        ce["has_amount"] = True
+                    ce["processes"].add(row["process"])
+                    ce["statuses"].add(row["status"])
+                    ce["active"] = ce["active"] or row["active"]
+            for fk, ce in per_case.items():
+                ge = grouped.get(fk)
+                if ge is None:
+                    ge = {
+                        "scope": scope,
+                        "flow": fk[0],
+                        "direction": fk[1],
+                        "unit": fk[2],
+                        "cases": {},
+                        "products": set(),
+                        "processes": set(),
+                        "statuses": set(),
+                        "any_active": False,
+                    }
+                    grouped[fk] = ge
+                ge["cases"][ck] = ce["amount_per_demand"] if ce["has_amount"] else None
+                if prod:
+                    ge["products"].add(str(prod))
+                ge["processes"].update(ce["processes"])
+                ge["statuses"].update(ce["statuses"])
+                ge["any_active"] = ge["any_active"] or ce["active"]
+        out_rows = []
+        for fk in sorted(grouped):
+            ge = grouped[fk]
+            ukeys = sorted(ge["cases"])
+            comp = _check_comparability(case_metas, ukeys)
+            out_rows.append({
+                "scope": scope,
+                "flow": ge["flow"],
+                "direction": ge["direction"],
+                "unit": ge["unit"],
+                "case_count": len(ukeys),
+                "cases": ukeys,
+                "products": sorted(ge["products"]),
+                "processes": sorted(ge["processes"]),
+                "statuses": sorted(ge["statuses"]),
+                "any_active": ge["any_active"],
+                "amount_per_demand": {ck: ge["cases"][ck] for ck in ukeys},
+                "min_max_ratio_per_demand": _min_max_ratio(ge["cases"]) if comp["comparable_per_demand"] else None,
+                "ratio_omitted_reason_per_demand": comp["demand_omitted_reason"],
+            })
+        return out_rows
+
+    unlinked_exposure = {
+        "note": "Direct (root-process) and network-wide unlinked/cutoff quantities are kept strictly separate and must not be summed.",
+        "direct": _build_unlinked_summary("unlinked_direct", "direct"),
+        "network": _build_unlinked_summary("unlinked_network", "network"),
+        "by_case": {
+            item["case"]: {
+                "direct_count": len(item.get("unlinked_direct", [])),
+                "network_count": len(item.get("unlinked_network", [])),
+                "direct": item.get("unlinked_direct", []),
+                "network": item.get("unlinked_network", []),
+            }
+            for item in analyzed
+        },
+    }
+
     out: dict[str, Any] = {
         "schema": "lca-cross-product/2",
         "comparability": overall_comp,
@@ -535,6 +661,7 @@ def analyze_cross_product(
         "shared_direct_flows": shared_direct_flows,
         "shared_network_flows": shared_network_flows,
         "supplier_divergences": supplier_divergences,
+        "unlinked_exposure": unlinked_exposure,
     }
     if shared_facts_path is not None:
         out["shared_facts_crosswalk"] = _shared_facts_crosswalk(
@@ -613,6 +740,28 @@ def _render_md(data: dict[str, Any]) -> str:
                 rd = f"{sf['min_max_ratio_per_demand']:.4g}" if sf["min_max_ratio_per_demand"] is not None else "—"
                 rs = f"{sf['min_max_ratio_per_scale']:.4g}" if sf["min_max_ratio_per_scale"] is not None else "—"
                 lines.append(f"| `{sf['flow']}` | {sf['direction']} | {sf['unit']} | {rd} | {rs} | {len(sf['cases'])} |")
+    uexp = data.get("unlinked_exposure") or {}
+    for title, urows in (
+        ("Unlinked / Cutoff Physical Exposure (Direct Root Process)", uexp.get("direct") or []),
+        ("Unlinked / Cutoff Physical Exposure (Full Network)", uexp.get("network") or []),
+    ):
+        if urows:
+            lines.extend([
+                "",
+                f"## {title}",
+                "",
+                "| Flow | Dir | Unit | Status | Active | Cases | Sample amount/demand |",
+                "|---|---|---|---|---|---:|---|",
+            ])
+            for ur in urows:
+                sample = ", ".join(
+                    f"{ck}={val:.4g}" if val is not None else f"{ck}=?"
+                    for ck, val in list(ur["amount_per_demand"].items())[:3]
+                )
+                lines.append(
+                    f"| `{ur['flow']}` | {ur['direction']} | {ur['unit']} | `{','.join(ur['statuses'])}` | "
+                    f"{'yes' if ur['any_active'] else 'no'} | {ur['case_count']} | {sample} |"
+                )
     return "\n".join(lines) + "\n"
 
 

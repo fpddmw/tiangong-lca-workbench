@@ -50,14 +50,20 @@ def _evidence(raw):
     return result
 
 
-def record(stream, output, prompt=None):
+def record(stream, output, prompt=None, *, allow_partial=False):
     """Project a single invocation to visible events, using UTC receipt times."""
     session = turn = reason = None
     tools = {}
 
-    def emit(kind, **fields):
+    def emit(kind, native_at=None, **fields):
         event = dict(session=session, at=datetime.now(timezone.utc).isoformat(),
                      event=kind, turn=turn, **fields)
+        if isinstance(native_at, str) and native_at.strip():
+            try:
+                timestamp(native_at.strip())
+                event["native_at"] = native_at.strip()
+            except ValueError:
+                pass
         output.write(json.dumps(event, ensure_ascii=False) + "\n")
         output.flush()
 
@@ -68,12 +74,13 @@ def record(stream, output, prompt=None):
         if not isinstance(row, dict) or reason is not None:
             raise ValueError("Expected one DSH invocation")
         kind = row.get("type")
+        nat = row.get("timestamp") or row.get("at")
         if kind == "session":
             sid = row.get("sessionId")
             if session or not isinstance(sid, str) or not re.fullmatch(r"session-[\da-fA-F-]{36}", sid):
                 raise ValueError("Expected one DSH session UUID")
             session = sid
-            emit("session")
+            emit("session", native_at=nat)
             if prompt:
                 emit("agent_message_in", text=_visible(prompt))
         elif not session:
@@ -86,20 +93,22 @@ def record(stream, output, prompt=None):
             call = sha256(raw_call.encode()).hexdigest()[:24] if isinstance(raw_call, str) else None
             if kind == "tool_call":
                 tools[call] = _safe(row.get("tool"))
-            emit(kind, call=call, name=tools.get(call), **summary(row))
+            emit(kind, native_at=nat, call=call, name=tools.get(call), **summary(row))
         elif kind == "final":
             if row.get("sessionId") != session:
                 raise ValueError("DSH final does not match session header")
             reason = _safe((row.get("reason") or {}).get("kind")) or "unknown"
-            emit("result", text=_visible(row.get("text")), evidence={"status": reason})
+            emit("result", native_at=nat, text=_visible(row.get("text")), evidence={"status": reason})
         # Intentionally exclude thinking, raw tools, status payloads and duplicate text deltas.
     if reason is None:
+        if allow_partial and session is not None:
+            return "partial"
         raise ValueError("DSH stream ended without final; keep partial log for diagnosis")
     return reason
 
 
-def load(path):
-    """Read only filtered records. Reject mixed sessions and incomplete files."""
+def load(path, *, allow_partial=False):
+    """Read only filtered records. Reject mixed sessions and (unless allow_partial) incomplete files."""
     if path.is_symlink() or not path.is_file():
         raise ValueError("Select a local DSH trace file")
     digest = sha256_file(path)
@@ -121,6 +130,9 @@ def load(path):
             raise ValueError("Missing DSH event time")
         timestamp(row["at"])
         event = dict(event=ev, session=session, at=row["at"], line=n, source=path.name)
+        if isinstance(row.get("native_at"), str):
+            timestamp(row["native_at"])
+            event["native_at"] = row["native_at"]
         if type(row.get("turn")) is int:
             event["turn"] = row["turn"]
         if ev in ("agent_message_in", "result"):
@@ -132,9 +144,13 @@ def load(path):
         event["evidence"]["session_ref"] = sha256(session.encode()).hexdigest()[:20]
         event["evidence"]["invocation_ref"] = digest[:20]
         events.append(event)
-    if not events or events[-1]["event"] != "result" or sha256_file(path) != digest:
+    if not events or sha256_file(path) != digest:
         raise ValueError("Incomplete or changed DSH trace")
-    return {"session": session, "host": "dsh", "status": events[-1]["evidence"].get("status"),
+    is_complete = events[-1]["event"] == "result"
+    if not is_complete and not allow_partial:
+        raise ValueError("Incomplete or changed DSH trace")
+    status = events[-1]["evidence"].get("status") if is_complete else "partial"
+    return {"session": session, "host": "dsh", "status": status, "partial": not is_complete,
             "sources": [{"file": path.name, "sha256": digest}]}, events
 
 
@@ -142,12 +158,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path, help="New file outside the product workspace")
     parser.add_argument("--prompt", type=Path, help="Optional public task sent to DSH via stdin")
+    parser.add_argument("--allow-partial", action="store_true", help="Exit 0 and mark partial if stream ends without final")
     args = parser.parse_args()
     try:
         prompt = args.prompt.read_text(encoding="utf-8") if args.prompt else None
         with open(args.out, "x", encoding="utf-8", opener=lambda p, f: os.open(p, f, 0o600)) as out:
-            reason = record(sys.stdin, out, prompt)
-        if reason != "completed":
+            reason = record(sys.stdin, out, prompt, allow_partial=args.allow_partial)
+        if reason not in ("completed", "partial") or (reason == "partial" and not args.allow_partial):
             raise ValueError(f"DSH ended with {reason}")
     except (ValueError, OSError) as exc:
         parser.error(str(exc))

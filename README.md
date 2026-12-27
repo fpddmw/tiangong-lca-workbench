@@ -4,7 +4,7 @@
 
 [四个科学问题](docs/methodology.md#四个科学问题) · [版本演化](docs/methodology.md#版本演化) · [真实案例](docs/methodology.md#从真实案例学到了什么) · [设计决定](docs/methodology.md#设计决策记录) · [实现差距](docs/methodology.md#研究原意与实现对照) · [待验证的问题](docs/methodology.md#待验证的研究问题)
 
-[外层并发对话代理规范](docs/production-control.md) · [工作台升级与 GPT / DSH 协作记录](docs/m1-upgrade.md) · 支持单会话独立研究与多企业并发持久化对话代管。企业内部的研究路线、并发度、子代理与工具使用由当前方法结合证据自主决定。
+[外层并发对话代理规范](docs/production-control.md) · [工作台升级与 GPT / DSH 协作记录](docs/m1-upgrade.md) · 支持单会话独立研究与多企业并发自然多轮 HITL 代管（每个企业与方法一条连续研究，可记录继任；企业自己维护计划并亲写交接，主管理负责批复、原样搬运与补位）。企业内部的研究路线、并发度、子代理与工具使用由当前方法结合证据自主决定。
 
 ## 研究立意
 

@@ -5,11 +5,15 @@ description: 核验企业多产品研究认识、模型、数值、证据与最�
 
 # 让接收方能够还原研究结论的交付规范
 
-在运行工作区使用 `bin/lca-work release`（仓内外部实验操作者另保留 `infra/bin/lca-release`），自治边界见 [AGENTS.md](../../../AGENTS.md)，命令与字段细则见 [命令参考](../lca-production-review/references/checks-cli.md)。用户要求盘点时仅执行 `inventory` 与 `check`；明确交付或阶段收口时才冻结。交付 Skill 不代替建模者改数——发现内容错误时回到对应工作项修订，再生成一致的新版本，绝不覆写历史冻结版，不开展正式独立评议或写远端。
+在运行工作区使用 `bin/lca-work release`（仓内外部实验操作者另保留 `infra/bin/lca-release`），自治边界见 [AGENTS.md](../../../AGENTS.md)，分轮推进与收束判断见 [lca-research-planning](../lca-research-planning/SKILL.md)，命令与字段细则见 [命令参考](../lca-production-review/references/checks-cli.md)。
+
+**交回对话、盘点和阶段归档都可以继续研究；只有委托需要交付且本版研究范围已经明确时，才准备冻结。** 明确需要的阶段版可以先交，仍在推进的工作继续留在计划中。交付 Skill 不代替建模者改数——发现内容错误时回到对应工作项修订，再生成一致的新版本，绝不覆写历史冻结版，不开展正式独立评议或写远端。
+
+- **轨迹快照边界（杜绝手造 `t*` 与冻结死锁）**：由你确认本版交付内容、产品分母、算例、原件与声明；需要宿主轨迹时，请外部操作者采集并返回真实快照标签（如 `s0`、`s1`），再由你写入 `plan.json` 的 `tasks` / `materials` / `timeline`。**隔离工作区不提供宿主采集器，严禁在 `trajectory/` 下手造快照目录、清单、事件或标签**。未观测到的部分如实说明。
 
 ## 冻结前必须回答的一致性原则
 
-从原始委托逐项看本次交付究竟回答了什么。对每一项关键结论，接收方能否从声明直达适用产品、单位、边界、模型版本、原件来源与关键推导？对发生修订的共用量，旧数字是否仍残留在备注、对比表、摘要或后续模型？如果只能复算而无法独立核查其中一部分，准确写清这层限制。
+从原始委托逐项看本次交付究竟回答了什么。站在只拿到交付包的接收方视角，抽一条关键主张追回对应产品、单位、边界、模型版本、有效活动、参数推导与原件。**明确区分三层可核查性：① 能从现成矩阵再求解、② 能从原始材料完整重建生成过程（无外部 `/tmp` 依赖或未解析聚合黑盒）、③ 能独立核实物理解释**；只能达到其中一层时，在声明与限制中如实写清。对发生修订的共用量，排查旧数字是否仍残留在备注、对比表、摘要或后续模型。
 
 - **范围与用途**：依据原委托维护完整产品分母，分产品、工艺、指标与具体主张说明使用条件（同一模型可能支持总量估计但不支持内部归因或排序）。探索性情景不静默替代原基线；支持按成熟度阶段增量冻结与**分层交付真实声明**，但不得以当前工作区目录反推已完成全部委托。
 - **值与解释同版（单一事实源与冻结前核对）**：最终候选版冻结之前，可运行 `bin/lca-work audit --root projects/<企业> --plan <计划路径> --facts-out projects/<企业>/self_eval/release-facts.json` 与 `bin/lca-work release check` 提前暴露确定性冲突（同 `UUID@version` 冲突、悬空/受限/`self_eval` 声明引用）并核对客观批量统计（声明算例与清单内产品 ID 覆盖、截断区间、DQI 计数、同值或成比例向量、配对情景反向变化）。直接从同一版计算结果（若已导出 `release-facts.json`，一并对照核验）生成/核对产品汇总表、`declared_claims` 及自由文本；按实际指标清单区分缺表征因子、无活动清单、正负抵消与真实零值；声明冲突时先查清对应版本再修订或撤回。
@@ -25,7 +29,7 @@ description: 核验企业多产品研究认识、模型、数值、证据与最�
 仅本企业主会话或明确授权的交接负责人可以正式冻结和登记；新计划显式声明 `release.project`、`release.version`、`release.owner`、`background_db`（`name`、`snapshot`）与 `expected_models`。只读核验旧包不改变旧版本，不得轮询到首个版本就代另一会话收件。
 
 1. **盘点**：运行 `bin/lca-work release inventory 企业代号`。检查未归档文件、跨标签复用、主子线程及后续自检；按产品逐个核对模型、共用过程、资料、结果及替代关系。缺档按 [轨迹说明](references/trajectory.md) 在操作者侧用 `infra/bin/trace.py` 补抓新标签，无法恢复时在计划中写明限制。
-2. **编写冻结计划**：`aliases` 列企业全称与无歧义简称；优先递增版本 `v1`、`v2`。`tasks` 必须覆盖盘点全集（`active` 指向采用标签与产品，`history` 指向保留旧任务，`excluded` 说明未交付原因）。工作区比选中标签更新时先补档，刻意采用历史版才填 `historical_basis`。`supplements` 仅接受项目根目录 `projects/<企业>/` 下**无路径分隔符的顶层文件名**（`.md`/`.json`/`.html`），勿收录凭据或无关资料。
+2. **编写冻结计划**：`aliases` 列企业全称与无歧义简称；优先递增版本 `v1`、`v2`；显式声明顶层 `boundary` 与 `indicators`，并确保 `plan.products` 对齐原委托或 `enterprise/products.csv` 的完整研究分母（未建模产品保留在 `products` 中标清状态，勿静默删减）。`tasks` 必须覆盖盘点全集（`active` 指向采用标签与产品，`history` 指向保留旧任务，`excluded` 说明未交付原因）。工作区比选中标签更新时先补档，刻意采用历史版才填 `historical_basis`。`supplements` 仅接受项目根目录 `projects/<企业>/` 下**无路径分隔符的顶层文件名**（`.md`/`.json`/`.html`），勿收录凭据或无关资料。
 
 ```json
 {"release":{"project":"firm","version":"v1","owner":"main-session-id"},"aliases":["示例企业有限公司","示例企业"],"scope":"本版厂门交付，限定年份、单位、边界与分层范围","background_db":{"name":"tiangong-ef31","snapshot":"2026-12"},"products":[{"id":"panel","unit":"件"}],"tasks":{"build":{"role":"active","label":"t0","products":["panel"],"depends_on":[],"reason":"首次交付"}},"materials":["t0"],"timeline":["t0"],"supplements":[],"interventions":[]}

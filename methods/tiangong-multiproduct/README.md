@@ -6,7 +6,7 @@
 
 在工作区读完 `task.md` 与获准输入后，直接从委托要回答的科学问题切入：
 
-- **新企业或产品族研究**：打开 [lca-production](.agents/skills/lca-production/SKILL.md)，先摸清生产体系、组织边界与关键未知量，再自主决定先深究哪条共用工艺、哪对辨别力最强的型号或哪处异常。
+- **新企业或产品族研究**：打开 [lca-production](.agents/skills/lca-production/SKILL.md) 摸清生产体系、组织边界与关键未知量；涉及分批路线、并发取舍、交回对话或换会话交接时调用 [lca-research-planning](.agents/skills/lca-research-planning/SKILL.md)。
 - **单项修订或专题补证**：直接进入对应工艺、模型与未决问题，无需强行重做全企业调研。
 - **专业难点按需调阅**：遇到工艺清单反推、背景库缺口自建、总账分配、外部参照差距拆解或结构不确定性，调用 [lca-modeling-decisions](.agents/skills/lca-modeling-decisions/SKILL.md) 及其三份参考资料；遇到高风险假设或结果异常，调用 [lca-production-review](.agents/skills/lca-production-review/SKILL.md)；准备阶段或最终交付时，调用 [lca-production-release](.agents/skills/lca-production-release/SKILL.md)。
 
@@ -14,9 +14,10 @@
 
 | 研究场景 | 入口文档 |
 | --- | --- |
-| 企业研究规划、多目标排序、共享结构推广与工作区接力 | [lca-production](.agents/skills/lca-production/SKILL.md) · [默认契约与权利](.agents/skills/lca-production/references/production-defaults.md) |
+| 企业生产体系认识、多产品联合约束与共享推广 | [lca-production](.agents/skills/lca-production/SKILL.md) · [默认契约与权利](.agents/skills/lca-production/references/production-defaults.md) |
+| 持续研究规划、分批聚焦、并发整合与换会话交接 | [lca-research-planning](.agents/skills/lca-research-planning/SKILL.md) · [接续与交接示例](.agents/skills/lca-research-planning/references/continuation-examples.md) |
 | 工艺重建、证据边界、缺口本地自建、多产品对比与不确定性 | [lca-modeling-decisions](.agents/skills/lca-modeling-decisions/SKILL.md) · [数据规则](.agents/skills/lca-modeling-decisions/references/data-rules.md) · [工艺重建推导](.agents/skills/lca-modeling-decisions/references/process-reconstruction.md) · [对比与可辨识性](.agents/skills/lca-modeling-decisions/references/comparison-and-inference.md) |
-| 科学反证、驱动流/差异诊断与独立复核委托 | [lca-production-review](.agents/skills/lca-production-review/SKILL.md) · [命令参考](.agents/skills/lca-production-review/references/checks-cli.md) |
+| 科学反证、驱动流/差异/背景投影诊断与独立复核委托 | [lca-production-review](.agents/skills/lca-production-review/SKILL.md) · [命令参考](.agents/skills/lca-production-review/references/checks-cli.md) |
 | 交付一致性核验、冻结登记与交付包导出 | [lca-production-release](.agents/skills/lca-production-release/SKILL.md) · [轨迹说明](.agents/skills/lca-production-release/references/trajectory.md) |
 | 公共只读 CLI、本地求解器与采集工具 | `common-capabilities.md`（隔离运行工作区内） |
 
@@ -55,4 +56,4 @@ tiangong-lca dataset process contract --json
 tiangong-lca setup model-calculation --check --json
 ```
 
-运行区统一薄入口为 `bin/lca-work`（内部模块隔离于 `bin/_lib/`）；生产仓外部操作者另有 `infra/bin/{prepare_run.py,project.py,trace.py,dsh_trace.py,lca-release,lca-check}`。源码仓与 `skills-lock.json` 原样锁定 253 个上游 Skill 文件，隔离运行区按 `method.json` 精确挂载 19 个可见 Skill（10 个精选天工上游 + 4 个本地核心 + 5 个公共信息获取）。
+运行区统一薄入口为 `bin/lca-work`（内部模块隔离于 `bin/_lib/`）；生产仓外部操作者另有 `infra/bin/{prepare_run.py,project.py,trace.py,dsh_trace.py,lca-release,lca-check}`。源码仓与 `skills-lock.json` 原样锁定 253 个上游 Skill 文件，隔离运行区按 `method.json` 精确挂载 20 个可见 Skill（10 个精选天工上游 + 5 个本地核心 + 5 个公共信息获取）。

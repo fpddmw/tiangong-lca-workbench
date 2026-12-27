@@ -13,10 +13,13 @@ tiangong-lca --version
 tiangong-lca dataset <flow|process|model|source|contact|flowproperty|unitgroup|lciamethod> --help --json
 ```
 
-常用只读与本地校验命令（`--scope public` 仅用于 `search`，不可传给 `get`）：
+常用只读与本地校验命令（`--scope` 仅用于 `search`/`list`，不可传给 `get`；所有 `search`/`get`/`get-result` 均仅限只读，严禁未经明确授权执行任何远端写入、保存或创建远端共享流）：
 
 ```sh
+# 1. 检索已发布公共背景库（--scope public --state 100）
 tiangong-lca dataset process search --query "<关键词>" --scope public --state 100 --limit 10 --output search.json --json
+# 2. 检索当前获授权账号下可见的加强前景/单元过程（--scope current-user，不加 --state 100，仅限只读检索与读取）
+tiangong-lca dataset process search --query "<关键词>" --scope current-user --limit 10 --output search-user.json --json
 tiangong-lca dataset process get --id <uuid> --version <ver> --output proc.json --json
 tiangong-lca dataset process get-result --id <uuid> --version <ver> --kind lci --output proc-lci.json --json
 tiangong-lca dataset flow get --id <flow_uuid> --version <ver> --output flow.json --json
@@ -28,8 +31,8 @@ tiangong-lca dataset model validate --input model.json --json
 ```
 
 - **单位解析链**：`flow get` → `flowProperties`（`referenceToFlowPropertyDataSet`）→ `flowproperty get` → `unitgroup get`（`units.unit[]`），不可仅凭字段名猜测。
-- **接入前检查**：直接引用已发布背景累计清单前，先跑 `process get-result --kind lci` 确认 `nonzeroCount > 0` 且无 `PROCESS_RESULT_UNAVAILABLE`（无已发布 LCI 仅表示不能直接当作聚合背景列接入，不代表该过程缺少原始单元交换依据）；`validate` 校验完整 TIDAS 发布编目 schema，`prepare` 校验本地求解最小字段。
-- **完整性记录**：检查 `completeness` 与 `error`（有限条数或报错不等于库内无记录）；记下公开数据集的访问时间、UUID 与精确版本。
+- **范围、版本与接入前检查**：记下每条引用记录的检索范围（`public` vs `current-user`）、状态码（`stateCode`）、访问时间、UUID 与精确版本，不跨版本静默替换。直接引用已发布背景累计清单前，先跑 `process get-result --kind lci` 确认 `nonzeroCount > 0` 且无 `PROCESS_RESULT_UNAVAILABLE`；若 `current-user` 草稿/送审态或部分公开过程暂无已发布 LCI，仅表示不能直接当作聚合背景列接入，**不代表该过程缺少原始单元交换依据**，仍可用 `process get` 核读原始单元交换开展本地编译或物理重建。`validate` 校验完整 TIDAS 发布编目 schema，`prepare` 校验本地求解最小字段。
+- **完整性记录**：检查 `completeness` 与 `error`（有限条数、认证抖动或报错不等于库内无记录）；按实际授权边界使用账号数据，严禁越权写远端。
 
 ## 2. 本地模型准备、求解与结果读取
 

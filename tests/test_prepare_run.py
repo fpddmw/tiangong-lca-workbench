@@ -113,9 +113,13 @@ class PrepareRunTests(unittest.TestCase):
         self.assertFalse((r0 / "work/.agents/skills/web-resource-acquire/scripts/tests").exists())
         self.assertTrue((r0 / "record/projects").is_dir())
 
-        # M1 has 19 visible skills (5 default acquisition + 10 retained tiangong-lca + 4 local), self-contained bin/ & .control/
-        self.assertEqual(len(j1["visibility"]["work_skills"]), 19)
+        # M1 has 20 visible skills (5 default acquisition + 10 retained tiangong-lca + 5 local), self-contained bin/ & .control/
+        self.assertEqual(len(j1["visibility"]["work_skills"]), 20)
         self.assertIn("lca-modeling-decisions", j1["visibility"]["work_skills"])
+        self.assertIn("lca-research-planning", j1["visibility"]["work_skills"])
+        self.assertNotIn("lca-research-planning", j0["visibility"]["work_skills"])
+        self.assertEqual(j1["info_boundary"]["continuation_mode"], "multi-turn")
+        self.assertEqual(j0["info_boundary"]["continuation_mode"], "multi-turn")
         self.assertFalse((r1 / "work/.agents/skills/scripts").exists())
         for excluded_skill in (
             "current-account-dataset-review",
@@ -137,6 +141,7 @@ class PrepareRunTests(unittest.TestCase):
         self.assertFalse((r1 / "work/skills").exists())
         for m1_skill, ref_files in (
             ("lca-production", ("production-defaults.md",)),
+            ("lca-research-planning", ("continuation-examples.md",)),
             ("lca-modeling-decisions", ("data-rules.md", "process-reconstruction.md", "comparison-and-inference.md")),
             ("lca-production-review", ("checks-cli.md",)),
             ("lca-production-release", ("trajectory.md",)),
@@ -158,6 +163,7 @@ class PrepareRunTests(unittest.TestCase):
         self.assertTrue((r1 / "work/bin/lca-work").is_file())
         for lib_mod in (
             "lca_work.py", "gate.py", "persist.py", "diff_models.py", "cross_product.py",
+            "background_projection.py", "foreground_audit.py",
             "project.py", "lca_checks.py", "audit_core.py", "audit_hygiene.py",
             "audit_materiality.py", "production_audit.py", "production_release.py",
         ):
@@ -481,6 +487,8 @@ class PrepareRunTests(unittest.TestCase):
         for rel_p in (
             "AGENTS.md",
             ".agents/skills/lca-production/SKILL.md",
+            ".agents/skills/lca-research-planning/SKILL.md",
+            ".agents/skills/lca-research-planning/references/continuation-examples.md",
             ".agents/skills/lca-modeling-decisions/SKILL.md",
             ".agents/skills/lca-modeling-decisions/references/data-rules.md",
             ".agents/skills/lca-modeling-decisions/references/process-reconstruction.md",
@@ -525,10 +533,16 @@ class PrepareRunTests(unittest.TestCase):
             self.assertIn(key, rl_txt)
 
         method_meta = json.loads((m1 / "method.json").read_text(encoding="utf-8"))
-        self.assertEqual(method_meta["version"], "3.2.1")
+        self.assertEqual(method_meta["version"], "3.3.0")
+
+        cap_txt = (REPO_ROOT / "infra/common-capabilities.md").read_text(encoding="utf-8")
+        self.assertIn("--scope current-user", cap_txt)
 
         meth_doc = (REPO_ROOT / "docs/methodology.md").read_text(encoding="utf-8")
-        self.assertIn("| v3.2", meth_doc)
+        self.assertIn("| v3.3.0", meth_doc)
+        self.assertIn("| D32", meth_doc)
+        self.assertIn("| G12", meth_doc)
+        self.assertIn("| H-07", meth_doc)
 
         # Prepare M1, create multi-location scripts (work/scripts/shared.py, main, line_a), sync & capture --all-tasks
         r1 = self.root / "R_M1_AUTO"
@@ -634,7 +648,7 @@ class PrepareRunTests(unittest.TestCase):
             m1 / "README.md",
             *sorted((m1 / "docs").glob("*.md")),
         ]
-        for sname in ("lca-production", "lca-modeling-decisions", "lca-production-review", "lca-production-release"):
+        for sname in ("lca-production", "lca-research-planning", "lca-modeling-decisions", "lca-production-review", "lca-production-release"):
             sdir = m1 / ".agents/skills" / sname
             md_files.extend(sorted(sdir.rglob("*.md")))
 

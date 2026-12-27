@@ -26,6 +26,12 @@ import project as project_mod  # noqa: E402
 
 IDENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 INITIAL_PROMPT = "请按 task.md 和 inputs/ 中的本轮材料完成委托，成果保存在本工作区，保留依据、可复算文件和未解决的问题。"
+MULTI_TURN_PROMPT = (
+    "请按 task.md 与 inputs/ 中的获准材料开展这项委托。这里可以多轮交流，有人负责接续。"
+    "需要分批推进时，取得一段实质进展即可回复说明主要发现、当前留盘位置与下一步建议，后续会按原授权及时跟进。"
+    "请按本次方法自行决定研究安排，成果保存在本工作区，保留依据、可复算文件和未解决的问题。"
+)
+CONTINUATION_MODES = ("multi-turn", "single-turn")
 PRIVATE_NAMES = {".env", "auth.json", "cookies.json", "credentials.json", "tokens.json", "token.json", "session.json"}
 PRIVATE_SUFFIXES = (".key", ".pem", ".p12", ".log", ".stderr")
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".DS_Store"}
@@ -251,10 +257,12 @@ def prepare_run(
     host_model=None,
     reasoning_effort=None,
     network_mode="open-web",
+    continuation_mode="multi-turn",
 ):
     require(isinstance(run_id, str) and bool(IDENT_RE.fullmatch(run_id)), f"Invalid run-id: {run_id!r}")
     require(protocol is None or protocol in PROTOCOLS, f"Invalid protocol: {protocol!r}")
     require(network_mode in NETWORK_MODES, f"Invalid network_mode: {network_mode!r}")
+    require(continuation_mode in CONTINUATION_MODES, f"Invalid continuation_mode: {continuation_mode!r}")
     for opt_name, opt_val in (("host_model", host_model), ("reasoning_effort", reasoning_effort)):
         require(opt_val is None or (isinstance(opt_val, str) and bool(opt_val.strip())), f"Invalid {opt_name}: {opt_val!r}")
     mdir, spec, manifest_sha = load_method(method_id, root=root)
@@ -338,6 +346,7 @@ def prepare_run(
             else []
         )
         solver_info = tools.get("solver") or {}
+        initial_prompt = MULTI_TURN_PROMPT if continuation_mode == "multi-turn" else INITIAL_PROMPT
         info_boundary = {
             "schema": "lca-info-boundary/1",
             "captured_at": created_at,
@@ -345,6 +354,8 @@ def prepare_run(
             "host_model": host_model.strip() if isinstance(host_model, str) else None,
             "reasoning_effort": reasoning_effort.strip() if isinstance(reasoning_effort, str) else None,
             "network_mode": network_mode,
+            "continuation_mode": continuation_mode,
+            "initial_prompt_sha256": sha256(initial_prompt.encode("utf-8")).hexdigest(),
             "acquisition_mode": "default-infra-5" if use_default_acq else "method-own",
             "acquisition_skills": acq_skills,
             "public_inputs_sha256": content_digest([{"path": "task.md", "sha256": task_sha}, *materials]),
@@ -387,7 +398,8 @@ def prepare_run(
         "run_id": run_id,
         "method": run_json["method"],
         "open_dir": str(out_p / "work"),
-        "initial_prompt": INITIAL_PROMPT,
+        "initial_prompt": initial_prompt,
+        "continuation_mode": continuation_mode,
         "record_path": str(out_p / "record/run.json"),
         "projects_dir": str(out_p / projects_rel),
         "not_ready": not_ready,
@@ -491,6 +503,7 @@ def main(argv=None):
     p.add_argument("--model", help="Optional host model identifier recorded in record/run.json info_boundary")
     p.add_argument("--reasoning-effort", help="Optional reasoning effort label recorded in record/run.json info_boundary")
     p.add_argument("--network-mode", choices=NETWORK_MODES, default="open-web", help="Network access policy recorded in info_boundary (default: open-web)")
+    p.add_argument("--continuation-mode", choices=CONTINUATION_MODES, default="multi-turn", help="Neutral operational note for initial_prompt (default: multi-turn)")
     p.add_argument("--sync-assets", nargs=2, metavar=("RUN_DIR", "PROJECT"), help="Mirror work/ assets for trace.py")
     p.add_argument("--assets-task", default="assets", help="Archive task name (default: assets)")
     p.add_argument("--log-human", metavar="RUN_DIR", help="Append a human-interaction entry to record/human_log.jsonl")
@@ -520,6 +533,7 @@ def main(argv=None):
             host_model=a.model,
             reasoning_effort=a.reasoning_effort,
             network_mode=a.network_mode,
+            continuation_mode=a.continuation_mode,
         )
         if a.json:
             print(json.dumps(res, ensure_ascii=False, indent=2))

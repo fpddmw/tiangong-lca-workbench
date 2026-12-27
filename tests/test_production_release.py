@@ -422,8 +422,9 @@ class Release(unittest.TestCase):
         self.assertEqual(len(hist_rows), 3)
         self.assertEqual(
             set(hist_rows[0].keys()),
-            {"at", "actor", "kind", "text", "tool", "call", "turn", "version", "evidence"},
+            {"at", "actor", "kind", "text", "tool", "call", "turn", "version", "evidence", "session"},
         )
+        self.assertEqual(hist_rows[0]["session"], "s1")
         self.assertEqual(hist_rows[1]["actor"], "subagent")
         self.assertEqual(hist_rows[2]["actor"], "tool")
 

@@ -498,12 +498,14 @@ class M1AnalysisToolsTest(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in (out / "work/bin").iterdir()), ["_lib", "lca-work"])
         self.assertTrue((out / "work/bin/_lib/diff_models.py").is_file())
         self.assertTrue((out / "work/bin/_lib/cross_product.py").is_file())
+        self.assertTrue((out / "work/bin/_lib/background_projection.py").is_file())
         self.assertTrue((out / "work/bin/_lib/gate.py").is_file())
         self.assertTrue((out / "work/bin/_lib/persist.py").is_file())
         self.assertFalse((out / "work/skills").exists())
         self.assertTrue((out / "work/.agents/skills/lca-production-review/references/checks-cli.md").is_file())
         for skill_name in (
             "lca-production",
+            "lca-research-planning",
             "lca-modeling-decisions",
             "lca-production-review",
             "lca-production-release",

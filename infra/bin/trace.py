@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Preserve evidence and native session references at a handoff, without owning execution."""
 import argparse
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -157,11 +158,24 @@ def capture(p, args):
     if args.host == "dsh":
         if not args.stream or args.prompt:
             raise ValueError("Use --host dsh --stream FILE filtered by dsh_trace.py")
-        meta, events = dsh_trace.load(args.stream)
+        allow_partial = bool(getattr(args, "allow_partial", False))
+        meta, events = dsh_trace.load(args.stream, allow_partial=allow_partial)
         meta.pop("host")
+        origin = getattr(args, "origin", None) or "unknown"
+        handoff_from = getattr(args, "handoff_from", None)
+        handoff_sha = getattr(args, "handoff_sha256", None)
         for event in events:
             if event["event"] == "agent_message_in":
-                event["event"] = "user"
+                event["origin"] = origin
+                if origin == "human":
+                    event["event"] = "user"
+                    event["human_in_the_loop"] = True
+                else:
+                    event["human_in_the_loop"] = False
+                if handoff_from:
+                    event["forwarded_from"] = handoff_from
+                if handoff_sha:
+                    event["handoff_sha256"] = handoff_sha
     elif args.stream:
         meta, events = exported(args.stream, args.host, args.prompt)
     elif args.link:
@@ -296,11 +310,34 @@ def capture(p, args):
                       for k in sorted(files.keys()|previous["files"].keys()) if in_scope(k)
                       and files.get(k)!=previous["files"].get(k)]
             versions=dict(predecessor_sha256=sha256_file(prior),changes=changes)
+            prev_session = previous.get("session")
+            cur_session = meta.get("session")
+            handoff_from = getattr(args, "handoff_from", None)
+            handoff_sha = getattr(args, "handoff_sha256", None)
+            if prev_session and cur_session and prev_session != cur_session:
+                versions["session_transition"] = {
+                    "kind": "handoff" if handoff_from else "successor",
+                    "predecessor_label": args.related_to,
+                    "predecessor_session_ref": sha256(str(prev_session).encode("utf-8")).hexdigest()[:20],
+                    "successor_session_ref": sha256(str(cur_session).encode("utf-8")).hexdigest()[:20],
+                    "handoff_from": handoff_from,
+                    "handoff_sha256": handoff_sha,
+                }
+            elif handoff_from or handoff_sha:
+                versions["session_transition"] = {
+                    "kind": "handoff_same_session",
+                    "predecessor_label": args.related_to,
+                    "handoff_from": handoff_from,
+                    "handoff_sha256": handoff_sha,
+                }
+    origin_val = getattr(args, "origin", None)
     record = dict(meta, **versions, label=args.label, created=now(), tasks=tasks, host=args.host,
                   role=args.role, related_to=args.related_to, children=children,
                   since=None if args.stream or args.link else since,
-                  coverage="handoff-only" if args.link else "export" if args.stream else "visible-events",
+                  coverage="handoff-only" if args.link else ("partial-export" if meta.get("partial") else "export") if args.stream else "visible-events",
                   note=SECRET.sub("[redacted]", args.note), files=files, count=len(events))
+    if origin_val:
+        record["origin"] = origin_val
     if unresolved_children:
         record["unresolved_children"] = unresolved_children
     with tempfile.TemporaryDirectory(dir=folder.parent) as td:
@@ -347,6 +384,11 @@ def main():
                        help="Attach a filtered DSH invocation to this native session (repeatable)")
         s.add_argument("--host", choices=("codex", "agy", "dsh"), default="codex")
         s.add_argument("--role", default="main")
+        s.add_argument("--origin", choices=("human", "proxy", "method", "system", "unknown"),
+                       help="Verified sender origin for incoming prompt events (distinguishes outer proxy vs real human)")
+        s.add_argument("--handoff-from", help="Predecessor snapshot label or session ref when forwarding an enterprise-written handoff")
+        s.add_argument("--handoff-sha256", help="SHA-256 digest of the verbatim enterprise-written handoff text")
+        s.add_argument("--allow-partial", action="store_true", help="Allow capturing an interrupted DSH stream marked partial")
         s.add_argument("--related-to", help="project checkpoint for this side conversation")
         s.add_argument("--note", default="")
         s.add_argument("--since", help="ISO timestamp, default project creation")

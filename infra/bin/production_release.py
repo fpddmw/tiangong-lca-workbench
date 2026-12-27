@@ -1069,8 +1069,31 @@ def _sanitize_evidence_payload(value, sanitize_fn, *, depth=0):
     return sanitize_fn(str(value), max_len=500)
 
 
+NON_TOOL_HISTORY_MAX_LEN = 16000
+NON_TOOL_HISTORY_HEAD_LEN = 11000
+NON_TOOL_HISTORY_TAIL_LEN = 4500
+
+
+def _sanitize_history_text(raw_text, *, is_tool, sanitize_fn):
+    """Sanitize visible history text while preserving tail caveats for long non-tool messages."""
+    if not isinstance(raw_text, str):
+        return None, None, False
+    if is_tool:
+        cleaned = sanitize_fn(raw_text, max_len=2000)
+        return cleaned, None, False
+    full_cleaned = sanitize_fn(raw_text, max_len=len(raw_text) + 256)
+    full_sha = sha256(full_cleaned.encode("utf-8")).hexdigest()
+    if len(full_cleaned) <= NON_TOOL_HISTORY_MAX_LEN:
+        return full_cleaned, full_sha, False
+    omitted = len(full_cleaned) - (NON_TOOL_HISTORY_HEAD_LEN + NON_TOOL_HISTORY_TAIL_LEN)
+    head = full_cleaned[:NON_TOOL_HISTORY_HEAD_LEN]
+    tail = full_cleaned[-NON_TOOL_HISTORY_TAIL_LEN:]
+    combined = f"{head}\n...[truncated {omitted} chars; full_sha256={full_sha}]...\n{tail}"
+    return combined, full_sha, True
+
+
 def _normalize_history_event(
-    row, *, version_str, child_sessions, fallback_at, sanitize_fn
+    row, *, version_str, child_sessions, fallback_at, sanitize_fn, anon_session=None
 ):
     if not isinstance(row, dict):
         return None
@@ -1082,10 +1105,27 @@ def _normalize_history_event(
         ("# AGENTS.md instructions", "<environment_context>", "<SYSTEM_MESSAGE>")
     ):
         return None
+    origin = row.get("origin")
+    explicit_hitl = row.get("human_in_the_loop") if isinstance(row.get("human_in_the_loop"), bool) else None
     if ev == "user":
         actor = "user"
+        if explicit_hitl is None and origin == "human":
+            explicit_hitl = True
     elif ev == "agent_message_in":
-        actor = "subagent" if row.get("sender") in child_sessions else "coordinator"
+        if origin == "proxy":
+            actor = "proxy"
+            explicit_hitl = False
+        elif origin == "unknown":
+            actor = "external_input"
+            explicit_hitl = False
+        elif origin in ("method", "system"):
+            actor = "coordinator"
+            explicit_hitl = False
+        elif origin == "human":
+            actor = "user"
+            explicit_hitl = True
+        else:
+            actor = "subagent" if row.get("sender") in child_sessions else "coordinator"
     elif ev in (
         "assistant",
         "commentary",
@@ -1112,7 +1152,9 @@ def _normalize_history_event(
         actor = "tool"
     else:
         actor = "system"
-    text_val = sanitize_fn(raw_text, max_len=2000) if isinstance(raw_text, str) else None
+    text_val, text_sha, text_truncated = _sanitize_history_text(
+        raw_text, is_tool=(actor == "tool"), sanitize_fn=sanitize_fn
+    )
     tool_val = row.get("name") or (row.get("kind") if actor == "tool" else None)
     if isinstance(tool_val, str):
         tool_val = sanitize_fn(tool_val, max_len=120)
@@ -1125,7 +1167,7 @@ def _normalize_history_event(
         if row.get("evidence") is not None
         else None
     )
-    return dict(
+    out = dict(
         at=row.get("at") or fallback_at or "",
         actor=actor,
         kind=ev,
@@ -1136,6 +1178,20 @@ def _normalize_history_event(
         version=version_str,
         evidence=ev_payload,
     )
+    if anon_session:
+        out["session"] = anon_session
+    if isinstance(origin, str) and origin.strip():
+        out["origin"] = origin.strip()
+    if explicit_hitl is not None:
+        out["human_in_the_loop"] = explicit_hitl
+    if isinstance(row.get("forwarded_from"), str) and row["forwarded_from"].strip():
+        out["forwarded_from"] = sanitize_fn(row["forwarded_from"].strip(), max_len=120)
+    if isinstance(row.get("handoff_sha256"), str) and row["handoff_sha256"].strip():
+        out["handoff_sha256"] = sanitize_fn(row["handoff_sha256"].strip(), max_len=128)
+    if text_truncated:
+        out["truncated"] = True
+        out["text_sha256"] = text_sha
+    return out
 
 
 def _copy_self_eval_tree(src_root, dst_root):
@@ -1618,6 +1674,20 @@ def export_package(
         sanitized_events = []
         timeline_coverages = set()
         seen_event_coords = set()
+        session_alias_map = {}
+        session_records = {}
+        session_transitions = []
+
+        def _anon_session_id(raw_sess):
+            if not isinstance(raw_sess, str) or not raw_sess.strip():
+                return None
+            key = raw_sess.strip()
+            alias = session_alias_map.get(key)
+            if alias is None:
+                alias = f"s{len(session_alias_map) + 1}"
+                session_alias_map[key] = alias
+            return alias
+
         for label in plan.get("timeline", []):
             m_path, m = snapshot(p, label)
             ev_path = safe(m_path.parent, "events.jsonl")
@@ -1626,6 +1696,24 @@ def export_package(
             raw_session_sha256[label] = ev_sha
             if m.get("coverage"):
                 timeline_coverages.add(str(m["coverage"]))
+            snap_anon = _anon_session_id(m.get("session"))
+            if snap_anon:
+                srec = session_records.setdefault(
+                    snap_anon,
+                    {"session": snap_anon, "host": m.get("host"), "labels": []},
+                )
+                if label not in srec["labels"]:
+                    srec["labels"].append(label)
+            trans = m.get("session_transition")
+            if isinstance(trans, dict):
+                session_transitions.append({
+                    "label": label,
+                    "kind": trans.get("kind"),
+                    "predecessor_label": trans.get("predecessor_label"),
+                    "successor_session": snap_anon,
+                    "handoff_from": trans.get("handoff_from"),
+                    "handoff_sha256": trans.get("handoff_sha256"),
+                })
             child_sessions = {
                 c.get("session")
                 for c in m.get("children", [])
@@ -1637,8 +1725,11 @@ def export_package(
                 if not line.strip():
                     continue
                 row = json.loads(line)
+                row_anon = snap_anon
                 if isinstance(row, dict):
                     sess = row.get("session")
+                    if isinstance(sess, str) and sess.strip():
+                        row_anon = _anon_session_id(sess)
                     src = row.get("source")
                     ln = row.get("line")
                     if (
@@ -1668,6 +1759,7 @@ def export_package(
                     child_sessions=child_sessions,
                     fallback_at=fallback_at,
                     sanitize_fn=sanitize_text,
+                    anon_session=row_anon,
                 )
                 if norm is not None:
                     sanitized_events.append(norm)
@@ -1765,6 +1857,10 @@ def export_package(
                 else ("mixed" if len(timeline_coverages) > 1 else "unknown")
             )
             history_obj["event_count"] = len(sanitized_events)
+            if session_records:
+                history_obj["sessions"] = list(session_records.values())
+            if session_transitions:
+                history_obj["transitions"] = session_transitions
         if lim_text:
             history_obj["limitation"] = lim_text
         if history_obj:

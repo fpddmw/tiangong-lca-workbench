@@ -28,10 +28,10 @@ commands:
   audit     <--root P --plan PLAN | --package DIR> [--facts-out FILE] [--markdown] [--strict]
             Objective M1 batch diagnostics: coverage/cutoffs/DQI counts, TIDAS UUID@version
             conflicts, identical/linear product vectors, opposite-sign scenario changes, and claim refs.
-  compare   <runs|processes|cross> [args...]
+  compare   <runs|processes|cross|background> [args...]
             Factual run diffs (incl. 1:1 pass-through edges & root alignment),
-            TIDAS process diffs (source-only / uncertainty-only swaps), and
-            cross-product shared-process/flow observation.
+            TIDAS process diffs (source-only / uncertainty-only swaps),
+            cross-product shared-process/cutoff exposure, and 4-layer background checks.
   gate      <run_dir> [--strict] [--offline] [--flow-catalog ...] [--reference-documents ...] [--json]
             Deterministic TIDAS admission gate and CLI validate wrapper.
   release   <inventory|check|freeze|verify|export-pkg ...>
@@ -43,7 +43,7 @@ Use `lca-work <command> --help` for full options of any subcommand.
 """
 
 COMPARE_HELP = """\
-usage: lca-work compare <runs|processes|cross> [args...]
+usage: lca-work compare <runs|processes|cross|background> [args...]
 
 subcommands:
   runs       <base_dir> <other_dir> [--force-delta] [--markdown]
@@ -51,7 +51,9 @@ subcommands:
   processes  <base_path> <other_path> [--base-anchors ...] [--other-anchors ...] [--markdown]
              Compare TIDAS process JSON file(s), separating source-only and uncertainty edits.
   cross      [runs... | --root P --plan PLAN] [--shared-facts ...] [--scale ...] [--markdown]
-             Observe shared processes, direct/network flows, and supplier divergences.
+             Observe shared processes, direct/network flows, unlinked cutoff exposure, and supplier divergences.
+  background [--process P.json] [--lci L.json] [--run DIR ...] [--target UUID[@VER]] [--flow UUID ...] [--markdown]
+             Compare raw unit exchanges, published LCI, solved matrix column, and conditional sensitivity.
 """
 
 
@@ -102,6 +104,11 @@ def main(argv: list[str] | None = None) -> int:
 
                 sys.argv = ["lca-work compare cross", *sub_rest]
                 return _dispatch_exit(cross_product.main(sub_rest))
+            if sub == "background":
+                import background_projection
+
+                sys.argv = ["lca-work compare background", *sub_rest]
+                return _dispatch_exit(background_projection.main(sub_rest))
             sys.stderr.write(f"lca-work compare: unknown subcommand {sub!r}\n\n{COMPARE_HELP}")
             return 2
 

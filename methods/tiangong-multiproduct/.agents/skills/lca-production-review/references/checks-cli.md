@@ -6,8 +6,8 @@
 - **`bin/lca-work` 只处理原生 CLI 不覆盖的多算例与工作区任务**：
   - `project`：企业项目目录、活白板 `enterprise/questions.md` 回显、共享事实 `shared-fact set|ack|list`；
   - `inspect`：多算例一致性校验、规范 EF3.1 方法名与别名核对、背景候选横比、非强制 `--materiality` 驱动流诊断、零泄露 `--hygiene` 扫描；
-  - `audit`：只读核对声明算例、清单内产品 ID、截断、结构化 DQI、TIDAS 身份冲突、产品向量、情景变化和声明引用。可用 `--facts-out` 导出统计；
-  - `compare`：双算例事实 diff（含根过程换号对齐与 1∶1 传递边）、TIDAS 过程纯换引/不确定度 diff、跨产品共享过程/流对照；
+  - `audit`：只读核对声明算例、清单内产品 ID、截断、结构化 DQI、TIDAS 身份冲突、产品向量、情景变化、声明引用，以及聚合前未解析记录、脚本 `/tmp` 临时依赖与同 UUID 多版本并存。可用 `--facts-out` 导出统计；
+  - `compare`：双算例事实 diff（含根过程换号对齐与 1∶1 传递边）、TIDAS 过程纯换引/不确定度 diff、跨产品共享过程/流与未接实物量暴露（`cross`）、四层背景投影与条件敏感性核对（`background`）；
   - `gate`：**面向获批远端入库**的 TIDAS 底线与 `tiangong-lca validate` 门禁封装（仅扫描 `runs/<draft_task>/work/**/*.json`；本地单份自建过程体检一律直接用原生 `tiangong-lca dataset process validate --input <file>`）；
   - `release`：本地不可变冻结、校验与 `lca-delivery-pkg/1` 导出（仓内操作者侧另保留 `infra/bin/lca-release`）；
   - `persist`：仅限获用户明确授权的远端草稿写入。
@@ -18,7 +18,7 @@
 
 - `inspect` 能证明：求解产物与矩阵结构自洽、方法 ID 与规范名称无冲突、零轴原因分流（`no_factor` / `no_active_inventory` / `cancellation`）、同版过程身份碰撞与零泄露卫生；**查不出**：真实工艺中本该存在却根本未建入前景的工序、物料/能量不守恒或物理代理错配。
 - `audit` 报告同 `UUID@version` 内容冲突、声明引用悬空或误指 `self_eval/`、根过程和疑似自建过程的 DQI 计数与 `Measured`/`Secondary` 矛盾。工艺平衡、功能等价和背景过程投影差异仍须结合实际模型判断。
-- `compare runs / processes / cross` 能证明：双算例客观差值、伴随变化、根过程换号、1∶1 传递边与跨产品共享过程覆盖差异；**查不出**：差值背后的真实物理因果归属（多因素同时改动时不能据此归因于单因素）。
+- `compare runs / processes / cross / background` 能证明：双算例客观差值、伴随变化、根过程换号、1∶1 传递边、跨产品共享过程与根部/全网未接实物量暴露，以及原始单元交换、发布 LCI、实际求解列之间的四层数值差异与固定活动量条件敏感性；**查不出**：差值背后的真实物理因果归属，也不能代替公共库发布来源核实或全网重解。
 - `tiangong-lca dataset process validate` 与 `bin/lca-work gate --strict` 能证明：单份或待入库 TIDAS 数据满足字段结构、双语、版本与引用契约；**查不出**：过程是否已实际连入某产品模型并在求解矩阵中具有非零活动量。
 
 ### 如何读 `audit` 的结果
@@ -78,11 +78,18 @@ bin/lca-work compare runs RUN_BASE RUN_OTHER --markdown
 # TIDAS 过程 JSON 差异（支持单文件跨 UUID 派生对比，拆分纯换引、源+不确定度、无量变动的不确定度改写及同版原地编辑）
 bin/lca-work compare processes DIR_OLD DIR_NEW --base-anchors OLD_ANCHORS --other-anchors NEW_ANCHORS
 
-# 跨多产品观察共享过程、直接参考交换、供应网络累计交换与供应商分歧（单位或阶段不一致时不强算比值；加 --evidence-registry 可基于现有证据登记反查并输出 coverage_gaps）
+# 跨多产品观察共享过程、直接参考交换、供应网络累计交换、根部/全网分列的未接实物量暴露（unlinked_exposure）与供应商分歧
 bin/lca-work compare cross --root projects/firm --plan projects/firm/plan.json \
   --shared-facts projects/firm/enterprise/shared-facts.json \
   --evidence-registry projects/firm/enterprise/evidence-registry.json \
   --scale scale.json --markdown
+
+# 四层只读背景投影核对（身份口径 -> 原始单元交换/ref -> 发布 LCI -> 实际求解列 B[:, j] 与条件单项敏感性）
+bin/lca-work compare background \
+  --process runs/main/work/backgrounds/proc.json \
+  --lci runs/main/work/backgrounds/proc_lci.json \
+  --run runs/main/work/models/case_a \
+  --flow <optional-flow-uuid> --markdown
 ```
 
 ## 项目、门禁与冻结（`project` / `gate` / `release`）
