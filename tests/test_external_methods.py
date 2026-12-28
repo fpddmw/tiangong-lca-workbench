@@ -1,7 +1,9 @@
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
@@ -172,7 +174,7 @@ def _codex_stream(path, tid, msg):
     return path
 
 
-def _freeze_export_and_check_hygiene(root, run_out, method_id, case_dir, product_name):
+def _freeze_export_and_check_hygiene(root, run_out, method_id, case_dir, product_name, indicator="EF3.1-25"):
     pdir = run_out / "record/projects"
     env = {**os.environ, "TIANGONG_LCA_PROJECTS_DIR": str(pdir)}
     for args in (["init", "sample", "Synthetic"], ["add", "sample", "main", "Main"], ["add", "sample", "assets", "Assets"]):
@@ -187,7 +189,7 @@ def _freeze_export_and_check_hygiene(root, run_out, method_id, case_dir, product
                    cwd=REPO_ROOT, env=env, check=True, capture_output=True)
     plan = {
         "release": {"project": "sample", "version": "v1", "owner": "lead", "limitations": "synthetic"},
-        "scope": "Synthetic check", "boundary": "cradle-to-gate", "indicators": ["EF3.1-25"],
+        "scope": "Synthetic check", "boundary": "cradle-to-gate", "indicators": [indicator],
         "products": [{"id": product_name, "unit": "unit"}],
         "tasks": {
             "main": {"role": "active", "label": "t0", "products": [product_name], "depends_on": [], "reason": "Main"},
@@ -209,8 +211,10 @@ def _freeze_export_and_check_hygiene(root, run_out, method_id, case_dir, product
     assert production_audit.hygiene_scan(pkg)["ok"] is True
     assert not (pkg / "human_log.jsonl").exists()
     lcia = json.loads((pkg / f"models/{product_name}__cradle-to-gate__baseline/calc_lcia.json").read_text(encoding="utf-8"))
-    assert isinstance(lcia, dict) and lcia["count"] == 25
+    assert json.loads((pkg / "manifest.json").read_text())["indicators"] == [indicator]
+    assert isinstance(lcia, dict) and lcia["count"] == (1 if indicator == "GWP100" else 25)
     assert "/Users/" not in json.dumps(lcia)
+    return lcia
 
 
 class ExternalMethodsTests(unittest.TestCase):
@@ -288,6 +292,147 @@ class ExternalMethodsTests(unittest.TestCase):
                 self.assertNotIn("lca-research-planning", rj["visibility"]["work_skills"])
                 self.assertNotIn("lca-modeling-decisions", rj["visibility"]["work_skills"])
                 self.assertNotIn("process-automated-builder", rj["visibility"]["work_skills"])
+
+    def test_versioned_parakeet_process_and_full_unit_chain(self):
+        script = REPO_ROOT / "methods/parakeet-bom/scripts/bom_linker.py"
+        function = runpy.run_path(str(script))["_enrich_candidate"]
+        pid, flow = _write_local_supplier(self.root / "sup")
+        docs = {"process": ("supplier", pid), "flow": ("f_mat", flow),
+                "flowproperty": ("fp", _uid(203)), "unitgroup": ("ug", _uid(204))}
+        calls = []
+
+        def read_cli(args):
+            kind, action = args[1:3]
+            source, expected_id = docs[kind]
+            self.assertEqual(args[3:7], ["--id", expected_id, "--version", "01.00.000"])
+            calls.append((kind, action))
+            if action == "get-result":
+                path = Path(args[args.index("--output") + 1])
+                path.write_text(json.dumps(dict(complete=True, data=dict(nonzeroCount=8))))
+                return 0, {"status": "completed"}
+            data = json.loads((self.root / "sup" / (source + ".json")).read_text())
+            return 0, {"status": "completed", "data": {"content": data}}
+
+        function.__globals__["_run_cli"] = read_cli
+        candidate = dict(process_uuid=pid, process_version="01.00.000")
+        function(candidate, [])
+        self.assertEqual(calls, [(kind, "get") for kind in docs] + [("process", "get-result")])
+        self.assertEqual((candidate["reference_unit"], candidate["lci_status"]), ("kg", "ok"))
+        def incomplete_cli(args):
+            rc, data = read_cli(args)
+            if args[2] == "get-result":
+                path = Path(args[args.index("--output") + 1])
+                path.write_text(json.dumps(dict(complete=False, data=dict(nonzeroCount=8))))
+            return rc, data
+
+        function.__globals__["_run_cli"] = incomplete_cli
+        candidate = dict(process_uuid=pid, process_version="01.00.000")
+        function(candidate, [])
+        self.assertEqual(candidate["lci_status"], "incomplete")
+        supplier = self.root / "sup/supplier.json"
+        raw = json.loads(supplier.read_text())
+        raw["processDataSet"]["processInformation"]["quantitativeReference"]["referenceToReferenceFlow"] = "99"
+        supplier.write_text(json.dumps(raw))
+        candidate = dict(process_uuid=pid, process_version="01.00.000")
+        warnings = []
+        function(candidate, warnings)
+        self.assertEqual(candidate["detail_status"], "unresolved_reference")
+        self.assertNotIn("reference_unit", candidate)
+        self.assertTrue(warnings)
+
+    def test_parallel_study_updates_and_rerun(self):
+        script = REPO_ROOT / "methods/sdai-lca-skills/scripts/tiangong_bridge.py"
+        save = runpy.run_path(str(script))["_save_study_tables"]
+        scenarios = {f"P{i}::baseline" for i in range(12)}
+        directory = self.root / "results/processed"
+        impact, contribution = directory / "impact-results.csv", directory / "contribution-results.csv"
+
+        def write(key):
+            rows = [dict(scenario=key, value=1)]
+            save(self.root, key, rows, rows)
+
+        def read(path):
+            with path.open(newline="") as fh:
+                rows = list(csv.DictReader(fh))
+            result = {row["scenario"]: row["value"] for row in rows}
+            self.assertEqual(len(rows), len(result))
+            return result
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(write, scenarios))
+        key = "P1::baseline"
+        save(self.root, key, [dict(scenario=key, value=7)], [])
+        self.assertEqual(set(read(impact)), scenarios)
+        self.assertEqual(read(impact)[key], "7")
+        self.assertEqual(set(read(contribution)), scenarios - {key})
+        contribution.write_text("bad_header\n")
+        with self.assertRaisesRegex(ValueError, "header"):
+            write(key)
+        self.assertEqual(read(impact)[key], "7")
+
+    def test_single_gwp_for_native_and_four_adapters(self):
+        """Same synthetic 6 kg CO2 result through each real compiler and package exporter."""
+        _require_solver(self)
+        self.task.write_text("Synthetic product A at factory gate. GWP100 only.\n")
+        methods = [dict(id=GWP_ID, version=GWP_VER)]
+        local = {
+            "ai-agents-for-lca": ("inventory_to_tidas.py", "--inventory"),
+            "lciminer": ("lci_to_tidas.py", "--lci"),
+            "parakeet-bom": ("bom_to_tidas.py", "--linked"),
+        }
+        for mid in ["generic-native", "sdai-lca-skills", *local]:
+            with self.subTest(method=mid):
+                out = self.root / mid
+                pr.prepare_run(method_id=mid, run_id="single", task_file=self.task,
+                               materials_dir=self.mat, out_dir=out, probe_env=False)
+                work = out / "work"
+                case = work / "run"
+
+                def run(*cmd):
+                    p = subprocess.run(cmd, cwd=work, capture_output=True, text=True)
+                    self.assertEqual(p.returncode, 0, p.stderr + p.stdout)
+
+                if mid == "generic-native":
+                    request = _write_two_process_request(work / "src", 6, methods)
+                    cli = os.environ.get("TIANGONG_LCA_BIN") or "tiangong-lca"
+                    run(cli, "dataset", "model", "prepare", "--input", request, "--output", "input.json", "--json")
+                    run(cli, "dataset", "model", "calculate", "--file", "input.json", "--output-dir", "run", "--json")
+                    run(cli, "calculation", "result", "--dir", "run", "--kind", "lcia", "--output", "run/lcia_25.json", "--json")
+                elif mid == "sdai-lca-skills":
+                    for pid, value in (("A", 6), ("B", 7)):
+                        request = _write_two_process_request(work / pid, value, methods)
+                        run(sys.executable, "scripts/tiangong_bridge.py", "calculate", "--request", request,
+                            "--out-dir", "run" if pid == "A" else "run-B", "--study-dir", "study",
+                            "--product-id", pid, "--functional-unit", "1 " + pid)
+                    with (work / "study/results/processed/impact-results.csv").open() as fh:
+                        rows = list(csv.DictReader(fh))
+                    self.assertEqual([(r["scenario"], r["functional_unit"], float(r["value"])) for r in rows],
+                                     [("A::baseline", "1 A", 6), ("B::baseline", "1 B", 7)])
+                else:
+                    supplier, flow = _write_local_supplier(work / "local_ds", co2_factor=3.0)
+                    item = dict(item_id="item", field_path="materials.sheet", raw_name="Alloy", raw_amount=2,
+                                raw_unit="kg", unit_conversion_factor=1, linked_amount=2, linked_unit="kg",
+                                process_uuid=supplier, process_version="01.00.000", flow_uuid=flow,
+                                flow_version="01.00.000", flow_type="Product flow", direction="Input",
+                                confidence="high", source_doc="spec.csv", source_url_or_doc="spec.csv",
+                                stage="manufacturing", source_page=1, source_table="T1",
+                                provenance="synthetic", rationale="synthetic")
+                    doc = dict(product=dict(name="Product A", amount=1, unit="unit", version="01.00.000",
+                                            geography="CN"), methods=methods, direct_emissions=[], unlinked_items=[])
+                    doc["links" if mid == "parakeet-bom" else "items"] = [item]
+                    if mid == "ai-agents-for-lca":
+                        doc["self_play"] = dict(rounds=2, critique_is_complete=True)
+                    if mid == "lciminer":
+                        doc["audit_status"] = dict(numeric_passed=True, logic_passed=True, struct_passed=True,
+                                                   reflection_attempts=1, reflection_result="0")
+                    (work / "linked.json").write_text(json.dumps(doc))
+                    script, flag = local[mid]
+                    run(sys.executable, "scripts/" + script, "compile", flag, "linked.json",
+                        "--local-datasets-dir", "local_ds", "--out-dir", "run", "--calculate")
+                result = _freeze_export_and_check_hygiene(self.root, out, mid, case, "P1", "GWP100")
+                item, = result["items"]
+                self.assertEqual((item["id"], item["version"]), (GWP_ID, GWP_VER))
+                self.assertAlmostEqual(float(item["amount"]), 6)
 
     def test_sdai_workspace_bridge_25_axis_and_neutral_export(self):
         _require_solver(self)
@@ -395,6 +540,13 @@ class ExternalMethodsTests(unittest.TestCase):
         self.assertEqual(lcia["outputDirectory"], "case_aia")
         self.assertAlmostEqual(float(next(x for x in lcia["items"] if x["id"] == GWP_ID)["amount"]), 4.5, places=6)
 
+        extended = json.loads(json.dumps(inv))
+        extended["self_play"]["rounds"] = 6
+        (work / "extra.json").write_text(json.dumps(extended))
+        subprocess.run([sys.executable, "scripts/inventory_to_tidas.py", "compile", "--inventory", "extra.json",
+                        "--out-dir", "extended"], cwd=work, check=True, capture_output=True)
+        status = json.loads((work / "extended/compile_summary.json").read_text())
+        self.assertEqual((status["self_play_rounds"], status["self_play_status"]), (6, "over_limit"))
         inc = json.loads(json.dumps(inv)); inc["self_play"]["critique_is_complete"] = False
         inc_p = work / "inv_inc.json"; inc_p.write_text(json.dumps(inc), encoding="utf-8")
         self.assertNotEqual(subprocess.run([sys.executable, "scripts/inventory_to_tidas.py", "compile", "--inventory", str(inc_p), "--out-dir", str(work / "inc_out")], cwd=work, capture_output=True).returncode, 0)
@@ -444,6 +596,13 @@ class ExternalMethodsTests(unittest.TestCase):
         self.assertEqual(lcia["outputDirectory"], "case_lci")
         self.assertAlmostEqual(float(next(x for x in lcia["items"] if x["id"] == GWP_ID)["amount"]), 8.0, places=6)
 
+        extended = json.loads(json.dumps(lci))
+        extended["audit_status"]["reflection_attempts"] = 4
+        (work / "extra.json").write_text(json.dumps(extended))
+        subprocess.run([sys.executable, "scripts/lci_to_tidas.py", "compile", "--lci", "extra.json",
+                        "--out-dir", "extended"], cwd=work, check=True, capture_output=True)
+        status = json.loads((work / "extended/compile_summary.json").read_text())
+        self.assertEqual((status["audit_status"]["reflection_attempts"], status["audit_gate_status"]), (4, "over_limit"))
         bad_refl = json.loads(json.dumps(lci)); bad_refl["audit_status"]["reflection_result"] = "1"
         bp = work / "bad_refl.json"; bp.write_text(json.dumps(bad_refl), encoding="utf-8")
         self.assertNotEqual(subprocess.run([sys.executable, "scripts/lci_to_tidas.py", "compile", "--lci", str(bp), "--out-dir", str(work / "refl_bad")], cwd=work, capture_output=True).returncode, 0)

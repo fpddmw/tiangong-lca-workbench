@@ -1,12 +1,12 @@
 # Amazon Parakeet Two-Stage Semantic BOM Linking (`parakeet-bom`)
 
-本方法基于开源仓库 [`amazon-science/carbon-assessment-with-ml`](https://github.com/amazon-science/carbon-assessment-with-ml)（Apache-2.0，固定 commit `45b912a90fd79db6cf35a70af17771d827c83592`）中的 **Parakeet** 原版三段提示词模板构建，并将原版依赖替换为天工 `0.4.6` 公开库只读检索与本地 25 轴 EF3.1 矩阵求解后端。
+本方法基于开源仓库 [`amazon-science/carbon-assessment-with-ml`](https://github.com/amazon-science/carbon-assessment-with-ml)（Apache-2.0，固定 commit `45b912a90fd79db6cf35a70af17771d827c83592`）中的 **Parakeet** 原版三段提示词模板构建，并将原版依赖替换为天工 CLI 公开库只读检索与本地矩阵求解后端。
 
 ## 溯源与适配边界
 
 - **原版逐字文件**：`LICENSE.txt`、`NOTICE.txt`（未修改）；`prompts/parakeet_prompts.py` 从 `parakeet/src/prompts.py` 逐字提取 `text_clean_prompt`、`reference_prods_prompt`、`best_eif_prompt` 三个模板，仅依赖 Python 3.9+ 标准库（零 AWS Bedrock / LangChain 依赖）。
 - **元信息记录**：详见 [UPSTREAM.json](UPSTREAM.json)。
-- **适配边界**：以 `scripts/bom_linker.py`（天工公开库检索 + 单位链解析 + LCI `nonzeroCount` 健康检查）和 `scripts/bom_to_tidas.py`（量纲校验 + 共享供方聚合 + 25 轴 EF3.1 求解）替代原版 ecoinvent Excel 静态表、Bedrock/LangChain 编排与 `gte-large` 向量查表；通过 `infra/acquisition-skills/` 获取公开资料构建扁平 BOM，**完整保留 Parakeet 的扁平 BOM 建模假设**。
+- **适配边界**：以 `scripts/bom_linker.py`（天工公开库检索 + 单位链解析 + LCI `nonzeroCount` 健康检查）和 `scripts/bom_to_tidas.py`（量纲校验 + 共享供方聚合 + 按委托指标求解）替代原版 ecoinvent Excel 静态表、Bedrock/LangChain 编排与 `gte-large` 向量查表；通过 `infra/acquisition-skills/` 获取公开资料构建扁平 BOM，**完整保留 Parakeet 的扁平 BOM 建模假设**。
 
 ## 目录结构
 
@@ -24,7 +24,7 @@ methods/parakeet-bom/
 │   └── SKILL.md                                # Parakeet 链接操作 Skill
 └── scripts/
     ├── bom_linker.py                           # 天工公开库召回、单位链解析与 LCI 健康检查
-    └── bom_to_tidas.py                         # 量纲校验、共享供方聚合、TIDAS 编译与 25 轴求解
+    └── bom_to_tidas.py                         # 量纲校验、共享供方聚合、TIDAS 编译与本地求解
 ```
 
 依赖仅限 Python 3.9+ 标准库与宿主 `tiangong-lca` CLI（可通过 `TIANGONG_LCA_BIN` 覆盖）。
@@ -52,7 +52,9 @@ python3 scripts/bom_linker.py search \
 
 `bom.json` 包含 `product_name`、`functional_unit` 与扁平物料数组 `items`（每项含 `item_id`、`raw_name`、`raw_amount`、`raw_unit`、`expanded_description`、`search_queries`、`target_geography`、`provenance`）。输出 `candidates.json` 含 UTC 访问时间、去重候选卡片、单位链所得 `reference_unit` 与 `lci_status`/`nonzero_count`。
 
-### 3. TIDAS 编译与 25 轴 EF3.1 求解
+### 3. TIDAS 编译与求解
+
+在输入 JSON 中用 `methods` 列出委托要求的 `{id, version}`。单碳委托只列气候变化项。历史文件名 `lcia_25.json` 同样用于单项结果，以返回的标识和版本确认口径。
 
 ```sh
 python3 scripts/bom_to_tidas.py compile \

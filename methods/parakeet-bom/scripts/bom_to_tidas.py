@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage-2 compiler: validate linked BOM, aggregate shared suppliers, emit TIDAS + 25-axis EF3.1 LCIA."""
+"""Stage-2 compiler: validate linked BOM, aggregate shared suppliers, emit TIDAS and the requested LCIA results."""
 
 import argparse
 import csv

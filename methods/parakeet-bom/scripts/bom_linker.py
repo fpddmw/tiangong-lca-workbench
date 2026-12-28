@@ -61,14 +61,27 @@ def _extract_error(envelope):
     return str(err) if err else "unknown error"
 
 
+def _get_args(kind, uid, version, *, action="get", extra=()):
+    # --id and its value must stay together even when the version is pinned.
+    version_args = ["--version", version] if version else []
+    return ["dataset", kind, action, "--id", uid, *version_args, *extra, "--json"]
+
+
+def _reference(items, ref_id, label, warnings):
+    """An unmatched quantitative reference never means the first exchange."""
+    matches = [x for x in items if isinstance(x, dict) and ref_id
+               and str(x.get("@dataSetInternalID", "")) == ref_id]
+    if len(matches) == 1:
+        return matches[0]
+    warnings.append(f"{label}: unresolved reference {ref_id!r} ({len(matches)} matches)")
+    return None
+
+
 def _resolve_unit_chain(flow_id, flow_version, warnings):
     info = {"flow_uuid": flow_id, "flow_version": flow_version, "flow_type": "", "reference_unit": ""}
     if not flow_id:
         return info
-    f_args = ["dataset", "flow", "get", "--id", flow_id, "--json"]
-    if flow_version:
-        f_args[4:4] = ["--version", flow_version]
-    rc, env = _run_cli(f_args)
+    rc, env = _run_cli(_get_args("flow", flow_id, flow_version))
     if rc != 0 or env.get("status") != "completed":
         warnings.append(f"flow get {flow_id}@{flow_version}: {_extract_error(env)}")
         return info
@@ -76,15 +89,12 @@ def _resolve_unit_chain(flow_id, flow_version, warnings):
     info["flow_type"] = str(((fds.get("modellingAndValidation") or {}).get("LCIMethod") or {}).get("typeOfDataSet", ""))
     ref_fp_id = str(((fds.get("flowInformation") or {}).get("quantitativeReference") or {}).get("referenceToReferenceFlowProperty", ""))
     fp_items = _as_list((fds.get("flowProperties") or {}).get("flowProperty"))
-    fp_entry = next((x for x in fp_items if str(x.get("@dataSetInternalID", "")) == ref_fp_id), fp_items[0] if fp_items else None)
+    fp_entry = _reference(fp_items, ref_fp_id, f"flow {flow_id}", warnings)
     fp_ref = (fp_entry or {}).get("referenceToFlowPropertyDataSet") or {}
     fp_id, fp_ver = str(fp_ref.get("@refObjectId", "")), str(fp_ref.get("@version", ""))
     if not fp_id:
         return info
-    fp_args = ["dataset", "flowproperty", "get", "--id", fp_id, "--json"]
-    if fp_ver:
-        fp_args[4:4] = ["--version", fp_ver]
-    rc, env = _run_cli(fp_args)
+    rc, env = _run_cli(_get_args("flowproperty", fp_id, fp_ver))
     if rc != 0 or env.get("status") != "completed":
         warnings.append(f"flowproperty get {fp_id}@{fp_ver}: {_extract_error(env)}")
         return info
@@ -93,27 +103,21 @@ def _resolve_unit_chain(flow_id, flow_version, warnings):
     ug_id, ug_ver = str(ug_ref.get("@refObjectId", "")), str(ug_ref.get("@version", ""))
     if not ug_id:
         return info
-    ug_args = ["dataset", "unitgroup", "get", "--id", ug_id, "--json"]
-    if ug_ver:
-        ug_args[4:4] = ["--version", ug_ver]
-    rc, env = _run_cli(ug_args)
+    rc, env = _run_cli(_get_args("unitgroup", ug_id, ug_ver))
     if rc != 0 or env.get("status") != "completed":
         warnings.append(f"unitgroup get {ug_id}@{ug_ver}: {_extract_error(env)}")
         return info
     ugds = ((env.get("data") or {}).get("content") or {}).get("unitGroupDataSet") or {}
     ref_u_id = str(((ugds.get("unitGroupInformation") or {}).get("quantitativeReference") or {}).get("referenceToReferenceUnit", ""))
     u_items = _as_list((ugds.get("units") or {}).get("unit"))
-    u_entry = next((x for x in u_items if str(x.get("@dataSetInternalID", "")) == ref_u_id), u_items[0] if u_items else None)
+    u_entry = _reference(u_items, ref_u_id, f"unitgroup {ug_id}", warnings)
     info["reference_unit"] = str((u_entry or {}).get("name", ""))
     return info
 
 
 def _enrich_candidate(cand, warnings):
     pid, pver = cand["process_uuid"], cand["process_version"]
-    p_args = ["dataset", "process", "get", "--id", pid, "--json"]
-    if pver:
-        p_args[4:4] = ["--version", pver]
-    rc, env = _run_cli(p_args)
+    rc, env = _run_cli(_get_args("process", pid, pver))
     if rc != 0 or env.get("status") != "completed":
         cand["detail_status"] = "error"
         cand["detail_error"] = _extract_error(env)
@@ -128,23 +132,19 @@ def _enrich_candidate(cand, warnings):
         ref_id = str(qr.get("referenceToReferenceFlow", ""))
         cand["functional_unit_note"] = _pick_text(qr.get("functionalUnitOrOther"))
         exs = _as_list((pds.get("exchanges") or {}).get("exchange"))
-        ref_ex = next((e for e in exs if str(e.get("@dataSetInternalID", "")) == ref_id), exs[0] if exs else None)
+        ref_ex = _reference(exs, ref_id, f"process {pid}", warnings)
         if ref_ex:
             fref = ref_ex.get("referenceToFlowDataSet") or {}
             cand["ref_exchange_direction"] = str(ref_ex.get("exchangeDirection", ""))
             cand["ref_exchange_amount"] = ref_ex.get("resultingAmount") if ref_ex.get("resultingAmount") is not None else ref_ex.get("meanAmount")
             cand["ref_flow_name"] = _pick_text(fref.get("common:shortDescription"))
             cand.update(_resolve_unit_chain(str(fref.get("@refObjectId", "")), str(fref.get("@version", "")), warnings))
-        cand["detail_status"] = "ok"
+        cand["detail_status"] = "ok" if cand.get("reference_unit") else "unresolved_reference"
 
     with tempfile.TemporaryDirectory() as td:
         out_file = os.path.join(td, "lci.json")
-        lci_args = [
-            "dataset", "process", "get-result", "--id", pid,
-            "--kind", "lci", "--output", out_file, "--json",
-        ]
-        if pver:
-            lci_args[5:5] = ["--version", pver]
+        lci_args = _get_args("process", pid, pver, action="get-result",
+                             extra=("--kind", "lci", "--output", out_file))
         rc, env = _run_cli(lci_args)
         if rc != 0 or env.get("status") != "completed":
             cand["lci_status"] = "unavailable"
@@ -161,8 +161,11 @@ def _enrich_candidate(cand, warnings):
         inner = lci_doc.get("data") or {}
         nz = inner.get("nonzeroCount")
         cand["nonzero_count"] = int(nz) if not isinstance(nz, bool) and isinstance(nz, (int, float)) else None
-        cand["lci_status"] = "ok" if (cand["nonzero_count"] or 0) > 0 else "empty"
-        cand["lci_complete"] = bool(lci_doc.get("complete"))
+        cand["lci_complete"] = lci_doc.get("complete") is True
+        if not cand["lci_complete"]:
+            cand["lci_status"] = "incomplete"
+        else:
+            cand["lci_status"] = "ok" if (cand["nonzero_count"] or 0) > 0 else "empty"
 
 
 def parse_search_candidates(envelope, query):

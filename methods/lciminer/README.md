@@ -16,9 +16,9 @@
 - `UPSTREAM.json`：来源、DOI、许可状态与适配边界元数据。
 - `AGENTS.md`：原生宿主执行约定与诚实底线。
 - `prompts/audit_reflection_templates.json`：通用化（`{enterprise}` / `{product}` / `{boundary}` / `{functional_unit}`）8 阶段提示词模板。
-- `.agents/skills/lciminer-extraction/SKILL.md`：五阶段多模态提取与天工 `0.4.6` 链接求解技能。
+- `.agents/skills/lciminer-extraction/SKILL.md`：五阶段多模态提取与天工 CLI 链接求解技能。
 - `scripts/pdf_page_helper.py`：Python 3.9+ PDF 页面扫描与渲染辅助脚本（`fitz` / `pypdf` / `pdftoppm` 均为可选依赖；缺失栅格化工具时优雅回退文本并退出 `0`）。
-- `scripts/lci_to_tidas.py`：纯标准库（Python 3.9+）TIDAS 编译器与 25 轴 EF3.1 离线求解封装。
+- `scripts/lci_to_tidas.py`：纯标准库（Python 3.9+）TIDAS 编译器与指定指标的离线求解封装。
 
 ## 相对上游的改编边界
 
@@ -27,7 +27,7 @@
 | 水产养殖硬编码提示词 | 参数化模板 `{enterprise}` / `{product}` / `{boundary}` / `{functional_unit}` |
 | 外部 PDF / 文献收集脚本 | 复用默认 `infra/acquisition-skills/` 5 个纯操作获取工具 |
 | 专有 VLM + 图像切页依赖 | 宿主原生 PDF/多模态阅读 + `scripts/pdf_page_helper.py`（无栅格化器时回退 `page_<n>.txt`） |
-| 静态表格产出 | 天工 `0.4.6` 公开库只读查库 + `scripts/lci_to_tidas.py` 25 轴 EF3.1 离线求解 |
+| 静态表格产出 | 天工 CLI 公开库只读查库 + `scripts/lci_to_tidas.py` 按指定指标离线求解 |
 
 ## 轨迹产物与五阶段留痕
 
@@ -46,7 +46,7 @@
 python3 scripts/pdf_page_helper.py scan --pdf <file.pdf> --out extraction/<doc_id>/scan.json --top 10
 python3 scripts/pdf_page_helper.py render --pdf <file.pdf> --pages 1,3 --out-dir extraction/<doc_id>/pages
 
-# 2) 编译审计后的 LCI 并执行 25 轴 EF3.1 离线求解
+# 2) 编译审计后的 LCI 并按指定指标离线求解
 python3 scripts/lci_to_tidas.py compile \
   --lci extraction/<product>/lci_linked.json \
   --out-dir cases/<product> \
@@ -59,4 +59,5 @@ python3 scripts/lci_to_tidas.py compile \
 
 - 强制校验 `audit_status` 三项严格布尔值（`numeric_passed`、`logic_passed`、`struct_passed`）、非布尔正整数 `reflection_attempts >= 1` 与字符串 `reflection_result`。任一审计为 `false` 或 `reflection_result != "0"` 时默认拒绝编译；显式传 `--allow-unresolved` 会在 `compile_summary.json` 记为 `"unresolved"` 并在 `model.json` / `assembly_process.json` 名称前追加 `[UNRESOLVED AUDIT]`。
 - 严格校验 UUID、`NN.NN.NNN` 版本、有限数值、单位换算等式、流方向约束（`Product flow → Input`、`Waste flow → Output`、`Elementary flow` 禁带 `process_uuid`/`process_version`），并在 `lci_extraction_audit.csv` 保留全部未聚合行及 `source_doc`/`source_page`/`source_table`。
-- 每次编译先清理残留 `datasets/local/`；传 `--calculate` 时自动读取 `cache_manifest.json` 全部 25 项 EF3.1 方法，执行 `prepare → calculate → calculation result --kind lcia`，输出平铺 `{prepared.json,result.json,lcia_25.json}` 并中和 `outputDirectory`。
+- 在输入 JSON 中用 `methods` 列出委托要求的 `{id, version}`。单碳委托只列气候变化项。历史文件名 `lcia_25.json` 同样用于单项结果，以返回的标识和版本确认口径。 清单反思超过三次时单列超限尝试，表格重提另记。
+- 每次编译先清理残留 `datasets/local/`；传 `--calculate` 时按指定方法求解，省略方法时解析全部 25 项 EF3.1 方法，执行 `prepare → calculate → calculation result --kind lcia`，输出平铺 `{prepared.json,result.json,lcia_25.json}` 并中和 `outputDirectory`。

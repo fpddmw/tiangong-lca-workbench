@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Neutral stdlib compiler: LCIMiner audited LCI -> TIDAS + EF3.1-25."""
+"""Neutral stdlib compiler: LCIMiner audited LCI -> TIDAS and requested LCIA results."""
 
 from __future__ import annotations
 
@@ -501,7 +501,8 @@ def cmd_compile(args: argparse.Namespace) -> int:
 
     summary: Dict[str, Any] = {
         "status": "OK", "case_name": out_p.name or "case", "product": product,
-        "audit_gate_status": "passed" if audit_passed else "unresolved",
+        "audit_gate_status": ("over_limit" if audit_status["reflection_attempts"] > 3 else "passed") if audit_passed else "unresolved",
+        "reflection_limit_exceeded": audit_status["reflection_attempts"] > 3,
         "allowed_unresolved": bool(not audit_passed and args.allow_unresolved),
         "audit_status": audit_status, "linked_item_count": len(items_raw),
         "direct_emission_count": len(de_raw), "unlinked_item_count": len(unlinked_raw),
@@ -522,7 +523,7 @@ def cmd_compile(args: argparse.Namespace) -> int:
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    p_comp = sub.add_parser("compile", help="Compile audited LCIMiner LCI into TIDAS JSON and optionally solve EF3.1-25")
+    p_comp = sub.add_parser("compile", help="Compile audited LCIMiner LCI into TIDAS JSON and optionally solve the requested indicators")
     p_comp.add_argument("--lci", required=True, help="Path to lci_linked.json")
     p_comp.add_argument("--out-dir", required=True, help="Output case directory")
     p_comp.add_argument("--local-datasets-dir", help="Optional directory of offline TIDAS JSON datasets")

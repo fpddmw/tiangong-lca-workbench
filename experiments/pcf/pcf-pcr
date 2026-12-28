@@ -1,0 +1,8 @@
+#!/bin/sh
+# Installed under <batch-tools>/bin. No online discovery or per-worker reselection.
+set -eu
+base=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+if [ "${1:-}" = "--snapshot-status" ]; then
+    exec tiangong-lca pcr snapshot status --task-dir "$base/pcr-task" --cache-dir "$base/pcr-cache" --json
+fi
+exec tiangong-lca pcr exec --task-dir "$base/pcr-task" --cache-dir "$base/pcr-cache" -- "$@"

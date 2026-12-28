@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -139,7 +140,7 @@ def _extract_names(prepared_input: dict[str, Any]) -> dict[str, str]:
     return inst_names
 
 
-def _merge_csv(path: Path, headers: list[str], scenario: str, new_rows: list[dict[str, Any]]) -> None:
+def _merge_csv(path: Path, draft: Path, headers: list[str], scenario: str, new_rows: list[dict[str, Any]]) -> None:
     kept: list[dict[str, str]] = []
     if path.is_file():
         with path.open(newline="", encoding="utf-8-sig") as fh:
@@ -147,12 +148,30 @@ def _merge_csv(path: Path, headers: list[str], scenario: str, new_rows: list[dic
             if reader.fieldnames != headers:
                 raise ValueError(f"CSV header mismatch in {path}: got {reader.fieldnames}, expected {headers}")
             kept = [r for r in reader if r.get("scenario") != scenario]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as fh:
+    with draft.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=headers)
         writer.writeheader()
         writer.writerows(kept)
         writer.writerows(new_rows)
+
+
+def _save_study_tables(study_dir: Path, scenario: str, impacts, contributions) -> None:
+    """Serialize the two read/merge/write operations for a shared local study."""
+    target = study_dir / "results/processed"
+    target.mkdir(parents=True, exist_ok=True)
+    folder = os.open(target, os.O_RDONLY)
+    try:
+        fcntl.flock(folder, fcntl.LOCK_EX)
+        # Validate both tables before replacing either. Empty contributions clear obsolete rows.
+        with tempfile.TemporaryDirectory(dir=target) as tmp:
+            tables = [("impact-results.csv", IMPACT_HEADERS, impacts),
+                      ("contribution-results.csv", CONTRIB_HEADERS, contributions)]
+            for name, headers, rows in tables:
+                _merge_csv(target / name, Path(tmp) / name, headers, scenario, rows)
+            for name, _, _ in tables:
+                os.replace(Path(tmp) / name, target / name)
+    finally:
+        os.close(folder)
 
 
 def _neutralize_output_dir(json_path: Path, display_name: str) -> dict[str, Any]:
@@ -215,6 +234,9 @@ def cmd_methods(args: argparse.Namespace) -> int:
 
 
 def cmd_calculate(args: argparse.Namespace) -> int:
+    if not args.scenario.strip() or (args.product_id is not None and
+            (not args.product_id.strip() or "::" in args.product_id or "::" in args.scenario)):
+        raise ValueError("Use nonempty product and scenario identifiers without the :: separator")
     req_path = Path(args.request).resolve()
     out_dir = Path(args.out_dir).resolve()
     if not req_path.is_file():
@@ -228,7 +250,7 @@ def cmd_calculate(args: argparse.Namespace) -> int:
         print(f"error: {eng['error']}", file=sys.stderr)
         return 1
     installed = _load_methods(str(eng["data"]["staticCache"]))
-    meta_by_id = {m["id"]: m for m in installed}
+    metadata = {(m["id"], m["version"]): m for m in installed}
     req = json.loads(req_path.read_text(encoding="utf-8"))
     if _is_ef31_sentinel(req.get("methods")):
         req["methods"] = [{"id": m["id"], "version": m["version"]} for m in installed]
@@ -272,13 +294,15 @@ def cmd_calculate(args: argparse.Namespace) -> int:
     if args.study_dir:
         study_dir = Path(args.study_dir).resolve()
         study_id, fu = _read_study_meta(study_dir)
-        scenario, run_id = args.scenario, out_dir.name
+        scenario = f"{args.product_id}::{args.scenario}" if args.product_id else args.scenario
+        run_id = out_dir.name
+        fu = args.functional_unit or fu
         inst_names = _extract_names(prep_input)
         res_id_by_mid: dict[str, str] = {}
         impact_rows: list[dict[str, Any]] = []
         for idx, item in enumerate(lcia_data.get("items") or [], start=1):
             mid = str(item.get("id", ""))
-            m_meta = meta_by_id.get(mid, {})
+            m_meta = metadata.get((mid, str(item.get("version", ""))), {})
             name = m_meta.get("name") or mid
             rid = f"{scenario}-{idx:02d}"
             res_id_by_mid[mid] = rid
@@ -291,13 +315,12 @@ def cmd_calculate(args: argparse.Namespace) -> int:
                 "uncertainty_statistic": "", "uncertainty_value": "", "calculation_run_id": run_id,
                 "review_status": "calculated", "notes": f"tiangong-native {lcia_data.get('engineVersion', '')}".strip(),
             })
-        _merge_csv(study_dir / "results/processed/impact-results.csv", IMPACT_HEADERS, scenario, impact_rows)
+        contrib_rows: list[dict[str, Any]] = []
         if isinstance(contrib_data, dict):
             grouped: dict[str, list[dict[str, Any]]] = {}
             for row in contrib_data.get("items") or []:
                 mid = str((row.get("method") or {}).get("id", ""))
                 grouped.setdefault(mid, []).append(row)
-            contrib_rows: list[dict[str, Any]] = []
             c_idx = 0
             for mid, rows in grouped.items():
                 rows.sort(key=lambda r: abs(float(r.get("amount") or 0.0)), reverse=True)
@@ -320,7 +343,7 @@ def cmd_calculate(args: argparse.Namespace) -> int:
                         "percent_of_total": round(pct, 6), "cumulative_percent": round(cum, 6),
                         "sign": sign, "scenario": scenario, "notes": f"run={run_id}",
                     })
-            _merge_csv(study_dir / "results/processed/contribution-results.csv", CONTRIB_HEADERS, scenario, contrib_rows)
+        _save_study_tables(study_dir, scenario, impact_rows, contrib_rows)
     summary = {
         "status": "OK", "out_dir": out_dir.name, "method_count": len(lcia_data.get("items") or []),
         "max_residual": lcia_data.get("maxResidual"), "contributions_exported": contrib_data is not None,
@@ -340,10 +363,12 @@ def main(argv: list[str] | None = None) -> int:
     p_met.add_argument("--out", help="Optional JSON output path")
     p_met.set_defaults(func=cmd_methods)
     p_cal = sub.add_parser("calculate", help="Prepare, calculate, and export EF3.1 results via tiangong-lca")
-    p_cal.add_argument("--request", required=True, help="Input request JSON (methods may be omitted or 'EF3.1-25')")
+    p_cal.add_argument("--request", required=True, help="Request JSON with methods [{id, version}]. Omit methods for all EF3.1 indicators.")
     p_cal.add_argument("--out-dir", required=True, help="New output directory for native calculation artifacts")
     p_cal.add_argument("--study-dir", help="Optional SDAI study directory to populate processed CSV results")
     p_cal.add_argument("--scenario", default="baseline", help="Scenario label when writing study CSVs")
+    p_cal.add_argument("--product-id", help="Namespace scenario keys by product in a multi-product study")
+    p_cal.add_argument("--functional-unit", help="Product-specific functional unit for study CSVs")
     p_cal.set_defaults(func=cmd_calculate)
     args = parser.parse_args(argv)
     return int(args.func(args))

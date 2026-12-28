@@ -48,7 +48,9 @@ python3 scripts/tiangong_bridge.py calculate \
   --scenario baseline
 ```
 
-- 若 `request.json` 中 `methods` 缺失、为空或包含 `"EF3.1-25"`，桥接脚本自动展开为 `cache_manifest.json`（`release_ready: true`）中的全部 25 项已安装 EF3.1 `{id, version}`。
+- 在输入 JSON 中用 `methods` 列出委托要求的 `{id, version}`。单碳委托只列气候变化项。历史文件名 `lcia_25.json` 同样用于单项结果，以返回的标识和版本确认口径。
+- 共用 study 时用 `--product-id`、`--functional-unit`、`--scenario` 区分产品、参考量和情景。各产品和修订版分开保存计算目录。桥接脚本在本地 POSIX 文件系统串行合并两张表，未验证网络盘锁。
+- 若 `request.json` 中 `methods` 缺失、为空或设为 `"EF3.1-25"`，桥接脚本自动展开为 `cache_manifest.json`（`release_ready: true`）中的全部 25 项已安装 EF3.1 `{id, version}`。
 - 脚本通过临时目录暂存 `prepared_input.json`，规避 `tiangong-lca dataset model calculate` 拒绝覆盖既有输出目录（`CALCULATION_OUTPUT_EXISTS`）的约束，并在导出后将 `lcia_25.json` 与 `contributions.json` 的 `outputDirectory` 规范为相对目录名。
 - `contributions` 若返回非零状态，脚本记录 warning 而不会伪造数据。
 

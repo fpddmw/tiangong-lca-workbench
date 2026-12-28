@@ -1,13 +1,13 @@
 ---
 name: agentic-lci-selfplay
-description: Run the two-agent adversarial self-play LCI construction loop (LCAAgent schema design & read-only critique vs isolated StakeholderAgent retrieval), track delta_lca incremental updates, and link/solve on Tiangong 0.4.6 EF3.1-25.
+description: Run the two-agent adversarial self-play LCI construction loop (LCAAgent schema design & read-only critique vs isolated StakeholderAgent retrieval), track delta_lca incremental updates, and solve the requested indicators on Tiangong.
 ---
 
 # Agentic LCI Self-Play Protocol
 
 Adapted from `iamZhihanZhang/AI-Agents-for-LCA` (`c14e3a698ea17bea17985af5905583b7653e21f4`, *Nature Electronics* 2026, `doi:10.1038/s41928-026-01653-w`).
 Non-commercial academic research use (`BSD-3-Clause` + `LicenseRef-AI-Agents-for-LCA-Noncommercial`).
-Reference prompts and schemas live in `upstream_ref/agents/{self_play,lca_agent,stakeholder_agent}.py` and `upstream_ref/schemas/{delta_lca,living_sustainability,electronics}.py`.
+Reference excerpts for the host-native implementation live in `upstream_ref/agents/{self_play,lca_agent,stakeholder_agent}.py` and `upstream_ref/schemas/{delta_lca,living_sustainability,electronics}.py`.
 
 ## Role Separation (Native Host)
 
@@ -33,7 +33,7 @@ Spawn a fresh isolated subagent for round `k` (1..5). Pass **ONLY**:
 - current `inventory.json` (empty `{}` in round 1; `round_<k-1>_inventory.json` afterwards)
 - latest `critique.json` (`null` in round 1; `round_<k-1>_critique.json` afterwards)
 
-Do **NOT** leak main-session internal thoughts, scratch notes, or background-DB hints.
+The standalone instructions may point to authorized enterprise materials. Keep a separate record for each target. Never label a single-context fallback as independent self-play. Do **NOT** leak main-session internal thoughts, scratch notes, or background-DB hints.
 
 Subagent rules:
 - Keep exploration focused (3–6 tool turns per round, matching upstream `turns=3` spirit) using the 5 default acquisition skills (`web-resource-acquire`, `academic-paper-download`, `figshare-data-download`, `google-patents-fetch`, `document-granular-decompose`), native PDF/image reading, and unconventional public sources (repair/teardown guides, regulatory filings, technical datasheets, manufacturer sustainability reports, EPDs).
@@ -64,11 +64,11 @@ When new evidence, revised product specs, or a critique correction arrives:
 - Update only the affected inventory entries instead of silently wiping prior rounds.
 - Record `delta_history` entries (`round`, `field_path`, `previous_value`, `new_value`, `reason`, `source_url_or_doc`) so every revision remains auditable against earlier rounds.
 
-## Step 5 — Link & Solve on Tiangong `0.4.6` (`EF3.1-25`)
+## Step 5 — Link & Solve on Tiangong
 
-1. For each material, energy, utility, transport, waste, and direct emission entry in the converged inventory, search Tiangong `0.4.6` public background processes via `common-capabilities.md` (verify the full reference unit chain `flow → flowProperty → unitGroup` and confirm `nonzeroCount > 0` via `process get-result --kind lci`).
-2. Write `selfplay/<product>/selfplay_linked.json` containing `product`, `self_play` (`rounds`, `critique_is_complete`, `schema_ref`, `final_feedback`), `methods: "EF3.1-25"`, `direct_emissions`, `items` (with `raw_amount`, `raw_unit`, `unit_conversion_factor`, `linked_amount`, `linked_unit`, `process_uuid`, `process_version`, `flow_uuid`, `flow_version`, `flow_type`, `direction`, `source_url_or_doc`, `rationale`), and `unlinked_items`.
-3. Compile and solve locally:
+1. For each material, energy, utility, transport, waste, and direct emission entry in the converged inventory, search Tiangong public background processes via `common-capabilities.md` (verify the full reference unit chain `flow → flowProperty → unitGroup` and confirm `nonzeroCount > 0` via `process get-result --kind lci`).
+2. Write `selfplay/<product>/selfplay_linked.json` containing `product`, `self_play` (`rounds`, `critique_is_complete`, `schema_ref`, `final_feedback`), `methods` (a list of the commissioned `id` and `version` pairs, or `"EF3.1-25"` for the full set), `direct_emissions`, `items` (with `raw_amount`, `raw_unit`, `unit_conversion_factor`, `linked_amount`, `linked_unit`, `process_uuid`, `process_version`, `flow_uuid`, `flow_version`, `flow_type`, `direction`, `source_url_or_doc`, `rationale`), and `unlinked_items`.
+3. Compile and solve locally. For an offline calculation include the resolved dataset files via `--local-datasets-dir <dir>`. The historical filename `lcia_25.json` can contain one indicator. Verify the actual ID and version.
    ```sh
    python3 scripts/inventory_to_tidas.py compile \
      --inventory selfplay/<product>/selfplay_linked.json \

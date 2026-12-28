@@ -1,6 +1,6 @@
 ---
 name: lciminer-extraction
-description: Execute the clean-room LCIMiner 5-stage multimodal LCI extraction, 3-axis audit regeneration loop, reflection-until-zero ("0") gate, and Tiangong 0.4.6 EF3.1-25 compilation workflow.
+description: Execute the clean-room LCIMiner 5-stage multimodal LCI extraction, 3-axis audit regeneration loop, reflection-until-zero ("0") gate, and Tiangong compilation for the requested impact indicators.
 ---
 
 # LCIMiner Extraction & Audit-Reflection Workflow
@@ -10,7 +10,7 @@ Clean-room adaptation of the published 5-stage LCIMiner workflow (`Wang-Yulong-X
 ## Inputs & Upstream Retrieval
 
 - Read `task.md` and `inputs/` to fix `{enterprise}`, `{product}`, `{boundary}`, and `{functional_unit}`.
-- Use the 5 default `infra/acquisition-skills/` (`web-resource-acquire`, `academic-paper-download`, `figshare-data-download`, `google-patents-fetch`, `document-granular-decompose` when external upload is permitted) to gather enterprise reports, EIAs, EPDs, technical papers, and datasheets.
+- Use the 5 default acquisition tools in `.agents/skills/` (`web-resource-acquire`, `academic-paper-download`, `figshare-data-download`, `google-patents-fetch`, `document-granular-decompose` when external upload is permitted) to gather enterprise reports, EIAs, EPDs, technical papers, and datasheets.
 - Record provenance for every retrieved file (`source_doc`, URL/DOI, access date, and rights). Distinguish `access_restricted` from `not_disclosed`.
 
 ## Stage 1 — Document Triage (`paper_filter`)
@@ -35,6 +35,7 @@ Clean-room adaptation of the published 5-stage LCIMiner workflow (`Wang-Yulong-X
   1. `audit_numeric`: units, orders of magnitude, totals/percentages, dry/wet basis, rounding, and sign consistency.
   2. `audit_logic`: causal boundary fit, system scope, co-product/waste allocation clarity, temporal/geographic match, and double counting.
   3. `audit_struct`: schema completeness, mandatory fields (item, amount, unit, direction, `source_doc`/`source_page`/`source_table`), and separation of numeric values from qualitative notes.
+- Use separate reviewers on the same page and table revision when the host supports them. Distinguish text-only and self-review fallbacks. With no suitable table, report the uncovered target. Do not claim the audit ran.
 - Save combined round output to `extraction/<doc_id>/audit_round_<k>.json`.
 - If ANY axis returns `passed: false`, pass the concrete issues back as `AUDITORS FEEDBACK` into `table_extraction` and re-audit until all 3 axes pass.
 
@@ -49,11 +50,11 @@ Clean-room adaptation of the published 5-stage LCIMiner workflow (`Wang-Yulong-X
 
 - Run `templates.post_process_metadata` to harmonize `geography`, `reference_year`, `boundary`, `functional_unit`, `technology_description`, `allocation_note`, and `data_quality_and_gaps`.
 
-## Downstream Neutral Bridge (Tiangong `0.4.6` & EF3.1-25)
+## Downstream Neutral Bridge (Tiangong)
 
-- Follow `common-capabilities.md` to link audited LCI flows to public Tiangong `0.4.6` background processes (checking the full unit chain `flow → flowProperty → unitGroup` and `process get-result --kind lci` with `nonzeroCount > 0`).
+- Follow `common-capabilities.md` to link audited LCI flows to public Tiangong background processes (checking the full unit chain `flow → flowProperty → unitGroup` and `process get-result --kind lci` with `nonzeroCount > 0`).
 - Write `extraction/<product>/lci_linked.json` preserving `audit_status` (`numeric_passed`, `logic_passed`, `struct_passed`, `reflection_attempts`, `reflection_result`), `items` (with `source_doc`, `source_page`, `source_table`), `direct_emissions`, and `unlinked_items`.
-- Compile and solve all 25 EF3.1 impact categories offline:
+- In `lci_linked.json`, set `methods` to the requested list of `id` and `version` pairs. For an offline calculation pass `--local-datasets-dir <dir>`. Verify the items in `lcia_25.json` even for a single indicator. Compile with the following command.
   ```sh
   python3 scripts/lci_to_tidas.py compile \
     --lci extraction/<product>/lci_linked.json \

@@ -1,0 +1,5 @@
+- id: agent-default-model
+  config:
+    provider: tiangong-cluster
+    model: deepseek-v41-1M
+    reasoningEffort: max

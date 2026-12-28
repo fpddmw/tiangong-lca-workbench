@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Neutral stdlib compiler: AI-Agents-for-LCA self-play inventory -> TIDAS + EF3.1-25."""
+"""Neutral stdlib compiler: AI-Agents-for-LCA self-play inventory -> TIDAS and requested LCIA results."""
 
 from __future__ import annotations
 
@@ -547,7 +547,8 @@ def cmd_compile(args: argparse.Namespace) -> int:
         "status": "OK",
         "case_name": out_p.name or "case",
         "product": product,
-        "self_play_status": "complete" if crit_ok else "incomplete",
+        "self_play_status": ("over_limit" if rounds > 5 else "complete") if crit_ok else "incomplete",
+        "self_play_limit_exceeded": rounds > 5,
         "self_play_rounds": rounds,
         "critique_is_complete": crit_ok,
         "allowed_incomplete": bool(not crit_ok and args.allow_incomplete),
@@ -576,7 +577,7 @@ def cmd_compile(args: argparse.Namespace) -> int:
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    p_comp = sub.add_parser("compile", help="Compile linked self-play inventory into TIDAS JSON and optionally solve EF3.1-25")
+    p_comp = sub.add_parser("compile", help="Compile linked self-play inventory into TIDAS JSON and optionally solve the requested indicators")
     p_comp.add_argument("--inventory", required=True, help="Path to selfplay_linked.json")
     p_comp.add_argument("--out-dir", required=True, help="Output case directory")
     p_comp.add_argument("--local-datasets-dir", help="Optional local TIDAS JSON datasets directory")
